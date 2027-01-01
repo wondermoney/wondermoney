@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import type { AppStatePort } from '@/lib/auth/session-lifecycle'
 import { getAppLockPreference, setAppLockPreference } from '@/lib/security/app-lock-preference'
+import { showPageInAppSwitcher } from '@/lib/security/app-switcher-picture'
 import { authenticateWithDeviceAsync, checkLocalAuthCapability, type LocalAuthCapability } from '@/lib/security/local-authentication-adapter'
 
 export type AppLockSetEnabledOutcome =
@@ -70,6 +71,8 @@ export function AppLockProvider({ children, appState }: { children: ReactNode; a
     })
     return () => subscription.remove()
   }, [appState, enabled])
+
+  useEffect(() => { if (isLoaded) showPageInAppSwitcher(!enabled) }, [enabled, isLoaded])
 
   const setEnabled = useCallback(async (next: boolean, promptMessage: string): Promise<AppLockSetEnabledOutcome> => {
     if (!next) {

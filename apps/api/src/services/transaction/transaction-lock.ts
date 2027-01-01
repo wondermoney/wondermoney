@@ -13,7 +13,8 @@ import { ConflictError } from '@utils/errors';
  * 4. the accounts, in key order;
  * 5. their transactions;
  * 6. the transactions' category rows, tags, split lines and reimbursement links;
- * 7. the category.
+ * 7. the category;
+ * 8. the key a request was sent with (`request-key.service.ts`), as the last statement before the commit.
  *
  * Whoever locks more than one transaction locks their accounts first, because a balance rebuild
  * writes an account's rows in an order of its own, not by key. Holding the account, it can. Two

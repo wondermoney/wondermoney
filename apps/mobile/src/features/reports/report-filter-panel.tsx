@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { Modal } from '@/components/ui/modal'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'

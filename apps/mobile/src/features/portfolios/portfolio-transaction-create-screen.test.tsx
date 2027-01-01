@@ -9,7 +9,7 @@ import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateScreen
 
 // The debounced query itself is covered by the markets tests; here it answers
 // one deterministic match for any typed term.
-const mockSearch = jest.fn((term: string) => ({ isFetching: false, data: term.trim() ? { results: [{ symbol: 'AAPL', exchange: 'NASDAQ', name: 'Apple Inc.', currency: 'USD', type: 'Common Stock' }] } : undefined }))
+const mockSearch = jest.fn((term: string): { isFetching: boolean; isUnavailable?: boolean; data?: unknown } => ({ isFetching: false, data: term.trim() ? { results: [{ symbol: 'AAPL', exchange: 'NASDAQ', name: 'Apple Inc.', currency: 'USD', type: 'Common Stock' }] } : undefined }))
 jest.mock('@/features/markets/use-ticker-search', () => ({ useTickerSearch: (term: string) => mockSearch(term) }))
 
 // The request itself is covered in use-redemption-estimate.test.tsx.
@@ -38,7 +38,7 @@ const choose = async (view: Awaited<ReturnType<typeof renderScreen>>['view'], fi
 
 async function pickAsset(view: Awaited<ReturnType<typeof renderScreen>>['view']) {
   await fireEvent.changeText(view.getByLabelText('Asset'), 'aapl')
-  await fireEvent.press(view.getByRole('button', { name: 'Apple Inc., AAPL, NASDAQ' }))
+  await fireEvent.press(view.getByRole('button', { name: 'Apple Inc., AAPL, NASDAQ, USD' }))
 }
 
 async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>['view']) {
@@ -102,6 +102,28 @@ describe('PortfolioTransactionCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Unit price'), '1.2.3')
     expect(view.getByRole('button', { name: 'Add transaction' })).toBeDisabled()
     expect(onCreate).not.toHaveBeenCalled()
+  })
+
+  it('adds shares that cost nothing', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onCreate })
+    await fillRequiredFields(view)
+    await fireEvent.changeText(view.getByLabelText('Unit price'), '0')
+    expect(view.queryByText('Enter a valid unit price.')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ unitPrice: '0' })))
+  })
+
+  it('takes a price below zero for a withdrawal, with a keyboard that has the minus', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onCreate, transactionTypes: [...transactionTypes, { financialTransactionTypeKey: 4, name: 'WITHDRAWAL' }] })
+    await fillRequiredFields(view)
+    expect(view.getByLabelText('Unit price').props.keyboardType).toBe('decimal-pad')
+    await choose(view, 'Transaction type', 'Withdrawal')
+    expect(view.getByLabelText('Unit price').props.keyboardType).toBe('numbers-and-punctuation')
+    await fireEvent.changeText(view.getByLabelText('Unit price'), '-50.25')
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ financialTransactionTypeId: 4, unitPrice: '-50.25' })))
   })
 
   it.each(['2024-02-30', '2999-01-01'])('keeps Add transaction disabled for date %s', async (date) => {
@@ -181,6 +203,22 @@ describe('PortfolioTransactionCreateScreen', () => {
     expect(view.queryByText('Enter a quantity greater than 0.')).not.toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Transaction date'), '2026-8-1')
     expect(view.getByText('Enter a valid date (YYYY-MM-DD).')).toBeOnTheScreen()
+  })
+
+  it('shows what a typed ticker stands for on a server without market data, and says when it is not known there', async () => {
+    const search = mockSearch.getMockImplementation()!
+    mockSearch.mockImplementation(() => ({ data: { results: [{ currency: 'EUR', exchange: 'XPAR', financialAssetId: 7, isin: 'NL0000235190', name: 'Airbus SE', symbol: 'AIR.PA', type: 'Stock' }] }, isFetching: false, isUnavailable: true }))
+    try {
+      const { view } = await renderScreen({ outcome: 'unknown-ticker' })
+      expect(view.getByRole('alert')).toHaveTextContent("This server doesn't know this ticker and has no market data to look it up.")
+      await fireEvent.changeText(view.getByLabelText('Asset'), 'air')
+      expect(view.getByText(/Type the exact ticker, e\.g\. AAPL or VWCE\.DE/)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Airbus SE, AIR.PA, XPAR, EUR' }))
+      expect(view.getByRole('button', { name: /^Asset, AIR\.PA/ })).toBeOnTheScreen()
+      expect(view.getByText('Airbus SE · XPAR · EUR')).toBeOnTheScreen()
+    } finally {
+      mockSearch.mockImplementation(search)
+    }
   })
 
   it('surfaces a server-side outcome as a distinct alert', async () => {

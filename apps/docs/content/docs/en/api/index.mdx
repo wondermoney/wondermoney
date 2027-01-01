@@ -33,6 +33,28 @@ The example requests accounts; see [Accounts in the reference](/en/docs/api/refe
 
 Each token may make 1,200 requests every 15 minutes. If a request is rate limited, the API returns `429`. Honour the `Retry-After` response header before retrying. Avoid immediate retry loops; use a bounded retry policy.
 
+## Send a change again safely
+
+When an answer doesn't reach you, you can't tell whether the change was made. To be able to send it again, give the first request an `Idempotency-Key` header: a new value for each change, such as a UUID, of 16 to 100 letters, digits, hyphens or underscores. Send every retry with the same key and the same body.
+
+```bash
+curl --fail-with-body -X POST \
+  -H "Authorization: Bearer $WONDERMONEY_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"name": "Holiday", "targetAmount": "1500"}' \
+  https://api.wonder.money/v1/goals
+```
+
+In a script, keep the key in a variable, so that the retry sends the same one.
+
+- For 24 hours, the same request with the same key makes the change once and gets the first answer.
+- A request that was refused or failed doesn't use its key up. Correct it and send it again with the same key.
+- If the first request is still being worked on, the repeat waits for it for up to 10 seconds. After that it gets `409` with the code `request_key_in_progress`: send it again after `Retry-After`.
+- A key already used for another body or operation returns `422` with the code `request_key_reused`, and a malformed key `400` with `request_key_invalid`.
+
+The reference shows the header on each operation that takes it. The other operations ignore it. Without the header, every request makes its change.
+
 ## Errors
 
 The reference documents response codes and schemas per operation. Authentication and permission failures can return `401` or `403`; check that the token is valid and includes the operation's stated scope. A token belonging to a household viewer can read but not write, and a write returns `403` with the code `household_read_only`. A `422` indicates the request did not pass validation. For `429`, follow `Retry-After`. Use the operation-specific response schema instead of assuming every error has the same body.

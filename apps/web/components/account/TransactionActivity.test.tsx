@@ -71,3 +71,31 @@ test.each([
 
   expect(screen.queryByText("You had entered Oct 2, 2026") !== null).toBe(named);
 });
+
+const changed = (to: unknown, from: unknown = null) => ({ from, to });
+test.each([
+  ["Amount edited", "transaction-amount-edit", { editedSettlementAmount: changed(-41.95) }],
+  ["Amount edited", "transaction-type-edit", { editedSettlementAmount: changed(-41.95), transactionTypeKey: changed("TRANSFER_OUT", "PAYMENT") }],
+  ["Marked as a transfer", "transaction-type-edit", { transactionTypeKey: changed("TRANSFER_OUT", "PAYMENT"), transferDestination: changed("account:9") }],
+  ["Transfer mark removed", "transaction-type-edit", { transactionTypeKey: changed("DEPOSIT", "TRANSFER_IN") }],
+  ["Transfer destination changed", "transaction-type-edit", { transferDestination: changed("goal:2", "account:9") }],
+  ["Split changed", "transaction-amount-edit", { reviewed: changed(false, true), splits: changed([{ amount: -20 }], [{ amount: -10 }]) }],
+  ["Amount edited", "transaction-amount-edit", { editedSettlementAmount: changed(-20, -20), settlementAmount: changed(-20, -20) }],
+  ["Marked as reviewed", null, { reviewed: changed(true, false) }],
+  ["“Spent by” changed", null, { attribution: changed("shared") }],
+  ["Note changed", null, { notes: changed("For the trip") }],
+  ["Tags changed", null, { tagKeys: changed("1, 2") }],
+  ["Hidden", null, { hidden: changed(true, false) }],
+  ["Shown again", null, { hidden: changed(false, true) }],
+  ["Updated", null, { somethingNew: changed("x") }],
+  ["Updated", null, null],
+])("an edit by the person reads as what changed: %s", (label, source, changes) => {
+  state.data = { history: [{ actorType: "user", changes, createdAt: "2026-10-05T10:00:00.000Z", eventType: "user_edit", source, transactionAuditLogKey: 1 }] };
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <TransactionActivity transactionId={11} />
+    </NextIntlClientProvider>,
+  );
+
+  expect(screen.getByRole("listitem").textContent).toContain(`${label} by you`);
+});

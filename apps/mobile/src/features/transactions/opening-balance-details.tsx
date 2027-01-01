@@ -30,6 +30,8 @@ export function OpeningBalanceDetails({ item, locale, onSave }: { item: Transact
   const [draft, setDraft] = useState(() => item.balance === null ? '' : formatNumberInput(item.balance, locale))
   // The figure the account opens on now: the row's, until the list reads the saved one back.
   const [stored, setStored] = useState(item.balance)
+  // A save that got no answer, or whose balances were not rebuilt: any figure may be sent, the old one too.
+  const [unsettled, setUnsettled] = useState(false)
   const [result, setResult] = useState<OpeningBalanceResult | null>(null)
   const [saving, setSaving] = useState(false)
   const { hidden: amountsHidden } = usePrivacyMode()
@@ -49,8 +51,10 @@ export function OpeningBalanceDetails({ item, locale, onSave }: { item: Transact
       const outcome = await onSave(item.accountId, value)
       if (outcome === 'success') {
         setStored(value)
+        setUnsettled(false)
         setEditing(false)
       }
+      if (outcome === 'network-ambiguous' || outcome === 'rebuild-failed') setUnsettled(true)
       setResult(outcome)
     } finally {
       setSaving(false)
@@ -80,7 +84,7 @@ export function OpeningBalanceDetails({ item, locale, onSave }: { item: Transact
           {result !== null && result !== 'success' && result !== 'rebuild-failed' ? <FormNotice tone="destructive">{t(`accountEdit.failures.${result}`)}</FormNotice> : null}
           <View style={styles.actions}>
             {fieldShown
-              ? <Button disabled={saving || value === null || value === stored} label={saving ? t('transactions.updating') : t('transactions.saveChanges')} onPress={() => { void save() }} />
+              ? <Button disabled={saving || value === null || (value === stored && !unsettled)} label={saving ? t('transactions.updating') : t('transactions.saveChanges')} onPress={() => { void save() }} />
               : <Button label={t('transactions.editAmount')} onPress={() => { setEditing(true) }} variant="outline" />}
           </View>
         </>

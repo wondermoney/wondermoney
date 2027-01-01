@@ -100,6 +100,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `forecast-shortfall`<br>Review payments behind a forecast shortfall | `forecast-shortfall` → `forecast-payments` | [Desktop + Phone web](modules/accounts/flows/forecast-shortfall-web.flow.yaml) · [iOS + Android](modules/accounts/flows/forecast-shortfall.flow.yaml) |
 | `native-funding`<br>Inspect bank and wallet entry points | `bank-setup` → `bank-history` → `simplefin` → `crypto-wallet` | [iOS + Android](modules/accounts/flows/native-funding.flow.yaml) |
 | `native-finances`<br>Review additional account and debt forms | `account-manual` → `new-installment` → `debt-strategy` → `loan-edit` → `asset-edit` | [iOS + Android](modules/accounts/flows/native-finances.flow.yaml) |
+| `account-ownership`<br>See who owns what part of a shared account on mobile | `account-ownership` | [iOS + Android](modules/accounts/flows/account-ownership.flow.yaml) |
 
 ## Transactions
 
@@ -147,6 +148,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `goal-contribution`<br>Review a savings goal contribution | `goal-contribution` → `goal-assignment` | [Desktop + Phone web](modules/goals/flows/goal-contribution-web.flow.yaml) · [iOS + Android](modules/goals/flows/goal-contribution.flow.yaml) |
 | `allocations`<br>Review money assignments, shared expenses and loan matches | `goal-assignment-entry` → `goal-assignment` → `shared-expense-entry` → `shared-expense` → `loan-match-entry` → `loan-match` | [Desktop + Phone web](modules/goals/flows/allocations.flow.yaml) |
 | `goal-tools`<br>Check funds, edit a goal and plan a debt payoff on mobile | `goal-assignment-entry` → `goal-assignment` → `goal-edit` → `goal-debt` | [iOS + Android](modules/goals/flows/goal-tools.flow.yaml) |
+| `goal-payment`<br>Pay for an expense from a goal on mobile | `goal-payment` | [iOS + Android](modules/goals/flows/goal-payment.flow.yaml) |
 
 ## Loans
 
@@ -178,6 +180,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `create-portfolio`<br>Save a portfolio and reach the first trade | `portfolio-entry` → `portfolio-name` → `portfolio-saved` | [Desktop](modules/investments/flows/create-portfolio.flow.yaml) · [Phone web](modules/investments/flows/create-portfolio-phone.flow.yaml) |
 | `first-investment`<br>Save a savings certificate in a new portfolio | `investment-start` → `investment-form` → `investment-types` → `certificate-kind` → `certificate-series` → `certificate-confirm` → `certificate-saved` | [Desktop](modules/investments/flows/first-investment.flow.yaml) · [Phone web](modules/investments/flows/first-investment-phone.flow.yaml) |
 | `native-portfolio`<br>Inspect holdings and trading tools | `portfolio-target` → `holding-detail` → `portfolio-settings` → `portfolio-new` → `investment-import` → `trade-create` | [iOS + Android](modules/investments/flows/native-portfolio.flow.yaml) |
+| `holding-price`<br>Set a holding's price for a day on mobile | `holding-prices` → `holding-price-form` | [iOS + Android](modules/investments/flows/holding-price.flow.yaml) |
 
 ## Markets
 

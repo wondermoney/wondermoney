@@ -679,13 +679,13 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([second.appuser.appuserKey]);
   });
 
-  it("stops at the provider's rate limit, and sends to the same accounts on the next run", async () => {
+  it.each(['rate_limit_exceeded', 'econnection', 'etimedout', 'etls', 'smtp_550_mail_from', 'smtp_password_missing'])('stops at %s, and sends to the same accounts on the next run', async (errorCode) => {
     const em = db.em();
     const first = await newcomer(em, 3);
     const second = await newcomer(em, 2.5);
     const provider = acceptingProvider();
     const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>(provider.send)
-      .mockResolvedValueOnce({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' });
+      .mockResolvedValueOnce({ errorCode, retryable: true, type: 'rejected' });
 
     const stopped = await run(send);
     const retried = await run(send);

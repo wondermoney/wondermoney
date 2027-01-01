@@ -9,10 +9,11 @@ import { type PortfolioSetup, seedPortfolio } from '@app/__tests__/__helpers__/p
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import portfolioRoutes from '@route/portfolio';
 
-describe('GET /v1/portfolio/:portfolioId/dashboard', () => {
+describe('GET /v1/portfolio/:portfolioId dashboard and performance', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
   const http = tenantHttp('/v1/portfolio', portfolioRoutes);
+  const endpoints = ['dashboard', 'performance'];
   let setup: PortfolioSetup;
 
   beforeEach(async () => {
@@ -20,21 +21,21 @@ describe('GET /v1/portfolio/:portfolioId/dashboard', () => {
     setup = await seedPortfolio(em, await seedHousehold(em));
   });
 
-  it('returns 404 when a dashboard link points to a deleted portfolio', async () => {
+  it.each(endpoints)('%s returns 404 for a deleted portfolio', async (endpoint) => {
     const path = `/v1/portfolio/${setup.portfolio.portfolioKey}`;
     const client = http.as(setup.appuser);
     await client.delete(path).expect(204);
 
-    const response = await client.get(`${path}/dashboard`);
+    const response = await client.get(`${path}/${endpoint}`);
 
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({ code: 'not_found' });
   });
 
-  it('returns 404 for a portfolio in another household', async () => {
+  it.each(endpoints)('%s returns 404 for a portfolio in another household', async (endpoint) => {
     const otherHousehold = await seedHousehold(db.em());
 
-    const response = await http.as(otherHousehold.appuser).get(`/v1/portfolio/${setup.portfolio.portfolioKey}/dashboard`);
+    const response = await http.as(otherHousehold.appuser).get(`/v1/portfolio/${setup.portfolio.portfolioKey}/${endpoint}`);
 
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({ code: 'not_found' });

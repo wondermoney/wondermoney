@@ -66,22 +66,22 @@ test("links each feature to its section of the self-hosting docs, in the page's 
   }
 });
 
-test("links an Italian page to the Italian docs, by a URL docs without Italian also answer", () => {
-  const items = setupChecklist(instanceFeatures(), "it", DOCS);
-  const hrefOf = (feature: string) =>
-    items.find((item) => item.feature === feature)?.docsHref;
+test("links an Italian, German or French page to the docs in that language, by a URL docs without it also answer", () => {
+  for (const locale of ["it", "de", "fr"]) {
+    const items = setupChecklist(instanceFeatures(), locale, DOCS);
+    const hrefOf = (feature: string) =>
+      items.find((item) => item.feature === feature)?.docsHref;
 
-  assert.equal(hrefOf("email"), `${DOCS}/en/docs/self-hosting/configure?lang=it#email`);
-  assert.equal(hrefOf("singleSignOn"), `${DOCS}/en/docs/self-hosting/single-sign-on?lang=it`);
+    assert.equal(hrefOf("email"), `${DOCS}/en/docs/self-hosting/configure?lang=${locale}#email`);
+    assert.equal(hrefOf("singleSignOn"), `${DOCS}/en/docs/self-hosting/single-sign-on?lang=${locale}`);
+  }
 });
 
-test("links a French or German page to the English docs, which have no pages in those languages", () => {
+test("links a page in a language the docs do not have to the English docs", () => {
   const en = setupChecklist(instanceFeatures(), "en", DOCS);
 
-  for (const locale of ["fr", "de"]) {
-    assert.deepEqual(
-      setupChecklist(instanceFeatures(), locale, DOCS).map((item) => item.docsHref),
-      en.map((item) => item.docsHref),
-    );
-  }
+  assert.deepEqual(
+    setupChecklist(instanceFeatures(), "nl", DOCS).map((item) => item.docsHref),
+    en.map((item) => item.docsHref),
+  );
 });

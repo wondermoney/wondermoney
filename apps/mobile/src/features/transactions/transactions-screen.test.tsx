@@ -249,6 +249,22 @@ describe('TransactionsScreen', () => {
       expect(onMarkReimbursement).toHaveBeenCalledWith(expect.objectContaining({ id: 90 }))
     })
 
+    it('offers "Fund from goal" on money out only', async () => {
+      const onFundFromGoal = jest.fn()
+      const { view } = await renderLoaded([refundRow, expenseRow], {}, { onFundFromGoal })
+      await fireEvent.press(view.getByRole('button', { name: row('Refund desk') }))
+      expect(view.queryByRole('button', { name: 'Fund from goal' })).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Fund from goal' }))
+      expect(onFundFromGoal).toHaveBeenCalledWith(expect.objectContaining({ direction: 'debit' }))
+    })
+
+    it('offers no "Fund from goal" on an account the caller can only view', async () => {
+      const { view } = await renderLoaded([expenseRow], {}, { onFundFromGoal: jest.fn(), readOnlyAccountIds: new Set([7]) })
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      expect(view.queryByRole('button', { name: 'Fund from goal' })).not.toBeOnTheScreen()
+    })
+
     it('lists who reimbursed an expense, and opens the other side in place when it is loaded', async () => {
       const onOpenTransaction = jest.fn()
       const { view } = await renderLoaded([{ ...expenseRow, reimbursements: [link()] }, { ...refundRow, reimbursements: [link()] }], {}, { onOpenTransaction })
@@ -474,6 +490,14 @@ describe('TransactionsScreen', () => {
   })
 
   describe('edit amount', () => {
+    /** Cancel on a changed transaction, and "Discard changes" to what it asks. */
+    const cancelAndDiscard = async (view: View) => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _message, buttons) => buttons?.find(({ style }) => style === 'destructive')?.onPress?.())
+      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      expect(alert).toHaveBeenCalledTimes(1)
+      alert.mockRestore()
+    }
+
     it('saves a corrected manual date without resubmitting its amount', async () => {
       const { view, editAmount, i18n } = await renderLoaded([{ ...transactionFixture, dateEditable: true }])
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
@@ -641,7 +665,7 @@ describe('TransactionsScreen', () => {
       const message = view.getByText('The selected transactions could not be changed. Try again')
       expect(around(message, { role: 'button', name: 'Save amount' }).queryByRole('button', { name: /^Date range,/ })).toBeNull()
 
-      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      await cancelAndDiscard(view)
       expect(view.queryByText('The selected transactions could not be changed. Try again')).toBeNull()
     })
 
@@ -786,7 +810,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
       await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
       await fireEvent.changeText(view.getByLabelText('Transaction amount'), '1')
-      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      await cancelAndDiscard(view)
       expect(editAmount).not.toHaveBeenCalled()
       expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
       expect(view.queryByLabelText('Transaction description')).not.toBeOnTheScreen()
@@ -1247,6 +1271,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('checkbox', { name: 'Work' }))
       await fireEvent.press(view.getByRole('button', { name: 'Save tags' }))
       expect(extra.onSetTags).toHaveBeenCalledWith(41, [5, 6])
+      expect(view.queryByRole('button', { name: 'Save tags' })).toBeNull()
     })
 
     it('keeps the picker open with the reason when the change is refused', async () => {

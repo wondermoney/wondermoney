@@ -32,14 +32,20 @@ const admin = member(5, "admin");
 const viewer = member(6, "viewer");
 const members = [owner, partner, admin, viewer];
 
-test("everyone at their maximum shares the account with the household", () => {
-  assert.deepEqual(
-    sharesRequest(members, {
-      isPrivate: true,
-      choices: { 4: "write", 5: "write", 6: "read" },
-    }),
-    { isPrivate: false, shares: [] },
-  );
+test("everyone at their maximum shares the account with the household, unless it is private", () => {
+  const choices = { 4: "write", 5: "write", 6: "read" } as const;
+  assert.deepEqual(sharesRequest(members, { isPrivate: false, choices }), {
+    isPrivate: false,
+    shares: [],
+  });
+  assert.deepEqual(sharesRequest(members, { isPrivate: true, choices }), {
+    isPrivate: true,
+    shares: [
+      { appuserKey: 4, access: "write" },
+      { appuserKey: 5, access: "write" },
+      { appuserKey: 6, access: "read" },
+    ],
+  });
 });
 
 test("anything less makes it private, with a share for each member who sees it", () => {
@@ -116,6 +122,19 @@ test("a private account starts from the stored shares, and a viewer's edit share
     }),
     { isPrivate: true, choices: { 4: "read", 5: "hidden", 6: "read" } },
   );
+});
+
+test("the private flag counts as a change only where it is a choice: with everyone at their maximum", () => {
+  const all = { 4: "write", 5: "write", 6: "read" } as const;
+  const some = { ...all, 6: "hidden" } as const;
+  const changed = (choices: typeof all | typeof some) =>
+    sharingChanged(
+      members,
+      { isPrivate: true, choices },
+      { isPrivate: false, choices },
+    );
+  assert.equal(changed(all), true);
+  assert.equal(changed(some), false);
 });
 
 test("an untouched control has nothing to save", () => {

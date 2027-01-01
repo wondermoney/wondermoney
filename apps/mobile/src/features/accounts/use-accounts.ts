@@ -37,6 +37,8 @@ export function useAccounts() {
     isAccessTransition,
     isInitialFailure: query.isError && (query.data === undefined || suppressFinancialData),
     isRefreshFailure: query.isError && query.data !== undefined && !suppressFinancialData,
+    /** Out of date, and the refresh that was asked for waits for a connection. */
+    isRefreshWaiting: query.fetchStatus === 'paused' && query.isStale && query.data !== undefined && !suppressFinancialData,
     isRefreshing: query.isFetching && query.data !== undefined,
   }
 }

@@ -52,6 +52,42 @@ export const PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS = {
     `__derived_transaction_type:${strategy}__`,
 } as const;
 
+/** The words of each choice that decides a trade's direction without a column. */
+export const PORTFOLIO_IMPORT_DIRECTION_LABELS = {
+  quantitySign: "portfolio-import-column-derive-from-signed-quantity",
+  totalAmountSign: "portfolio-import-column-derive-from-signed-amount",
+  BUY: "portfolio-import-column-use-fixed-buy",
+  SELL: "portfolio-import-column-use-fixed-sell",
+} as const;
+
+/**
+ * What a confirmed mapping reads each trade's direction from, in the order the API does: a fixed
+ * type, a column, a sign the person chose, then one the suggestion did. An API that does not count
+ * the trades leaves the first and the third out of its preview, so there is nothing sure to name.
+ */
+export function getPortfolioImportDirectionSource(
+  preview?: PortfolioImportSessionPreviewResponse | null,
+): { column: string } | { labelKey: string } | undefined {
+  const confirmed = preview?.columnMapping?.confirmed;
+  if (!confirmed || !preview.summary.readyTrades) return undefined;
+  const fixed = confirmed.fixedValues?.transactionType;
+  if (fixed) return { labelKey: PORTFOLIO_IMPORT_DIRECTION_LABELS[fixed] };
+  if (confirmed.columnMapping?.transactionType)
+    return { column: confirmed.columnMapping.transactionType };
+  const { negativeAmountMeansBuy, quantitySignIndicatesDirection } = confirmed.transformations ?? {};
+  // Earlier releases kept both, and not all of them let the person's choice win.
+  if (confirmed.derivedValues?.transactionType === "totalAmountSign" && quantitySignIndicatesDirection)
+    return undefined;
+  const sign =
+    confirmed.derivedValues?.transactionType ??
+    (quantitySignIndicatesDirection
+      ? "quantitySign"
+      : negativeAmountMeansBuy
+        ? "totalAmountSign"
+        : undefined);
+  return sign && { labelKey: PORTFOLIO_IMPORT_DIRECTION_LABELS[sign] };
+}
+
 export function parsePortfolioImportColumnSourceToken(value: string):
   | { kind: "fixedCurrency"; currency: string }
   | { kind: "fixedTransactionType"; transactionType: string }
@@ -315,7 +351,7 @@ export function validatePortfolioImportColumnMapping(
   };
 }
 
-const PORTFOLIO_IMPORT_STANDALONE_OPTIONAL_COLUMN_FIELDS: (keyof PortfolioColumnMapping)[] = [
+export const PORTFOLIO_IMPORT_STANDALONE_OPTIONAL_COLUMN_FIELDS: (keyof PortfolioColumnMapping)[] = [
   "brokerExchange",
   "feeAmount",
   "externalTransactionId",

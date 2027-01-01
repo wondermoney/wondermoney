@@ -9,7 +9,7 @@ const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
 const mockMutate = jest.fn()
 const mockReconcile = jest.fn()
-const mockClear = jest.fn()
+const mockReadAccounts = jest.fn()
 let mockPending = false
 let mockSearchParams: { then?: string } = {}
 
@@ -28,7 +28,7 @@ jest.mock('./use-offline-account-options', () => ({ useOfflineAccountOptions: ()
   refetch: jest.fn(),
 }) }))
 jest.mock('./use-create-offline-account', () => ({
-  useCreateOfflineAccount: () => ({ isPending: mockPending, unknownGuard: null, mutateAsync: mockMutate, reconcile: mockReconcile, clearUnknownGuard: mockClear }),
+  useCreateOfflineAccount: () => ({ isPending: mockPending, unknownGuard: null, mutateAsync: mockMutate, reconcile: mockReconcile, readAccounts: mockReadAccounts }),
   classifyOfflineAccountCreateFailure: () => 'general',
 }))
 const mockScreen = jest.fn()
@@ -45,7 +45,7 @@ describe('manual account creation route', () => {
   beforeEach(() => {
     mockInstitutionsFailed = false
     mockRetryInstitutions.mockReset()
-    mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockMutate.mockReset(); mockReconcile.mockReset(); mockClear.mockReset(); mockPending = false; mockSearchParams = {}
+    mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockMutate.mockReset(); mockReconcile.mockReset(); mockReadAccounts.mockReset().mockResolvedValue(false); mockPending = false; mockSearchParams = {}
     mockScreen.mockClear(); mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
   })
 

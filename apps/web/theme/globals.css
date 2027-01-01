@@ -330,6 +330,16 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Where messages start on a phone (`sonner-options.tsx`): under the header of a full-height
+     form, which can hold its Save button. Elsewhere that would cover a page's main button. The form
+     measures its header (`dialog-responsive.tsx`), which is 56px until its title wraps or the text
+     gets larger. A form that is closing is still on the page, and no longer counts. */
+  :root {
+    --toast-top: 16px;
+  }
+  :root:has([data-state="open"] [data-form-header]) {
+    --toast-top: calc(var(--form-header-height, 56px) + 8px);
+  }
   body {
     @apply bg-background text-foreground;
   }

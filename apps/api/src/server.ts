@@ -6,6 +6,7 @@ import { routeAiSdkWarningsToLogger } from '@service/ai/ai-sdk-warnings';
 import { reportCountryDatabase } from '@service/analytics/signup-country';
 import { closeBetterAuthPool } from '@service/auth/better-auth';
 import { logSignupGuardSettings } from '@service/auth/signup-guard';
+import { logEmailSettings } from '@service/email/email-transport';
 import { setupGracefulShutdown } from '@utils/graceful-shutdown';
 import logger from '@utils/logger';
 
@@ -19,6 +20,7 @@ const startServer = async () => {
   assertEnv('api');
   // What password sign-up asks for, and any of its settings that take no effect.
   logSignupGuardSettings(process.env);
+  logEmailSettings();
   // AI SDK warnings go to the log, not to `console.error`, where Sentry reports them as errors.
   routeAiSdkWarningsToLogger();
 

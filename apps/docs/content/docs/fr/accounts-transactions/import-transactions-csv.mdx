@@ -1,0 +1,91 @@
+---
+title: Importer des transactions depuis un fichier CSV, OFX, QIF ou CAMT.053
+description: Importez un historique de transactions depuis un fichier CSV, Excel, OFX, QFX, QIF ou CAMT.053 XML quand la synchronisation bancaire n’est pas disponible.
+---
+
+L’import CSV amène un relevé bancaire dans un compte quand aucune connexion bancaire n’est disponible, ou ajoute l’historique d’avant la connexion.
+
+## Avant de commencer [#before-you-start]
+
+L’export de relevé de n’importe quelle banque convient, en CSV (quel que soit le séparateur), Excel (`.xls`, `.xlsx`), OFX/QFX (`.ofx`, `.qfx`), QIF (`.qif`) ou CAMT.053 (`.xml`). Téléchargez-le sur le site de votre banque et laissez-le tel quel : des lignes au-dessus des noms de colonnes et des totaux sous les transactions ne posent pas de problème. C’est le contenu du fichier qui décide de sa lecture : un fichier OFX ou QIF enregistré avec une autre extension, comme `.txt`, est donc importé pour ce qu’il est.
+
+OFX et QFX sont les formats que la plupart des banques et Quicken proposent au téléchargement. WonderMoney lit OFX 1.x (SGML) et OFX 2.x (XML), et décode le fichier selon l’encodage qu’il déclare : les noms accentués restent donc intacts, même quand la banque a écrit en Windows-1252 ou en ISO-8859-1. Un montant est dans la devise du relevé, sauf si la banque indique une autre devise pour la transaction (`CURRENCY`). L’identifiant bancaire de chaque transaction (`FITID`) sert à savoir si elle est déjà importée : importer à nouveau le même fichier n’ajoute donc rien. Une transaction sans identifiant, ou dont l’identifiant se répète sur une autre ligne du même compte, est reconnue par sa date et son montant. Un fichier avec plusieurs comptes demande vers lequel de vos comptes va chacun. Les relevés d’investissement (`INVSTMTRS`) et ceux qui ne contiennent qu’un solde sont ignorés, avec une note dans l’import.
+
+QIF est un format plus ancien que Quicken exporte encore. WonderMoney lit les fichiers QIF de banque, de carte de crédit, d’espèces et autres, et garde le signe de chaque enregistrement : une sortie d’argent est négative, une entrée positive. Un enregistrement divisé en plusieurs lignes est importé comme une seule transaction avec son propre total ; le détail va dans la description de la transaction. QIF n’a pas d’identifiant de transaction : un nouvel import du même fichier retrouve chaque ligne par sa date et son montant. Les dates QIF n’ont pas non plus de format standard : WonderMoney lit toutes les dates du fichier pour savoir si le jour ou le mois vient en premier, et quand le fichier ne permet pas de le dire (tous les jours et les mois valent 12 ou moins), il vous demande de choisir avant l’import. Une catégorie du fichier (`L`) est gardée avec la ligne, et un virement vers un autre compte (`L[Account]`) est importé comme virement. Un fichier avec les transactions de plusieurs comptes (blocs `!Account`) demande vers lequel de vos comptes va chacun. Les enregistrements d’investissement (`!Type:Invst`) sont ignorés, avec une note dans l’import.
+
+CAMT.053 est le relevé de fin de journée ISO 20022 par lequel les banques SEPA remplacent MT940, et le fichier le plus fiable qu’une banque européenne propose. WonderMoney lit les relevés d’un document `BkToCstmrStmt` : la date de comptabilisation de chaque écriture (`BookgDt`, ou sa date de valeur quand la banque n’en indique pas) est la date de la transaction, et `CdtDbtInd` donne le sens : un débit est négatif et un crédit positif. Le nom de la contrepartie et le libellé du paiement deviennent le commerçant et la description. L’`AcctSvcrRef` d’une écriture, puis son `NtryRef`, sert à savoir si elle est déjà importée ; une écriture sans l’un ni l’autre, ou dont la référence se répète sur une autre écriture du même compte, est reconnue par sa date et son montant. Certaines banques renumérotent les écritures de chaque relevé à partir de 1 : une écriture connue seulement par son `NtryRef` doit donc aussi avoir la date et le montant de la transaction déjà dans le compte. Si les deux diffèrent, elle est nouvelle ; si un seul diffère, c’est un doublon possible. Une écriture groupée de plusieurs transactions est importée avec une ligne par transaction quand leur somme donne le montant de l’écriture, et comme une seule écriture sinon. Les écritures que la banque n’a pas encore comptabilisées (`Sts` autre que `BOOK`) sont ignorées, avec une note dans l’import. Chaque relevé porte son IBAN, et un fichier qui en contient plusieurs demande vers lequel de vos comptes va chacun ; le choix est déjà fait quand l’un de vos comptes a cet IBAN comme numéro. Un fichier qui déclare un type de document (`DOCTYPE`) est refusé : un relevé bancaire n’en a jamais, et c’est par là qu’un fichier XML tente de lire des données qu’il ne devrait pas.
+
+Pour Millennium BCP, ActivoBank, Bankinter, Banco BPI et Montepio, WonderMoney lit le format propre à la banque quand le compte a cette banque comme établissement financier. Pour tout autre fichier, il trouve les colonnes de la date, de la description et du montant d’après leurs noms, et déduit des valeurs le format des dates et le séparateur décimal. Quand les noms ne suffisent pas, un modèle d’IA indique quelle colonne est laquelle : il voit les noms des colonnes et le genre de valeurs qu’elles contiennent (dates, nombres, texte), jamais vos descriptions, vos montants ni vos dates. Cela utilise l’une des associations de colonnes CSV quotidiennes de votre foyer ; sur un serveur sans IA, ou une fois celles du jour épuisées, vous choisissez les colonnes vous-même. Si le serveur demande une adresse e-mail vérifiée avant d’utiliser l’IA, l’import l’indique, sur le web et dans l’application mobile, et peut renvoyer le lien : une fois votre adresse vérifiée, choisissez **Réessayer l’association**. Le fichier reste envoyé, et les colonnes choisies entre-temps restent telles quelles.
+
+Un fichier à l’ancien modèle CSV de WonderMoney (avec les colonnes `internalTransactionId` et `transactionTypeKey`) passe par la même vérification ; sa colonne de type décide si chaque ligne est une entrée ou une sortie d’argent.
+
+Sur un serveur auto-hébergé, les imports ont aussi besoin du [stockage de fichiers](/fr/docs/self-hosting/configure#file-storage).
+
+## Étapes [#steps]
+
+1. Téléchargez le relevé auprès de votre banque en CSV, Excel, OFX, QFX, QIF ou CAMT.053 XML.
+2. Ouvrez le compte et choisissez **Importer des transactions**.
+3. Ajoutez le fichier (5 Mo au maximum). WonderMoney le lit aussitôt et montre combien de transactions il a trouvées, les dates couvertes et les premières lignes. Un fichier OFX/QFX, QIF ou CAMT.053 n’a pas de colonnes à prévisualiser : il passe directement à la vérification.
+4. Contrôlez les lignes. Si une colonne est fausse, ouvrez **Ajuster les colonnes** et choisissez la bonne, ou changez le format des dates, celui des nombres ou l’affichage des dépenses en montants positifs (comme sur certains relevés de carte de crédit). L’aperçu suit vos changements.
+5. Choisissez **Vérifier les transactions**. WonderMoney lit toutes les lignes du fichier et les liste, sans rien importer encore :
+   - **Nouvelle** : pas encore dans le compte. Ces lignes sont incluses, sauf une dernière ligne qui pourrait être un total ou un solde plutôt qu’une transaction : elle reste décochée, à moins que vous ne l’incluiez.
+   - **Déjà dans le compte** : la même transaction a déjà été importée, depuis ce fichier ou un export qui le recoupe. Ces lignes sont ignorées.
+   - **Doublon possible** : rien dans le fichier ne l’identifie comme une transaction déjà dans le compte, mais celui-ci en contient une de même montant à quelques jours près. Ces lignes sont ignorées, sauf si vous les incluez. Consultez [Doublons possibles](#possible-duplicates).
+   - **Illisible** : une ligne dont la date ou le montant n’a pas pu être lu, avec la raison. Ces lignes ne sont jamais importées.
+6. Parcourez la liste. Décochez une ligne pour l’ignorer, ou cochez-en une pour l’inclure. Affichez un seul type de lignes et choisissez **Tout inclure** ou **Tout ignorer** pour décider de toutes en même temps.
+7. Choisissez **Importer**, qui indique combien de transactions seront ajoutées. L’import se fait en arrière-plan et montre son avancement. S’il s’arrête en route (parce que le serveur redémarre, par exemple), choisissez **Réessayer** : il reprend là où il s’était arrêté, et rien n’est importé deux fois.
+
+Un fichier qui contient plusieurs comptes demande vers lequel de vos comptes va chacun avant de pouvoir être importé. Dans un fichier OFX/QFX, chaque compte porte l’identifiant de la banque (`ACCTID`) ; dans un fichier QIF, son nom `!Account` ; dans un fichier CAMT.053, son IBAN, avec le choix déjà fait quand l’un de vos comptes a cet IBAN.
+
+Un fichier QIF dont les dates sont ambiguës affiche le choix dans la vérification : indiquez si le jour ou le mois vient en premier, et les lignes sont relues avant l’import.
+
+Un import que vous ne terminez pas expire après sept jours. Sept jours après un import, WonderMoney supprime le fichier envoyé et la liste de ses lignes ; l’import ne garde que le nom du fichier et le nombre de transactions importées et ignorées, et les transactions importées restent dans le compte.
+
+L’application mobile a la même vérification avant tout import : les lignes sont listées par type, les doublons possibles sont ignorés sauf si vous les incluez, un fichier QIF aux dates ambiguës demande l’ordre, et un fichier avec plusieurs comptes demande où va chacun. Elle accepte les mêmes fichiers et montre le même aperçu des colonnes pour un fichier CSV ou Excel : le nombre de transactions trouvées, les dates couvertes et les premières lignes, avec **Ajuster les colonnes** pour choisir les colonnes, le format des dates ou celui des nombres. Quand elle ne peut pas savoir quelles colonnes contiennent la date, la description et le montant, elle vous demande de les choisir. Utilisez le web pour les exports YNAB et Actual Budget. Si vous laissez un relevé en vérification, l’accueil du web peut proposer de le rouvrir pendant 48 heures.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/import-transactions-csv-import-modal.png"
+  alt="Fenêtre d’import de transactions avec le choix du compte et une zone où glisser le fichier du relevé."
+  caption="La fenêtre d’import accepte un fichier CSV, Excel, OFX, QFX, QIF ou CAMT.053 de 5 Mo au maximum."
+  width={1440}
+  height={900}
+/>
+
+## Doublons possibles [#possible-duplicates]
+
+Le même achat arrive souvent deux fois : une fois par la synchronisation bancaire et une fois par un fichier, à un jour d’écart ou avec une autre description. Une ligne du fichier que rien n’identifie comme déjà importée est un doublon possible quand le compte où elle va contient une transaction de même montant, entrée ou sortie d’argent, dans la même devise, datée de 3 jours au plus avant ou après elle. La vérification montre la ligne à côté de cette transaction, avec la date, la description et le montant de chacune, pour que vous les compariez.
+
+- Quand plusieurs transactions du compte pourraient être cette ligne, aucune n’est associée, et la vérification l’indique. Quand une seule porte le même commerçant, c’est elle qui est associée.
+- Une transaction du compte ne répond que d’une seule ligne. Deux cafés identiques dans le fichier contre un seul dans le compte donnent une ligne en doublon possible et l’autre nouvelle.
+- Dans les formats propres à Millennium BCP, ActivoBank, Bankinter, Banco BPI et Montepio, les lignes de même date et de même montant sont distinguées par leur description. Une ligne dont la date et le montant sont dans le compte avec une autre description est un doublon possible.
+- Seul le compte où va la ligne est contrôlé, et seulement les transactions que vous pouvez y voir. Les transactions supprimées, et les paiements annulés par la banque qui ont expiré, ne comptent pas ; les transactions masquées comptent.
+- Un doublon possible est ignoré, sauf si vous l’incluez, et rien n’est écarté sans votre choix : cochez-le et l’import l’ajoute comme nouvelle transaction.
+- Si un paiement associé expire après votre vérification et avant l’import, la vérification revient avec les lignes à jour, et rien n’est importé avant une nouvelle confirmation. Les lignes que vous aviez choisi d’ignorer le restent.
+- Dans un fichier avec plusieurs comptes, chaque ligne est comparée au compte que vous avez choisi pour elle, et l’est à nouveau quand vous changez ce choix.
+
+## Vérification [#review]
+
+Après l’import, comparez le nombre de lignes et les premiers soldes avec le fichier d’origine. Si le fichier couvre une longue période, contrôlez que les dates ont été bien interprétées.
+
+Les lignes importées reçoivent leur catégorie par le même mécanisme à règles fixes que les transactions synchronisées : la raison affichée pour une suggestion est donc la même, quelle que soit la provenance de la transaction. Quand vous attribuez une catégorie à plusieurs lignes importées à la fois, elle est enregistrée sur chaque transaction et l’association du commerçant est mise à jour pour les imports suivants.
+
+## Problèmes courants [#common-issues]
+
+- Le fichier utilise un format de date inattendu.
+- Les montants ont le mauvais séparateur décimal.
+- Les crédits et les débits sont inversés.
+- Les mêmes données ont déjà été importées d’une autre source.
+- Le fichier OFX/QFX est un relevé d’investissement, ou ne contient qu’un solde. WonderMoney l’ignore et l’indique dans l’import.
+- Dans les dates du fichier QIF, le jour ou le mois pourrait venir en premier, et l’import demande lequel avant de continuer.
+- Le fichier QIF est un export d’investissements (`!Type:Invst`). WonderMoney ignore ces enregistrements et l’indique dans l’import.
+- Le fichier CAMT.053 déclare un type de document (`DOCTYPE`). WonderMoney refuse le fichier au lieu de le lire.
+
+## Liens utiles [#related-links]
+
+- [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems)
+- [Importer depuis YNAB](/fr/docs/accounts-transactions/import-from-ynab)
+- [Importer depuis Actual Budget](/fr/docs/accounts-transactions/import-from-actual-budget)
+- [Importer des relevés bancaires PDF](/fr/docs/accounts-transactions/import-pdf-statements)
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Attribuer une catégorie aux transactions](/fr/docs/accounts-transactions/categorize-transactions)
+- [Compte manuel](/fr/docs/accounts-transactions/manual-offline-account)

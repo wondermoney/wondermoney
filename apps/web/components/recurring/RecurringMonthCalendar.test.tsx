@@ -84,6 +84,18 @@ describe("RecurringMonthCalendar", () => {
     expect(view.getAllByText("€32.50").length).toBeGreaterThan(0);
   });
 
+  test("names the number of payments once on a day without a total", () => {
+    const view = renderCalendar({
+      items: [
+        occurrence({ currency: null }),
+        occurrence({ date: "2026-03-06T00:00:00.000Z" }),
+      ],
+    });
+
+    expect(view.getByLabelText("March 5, 2026: 1 payments")).toBeTruthy();
+    expect(view.getByLabelText("March 6, 2026: 1 payments, €20.00")).toBeTruthy();
+  });
+
   test("lists the selected day's payments with their status", () => {
     const view = renderCalendar({
       items: [

@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { HoldingDetailRoute } from './holding-detail-route'
@@ -35,7 +36,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({ useProduct
 const mockDelete = jest.fn()
 const mockEdit = jest.fn()
 let mockAccess: 'allowed' | 'refused' = 'allowed'
-jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 jest.mock('./use-delete-portfolio-transaction', () => ({ ...jest.requireActual('./use-delete-portfolio-transaction'), useDeletePortfolioTransaction: () => ({ mutateAsync: mockDelete }) }))
 jest.mock('./use-edit-portfolio-transaction', () => ({ ...jest.requireActual('./use-edit-portfolio-transaction'), useEditPortfolioTransaction: () => ({ mutateAsync: mockEdit }) }))
 jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({}) }))
@@ -43,6 +44,9 @@ jest.mock('./use-held-certificates', () => ({ useHeldCertificates: () => ({ cert
 jest.mock('./redemption-amount', () => ({ RedemptionAmountRow: () => null, useOverRedeemedMessage: () => null, useRedemptionAmount: () => ({}) }))
 jest.mock('./use-portfolio-detail', () => ({ usePortfolioDetail: () => mockDetail }))
 jest.mock('./use-holding-totals', () => ({ useHoldingTotals: (...args: unknown[]) => { mockUseTotals(...args); return mockTotals } }))
+const mockUsePrices = jest.fn()
+let mockPrices: { data?: unknown; error?: unknown; isError: boolean; isFetching: boolean; isLoading: boolean; refetch: jest.Mock }
+jest.mock('./use-holding-prices', () => ({ useHoldingPriceHistory: (...args: unknown[]) => { mockUsePrices(...args); return mockPrices } }))
 jest.mock('./use-portfolio-activity', () => ({ usePortfolioActivity: (...args: unknown[]) => { mockUseActivity(...args); return mockActivity } }))
 
 async function renderRoute() {
@@ -54,6 +58,8 @@ describe('HoldingDetailRoute', () => {
   beforeEach(() => {
     mockReplace.mockReset(); mockSignOut.mockReset(); mockUseActivity.mockReset(); mockUseTotals.mockReset(); mockDelete.mockReset().mockResolvedValue(undefined); mockEdit.mockReset().mockResolvedValue(undefined); mockAccess = 'allowed'
     mockTotals = { data: totalsResponse, refetch: jest.fn() }
+    mockUsePrices.mockReset()
+    mockPrices = { data: { currency: 'USD', prices: [] }, error: null, isError: false, isFetching: false, isLoading: false, refetch: jest.fn() }
     mockParams = { portfolioId: '3', assetId: '8' }
     mockDetail = { data: { dashboard, holdings, metadata }, isAccessTransition: false, isInitialLoading: false, isInvalidId: false, isNotFound: false, isRefreshing: false, refetch: jest.fn() }
     mockActivity = { data: activityResponse, isAccessTransition: false, isInitialLoading: false, isRefreshing: false, refetch: jest.fn() }
@@ -127,7 +133,7 @@ describe('HoldingDetailRoute', () => {
     await fireEvent.press(view.getByText('Edit'))
     await fireEvent.changeText(view.getByLabelText('Quantity'), '12')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { quantity: '12' } }))
+    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { originalCurrencyId: null, originalUnitPrice: null, quantity: '12' } }))
   })
 
   it.each([
@@ -144,6 +150,38 @@ describe('HoldingDetailRoute', () => {
     expect(alert).toHaveBeenCalledWith('Delete this transaction?', expect.stringContaining('AAPL'), expect.anything(), expect.anything())
     expect(mockReplace).toHaveBeenCalledTimes(leaves ? 1 : 0)
     alert.mockRestore()
+  })
+
+  it('shows the price history of a security, to set a price in', async () => {
+    const view = await renderRoute()
+    expect(mockUsePrices).toHaveBeenLastCalledWith(8, { enabled: true })
+    expect(view.getByText('Price history')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Set price' })).toBeOnTheScreen()
+  })
+
+  it('offers no price to someone who can only read', async () => {
+    mockAccess = 'refused'
+    const view = await renderRoute()
+    expect(view.getByText('Price history')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Set price' })).toBeNull()
+  })
+
+  it.each([
+    ['cash', { financialAssetType: 'Cash' }],
+    ['a currency', { financialAssetSymbol: 'CURRENCY_EUR' }],
+    ['a savings certificate', { financialAssetType: 'Savings Certificate' }],
+  ])('has no price history for %s', async (_what, change) => {
+    mockDetail = { ...mockDetail, data: { dashboard, holdings: { holdings: [{ ...rawHolding, ...change }] }, metadata } }
+    const view = await renderRoute()
+    expect(mockUsePrices).toHaveBeenLastCalledWith(8, { enabled: false })
+    expect(view.queryByText('Price history')).toBeNull()
+  })
+
+  it('leaves the price history out on a server that has none', async () => {
+    mockPrices = { ...mockPrices, data: undefined, error: new ApiError('http', 404), isError: true }
+    const view = await renderRoute()
+    expect(view.queryByText('Price history')).toBeNull()
+    expect(view.getByText('AAPL')).toBeOnTheScreen()
   })
 
   it('offers someone who can only read no edit or delete', async () => {

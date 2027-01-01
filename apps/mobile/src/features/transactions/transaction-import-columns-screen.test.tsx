@@ -31,7 +31,7 @@ const notFound: StatementPreviewDto = { ...preview, firstDate: undefined, lastDa
 async function renderScreen(state: Partial<TransactionImportColumnsPhase> = {}, overrides: Partial<TransactionImportColumnsScreenProps> = {}, locale: 'de' | 'en' | 'es' | 'fr' | 'it' | 'pt-PT' = 'en') {
   const i18n = await initMobileI18n(locale)
   const props: TransactionImportColumnsScreenProps = {
-    state: { phase: 'columns', fileName: 'january.xlsx', preview, mapping, busy: null, failure: null, unmatched: null, ...state },
+    state: { phase: 'columns', fileName: 'january.xlsx', preview, mapping, matched: mapping, busy: null, failure: null, unmatched: null, ...state },
     locale,
     onMappingChange: jest.fn(),
     onRetryRead: jest.fn(),

@@ -1,0 +1,138 @@
+---
+title: E-Mail-Einstellungen
+description: Bestimmen, welche Arten von E-Mails WonderMoney sendet, und alle auf einmal ausschalten.
+---
+
+In den E-Mail-Einstellungen bestimmen Sie, welche E-Mails WonderMoney an Ihr WonderMoney-Konto sendet. Sie können jede Art von E-Mail einzeln ein- oder ausschalten und mit einem Hauptschalter alle nicht notwendigen E-Mails auf einmal ausschalten.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/email-preferences-notifications.png"
+  alt="Einstellungen für E-Mail-Benachrichtigungen mit dem Schalter zum Pausieren aller optionalen E-Mails und einem Schalter für jede Art von E-Mail."
+  caption="Jede Art von E-Mail hat einen eigenen Schalter, und ein Hauptschalter pausiert alle (Bildschirm auf Englisch)."
+  width={888}
+  height={1420}
+/>
+
+## Arten von E-Mails [#email-categories]
+
+Sie können jede Art einzeln ein- oder ausschalten. Am Anfang sind alle eingeschaltet.
+
+- **Budgetwarnungen**: eine E-Mail, wenn eine Budgetkategorie 80 % oder 100 % dessen erreicht, was sie für den Monat hat, einschließlich Übertrag aus früheren Monaten. Jede Kategorie warnt Sie im Monat höchstens einmal bei jeder der beiden Stufen, und Sie bekommen höchstens eine E-Mail zu Budgets am Tag. Erfasst sind alle Budgets, die Sie sehen können: die des Haushalts, egal wer sie erstellt hat, und Ihre persönlichen.
+- **Wochenrückblick**: montags eine Zusammenfassung der abgelaufenen Woche. Nach einer Woche ohne Ausgaben kommt keiner.
+- **Monatsrückblick**: am 1. eine Zusammenfassung des abgelaufenen Monats: Ihre Einnahmen und Ausgaben im Vergleich zum Üblichen, die größten Änderungen, wiederkehrende Zahlungen, Budgets, Sparquote und Nettovermögen. Solange es keine drei früheren Monate zum Vergleichen gibt, beschreibt er nur den Monat selbst. Sie brauchen mindestens eine sichtbare Transaktion, die keine Umbuchung ist. Hat der Server einen KI-Anbieter, kann ein Modell die ersten Sätze umformulieren. Ist **Einstellungen > Datenschutz > KI-Funktionen ausblenden** eingeschaltet, geschieht das nicht.
+- **Hilfe bei Import und Synchronisierung**: eine E-Mail etwa eine Stunde, nachdem die erste Synchronisierung einer von Ihnen verbundenen Bank fehlgeschlagen ist oder nur einen Teil Ihrer Daten gebracht hat, wenn es helfen kann, die Bank neu zu verbinden. Eine Schaltfläche darin öffnet Ihre Konten, wo das geht. Verlassen Sie die Seite der Bank, bevor Sie fertig sind, kommt keine E-Mail. Schlägt Ihr erster Import fehl oder bleibt er unvollständig, bekommen Sie vielleicht eine E-Mail mit Tipps zu CSV-Dateien, nach einer Stunde ohne Fortschritt und bevor 48 Stunden vergangen sind. Dafür braucht es einen Dateispeicher und Schreibzugriff. Wenn Sie abbrechen, einen Import abschließen, erfolgreich synchronisieren oder selbst Daten hinzufügen, kommt sie nicht mehr.
+- **Warnungen zu Bankanbindungen** sagen dem Mitglied, das die Bank über Enable Banking verbunden hat, dass etwas zu tun ist:
+  - etwa 7 Tage bevor die Einwilligung für die Bank abläuft und noch einmal am letzten Tag;
+  - 3 bis 6 Tage nach dem Ablauf, wenn Sie die Bank nicht neu verbunden haben. Diese Warnung kommt nur per E-Mail, ohne Push-Benachrichtigung.
+  - wenn die Bank die Einwilligung vorzeitig beendet;
+  - wenn die Synchronisierung seit zwei Tagen fehlschlägt, entweder wegen etwas, das Sie beheben können, etwa einer abgelehnten Einwilligung oder eines abgelehnten Enable-Banking-Schlüssels, oder weil die Bank noch nicht antwortet.
+
+  Bei kürzeren Problemen und solchen, bei denen Sie nichts tun können, kommt keine E-Mail. Sie bekommen jede Warnung einmal pro Fall. Nach einer erneuerten Einwilligung oder einer neuen Reihe von Fehlern kann also wieder eine kommen. Ist eine Einwilligung abgelaufen, bekommen Sie eine E-Mail und keine weitere, und gar keine, wenn die Bank sie vorzeitig beendet hatte und Sie das schon wissen.
+- **Erinnerungen an Kartenabrechnungen** kommen einmal pro abgeschlossener Abrechnung Ihrer Karte, auf der noch etwas zu zahlen ist, am Tag der Fälligkeit oder bis zu drei Tage davor.
+- **Erinnerungen an Importe**: eine E-Mail zwischen dem 4. und dem 8., wenn in einem Konto, das Sie mit Kontoauszügen führen, der abgelaufene Monat fehlt. Mit bestätigter E-Mail-Adresse bekommen Sie für jedes Konto einen Link mit seinem Namen. Sonst öffnet der Link die Seite „Konten“. Beträge stehen in keiner der beiden Fassungen.
+  - Ein Konto zählt, wenn Sie in den letzten drei Monaten zuletzt einen Kontoauszug dort importiert haben, wenn es offen ist, wenn Sie es ändern können, wenn es keine Kreditkarte ist und wenn keine funktionierende Bankanbindung es synchronisiert.
+  - Der Monat ist vorhanden, sobald jemand nach dem Monatsende eine Datei importiert oder sobald eine Datei oder eine Bank etwas mit einem Datum ab dem 16. bringt. Auch eine Datei zu öffnen, in der nichts Neues steht, zählt.
+  - Sie bekommen höchstens eine im Monat und keine in den drei Tagen nach einer anderen E-Mail dieser Arten oder in den 30 Tagen nach **Ein kurzer Blick auf Ihren Monat** oder **Während Ihrer Abwesenheit** (siehe unten).
+  - Nach zwei Erinnerungen ohne Import in eines der genannten Konten werden diese Konten weggelassen, bis Sie in eines davon importieren. Importieren Sie gar nichts, kommen so lange keine Erinnerungen mehr.
+- **Tipps für den Einstieg** können diese E-Mails enthalten.
+  - **Eine erste Erinnerung**, etwa eine Stunde nach der Registrierung und nie nach den ersten vier Tagen, wenn Ihr Haushalt keine Konten hat oder nur leere manuelle Konten, von denen Sie mindestens eines bearbeiten können. Sie zeigt den nächsten Schritt: ein Konto hinzufügen, den Enable-Banking-Schlüssel fertig einrichten oder die ersten Transaktionen hinzufügen. Sie wartet, bis Sie mit dem Einrichten aufgehört haben. Ist Ihr Enable-Banking-Schlüssel noch nicht aktiv und gibt es einen Dateispeicher, bietet die E-Mail zur Einrichtung auch den Import eines Kontoauszugs ohne Schlüssel an.
+  - **Eine letzte Erinnerung**, zwei bis fünf Tage nach der ersten und frühestens drei Tage nach der Registrierung, wenn Sie noch keine Transaktionen haben und in Ihrem Haushalt keine sehen können. Mit der Rolle Betrachter kommt keine der beiden Erinnerungen.
+  - **Ihre ersten Transaktionen sind da**, wenn eine Synchronisierung der Bank oder der Import einer eigenen Datei zum ersten Mal Transaktionen oder Orders in Ihre Konten oder Portfolios bringt. Sie wartet auf eine ruhige Stunde und kommt nach vier Tagen nicht mehr. Selbst eingegebene Transaktionen allein lösen sie nie aus.
+  - **Ein kurzer Blick auf Ihren Monat** kann nach 14 bis 21 Tagen Abwesenheit kommen, wenn Sie Transaktionen eingeben oder importieren, keine Synchronisierung mit einer Bank haben und es keine neuen Transaktionen gibt. Sie öffnet die Startseite, ohne Angaben zu Ihrer Aktivität zu machen. Für diese E-Mail und **Während Ihrer Abwesenheit** gilt zusammen: höchstens eine in sechs Monaten. Eine Erinnerung an Importe, die heute oder in den nächsten fünf Tagen fällig ist, geht vor.
+  - **Während Ihrer Abwesenheit**, 21 bis 35 Tage nach Ihrem letzten Besuch, wenn seitdem auf Ihren eigenen Konten sichtbare Transaktionen mit einem Datum in den letzten 60 Tagen gebucht wurden. Beide E-Mails kommen nicht mit der Rolle Betrachter und nicht, wenn bei einer Bankanbindung etwas zu tun ist. Beide warten nach jeder anderen optionalen E-Mail drei Tage.
+  - **Ihr Enable-Banking-Schlüssel ist abgelaufen** bekommen Sie, wenn sieben Tage ohne Aktivierung vergehen und Ihr Haushalt keine Transaktionen oder Orders hat. Sie können dann einen Kontoauszug importieren, wenn es einen Dateispeicher gibt, oder mit einem neuen Schlüssel beginnen. Mit der Rolle Betrachter kommt sie nie. Sie kommt höchstens einmal in 90 Tagen und nicht, wenn in den letzten drei Tagen eine optionale E-Mail oder in den letzten sieben Tagen drei davon kamen.
+  - Drei bis fünf Tage nach der ersten gebuchten Transaktion auf einem Konto, das Ihnen gehört, bekommen Sie vielleicht einen Vorschlag für einen ersten Plan. Dafür müssen Sie im Haushalt etwas bearbeiten können, dürfen kein Budget, Ziel oder Portfolio haben, müssen mindestens einen Tag inaktiv gewesen sein und drei Tage lang keine optionale E-Mail bekommen haben. Er kommt nie nach einer letzten Erinnerung.
+
+  Die ersten drei kommen jeweils nur ein einziges Mal. Keine davon zeigt einen Betrag oder Saldo.
+
+Bei Tipps und Erinnerungen an Importe bekommt nur eine bestätigte Adresse, die zu Ihrer Anmeldung passt, persönliche Angaben wie Kontonamen, die Anzahl der Transaktionen oder den Stand der Einrichtung. Sonst bekommen Sie einen allgemeinen Tipp ohne Ihren Namen und ohne Links zu bestimmten Konten. „Ein kurzer Blick auf Ihren Monat“ und die Tipps zum Import sind für alle allgemein gehalten.
+
+Nach drei optionalen E-Mails in sieben Tagen pausieren die nicht dringenden. Warnungen zu Bankanbindungen, Hilfe bei Import und Synchronisierung und Erinnerungen an Kartenabrechnungen können trotzdem kommen und zählen zu dieser Grenze. Fällt ein Montag auf den Ersten des Monats, ersetzt der Monatsrückblick den Wochenrückblick.
+
+Budgetwarnungen, Wochenrückblick und Monatsrückblick werden um 09:00 Uhr Lissabonner Zeit gesendet. Dafür zählen dieselben Transaktionen wie in den Berichten: alle, die Sie im Haushalt sehen können, auch vorgemerkte und solche ohne Kategorie, aber nie eine ausgeblendete oder eine auf einem privaten Konto eines anderen Mitglieds, das nicht mit Ihnen geteilt ist. Keine der drei wird gesendet, solange Ihr Haushalt ein offenes Konto hat, das noch über GoCardless verbunden ist, weil die Zahlen veraltet wären: [Verbinden Sie es neu](/de/docs/accounts-transactions/manage-bank-connections#reconnect-an-account-from-gocardless).
+
+E-Mails kommen in der Sprache Ihres WonderMoney-Kontos. Bei jeder Art steht, ob sie **Ein**, **Pausiert** oder **Aus** ist. Wenn Sie alle optionalen E-Mails pausieren, sind die Arten pausiert, die Sie eingeschaltet gelassen haben. Budgetwarnungen und die zwei Rückblicke können auch als pausiert erscheinen, wenn Ihre Adresse ungültig ist.
+
+Die Warnungen zu Bankanbindungen erscheinen auch als Banner auf der Startseite, im Web und in der mobilen App, mit einem Link zum erneuten Verbinden. Wenn Sie das Banner ausblenden, verschwindet diese Warnung bis zur nächsten. Ist eine Einwilligung abgelaufen, bleibt das Banner, bis Sie die Bank neu verbinden, die Verbindung entfernen, ihre Konten schließen oder es ausblenden.
+
+### E-Mail abbestellen [#stop-an-email]
+
+Sie können diese E-Mails auf drei Wegen abbestellen, und jeder schaltet nur diese Art aus:
+
+- mit der Schaltfläche zum Abbestellen, die Ihre E-Mail-App bei der E-Mail zeigt;
+- mit dem Link zum Abbestellen am Ende der E-Mail. Er öffnet eine Seite, die die betroffenen E-Mails nennt, und nichts ändert sich, bis Sie dort **Abbestellen** wählen. Sie müssen dafür nicht angemeldet sein;
+- mit dem Schalter der Art in den Einstellungen, auf die auch jede E-Mail verlinkt.
+
+Links zum Abbestellen funktionieren 30 Tage nach dem Senden der E-Mail. Danach öffnet der Link eine Seite, die Sie zu den Einstellungen führt.
+
+### Was der Server für diese E-Mails speichert [#what-the-server-keeps-for-these-emails]
+
+- Für **Ein kurzer Blick auf Ihren Monat** und **Während Ihrer Abwesenheit**: den Tag, an dem Sie WonderMoney zuletzt genutzt haben, im Web, in der mobilen App oder über die API oder einen verbundenen KI-Client, nie die Uhrzeit oder was Sie getan haben. Er wird nach 35 Tagen ohne Nutzung gelöscht oder sobald Sie **Tipps für den Einstieg** ausschalten oder alle optionalen E-Mails pausieren, und wird dann nicht mehr aufgezeichnet. Das Datum, an dem Sie diese E-Mail zuletzt bekommen haben, wird sechs Monate gespeichert.
+- Für die Erinnerungen an Importe: welche Konten sie wann genannt haben und welche Konten jeder Import erreicht hat, mit dem neuesten Datum in jedem, drei Monate lang. Bei einer Datei, die Sie nicht importiert haben, weil nichts Neues darin stand, werden die Konten bis zum 9. des Monats gespeichert, oder des nächsten Monats, wenn Sie zuletzt am 9. oder später daran gearbeitet haben, und mindestens eine Woche ab dem Beginn des Imports.
+
+Wenn Sie Ihr WonderMoney-Konto löschen, wird das alles auf einmal gelöscht.
+
+## Hauptschalter [#master-switch]
+
+Der Hauptschalter (**Alle optionalen E-Mails pausieren**) schaltet alle oben genannten Arten auf einmal aus. Ihre Auswahl für jede Art bleibt gespeichert und gilt wieder, wenn Sie den Hauptschalter ausschalten. Die E-Mails, die immer gesendet werden, und Push-Benachrichtigungen stoppt er nicht.
+
+## E-Mails, die immer gesendet werden [#emails-that-are-always-sent]
+
+Manche E-Mails betreffen Ihr WonderMoney-Konto selbst. Keine Art und kein Hauptschalter stoppt sie, und sie haben keinen Link zum Abbestellen:
+
+- die Willkommens-E-Mail, einmal bei der Registrierung (auch wenn Sie einem Haushalt über eine Einladung beitreten);
+- der Link zum Bestätigen Ihrer Adresse, wenn Sie ihn für eine KI-Funktion anfordern, die eine bestätigte Adresse braucht, oder wenn Sie Ihre Adresse bestätigen müssen, um ein älteres Konto neu zu verbinden.
+- die E-Mail zum Zurücksetzen des Passworts, wenn Sie sie anfordern;
+- die E-Mail, dass der angeforderte Datenexport fertig ist. Ohne Dateispeicher laden Sie ihn direkt in der Web-App herunter, und es wird keine E-Mail gesendet.
+- der Link zur Einrichtung des Enable-Banking-Schlüssels, wenn Sie ihn in der mobilen App anfordern;
+- die Warnung, dass eines Ihrer API-Tokens innerhalb einer Woche abläuft;
+- eine Einladung in einen Haushalt, gesendet an die Adresse, die Sie einladen, in der Sprache Ihres WonderMoney-Kontos;
+- die Bestätigung, dass jemand Ihre Einladung angenommen hat, oder ein Hinweis, wenn jemand mit der Rolle Inhaber oder Admin Sie aus dem Haushalt entfernt;
+- eine E-Mail, wenn ein anderes Mitglied dasselbe Bankkonto verknüpft und sich dafür entscheidet, Ihr vorhandenes privates Konto anzusehen. Wenn Sie es in den Einstellungen teilen, kommt keine.
+- die Bestätigung, dass Ihr WonderMoney-Konto gelöscht wurde, einmal an die Adresse, die es hatte;
+- die E-Mails zur Sicherheit weiter unten.
+
+In jeder steht am Ende, warum Sie sie bekommen haben. Lädt eine E-Mail zum Antworten ein, erreicht Ihre Antwort das Team, das den Server betreibt.
+
+### E-Mails zur Sicherheit [#security-emails]
+
+Sie bekommen eine E-Mail, wenn sich etwas an der Anmeldung bei Ihrem WonderMoney-Konto ändert:
+
+- **Neue Anmeldung**: Bei Ihrem WonderMoney-Konto gab es eine Anmeldung von einem Gerät, das dafür in den letzten 30 Tagen nicht verwendet wurde. Ein Gerät ist hier eine Art von Browser auf einem System, zum Beispiel Firefox unter Windows, oder die mobile App unter iOS oder Android. Ein Update des Browsers ist also kein neues Gerät. Beim ersten Gerät, das Sie verwenden, kommt keine. Danach löst ein Browser oder eine App, die sich nicht erkennen lässt, immer eine Warnung aus.
+- **Passwort geändert**: Ihr Passwort wurde in den Einstellungen geändert oder über die Seite zum Anmelden zurückgesetzt;
+- **Passwort hinzugefügt**: Ein WonderMoney-Konto, das sich nur mit Google, Apple oder Single Sign-on anmelden ließ, hat durch ein Zurücksetzen ein Passwort bekommen;
+- **Zwei-Faktor-Authentifizierung eingeschaltet** oder **ausgeschaltet**;
+- **Passkey hinzugefügt** oder **entfernt**.
+
+In jeder steht, wann es passiert ist, auf die Minute genau in UTC, und die Art des Geräts, soweit der Browser sie nennt. Ihr Passwort, ein Code, ein Link zum Anmelden oder Ihre IP-Adresse stehen nie darin. Waren Sie es nicht, setzen Sie Ihr Passwort sofort auf der Seite zum Anmelden zurück. Öffnen Sie dann **Einstellungen** und wählen Sie **Sicherheit** (in der mobilen App **Mehr > Einstellungen > Sicherheit**), um Geräte abzumelden, die Sie nicht kennen, und Ihre Zwei-Faktor-Authentifizierung und Passkeys zu prüfen. Die Schaltfläche in der E-Mail öffnet diese Seite. Hat der Server ein Postfach für den Support, können Sie auf die E-Mail antworten, um Hilfe zu bekommen. Das Demokonto bekommt keine E-Mails zur Sicherheit.
+
+## Wo Sie das finden [#where-to-find-it]
+
+1. Öffnen Sie **Einstellungen** und wählen Sie **Benachrichtigungen**. In der mobilen App öffnen Sie **Mehr > Einstellungen** und wählen **Benachrichtigungen**.
+2. Schalten Sie jede Art ein oder aus. Eine Änderung wird sofort gespeichert.
+
+Wenn Sie die E-Mail-Einstellungen nicht sehen, prüfen Sie, ob Sie mit dem richtigen WonderMoney-Konto angemeldet sind und ob die Seite der Einstellungen ganz geladen ist.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/email-preferences-notifications-mobile.png"
+  alt="Eingeschaltete Erinnerungen an Importe bei den E-Mail-Benachrichtigungen in der mobilen App."
+  caption="In der mobilen App scrollen Sie nach unten zu den Erinnerungen an Importe, um diese E-Mails ein- oder auszuschalten (Bildschirm auf Englisch)."
+  width={402}
+  height={874}
+/>
+
+## Push-Benachrichtigungen in der mobilen App [#push-notifications-in-the-mobile-app]
+
+Die mobile App kann Budgetwarnungen, Erinnerungen an Kartenabrechnungen und Warnungen zu Bankanbindungen auch als Push-Benachrichtigung zeigen. Unter **Mehr > Einstellungen > Benachrichtigungen**, im Bereich **Push-Benachrichtigungen**, ist jede ausgeschaltet, bis Sie sie einschalten, und beim ersten Mal fragt das Smartphone nach der Erlaubnis. Wählen Sie **Testbenachrichtigung senden** und prüfen Sie, ob sie auf Ihrem Smartphone ankommt.
+
+Nach der Einrichtung kann die App beim Verbinden einer Bank Warnungen zu Bankanbindungen anbieten, wenn alle Schalter für Push-Benachrichtigungen aus sind. Budgetwarnungen kann sie nach Ihrem ersten Budget anbieten und Erinnerungen an Kartenabrechnungen, wenn Sie eine Abrechnung ansehen oder Transaktionen Ihrer eigenen Karte importieren. Jedes Angebot können Sie ablehnen, und es erscheint auf jedem Smartphone nur einmal. Prüfen Sie neben jedem Schalter für Push-Benachrichtigungen auch die passende E-Mail-Einstellung. Sind beide eingeschaltet, können Sie beides bekommen.
+
+Die Erinnerung an den Wochencheck hat hier keinen Schalter. Sie schalten sie unter [Experimentelle Funktionen](/de/docs/settings-security-privacy/preview-features#weekly-review) ein oder aus.
+
+In Push-Benachrichtigungen stehen keine Beträge und keine Angaben zu Händlern. Eine Budgetwarnung für eine einzelne Kategorie kann deren Namen auf dem Sperrbildschirm zeigen. Benachrichtigungen kommen auf registrierten Smartphones an, solange Sie angemeldet sind, unabhängig von E-Mails. Wenn Sie einen eigenen Server betreiben, siehe [Push-Benachrichtigungen](/de/docs/self-hosting/mobile-app#push-notifications).
+
+## Verwandte Seiten [#related-pages]
+
+- [Profil](/de/docs/settings-security-privacy/profile-preferences)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)
+- [Einstellungen, Sicherheit und Datenschutz](/de/docs/settings-security-privacy)

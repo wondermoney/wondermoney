@@ -1,4 +1,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
+import { AccessibilityInfo } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
@@ -10,6 +12,7 @@ import { useBudgetDetail } from './use-budget-detail'
 import { useBudgetMetadataMutation } from './use-budget-metadata-mutation'
 
 export function BudgetEditRoute() {
+  const { t } = useTranslation()
   const params = useLocalSearchParams<{ budgetId?: string | string[] }>()
   const budgetId = parseBudgetId(params.budgetId)
   const detail = useBudgetDetail(budgetId)
@@ -45,7 +48,14 @@ export function BudgetEditRoute() {
     onBack={() => void guard.leave(() => router.replace('/budgets' as Href))}
     onRetry={async () => { await detail.refetch() }}
     pending={mutation.isPending}
-    onSaveMetadata={async (value) => { if (budgetId === null) return; await mutation.mutateAsync({ budgetId, value }) }}
+    onSaveMetadata={async (value) => {
+      if (budgetId === null) return
+      await mutation.mutateAsync({ budgetId, value })
+      guard.release()
+      // The form closes on a save. Queued, so that the page it closes to doesn't cut it off.
+      AccessibilityInfo.announceForAccessibilityWithOptions(t('budgetEdit.saved'), { queue: true })
+      router.replace('/budgets' as Href)
+    }}
     deletePending={deleteMutation.isPending}
     onDeleteBudget={async () => { if (budgetId === null) return; await deleteMutation.mutateAsync(budgetId); guard.release(); router.replace('/budgets' as Href) }}
   />

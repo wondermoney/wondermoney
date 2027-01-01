@@ -1,0 +1,100 @@
+---
+title: Gérer les connexions bancaires
+description: Vérifiez, actualisez ou supprimez les banques et les comptes connectés.
+---
+
+Une connexion bancaire peut expirer, demander une nouvelle autorisation ou cesser de se synchroniser quand une banque change ses exigences de sécurité. Cette page vous aide à garder les données importées à jour et à supprimer les sources que vous ne voulez plus utiliser.
+
+## Reconnecter un compte venu de GoCardless [#reconnect-an-account-from-gocardless]
+
+Ouvrez **Réglages → Connexions** dans l’application web et sélectionnez **Reconnecter une banque**. Après avoir autorisé l’accès auprès de la banque, passez en revue chaque compte partagé. WonderMoney propose le compte existant si l’IBAN correspond. Choisissez le compte à associer, ajoutez un compte séparé ou ignorez-le.
+
+Associer un compte garde l’historique enregistré. La synchronisation automatique commence après la date de la dernière transaction enregistrée, affichée dans la vérification. S’il y a des trous dans l’historique partagé par votre banque, ouvrez le compte et utilisez **Importer des transactions** pour vérifier et ajouter ce qui manque.
+
+## Connecter une autre banque [#connect-another-bank]
+
+Sur le web, choisissez **Connecter une banque** dans **Réglages → Connexions**. Dans l’application mobile, choisissez **Connecter une banque** dans **Plus → Connexions bancaires**. Les étapes sont celles de [Connecter un compte bancaire](/fr/docs/accounts-transactions/connect-bank-account). Un lecteur du foyer ne peut pas connecter de banque.
+
+## État de la connexion [#connection-status]
+
+Sur le web, **Réglages → Connexions** liste chaque banque avec ses comptes, la date d’expiration de son autorisation et un état :
+
+- **Associée** : la connexion est active.
+- **Création** ou **Autorisée** : la connexion attend l’autorisation de la banque ou la vérification des comptes.
+- **Expire dans N jours** : l’autorisation se termine dans les 14 jours. **Reconnecter** apparaît sur la ligne.
+- **Expirée** : l’autorisation est terminée et la connexion en demande une nouvelle.
+- **Terminée par votre banque** : la banque a retiré l’accès avant la fin de l’autorisation.
+- **Erreur** : la connexion n’a pas abouti.
+
+L’application mobile liste les mêmes connexions sous **Plus → Connexions bancaires**, avec l’état **Connectée**, **En cours**, **Expire bientôt**, **Autorisation expirée**, **Terminée par la banque** ou **Erreur**, la date d’expiration de l’autorisation et la date à laquelle remontent les données.
+
+Les connexions SimpleFIN sont listées à part, avec l’état **Connectée**, **Première synchronisation en cours**, **Accès révoqué**, **Expirée** ou **Erreur**.
+
+Vous ne voyez que l’état de vos propres connexions, et il porte sur votre compte, pas sur la banque ou le fournisseur dans son ensemble.
+
+## Quand une connexion ou une synchronisation échoue [#when-a-connection-or-a-sync-fails]
+
+Si vous lancez une connexion depuis **Comptes** sur le web et revenez de la banque sans elle, parce que vous avez annulé l’autorisation par exemple, la page affiche **La connexion bancaire n’a pas abouti**. Aucune donnée bancaire n’est ajoutée, et l’avis propose **Réessayer la connexion bancaire**, **Ajouter un compte manuellement** et **Importer un CSV ou un relevé bancaire**. L’avis ne nomme pas la banque.
+
+Une synchronisation qui échoue sur une connexion existante est consignée dans l’historique de cette connexion. L’application mobile, et la liste SimpleFIN sur le web, montrent aussi la raison sous la connexion, et quand une banque n’a pas été mise à jour depuis plus de 2 jours, la page d’accueil l’indique et nomme la banque.
+
+**Historique de synchronisation**, sur une connexion, liste les 20 derniers essais de synchronisation de WonderMoney, avec le résultat de chacun.
+
+Si la liste des banques ne peut pas être chargée, pendant une panne du fournisseur par exemple, l’application mobile affiche **Les banques n’ont pas pu être chargées** avec **Réessayer**. Sur le web, la liste reste vide : fermez la fenêtre et réessayez plus tard.
+
+## Quand le compte est déjà dans votre foyer [#when-the-account-is-already-in-your-household]
+
+Quand deux personnes d’un foyer détiennent ensemble un compte bancaire et le connectent toutes les deux, la seconde connexion enregistrerait le compte, et chaque transaction, une deuxième fois. C’est pourquoi WonderMoney n’ajoute pas un compte qui a le même IBAN, dans la même banque et la même devise, qu’un compte déjà connecté par un autre membre. Sur le web, la page d’accueil, **Comptes** et **Réglages → Connexions** affichent **Ce compte est déjà dans votre foyer**, avec le nom du compte et celui de la personne qui l’a connecté ; dans l’application mobile, c’est **Plus → Connexions bancaires**. Rien d’autre sur ce compte, comme son solde ou ses transactions, n’est montré avant votre choix :
+
+- **Utiliser le compte existant** : aucun second compte n’est ajouté et vous pouvez voir celui qui existe. S’il est privé, vous recevez l’accès **Peut voir**, puisque votre propre banque vous montre déjà ce compte ; son propriétaire ou le propriétaire du foyer peut le changer sous [confidentialité des comptes](/fr/docs/household/account-privacy). Le propriétaire du compte reçoit un e-mail indiquant que vous le voyez désormais, avec un lien vers ses réglages de partage. Votre connexion est conservée : le compte se synchronise par une seule connexion à la fois, celle avec laquelle il a été connecté tant qu’elle fonctionne. Si cette connexion est terminée, ou se termine plus tard, le compte passe sur la vôtre et se synchronise par elle, avec son historique et sans rien enregistrer deux fois, jusqu’à ce que son propriétaire reconnecte sa banque. Si vous ne voyez plus le compte (son propriétaire cesse de le partager avec vous, ou vous quittez le foyer), votre connexion ne l’alimente plus et il revient à celle de son propriétaire. Si vous connectez plus tard le même compte bancaire, après une reconnexion par exemple, la question ne revient pas.
+- **Ajouter une copie séparée** : le compte est aussi ajouté comme le vôtre, avec chaque transaction enregistrée à nouveau, et les totaux du foyer les comptent donc deux fois. Ne choisissez cette option que si vous voulez garder votre propre copie.
+
+Vous ne voyez ce choix que pour une connexion que vous avez faite, et un lecteur du foyer ne peut pas le faire. Un compte d’un autre foyer n’est jamais proposé, ni un compte privé d’une personne qui a quitté le vôtre.
+
+## Quand une carte reconnectée ne peut pas être reconnue [#when-a-reconnected-card-cant-be-matched]
+
+Une reconnexion reconnaît en général chaque carte d’elle-même, sans rien demander. Une carte connectée avant que WonderMoney n’enregistre son identifiant bancaire, et que vous avez renommée, ou l’une de deux cartes de même nom, peut ne pas être reconnue avec certitude. L’ajouter comme nouveau compte enregistrerait tout son historique une deuxième fois. C’est pourquoi, quand la connexion que vous avez reconnectée contient un compte qui pourrait être cette carte (du même type et de la même devise, sans IBAN et pas encore pris par une autre carte, quel que soit son nom), WonderMoney ne l’ajoute pas et demande **Avez-vous déjà cette carte ?** sur le web (page d’accueil, **Comptes** et **Réglages → Connexions**) et dans l’application mobile (**Plus → Connexions bancaires**) :
+
+- **Même carte que** un compte de la liste : ce compte continue comme cette carte, un seul compte avec son historique et rien d’enregistré deux fois. Il se synchronise par la nouvelle connexion, et l’ancienne est supprimée quand elle ne contient plus de compte.
+- **Autre carte** : la carte est ajoutée comme nouveau compte, et sa première synchronisation commence.
+
+Quand la banque identifie la carte, WonderMoney retient votre réponse, et la reconnexion suivante la reconnaît sans rien demander. Si vous laissez la question sans réponse et reconnectez plus tard cette connexion, elle est posée à nouveau, et rien n’est ajouté entre-temps. Une fois la connexion terminée, vous ne pouvez plus répondre avant de la reconnecter. Si le compte de la liste n’est plus disponible (une autre carte l’a pris, ou il a été supprimé), vous pouvez ajouter la carte comme nouveau compte ou **Ignorer** la question. Vous ne voyez la question que pour une connexion que vous avez faite, et un lecteur du foyer ne peut pas y répondre.
+
+## Avant de commencer [#before-you-start]
+
+Regardez si le problème ne touche qu’un compte ou toute la connexion bancaire. Si une nouvelle authentification est demandée, terminez-la avant tout autre changement.
+
+## Étapes [#steps]
+
+1. Ouvrez **Réglages → Connexions** sur le web, ou **Plus → Connexions bancaires** dans l’application mobile.
+2. Regardez l’état de chaque connexion et la date d’expiration de son autorisation. Ouvrez **Historique de synchronisation** pour voir le déroulement des dernières synchronisations.
+3. Sélectionnez **Reconnecter** sur une connexion dont l’autorisation se termine, a expiré ou a été arrêtée par la banque, et autorisez-la à nouveau auprès de la banque. Un compte que WonderMoney reconnaît comme l’un des vôtres garde son historique : par l’identifiant que lui donne la banque ou par son IBAN. Pour un compte sans l’un ni l’autre, comme une carte ajoutée avant que WonderMoney ne garde cet identifiant, c’est le nom et la devise parmi les comptes de cette connexion qui comptent. Ajouter la banque comme nouvelle connexion reconnaît aussi l’identifiant et l’IBAN, mais ne reprend aucun compte d’après son nom, sauf depuis d’anciennes versions de l’application mobile, qui peuvent encore reprendre une carte de votre seule connexion terminée avec cette banque. Si une carte ne peut pas être reconnue avec certitude, [on vous demande si vous l’avez déjà](#when-a-reconnected-card-cant-be-matched). Une connexion SimpleFIN dont l’accès a été révoqué demande plutôt un nouveau jeton de configuration.
+4. Ne supprimez une connexion que si vous ne voulez plus d’imports par elle. Sur le web, sélectionnez l’icône d’arrêt de la synchronisation dans la colonne **Actions** et confirmez avec **Arrêter la synchronisation** ; dans l’application mobile, ou pour une connexion SimpleFIN, sélectionnez **Déconnecter**. Les données déjà importées restent. Les transactions que vous aviez ajoutées et qui étaient [en attente de la banque](/fr/docs/accounts-transactions/understand-transactions#expected-balance) deviennent des transactions ordinaires, et le solde du compte reste le dernier indiqué par la banque. Vous pouvez recommencer sans risque : si le premier essai n’aboutit pas, le suivant termine le travail.
+
+Pour Enable Banking, la déconnexion demande aussi la suppression de la session chez le fournisseur. Si celui-ci est indisponible, WonderMoney réessaie en arrière-plan. Si vous utilisez votre propre application Enable Banking, déconnectez vos banques dans WonderMoney **avant** de désactiver ou de supprimer l’application là-bas. Une application inactive ne peut pas mettre fin à ses autorisations : WonderMoney vous indique donc quand l’une d’elles est peut-être encore ouverte, et vous y mettez fin vous-même. Vous pouvez consulter ou révoquer l’accès vous-même auprès de votre banque ou sur la page des [autorisations de partage de données d’Enable Banking](https://enablebanking.com/data-sharing-consents/). La fin de l’autorisation bancaire dépend de la banque et du fournisseur.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/manage-bank-connections-overview.png"
+  alt="Onglet Connexions des réglages, avec une liste de connexions bancaires encore vide."
+  caption="Les connexions bancaires se trouvent dans Réglages, sous Connexions, avec l’état de synchronisation de chacune."
+  width={1440}
+  height={900}
+/>
+
+## Vérification [#review]
+
+Après avoir mis une connexion à jour, vérifiez que de nouvelles transactions apparaissent et que les soldes correspondent à ce que vous attendez. Si plusieurs comptes dépendent de la même banque, contrôlez-les un par un.
+
+## Problèmes courants [#common-issues]
+
+- La banque a changé sa page de connexion ou ses règles de sécurité.
+- Un compte s’est synchronisé et pas un autre.
+- Sur le web, une connexion supprimée apparaît encore jusqu’au prochain chargement de la liste.
+- La connexion bancaire fonctionne, mais le compte est [privé](/fr/docs/household/account-privacy), et les autres membres du foyer ne le voient donc pas.
+
+## Liens utiles [#related-links]
+
+- [Connecter votre premier compte bancaire](/fr/docs/start-here/connect-first-bank-account)
+- [Problèmes de connexion bancaire](/fr/docs/troubleshooting/bank-connection-problems)
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Transactions manquantes ou en double](/fr/docs/accounts-transactions/missing-duplicate-transactions)

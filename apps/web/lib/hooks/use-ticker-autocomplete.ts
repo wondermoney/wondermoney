@@ -16,13 +16,17 @@ import {
   useState,
 } from "react";
 
+import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
+import { getKnownTicker } from "@/lib/api/financial-markets/getKnownTicker";
 import {
   getTickerSearch,
   type TickerSearchResponse,
 } from "@/lib/api/financial-markets/useTickerSearch";
 
 /** Each picker has its own timer. Superseded calls settle with the last search in the burst. */
-function createDebouncedTickerSearch() {
+function createDebouncedTickerSearch(
+  ask: (query: string) => Promise<TickerSearchResponse>,
+) {
   let queued: {
     timer: ReturnType<typeof setTimeout>;
     resolve: (result: Promise<TickerSearchResponse>) => void;
@@ -33,7 +37,7 @@ function createDebouncedTickerSearch() {
     const request = new Promise<TickerSearchResponse>((resolve) => {
       const timer = setTimeout(() => {
         queued = undefined;
-        resolve(getTickerSearch(query));
+        resolve(ask(query));
       }, 200);
       queued = { timer, resolve };
     });
@@ -45,6 +49,9 @@ function createDebouncedTickerSearch() {
 export type TickerAutocompleteItem = {
   currency: string;
   exchange: string;
+  /** Set on a listing the server has already, shown where tickers can't be searched. */
+  financialAssetId?: number;
+  isin?: string;
   name: string;
   symbol: string;
 };
@@ -61,9 +68,24 @@ export function getTickerAutocompleteItemKey(
   return `${item.symbol}::${item.exchange}`;
 }
 
+/** "Airbus SE · XPAR · EUR": what tells one listing of a ticker from another. */
+export const describeListing = (listing: Omit<TickerAutocompleteItem, "symbol">) =>
+  [listing.name, listing.exchange, listing.currency].filter(Boolean).join(" · ");
+
+/**
+ * Why nothing was found: the server has no market data at all, it doesn't know the typed ticker
+ * either, or the search or the lookup failed.
+ */
+type TickerSearchProblem = "unavailable" | "unknown" | "failed" | "lookup-failed";
+
 interface UseTickerAutocompleteOptions {
+  /**
+   * Without market data to search, a typed ticker is looked up among the assets the server has, and
+   * picking one of them confirms it. Editing the text after a pick takes it back, with an empty ticker.
+   */
+  acceptsTypedTicker?: boolean;
   selectedTicker?: string | null;
-  onTickerSelected: (ticker: string) => void;
+  onTickerSelected: (ticker: string, listing?: TickerAutocompleteItem) => void;
 }
 
 /**
@@ -73,6 +95,7 @@ interface UseTickerAutocompleteOptions {
  * rendering — only the search/open/close/touch plumbing is shared here.
  */
 export function useTickerAutocomplete({
+  acceptsTypedTicker = false,
   selectedTicker,
   onTickerSelected,
 }: UseTickerAutocompleteOptions) {
@@ -102,7 +125,12 @@ export function useTickerAutocomplete({
   // while the browser's starts at 0, so the input's id and aria attributes
   // never matched on hydration. React's useId is the same on both sides.
   const autocompleteId = useId();
-  const search = useMemo(() => createDebouncedTickerSearch(), []);
+  const pickedRef = useRef<string>(undefined);
+  const search = useMemo(() => createDebouncedTickerSearch(getTickerSearch), []);
+  const lookUp = useMemo(() => createDebouncedTickerSearch(getKnownTicker), []);
+  const [searchProblem, setSearchProblem] = useState<TickerSearchProblem>();
+  const unavailableRef = useRef(false);
+  const latestQueryRef = useRef("");
 
   const autocomplete = useMemo(
     () =>
@@ -129,32 +157,70 @@ export function useTickerAutocomplete({
                 // API rejects an empty/whitespace-only searchTerm with a 400,
                 // so skip the request entirely in that case.
                 const trimmedQuery = query.trim();
-                if (!trimmedQuery) {
-                  return Promise.resolve([]);
+                latestQueryRef.current = trimmedQuery;
+                // An answer to text that was changed since says nothing about the new text.
+                const report = (problem: TickerSearchProblem | undefined) => {
+                  if (latestQueryRef.current === trimmedQuery) setSearchProblem(problem);
+                };
+                const findKnown = () =>
+                  // The newest text: the searches it replaced are answered after its own.
+                  lookUp(latestQueryRef.current).then(
+                    (results) => {
+                      report(results.length > 0 ? "unavailable" : "unknown");
+                      return results as TickerAutocompleteHit[];
+                    },
+                    () => {
+                      report("lookup-failed");
+                      return [];
+                    },
+                  );
+                // Without market data every further search would be refused as well.
+                if (unavailableRef.current) {
+                  if (!trimmedQuery || !acceptsTypedTicker) {
+                    setSearchProblem("unavailable");
+                    return Promise.resolve([]);
+                  }
+                  return findKnown();
                 }
-                return search(trimmedQuery) as Promise<
-                  TickerAutocompleteHit[]
-                >;
+                if (!trimmedQuery) return Promise.resolve([]);
+                return search(trimmedQuery).then(
+                  (results) => {
+                    report(undefined);
+                    return results as TickerAutocompleteHit[];
+                  },
+                  (error: unknown) => {
+                    unavailableRef.current =
+                      getApiErrorCode(error) ===
+                      API_ERROR_CODE.FEATURE_DISABLED;
+                    if (unavailableRef.current && acceptsTypedTicker) {
+                      return findKnown();
+                    }
+                    report(unavailableRef.current ? "unavailable" : "failed");
+                    return [];
+                  },
+                );
               },
               // Selecting an option with the keyboard (ArrowDown + Enter) goes
               // through the source's onSelect. Without it, only mouse clicks
               // select a ticker and Enter silently does nothing.
               onSelect({ item, setQuery, setIsOpen }) {
+                pickedRef.current = item.symbol;
                 setQuery(item.symbol);
                 setIsOpen(false);
-                onSelectedRef.current(item.symbol);
+                onSelectedRef.current(item.symbol, item);
               },
             },
           ] as AutocompleteSource<TickerAutocompleteHit>[];
         },
       }),
-    [autocompleteId, search, t],
+    [acceptsTypedTicker, autocompleteId, lookUp, search, t],
   );
 
-  const onItemClick = (ticker: string) => {
+  const onItemClick = (ticker: string, listing?: TickerAutocompleteItem) => {
+    pickedRef.current = ticker;
     autocomplete.setQuery(ticker);
     autocomplete.setIsOpen(false);
-    onTickerSelected(ticker);
+    onTickerSelected(ticker, listing);
   };
 
   useEffect(() => {
@@ -166,6 +232,14 @@ export function useTickerAutocomplete({
     document.addEventListener("pointerdown", handlePointerDown);
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [autocomplete]);
+
+  const query = autocompleteState?.query.trim();
+  useEffect(() => {
+    if (!acceptsTypedTicker || pickedRef.current === undefined) return;
+    if (query === pickedRef.current) return;
+    pickedRef.current = undefined;
+    onSelectedRef.current("");
+  }, [acceptsTypedTicker, query]);
 
   const { getEnvironmentProps } = autocomplete;
   useEffect(() => {
@@ -189,9 +263,7 @@ export function useTickerAutocomplete({
   }, [getEnvironmentProps]);
 
   useEffect(() => {
-    if (selectedTicker) {
-      autocomplete.setQuery(selectedTicker);
-    }
+    if (selectedTicker) autocomplete.setQuery(selectedTicker);
   }, [autocomplete, selectedTicker]);
 
   return {
@@ -202,5 +274,6 @@ export function useTickerAutocomplete({
     panelRef,
     environmentRef,
     onItemClick,
+    searchProblem,
   };
 }

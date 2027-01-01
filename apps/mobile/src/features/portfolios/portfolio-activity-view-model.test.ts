@@ -62,6 +62,15 @@ describe('portfolio activity view model stock splits', () => {
     expect(rows[0]).toMatchObject({ amount: 20, notes: 'Rebalanced from cash', unitPrice: 10 })
   })
 
+  it('carries the currencies and the original price a changed price is sent with', () => {
+    const rows = mapPortfolioActivity(portfolioActivityResponseSchema.parse({ transactions: [
+      { originalCurrencyKey: { code: 'USD', currencyKey: 2 }, originalUnitAmount: '11', quantity: 2, settlementCurrencyKey: { code: 'EUR', currencyKey: 1 }, settlementUnitAmount: 10, transactionKey: 5 },
+      { originalCurrencyKey: null, originalUnitAmount: null, settlementCurrencyKey: { code: 'EUR', currencyKey: 1 }, transactionKey: 6 },
+    ] }).transactions)
+    expect(rows[0]).toMatchObject({ currencyKey: 1, originalCurrencyKey: 2, originalUnitPrice: 11 })
+    expect(rows[1]).toMatchObject({ currencyKey: 1, originalCurrencyKey: null, originalUnitPrice: null })
+  })
+
   it('never invents unitPrice or notes on a stock split', () => {
     const rows = mapPortfolioActivity(portfolioActivityResponseSchema.parse({ transactions: [completeSplit] }).transactions)
     expect(rows[0]).toMatchObject({ unitPrice: null, notes: null })

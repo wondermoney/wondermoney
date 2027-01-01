@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text'
 import { mapOnboardingState } from '@/features/onboarding/onboarding-view-model'
 import { classifyCompleteOnboardingFailure, useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
 import { useOnboardingBootstrap } from '@/features/onboarding/use-onboarding-bootstrap'
+import { useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
 
@@ -18,10 +19,14 @@ type Props = {
   onPrevious?: () => void
   disabled?: boolean
   onboardingVersion?: number | null
+  /** Something typed here would go: "Finish later" in first run asks before it ends the journey. */
+  dirty?: boolean
+  /** The journey is over and Home opens next. */
+  onFinished?: () => void
 }
 
 /** During first run only, leaving the provider setup can also take the person straight to Home. */
-export function BankSetupNavigation({ onBack, onPrevious, disabled, onboardingVersion }: Props) {
+export function BankSetupNavigation({ onBack, onPrevious, disabled, onboardingVersion, dirty = false, onFinished }: Props) {
   const { t } = useTranslation()
   if (onboardingVersion == null) {
     if (!onPrevious) return <BackControl disabled={disabled} fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
@@ -32,10 +37,10 @@ export function BankSetupNavigation({ onBack, onPrevious, disabled, onboardingVe
       </View>
     )
   }
-  return <FirstRunNavigation disabled={disabled} onBack={onPrevious ?? onBack} version={onboardingVersion} />
+  return <FirstRunNavigation dirty={dirty} disabled={disabled} onBack={onPrevious ?? onBack} onFinished={onFinished} version={onboardingVersion} />
 }
 
-function FirstRunNavigation({ onBack, disabled, version }: Omit<Props, 'onPrevious' | 'onboardingVersion'> & { version: number }) {
+function FirstRunNavigation({ onBack, disabled, version, dirty = false, onFinished }: Omit<Props, 'onPrevious' | 'onboardingVersion'> & { version: number }) {
   const { t } = useTranslation()
   const router = useRouter()
   const bootstrap = useOnboardingBootstrap()
@@ -44,23 +49,25 @@ function FirstRunNavigation({ onBack, disabled, version }: Omit<Props, 'onPrevio
   const journey = bootstrap.data && mapOnboardingState(bootstrap.data.onboarding)
   const canFinish = journey?.required && !journey.completed && journey.version === version && journey.skipActionAvailable
 
-  const finish = async () => {
+  const complete = async () => {
     if (!canFinish || disabled || completion.isPending) return
     captureAnalyticsEvent('onboarding_step_skipped', { step: 'account' })
     try {
       await completion.mutateAsync({ version })
+      onFinished?.()
       // Do not touch the pending credential. Home uses it to resume the same certificate.
       router.replace('/')
     } catch {
       // Leave setup in place. The error appears below and auth failures belong to the gate.
     }
   }
+  const finish = useDiscardOnClose({ dirty, onClose: () => void complete() })
 
   return (
     <View>
       <View style={styles.row}>
         <BackControl disabled={disabled || completion.isPending} fallback="/onboarding" label={t('auth.intro.back')} onPress={onBack} />
-        {canFinish ? <Button disabled={disabled} label={t('onboarding.firstAction.later')} loading={completion.isPending} onPress={finish} variant="ghost" /> : null}
+        {canFinish ? <Button disabled={disabled} label={t('onboarding.firstAction.later')} loading={completion.isPending} onPress={() => void finish()} variant="ghost" /> : null}
       </View>
       {failure && failure !== 'access' && failure !== 'cancelled' ? (
         <Text accessibilityRole="alert" tone="destructive" variant="meta">{t(`onboarding.completeFailure.${failure}`)}</Text>

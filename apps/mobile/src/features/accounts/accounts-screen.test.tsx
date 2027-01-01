@@ -242,9 +242,9 @@ describe('AccountsScreen', () => {
       onConnectBank: jest.fn(), onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onTimeframeChange: jest.fn(),
     })
     expect(view.getByTestId('accounts-add')).toBeOnTheScreen()
-    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: false } })
+    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleKnown: false } })
     expect(view.queryByTestId('accounts-add')).toBeNull()
-    await rerender({ members: { members: [], multiMember: true, readOnly: true, viewerAppuserKey: 1, viewerRole: 'viewer', roleConfirmed: true } })
+    await rerender({ members: { members: [], multiMember: true, readOnly: true, viewerAppuserKey: 1, viewerRole: 'viewer', roleKnown: true } })
     expect(view.queryByTestId('accounts-add')).toBeNull()
     await fireEvent.press(view.getByTestId('accounts-more'))
     expect(view.getAllByRole('menuitem')).toHaveLength(1)
@@ -253,7 +253,7 @@ describe('AccountsScreen', () => {
 
   it('waits for a household response before offering first-account actions, including on an older API', async () => {
     const { view, rerender } = await renderScreen({ status: 'loaded', data: { accounts: [] } }, {
-      members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: false },
+      members: { ...NO_HOUSEHOLD_MEMBERS, roleKnown: false },
       onConnectBank: jest.fn(), onImportTransactions: jest.fn(),
     })
     expect(view.queryByTestId('accounts-add')).toBeNull()
@@ -261,7 +261,7 @@ describe('AccountsScreen', () => {
     expect(view.queryByTestId('no-account-option-manual')).toBeNull()
     expect(view.queryByTestId('no-account-option-import')).toBeNull()
     expect(view.queryByText('No accounts are visible to you yet.')).toBeNull()
-    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleConfirmed: true } })
+    await rerender({ members: { ...NO_HOUSEHOLD_MEMBERS, roleKnown: true } })
     expect(view.getByTestId('accounts-add')).toBeOnTheScreen()
     expect(view.getByTestId('accounts-more')).toBeOnTheScreen()
     expect(view.getByTestId('no-account-option-manual')).toBeOnTheScreen()

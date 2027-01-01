@@ -4,17 +4,18 @@ import { useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
-import { createStartBankConnectionEndpoint, ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, startBankConnectionRequestSchema } from './start-connection-contract'
+import { createStartBankConnectionEndpoint, ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, ENABLE_BANKING_CREDENTIAL_REFUSED, startBankConnectionRequestSchema } from './start-connection-contract'
 
 /** A bank to link, and the connection it renews when the person pressed Reconnect (null for a new one). */
 export type StartBankConnectionInput = Readonly<{ bankId: string; reconnectConnectionId: null | number }>
 
-export type StartBankConnectionFailure = 'access' | 'application-inactive' | 'mfa' | 'not-found' | 'unavailable' | 'general'
+export type StartBankConnectionFailure = 'access' | 'application-inactive' | 'key-refused' | 'mfa' | 'not-found' | 'unavailable' | 'general'
 
 /** The message for a failure, under `banking.connect.startError`. */
 export function startBankConnectionFailureMessageKey(failure: StartBankConnectionFailure): string {
   if (failure === 'not-found') return 'banking.connect.startError.notFound'
   if (failure === 'application-inactive') return 'banking.connect.startError.applicationInactive'
+  if (failure === 'key-refused') return 'banking.connect.startError.keyRefused'
   return `banking.connect.startError.${failure}`
 }
 
@@ -22,6 +23,7 @@ export function classifyStartBankConnectionFailure(error: unknown): StartBankCon
   if (!(error instanceof ApiError)) return 'general'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.serverCode === ENABLE_BANKING_APPLICATION_NOT_ACTIVATED) return 'application-inactive'
+  if (error.serverCode === ENABLE_BANKING_CREDENTIAL_REFUSED) return 'key-refused'
   // A household viewer may not link a bank: it adds accounts the whole household sees.
   if (error.code === 'household-read-only') return 'access'
   if (

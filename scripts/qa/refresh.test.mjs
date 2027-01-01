@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dueProfiles, shareRun, shards, stacks, tasksFor } from './refresh.mjs'
+import { dueProfiles, recorder, shareRun, shards, stacks, tasksFor } from './refresh.mjs'
 
 const review = {
   differences: 2,
@@ -122,5 +122,48 @@ test('runs a journey right after the one it continues from', () => {
   assert.deepEqual(tasksFor(pair, new Set(['pay/desktop'])), both)
   assert.deepEqual(tasksFor(pair, new Set(['add/desktop'])), [
     { fixture: 'wizard', journeys: ['add'], profiles: ['desktop'], shots: 2 },
+  ])
+})
+
+test('records which profile failed, and lets a second try replace the first', () => {
+  const both = ['desktop', 'phone']
+  const atlas = (profile) =>
+    Error(
+      '{"runDir":"/home/x/trazo/' +
+        profile +
+        '/runs/1","error":"Landed on the wrong screen: \\"Plan\\" is missing."}',
+    )
+  const error = 'Landed on the wrong screen: "Plan" is missing'
+  const record = recorder()
+  record.pass()
+  record.setupPassed()
+  record.failed('plan', both, atlas('phone'))
+  record.passed('debt', both)
+  record.setupFailed('blank')
+  record.setupPassed()
+  assert.deepEqual(record.results(), [
+    { journey: 'setup', profile: 'web', ok: false, error: 'blank stack did not start' },
+    { journey: 'plan', profile: 'phone', ok: false, error },
+    { journey: 'debt', profile: 'desktop', ok: true },
+    { journey: 'debt', profile: 'phone', ok: true },
+  ])
+  record.pass()
+  record.setupPassed()
+  record.passed('plan', both)
+  assert(record.results().every(({ ok }) => ok))
+})
+
+test('records the controls a capture misses', () => {
+  const record = recorder()
+  record.pass()
+  assert.throws(
+    () => shareRun('broken', () => review),
+    (error) => {
+      record.failed('plan', ['desktop', 'phone'], error)
+      return true
+    },
+  )
+  assert.deepEqual(record.results(), [
+    { journey: 'plan', profile: 'phone', ok: false, error: 'missing on budgets: Create budget' },
   ])
 })

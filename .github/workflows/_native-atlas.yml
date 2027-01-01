@@ -200,11 +200,21 @@ jobs:
         env:
           APP: ${{ steps.probe.outputs.app || steps.build.outputs.app }}
           JOURNEYS: ${{ matrix.journeys }}
+          WM_QA_RESULTS: ${{ runner.temp }}/native-results-${{ matrix.platform }}.json
         run: |
           set -euo pipefail
           read -ra ids <<< "$JOURNEYS"
           test "${#ids[@]}" -gt 0
           node scripts/qa/native-ci.mjs "${{ matrix.platform }}" "$APP" "${ids[@]}"
+      # Fixed journey names and failure categories only, like the line in the log.
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: atlas-results-${{ matrix.platform }}
+          path: ${{ runner.temp }}/native-results-${{ matrix.platform }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
       - name: Encrypt the verified base without device data
         id: seal
         if: steps.base.outputs.enabled == 'true' && steps.build.outputs.reuse == 'false'

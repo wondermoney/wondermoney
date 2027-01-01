@@ -176,7 +176,7 @@ test("editing a valuation corrects that one, on its own date", async () => {
   assert.deepEqual(state.save.mock.calls[0][0], {
     manualAssetId: 5,
     valuationId: 42,
-    payload: { value: 199_500, date: "2025-01-10", note: "Purchase" },
+    payload: { value: 199_500 },
   });
 });
 
@@ -191,4 +191,25 @@ test("a negative value is refused before asking the API", async () => {
 
   await screen.findByText(m.validation.negative);
   assert.equal(state.save.mock.calls.length, 0);
+});
+
+test("saving a valuation without a change sends nothing and closes", async () => {
+  const user = userEvent.setup();
+  renderDrawer({ manualAssetValuationKey: 42, date: "2025-01-10", value: 200_000, note: "Purchase" });
+  await user.click(screen.getByRole("button", { name: m.valuation.save }));
+  await waitFor(() => assert.deepEqual(state.onOpenChange.mock.calls, [[false]]));
+  assert.equal(state.save.mock.calls.length, 0);
+});
+
+test("a note put back after an unanswered save is sent, and the rest is not", async () => {
+  state.save.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({});
+  const user = userEvent.setup();
+  renderDrawer({ manualAssetValuationKey: 42, date: "2025-01-10", value: 200_000, note: "Purchase" });
+  const note = screen.getByLabelText(m.valuation.note);
+  await user.type(note, "s");
+  await user.click(screen.getByRole("button", { name: m.valuation.save }));
+  await user.type(note, "{Backspace}");
+  await user.click(screen.getByRole("button", { name: m.valuation.save }));
+  await waitFor(() => assert.equal(state.save.mock.calls.length, 2));
+  assert.deepEqual(state.save.mock.calls.map(([request]) => request.payload), [{ note: "Purchases" }, { note: "Purchase" }]);
 });

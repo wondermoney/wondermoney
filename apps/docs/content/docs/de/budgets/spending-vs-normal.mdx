@@ -1,0 +1,80 @@
+---
+title: Ausgaben im Vergleich zum Üblichen
+description: Sehen, wohin das Geld eines Monats geflossen ist und welche Kategorien über oder unter dem üblichen Niveau lagen.
+---
+
+Der Bericht **Ausgaben im Vergleich zum Üblichen** zeigt, was Sie in einem Monat ausgegeben haben, Kategorie für Kategorie, und vergleicht jede Kategorie mit dem, was für sie üblich ist: dem Durchschnitt derselben Tage in den drei Monaten davor.
+
+Er ist das vollständige Bild hinter dem [Hinweis zum Vergleich mit dem Üblichen](/de/docs/budgets/insights#spending-vs-normal) auf Ihrer Startseite. Beide rechnen gleich. Die Abweichung einer Kategorie stimmt hier deshalb mit ihrer Hinweiskarte für denselben Monat überein. Der Hinweis zeigt höchstens drei Kategorien, die um 25 % oder mehr abweichen. Der Bericht zeigt jede Kategorie, in der Sie etwas ausgegeben haben.
+
+Der Bericht steht auf der Seite **Berichte**, im Web und ab Version 1.0.29 in der mobilen App. Die App listet dieselben Kategorien und Zahlen auf, ohne das Diagramm. Ab Version 1.0.31 zeigt sie auch die Farben und öffnet die Transaktionen hinter einem Betrag.
+
+## Monat auswählen [#pick-the-month]
+
+Im Auswahlfeld **Monat** ist der aktuelle Monat voreingestellt. Beim aktuellen Monat zählt der Bericht die Ausgaben bis jetzt. Ein vergangener Monat zählt ganz.
+
+## Diagramm lesen [#read-the-chart]
+
+Das Diagramm hat eine Kachel für jede Oberkategorie mit Ausgaben im Monat. Die Größe der Kachel ist der ausgegebene Betrag. Die Farbe ist die Abweichung vom Üblichen:
+
+- **Grün:** 15 % oder mehr unter dem Üblichen.
+- **Neutral:** höchstens 15 % über oder unter dem Üblichen.
+- **Gelb:** mehr als 15 % und bis zu 50 % über dem Üblichen.
+- **Rot:** mehr als 50 % über dem Üblichen.
+- **Neutral mit gestricheltem Rand:** Es gibt nichts, womit sich vergleichen lässt (siehe [Wenn es keinen Vergleich gibt](#when-there-is-no-comparison)).
+
+Eine Kachel mit genug Platz zeigt die Kategorie und die Abweichung in Prozent oder einen Strich, wenn es keinen Vergleich gibt. Wählen Sie eine Kachel, um die Transaktionen dahinter zu öffnen. Zeigen Sie mit der Maus auf eine Kachel, um **Ausgegeben**, **Üblich** und **Abweichung vom Üblichen** unter dem Diagramm zu sehen. Die Tabelle enthält dieselben Zahlen auf jedem Bildschirm.
+
+## Tabelle lesen [#read-the-table]
+
+Die Tabelle listet dieselben Oberkategorien auf, die größten Ausgaben zuerst, jeweils gefolgt von ihren Unterkategorien.
+
+- **Ausgegeben** sind die bisherigen Ausgaben im Monat. Wählen Sie den Betrag, um die Transaktionen dahinter zu öffnen.
+- **Üblich** ist der Durchschnitt der drei Monate für dieselben Tage.
+- **Abweichung vom Üblichen** ist der Abstand zwischen **Ausgegeben** und **Üblich** in Prozent. Der Wert ist rot, wenn er mehr als 15 % über dem Üblichen liegt, und grün ab 15 % darunter. Ab Version 1.0.31 schreibt die mobile App außerdem **Mehr als üblich** unter eine Kategorie, die mehr als 15 % darüber liegt.
+
+Eine Unterkategorie wird mit ihrem eigenen üblichen Wert verglichen, nicht mit dem ihrer Oberkategorie. Eine Kategorie ohne Ausgaben im Monat steht nicht in der Liste, auch wenn sie meist welche hat.
+
+## Wie das Übliche berechnet wird [#how-normal-is-calculated]
+
+- Der Bericht nimmt die drei Kalendermonate vor dem ausgewählten Monat.
+- In jedem davon zählt er nur die Tage, die der ausgewählte Monat schon erreicht hat. Am 12. werden die ersten 12 Tage des aktuellen Monats mit den Tagen 1 bis 12 jedes früheren Monats verglichen.
+- Das Übliche ist der Durchschnitt dieser drei Beträge. Ein Monat ohne Ausgaben in der Kategorie zählt als null.
+
+## Wenn es keinen Vergleich gibt [#when-there-is-no-comparison]
+
+Der Bericht zeigt immer, was Sie ausgegeben haben. Unter **Üblich**, **Abweichung vom Üblichen** oder beiden steht ein Strich, wenn ein Vergleich wenig aussagen würde:
+
+- **Der Monat ist weniger als 7 Tage alt.** Vor dem 7. Tag wird keine Kategorie verglichen.
+- **Es gibt keine drei Monate Verlauf.** Hat einer der drei früheren Monate keine Transaktionen, die Sie sehen können, wird keine Kategorie verglichen.
+- **Die Kategorie ist neu.** Ohne Ausgaben in der Kategorie an diesen Tagen der drei früheren Monate gibt es für sie nichts Übliches.
+- **Das Übliche liegt unter 20 in Ihrer Währung.** Der Betrag unter **Üblich** wird angezeigt, aber kein Prozentwert: Darunter verändern ihn schon ein paar Euro stark.
+
+In der mobilen App steht unter **Abweichung vom Üblichen** statt eines Strichs **Kein Vergleichswert** oder, wenn das Übliche unter 20 liegt, **Zu klein für einen Vergleich**.
+
+## Was zählt [#what-counts]
+
+- Der Bericht liest dieselben Transaktionen wie **Ausgaben nach Kategorie**: alle Transaktionen, die Sie im Haushalt sehen können, egal wer sie hinzugefügt oder ihnen eine Kategorie zugewiesen hat. Das sind Ihre Konten, die geteilten Konten des Haushalts und die privaten Konten, die ein anderes Mitglied mit Ihnen teilt, aber nie ein privates Konto eines anderen Mitglieds, das nicht mit Ihnen geteilt ist. Ausgeblendete Transaktionen fehlen. Ein inzwischen geschlossenes Konto zählt weiter in den Monaten, in denen es verwendet wurde.
+- Eine Transaktion zählt im Monat ihres Datums in Ihrer Zeitzone. Eine Transaktion von der Bank, die ein Datum, aber keine Uhrzeit hat, zählt an ihrem eigenen Datum.
+- Vorgemerkte Transaktionen zählen als Geld, das schon gebunden ist. Eine vorgemerkte Transaktion, die abgelaufen ist, ohne gebucht zu werden, zählt nicht.
+- Umbuchungen zwischen Konten zählen nie.
+- Kategorien, die keine Ausgaben sind (Investments und Sparen), fehlen, ebenso Transaktionen ohne Kategorie.
+- Eine Erstattung verringert die Summe der Kategorie, in der sie landet, und eine Kategorie fällt nie unter null. Eine Ausgabe mit verknüpfter Erstattung zählt nach Abzug der Erstattung.
+- Bei einer aufgeteilten Transaktion zählt jeder Posten in seiner eigenen Kategorie.
+- Von einer Kreditrate, die mit einem Kredit verknüpft ist, zählen nur Zinsen und Gebühren.
+- Beträge sind in Ihrer Hauptwährung. Eine Transaktion ohne umgerechneten Betrag fehlt, und ein Hinweis im Bericht sagt das.
+
+## Filter [#filters]
+
+Auf der Seite **Berichte** grenzen die Filter **Konten**, **Kategorien** und **Schlagwörter** und der [Filter nach Mitglied](/de/docs/household/filter-by-member) diesen Bericht ein: die Ausgaben des Monats und das Übliche, mit dem sie verglichen werden. Bei mehreren Schlagwörtern zählt eine Transaktion, wenn sie eines davon hat. In der mobilen App gibt es den Filter nach Schlagwort ab Version 1.0.31. Der Filter nach Mitglied behält von den Transaktionen, die Sie sehen können, die Ausgaben, die diesem Mitglied oder **Gemeinsam** zugeordnet sind.
+
+**Zeitraum**, **Händler**, **Währung**, **Vorgemerkte Transaktionen einschließen** und **Umbuchungen einschließen** ändern ihn nicht. Der Bericht rechnet immer wie der Hinweis, damit beide ohne Filter stets übereinstimmen.
+
+Für diesen Bericht gibt es keinen CSV-Export.
+
+## Verwandte Seiten [#related-pages]
+
+- [Hinweise](/de/docs/budgets/insights)
+- [Zwei Monate vergleichen](/de/docs/budgets/compare-months)
+- [Ausgaben im Monat verfolgen](/de/docs/budgets/track-monthly-spending)
+- [Filter nach Mitglied](/de/docs/household/filter-by-member)

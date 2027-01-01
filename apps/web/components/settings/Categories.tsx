@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { SettingsHeading } from "@/components/settings/SettingsSection";
 import useCategories from "@/lib/api/category/useCategories";
 
@@ -99,10 +100,12 @@ const UserCategoriesTable: React.FC = () => {
         title={t("navigation.categories")}
         description={t("categories-description")}
         action={
-          <Button type="button" onClick={() => setFormOpen(true)}>
-            <Plus className="size-4" aria-hidden="true" />
-            {t("add-category")}
-          </Button>
+          <WritersOnly>
+            <Button type="button" onClick={() => setFormOpen(true)}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t("add-category")}
+            </Button>
+          </WritersOnly>
         }
       />
 
@@ -118,20 +121,7 @@ const UserCategoriesTable: React.FC = () => {
       >
         <CategoryForm
           categories={allCategoriesFlattened}
-          editingCategory={
-            editingCategory
-              ? {
-                  name: editingCategory.name,
-                  categoryKey: editingCategory.categoryKey,
-                  textColor: editingCategory.textColor,
-                  bgColor: editingCategory.bgColor,
-                  icon: editingCategory.icon,
-                  isSystemCategory: editingCategory.isSystemCategory,
-                  countsAsSpending: editingCategory.countsAsSpending,
-                  parentCategoryKey: editingCategory.parentCategoryKey ?? null,
-                }
-              : null
-          }
+          editingCategory={editingCategory}
           onFormReset={closeForm}
         />
       </DrawerDialog>

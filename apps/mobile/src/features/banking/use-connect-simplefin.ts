@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { accountsKey } from '@/features/accounts/query-keys'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 import { bankConnectionsKey } from './query-keys'
 import { simplefinConnectEndpoint, simplefinConnectRequestSchema } from './simplefin-connect-contract'
@@ -44,6 +44,7 @@ export function classifySimplefinConnectFailure(error: unknown): SimplefinConnec
   if (error.code === 'household-read-only') return failure('read-only')
   if (error.code === 'mfa-required') return failure('mfa')
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return failure('access')
+  if (isUnsentWrite(error)) return failure('general')
   if (error.code === 'network' || error.code === 'cancelled') return failure('network')
   if (error.code !== 'http') return failure('general')
   if (error.status === 400) {

@@ -290,6 +290,8 @@ export interface PortfolioImportSessionPreviewResponse {
     unsupportedAssets?: Array<{ symbol: string; skippedRows: number }>;
     userSkippedRows?: number;
     readyRows: number;
+    /** Of a trades file: `readyRows` by kind. Absent from older APIs. */
+    readyTrades?: { buys: number; dividends: number; sales: number };
     /** The kinds of row left out as not trades, most first. Absent from older APIs. */
     skippedRowReasons?: Array<{ reason: PortfolioImportNotTradeKind; rows: number }>;
     skippedRows: number;
@@ -335,7 +337,13 @@ export interface PortfolioImportSessionConfirmColumnMappingRequest {
 
 export type PortfolioImportAssetMappingDecision =
   | { action: "use_candidate"; groupId: number; candidateId: number }
-  | { action: "use_external_symbol"; groupId: number; symbol: string }
+  | {
+      action: "use_external_symbol";
+      /** The asset the person confirmed, where the server shows one instead of search results. */
+      confirmedAssetId?: number;
+      groupId: number;
+      symbol: string;
+    }
   | { action: "use_existing_asset"; groupId: number; financialAssetId: number }
   | { action: "skip_group"; groupId: number; skipReason?: string };
 

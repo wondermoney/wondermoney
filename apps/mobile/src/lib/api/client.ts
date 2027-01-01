@@ -15,9 +15,9 @@ import {
   type SessionOperationScope,
 } from '../auth/session-operation-scope'
 import { describeContractDrift, type ContractDrift } from './contract-drift'
-import { ApiError, MATCH_LINKS } from './errors'
+import { ApiError, MATCH_LINKS, REQUEST_KEY_IN_PROGRESS } from './errors'
 import { parsePairedEntryQuestion } from './paired-entry-question'
-import type { WriteDispatchState } from './errors'
+import type { ApiErrorOptions, WriteDispatchState } from './errors'
 import { requestLimitMs, STREAM_SILENCE_LIMIT_MS } from './request-limits'
 import {
   parseCommonErrorEnvelope,
@@ -29,6 +29,19 @@ import {
 
 /** The header the API reads an authenticator code from for a sensitive action. */
 export const TOTP_CODE_HEADER = 'x-totp-code'
+
+/**
+ * The header that names a save, so that the API makes it once however often it is sent
+ * (`useKeyedWrite`). It goes nowhere else: no URL, log, analytics event or crash report.
+ */
+export const REQUEST_KEY_HEADER = 'Idempotency-Key'
+
+/**
+ * The API waits about ten seconds itself before it says that the first request with a key is still
+ * being worked on. Asked again that often, a second apart, and never past the request's own limit.
+ */
+const IN_PROGRESS_REPEATS = 3
+const IN_PROGRESS_WAIT_MS = 1_000
 
 export type HttpRequest = Readonly<{
   method: ReadMethod | WriteMethod
@@ -93,6 +106,8 @@ export type WriteOptions<Value> = Readonly<{
    * (`requireSensitiveSession`), sent as `x-totp-code`, never in the URL or body.
    */
   totpCode?: string
+  /** Sent as `Idempotency-Key`; only `useKeyedWrite` gives one. */
+  requestKey?: string
   /**
    * Asked right before the request goes out, with the token it goes out with: false withholds it,
    * and the call rejects with `cancelled`. For a write that belongs to one session only.
@@ -106,6 +121,21 @@ export type ApiClient = Readonly<{
   readRaw: (endpoint: RawReadEndpoint) => Promise<string>
   stream: (endpoint: StreamEndpoint, options: StreamOptions) => Promise<void>
 }>
+
+const isStillWorkedOn = (response: HttpResponse): boolean => (
+  response.status === 409 && parseCommonErrorEnvelope(response.body)?.code === REQUEST_KEY_IN_PROGRESS
+)
+
+/** Waits, or ends early with the request. */
+const pause = (ms: number, signal: AbortSignal): Promise<void> => new Promise((resolve) => {
+  const done = () => {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', done)
+    resolve()
+  }
+  const timer = setTimeout(done, ms)
+  signal.addEventListener('abort', done)
+})
 
 const isCurrent = (scope: SessionOperationScope, lease: SessionOperationLease) => (
   !lease.signal.aborted && scope.isCurrent(lease)
@@ -186,6 +216,21 @@ const throwTrustedAuthError = async (
     throw new ApiError('auth-session', 401)
   }
   throw new ApiError(result.status === 'mfa-required' ? 'mfa-required' : 'auth-session', 401)
+}
+
+/**
+ * A request for which there was no token to send it with, or whose token the server refused. An ended
+ * session and a missing second factor say so; anything else is a check that got no answer, usually
+ * because the server can't be reached, or a write whose session has been renewed since. That is no loss
+ * of access, which is how `auth-session` reads. A write is marked as one that can't have been saved
+ * (`pre-dispatch`).
+ */
+const throwNoTokenError = async (authRecovery: AuthRecoveryCoordinatorPort, options?: ApiErrorOptions): Promise<never> => {
+  const result = await authRecovery.recoverTrustedUnauthorized().catch(() => null)
+  if (result && result.status !== 'auth-session') {
+    throw new ApiError(result.status === 'mfa-required' ? 'mfa-required' : 'auth-session', 401)
+  }
+  throw new ApiError('network', undefined, options)
 }
 
 const responseBodyForSchema = (
@@ -307,12 +352,15 @@ export const createApiClient = ({
   authRecovery,
   operationScope,
 }: ApiClientDependencies): ApiClient => {
+  /** The token that replaced one the server refused a write with, until the server takes a request with it. */
+  let renewedGeneration: number | null = null
+
   const dispatch = async (
     endpoint: ReadEndpoint<unknown> | WriteEndpoint<unknown> | RawReadEndpoint | StreamEndpoint,
     snapshot: TokenSnapshot,
     signal: AbortSignal,
     authAttempt: 0 | 1,
-    { body, onChunk, responseType, totpCode }: Pick<HttpRequest, 'body' | 'onChunk' | 'responseType'> & { totpCode?: string } = {},
+    { body, onChunk, requestKey, responseType, totpCode }: Pick<HttpRequest, 'body' | 'onChunk' | 'responseType'> & { requestKey?: string; totpCode?: string } = {},
   ): Promise<HttpResponse> => {
     const request: HttpRequest = {
       method: endpoint.method,
@@ -320,6 +368,7 @@ export const createApiClient = ({
       headers: {
         Authorization: `Bearer ${snapshot.accessToken}`,
         ...(totpCode ? { [TOTP_CODE_HEADER]: totpCode } : {}),
+        ...(requestKey ? { [REQUEST_KEY_HEADER]: requestKey } : {}),
       },
       ...(body === undefined ? {} : { body }),
       signal,
@@ -328,7 +377,9 @@ export const createApiClient = ({
       ...(responseType === undefined ? {} : { responseType }),
       ...(onChunk === undefined ? {} : { onChunk }),
     }
-    return transport.request(request)
+    const response = await transport.request(request)
+    if (response.status !== 401) renewedGeneration = null
+    return response
   }
 
   /** Sends under the lease, within the endpoint's limit; a 401 is replayed once with the refreshed token. */
@@ -355,6 +406,10 @@ export const createApiClient = ({
           ignoreStops()
           return throwTrustedAuthError(authRecovery)
         }
+        const throwNoToken = () => {
+          ignoreStops()
+          return throwNoTokenError(authRecovery)
+        }
         assertCurrent(operationScope, lease, signal)
 
         let initial: TokenSnapshotResult
@@ -362,10 +417,10 @@ export const createApiClient = ({
           initial = await authRecovery.getTokenSnapshot()
         } catch {
           assertCurrent(operationScope, lease, signal)
-          throw new ApiError('auth-session')
+          return throwNoToken()
         }
         assertCurrent(operationScope, lease, signal)
-        if (initial.status === 'unavailable') return throwAuthError()
+        if (initial.status === 'unavailable') return throwNoToken()
 
         let response: HttpResponse
         try {
@@ -382,10 +437,10 @@ export const createApiClient = ({
           refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
         } catch {
           assertCurrent(operationScope, lease, signal)
-          return throwAuthError()
+          return throwNoToken()
         }
         assertCurrent(operationScope, lease, signal)
-        if (refreshed.status === 'unavailable') return throwAuthError()
+        if (refreshed.status === 'unavailable') return throwNoToken()
 
         try {
           response = await dispatch(endpoint, refreshed.snapshot, signal, 1, options)
@@ -430,7 +485,7 @@ export const createApiClient = ({
 
   const write = async <Value>(
     endpoint: WriteEndpoint<Value>,
-    { body, canSend, commit, totpCode }: WriteOptions<Value>,
+    { body, canSend, commit, requestKey, totpCode }: WriteOptions<Value>,
   ): Promise<Value> => {
     let dispatchState: WriteDispatchState = 'pre-dispatch'
     try {
@@ -442,36 +497,52 @@ export const createApiClient = ({
           try {
             initial = await authRecovery.getTokenSnapshot()
           } catch {
-            throw new ApiError('auth-session')
+            initial = { status: 'unavailable' }
           }
           if (signal.aborted) throw new SessionOperationCancelledError()
-          if (initial.status === 'unavailable') return throwTrustedAuthError(authRecovery)
+          if (initial.status === 'unavailable') return throwNoTokenError(authRecovery, { writeDispatchState: 'pre-dispatch' })
           if (canSend && !canSend(initial.snapshot.accessToken)) throw new SessionOperationCancelledError()
 
           let response: HttpResponse
-          try {
-            // From this point the transport may have delivered the unsafe write.
-            dispatchState = 'post-dispatch'
-            response = await dispatch(endpoint, initial.snapshot, signal, 0, { body, totpCode })
-          } catch {
-            if (signal.aborted) throw new SessionOperationCancelledError()
-            throw new ApiError('network')
-          }
-          if (signal.aborted) throw new SessionOperationCancelledError()
-
-          if (response.status === 401) {
+          let repeats = 0
+          for (;;) {
             try {
-              await authRecovery.refreshAfterUnauthorized(initial.snapshot)
+              // From this point the transport may have delivered the unsafe write.
+              dispatchState = 'post-dispatch'
+              response = await dispatch(endpoint, initial.snapshot, signal, 0, { body, requestKey, totpCode })
             } catch {
-              // Trusted recovery below remains the sole classifier for this 401.
+              if (signal.aborted) throw new SessionOperationCancelledError()
+              throw new ApiError('network')
             }
             if (signal.aborted) throw new SessionOperationCancelledError()
-            return throwTrustedAuthError(authRecovery)
+            if (requestKey === undefined || repeats === IN_PROGRESS_REPEATS || !isStillWorkedOn(response)) break
+            repeats += 1
+            await pause(IN_PROGRESS_WAIT_MS, signal)
+            if (signal.aborted) throw new SessionOperationCancelledError()
+          }
+
+          if (response.status === 401) {
+            // The API answers `unauthorized` before it does any work, so nothing was saved, however long
+            // finding out why takes. Any other 401 doesn't say so.
+            const refusedSession = parseCommonErrorEnvelope(response.body)?.code === 'unauthorized'
+            if (refusedSession) dispatchState = 'pre-dispatch'
+            const refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
+              .catch((): TokenSnapshotResult => ({ status: 'unavailable' }))
+            if (signal.aborted) throw new SessionOperationCancelledError()
+            // A session that was renewed and is refused again is a loss of access, not one to try again.
+            const refusedAgain = refreshed.status === 'available' && renewedGeneration === initial.snapshot.tokenGeneration
+            if (refreshed.status === 'available') renewedGeneration = refreshed.snapshot.tokenGeneration
+            // Trusted recovery remains the sole classifier for this 401.
+            return refusedSession && !refusedAgain
+              ? throwNoTokenError(authRecovery, { writeDispatchState: dispatchState })
+              : throwTrustedAuthError(authRecovery)
           }
           const accepted = endpoint.successStatuses
             ? endpoint.successStatuses.includes(response.status)
             : response.status >= 200 && response.status < 300
           if (accepted) return parseSuccess(endpoint, response)
+          // The first request with this key may yet be saved, whatever a later one was refused for.
+          if (requestKey !== undefined && (repeats > 0 || isStillWorkedOn(response))) throw new ApiError('network')
           return mapHttpFailure(response, endpoint)
         }),
         commit,
@@ -481,7 +552,7 @@ export const createApiClient = ({
         throw new ApiError('cancelled', undefined, { writeDispatchState: dispatchState })
       }
       // Out of time: an ambiguous failure like a lost connection. A write that never left the
-      // phone says so, since nothing can have been saved.
+      // phone, or was refused, says so, since nothing can have been saved.
       if (error instanceof DeadlineExceededError) {
         throw new ApiError('network', undefined, dispatchState === 'pre-dispatch' ? { writeDispatchState: dispatchState } : undefined)
       }

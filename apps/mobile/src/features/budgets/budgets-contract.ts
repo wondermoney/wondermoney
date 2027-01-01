@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 const MIN_BUDGET_YEAR = 2000
 const MAX_BUDGET_YEAR = 2200
@@ -325,7 +325,7 @@ export const budgetInventoryEndpoint = readEndpoint({
   schema: budgetInventoryResponseSchema,
 })
 
-export const createBudgetEndpoint = writeEndpoint({
+export const createBudgetEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/budget',
   schema: budgetCreateResponseSchema,
@@ -345,7 +345,7 @@ const budgetIncomesResponseSchema = z.object({ incomes: z.array(budgetIncomeSche
 
 export function createAddBudgetIncomeEndpoint(budgetId: number) {
   if (!isValidBudgetId(budgetId)) throw new Error('A positive safe budget id is required.')
-  return writeEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/incomes`, schema: budgetIncomesResponseSchema })
+  return keyedWriteEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/incomes`, schema: budgetIncomesResponseSchema })
 }
 
 export function createBudgetIncomeEndpoint(method: 'PATCH' | 'DELETE', budgetId: number, incomeId: number) {
@@ -452,7 +452,7 @@ export function createBudgetMetadataEndpoint(budgetId: number) {
 
 export function createBudgetMoveEndpoint(budgetId: number, year: number, month: number) {
   if (!isValidBudgetId(budgetId) || !isValidBudgetPeriod(year, month)) throw new Error('Invalid budget month.')
-  return writeEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/${year}/${month}/move`, schema: emptyWriteResponseSchema })
+  return keyedWriteEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/${year}/${month}/move`, schema: emptyWriteResponseSchema })
 }
 
 export function createBudgetCategoryEndpoint(budgetId: number, year: number, month: number, categoryId: number) {

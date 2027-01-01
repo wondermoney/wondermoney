@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { activityCalendarFilters } from './portfolio-activity-toolbar'
 import {
@@ -13,7 +14,7 @@ import {
 } from './portfolios-contract'
 import { isPortfolioTradeAffectedQuery } from './query-keys'
 
-export type CreatePortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'invalid' | 'invalid-response' | 'unknown' | 'general'
+export type CreatePortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'invalid' | 'invalid-response' | 'unknown' | 'unknown-ticker' | 'general'
 
 export function classifyCreatePortfolioTransactionFailure(error: unknown): CreatePortfolioTransactionFailure {
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'invalid' : 'general'
@@ -25,6 +26,8 @@ export function classifyCreatePortfolioTransactionFailure(error: unknown): Creat
   if (error.code === 'cancelled') return 'cancelled'
   if (error.code === 'invalid-response') return 'invalid-response'
   if (isUnsentWrite(error)) return 'general'
+  // Without market data, the server takes only a ticker it already has.
+  if (error.code === 'http' && error.status === 501) return 'unknown-ticker'
   if (error.code === 'network' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && (error.status ?? 0) >= 400) return 'invalid'
   return 'general'
@@ -37,6 +40,7 @@ export function useCreatePortfolioTransaction(portfolioId: number) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreatePortfolioTransaction requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const refresh = () => {
     void queryClient.invalidateQueries({
       predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId),
@@ -49,8 +53,9 @@ export function useCreatePortfolioTransaction(portfolioId: number) {
     mutationFn: (draft: PortfolioTransactionCreateDraft) => {
       if (!isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
       const body = freezePortfolioTransactionCreate(draft)
-      return runtime.apiClient.write(createCreatePortfolioTransactionEndpoint(portfolioId), {
+      return keyedWrite(runtime.apiClient, createCreatePortfolioTransactionEndpoint(portfolioId), {
         body,
+        lists: [['portfolio-activity', runtime.epochId]],
         commit: refresh,
       })
     },

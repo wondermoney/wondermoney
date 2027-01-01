@@ -299,7 +299,7 @@ oracleProperty<ConversionHistory, ConversionObservation>({
       storedRate: fc.constantFrom(0.25, AVAILABLE_RATE, 0.75),
     }),
     constructed: [
-      { build: (h) => ({ ...h, amount: 1 + Math.abs(h.amount), storedRate: 0.25 }), enters: ['converted amount changes'], name: 'only converted amount changes' },
+      { build: (h) => ({ ...h, amount: Math.max(1, Math.abs(h.amount)), storedRate: 0.25 }), enters: ['converted amount changes'], name: 'only converted amount changes' },
       { build: (h) => ({ ...h, storedRate: AVAILABLE_RATE }), enters: ['conversion is current'], name: 'conversion is current' },
       { build: (h) => ({ ...h, amount: 0, storedRate: 0.75 }), enters: ['rate changes with zero amount'], name: 'rate changes with zero amount' },
     ],

@@ -1,0 +1,69 @@
+---
+title: Verteilung der Positionen
+description: Sehen, wie sich Ihre Investments auf die Wertpapiere verteilen.
+---
+
+Hier sehen Sie, wie Ihr Portfolio verteilt ist. Der Bereich **Positionen** auf der Seite „Portfolios“ und auf der Seite jedes Portfolios zeigt die Verteilung als einen Balken, nach **Wertpapier**, **Sektor** oder **Art**. Im Web steht auf einem breiten Bildschirm in der Tabelle darunter der Anteil jeder Position unter **Anteil**.
+
+Um Art, Einstandskurs, aktuellen Kurs und realisierten Gewinn aller Positionen nebeneinander zu vergleichen, öffnen Sie im Web die Seite eines Portfolios und wählen im Bereich **Positionen** **Ganze Tabelle**.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/holdings-allocation-holdings.png"
+  alt="Ganze Tabelle der Positionen mit Wert, Gewinn oder Verlust, Anteil, Anzahl, Art, Einstandskurs, aktuellem Kurs und realisiertem Gewinn."
+  caption="Die ganze Tabelle listet jede Position mit ihrem Anteil und dem aktuellen Gewinn oder Verlust auf (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Worauf Sie achten können [#what-to-look-for]
+
+- Die größten Positionen im Portfolio.
+- Viel Gewicht auf einem einzigen Wertpapier.
+- Wie sich die Verteilung nach neuen Käufen oder Verkäufen ändert.
+
+## So verwenden Sie die Ansicht [#how-to-use-it]
+
+- Sehen Sie sich die Verteilung an, nachdem Sie neue Positionen importiert haben.
+- Vergleichen Sie die Verteilung mit Ihrer geplanten Strategie.
+- Nutzen Sie die Ansicht, um das Gewicht einzelner Positionen zu erkennen, nicht um sich eine Entscheidung abnehmen zu lassen.
+- [Verteilung](/de/docs/glossary#allocation) erklärt, wie ein Portfolio aufgeteilt ist.
+- [Kennzahlen im Portfolio](/de/docs/portfolio-investments/portfolio-metrics-explained) erklärt, wie der Anteil einer Position mit Gesamtwert und Rendite zusammenhängt.
+
+## Wenn ein Symbol nicht mehr erkannt wird [#when-a-symbol-is-no-longer-recognised]
+
+Erkennt der Anbieter der Marktdaten das Symbol einer Position nicht mehr (zum Beispiel nach einem Delisting oder einem neuen Ticker), behält die Position den letzten gespeicherten Marktkurs. Im Web sagt das ein kleines Verlaufssymbol neben dem Wert, in der mobilen App ein Hinweis in den Details der Position. Der Server fragt den Anbieter einmal pro Woche erneut nach diesem Symbol und sofort, wenn Sie eine Order dafür hinzufügen oder bearbeiten oder Orders aus einer CSV-Datei importieren. Sie können auch einen manuellen Kurs festlegen, wie unten beschrieben.
+
+Wurde für das Symbol nie ein Kurs gespeichert, steht bei der Position an der Stelle des Werts, dass das Symbol nicht erkannt wird, und nicht, dass ein Kurs noch kommt: Es kommt keiner, bis der Anbieter das Symbol wieder kennt. Ein manueller Kurs bewertet die Position in der Zwischenzeit.
+
+## Manuellen Kurs festlegen [#set-a-manual-price]
+
+Ist der Marktkurs eines Wertpapiers falsch, veraltet oder fehlt er, können Sie einen eigenen festlegen. Öffnen Sie im Web oder ab Version 1.0.31 in der mobilen App die Details einer Position und wählen Sie **Kurs festlegen** unter **Kursverlauf**. Geben Sie das Datum (1. Januar 1900 oder später), den Kurs in der Währung des Wertpapiers und, wenn Sie möchten, eine Notiz ein. Ein manueller Kurs gilt nur für Ihren Haushalt: Ein anderer Haushalt mit demselben Wertpapier behält den Marktkurs.
+
+Der manuelle Kurs gilt ab seinem Datum: Der Wert der Position verwendet ihn, und der Verlauf des Portfolios wird ab diesem Datum neu berechnet. Er bleibt der aktuelle Kurs, bis ein neuerer Marktkurs kommt. Am selben Datum gilt Ihr Kurs. Manuelle Kurse sind im Kursdiagramm mit einem umrandeten Punkt markiert.
+
+Wählen Sie neben einem manuellen Kurs **Bearbeiten**, um ihn zu ändern, oder **Manuellen Kurs entfernen**, um ihn zu löschen. Der Marktkurs gilt dann wieder, und der Verlauf des Portfolios wird ab diesem Datum neu berechnet.
+
+## Zielverteilung [#target-allocation]
+
+Auf der Seite eines Portfolios gibt es den Bereich **Zielverteilung**. Er vergleicht das Portfolio mit einer Mischung, die Sie wählen.
+
+1. Wählen Sie eine Vorlage (**Vorsichtig**, **Ausgewogen** oder **Wachstum**) oder **Anpassen**.
+2. Geben Sie für jede Anlageklasse einen Prozentsatz ein und speichern Sie. Mit **Bearbeiten** ändern Sie die Ziele später.
+
+Die Tabelle zeigt für jede Anlageklasse den aktuellen Anteil, das Ziel und die Abweichung dazwischen in Prozentpunkten. Eine Abweichung von mehr als 5 Punkten ist als **Übergewichtet** oder **Untergewichtet** markiert, eine von höchstens 2 Punkten als **Im Zielbereich**. Eine Position, die noch keine Anlageklasse hat, fehlt im Vergleich und steht unter **Positionen ohne Anlageklasse**. Sind Klassen als **Untergewichtet** markiert, sagt ein Satz unter der Tabelle, dass künftige Beträge dafür die Abweichung verringern könnten. Er beschreibt nur Ihre Zahlen und empfiehlt nie einen Kauf oder Verkauf.
+
+In der mobilen App wählen und bearbeiten Sie die Ziele in den Einstellungen des Portfolios. Ab Version 1.0.31 steht der Bereich auch auf der Seite des Portfolios. Wie alles auf dieser Seite dient er nur zur Information und ist keine Anlageberatung.
+
+## Häufige Fehler [#common-mistakes]
+
+- Die Verteilung als Rat verstehen.
+- Vergessen, dass fehlende Positionen das Diagramm oder die Tabelle verzerren können.
+- Portfolios mit verschiedenen Zielen vergleichen, als müssten sie gleich aussehen.
+
+
+## Verwandte Seiten [#related-pages]
+
+- [Portfolio und Investments](/de/docs/portfolio-investments)
+- [Portfolio erstellen](/de/docs/portfolio-investments/create-portfolio)
+- [Transaktionen im Portfolio hinzufügen](/de/docs/portfolio-investments/add-portfolio-transactions)
+- [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv)

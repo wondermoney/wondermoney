@@ -12,6 +12,7 @@ import {
   instanceFeatures,
   queryClientWithInstance,
 } from "@/lib/api/instance/instance-fixture";
+import { getDocsLink } from "@/lib/docs-links";
 
 import enCommon from "../../messages/en/common.json";
 import enNavigation from "../../messages/en/navigation.json";
@@ -92,6 +93,15 @@ test("an ordinary account sees Loans, Assets, Goals, Financial Markets and Bills
       href,
     );
   }
+});
+
+test("What's new opens the release pages in the docs", () => {
+  assert.equal(
+    within(renderPage())
+      .getByRole("link", { name: new RegExp(`^${enCommon["whats-new"]}`) })
+      .getAttribute("href"),
+    getDocsLink("whatsNew", "en"),
+  );
 });
 
 test("a server without market data drops Financial Markets from More", () => {

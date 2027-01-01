@@ -3,14 +3,14 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/layout/PageHeader";
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/Table/Cell";
 import { TableHead } from "@/components/ui/Table/Head";
 import { TableRow } from "@/components/ui/Table/Row";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
-import { cn } from "@/lib/utils";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 interface PortfolioTransactionsEmptyStateProps {
   onAddTransaction: () => void;
@@ -19,70 +19,59 @@ interface PortfolioTransactionsEmptyStateProps {
 
 const sampleTransactions = [
   {
-    date: "Feb 14, 2026",
-    type: "Buy",
+    date: new Date(2026, 1, 14),
+    type: "buy",
     ticker: "AAPL",
     qty: 10,
     unitPrice: 185.2,
     total: 1852,
   },
   {
-    date: "Feb 10, 2026",
-    type: "Buy",
+    date: new Date(2026, 1, 10),
+    type: "buy",
     ticker: "VWCE",
     qty: 15,
     unitPrice: 109.4,
     total: 1641,
   },
   {
-    date: "Feb 05, 2026",
-    type: "Buy",
+    date: new Date(2026, 1, 5),
+    type: "buy",
     ticker: "MSFT",
     qty: 5,
     unitPrice: 392.1,
     total: 1960.5,
   },
   {
-    date: "Jan 28, 2026",
-    type: "Sell",
+    date: new Date(2026, 0, 28),
+    type: "sell",
     ticker: "TSLA",
     qty: 3,
     unitPrice: 270,
     total: 810,
   },
-];
+] as const;
 
-const typeBadge: Record<string, string> = {
-  Buy: "bg-muted text-muted-foreground border-border",
-  Sell: "bg-muted text-muted-foreground border-border",
-  Dividend: "bg-muted text-muted-foreground border-border",
-};
-
+/** What the page shows under its header, which the page itself draws. */
 const PortfolioTransactionsEmptyState: React.FC<
   PortfolioTransactionsEmptyStateProps
 > = ({ onAddTransaction, noPortfolios = false }) => {
   const t = useTranslations();
   const formatSample = useSampleMoney();
+  const formatShortDate = useFormatShortDate();
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader
-        title={t("transactions")}
-        description={
-          noPortfolios
-            ? t("portfolio-transactions-no-portfolio-description")
-            : t("portfolio-transactions-empty-description")
-        }
-      />
-
       {/* CTA */}
       <div>
-        <Button className="max-sm:min-h-11" onClick={onAddTransaction}>
-          <Plus className="size-4" />
-          {noPortfolios
-            ? t("portfolio-empty-create-first")
-            : t("portfolio-transactions-empty-add-first")}
-        </Button>
+        <WritersOnly>
+          <Button className="max-sm:min-h-11" onClick={onAddTransaction}>
+            <Plus className="size-4" />
+            {noPortfolios
+              ? t("portfolio-empty-create-first")
+              : t("portfolio-transactions-empty-add-first")}
+          </Button>
+        </WritersOnly>
       </div>
 
       {/* Preview */}
@@ -120,16 +109,13 @@ const PortfolioTransactionsEmptyState: React.FC<
                   mobileLabel={t("date")}
                   className="text-muted-foreground text-xs"
                 >
-                  {tx.date}
+                  {formatShortDate(tx.date, { alwaysShowYear: true })}
                 </TableCell>
                 <TableCell mobileLabel={t("type")}>
                   <span
-                    className={cn(
-                      "inline-block rounded-sm border px-2 py-1 text-xs font-medium",
-                      typeBadge[tx.type] ?? "",
-                    )}
+                    className="bg-muted text-muted-foreground border-border inline-block rounded-sm border px-2 py-1 text-xs font-medium"
                   >
-                    {tx.type}
+                    {t(tx.type)}
                   </span>
                 </TableCell>
                 <TableCell

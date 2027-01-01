@@ -20,12 +20,17 @@ import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTra
 import { RecurringPaymentsPreview } from "@/components/recurring/RecurringNoAccountsEmptyState";
 
 import commonMessages from "../../messages/en/common.json";
+import ptMessages from "../../messages/pt/common.json";
 
 const h = vi.hoisted(() => ({
   accounts: { data: undefined, isPending: true } as {
     data: { accounts: never[]; currencyCode?: string } | undefined;
     isPending: boolean;
   },
+}));
+
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true, checking: false }),
 }));
 
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => h.accounts }));
@@ -40,11 +45,11 @@ const keeps = (currencyCode?: string) => {
 beforeEach(() => keeps("EUR"));
 afterEach(cleanup);
 
-function textOf(node: ReactNode, locale = "en") {
+function textOf(node: ReactNode, locale = "en", messages: object = commonMessages) {
   const { container } = render(
     <NextIntlClientProvider
       locale={locale}
-      messages={commonMessages}
+      messages={messages as typeof commonMessages}
       onError={() => {}}
     >
       {node}
@@ -140,6 +145,18 @@ test.each([
   const inYen = textOf(node);
   for (const amount of yen) assert.ok(inYen.includes(amount), `${amount} in ${inYen}`);
   assert.ok(!inYen.includes("€"));
+});
+
+test("the sample trades name their dates and types in the page's language", () => {
+  const sample = <PortfolioTransactionsEmptyState onAddTransaction={noop} />;
+  const english = textOf(sample);
+  assert.ok(english.includes("Feb 14, 2026"), english);
+  assert.ok(english.includes("Sell"), english);
+
+  const portuguese = textOf(sample, "pt", ptMessages);
+  assert.match(portuguese, /14 (de )?fev\.? (de )?2026|14\/02\/2026/u);
+  assert.ok(portuguese.includes(ptMessages.sell), portuguese);
+  assert.doesNotMatch(portuguese, /Feb|Jan 28|\b(Buy|Sell)\b/u);
 });
 
 test("the sample recurring payments are sized for the currency", () => {

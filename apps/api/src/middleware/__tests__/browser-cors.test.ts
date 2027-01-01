@@ -46,6 +46,14 @@ describe('browserCors', () => {
     expect(res.headers['access-control-allow-credentials']).toBe('true');
   });
 
+  it('lets the web app send the request key', async () => {
+    const res = await request(appWithCors()).options('/test').set({ 'Access-Control-Request-Headers': 'content-type,idempotency-key', 'Access-Control-Request-Method': 'POST', Origin: allowedOrigin });
+
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe(allowedOrigin);
+    expect(res.headers['access-control-allow-headers']).toContain('idempotency-key');
+  });
+
   it('lets requests without an Origin reach the route', async () => {
     const res = await request(appWithCors()).post('/test');
 

@@ -13,9 +13,10 @@ import { FormRowNote, FormSwitchRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { useProfile } from '@/features/self/use-self-resource'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, keepsLastRead } from '@/lib/api/errors'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -55,6 +56,7 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
   const query = useQuery({
     queryKey: key,
     queryFn: () => runtime.apiClient.read(progressEndpoint(undefined, report?.month)),
+    meta: DROP_WHEN_REFUSED,
     enabled: focused, gcTime: 0, retry: false, refetchOnWindowFocus: 'always', refetchOnReconnect: true,
     refetchInterval: q => settings || report || !focused || ['disabled', 'closed'].includes(q.state.data?.state ?? '') ? false : 30000,
   })
@@ -101,7 +103,9 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
     return () => handle.remove()
   }, [category, focused, shown])
 
-  const stepsShown = !report && !settings && !query.isError && showsAnswerSteps(state)
+  // What was read stays when only the refresh failed, with the message beneath it.
+  const unread = query.isError && !(result && keepsLastRead(query.error))
+  const stepsShown = !report && !settings && !unread && showsAnswerSteps(state)
   useEffect(() => {
     if (!stepsShown) return
     onShown?.(true)
@@ -118,7 +122,8 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
       }} />
     </View>
   )
-  if (query.isError) return retry
+  if (unread) return retry
+  const retryNeeded = failed || query.isError
   if (!result || (!settings && state === 'closed')) return null
   if (settings) return (
     <View>
@@ -126,14 +131,14 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
       <FormRowNote>
         {(state !== 'answered' && state !== 'closed' && state !== 'disabled' ? `${t('firstAnswer.startReview')} ` : '') + t('firstAnswer.reviewTiming')}
       </FormRowNote>
-      {failed && retry}
+      {retryNeeded && retry}
     </View>
   )
   if (state === 'disabled') return null
   if (state === 'paused') return (
     <View>
       <Button label={t('firstAnswer.resume')} variant="link" disabled={busy} onPress={() => action('resume')} />
-      {failed && retry}
+      {retryNeeded && retry}
     </View>
   )
   const name = (row: AnswerCategory) => row.key === '-1' ? t('transactions.uncategorized') : translateCategoryName(row.name, t, row.system)
@@ -204,7 +209,7 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
           </View>
         </View>
       ) : null}
-      {failed && retry}
+      {retryNeeded && retry}
       <View style={styles.actions}>
         {state === 'waiting' && <Button variant="link" label={t('firstAnswer.history')} onPress={() => onNavigate?.('/reports/spending-by-category')} />}
         {selected?.key === '-1' && !hidden && <Button variant="link" label={t('firstAnswer.add')} onPress={() => onNavigate?.('/accounts/transactions')} />}

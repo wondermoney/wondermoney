@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { SettingsField, SettingsInput, SettingsNotice } from '@/features/more/settings-ui'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -22,6 +23,8 @@ export type SimplefinConnectScreenProps = Readonly<{
   /** Called with the trimmed token; the field is cleared as it is sent. */
   onSubmit: (setupToken: string) => void
   onOpenBridge: () => void
+  /** Whether a token is waiting in the field. Only that leaves this screen, never the token. */
+  onDirtyChange?: (dirty: boolean) => void
 }>
 
 /**
@@ -29,11 +32,12 @@ export type SimplefinConnectScreenProps = Readonly<{
  * shell bar), like the bank picker. The token lives only in this field's state and is cleared
  * the moment it is sent, whatever the outcome: it works once, so there is nothing to resend.
  */
-export function SimplefinConnectScreen({ submitting, failure, onBack, onSubmit, onOpenBridge }: SimplefinConnectScreenProps) {
+export function SimplefinConnectScreen({ submitting, failure, onBack, onSubmit, onOpenBridge, onDirtyChange }: SimplefinConnectScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [setupToken, setSetupToken] = useState('')
   const trimmed = setupToken.trim()
+  useReportDirty(trimmed !== '', onDirtyChange)
 
   const submit = () => {
     if (!trimmed || submitting) return

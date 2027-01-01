@@ -144,6 +144,7 @@ native-edit:
     - payment-edit
   sources:
     - apps/mobile/src/features/transactions
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/accounts/transactions.tsx
 recurring-review:
   title: Review recurring payments from Budgets
@@ -252,6 +253,7 @@ manual-transfer-undo:
     - apps/mobile/src/features/transactions/use-paired-entry-question.tsx
     - apps/mobile/src/features/transactions/use-delete-transactions.ts
     - apps/mobile/src/features/transactions/use-edit-transaction-transfer.ts
+    - apps/mobile/src/features/transactions/use-transfer-amount.ts
 transfer-amount-question:
   title: Decide about the added entry when the amount of its transfer changes
   fixture: transfer-edited

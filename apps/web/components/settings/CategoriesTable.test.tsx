@@ -12,6 +12,20 @@ import enCommon from "../../messages/en/common.json";
 import CategoriesTable from "./CategoriesTable";
 import type { CategoryWithUI } from "./types";
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/settings/categories",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -239,4 +253,18 @@ test("a system category's edit and delete stay focusable but do nothing", async 
 
   assert.equal(onEditCategory.mock.calls.length, 0);
   assert.equal(deleteCategory.mock.calls.length, 0);
+});
+
+test.each(["viewer", "loading"] as const)("shows what counts as spending and changes nothing while the reader is: %s", (access) => {
+  household.access = access;
+  renderTable();
+  assert.equal(screen.queryByRole("button", { name: /^(Edit|Delete) / }), null);
+  const switches = screen.getAllByRole("switch") as HTMLButtonElement[];
+  assert.ok(switches.length > 0);
+  assert.ok(switches.every((toggle) => toggle.disabled));
+  // The column goes for a viewer, and keeps its place for somebody who may turn out to be a writer.
+  assert.equal(
+    screen.queryByRole("columnheader", { name: enCommon.actions }) === null,
+    access === "viewer",
+  );
 });

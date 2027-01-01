@@ -1,0 +1,80 @@
+---
+title: Dépenses comparées à vos habitudes
+description: Voyez où est passé l’argent d’un mois et quelles catégories étaient au-dessus ou en dessous de leur niveau habituel.
+---
+
+Le rapport **Dépenses comparées à vos habitudes** montre ce que vous avez dépensé en un mois, catégorie par catégorie, et compare chacune à son propre niveau habituel : la moyenne des mêmes jours des trois mois précédents.
+
+C’est la vue complète derrière l’[observation du même nom](/fr/docs/budgets/insights#spending-vs-normal) de votre accueil. Les deux utilisent le même calcul : l’écart d’une catégorie ici correspond donc à sa carte pour le même mois. L’observation montre au plus trois catégories qui s’écartent de 25 % ou plus ; le rapport montre toutes celles où vous avez dépensé.
+
+Le rapport se trouve sur la page **Rapports**, sur le web et, à partir de la version 1.0.29, dans l’application mobile. L’application liste les mêmes catégories et les mêmes chiffres, sans le graphique. À partir de la version 1.0.31, elle montre aussi les couleurs et ouvre les transactions derrière un montant.
+
+## Choisir le mois [#pick-the-month]
+
+Le sélecteur **Mois** commence sur le mois en cours, pour lequel le rapport compte les dépenses jusqu’à présent. Un mois passé est compté en entier.
+
+## Lire le graphique [#read-the-chart]
+
+Le graphique a une case pour chaque catégorie principale avec des dépenses dans le mois. La taille d’une case est le montant dépensé. Sa couleur est l’écart avec l’habituel :
+
+- **Vert :** 15 % ou plus en dessous de l’habituel.
+- **Neutre :** à moins de 15 % de l’habituel, au-dessus ou en dessous.
+- **Ambre :** de plus de 15 % à 50 % au-dessus de l’habituel.
+- **Rouge :** plus de 50 % au-dessus de l’habituel.
+- **Neutre avec un contour en pointillés :** il n’y a rien à quoi comparer (voir [Quand il n’y a pas de comparaison](#when-there-is-no-comparison)).
+
+Une case assez grande montre la catégorie et son écart en pourcentage, ou un tiret quand il n’y a pas de comparaison. Sélectionnez une case pour ouvrir les transactions derrière elle. Avec une souris, survolez-la pour voir sous le graphique **Dépensé**, **Habituel** et **Écart avec l’habituel** ; le tableau donne les mêmes chiffres sur tous les écrans.
+
+## Lire le tableau [#read-the-table]
+
+Le tableau liste les mêmes catégories principales, des plus grosses dépenses aux plus petites, chacune suivie de ses sous-catégories.
+
+- **Dépensé** est le montant des dépenses du mois jusqu’à présent. Sélectionnez-le pour ouvrir les transactions qui le composent.
+- **Habituel** est la moyenne sur trois mois pour les mêmes jours.
+- **Écart avec l’habituel** indique de combien **Dépensé** s’éloigne de **Habituel**, en pourcentage. Il est rouge à plus de 15 % au-dessus et vert à partir de 15 % en dessous. À partir de la version 1.0.31, l’application mobile écrit aussi **Au-dessus de l’habituel** sous une catégorie à plus de 15 % au-dessus.
+
+Une sous-catégorie est comparée à son propre niveau habituel, pas à celui de sa catégorie principale. Une catégorie sans dépense dans le mois n’est pas listée, même si elle en a d’ordinaire.
+
+## Comment l’habituel est calculé [#how-normal-is-calculated]
+
+- Le rapport prend les trois mois du calendrier avant le mois choisi.
+- Dans chacun, il ne compte que les jours déjà atteints par le mois choisi. Le 12, les 12 premiers jours du mois en cours sont comparés aux jours 1 à 12 de chaque mois précédent.
+- L’habituel est la moyenne de ces trois montants. Un mois sans dépense dans la catégorie compte pour zéro.
+
+## Quand il n’y a pas de comparaison [#when-there-is-no-comparison]
+
+Le rapport montre toujours ce que vous avez dépensé. **Habituel**, **Écart avec l’habituel** ou les deux affichent un tiret quand une comparaison n’aurait pas grand sens :
+
+- **Le mois a moins de 7 jours.** Aucune catégorie n’est comparée avant le jour 7.
+- **Il n’y a pas trois mois d’historique.** Si l’un des trois mois précédents n’a aucune transaction que vous pouvez voir, aucune catégorie n’est comparée.
+- **La catégorie est nouvelle.** Sans dépense dans la catégorie ces jours-là des trois mois précédents, elle n’a pas de niveau habituel.
+- **L’habituel est inférieur à 20 dans votre devise.** Le montant **Habituel** s’affiche, mais pas de pourcentage : en dessous, quelques euros le font bondir.
+
+Dans l’application mobile, **Écart avec l’habituel** affiche **Pas de référence** ou, quand l’habituel est inférieur à 20, **Trop faible pour comparer** au lieu d’un tiret.
+
+## Ce qui compte [#what-counts]
+
+- Le rapport lit les mêmes transactions que **Dépenses par catégorie** : toutes celles du foyer que vous pouvez voir, quelle que soit la personne qui les a ajoutées ou classées. Il s’agit de vos comptes, des comptes partagés du foyer et des comptes privés qu’un autre membre partage avec vous, mais jamais d’un compte privé d’un autre membre qui ne vous est pas partagé. Les transactions masquées sont laissées de côté. Un compte clôturé depuis compte encore dans les mois où il servait.
+- Une transaction compte dans le mois de sa date dans votre fuseau horaire. Une transaction bancaire, qui a une date et pas d’heure, compte à sa propre date.
+- Les transactions en attente comptent comme de l’argent déjà engagé. Une transaction en attente qui a expiré sans être comptabilisée ne compte pas.
+- Les virements entre comptes ne comptent jamais.
+- Les catégories qui ne comptent pas comme des dépenses (investissements et épargne) sont laissées de côté, ainsi que les transactions sans catégorie.
+- Un remboursement réduit le total de la catégorie où il arrive, et une catégorie ne passe jamais sous zéro. Une dépense liée à un remboursement compte une fois celui-ci déduit.
+- Une transaction divisée compte chaque ligne dans sa propre catégorie.
+- Un remboursement de prêt lié à un prêt ne compte que ses intérêts et ses frais.
+- Les montants sont dans votre devise principale. Une transaction sans montant converti est laissée de côté, et une note du rapport l’indique.
+
+## Filtres [#filters]
+
+Sur la page **Rapports**, les filtres **Comptes**, **Catégories** et **Étiquettes** et le [filtre par membre](/fr/docs/household/filter-by-member) resserrent ce rapport : les dépenses du mois et l’habituel auquel elles sont comparées. Avec plusieurs étiquettes, une transaction compte dès qu’elle porte l’une d’elles ; l’application mobile a le filtre par étiquette à partir de la version 1.0.31. Le filtre par membre garde les dépenses attribuées à ce membre, ou à **Partagé**, parmi les transactions que vous pouvez voir.
+
+**Période**, **Commerçants**, **Devise**, **Inclure les transactions en attente** et **Inclure les virements** ne le changent pas. Le rapport garde la définition de l’observation pour que, sans filtre, les deux concordent toujours.
+
+Ce rapport n’a pas d’export CSV.
+
+## Pages liées [#related-pages]
+
+- [À noter](/fr/docs/budgets/insights)
+- [Comparer deux mois](/fr/docs/budgets/compare-months)
+- [Suivre les dépenses du mois](/fr/docs/budgets/track-monthly-spending)
+- [Filtrer par membre](/fr/docs/household/filter-by-member)

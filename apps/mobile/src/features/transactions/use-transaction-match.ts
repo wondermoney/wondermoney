@@ -3,6 +3,7 @@ import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 
 import { matchCandidatesKey } from './query-keys'
 import { refreshAfterTransactionChange } from './transaction-changes'
@@ -15,6 +16,7 @@ export function useMatchCandidates(transactionId: number, search: string, enable
   return useQuery({
     queryKey: matchCandidatesKey(runtime.epochId, transactionId, search),
     queryFn: () => runtime.apiClient.read(createMatchCandidatesEndpoint(transactionId, search)),
+    meta: DROP_WHEN_REFUSED,
     enabled,
     placeholderData: keepPreviousData,
     retry: false,

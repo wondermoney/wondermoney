@@ -86,4 +86,10 @@ describe('classifyStartBankConnectionFailure', () => {
     expect(failure).toBe('application-inactive')
     expect(startBankConnectionFailureMessageKey(failure)).toBe('banking.connect.startError.applicationInactive')
   })
+
+  it('names a key Enable Banking refused, and says where to replace it', () => {
+    const failure = classifyStartBankConnectionFailure(new ApiError('http', 400, { serverCode: 'enable_banking_credential_refused' }))
+    expect(failure).toBe('key-refused')
+    expect(startBankConnectionFailureMessageKey(failure)).toBe('banking.connect.startError.keyRefused')
+  })
 })

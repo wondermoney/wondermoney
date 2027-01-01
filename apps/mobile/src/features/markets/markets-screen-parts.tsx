@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
@@ -6,6 +7,8 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { BackControl } from '@/components/ui/back-control'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 
 export type Palette = (typeof themeTokens.colors)[keyof typeof themeTokens.colors]
 
@@ -111,6 +114,30 @@ export function MarketsFailure({
   )
 }
 
+/** A section of a ticker without its figures: on their way, failed, or not something this server has. */
+export type TickerSectionGap =
+  | { status: 'loading' }
+  | { status: 'error'; onRetry?: () => void }
+  | { status: 'not-covered' }
+
+export function TickerSectionNotice({ state, loading, error, palette }: {
+  state: TickerSectionGap
+  loading: string
+  error: string
+  palette: Palette
+}) {
+  const { t } = useTranslation()
+  if (state.status === 'error') {
+    return <Notice action={state.onRetry ? <Button label={t('common.retry')} onPress={state.onRetry} size="sm" variant="outline" /> : undefined} message={error} />
+  }
+  const text = state.status === 'loading' ? loading : t('assetDetail.notCovered')
+  return (
+    <Text accessibilityRole={state.status === 'loading' ? 'progressbar' : undefined} accessibilityLabel={text} allowFontScaling style={[styles.sectionNotice, { color: palette.mutedForeground }]}>
+      {text}
+    </Text>
+  )
+}
+
 export function ReadOnlyField({ label, value, palette, tone = 'default', separated = false }: {
   label: string
   value: string
@@ -161,6 +188,7 @@ const styles = StyleSheet.create({
   failure: { width: '100%', maxWidth: 480, alignSelf: 'center', alignItems: 'flex-start', gap: themeTokens.spacing[4] },
   failureTitle: { ...textStyles.title },
   body: { ...textStyles.body },
+  sectionNotice: { ...textStyles.meta },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
   // A read-only row: muted 14px label left, mono 14 value right, baselines aligned.
   field: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[3] },

@@ -133,7 +133,8 @@ export async function createRule(em: EntityManager, actor: Actor, input: CreateR
     rule.tenantKey = getRef(em, Tenant, actor.tenantKey);
     rule.version = RULE_DEFINITION_VERSION;
     try {
-      await em.persist(rule).flush();
+      // Its own transaction, a savepoint inside the caller's: a refused insert leaves the caller's usable.
+      await em.transactional((tx) => tx.persist(rule).flush());
       return toRuleDto(rule);
     } catch (error) {
       // Two rules created at once took the same position: try again at the new end.

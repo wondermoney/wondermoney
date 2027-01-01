@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { File } from 'expo-file-system'
-import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -11,8 +11,10 @@ import { type AccountSummaryViewModel, mapAccounts } from '@/features/accounts/a
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useDiscardBefore, useDiscardGuard, useReportDirty } from '@/lib/navigation/discard-guard'
 import { useStatementImportLimits } from '@/lib/server/use-instance'
 
+import { sameStatementMapping } from './statement-mapping'
 import { TransactionImportColumnsScreen } from './transaction-import-columns-screen'
 import type { TransactionImportSessionDto } from './transaction-import-contract'
 import { checkImportFile, IMPORT_PICKER_MIME_TYPES } from './transaction-import-file'
@@ -45,7 +47,12 @@ export function TransactionImportRoute() {
   const [chosenReview, setReview] = useState<PendingTransactionImport | null | undefined>(undefined)
   const review = chosenReview !== undefined ? chosenReview : resume.checking ? null : resume.pending
 
-  usePreventRemove(isBlocking(importState.state))
+  const guard = useDiscardGuard({ busy: isBlocking(importState.state) })
+  // A file is kept only from the review on. Before it, the columns the person set go with the page.
+  const { state } = importState
+  const columnsChanged = state.phase === 'columns' && !sameStatementMapping(state.mapping, state.matched)
+  useReportDirty(columnsChanged, guard.setDirty)
+  const discardColumnsBefore = useDiscardBefore({ dirty: columnsChanged })
 
   // Only accounts the caller can edit take an import; a view-only one (#95) is not offered, nor a
   // closed one, which the API refuses (409).
@@ -99,7 +106,8 @@ export function TransactionImportRoute() {
         expiresAt={review.expiresAt}
         key={review.sessionId}
         mapped={!review.unmapped}
-        onBack={back}
+        onBack={() => void guard.leave(back)}
+        onDirtyChange={guard.setDirty}
         onDone={() => { void forget(); back() }}
         // The outcome stays on screen; it just is not resumed again.
         onFinished={() => { setReview(review); void forget() }}
@@ -115,8 +123,8 @@ export function TransactionImportRoute() {
     return (
       <TransactionImportColumnsScreen
         locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
-        onBack={back}
-        onChooseAnother={importState.reset}
+        onBack={() => void guard.leave(back)}
+        onChooseAnother={() => void discardColumnsBefore(importState.reset)}
         onContinue={async () => { await openReview(await importState.confirmColumns()) }}
         onMappingChange={(mapping) => { void importState.changeMapping(mapping) }}
         onRetryMatch={() => { void importState.retryMatch() }}

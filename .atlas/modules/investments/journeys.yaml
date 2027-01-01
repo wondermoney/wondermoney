@@ -118,4 +118,18 @@ native-portfolio:
     - apps/mobile/src/app/(app)/portfolio/create.tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/import.tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/transaction-create.tsx
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
     - apps/mobile/src/lib/navigation/discard-guard.ts
+holding-price:
+  title: Set a holding's price for a day on mobile
+  fixture: owner
+  precondition: A holding with stored prices, in a household the person can change. Leave without saving.
+  profiles: [ios, android]
+  screens: [holding-prices, holding-price-form]
+  sources:
+    - apps/mobile/src/features/portfolios/holding-price-history.tsx
+    - apps/mobile/src/features/portfolios/holding-price-screen.tsx
+    - apps/mobile/src/features/portfolios/use-holding-prices.ts
+    - apps/mobile/src/features/portfolios/holding-detail-route.tsx
+    - apps/mobile/src/features/markets/asset-price-chart.tsx

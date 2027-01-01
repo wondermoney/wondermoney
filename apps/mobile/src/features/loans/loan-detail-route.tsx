@@ -28,7 +28,8 @@ export function LoanDetailRoute() {
 }
 
 function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
-  const { access } = useHouseholdWriteAccess()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const { runtime } = useProductRuntime()
   const queryClient = useQueryClient()
   const loanQuery = useLoan(loanId)
@@ -101,7 +102,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
         key={`${access}:${loanQuery.data.loan.currency.code}`}
         loanId={loanId}
         currency={loanQuery.data.loan.currency.code}
-        editable={access === 'allowed' && loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
+        editable={canWrite && loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
         pending={loanPending || repaymentPending}
         refreshRequired={loanMutation.requiresAuthoritativeRefresh(loanId)}
         onDirtyChange={setHistoryDirty}
@@ -109,12 +110,12 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
         onWrite={async (change) => { await loanMutation.mutateAsync({ loanId, ...change }) }}
       /> : null}
       onBack={() => void guard.leave(() => router.replace('/loans'))}
-      onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
-      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory()]) }}
+      onEdit={canWrite ? () => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) } : undefined}
+      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory(), refetchAccess()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
-      onReopen={async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) }}
+      onReopen={canWrite ? async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) } : undefined}
       onRetryProjection={async () => { await projectionQuery.refetch() }}
-      repaymentWorkflow={{
+      repaymentWorkflow={!canWrite ? undefined : {
         candidates,
         pending: repaymentPending || loanPending,
         refreshing: repaymentsOutOfDate,

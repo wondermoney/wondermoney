@@ -1,10 +1,11 @@
-import { memo, useCallback, useState } from 'react'
+import { Fragment, memo, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Badge } from '@/components/ui/badge'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
@@ -19,6 +20,7 @@ import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewCard } from '@/components/ui/preview-card'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { EmptyState, Section } from '@/components/ui/section'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -106,7 +108,7 @@ export type AccountsScreenProps = {
   /** Saves this member's account order. Absent, the reorder control is hidden. */
   onReorderAccounts?: (accountIds: number[]) => void | Promise<void>
   /** The household; with more than one member each account row says whose it is (or Shared). */
-  members?: HouseholdMembersModel & { roleConfirmed?: boolean }
+  members?: HouseholdMembersModel & { roleKnown?: boolean }
   /** Whose spending the categories show; the rest of the screen is the household's. */
   memberFilter?: Readonly<{ value: MemberFilter; onChange: (value: MemberFilter) => void }>
   /** The day the current month is drawn against. */
@@ -160,7 +162,8 @@ export function AccountsScreen({
   // Reorder mode: the list is local until a move is saved, and a refused save puts it back.
   const [reorderOpen, setReorderOpen] = useState(false)
   const [order, setOrder] = useState<number[] | null>(null)
-  const [reorderFailed, setReorderFailed] = useState(false)
+  /** The account whose move was refused: its row says so, where the arrow was pressed. */
+  const [refusedMove, setRefusedMove, refusedTurn] = useRefusal<number>()
   // The spinner belongs to the gesture: background refetches (an invalidation,
   // a period change) must not pin it, and on iOS a RefreshControl mounted with
   // `refreshing` already true sticks and pushes the title down.
@@ -192,7 +195,7 @@ export function AccountsScreen({
   const hasAccounts = accounts.length > 0
   // Creating an account depends on the household role. Transactions also
   // require an existing account the member can change.
-  const canAddAccount = members.roleConfirmed !== false && !members.readOnly
+  const canAddAccount = members.roleKnown !== false && !members.readOnly
   const hasWritableAccounts = canAddAccount && accounts.some(canWriteAccount)
   // The total is in the currency the accounts response names (the viewer's own); an older API
   // that names none gets the plain figure, never the first account's currency, which may be a
@@ -212,12 +215,12 @@ export function AccountsScreen({
     next.splice(to, 0, moved)
     const previous = reorderKeys
     setOrder(next)
-    setReorderFailed(false)
+    setRefusedMove(null)
     try {
       await onReorderAccounts?.(next)
     } catch {
       setOrder(previous)
-      setReorderFailed(true)
+      setRefusedMove(moved)
     }
   }
   const moreActions = [
@@ -337,7 +340,7 @@ export function AccountsScreen({
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <View style={styles.lead}>
             {header}
@@ -385,7 +388,7 @@ export function AccountsScreen({
                 onPress={() => {
                   setReorderOpen((open) => !open)
                   setOrder(null)
-                  setReorderFailed(false)
+                  setRefusedMove(null)
                 }}
                 size="sm"
                 variant="link"
@@ -395,25 +398,28 @@ export function AccountsScreen({
             variant="open"
           >
             <View>
-              {reorderFailed ? <Notice message={t('accountsOverview.reorderError')} /> : null}
               <List>
                 {displayAccounts.map((account, index) => (
-                  <AccountRow
-                    account={account}
-                    key={account.accountId}
-                    locale={locale}
-                    members={members}
-                    // An account the caller can only view (#95) offers what a tap on its row does, so no menu.
-                    onMore={reorderOpen || !onEditAccount || !canWriteAccount(account) ? undefined : setMenuAccount}
-                    onSelect={reorderOpen ? undefined : selectAccount}
-                    reorder={reorderOpen ? {
-                      canMoveDown: index < displayAccounts.length - 1,
-                      canMoveUp: index > 0,
-                      onMoveDown: () => void moveAccount(index, index + 1),
-                      onMoveUp: () => void moveAccount(index, index - 1),
-                    } : undefined}
-                    separated={index > 0}
-                  />
+                  <Fragment key={account.accountId}>
+                    <AccountRow
+                      account={account}
+                      locale={locale}
+                      members={members}
+                      // An account the caller can only view (#95) offers what a tap on its row does, so no menu.
+                      onMore={reorderOpen || !onEditAccount || !canWriteAccount(account) ? undefined : setMenuAccount}
+                      onSelect={reorderOpen ? undefined : selectAccount}
+                      reorder={reorderOpen ? {
+                        canMoveDown: index < displayAccounts.length - 1,
+                        canMoveUp: index > 0,
+                        onMoveDown: () => void moveAccount(index, index + 1),
+                        onMoveUp: () => void moveAccount(index, index - 1),
+                      } : undefined}
+                      separated={index > 0}
+                    />
+                    {refusedMove === account.accountId ? (
+                      <View style={styles.refusal}><Notice key={refusedTurn} scrollIntoView message={t('accountsOverview.reorderError')} /></View>
+                    ) : null}
+                  </Fragment>
                 ))}
               </List>
             </View>
@@ -470,7 +476,7 @@ export function AccountsScreen({
             </Section>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
       {sheets}
     </SafeAreaView>
   )
@@ -631,6 +637,7 @@ const styles = StyleSheet.create({
   leadFigure: { gap: themeTokens.spacing[2] },
   change: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
   figureMeta: { alignItems: 'flex-end' },
+  refusal: { paddingBottom: themeTokens.spacing[3] },
   reorder: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], marginTop: themeTokens.spacing[1] },
   emptyBlock: { alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[6] },
   center: { textAlign: 'center' },

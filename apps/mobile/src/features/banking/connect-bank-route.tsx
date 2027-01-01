@@ -6,6 +6,7 @@ import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-ba
 import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
 import { useHasWritableAccount } from '@/features/onboarding/use-has-writable-account'
 import { useProfile } from '@/features/self/use-self-resource'
+import { untilUnlocked } from '@/lib/security/app-cover'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -22,7 +23,7 @@ import { mapBankInstitutions } from './institutions-view-model'
 import { useBankInstitutions } from './use-bank-institutions'
 import { useBankKeySetupAnalytics } from './use-bank-key-setup-analytics'
 import { useBankLinkCredential } from './use-bank-link-credential'
-import { ENABLE_BANKING_APPLICATION_NOT_ACTIVATED } from './start-connection-contract'
+import { ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, ENABLE_BANKING_CREDENTIAL_REFUSED } from './start-connection-contract'
 import { classifyStartBankConnectionFailure, type StartBankConnectionFailure, useStartBankConnection } from './use-start-bank-connection'
 
 function resolveViewState(credential: BankLinkCredentialState, query: ReturnType<typeof useBankInstitutions>): ConnectBankScreenState {
@@ -32,6 +33,7 @@ function resolveViewState(credential: BankLinkCredentialState, query: ReturnType
   if (query.isInitialFailure) {
     const error = query.error as { code?: string; serverCode?: string } | null
     if (error?.serverCode === ENABLE_BANKING_APPLICATION_NOT_ACTIVATED) return { status: 'application-inactive' }
+    if (error?.serverCode === ENABLE_BANKING_CREDENTIAL_REFUSED) return { status: 'key-refused' }
     return error?.code === 'invalid-response' ? { status: 'invalid-response' } : { status: 'error' }
   }
   return { status: 'loading' }
@@ -166,6 +168,7 @@ export function ConnectBankRoute() {
           onSuccess: async ({ redirectUrl }) => {
             captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
             try {
+              if (!(await untilUnlocked())) return
               const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
               if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
               const connection = readBankConnectionResult(result)

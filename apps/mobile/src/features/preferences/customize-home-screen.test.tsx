@@ -98,6 +98,24 @@ describe('CustomizeHomeScreen', () => {
     expect(props.onReset).toHaveBeenCalledTimes(1)
   })
 
+  it('takes no change while the arrangement is being read again', async () => {
+    const { view } = await renderScreen({ isRefreshing: true })
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(view.getByTestId('customize-visible-insights').props.disabled).toBe(true)
+    expect(view.getByTestId('customize-down-insights')).toBeDisabled()
+    expect(view.getByRole('button', { name: 'Reset to default' })).toBeDisabled()
+  })
+
+  it('shows an arrangement it could not read again, and takes no change until it was', async () => {
+    const { view, props } = await renderScreen({ isRefreshError: true })
+    expect(view.getAllByRole('alert')).toHaveLength(1)
+    expect(view.getByTestId('customize-visible-insights').props.disabled).toBe(true)
+    expect(view.getByTestId('customize-down-insights')).toBeDisabled()
+    expect(view.getByRole('button', { name: 'Reset to default' })).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Try again' }))
+    expect(props.onRetryLoad).toHaveBeenCalledTimes(1)
+  })
+
   it('explains a failed load and offers a retry', async () => {
     const { view, props } = await renderScreen({ isLoadError: true })
 

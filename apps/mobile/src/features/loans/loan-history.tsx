@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { DateField, formatIsoDate } from '@/components/ui/date-field'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
@@ -68,7 +69,8 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
   const [panel, setPanel] = useState<Panel | null>(null)
   const [adding, setAdding] = useState(false)
   const [all, setAll] = useState(false)
-  const [foundClosed, setFoundClosed] = useState(false)
+  /** A change was refused because the loan is closed: just now, or before another list was opened. */
+  const [foundClosed, setFoundClosed] = useState<'now' | 'before' | null>(null)
   const queries = useHistory(loanId, panel)
   const query = panel ? queries[panel] : null
   const schedule = queries.schedule.data?.schedule
@@ -96,7 +98,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
           <Button
             disabled={pending || refreshRequired || (adding && editable && query?.data !== undefined)}
             label={titles[key]}
-            onPress={() => { setAdding(false); setPanel(panel === key ? null : key); setAll(false) }}
+            onPress={() => { setAdding(false); setFoundClosed((found) => found && 'before'); setPanel(panel === key ? null : key); setAll(false) }}
             variant={panel === key ? 'secondary' : 'outline'}
           />
           {panel !== key ? null : query?.isLoading ? (
@@ -105,7 +107,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
             <Notice message={t('loanTools.schedule.missingInputs')} />
           ) : (query?.isError && query.data === undefined) || refreshRequired ? (
             <Notice
-              action={<Button label={t('common.retry')} loading={query?.isFetching} onPress={retry} size="sm" />}
+              action={<Button label={t(refreshRequired ? 'loanEdit.refreshAuthoritative' : 'common.retry')} loading={query?.isFetching} onPress={retry} size="sm" />}
               message={refreshRequired ? t('loanEdit.refreshRequired') : loadError}
             />
           ) : (
@@ -153,7 +155,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
                   ))}
                 </>
               ) : null}
-              {foundClosed && !editable ? <Notice message={t('loanTools.closed')} tone="destructive" /> : null}
+              {foundClosed && !editable ? <Notice scrollIntoView={foundClosed === 'now'} message={t('loanTools.closed')} tone="destructive" /> : null}
               {key !== 'schedule' && editable && query?.data ? adding ? (
                 <ChangeForm
                   currency={currency}
@@ -161,7 +163,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
                   rate={key === 'rates'}
                   onClose={() => setAdding(false)}
                   // Read again, the screen offers to reopen the loan.
-                  onClosed={() => { setAdding(false); setFoundClosed(true); void onRefresh() }}
+                  onClosed={() => { setAdding(false); setFoundClosed('now'); void onRefresh() }}
                   onDirtyChange={onDirtyChange}
                   onWrite={onWrite}
                 />
@@ -188,7 +190,7 @@ function ChangeForm({ currency, pending, rate, onClose, onClosed, onDirtyChange,
   const [effectiveDate, setDate] = useState<string | null>(() => rate ? null : formatIsoDate(new Date()))
   const [draft, setDraft] = useState('')
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<Exclude<HistoryWriteFailure, 'closed'> | null>(null)
+  const [error, setError, turn] = useRefusal<Exclude<HistoryWriteFailure, 'closed'>>()
   const changed = useChangedSinceOpening([type, effectiveDate, draft, reason])
   useReportDirty(changed, onDirtyChange)
   const cancel = useDiscardOnClose({ dirty: changed, busy: pending, onClose })
@@ -239,7 +241,7 @@ function ChangeForm({ currency, pending, rate, onClose, onClosed, onDirtyChange,
         />
         {!rate ? <FormTextRow editable={!pending} label={t('loanTools.adjustment.reason')} maxLength={1000} onChangeText={setReason} value={reason} /> : null}
       </FormGroup>
-      {errorMessage ? <Notice message={errorMessage} tone="destructive" /> : null}
+      {errorMessage ? <Notice key={turn} scrollIntoView message={errorMessage} tone="destructive" /> : null}
       <Button disabled={!valid || !effectiveDate || pending} label={rate ? t('loanTools.rates.save') : t('loanTools.adjustment.save')} loading={pending} onPress={save} />
       <Button disabled={pending} label={t('common.cancel')} onPress={() => void cancel()} variant="secondary" />
     </View>

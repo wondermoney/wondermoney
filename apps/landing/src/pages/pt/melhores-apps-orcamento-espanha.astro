@@ -1,0 +1,8 @@
+---
+import CountryAppsPage from "@/components/pages/CountryAppsPage.astro";
+import { SPAIN_APPS } from "@/lib/spainApps";
+
+export const prerender = true;
+---
+
+<CountryAppsPage locale="pt" page={SPAIN_APPS} />

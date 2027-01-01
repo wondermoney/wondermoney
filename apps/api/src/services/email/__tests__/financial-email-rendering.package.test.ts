@@ -677,6 +677,9 @@ describe('installed React Email package rendering', () => {
     await expect(retryService.deliverMonthlyStory({ appuserKey: 7, deliverySupported: true, effectivelyEnabled: true, language: SupportedLanguages.PT, month: 7, recipient: 'user@example.com', render: retryRender, year: 2026 })).resolves.toEqual({ result: 'accepted' });
     expect(retryRender).not.toHaveBeenCalled();
     expect(retryAdapter.mock.calls[0]?.[0]).toMatchObject({ subject: 'Your Monthly Money Story', to: { email: 'user@example.com' } });
+    // Resend drops the retry if it did take the first one.
+    expect(adapter.mock.calls[0]?.[0]).toHaveProperty('idempotencyKey', 'financial-email/7/ms:m:202607');
+    expect(retryAdapter.mock.calls[0]?.[0]).toEqual(adapter.mock.calls[0]?.[0]);
   });
 
   // No "no_facts" case: deliverMonthlyStory always calls `this.preflight(input, 1)` (like deliverWeekly), so the
@@ -710,7 +713,7 @@ describe('installed React Email package rendering', () => {
     await service.deliverBudget({ appuserKey: 7, deliverySupported: true, effectivelyEnabled: true, facts: [budgetFact, { ...budgetFact, budgetKey: 99 }], language: SupportedLanguages.PT, localDate: '2026-07-18', recipient: 'user@example.com' });
     expect(fakeRendering.renderBudget).not.toHaveBeenCalled();
     expect(reservations.reserveBudget.mock.calls[0]?.[0].crossings).toEqual(stored.crossings);
-    expect(adapter).toHaveBeenCalledWith({ ...stored.rendered, to: { email: 'user@example.com' } });
+    expect(adapter).toHaveBeenCalledWith({ ...stored.rendered, idempotencyKey: expect.any(String) as string, to: { email: 'user@example.com' } });
   });
 
   it.each([

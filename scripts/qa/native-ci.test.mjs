@@ -117,14 +117,15 @@ async function exercise({ profile = 'ios', requested = [], change = () => {} } =
     return { stdout: JSON.stringify(result), stderr: privateText }
   }
   const stages = []
-  const { passed, message } = await nativeCI([profile, app, ...requested], {
+  const { passed, message, results } = await nativeCI([profile, app, ...requested], {
     execute,
     lease: () => lease,
     progress: (stage) => stages.push(stage),
   })
   assert.equal(existsSync(home), false)
-  assert(!message.includes(privateText) && !message.includes(app) && !message.includes(device.id))
-  return { passed, message, calls, app, stages }
+  for (const text of [message, JSON.stringify(results)])
+    assert(!text.includes(privateText) && !text.includes(app) && !text.includes(device.id))
+  return { passed, message, results, calls, app, stages }
 }
 
 test('one managed lease runs all three signed-out journeys on each native platform', async () => {
@@ -381,6 +382,16 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
       'Landed on the wrong screen: "Continue" is missing.',
       'sign-in capture (missing sign-in landmark)',
     ],
+    [
+      // As it arrives: Atlas puts Trazo's JSON in its own.
+      'capture',
+      JSON.stringify({
+        error:
+          'Trazo run failed. ' +
+          JSON.stringify({ error: 'Landed on the wrong screen: "Send reset email" is missing.' }, null, 2),
+      }),
+      'sign-in capture (missing password-email landmark)',
+    ],
     ['capture', 'Command failed: atlas doctor', 'sign-in capture (live doctor)'],
     ['capture', 'Device discovery failed. Check xcrun', 'sign-in capture (device discovery)'],
     ['capture', '{"required":{"maestro":false}}', 'sign-in capture (Maestro version probe)'],
@@ -401,6 +412,50 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
       action === 'up' ? ['startup'] : ['startup', 'iOS driver preflight', 'sign-in capture', 'lease cleanup'],
     )
   }
+})
+
+test('tells the failure issue which journeys ran, and blames the setup for anything before them', async () => {
+  const broken = (action, journey) => (call) => {
+    if (call.action === action && (!journey || call.result.journeys[0] === journey))
+      throw Object.assign(Error(privateText), { stderr: 'Trazo run failed. No visible element' })
+  }
+  const second = await exercise({ change: broken('capture', 'sign-up') })
+  assert.deepEqual(second.results, [
+    { journey: 'sign-in', profile: 'ios', ok: true },
+    { journey: 'sign-up', profile: 'ios', ok: false, error: 'capture (screen assertion)' },
+  ])
+  const early = await exercise({ profile: 'android', change: broken('up') })
+  assert.deepEqual(early.results, [
+    { journey: 'setup', profile: 'native', ok: false, error: 'android startup (screen assertion)' },
+  ])
+  const all = await exercise()
+  assert.deepEqual(
+    all.results.map(({ journey, ok }) => [journey, ok]),
+    [
+      ['sign-in', true],
+      ['sign-up', true],
+      ['native-recovery', true],
+    ],
+  )
+})
+
+test('says which known screen showed instead of the expected one', async () => {
+  const { message, results } = await exercise({
+    change: ({ action, current }) => {
+      if (action !== 'capture') return
+      const { tree } = current.review.rows[0].captures[0]
+      writeFileSync(tree, JSON.stringify({ children: [{ text: 'I already have an account' }, { text: privateText }] }))
+      const error = 'Landed on the wrong screen: "Continue" is missing.'
+      const step = { index: 1, result: 'failed', ms: 41200, error, tree }
+      const trazo = JSON.stringify({ flows: [{ steps: [step] }] }, null, 2)
+      throw Object.assign(Error(privateText), {
+        stdout: JSON.stringify({ error: 'Trazo run failed. ' + trazo + '\n ' + privateText }),
+      })
+    },
+  })
+  const reason = "(missing sign-in landmark, showing sign-up-welcome, after 41 s with the app's start)"
+  assert.equal(message, 'Native QA (ios) failed during sign-in capture ' + reason + '. Verified 0 screens.')
+  assert.equal(results[0].error, 'capture ' + reason)
 })
 
 test('invalid input fails without reflecting arguments to either CI output channel', (t) => {

@@ -1,14 +1,19 @@
+"use client";
+
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import * as React from "react";
 
+import { useOpening } from "@/lib/hooks/use-opening";
 import { cn } from "@/lib/utils";
 
 import { CloseLabel } from "./close-label";
 import { InsideDialog } from "./inside-dialog";
 
-const Sheet = SheetPrimitive.Root;
+const Sheet = (props: React.ComponentProps<typeof SheetPrimitive.Root>) => (
+  <SheetPrimitive.Root {...props} onOpenChange={useOpening(props)} />
+);
 
 const SheetTrigger = SheetPrimitive.Trigger;
 

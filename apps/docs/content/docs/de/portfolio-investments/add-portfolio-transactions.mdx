@@ -1,0 +1,94 @@
+---
+title: Transaktionen im Portfolio hinzufügen
+description: Käufe, Verkäufe und andere Transaktionen mit ihren Gebühren zu einem Portfolio hinzufügen.
+---
+
+Fügen Sie Transaktionen hinzu, damit die Wertentwicklung des Portfolios zeigt, was am Markt und in Ihrem Depot wirklich geschehen ist.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/add-portfolio-transactions-modal.png"
+  alt="Fenster zum Hinzufügen einer Transaktion mit Feldern für Portfolio, Datum und Transaktionsart, der Auswahl zwischen Aktie, ETF oder Fonds und Sparzertifikat und Feldern für Broker, Ticker, Anzahl, Stückpreis und Notizen."
+  caption="In diesem Fenster geben Sie die Angaben zu einem Kauf, einem Verkauf, einer Dividende oder einer Gebühr ein (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Unterstützte Transaktionsarten [#supported-transaction-types]
+
+Wählen Sie **Transaktion hinzufügen** auf der Seite „Portfolios“ oder auf der Seite eines Portfolios. Die Liste **Transaktionsart** bietet:
+
+- Kauf
+- Verkauf
+- Dividende
+- Einzahlung
+- Auszahlung
+- Bonus
+
+Positionen, Einstandswert und realisierte Gewinne werden aus Käufen und Verkäufen berechnet. Eine Einzahlung, eine Auszahlung oder ein Bonus steht nur in der Liste der Transaktionen des Portfolios: Ihre Positionen, der Wert und der Verlauf des Portfolios und die Zahlungsströme, aus denen die Renditen berechnet werden, ändern sich dadurch nicht. Ein Portfolio führt kein Guthaben. Die Markierungen **Einzahlung** und **Auszahlung** im Wertdiagramm im Web und die Punkte in dem der mobilen App stehen für Tage, an denen Sie unter dem Strich gekauft oder verkauft haben, nicht für diese Transaktionen.
+
+Bei einer Dividende geben Sie die Anzahl der Aktien und die **Dividende je Aktie** in der Währung der Zahlung ein. 10 Aktien zu 0,25 ergeben zum Beispiel 2,50 Dividende, ohne dass sich Ihr Bestand ändert. Kennen Sie nur die ganze Zahlung, geben Sie als Anzahl 1 und die Zahlung als Dividende je Aktie ein. Eine Gebühr wird bei der Transaktion erfasst, zu der sie gehört.
+
+## Was Sie angeben [#what-to-include]
+
+- Portfolio
+- Datum, vom 1. Januar 1900 bis heute
+- Wertpapier oder Ticker
+- Anzahl
+- Stückpreis und seine Währung
+- Gebühren, falls es welche gab: Schalten Sie **Gebühren hinzufügen** ein und geben Sie den Betrag und seine Währung ein
+
+Sie können auch Notizen hinzufügen. Im Web können Sie außerdem den Broker wählen und bei einer Order in einer anderen Währung **Ursprüngliche Währung und Betrag hinzufügen** einschalten, um den ursprünglichen Preis festzuhalten. Im Formular der mobilen App gibt es keine Felder für Broker, Gebühr oder ursprüngliche Währung.
+
+## Transaktion bearbeiten oder korrigieren [#edit-or-correct-a-transaction]
+
+- Ein Verkauf von mehr Stück, als im Portfolio sind, wird abgelehnt.
+- Eine gespeicherte Transaktion lässt sich von Kauf zu Verkauf ändern und umgekehrt. Für eine andere Art löschen Sie sie und fügen eine neue hinzu.
+
+## Sparzertifikate [#savings-certificates]
+
+Portugiesische Sparzertifikate (Certificados de Aforro) haben keinen Ticker. Wählen Sie im Web im Fenster zum Hinzufügen einer Transaktion unter **Art des Wertpapiers** **Sparzertifikat** statt **Aktie, ETF oder Fonds**. Dann:
+
+1. Wählen Sie die **Série**, von A bis F.
+2. Geben Sie das **Datum der Zeichnung** und den **Anlagebetrag** ein.
+3. Bei den Séries C bis F kreuzen Sie **Steuerfrei (ab 65)** an, wenn die Befreiung vom Steuerabzug für Sie gilt. Das ist Ihre eigene Angabe: WonderMoney prüft weder Ihr Alter noch Ihren Anspruch.
+
+Bei den Séries D bis F schätzt WonderMoney den aktuellen Wert mit einem eigenen Modell des Produkts. Alle drei Monate ab dem Datum der Zeichnung schreibt es Zinsen gut: zum Basiszins, den es für die Série in diesem Quartal führt, plus einem Treuebonus für die Jahre, die Sie das Zertifikat schon halten. Davon zieht es 28 % Steuer ab, außer Sie haben die Befreiung angekreuzt, und rechnet das Ergebnis zum Saldo. Bevor der Bonus dazukommt, begrenzt die App den Basiszins auf 3,5 % bei den Séries D und E und auf 2,5 % bei der Série F. Zinsen werden bei den Séries D und E 10 Jahre nach dem Datum der Zeichnung nicht mehr gutgeschrieben, bei der Série F 15 Jahre danach.
+
+Diese Zinssätze, Grenzen und Laufzeiten sind die, mit denen die App rechnet. Die geltenden offiziellen Bedingungen geben sie nicht wieder. Vergleichen Sie sie deshalb mit den Angaben der IGCP. Für die Séries A und B gibt es keine veröffentlichte Formel. Für sie gilt deshalb der Wert aus Ihren Transaktionen. Die Série C, deren letzte Zertifikate 2025 fällig wurden, kann WonderMoney nicht bewerten: Die IGCP veröffentlicht die nötigen Bedingungen nicht mehr. Eine Position der Série C steht deshalb ohne Wert in der Liste. Die Summen lassen sie weg, und die Gewinne des Portfolios erscheinen als unbekannt, solange Sie sie halten. Sobald Sie die Rückzahlung als Verkauf erfassen, sind die Zahlen wieder da.
+
+In den Details der Position stehen unter **Zinsen im Detail** der aktuelle Zinssatz, die bisherigen Jahre, die Stufe des Bonus, die nächste Gutschrift der Zinsen und der aktuelle Wert jeder Zeichnung. Die Zahlen sind eine Schätzung und keine Garantie für den Wert bei der Rückzahlung.
+
+### Rückzahlung erfassen [#record-a-redemption]
+
+Fügen Sie im Web eine Transaktion der Art **Verkauf** hinzu, wählen Sie **Sparzertifikat** und die **Série** und geben Sie dann ein:
+
+1. **Datum**: der Tag der Rückzahlung.
+2. **Zurückgezahlter Anlagebetrag**: der Teil des gezeichneten Betrags, den Sie entnommen haben, ohne Zinsen.
+3. **Erhaltener Betrag**: was Ihnen ausgezahlt wurde. WonderMoney trägt dafür eine eigene Schätzung zu Anlagebetrag und Datum ein. Ersetzen Sie sie durch den genauen Betrag. Für die Séries A, B und C gibt es keine Schätzung: Geben Sie den Betrag selbst ein.
+
+Der realisierte Gewinn ist der erhaltene Betrag abzüglich des zurückgezahlten Anlagebetrags. Werden zum Beispiel 10.000 € Anlagebetrag zurückgezahlt und Sie erhalten 10.500,50 €, wird ein Gewinn von 500,50 € erfasst. Bei einer teilweisen Rückzahlung wird zuerst die älteste Zeichnung verwendet, und der Rest bleibt in Ihren Positionen.
+
+Lassen Sie **Erhaltener Betrag** leer, wird die Rückzahlung mit dem Anlagebetrag erfasst, ohne Gewinn. So sind auch Rückzahlungen erfasst, die gespeichert wurden, bevor es dieses Feld gab: Bearbeiten Sie eine, um den Betrag nachzutragen.
+
+Die mobile App hat dieselben Felder: Wählen Sie **Verkauf** und dann unter **Wertpapier** das Zertifikat aus denen, die im Portfolio sind. Ändern Sie bei einer gespeicherten Rückzahlung den Anlagebetrag, wird der Betrag neu eingetragen. Prüfen Sie ihn also vor dem Speichern. Zeigt Ihre App kein Feld **Erhaltener Betrag**, aktualisieren Sie sie: Wenn Sie dort die Anzahl einer Rückzahlung ändern, wird der Betrag gelöscht.
+
+Sie können [Rückzahlungen auch aus einer Datei importieren](/de/docs/portfolio-investments/import-portfolio-csv#savings-certificates).
+
+## Warum das wichtig ist [#why-this-matters]
+
+Transaktionen zeigen, wie sich Ihre Positionen im Lauf der Zeit verändert haben. Aus ihnen ergeben sich der Einstandswert, realisierte Gewinne und die Entwicklung Ihres Portfolios.
+
+## Häufige Fehler [#common-mistakes]
+
+- Nur die letzte Order eingeben und frühere weglassen.
+- Gebühren nicht berücksichtigen.
+- Eine Transaktion verwenden, die zu einem anderen Portfolio gehört.
+- Ein- und Auszahlungen als Wertentwicklung verstehen.
+
+
+## Verwandte Seiten [#related-pages]
+
+- [Portfolio und Investments](/de/docs/portfolio-investments)
+- [Portfolio erstellen](/de/docs/portfolio-investments/create-portfolio)
+- [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv)
+- [Verteilung der Positionen](/de/docs/portfolio-investments/holdings-allocation)

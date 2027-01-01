@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import DatePicker from "@/components/ui/DatePicker";
@@ -42,6 +43,12 @@ import {
 import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
+
+type SavedRate = Pick<
+  LoanRatePeriod,
+  "annualInterestRateBps" | "effectiveDate"
+>;
 
 /**
  * A variable loan's rate changes. Each rate applies from its date until the next one; the
@@ -58,6 +65,7 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
   );
   const mutations = useLoanRateMutations(loan.loanKey);
   const [editing, setEditing] = useState<LoanRatePeriod | null>(null);
+  const saved = useSavedValue<SavedRate | null>(null);
   const periods = data?.ratePeriods ?? [];
 
   const schema = useMemo(
@@ -95,24 +103,34 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
     form.reset(empty);
   };
   const startEditing = (period: LoanRatePeriod) => {
+    const effectiveDate = period.effectiveDate.slice(0, 10);
     setEditing(period);
+    saved.open({
+      effectiveDate,
+      annualInterestRateBps: period.annualInterestRateBps,
+    });
     form.reset({
-      effectiveDate: period.effectiveDate.slice(0, 10),
+      effectiveDate,
       ratePercent: period.annualInterestRateBps / 100,
     });
   };
   const submit = async (values: FormValues) => {
-    const body = {
+    const body: SavedRate = {
       effectiveDate: values.effectiveDate,
       annualInterestRateBps: roundedHundredths(values.ratePercent),
     };
     try {
-      if (editing)
-        await mutations.update.mutateAsync({
-          key: editing.loanRatePeriodKey,
-          body,
-        });
-      else await mutations.create.mutateAsync(body);
+      if (editing) {
+        // Only what the person changed is sent (`useSavedValue`).
+        const changes = changesFrom(saved.known, body);
+        if (Object.keys(changes).length > 0)
+          await saved.save(body, () =>
+            mutations.update.mutateAsync({
+              key: editing.loanRatePeriodKey,
+              body: changes,
+            }),
+          );
+      } else await mutations.create.mutateAsync(body);
       stopEditing();
     } catch (error) {
       if (isSaveUnconfirmedError(error)) return;
@@ -172,25 +190,27 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
                   })}
                 </span>
                 <span className="flex shrink-0 gap-1">
-                  {editable ? (
+                  <WritersOnly>
+                    {editable ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("edit")}
+                        onClick={() => startEditing(period)}
+                      >
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={t("edit")}
-                      onClick={() => startEditing(period)}
+                      aria-label={t("delete")}
+                      disabled={mutations.remove.isPending}
+                      onClick={() => void remove(period)}
                     >
-                      <Pencil className="size-4" aria-hidden="true" />
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("delete")}
-                    disabled={mutations.remove.isPending}
-                    onClick={() => void remove(period)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </Button>
+                  </WritersOnly>
                 </span>
               </li>
             );
@@ -198,64 +218,66 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
         </ul>
       )}
       {editable ? (
-        <Form {...form}>
-          <FormContent
-            className="mt-4"
-            aria-label={editing ? t("save") : t("add")}
-            onSubmit={form.handleSubmit(submit)}
-          >
-            <FormField
-              control={form.control}
-              name="effectiveDate"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel required>{t("effectiveDate")}</FormLabel>
-                  <DatePicker
-                    form
-                    value={parseDateInputValue(field.value)}
-                    onSelect={(date) =>
-                      field.onChange(formatDateInputValue(date))
-                    }
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="ratePercent"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>{t("apr")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      inputMode="decimal"
-                      className="text-right font-mono"
-                      endAdornment={<span className="font-mono">%</span>}
-                      {...field}
-                      value={formatLocaleNumberInput(field.value, locale)}
+        <WritersOnly>
+          <Form {...form}>
+            <FormContent
+              className="mt-4"
+              aria-label={editing ? t("save") : t("add")}
+              onSubmit={form.handleSubmit(submit)}
+            >
+              <FormField
+                control={form.control}
+                name="effectiveDate"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel required>{t("effectiveDate")}</FormLabel>
+                    <DatePicker
+                      form
+                      value={parseDateInputValue(field.value)}
+                      onSelect={(date) =>
+                        field.onChange(formatDateInputValue(date))
+                      }
                     />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="flex gap-2">
-              <Button
-                type="submit"
-                variant="secondary"
-                loading={mutations.create.isPending || mutations.update.isPending}
-              >
-                {editing ? t("save") : t("add")}
-              </Button>
-              {editing ? (
-                <Button type="button" variant="ghost" onClick={stopEditing}>
-                  {t("cancel")}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ratePercent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>{t("apr")}</FormLabel>
+                    <FormControl>
+                      <Input
+                        inputMode="decimal"
+                        className="text-right font-mono"
+                        endAdornment={<span className="font-mono">%</span>}
+                        {...field}
+                        value={formatLocaleNumberInput(field.value, locale)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  loading={mutations.create.isPending || mutations.update.isPending}
+                >
+                  {editing ? t("save") : t("add")}
                 </Button>
-              ) : null}
-            </div>
-          </FormContent>
-        </Form>
+                {editing ? (
+                  <Button type="button" variant="ghost" onClick={stopEditing}>
+                    {t("cancel")}
+                  </Button>
+                ) : null}
+              </div>
+            </FormContent>
+          </Form>
+        </WritersOnly>
       ) : null}
     </Section>
   );

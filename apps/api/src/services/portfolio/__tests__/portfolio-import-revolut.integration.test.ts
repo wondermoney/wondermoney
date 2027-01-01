@@ -28,6 +28,7 @@ import portfolioCsvColumnMappingService from '../portfolio-csv-column-mapping.se
 import PortfolioCsvParsePreviewService from '../portfolio-csv-parse-preview.service';
 import portfolioImportAssetResolutionService from '../portfolio-import-asset-resolution.service';
 import portfolioImportFinalizeService from '../portfolio-import-finalize.service';
+import portfolioImportSessionPreviewService from '../portfolio-import-session-preview.service';
 import portfolioImportSessionService from '../portfolio-import-session.service';
 
 /*
@@ -92,6 +93,7 @@ describe('importing a Revolut stocks statement', () => {
     });
 
     expect(confirmed).toMatchObject({ canConfirm: true, invalidRows: 0, needsAssetReviewRows: 0, readyRows: 5, skippedRows: 7 });
+    await expect(portfolioImportSessionPreviewService.getPreview({ appuser, importSessionId, limit: 1, tenant })).resolves.toMatchObject({ summary: { readyRows: 5, readyTrades: { buys: 3, dividends: 1, sales: 1 } } });
     const rows = await DI.em.fork().find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: { portfolioImportSessionKey: importSessionId } }, { orderBy: { rowNumber: 'asc' } });
     const afterConfirm = await DI.em.fork().findOneOrFail(PortfolioImportSession, { portfolioImportSessionKey: importSessionId });
     expect(afterConfirm.summaryJson?.['skippedRowReasons']).toEqual([{ reason: 'cash_movement', rows: 2 }, { reason: 'fee', rows: 2 }, { reason: 'withheld_tax', rows: 1 }, { reason: 'stock_split', rows: 1 }, { reason: 'transfer', rows: 1 }]);
@@ -100,6 +102,8 @@ describe('importing a Revolut stocks statement', () => {
     await DI.em.nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { status: PortfolioImportSessionStatus.IMPORTING });
     DI.em.clear();
     await expect(portfolioImportFinalizeService.finalizeImportSession({ importSessionId })).resolves.toMatchObject({ importedRows: 5 });
+    const imported = await portfolioImportSessionPreviewService.getPreview({ appuser, importSessionId, limit: 1, tenant });
+    expect(imported.summary.readyTrades).toBeUndefined();
 
     const transactions = await DI.em.fork().find(FinancialTransaction, { portfolioKey: { portfolioKey: portfolio.portfolioKey } }, { orderBy: { transactionDate: 'asc' }, populate: ['financialTransactionTypeKey', 'settlementCurrencyKey'] });
     // A sale is stored with a negative quantity; a dividend without a share count is one payment.

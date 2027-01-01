@@ -17,6 +17,8 @@ savings:
     - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/page.tsx
     - apps/mobile/src/app/(app)/goals/[goalId].tsx
     - apps/mobile/src/app/(app)/goals/create.tsx
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
     - apps/mobile/src/lib/navigation/discard-guard.ts
 goal-contribution:
   title: Review a savings goal contribution
@@ -84,3 +86,15 @@ goal-tools:
     - apps/mobile/src/app/(app)/goals/[goalId].tsx
     - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/goals/create.tsx
+goal-payment:
+  title: Pay for an expense from a goal on mobile
+  fixture: owner
+  precondition: A writable expense and an active goal with money in its currency. Leave without saving.
+  profiles: [ios, android]
+  screens: [goal-payment]
+  sources:
+    - apps/mobile/src/features/goals/fund-from-goal-screen.tsx
+    - apps/mobile/src/features/goals/fundable-amounts.ts
+    - apps/mobile/src/features/goals/use-fund-from-goal.ts
+    - apps/mobile/src/features/transactions/transactions-route.tsx
+    - apps/mobile/src/features/transactions/transactions-screen.tsx

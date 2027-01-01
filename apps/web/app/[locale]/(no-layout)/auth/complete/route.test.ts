@@ -128,7 +128,7 @@ test("Google sign-in completes through the API's CSRF origin check", async () =>
   apiPost.mockImplementation(
     async (_url: string, _body: unknown, config?: { headers?: Record<string, string> }) => {
       if (config?.headers?.Origin !== APP_ORIGIN) {
-        throw Object.assign(new Error("Invalid request origin"), { status: 401 });
+        throw Object.assign(new Error("Invalid request origin"), { status: 403 });
       }
       return { data: { outcome: "login", method: "google" } };
     },

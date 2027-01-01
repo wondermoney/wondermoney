@@ -59,9 +59,13 @@ A funding is in the goal's currency. A transaction stores two amounts: the settl
 
 Fundings in both currencies can pay for one transaction. Their amounts are never added up. Each is a share of the transaction's amount in its own currency, and the shares together are at most 1. What is left for a goal is the amount in its currency less the other fundings' shares of it, rounded down to the currency's smallest amount for display. More answers 400 `goal_funding_exceeds_transaction`, with the most the goal can pay in `details.max` and `details.currency`. No other exchange rate is used.
 
+`GET /v1/goals/left-to-pay?transactionKey=` answers that most for each of the transaction's currencies before anything is paid (`getLeftToPay`), so that a form can show it. It takes the same access to the account as paying: someone who only reads the account is not told what goals paid. Its `isComplete` is false in the case above where a funding's share isn't known: the most is 0 then, though goals may not pay for all of it.
+
 An estimated converted amount can be paid. When either stored amount changes, what left the goals stays and only the shares move; if they then cover more than the transaction, nothing more can be added. Nothing more can be added either while a funding is in a currency the transaction no longer has an amount in, which happens when its owner changed main currency and the bank sent it again: that share isn't known.
 
 Undoing transaction funding sets `GoalTransactionFunding.reversedAt` and creates a `transaction_funding_reversed` activity. Do not delete ledger history to undo goal funding.
+
+Undoing takes the same access to the transaction's account as paying, except that it also works once that account is deleted. A `spent_from_goal` activity entry carries `goalTransactionFundingKey` while its funding stands, to a member who can undo it, which is how clients find what to undo. Nothing stores that link: `getStandingFundingKeys` pairs the entries and fundings of one transaction and amount in the order they were made.
 
 ### Account links are contextual only
 
@@ -275,6 +279,5 @@ yarn migrate:dev:check
 - No debt payoff strategies.
 - No investment/retirement projections.
 - No funding of a transaction whose account and converted amount are both in other currencies than the goal's.
-- The mobile app can't fund a transaction from a goal.
 - No automatic transaction rules.
 - No reciprocal goal-to-goal/category movement accounting.

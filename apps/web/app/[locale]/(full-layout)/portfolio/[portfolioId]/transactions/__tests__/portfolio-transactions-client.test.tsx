@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { afterEach, test, vi } from "vitest";
 
@@ -31,6 +35,20 @@ const h = vi.hoisted(() => ({
     onTickerFilterChange?: (ids: string[]) => void;
   },
 }));
+
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
 
 vi.mock("@/lib/api/api", () => ({ default: { get: h.get } }));
 // The table's own behaviour has its own tests; here it shows what the page hands it.
@@ -58,11 +76,41 @@ vi.mock("@/components/portfolio/PortfolioTransactionsTable", () => ({
     );
   },
 }));
+/** Like both dialogs: what it was doing is its own, and it refetches the page's trades when it is done. */
+function WorkingDialog({ isOpen, name }: { isOpen: boolean; name: string }) {
+  const client = useQueryClient();
+  const [done, setDone] = useState(false);
+  if (!isOpen) return null;
+  return (
+    <div role="dialog" aria-label={name}>
+      {done ? (
+        <p>1 trade saved</p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setDone(true);
+            void client.invalidateQueries();
+          }}
+        >
+          Save
+        </button>
+      )}
+    </div>
+  );
+}
 vi.mock("@/components/portfolio/PortfolioTransactionAddModal", () => ({
-  default: () => null,
+  default: ({ isOpen, trigger }: { isOpen: boolean; trigger?: ReactNode }) => (
+    <>
+      {trigger}
+      <WorkingDialog isOpen={isOpen} name="Add" />
+    </>
+  ),
 }));
 vi.mock("@/components/portfolio/PortfolioTransactionImportModal", () => ({
-  default: () => null,
+  default: ({ isOpen }: { isOpen: boolean }) => (
+    <WorkingDialog isOpen={isOpen} name="Import" />
+  ),
 }));
 
 afterEach(() => {
@@ -79,7 +127,18 @@ const row = (key: number) => ({
   portfolioKey: { name: "Shares", portfolioKey: 7 },
 });
 
-function renderPage(aggregate = false, hasAnyTransactions = true) {
+const PORTFOLIOS = { portfolios: [{ portfolioKey: 7, name: "Shares" }] };
+const ASSETS = [{ financialAssetKey: 1, symbol: "AAPL" }];
+const NO_TRADES = { assets: [], transactions: [], nextCursor: null, total: 0 };
+
+function renderPage(
+  aggregate = false,
+  hasAnyTransactions = true,
+  {
+    importOpen = false,
+    trades = { transactions: [row(9), row(8)], nextCursor: "c1", total: 3 },
+  }: { importOpen?: boolean; trades?: object } = {},
+) {
   // The app's queries stay fresh for a minute, so a seeded key never refetches on its own.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
@@ -90,14 +149,8 @@ function renderPage(aggregate = false, hasAnyTransactions = true) {
         {aggregate ? (
           <AggregateTransactionsClient
             serverRenderedAt={Date.now()}
-            initialPortfoliosData={
-              { portfolios: [{ portfolioKey: 7, name: "Shares" }] } as never
-            }
-            initialPortfoliosTransactionsData={{
-              transactions: [row(9), row(8)] as never,
-              nextCursor: "c1",
-              total: 3,
-            }}
+            initialPortfoliosData={PORTFOLIOS as never}
+            initialPortfoliosTransactionsData={trades as never}
             hasAnyTransactions={hasAnyTransactions}
             defaultDateRange={{
               from: new Date(2026, 0, 1),
@@ -108,21 +161,26 @@ function renderPage(aggregate = false, hasAnyTransactions = true) {
           <PortfolioTransactionsClient
             portfolioId="7"
             serverRenderedAt={Date.now()}
-            initialPortfolioTransactionsData={{
-              transactions: [row(9), row(8)] as never,
-              nextCursor: "c1",
-              total: 3,
-            }}
+            initialPortfolioTransactionsData={trades as never}
             hasAnyTransactions={hasAnyTransactions}
             defaultDateRange={{
               from: new Date(2026, 0, 1),
               to: new Date(2026, 2, 1),
             }}
+            initialImportOpen={importOpen}
           />
         )}
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
+  return client;
+}
+
+/** What the API has, whichever page asks. */
+function answer(trades: object) {
+  h.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("/transactions") ? trades : PORTFOLIOS,
+  }));
 }
 
 function transactionRequests() {
@@ -213,4 +271,121 @@ test("refetches the aggregate server seed for type and portfolio filters and ret
   assert.equal(config.params.type, "DIVIDEND");
   assert.equal(config.params.portfolio, "9");
   assert.equal(h.table?.serverTotal, 0);
+});
+
+test.each([false, true])(
+  "says there are trades on other dates and shows them all, also after an import into an empty portfolio (aggregate: %s)",
+  async (aggregate) => {
+    h.get.mockImplementation(async (url: string, config) =>
+      url.endsWith("/holdings")
+        ? { data: { holdings: [] } }
+        : {
+            data: {
+              assets: [{ financialAssetKey: 1, symbol: "AAPL" }],
+              nextCursor: null,
+              ...(config.params.fromDate
+                ? { transactions: [], total: 0 }
+                : { transactions: [row(1)], total: 1 }),
+            },
+          },
+    );
+    // The server had seen no trades when it rendered the page.
+    renderPage(aggregate, false);
+    await userEvent.click(screen.getByRole("button", { name: "Pick 2025" }));
+    await screen.findByText(commonMessages["portfolio-transactions-other-dates"]);
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: commonMessages["portfolio-transactions-show-all"],
+      }),
+    );
+
+    await screen.findByText("1 rows of 1");
+    const { params } = h.get.mock.calls.at(-1)![1];
+    assert.deepEqual([params.fromDate, params.toDate], [undefined, undefined]);
+  },
+);
+
+test("an empty list with a filter on says nothing of other dates", async () => {
+  h.get.mockResolvedValue({
+    data: { assets: [{ financialAssetKey: 1, symbol: "AAPL" }], transactions: [], nextCursor: null, total: 0 },
+  });
+  renderPage();
+  await act(async () => h.table?.onTypeFilterChange?.(["DIVIDEND"]));
+  await screen.findByText("0 rows of 0");
+});
+
+const addFirst = {
+  name: commonMessages["portfolio-transactions-empty-add-first"],
+};
+
+test("an import into an empty portfolio keeps showing its result when the trades come in", async () => {
+  answer({ assets: ASSETS, transactions: [row(1)], nextCursor: null, total: 1 });
+  renderPage(false, false, { importOpen: true, trades: NO_TRADES });
+  assert.ok(screen.getByRole("button", addFirst));
+
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  await screen.findByText("1 rows of 1");
+  assert.equal(screen.getByRole("dialog").textContent, "1 trade saved");
+});
+
+test.each([false, true])(
+  "the form for a first trade stays when the list takes the empty page's place (aggregate: %s)",
+  async (aggregate) => {
+    answer({ assets: ASSETS, transactions: [row(1)], nextCursor: null, total: 1 });
+    renderPage(aggregate, false, { trades: NO_TRADES });
+    await userEvent.click(screen.getByRole("button", addFirst));
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("1 rows of 1");
+    assert.equal(screen.getByRole("dialog").textContent, "1 trade saved");
+  },
+);
+
+test.each([false, true])(
+  "says there is nothing yet once the only trade is deleted, not that others exist (aggregate: %s)",
+  async (aggregate) => {
+    answer(NO_TRADES);
+    const client = renderPage(aggregate, true, {
+      trades: { assets: ASSETS, transactions: [row(9)], nextCursor: null, total: 1 },
+    });
+    screen.getByText("1 rows of 1");
+
+    await act(() => client.invalidateQueries());
+
+    assert.ok(await screen.findByRole("button", addFirst));
+    assert.equal(
+      screen.queryByText(commonMessages["portfolio-transactions-other-dates"]),
+      null,
+    );
+  },
+);
+
+test.each([false, true])(
+  "takes the server's word for trades on other dates when the API names no assets (aggregate: %s)",
+  (aggregate) => {
+    renderPage(aggregate, true, {
+      trades: { transactions: [], nextCursor: null, total: 0 },
+    });
+    assert.ok(screen.getByText(commonMessages["portfolio-transactions-other-dates"]));
+  },
+);
+
+test.each(["viewer", "loading"] as const)("offers no trade and no import while the reader is: %s", async (access) => {
+  household.access = access;
+  answer(NO_TRADES);
+  for (const aggregate of [false, true]) {
+    renderPage(aggregate, false, { importOpen: true, trades: NO_TRADES });
+    assert.equal(screen.queryByRole("button", addFirst), null);
+    assert.equal(screen.queryByRole("dialog"), null);
+    cleanup();
+    renderPage(aggregate);
+    assert.equal(
+      screen.queryByRole("button", { name: commonMessages["add-transaction"] }),
+      null,
+    );
+    cleanup();
+  }
 });

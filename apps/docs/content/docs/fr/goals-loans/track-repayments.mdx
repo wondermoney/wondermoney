@@ -1,0 +1,85 @@
+---
+title: Suivre les remboursements
+description: Enregistrez les remboursements et voyez comment le solde d’un prêt évolue.
+---
+
+Les remboursements enregistrent ce que vous avez payé pour un prêt ou un crédit.
+
+Le solde restant suit ainsi les paiements enregistrés.
+
+<DocsImage
+  src="/images/docs/goals-loans/track-repayments-detail.png"
+  alt="Page d’un prêt avec le capital restant dû, la mensualité, le taux annuel et un tableau des remboursements."
+  caption="Le détail du prêt montre le solde restant, les conditions de remboursement et le tableau des remboursements."
+  width={1440}
+  height={900}
+/>
+
+## Associer un remboursement [#link-a-repayment]
+
+Un remboursement est l’une de vos transactions associée au prêt ; il n’y a pas de remboursement à saisir à part. Sa date est celle de la transaction. Dans l’historique de votre patrimoine net, son capital est déduit du prêt le mois même où le paiement quitte le compte.
+
+1. Sur la page du prêt, choisissez **Associer un remboursement**.
+2. Choisissez la transaction. La liste montre vos sorties d’argent, chacune avec un niveau de confiance selon la correspondance de son montant, de sa date et de son commerçant avec le prêt.
+3. Vérifiez la répartition : le paiement total divisé entre capital, intérêts et frais.
+4. Choisissez **Enregistrer la répartition**.
+
+La liste laisse de côté les paiements qui ne peuvent pas être associés : ceux des comptes que vous pouvez seulement voir, ceux divisés entre plusieurs catégories ou partagés avec d’autres personnes, ceux déjà couverts par un [remboursement reçu](/fr/docs/accounts-transactions/understand-transactions#reimbursements) ou qui règlent une dette d’un [groupe de dépenses](/fr/docs/accounts-transactions/shared-expense-groups), et ceux ramenés à zéro par une modification. Supprimer l’autre lien rend le paiement à nouveau disponible.
+
+Seule la part de capital réduit le solde du prêt, et seuls les intérêts et les frais comptent comme des dépenses : les budgets, le flux de trésorerie de la page d’accueil et tous les rapports laissent le capital de côté, car il réduit ce que vous devez. Dans une liste de transactions ouverte depuis un rapport, les lignes montrent le paiement entier et les totaux au-dessus ne comptent que les intérêts et les frais. Si la banque annule un paiement associé par un remboursement, supprimez l’association : sinon, ce remboursement compte comme un revenu alors que seuls les intérêts et les frais du paiement comptaient comme des dépenses. Dans le tableau **Remboursements**, vous pouvez modifier plus tard la répartition d’un remboursement ou supprimer son association.
+
+- Un remboursement suit sa transaction. Si la banque annule le paiement et qu’il expire, le remboursement ne réduit plus le solde du prêt, le tableau d’amortissement ni la dette dans votre patrimoine net, et il quitte le tableau **Remboursements** jusqu’à ce que le paiement soit comptabilisé à nouveau.
+- Saisissez la répartition dans la devise du prêt. Pour un paiement dans une autre devise, WonderMoney utilise le montant d’origine si la banque l’a enregistré dans la devise du prêt. Sinon, il peut suggérer une estimation au taux de change du jour du paiement. Comparez les estimations au relevé de votre prêt, et utilisez les montants du relevé quand il n’y a pas d’estimation.
+- Si le montant enregistré par la banque dans la devise du prêt est inférieur à la répartition, celle-ci affiche **À vérifier**. WonderMoney la suspend jusqu’à ce que vous la corrigiez et compte la transaction comptabilisée comme une dépense ordinaire. Si la banque annule le paiement, supprimez son association.
+- Un remboursement affiche aussi **À vérifier** quand la banque ramène son paiement, ou le déplace à une autre date, et que le prêt n’a plus de place pour lui. Par exemple, la banque baisse un paiement, vous associez un autre remboursement, puis la banque rétablit le premier montant. La transaction de la banque reste telle quelle, votre répartition est conservée mais ne réduit pas le prêt, et tout le paiement compte comme une dépense ordinaire. Pour corriger, modifiez la répartition pour que son capital tienne dans le solde et enregistrez-la, ou supprimez l’association. Si vous avez fait de la place autrement, en supprimant l’autre remboursement par exemple, ouvrez la répartition et enregistrez-la à nouveau, même sans rien changer. Le capital doit être supérieur à zéro : quand il ne reste rien à payer sur le prêt, supprimer l’association est donc la seule correction. Sur un prêt marqué comme clôturé ou remboursé, la répartition ne peut pas être modifiée avant que vous ne choisissiez **Rouvrir le prêt** sur sa page. L’association peut être supprimée dans tous les cas.
+- Les autres membres qui voient le compte voient que la transaction est un remboursement de prêt et comment elle se répartit, puisque leurs totaux comptent les mêmes intérêts et frais. Un prêt n’est visible que par son propriétaire : son nom ne leur est donc pas montré.
+- Masquer la transaction la retire de vos listes et de vos totaux, pas du prêt. Le remboursement réduit toujours le solde, et vous pouvez le modifier ou supprimer son association dans le tableau **Remboursements**.
+- WonderMoney refuse un changement qui ferait passer le solde sous zéro à une date quelconque, y compris plus tard. Vérifiez le capital des remboursements datés après celui que vous changez. Si un prêt est déjà sous zéro, vous pouvez encore faire un changement qui réduit l’écart.
+
+## Ce que montre la vue [#what-the-view-tells-you]
+
+- Ce qu’il reste du solde.
+- Comment les remboursements changent la dette au fil du temps.
+- Si un remboursement a déjà été enregistré.
+
+<DocsImage
+  src="/images/docs/goals-loans/track-repayments-link-repayment.png"
+  alt="Fenêtre d’association des remboursements avec les transactions possibles, le nom des comptes, le niveau de confiance, les montants et une action Associer un remboursement pour chacune."
+  caption="Vérifiez le compte et le niveau de confiance de chaque transaction avant de l’associer comme remboursement."
+  width={1440}
+  height={900}
+/>
+
+## Erreurs courantes [#common-mistakes]
+
+- Choisir le mauvais prêt. Chaque transaction ne peut être associée qu’à un prêt à la fois. Pour déplacer un remboursement, supprimez son association et associez la transaction au bon prêt.
+- Croire qu’un remboursement change le solde d’un objectif. Les prêts et les objectifs sont séparés.
+
+Si un paiement a été remboursé ou annulé, supprimez son association pour qu’il ne réduise plus le solde.
+
+## Corriger le solde [#correct-the-balance]
+
+Quand le relevé de votre prêteur montre un autre solde, enregistrez son chiffre. Sur la page du prêt, choisissez **Ajouter un ajustement du solde**, gardez **Corriger le solde**, et saisissez le solde et la date du relevé. Zéro est possible, pour un prêt que le prêteur indique comme remboursé.
+
+- Une correction remplace le solde suivi à partir de sa date ; ce n’est pas un paiement supplémentaire. Les remboursements d’avant cette date sont déjà dans le chiffre du prêteur, et ceux de ce jour ou d’après réduisent le solde corrigé. Si le chiffre du prêteur comprend déjà un paiement fait ce même jour, datez la correction du lendemain.
+- Une correction datée dans le futur ne change pas le solde d’aujourd’hui. Elle prend effet à sa date.
+- Les autres types changent le solde d’un montant : des frais, des intérêts capitalisés ou une augmentation du capital s’y ajoutent, et une baisse du capital ou un abandon de créance le réduisent.
+
+Chaque ajustement est listé sous **Ajustements du solde**, où vous pouvez le modifier ou le supprimer. Le solde, le tableau d’amortissement et la projection de remboursement suivent.
+
+## Enregistrer les changements de taux [#record-rate-changes]
+
+Pour un prêt à taux variable, réglez le type de taux sur **Variable** en ajoutant ou en modifiant le prêt, et saisissez le taux de départ. Ajoutez ensuite chaque changement sur la page du prêt, sous **Historique du taux**, avec la date à laquelle il prend effet.
+
+- Les intérêts de chaque mois utilisent le taux en vigueur au début de ce mois. Quand un nouveau taux est en vigueur à une date de paiement, la mensualité est recalculée pour que le prêt finisse toujours à la date prévue.
+- WonderMoney ne récupère pas les taux de référence comme l’Euribor et ne prévoit pas leurs changements. Ajoutez chaque changement quand votre prêteur l’annonce.
+
+## Dans l’application mobile [#in-the-mobile-app]
+
+L’application mobile associe des remboursements et montre le solde, les remboursements et la projection. À partir de la version 1.0.31, elle montre aussi le tableau d’amortissement, ajoute des ajustements du solde et des changements de taux, et compare un paiement mensuel supplémentaire. Modifier ou supprimer un ajustement du solde se fait sur le web.
+
+## Pages liées [#related-pages]
+
+- [Objectifs et prêts](/fr/docs/goals-loans)
+- [Ajouter un prêt ou un crédit](/fr/docs/goals-loans/add-loan-credit-facility)
+- [Associer des comptes aux objectifs](/fr/docs/goals-loans/link-accounts-goals)

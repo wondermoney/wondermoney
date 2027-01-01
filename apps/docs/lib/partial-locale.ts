@@ -1,4 +1,4 @@
-// A locale can ship before all of its pages are translated (Italian does). Fumadocs shows the
+// A locale can ship before all of its pages are translated (Italian, German and French do). Fumadocs shows the
 // default locale's page where one is missing; these two keep its navigation in step.
 //
 // A file's path starts with its locale: `it/budgets/meta.json`, `it/start-here/index.mdx`.

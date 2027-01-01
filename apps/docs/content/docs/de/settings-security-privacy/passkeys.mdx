@@ -1,0 +1,61 @@
+---
+title: Passkeys
+description: Mit Fingerabdruck, Gesicht oder Geräte-PIN anmelden, statt E-Mail-Adresse und Passwort einzugeben.
+---
+
+Mit einem Passkey melden Sie sich an, ohne E-Mail-Adresse oder Passwort einzugeben. Ihr Gerät bewahrt den Passkey auf, und Sie entsperren ihn mit Fingerabdruck, Gesicht oder Geräte-PIN, mit einem Smartphone oder einem Sicherheitsschlüssel.
+
+Passkeys sind eine zusätzliche Art der Anmeldung. Ihr Passwort und die Anmeldung mit Google und Apple funktionieren weiter, und Sie behalten Ihr Passwort. Nur mit einem Passkey können Sie sich nicht registrieren.
+
+Passkeys funktionieren in der Web-App und in der mobilen App auf dem Server, für den sie erstellt wurde (siehe [Passkeys in der mobilen App](#passkeys-in-the-mobile-app)).
+
+## Passkey hinzufügen [#add-a-passkey]
+
+1. Öffnen Sie **Einstellungen → Sicherheit** und gehen Sie zum Bereich **Passkeys**.
+2. Wählen Sie **Passkey hinzufügen**.
+3. Wenn Sie die Zwei-Faktor-Authentifizierung nutzen, geben Sie den Code Ihrer Authentifizierungs-App ein und wählen **Weiter**.
+4. Folgen Sie der Aufforderung Ihres Browsers. Er kann nach Fingerabdruck, Gesicht, Geräte-PIN, einem Smartphone oder einem Sicherheitsschlüssel fragen.
+
+Um einen Passkey hinzuzufügen, müssen Sie sich vor Kurzem angemeldet haben und, wenn Sie die Zwei-Faktor-Authentifizierung nutzen, den Code Ihrer Authentifizierungs-App eingeben, wie beim Erstellen eines API-Tokens. Ein Passkey meldet Sie ohne den Code an. Deshalb wird beim Hinzufügen danach gefragt. Liegt Ihre Anmeldung mehr als einen Tag zurück, bittet die App Sie, sich zuerst neu anzumelden.
+
+Nach einer Anmeldung mit Passwort bietet die App einmal an, einen Passkey hinzuzufügen, wenn Ihr Browser Passkeys unterstützt und Sie noch keinen haben. Ist die Zwei-Faktor-Authentifizierung eingeschaltet, fragt das Angebot auch nach dem Code Ihrer Authentifizierungs-App. Wählen Sie **Nicht jetzt**, um es auszublenden. Dieser Browser fragt dann nicht noch einmal.
+
+## Mit Passkey anmelden [#sign-in-with-a-passkey]
+
+Wählen Sie auf der Seite zum Anmelden **Mit Passkey anmelden**. In Browsern, die das automatische Ausfüllen von Passkeys unterstützen, können Sie einen gespeicherten Passkey auch aus den Vorschlägen im Feld für die E-Mail-Adresse wählen.
+
+E-Mail-Adresse und Passwort müssen Sie nicht eingeben.
+
+## Passkeys und Zwei-Faktor-Authentifizierung [#passkeys-and-two-factor-authentication]
+
+Bei der Anmeldung mit Passkey wird nicht nach dem Code Ihrer Authentifizierungs-App gefragt. Ein Passkey belegt schon zwei Dinge: Sie haben das Gerät, und Sie haben es mit Fingerabdruck, Gesicht oder PIN entsperrt.
+
+Bei der Anmeldung mit Passwort wird weiterhin nach dem Code gefragt, wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist, und beim Hinzufügen eines Passkeys auch.
+
+## Passkeys verwalten [#manage-your-passkeys]
+
+Jeder Passkey unter **Einstellungen → Sicherheit → Passkeys** zeigt seinen Namen, wann er hinzugefügt wurde (**Hinzugefügt** und ein Datum) und wann er zuletzt verwendet wurde (**Zuletzt verwendet** und ein Datum oder **Nie verwendet**).
+
+Ein neuer Passkey bekommt den Namen des Passwortmanagers, der ihn speichert, wenn der Browser einen meldet, zum Beispiel „Google Password Manager“, „Windows Hello“ oder „1Password“. Sonst heißt er „Passkey“. Wählen Sie **Umbenennen**, um jedem Passkey einen Namen zu geben, an dem Sie ihn erkennen.
+
+Wählen Sie **Löschen**, um einen Passkey zu entfernen. Er funktioniert in WonderMoney sofort nicht mehr, bleibt aber in Ihrem Passwortmanager oder auf Ihrem Gerät, bis Sie ihn auch dort entfernen.
+
+Mit persönlichen API-Tokens lassen sich Passkeys nicht auflisten, hinzufügen oder entfernen.
+
+## Passkeys in der mobilen App [#passkeys-in-the-mobile-app]
+
+Passkeys gibt es in der mobilen App ab Version 1.0.3. In einer früheren Version erscheint **Mit Passkey anmelden** nicht: Aktualisieren Sie die App und melden Sie sich bis dahin mit Passwort, Google oder Apple an. Welche Version Sie haben, zeigt die App auf dem Bildschirm **Mehr**.
+
+Tippen Sie auf dem Bildschirm zum Anmelden in der App für iOS und Android auf **Mit Passkey anmelden** und entsperren Sie den Passkey mit Fingerabdruck, Gesicht oder Geräte-PIN. Ein Passkey, den Sie im Web hinzugefügt haben, funktioniert in der App, wenn Ihr Smartphone ihn hat, zum Beispiel über den iCloud-Schlüsselbund oder den Google Passwortmanager, und einer aus der App funktioniert im Web.
+
+In der App listet **Einstellungen → Sicherheit → Passkeys** Ihre Passkeys auf. Tippen Sie auf **Passkey hinzufügen**, um einen auf dem Smartphone zu erstellen, oder auf **Löschen**, um einen zu entfernen. Ist die Zwei-Faktor-Authentifizierung eingeschaltet, geben Sie zuerst im Feld über **Passkey hinzufügen** den Code Ihrer Authentifizierungs-App ein. Umbenennen geht in der Web-App.
+
+Die App bietet Passkeys nur auf dem Server an, für den sie erstellt wurde: bei der veröffentlichten App ist das wonder.money. Ist die App mit einem selbst gehosteten Server verbunden, blendet sie **Mit Passkey anmelden** und **Passkey hinzufügen** aus, und Sie melden sich mit Passwort, Google, Apple oder Single Sign-on an. Den Grund erklärt [Mobile App mit Ihrem Server verwenden](/de/docs/self-hosting/mobile-app).
+
+## Verwandte Seiten [#related-pages]
+
+- [Zwei-Faktor-Authentifizierung](/de/docs/settings-security-privacy/two-factor-authentication)
+- [App-Sperre](/de/docs/settings-security-privacy/app-lock)
+- [Passwort ändern](/de/docs/settings-security-privacy/change-password)
+- [API-Tokens](/de/docs/settings-security-privacy/api-tokens)
+- [Einstellungen, Sicherheit und Datenschutz](/de/docs/settings-security-privacy)

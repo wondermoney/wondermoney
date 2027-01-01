@@ -1,0 +1,68 @@
+---
+title: API-Leitfaden
+description: Anmeldung bei der REST-API von WonderMoney, Zugriff des Tokens wählen und Antworten verarbeiten.
+---
+
+Die REST-API von WonderMoney ist für Integrationen gedacht, die Daten in einem WonderMoney-Konto lesen oder ändern müssen. Die [API-Referenz](/de/docs/api/reference) nennt die verfügbaren Operationen, den nötigen Zugriff des Tokens, die Parameter und die Schemas der Antworten.
+
+## Basis-URL [#base-url]
+
+Die Basis-URL der gehosteten API ist `https://api.wonder.money`. Verwenden Sie beim Self-Hosting den Origin Ihres eigenen WonderMoney-Servers; in der API-Referenz können Sie eine Server-URL einstellen. Die Pfade in der Referenz sind relativ zu diesem Origin.
+
+## Token erstellen [#create-a-token]
+
+Öffnen Sie in WonderMoney **Einstellungen → API-Tokens**, und erstellen Sie ein persönliches API-Token. Wählen Sie nur den Zugriff, den Ihre Integration braucht. Das Token wird einmal angezeigt: Kopieren Sie es dann, und bewahren Sie es als Geheimnis auf. Tokens beginnen mit `wm_pat_`.
+
+Jede Operation in der Referenz nennt den nötigen Scope. Die meisten Operationen verwenden `read` oder `write`; der MCP-Endpunkt verwendet `mcp:read` oder `mcp:propose`. Mit keinem Scope lässt sich ein Vorschlag des Assistenten anwenden. Einige Operationen akzeptieren `read` oder `write`. Ein Token ist auf die Routen beschränkt, die seine Scopes abdecken. Schreiben Sie ein Token nicht in Browser-Code, in eine URL, in die Versionsverwaltung oder in Logs.
+
+## Anmelden [#authenticate]
+
+Senden Sie das Token im HTTP-Header `Authorization` nach dem Bearer-Schema:
+
+```bash
+export WONDERMONEY_API_TOKEN='wm_pat_replace-with-your-token'
+curl --fail-with-body \
+  -H "Authorization: Bearer $WONDERMONEY_API_TOKEN" \
+  -H 'Accept: application/json' \
+  https://api.wonder.money/v1/account
+```
+
+Das Beispiel ruft Konten ab; siehe [Konten in der Referenz](/de/docs/api/reference#accounts). Bewahren Sie das Token in einem Secret Manager oder einer Umgebungsvariable auf, statt es in eine Anwendung einzubauen.
+
+## Begrenzung der Anfragen [#rate-limits]
+
+Jedes Token darf alle 15 Minuten 1.200 Anfragen stellen. Wird eine Anfrage begrenzt, antwortet die API mit `429`. Beachten Sie den Antwort-Header `Retry-After`, bevor Sie es erneut versuchen. Vermeiden Sie sofortige Wiederholungen in einer Schleife, und begrenzen Sie die Zahl der Versuche.
+
+## Eine Änderung sicher erneut senden [#send-a-change-again-safely]
+
+Wenn eine Antwort Sie nicht erreicht, können Sie nicht wissen, ob die Änderung gemacht wurde. Damit Sie sie erneut senden können, geben Sie der ersten Anfrage einen Header `Idempotency-Key` mit: für jede Änderung einen neuen Wert, zum Beispiel eine UUID, mit 16 bis 100 Buchstaben, Ziffern, Bindestrichen oder Unterstrichen. Senden Sie jede Wiederholung mit demselben Schlüssel und demselben Body.
+
+```bash
+curl --fail-with-body -X POST \
+  -H "Authorization: Bearer $WONDERMONEY_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"name": "Holiday", "targetAmount": "1500"}' \
+  https://api.wonder.money/v1/goals
+```
+
+Speichern Sie den Schlüssel in einem Skript in einer Variable, damit die Wiederholung denselben sendet.
+
+- 24 Stunden lang macht dieselbe Anfrage mit demselben Schlüssel die Änderung nur einmal und bekommt die erste Antwort.
+- Eine abgelehnte oder fehlgeschlagene Anfrage verbraucht ihren Schlüssel nicht. Korrigieren Sie sie, und senden Sie sie mit demselben Schlüssel erneut.
+- Wird die erste Anfrage noch bearbeitet, wartet die Wiederholung bis zu 10 Sekunden darauf. Danach bekommt sie `409` mit dem Code `request_key_in_progress`: Senden Sie sie nach `Retry-After` erneut.
+- Ein Schlüssel, der schon für einen anderen Body oder eine andere Operation verwendet wurde, führt zu `422` mit dem Code `request_key_reused`, und ein fehlerhafter Schlüssel zu `400` mit `request_key_invalid`.
+
+Die Referenz zeigt den Header bei jeder Operation, die ihn annimmt. Die anderen Operationen ignorieren ihn. Ohne den Header macht jede Anfrage ihre Änderung.
+
+## Fehler [#errors]
+
+Die Referenz dokumentiert Antwortcodes und Schemas für jede Operation. Fehler bei der Anmeldung und bei Berechtigungen können zu `401` oder `403` führen; prüfen Sie, ob das Token gültig ist und den genannten Scope der Operation enthält. Ein Token, das zu einem Betrachter im Haushalt gehört, kann lesen, aber nicht schreiben, und ein Schreibversuch bekommt `403` mit dem Code `household_read_only`. `422` bedeutet, dass die Anfrage die Prüfung nicht bestanden hat. Beachten Sie bei `429` den Header `Retry-After`. Verwenden Sie das Antwortschema der jeweiligen Operation, statt anzunehmen, dass jeder Fehler denselben Body hat.
+
+## Seitenweise Abfrage [#pagination]
+
+Fragen Sie nur Endpunkte seitenweise ab, bei denen das dokumentiert ist. Geben Sie bei Antworten mit Keyset-Paginierung den erhaltenen Wert von `nextCursor` als `cursor` der nächsten Anfrage weiter, und hören Sie auf, wenn es keinen nächsten Cursor gibt. Seitengröße und Cursor unterscheiden sich je nach Operation. Verwenden Sie daher die Parameter und das Antwortschema dieser Operation in der [Referenz](/de/docs/api/reference).
+
+## API-Referenz [#api-reference]
+
+In der [API-Referenz](/de/docs/api/reference) finden Sie die Operationen mit den Schemas ihrer Anfragen und Antworten. Die Beschreibungen der Operationen sind derzeit in jeder Sprache auf Englisch.

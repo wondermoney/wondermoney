@@ -1,7 +1,7 @@
 import { currencyDecimals, roundToCurrency } from '@wondermoney/shared/budget-recurrence'
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 
@@ -69,6 +69,7 @@ export const goalListItemSchema = z.object({
 export const goalsResponseSchema = z.object({ goals: z.array(goalListItemSchema) })
 
 export type GoalListItemDto = z.infer<typeof goalListItemSchema>
+export type GoalsResponseDto = z.infer<typeof goalsResponseSchema>
 
 const goalDetailSchema = goalListItemSchema.omit({ summary: true }).extend({
   // Optional entity properties are omitted by JSON serialization when unset.
@@ -115,6 +116,10 @@ export const goalActivitySchema = z.object({
   // Set on a spent_from_goal entry whose transaction the bank has since dropped while this goal
   // still pays for it. Optional: older servers never send it.
   transactionExpired: z.boolean().optional(),
+  // On a spent_from_goal entry: the payment, for undoing it. Null once it is undone and to someone
+  // who can't change the payment's account, and never sent by older servers.
+  goalTransactionFundingKey: z.number().int().positive().nullable().optional(),
+  transactionKey: z.number().int().nullable().optional(),
 }).transform(({ currencyCode, currencyKey, ...activity }) => ({
   ...activity,
   currencyCode: currencyCode ?? (typeof currencyKey === 'object' && currencyKey !== null ? currencyKey.code : undefined),
@@ -129,6 +134,7 @@ export const goalActivityResponseSchema = z.object({
 
 export type GoalDetailResponseDto = z.infer<typeof goalDetailResponseSchema>
 export type GoalActivityDto = z.infer<typeof goalActivitySchema>
+export type GoalActivityResponseDto = z.infer<typeof goalActivityResponseSchema>
 
 const positiveMoneySchema = z.number().finite().positive().refine((value) => (
   Math.round(value * 10000) / 10000 === value
@@ -193,7 +199,7 @@ const goalCreateResponseSchema = z.object({
   goal: z.object({ goalKey: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) }).passthrough(),
 }).transform(({ goal }) => ({ goalId: goal.goalKey }))
 
-export const createGoalEndpoint = writeEndpoint({
+export const createGoalEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/goals',
   schema: goalCreateResponseSchema,
@@ -301,7 +307,7 @@ export function createGoalAccountUnlinkEndpoint(goalId: number, accountId: numbe
 
 export function createGoalAssignEndpoint(goalId: number) {
   if (!isValidGoalId(goalId)) throw new Error('A positive safe goal id is required.')
-  return writeEndpoint({
+  return keyedWriteEndpoint({
     method: 'POST',
     path: `/v1/goals/${goalId}/assign`,
     schema: rawGoalReserveResponseSchema.refine(({ goal }) => goal.goalKey === goalId),
@@ -310,10 +316,51 @@ export function createGoalAssignEndpoint(goalId: number) {
 
 export function createGoalMoveOutEndpoint(goalId: number) {
   if (!isValidGoalId(goalId)) throw new Error('A positive safe goal id is required.')
-  return writeEndpoint({
+  return keyedWriteEndpoint({
     method: 'POST',
     path: `/v1/goals/${goalId}/move-out`,
     schema: rawGoalReserveResponseSchema.refine(({ goal }) => goal.goalKey === goalId),
+  })
+}
+
+const fundingResponseSchema = z.object({
+  funding: z.object({ goalKey: z.number().int().positive(), goalTransactionFundingKey: z.number().int().positive() }).passthrough(),
+})
+
+/** Pays for a transaction from the goal, in the goal's currency. */
+export function createGoalFundTransactionEndpoint(goalId: number) {
+  if (!isValidGoalId(goalId)) throw new Error('A positive safe goal id is required.')
+  return keyedWriteEndpoint({
+    method: 'POST',
+    path: `/v1/goals/${goalId}/fund-transaction`,
+    schema: fundingResponseSchema.refine(({ funding }) => funding.goalKey === goalId),
+  })
+}
+
+/** Gives the goal back what it paid toward a transaction. The API refuses a second time. */
+export function createGoalUndoFundingEndpoint(goalId: number, fundingId: number) {
+  if (!isValidGoalId(goalId) || !isValidGoalId(fundingId)) throw new Error('A positive safe goal id and payment id are required.')
+  return writeEndpoint({
+    method: 'DELETE',
+    path: `/v1/goals/${goalId}/fund-transaction/${fundingId}`,
+    schema: fundingResponseSchema.refine(({ funding }) => funding.goalKey === goalId && funding.goalTransactionFundingKey === fundingId),
+  })
+}
+
+/** The most goals can still pay toward a transaction, by currency: each is the whole of what is left. */
+const goalLeftToPaySchema = z.object({
+  amounts: z.array(z.object({ currency: z.string(), max: z.number().finite().nonnegative() })),
+  /** False when what a goal paid can't be told any longer: nothing more can be paid then. */
+  isComplete: z.boolean(),
+})
+export type GoalLeftToPayDto = z.infer<typeof goalLeftToPaySchema>
+
+export function createGoalLeftToPayEndpoint(transactionId: number) {
+  if (!isValidGoalId(transactionId)) throw new Error('A positive safe transaction id is required.')
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/goals/left-to-pay?transactionKey=${transactionId}`,
+    schema: goalLeftToPaySchema,
   })
 }
 

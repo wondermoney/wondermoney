@@ -16,6 +16,8 @@ steps:
   do:
   - tap: See everything in one place
   - tap: Continue
+  # Relaunch to pick up the saved goal and open the first-action path.
+  - restart: true
   - wait: { for: How we protect your data, timeout: 20000 }
   - tap: How we protect your data
   screen: native-privacy

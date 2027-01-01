@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { MERCHANT_NAME_READ_MAX_LENGTH } from '@/features/merchants/merchant-contract'
 import { freezeTagIds } from '@/features/tags/tags-contract'
-import { readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint } from '@/lib/api/runtime-schema'
 import { dateOnlyTransactionDate } from '@/lib/dates/transaction-date'
 
 const positiveId = z.number().int().positive().safe()
@@ -180,7 +180,7 @@ export function freezeManualTransaction(draft: ManualTransactionDraft, now = new
 
 export function createManualTransactionEndpoint(accountId: number) {
   positiveId.parse(accountId)
-  return writeEndpoint({
+  return keyedWriteEndpoint({
     method: 'POST',
     path: `/v1/account/${accountId}/transaction`,
     // Older servers can return an empty body. The save flow only needs confirmation.

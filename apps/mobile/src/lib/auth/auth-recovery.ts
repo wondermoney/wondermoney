@@ -41,6 +41,8 @@ export type TokenSnapshotResult =
 
 export type TrustedUnauthorizedRecoveryResult =
   | { status: 'session-revoked' }
+  /** The session is over, but what it left could not be cleared; the next request tries again. */
+  | { status: 'session-ending' }
   | { status: 'mfa-required' }
   | { status: 'auth-session' }
 
@@ -165,7 +167,7 @@ export function createAuthRecoveryCoordinator<
         return { status: 'session-revoked' }
       } catch {
         // This local status is intentionally sanitized; transition errors are never retained.
-        return { status: 'auth-session' }
+        return { status: 'session-ending' }
       }
     })()
     revokedTransition = transition

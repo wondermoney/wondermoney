@@ -31,7 +31,7 @@ const currentFromModel = { name: model.name, providerName: model.providerName ??
 
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof LoanEditScreen>> = {}, language = 'en') => {
   const i18n = await initMobileI18n(language)
-  const props: React.ComponentProps<typeof LoanEditScreen> = { state: { status: 'loaded', model }, onBack: jest.fn(), onRetry: jest.fn(), onSaveLoan: jest.fn().mockResolvedValue(undefined), onRefreshAuthoritative: jest.fn().mockResolvedValue(model), pending: false, refreshRequired: false, ...overrides }
+  const props: React.ComponentProps<typeof LoanEditScreen> = { state: { status: 'loaded', model }, onBack: jest.fn(), onRetry: jest.fn(), onSaveLoan: jest.fn().mockResolvedValue(undefined), onDetailsSaved: jest.fn(), onRefreshAuthoritative: jest.fn().mockResolvedValue(model), pending: false, refreshRequired: false, ...overrides }
   return { props, view: await render(<I18nextProvider i18n={i18n}><LoanEditScreen {...props} /></I18nextProvider>) }
 }
 
@@ -227,10 +227,14 @@ describe('loan metadata editor', () => {
 
   it('retains all input and explains an ambiguous failure without a retry', async () => {
     const save = jest.fn().mockRejectedValue(new ApiError('network'))
-    const { view } = await renderEditor({ onSaveLoan: save })
+    const { props, view } = await renderEditor({ onSaveLoan: save })
     await fireEvent.changeText(view.getByLabelText('Provider'), 'New provider')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    expect(await view.findByRole('alert')).toHaveTextContent(/result is unknown.*not retry automatically/i)
+    await view.findByRole('alert')
+    // The route asks for a refresh at once: one notice, with the button.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><LoanEditScreen {...props} refreshRequired /></I18nextProvider>)
+    expect(view.getByRole('alert')).toHaveTextContent("It isn't known whether your changes were saved. Refresh the loan before you save again.")
+    expect(view.getByRole('button', { name: 'Refresh loan data' })).toBeEnabled()
     expect(view.getByLabelText('Provider').props.value).toBe('New provider')
     expect(save).toHaveBeenCalledTimes(1)
   })
@@ -294,7 +298,7 @@ describe('loan metadata editor', () => {
     const control = rendered.view.getByRole('switch', { name: 'Include this liability in estimated net worth' })
     await fireEvent(control, 'valueChange', false)
     await fireEvent.press(rendered.view.getByRole('button', { name: 'Confirm change' }))
-    expect(await rendered.view.findByText(/result is unknown/i)).toBeOnTheScreen()
+    expect(await rendered.view.findByText(/isn't known whether your changes were saved/)).toBeOnTheScreen()
     expect(control.props.value).toBe(false)
 
     await rendered.view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><LoanEditScreen {...rendered.props} refreshRequired /></I18nextProvider>)
@@ -312,7 +316,7 @@ describe('loan metadata editor', () => {
     await fireEvent.changeText(rendered.view.getByLabelText('Provider'), 'Draft lender')
     await fireEvent(rendered.view.getByRole('switch'), 'valueChange', false)
     await fireEvent.press(rendered.view.getByRole('button', { name: 'Confirm change' }))
-    expect(await rendered.view.findByText(/response could not be verified/i)).toBeOnTheScreen()
+    expect(await rendered.view.findByText(/isn't known whether your changes were saved/)).toBeOnTheScreen()
 
     await rendered.view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><LoanEditScreen {...rendered.props} refreshRequired /></I18nextProvider>)
     expect(rendered.view.getByLabelText('Provider').props.value).toBe('Draft lender')

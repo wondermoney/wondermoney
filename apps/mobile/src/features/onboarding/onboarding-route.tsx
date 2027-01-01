@@ -25,6 +25,12 @@ const IMPORT_PATH = '/accounts/transactions/import' as Href
 
 export function OnboardingRoute() {
   const { runtime } = useProductRuntime()
+  // The navigator can keep this route mounted while the authenticated runtime is gone.
+  if (!runtime) return null
+  return <AuthenticatedOnboarding principalId={runtime.principalId} />
+}
+
+function AuthenticatedOnboarding({ principalId }: { principalId: string }) {
   const router = useRouter()
   const focused = useIsFocused()
   // Back from the manual-account screen returns to the view it was opened from.
@@ -44,11 +50,10 @@ export function OnboardingRoute() {
   const [outcome, setOutcome] = useState<Outcome>('idle')
   // The hosted journey covered welcome and goals before registration (app/welcome.tsx).
   const [afterIntro] = useState(wasIntroCompleted)
-  const principalId = runtime?.principalId
   // Read once: afterwards the screen is ahead of it.
-  const [progress] = useState(() => (principalId ? readOnboardingProgress(principalId) : undefined))
+  const [progress] = useState(() => readOnboardingProgress(principalId))
   const keepProgress = useCallback((next: OnboardingProgress) => {
-    if (principalId) keepOnboardingProgress(principalId, next)
+    keepOnboardingProgress(principalId, next)
   }, [principalId])
   const hasLeft = useRef(false)
   // An explicit choice goes straight to its destination. A stale journey uses Back or Home.
@@ -79,12 +84,12 @@ export function OnboardingRoute() {
   // left on this route's empty render, a blank screen. A copy underneath leaves when it is
   // uncovered, if ever.
   useEffect(() => {
-    if (!runtime || !shouldLeave || !focused || hasLeft.current) return
+    if (!shouldLeave || !focused || hasLeft.current) return
     hasLeft.current = true
     if (leaveTo.current) router.replace(leaveTo.current)
     else if (router.canGoBack()) router.back()
     else router.replace('/')
-  }, [focused, router, runtime, shouldLeave])
+  }, [focused, router, shouldLeave])
 
   // The journey as it was last shown. Finishing it leaves that on screen until the next one opens.
   const journey = state.status === 'loaded' && !shouldLeave && introGoals !== undefined ? state.view : null
@@ -92,9 +97,7 @@ export function OnboardingRoute() {
   if (journey && journey !== shown && journey.version !== shown?.version) setShown(journey)
   // The bank step's main button depends on whether a key is needed: known before it is first seen.
   const credential = useBankLinkCredential()
-  useFirstScreenReady(!!runtime && ((journey !== null && credential.status !== 'loading') || (state.status !== 'loading' && state.status !== 'loaded')))
-
-  if (!runtime) return null
+  useFirstScreenReady((journey !== null && credential.status !== 'loading') || (state.status !== 'loading' && state.status !== 'loaded'))
 
   if (bootstrap.isAccessTransition) return null
 

@@ -96,6 +96,8 @@ export type GoalDetailScreenProps = Readonly<{
   onSaveMetadata: (value: GoalMetadataWrite) => Promise<void>
   onLinkAccount: (accountId: number) => Promise<void>
   onUnlinkAccount: (accountId: number) => Promise<void>
+  /** Gives the goal back what it paid toward a transaction. */
+  onUndoFunding: (fundingId: number) => Promise<void>
   /** What can be assigned in the goal's currency; `null` when the check could not say. */
   assignable?: { amount: number; exchangeRateMissing: boolean; heldInBudget?: HeldInBudgetDto | null } | null
   onCheckAvailable?: () => void
@@ -132,7 +134,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, takesNote, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onUndoFunding, assignable, onCheckAvailable, takesNote, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -241,7 +243,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
             </Section>
           )}
 
-          <ActivitySection state={state} locale={locale} onLoadMore={onLoadMore} onRetry={onRetryActivity} />
+          <ActivitySection state={state} locale={locale} disabled={mutationDisabled} isGoalWriteBlocked={isGoalWriteBlocked} onLoadMore={onLoadMore} onRetry={onRetryActivity} onUndoFunding={goal.editable ? onUndoFunding : undefined} />
 
           <Section title={t('goalDetail.linkedAccount')} variant="open">
             <Text tone="muted" variant="meta">{t('goalDetail.accountContextNote')}</Text>
@@ -350,7 +352,7 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
     if (error.serverCode === 'goal_amount_not_available') return 'not-available'
     if (error.serverCode === 'goal_exchange_rate_missing') return 'no-rate'
     // Older servers give no reason, and the amount was already checked here.
-    return action === 'move-out' ? 'insufficient-reserve' : 'general'
+    return action === 'move-out' ? 'insufficient-reserve' : 'refused'
   }
   return classifyGoalWriteFailure(error)
 }
@@ -764,20 +766,35 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
 }
 
 /** What moved in and out of the goal, newest first. */
-function ActivitySection({ state, locale, onLoadMore, onRetry }: {
+function ActivitySection({ state, locale, disabled, isGoalWriteBlocked, onLoadMore, onRetry, onUndoFunding }: {
   state: LoadedState
   locale: string
+  disabled: boolean
+  isGoalWriteBlocked: GoalDetailScreenProps['isGoalWriteBlocked']
   onLoadMore: GoalDetailScreenProps['onLoadMore']
   onRetry: GoalDetailScreenProps['onRefresh']
+  /** Omitted for someone who can't change the goal. */
+  onUndoFunding?: GoalDetailScreenProps['onUndoFunding']
 }) {
   const { t } = useTranslation()
   const loaded = state.activityStatus === 'loaded'
+  const [failure, setFailure, turn] = useRefusal<GoalWriteFailure>()
+  const confirmUndo = (fundingId: number, amount: string) => Alert.alert(
+    t('goalDetail.undoFunding.title'),
+    t('goalDetail.undoFunding.message', { amount }),
+    [{ text: t('common.cancel'), style: 'cancel' }, { text: t('goalDetail.undoFunding.action'), style: 'destructive', onPress: () => {
+      if (isGoalWriteBlocked()) return
+      setFailure(null)
+      void onUndoFunding?.(fundingId).catch((error) => setFailure(classifyGoalWriteFailure(error)))
+    } }],
+  )
   return (
     <Section
       aside={loaded && state.data.totalActivities > 0 ? t('goalDetail.activityCount', { loaded: state.data.activities.length, total: state.data.totalActivities }) : undefined}
       title={t('goalDetail.activity')}
       variant="open"
     >
+      {failure ? <Notice key={turn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
       {state.activityStatus === 'loading' ? <Text accessibilityLabel={t('goalDetail.activityLoading')} accessibilityRole="progressbar" tone="muted" variant="meta">{t('goalDetail.activityLoading')}</Text> : null}
       {state.activityStatus === 'error' ? (
         <View style={styles.activityError}>
@@ -789,7 +806,7 @@ function ActivitySection({ state, locale, onLoadMore, onRetry }: {
       {loaded && state.data.activities.length > 0 ? (
         <View>
           {state.data.activities.map((activity, index) => (
-            <ActivityRow key={activity.id} activity={activity} first={index === 0} locale={locale} />
+            <ActivityRow key={activity.id} activity={activity} first={index === 0} locale={locale} undoDisabled={disabled} onUndo={onUndoFunding ? confirmUndo : undefined} />
           ))}
         </View>
       ) : null}
@@ -804,23 +821,29 @@ const activityDirection: Partial<Record<GoalActivityViewModel['type'], string>> 
   assigned: '+', moved_in: '+', transaction_funding_reversed: '+', moved_out: '−', spent_from_goal: '−',
 }
 
-function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewModel; first: boolean; locale: string }) {
+function ActivityRow({ activity, first, locale, undoDisabled, onUndo }: { activity: GoalActivityViewModel; first: boolean; locale: string; undoDisabled: boolean; onUndo?: (fundingId: number, amount: string) => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
   const date = formatGoalDate(activity.occurredAt, locale)
   const money = (value: number) => formatMoney(value, { locale, currency: activity.currencyCode })
   // Rounded down, as when it was confirmed: all of 6.0068 was 6.00.
-  const amount = activity.amount === null
+  const isRest = activity.amount !== null && isBelowSmallestAmount(activity.amount, activity.currencyCode)
+  const unsigned = activity.amount === null
     ? null
-    : isBelowSmallestAmount(activity.amount, activity.currencyCode)
+    : isRest
       ? t('goalDetail.lessThan', { amount: money(smallestAmount(activity.currencyCode)) })
-      : (activityDirection[activity.type] ?? '') + money(roundDownToCurrency(activity.amount, activity.currencyCode))
+      : money(roundDownToCurrency(activity.amount, activity.currencyCode))
+  const amount = unsigned === null || isRest ? unsigned : (activityDirection[activity.type] ?? '') + unsigned
   const title = t(`goalDetail.activityType.${activity.type}`)
-  // Said in words, not colour alone. There is no reversal action in the app yet, so this only warns.
+  // Said in words, not colour alone.
   const expiredWarning = activity.transactionExpired ? t('goalDetail.transactionExpired') : null
+  const { fundingId } = activity
   return (
     <ListRow
+      actions={onUndo && fundingId !== null && unsigned !== null ? (
+        <Button accessibilityLabel={t('goalDetail.undoFunding.named', { amount: unsigned })} disabled={undoDisabled} label={t('goalDetail.undoFunding.action')} onPress={() => onUndo(fundingId, unsigned)} size="sm" style={styles.hug} variant="secondary" />
+      ) : undefined}
       accessibilityLabel={[title, date, amount, activity.note, expiredWarning].filter(Boolean).join(', ')}
       figure={amount ? <Text variant="amount">{amount}</Text> : undefined}
       leading={<DateBlock date={new Date(activity.occurredAt)} withYear />}

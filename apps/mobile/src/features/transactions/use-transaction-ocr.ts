@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, mayHaveBeenSaved } from '@/lib/api/errors'
 import { noteFailure } from '@/lib/rating/run-failures'
 
 import {
@@ -23,7 +23,8 @@ export type TransactionOcrFailure = 'demo' | 'read-only' | 'account-read-only' |
 export type TransactionOcrPhase =
   | { phase: 'idle' }
   | { phase: 'scanning' }
-  | { phase: 'review'; scan: TransactionOcrScanDto; confirmError?: TransactionOcrFailure }
+  /** `mayBeSaved`: the confirm was sent and got no usable answer. */
+  | { phase: 'review'; scan: TransactionOcrScanDto; confirmError?: TransactionOcrFailure; mayBeSaved?: true }
   | { phase: 'confirming'; scan: TransactionOcrScanDto }
   | { phase: 'succeeded'; alreadySaved?: true }
   | { phase: 'error'; reason: TransactionOcrFailure }
@@ -110,7 +111,7 @@ export function useTransactionOcr() {
     } catch (error) {
       if (isAlreadyConfirmed(error)) return finishAlreadySaved()
       settleFailure(error)
-      setState({ phase: 'review', scan: activeScan, confirmError: classifyFailure(error) })
+      setState({ phase: 'review', scan: activeScan, confirmError: classifyFailure(error), ...(mayHaveBeenSaved(error) ? { mayBeSaved: true } : {}) })
     }
   }, [settleFailure, finishAlreadySaved, queryClient, runtime, state])
 

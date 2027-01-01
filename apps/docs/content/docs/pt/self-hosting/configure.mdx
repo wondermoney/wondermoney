@@ -44,7 +44,9 @@ EMAIL_FROM=money@example.com
 
 Ou define `RESEND_API_KEY` para usar o Resend. Para testar sem um fornecedor real, usa o Mailpit incluído: acrescenta `mail` a `COMPOSE_PROFILES`, define `SMTP_HOST=mailpit` e `SMTP_PORT=1025`, corre `docker compose up -d` e lê os emails em http://localhost:8025.
 
-O `SMTP_PORT` é `587` por omissão. A ligação usa TLS implícito na porta 465 e, nas restantes, STARTTLS quando o servidor o oferece; define `SMTP_SECURE` como `true` ou `false` para escolheres tu.
+O `SMTP_PORT` é `587` por omissão. A ligação usa TLS implícito na porta 465 e, nas restantes, STARTTLS quando o servidor o oferece; define `SMTP_SECURE` como `true` ou `false` para escolheres tu. O certificado do servidor tem de ser de confiança para a API: com um autoassinado, ou emitido pela tua própria autoridade de certificação, nenhum email é enviado. Para a API confiar nele, monta o certificado da autoridade (ou o autoassinado) como ficheiro PEM nos contentores `api` e `worker`, define `NODE_EXTRA_CA_CERTS` no `.env` com o caminho dele dentro dos contentores e corre `docker compose up -d`.
+
+Se o teu servidor pede autenticação, define `SMTP_USER` e `SMTP_PASSWORD`. Só com o utilizador definido, a API e o worker avisam nos registos quando arrancam e nenhum email é enviado. Se não pede autenticação, deixa os dois vazios.
 
 A API escolhe o fornecedor a partir do que está definido: o Resend quando `RESEND_API_KEY` está definida, caso contrário SMTP quando `SMTP_HOST` está. Para escolheres tu, define `EMAIL_DRIVER` como `smtp`, `resend` ou `log`; `log` escreve cada mensagem no registo da API em vez de a enviar. `EMAIL_FROM_NAME` define o nome do remetente, que é o `INSTANCE_NAME` quando está vazio.
 
@@ -140,7 +142,7 @@ Define `EODHD_API_KEY` para ligar a pesquisa de tickers, as cotações em tempo 
 | Fornecedor | O que dá | Precisa de |
 |---|---|---|
 | `eodhd` | Pesquisa, últimas cotações, histórico diário, dividendos e desdobramentos, na maioria das bolsas | `EODHD_API_KEY` |
-| `yahoo` | Receita e resultado líquido anuais, resultados por ação trimestrais e estimativas quando disponíveis | Autorização para acesso automatizado |
+| `yahoo` | Indicadores principais, perfil da empresa, receita e resultado líquido anuais, resultados por ação trimestrais e estimativas, quando disponíveis | Autorização para acesso automatizado |
 | `stooq` | O último fecho diário e o histórico diário de títulos cotados nos EUA, em Londres, na Xetra e em Tóquio, e dos principais índices dos EUA. Sem pesquisa, dividendos nem desdobramentos | Nada |
 | `coingecko` | Pesquisa de criptomoedas, últimas cotações e até um ano de histórico diário, para pares escritos como `BTC-USD` | Nada |
 

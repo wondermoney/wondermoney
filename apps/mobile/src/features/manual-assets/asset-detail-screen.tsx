@@ -1,7 +1,7 @@
 import { valuationChanges } from '@wondermoney/shared/asset-valuation'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
 import { Badge } from '@/components/ui/badge'
@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { DateBlock } from '@/components/ui/date-block'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { OptionSheet } from '@/components/ui/sheet'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { Alert, Failure, Header, Loading } from '@/features/loans/loans-screen'
@@ -119,7 +121,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
       : undefined
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <View style={styles.header}>
             <Header
@@ -214,7 +216,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
             {!isWallet && manage ? <AssetManage actions={manage} archived={asset.archived} /> : null}
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -228,7 +230,7 @@ function Valuations({ actions, currency, locale, valuations }: { actions?: Valua
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
   const [menuFor, setMenuFor] = useState<ManualAssetValuationDto | null>(null)
-  const [failure, setFailure] = useState<ValuationWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<ValuationWriteFailure>()
   const canRemove = valuations.length > 1
   const moneyLabel = useMoneyLabel()
   const { hidden } = usePrivacyMode()
@@ -266,7 +268,7 @@ function Valuations({ actions, currency, locale, valuations }: { actions?: Valua
           />
         ))}
       </View>
-      {failure ? <View style={styles.valuationFailure}><Notice message={t(`manualAssets.failures.${failure}`)} tone="destructive" testID="asset-valuation-failure" /></View> : null}
+      {failure ? <View style={styles.valuationFailure}><Notice key={turn} scrollIntoView message={t(`manualAssets.failures.${failure}`)} tone="destructive" testID="asset-valuation-failure" /></View> : null}
       <OptionSheet
         mode="menu"
         onClose={() => setMenuFor(null)}
@@ -335,7 +337,7 @@ function AssetEquity({ asset, locale }: { asset: ManualAssetDto; locale: string 
  */
 function AssetManage({ actions, archived }: { actions: ManualAssetManageActions; archived: boolean }) {
   const { t } = useTranslation()
-  const [failure, setFailure] = useState<ManualAssetWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<ManualAssetWriteFailure>()
   const [busy, setBusy] = useState<'archive' | 'delete' | null>(null)
   const run = async (which: 'archive' | 'delete', write: () => Outcome) => {
     setFailure(null)
@@ -361,7 +363,7 @@ function AssetManage({ actions, archived }: { actions: ManualAssetManageActions;
         <Button disabled={actions.pending} icon="archive" label={archived ? t('manualAssetDetail.manage.unarchive') : t('manualAssetDetail.manage.archive')} loading={busy === 'archive'} onPress={archive} variant="outline" />
         <Button disabled={actions.pending} icon="trash" label={t('manualAssetDetail.manage.delete')} loading={busy === 'delete'} onPress={remove} variant="destructive-quiet" />
       </View>
-      {failure ? <Notice message={t(`manualAssets.failures.${failure}`)} tone="destructive" testID="asset-manage-failure" /> : null}
+      {failure ? <Notice key={turn} scrollIntoView message={t(`manualAssets.failures.${failure}`)} tone="destructive" testID="asset-manage-failure" /> : null}
     </View>
   )
 }

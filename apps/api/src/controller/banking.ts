@@ -28,6 +28,7 @@ import { ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '
 import { DI } from '../app';
 
 export async function getBankList(req: Request, res: Response) {
+  // #swagger.responses[400] = { description: 'Code `enable_banking_credential_refused`: Enable Banking refused the key. Code `enable_banking_application_not_activated`: the Enable Banking application is not active. Code `bad_request`: there is no key, or the request is not valid.' }
   const user = authedUser(req);
   const {
     query: { country },
@@ -54,6 +55,7 @@ export async function getBankSyncStatus(req: Request, res: Response) {
 
 /** A 4xx the API raised itself, as opposed to the provider's error (`BankProviderError`). */
 export async function startBankConnection(req: Request, res: Response) {
+  // #swagger.responses[400] = { description: 'Code `enable_banking_credential_refused`: Enable Banking refused the key. Code `enable_banking_application_not_activated`: the Enable Banking application is not active. Code `bad_request`: there is no key, or the request is not valid.' }
   const user = authedUser(req);
   const {
     body,

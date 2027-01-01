@@ -171,7 +171,7 @@ describe('useTransactionOcr', () => {
 
     await act(async () => { await hook.result.current.confirm(confirmDraft) })
 
-    expect(hook.result.current.state).toEqual({ phase: 'review', scan: scanResult, confirmError: 'network' })
+    expect(hook.result.current.state).toEqual({ phase: 'review', scan: scanResult, confirmError: 'network', mayBeSaved: true })
     await hook.unmount(); client.clear()
   })
 

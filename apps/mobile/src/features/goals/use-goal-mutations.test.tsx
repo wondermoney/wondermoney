@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { archivedGoalsKey, goalActivityKey } from './query-keys'
 import { classifyGoalWriteFailure, useGoalMutations } from './use-goal-mutations'
 
 const mockWrite = jest.fn()
@@ -30,6 +31,7 @@ const concurrentMutations = [
   { label: 'unlink', value: { kind: 'unlink', goalId: 3, accountId: 42 } as const },
   { label: 'assign', value: { kind: 'assign', goalId: 3, amount: 10.25 } as const },
   { label: 'move-out', value: { kind: 'move-out', goalId: 3, amount: 10.25 } as const },
+  { label: 'undo-funding', value: { kind: 'undo-funding', goalId: 3, fundingId: 31 } as const },
   { label: 'archive', value: { kind: 'archive', goalId: 3 } as const },
   { label: 'restore', value: { kind: 'restore', goalId: 3 } as const },
 ]
@@ -84,6 +86,7 @@ describe('goal guarded writes', () => {
     [{ kind: 'unlink', goalId: 3, accountId: 42 }, 'DELETE', '/v1/goals/3/accounts/42', undefined],
     [{ kind: 'assign', goalId: 3, amount: 10.25 }, 'POST', '/v1/goals/3/assign', { amount: 10.25 }],
     [{ kind: 'move-out', goalId: 3, amount: 10.25 }, 'POST', '/v1/goals/3/move-out', { amount: 10.25 }],
+    [{ kind: 'undo-funding', goalId: 3, fundingId: 31 }, 'DELETE', '/v1/goals/3/fund-transaction/31', undefined],
     [{ kind: 'archive', goalId: 3 }, 'DELETE', '/v1/goals/3', undefined],
     [{ kind: 'restore', goalId: 3 }, 'POST', '/v1/goals/3/restore', undefined],
   ] as const)('uses the exact one-shot contract and only invalidates current goal and budget reads after commit', async (mutation, method, path, body) => {
@@ -141,6 +144,41 @@ describe('goal guarded writes', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each(['assign', 'move-out'] as const)('sends no second %s after a server error that may have come too late', async (kind) => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    for (const status of [500, 502, 504]) {
+      mockWrite.mockClear()
+      mockWrite.mockRejectedValue(new ApiError('http', status))
+      await act(async () => { await expect(hook.result.current.mutateAsync({ kind, goalId: 3, amount: 10 })).rejects.toMatchObject({ status }) })
+      expect(hook.result.current.isGoalWriteBlocked(3)).toBe(true)
+      await act(async () => { await expect(hook.result.current.mutateAsync({ kind, goalId: 3, amount: 10 })).rejects.toThrow('blocked') })
+      expect(mockWrite).toHaveBeenCalledTimes(1)
+      await act(() => hook.result.current.clearGoalUnknown(3))
+    }
+    await hook.unmount(); client.clear()
+  })
+
+  it.each([400, 409, 501])('does not lock a goal after a %s, which saved nothing', async (status) => {
+    const { client, wrapper } = setup()
+    mockWrite.mockRejectedValue(new ApiError('http', status))
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'assign', goalId: 3, amount: 10 })).rejects.toMatchObject({ status }) })
+    expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
+  it('reads the activity again after an undo was refused, as it may have been undone elsewhere', async () => {
+    const { client, wrapper } = setup()
+    client.setQueryData(goalActivityKey(8, 3), {})
+    mockWrite.mockRejectedValue(new ApiError('http', 400))
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'undo-funding', goalId: 3, fundingId: 31 })).rejects.toMatchObject({ status: 400 }) })
+    expect(client.getQueryState(goalActivityKey(8, 3))?.isInvalidated).toBe(true)
+    expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
   it('does not lock a goal after a write that never left the phone', async () => {
     const { client, wrapper } = setup()
     const unsent = new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
@@ -148,7 +186,7 @@ describe('goal guarded writes', () => {
     const hook = await renderHook(() => useGoalMutations(), { wrapper })
     await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'assign', goalId: 3, amount: 10 })).rejects.toBe(unsent) })
     expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
-    expect(classifyGoalWriteFailure(unsent)).toBe('general')
+    expect(classifyGoalWriteFailure(unsent)).toBe('unsent')
     await hook.unmount(); client.clear()
   })
 
@@ -190,6 +228,9 @@ describe('goal guarded writes', () => {
     expect(classifyGoalWriteFailure(new ApiError('cancelled'))).toBe('cancelled')
     expect(classifyGoalWriteFailure(new ApiError('network'))).toBe('network-ambiguous')
     expect(classifyGoalWriteFailure(new ApiError('invalid-response'))).toBe('invalid-response')
+    expect(classifyGoalWriteFailure(new ApiError('http', 400))).toBe('refused')
+    expect(classifyGoalWriteFailure(new ApiError('http', 409))).toBe('refused')
+    expect(classifyGoalWriteFailure(new ApiError('http', 500))).toBe('general')
     expect(classifyGoalWriteFailure(new Error('unknown'))).toBe('general')
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValue(new ApiError('mfa-required'))
@@ -207,5 +248,287 @@ describe('goal guarded writes', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(hook.result.current.isGoalUnknown(3)).toBe(false)
     await hook.unmount(); client.clear()
+  })
+})
+
+describe.each(['assign', 'move-out'] as const)('the key of %s without an answer', (kind) => {
+  const type = kind === 'assign' ? 'assigned' : 'moved_out'
+  type Entry = Readonly<{ goalActivityKey: number; type: string; amount: number; occurredAt: string }>
+  const entry = (goalActivityKey: number, values: Partial<Entry> = {}): Entry => ({
+    goalActivityKey, type, amount: 50, occurredAt: new Date(Date.UTC(2026, 6, goalActivityKey)).toISOString(), ...values,
+  })
+  /** The activity was read, newest first as the API sends it, a page at a time. */
+  const read = (client: QueryClient, ...pages: Entry[][]) => act(async () => {
+    client.setQueryData(goalActivityKey(mockEpochId, 3), { pages: pages.map((activities) => ({ activities, limit: 25, offset: 0, total: 40 })), pageParams: pages.map((_page, index) => index * 25) })
+  })
+  const lost = new ApiError('network')
+  const keys = () => mockWrite.mock.calls.map(([, { requestKey }]) => requestKey as string)
+  const open = async (client: QueryClient) => {
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    return {
+      ...hook,
+      /** Sends one without waiting for its answer. */
+      start: async (amount = 50) => {
+        let answered!: Promise<unknown>
+        await act(async () => { answered = hook.result.current.mutateAsync({ kind, goalId: 3, amount }).catch((error: unknown) => error) })
+        return { answered }
+      },
+      /** What the page does once the goal was read again. */
+      unlock: () => act(async () => hook.result.current.clearGoalUnknown(3)),
+      save: async (amount = 50) => {
+        let outcome: unknown
+        await act(async () => { outcome = await hook.result.current.mutateAsync({ kind, goalId: 3, amount }).catch((error: unknown) => error) })
+        return outcome
+      },
+    }
+  }
+  const answers = (...given: (ApiError | undefined)[]) => {
+    for (const answer of given) {
+      if (answer) mockWrite.mockRejectedValueOnce(answer)
+      else mockWrite.mockResolvedValueOnce(undefined)
+    }
+  }
+  /** Loses a save of 50 over `before`, reads `after`, saves 50 again, and says whether that had the same key. */
+  const keepsKey = async (before: Entry[][] | null, after: Entry[][] | null, failure = lost) => {
+    const { client } = setup()
+    if (before) await read(client, ...before)
+    answers(failure, undefined)
+    const page = await open(client)
+    await page.save()
+    if (after) await read(client, ...after)
+    await page.unlock()
+    await page.save()
+    expect(keys()).toHaveLength(2)
+    await page.unmount(); client.clear()
+    return keys()[0] === keys()[1]
+  }
+
+  beforeEach(() => { mockEpochId = 8; mockFeatures = {}; mockWrite.mockReset() })
+
+  it.each([['no answer', lost], ['a gateway timeout', new ApiError('http', 504)], ['an answer it cannot read', new ApiError('invalid-response')]])('stays after %s while the goal was read without it', async (_name, failure) => {
+    expect(await keepsKey([[entry(5, { amount: 20 })]], [[entry(5, { amount: 20 })]], failure)).toBe(true)
+  })
+
+  it('goes once the activity shows it, so the same amount again is another entry', async () => {
+    expect(await keepsKey([[entry(5)]], [[entry(6), entry(5)]])).toBe(false)
+  })
+
+  it('goes when the first entry of a goal shows it', async () => {
+    expect(await keepsKey([[]], [[entry(1)]])).toBe(false)
+  })
+
+  it.each([
+    ['one of the same amount from before', [entry(5)]],
+    ['another amount', [entry(6, { amount: 20 }), entry(5)]],
+    ['another kind', [entry(6, { type: kind === 'assign' ? 'moved_out' : 'assigned' }), entry(5)]],
+  ])('stays when the activity shows %s', async (_name, after) => {
+    expect(await keepsKey([[entry(5)]], [after])).toBe(true)
+  })
+
+  it('stays when the latest entry from before had the same amount', async () => {
+    const before = [entry(6), entry(5, { amount: 20 })]
+    expect(await keepsKey([before], [before])).toBe(true)
+  })
+
+  it('stays when an older entry shows that was not loaded before', async () => {
+    expect(await keepsKey([[entry(9, { amount: 20 }), entry(8)]], [[entry(9, { amount: 20 }), entry(8)], [entry(4)]])).toBe(true)
+  })
+
+  it('stays without a list to compare with, and when the read fails', async () => {
+    expect(await keepsKey(null, [[entry(6)]])).toBe(true)
+    mockWrite.mockReset()
+    expect(await keepsKey([[entry(5)]], null)).toBe(true)
+  })
+
+  /** The Goals page lists the goal with what it holds, and reads that just before it assigns. */
+  const list = (client: QueryClient, availableAmount: number, updatedAt?: number) => act(async () => {
+    client.setQueryData(archivedGoalsKey(mockEpochId), { goals: [{ goalKey: 2, summary: { availableAmount: 7 } }, { goalKey: 3, summary: { availableAmount } }] }, { updatedAt })
+  })
+  const moved = kind === 'assign' ? 50 : -50
+
+  it.each([
+    ['goes once the list shows the money', 100.1 + moved, false],
+    ['stays while the list shows the amount from before', 100.1, true],
+    ['stays when the list shows another change', 100.1 + moved / 2, true],
+    ['stays when the list shows a move the other way', 100.1 - moved, true],
+  ])('without the activity, %s', async (_name, now, isKept) => {
+    const { client } = setup()
+    await list(client, 100.1)
+    answers(lost, undefined)
+    const page = await open(client)
+    await page.save()
+    await list(client, now)
+    await page.unlock()
+    await page.save()
+    expect(keys()[0] === keys()[1]).toBe(isKept)
+    await page.unmount(); client.clear()
+  })
+
+  it('goes by the list when that was read after the activity of a goal opened earlier', async () => {
+    const { client } = setup()
+    await read(client, [entry(5)])
+    await list(client, 100, Date.now() + 1000)
+    answers(lost, undefined)
+    const page = await open(client)
+    await page.save()
+    await list(client, 100 + moved, Date.now() + 2000)
+    await page.unlock()
+    await page.save()
+    expect(new Set(keys()).size).toBe(2)
+    await page.unmount(); client.clear()
+  })
+
+  it('does not go by a list older than the activity: what it shows now may have been there before', async () => {
+    const { client } = setup()
+    await list(client, 100, Date.now() - 60_000)
+    await read(client, [entry(5)])
+    answers(lost, undefined)
+    const page = await open(client)
+    await page.save()
+    await list(client, 100 + moved)
+    await page.unlock()
+    await page.save()
+    expect(new Set(keys()).size).toBe(1)
+    await page.unmount(); client.clear()
+  })
+
+  it('goes once the save is confirmed', async () => {
+    const { client } = setup()
+    answers(lost, undefined, undefined)
+    const page = await open(client)
+    await page.save()
+    await page.unlock()
+    await page.save()
+    await page.save()
+    const [first, second, third] = keys()
+    expect(second).toBe(first)
+    expect(third).not.toBe(first)
+    await page.unmount(); client.clear()
+  })
+
+  it('goes with a changed amount, until the API says that the first one arrived', async () => {
+    const { client } = setup()
+    answers(lost, new ApiError('http', 422, { serverCode: 'request_key_reused' }), undefined)
+    const page = await open(client)
+    await page.save(50)
+    await page.unlock()
+    expect(await page.save(30)).toEqual(new ApiError('network'))
+    await page.unlock()
+    await page.save(30)
+    const [first, second, third] = keys()
+    expect(second).toBe(first)
+    expect(third).not.toBe(first)
+    await page.unmount(); client.clear()
+  })
+
+  it('goes when the first amount shows after a changed one got no answer either', async () => {
+    const { client } = setup()
+    await read(client, [])
+    answers(lost, lost, undefined)
+    const page = await open(client)
+    await page.save(50)
+    await page.unlock()
+    await page.save(30)
+    await read(client, [entry(1)])
+    await page.unlock()
+    await page.save(30)
+    const [first, second, third] = keys()
+    expect(second).toBe(first)
+    expect(third).not.toBe(first)
+    await page.unmount(); client.clear()
+  })
+
+  it('stays when the page was left and opened again, and still goes once it shows', async () => {
+    const { client } = setup()
+    await read(client, [entry(5)])
+    answers(lost, lost, undefined)
+    for (const shown of [[entry(5)], [entry(6), entry(5)], []]) {
+      const page = await open(client)
+      await page.save()
+      await page.unmount()
+      await read(client, shown)
+    }
+    const [first, second, third] = keys()
+    expect(second).toBe(first)
+    expect(third).not.toBe(first)
+    client.clear()
+  })
+
+  it.each([
+    ['another session', async () => { mockEpochId = 9 }],
+    ['a sign-out', async (client: QueryClient) => { client.clear() }],
+  ])('never passes to %s', async (_name, change) => {
+    const { client } = setup()
+    answers(lost, undefined)
+    const before = await open(client)
+    await before.save()
+    await before.unmount()
+    await change(client)
+    const after = await open(client)
+    await after.save()
+    expect(new Set(keys()).size).toBe(2)
+    await after.unmount(); client.clear()
+  })
+
+  it('never passes to who signs in while it is still on its way', async () => {
+    const { client } = setup()
+    let fail: () => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(lost) })).mockResolvedValueOnce(undefined)
+    const before = await open(client)
+    const first = await before.start()
+    await before.unmount()
+    client.clear()
+    await act(async () => { fail(); await first.answered })
+    const after = await open(client)
+    await after.save()
+    expect(new Set(keys()).size).toBe(2)
+    await after.unmount(); client.clear()
+  })
+
+  it('is used by a page opened again while the save is still on its way', async () => {
+    const { client } = setup()
+    let fail: () => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(lost) })).mockResolvedValue(undefined)
+    const before = await open(client)
+    const first = await before.start()
+    await before.unmount()
+    const after = await open(client)
+    const same = await after.start()
+    await act(async () => { fail(); await Promise.all([first.answered, same.answered]) })
+    // The same one joins it; nothing more was sent.
+    expect(keys()).toHaveLength(1)
+    await after.unlock()
+    await after.save()
+    expect(new Set(keys()).size).toBe(1)
+    await after.unmount(); client.clear()
+  })
+
+  it('makes a changed amount wait for the one on its way', async () => {
+    const { client } = setup()
+    let fail: () => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(lost) })).mockResolvedValue(undefined)
+    const before = await open(client)
+    const first = await before.start(50)
+    await before.unmount()
+    const after = await open(client)
+    const changed = await after.start(30)
+    expect(keys()).toHaveLength(1)
+    await act(async () => { fail(); await Promise.all([first.answered, changed.answered]) })
+    expect(keys()).toHaveLength(2)
+    expect(new Set(keys()).size).toBe(1)
+    await after.unmount(); client.clear()
+  })
+
+  it('stays with a refusal of the repeat', async () => {
+    const { client } = setup()
+    answers(lost, new ApiError('http', 429), undefined)
+    const page = await open(client)
+    await page.save()
+    await page.unlock()
+    await page.save()
+    await page.save()
+    expect(new Set(keys()).size).toBe(1)
+    await page.unmount(); client.clear()
   })
 })

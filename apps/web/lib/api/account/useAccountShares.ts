@@ -82,6 +82,8 @@ export default function useAccountShares<R = AccountSharesResponse>(
   return useQuery({
     queryKey: accountSharesQueryKey(accountKey),
     queryFn: () => getAccountShares(accountKey),
+    // Someone else may have changed it since the last visit.
+    refetchOnMount: "always",
     ...options,
   });
 }

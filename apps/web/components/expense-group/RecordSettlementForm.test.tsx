@@ -253,7 +253,7 @@ test("records a suggested payment, prefilled, linked to the money that came in",
   await user.click(submit());
 
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  assert.deepEqual(apiMock.post.mock.calls[0], [
+  assert.deepEqual(apiMock.post.mock.calls[0]!.slice(0, 2), [
     "/v1/expense-groups/4/settlements",
     {
       fromMemberId: 3,

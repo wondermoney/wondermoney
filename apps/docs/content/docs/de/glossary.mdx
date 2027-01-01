@@ -1,0 +1,234 @@
+---
+title: Glossar
+description: Begriffe zu Konten, Budget, Portfolio, Märkten, Haushalt, Sicherheit und Datenschutz in WonderMoney, einfach erklärt.
+---
+
+## Konten und Transaktionen [#accounts-and-transactions]
+
+### Konto [#account]
+
+Ein Konto ist ein Ort, an dem Geld liegt oder erfasst wird.
+
+**In WonderMoney:** Ein Konto ist ein Ort, an dem Ihr Geld liegt, zum Beispiel ein Bankkonto oder ein manuelles Konto, das Sie selbst anlegen.
+
+**Siehe auch:** [Transaktion](/de/docs/glossary#transaction), [Lesezugriff](/de/docs/glossary#read-only-access)
+
+### Transaktion [#transaction]
+
+Eine Transaktion hält fest, dass Geld eingegangen oder ausgegangen ist.
+
+**In WonderMoney:** Eine Transaktion ist eine Geldbewegung, die importiert, synchronisiert oder von Hand eingetragen wurde.
+
+**Siehe auch:** [Kategorie](/de/docs/glossary#category), [Konto](/de/docs/glossary#account)
+
+### Kategorie [#category]
+
+Eine Kategorie fasst ähnliche Geldbewegungen unter einem Namen zusammen.
+
+**In WonderMoney:** Mit Kategorien ordnen Sie Ausgaben und Einnahmen in übersichtliche Gruppen.
+
+**Siehe auch:** [Budget](/de/docs/glossary#budget), [Umschlagmethode](/de/docs/glossary#envelope-method)
+
+### Übereinstimmung der Kategorie [#categorization-confidence]
+
+Die Übereinstimmung sagt, wie gut eine automatisch zugewiesene Kategorie passt.
+
+**In WonderMoney:** Jede Transaktion mit automatisch zugewiesener Kategorie bekommt eine Stufe, von hoch bis keine. Bei hoher Übereinstimmung verschwindet sie von selbst aus „Zu prüfen“, alle anderen bleiben dort, damit Sie sie ansehen.
+
+**Siehe auch:** [Kategorie](/de/docs/glossary#category), [Transaktion](/de/docs/glossary#transaction)
+
+### Fingerabdruck einer Transaktion [#transaction-fingerprint]
+
+Der Fingerabdruck ist ein Wert, an dem eine Transaktion bei der Suche nach Duplikaten erkannt wird.
+
+**In WonderMoney:** Der Fingerabdruck entsteht aus Datum und Betrag der Transaktion. Er kennzeichnet Transaktionen ohne Referenz der Bank, also solche, die Sie selbst eingetragen oder aus einer Datei importiert haben. Eine Zeile einer Datei, die schon im Konto steht, wird nicht noch einmal hinzugefügt. Eine von Hand eingetragene Transaktion, die einer anderen gleicht, wird trotzdem hinzugefügt, und die Web-App zeigt eine Warnung. Eine von der Bank synchronisierte Transaktion erkennt WonderMoney an der Referenz der Bank, deshalb bleiben zwei gleiche Einkäufe am selben Tag getrennt.
+
+**Siehe auch:** [Transaktion](/de/docs/glossary#transaction), [Verwaiste Vormerkung](/de/docs/glossary#ghost-pending), [Änderungsprotokoll](/de/docs/glossary#audit-log)
+
+### Verwaiste Vormerkung [#ghost-pending]
+
+Eine verwaiste Vormerkung ist eine vorgemerkte Transaktion, die nie gebucht wird.
+
+**In WonderMoney:** Eine verwaiste Vormerkung ist eine gespeicherte vorgemerkte Transaktion, die die Bank nicht mehr als vorgemerkt meldet. Ist sie älter als 7 Tage, markiert die nächste Synchronisierung sie als abgelaufen, damit sie nicht für immer vorgemerkt bleibt. Die Änderung steht im Änderungsprotokoll.
+
+**Siehe auch:** [Transaktion](/de/docs/glossary#transaction), [Fingerabdruck einer Transaktion](/de/docs/glossary#transaction-fingerprint)
+
+### Änderungsprotokoll [#audit-log]
+
+Ein Änderungsprotokoll hält fest, was an Daten geändert wurde.
+
+**In WonderMoney:** Das Änderungsprotokoll hält fest, was mit einer Transaktion passiert ist, etwa das Erstellen, Änderungen, zugewiesene Kategorien und Entscheidungen zu Duplikaten. Einträge kommen nur hinzu und werden nie geändert oder gelöscht, damit der Verlauf nachvollziehbar bleibt.
+
+**Siehe auch:** [Transaktion](/de/docs/glossary#transaction), [Fingerabdruck einer Transaktion](/de/docs/glossary#transaction-fingerprint)
+
+## Budgets [#budgets]
+
+### Budget [#budget]
+
+Ein Budget ist ein Monatsplan für Ihr Geld.
+
+**In WonderMoney:** Ihr Budget ist der Monatsplan, in dem Sie festlegen, wie viel Geld Sie welcher Kategorie geben.
+
+**Siehe auch:** [Monatlicher Zielbetrag](/de/docs/glossary#monthly-target), [Übrig](/de/docs/glossary#remaining)
+
+### Umschlagmethode [#envelope-method]
+
+Die Umschlagmethode teilt Ihr Budget in eigene Grenzen für jede Kategorie auf.
+
+**In WonderMoney:** Mit der Umschlagmethode bekommt jede Kategorie ihre eigene monatliche Grenze.
+
+**Siehe auch:** [Budget](/de/docs/glossary#budget), [Kategorie](/de/docs/glossary#category)
+
+### Monatlicher Zielbetrag [#monthly-target]
+
+Der monatliche Zielbetrag ist der Betrag, den Sie einer Kategorie für einen Monat geben.
+
+**In WonderMoney:** Der monatliche Zielbetrag ist das, was Sie in einem Monat für eine Kategorie vorsehen.
+
+**Siehe auch:** [Übrig](/de/docs/glossary#remaining), [Budget](/de/docs/glossary#budget)
+
+### Übrig [#remaining]
+
+Übrig ist, was in einer Kategorie nach Abzug der Ausgaben bleibt.
+
+**In WonderMoney:** Übrig ist der Betrag, der bleibt, nachdem die Transaktionen vom Zielbetrag einer Kategorie abgezogen wurden.
+
+**Siehe auch:** [Monatlicher Zielbetrag](/de/docs/glossary#monthly-target), [Transaktion](/de/docs/glossary#transaction)
+
+## Cashflow [#cash-flow]
+
+### Sparquote [#savings-rate]
+
+Die Sparquote ist der Teil Ihrer Einnahmen, der nach den Ausgaben bleibt.
+
+**In WonderMoney:** Ihre Sparquote sind die Einnahmen minus die Ausgaben, geteilt durch die Einnahmen des Monats. Sie wird in Prozent angezeigt. In einem Monat ohne Einnahmen gibt es keine Quote, dann steht dort ein Gedankenstrich statt einer Null. Die Startseite vergleicht sie mit demselben Zeitpunkt im Vormonat, ein angefangener Monat wird also nie mit einem ganzen verglichen.
+
+**Siehe auch:** [Transaktion](/de/docs/glossary#transaction), [Budget](/de/docs/glossary#budget)
+
+## Ziele und Kredite [#goals-and-loans]
+
+### Für Ziele verfügbar [#available-to-assign]
+
+Für Ziele verfügbar ist das Geld, das Sie noch einem Ziel zuweisen können.
+
+**In WonderMoney:** Für Ziele verfügbar ist, was von Ihren Kontosalden übrig bleibt, wenn man bereits zugewiesene Beträge abzieht. Mehr als diesen Betrag können Sie einem Ziel nicht zuweisen.
+
+**Siehe auch:** [Budget](/de/docs/glossary#budget), [Schulden abbezahlen](/de/docs/glossary#debt-pay-down)
+
+### Schulden abbezahlen [#debt-pay-down]
+
+Mit diesem Ziel verringern Sie, was Sie schulden.
+
+**In WonderMoney:** Ein Ziel zum Abbezahlen gilt für einen Schuldposten. Aus Restschuld, Zinssatz und Monatsrate ergibt sich, wann er abbezahlt ist und wie viel Zinsen insgesamt anfallen. Bei zwei oder mehr solchen Zielen vergleicht die Seite „Ziele“ die Lawinenmethode mit der Schneeballmethode.
+
+**Siehe auch:** [Für Ziele verfügbar](/de/docs/glossary#available-to-assign), [Budget](/de/docs/glossary#budget)
+
+## Portfolio und Investments [#portfolio-and-investments]
+
+### Portfolio [#portfolio]
+
+Ein Portfolio ist eine Gruppe von Investments, die Sie zusammen verfolgen.
+
+**In WonderMoney:** Ein Portfolio ist eine Sammlung von Investments, die Sie gemeinsam im Blick behalten.
+
+**Siehe auch:** [Position](/de/docs/glossary#holding), [Verteilung](/de/docs/glossary#allocation)
+
+### Position [#holding]
+
+Eine Position ist ein einzelnes Investment in einem Portfolio.
+
+**In WonderMoney:** Eine Position ist ein einzelnes Investment in einem Portfolio, zum Beispiel eine Aktie, ein Fonds oder ein ETF.
+
+**Siehe auch:** [Portfolio](/de/docs/glossary#portfolio), [Marktwert](/de/docs/glossary#market-value)
+
+### Verteilung [#allocation]
+
+Die Verteilung zeigt, wie sich ein Portfolio zusammensetzt.
+
+**In WonderMoney:** Die Verteilung zeigt, wie sich ein Portfolio auf Wertpapiere, Sektoren oder Arten von Investments verteilt.
+
+**Siehe auch:** [Portfolio](/de/docs/glossary#portfolio), [Benchmark](/de/docs/glossary#benchmark)
+
+### Marktwert [#market-value]
+
+Der Marktwert ist, was ein Investment gerade wert ist.
+
+**In WonderMoney:** Der Marktwert ist der aktuelle Wert eines Investments zum letzten Kurs.
+
+**Siehe auch:** [Einstandswert](/de/docs/glossary#cost-basis), [Rendite](/de/docs/glossary#return)
+
+### Einstandswert [#cost-basis]
+
+Der Einstandswert ist, was Sie für ein Investment bezahlt haben.
+
+**In WonderMoney:** Der Einstandswert ist der Betrag, den Sie für den Kauf eines Investments bezahlt haben, mit dem Kaufpreis und, falls erfasst, den zusätzlichen Kosten.
+
+**Siehe auch:** [Marktwert](/de/docs/glossary#market-value), [Rendite](/de/docs/glossary#return)
+
+### Rendite [#return]
+
+Die Rendite ist der Gewinn oder Verlust eines Investments.
+
+**In WonderMoney:** Die Rendite ist der Gewinn oder Verlust eines Investments im Vergleich zu dem, was Sie dafür bezahlt haben.
+
+**Siehe auch:** [Einstandswert](/de/docs/glossary#cost-basis), [Benchmark](/de/docs/glossary#benchmark)
+
+### Benchmark [#benchmark]
+
+Eine Benchmark ist ein Maßstab zum Vergleichen.
+
+**In WonderMoney:** Mit einer Benchmark vergleichen Sie die Wertentwicklung Ihres Portfolios.
+
+**Siehe auch:** [Rendite](/de/docs/glossary#return), [Verteilung](/de/docs/glossary#allocation)
+
+### Dividende [#dividend]
+
+Eine Dividende ist Geld, das ein Unternehmen aus seinem Gewinn an Anleger zahlt.
+
+**In WonderMoney:** Eine Dividende ist Geld, das ein Investment auszahlt, meist aus dem Gewinn eines Unternehmens.
+
+**Siehe auch:** [Position](/de/docs/glossary#holding), [Rendite](/de/docs/glossary#return)
+
+### Währungseffekt [#currency-effect]
+
+Der Währungseffekt ist die Wertänderung durch Wechselkurse.
+
+**In WonderMoney:** Der Währungseffekt ist die Wertänderung durch Wechselkurse, wenn ein Investment in einer anderen Währung geführt wird.
+
+**Siehe auch:** [Marktwert](/de/docs/glossary#market-value), [Rendite](/de/docs/glossary#return)
+
+## Sicherheit und Datenschutz [#security-and-privacy]
+
+### Lesezugriff [#read-only-access]
+
+Mit Lesezugriff kann WonderMoney Daten ansehen, aber kein Geld bewegen.
+
+**In WonderMoney:** Mit Lesezugriff sieht WonderMoney die Daten Ihrer Konten, kann aber kein Geld bewegen.
+
+**Siehe auch:** [Konto](/de/docs/glossary#account), [Zwei-Faktor-Authentifizierung](/de/docs/glossary#two-factor-authentication)
+
+### Zwei-Faktor-Authentifizierung [#two-factor-authentication]
+
+Die Zwei-Faktor-Authentifizierung prüft die Anmeldung ein zweites Mal.
+
+**In WonderMoney:** Die Zwei-Faktor-Authentifizierung verlangt bei der Anmeldung einen zweiten Nachweis und schützt so Ihr WonderMoney-Konto.
+
+**Siehe auch:** [Lesezugriff](/de/docs/glossary#read-only-access), [Konto](/de/docs/glossary#account)
+
+## Haushalt [#household]
+
+### Haushalt [#household-1]
+
+Ein Haushalt ist eine Gruppe von Menschen, die ihre Finanzen teilen.
+
+**In WonderMoney:** In einem Haushalt teilen Sie Konten, Budgets und Ziele mit den Menschen, mit denen Sie zusammenleben. Jedes Mitglied meldet sich selbst an und hat eine Rolle. Konten, die Sie als privat markieren, sehen nur Sie und die Mitglieder, mit denen Sie sie teilen.
+
+**Siehe auch:** [Konto](/de/docs/glossary#account), [Privatsphäre](/de/docs/glossary#privacy)
+
+### Privatsphäre [#privacy]
+
+Privatsphäre heißt, dass ein Teil Ihrer Daten nur für Sie sichtbar ist.
+
+**In WonderMoney:** In einem Haushalt legen Sie das für jedes Konto einzeln fest. Ein geteiltes Konto sehen alle Mitglieder. Ein privates Konto sehen nur die Person, der es gehört, und die Mitglieder, mit denen es geteilt ist, jeweils mit **Kann ansehen** oder **Kann bearbeiten**. Für alle anderen ist es **Verborgen**. Für wiederkehrende Zahlungen gilt dasselbe wie für ihr Konto, und Vermögenswerte, die Sie selbst bewerten, haben eine eigene Einstellung dafür.
+
+**Siehe auch:** [Konto](/de/docs/glossary#account), [Haushalt](/de/docs/glossary#household)

@@ -151,6 +151,9 @@ apps/mobile/src/features/expense-groups/split-with-group-screen.tsx	states	isLoa
 apps/mobile/src/features/goals/debt-strategy-route.tsx	states	isLoading	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/debt-strategy-screen.tsx	navigation	PageHeader	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/debt-strategy-screen.tsx	states	Loading, Notice	goal-contribution, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/fund-from-goal-screen.tsx	dialogs	Modal	goal-payment, savings
+apps/mobile/src/features/goals/fund-from-goal-screen.tsx	navigation	FormBar	goal-payment, savings
+apps/mobile/src/features/goals/fund-from-goal-screen.tsx	states	isInitialFailure, isPending	goal-payment, savings
 apps/mobile/src/features/goals/goal-contribution.tsx	dialogs	Sheet	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goal-contribution.tsx	states	GoalContribution, isError	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goal-create-route.tsx	states	isPending	goal-contribution, native-empty-planning, native-finances, savings
@@ -758,6 +761,7 @@ apps/web/components/goals/GoalsBudgetSection.tsx	states	isLoading	allocations, e
 apps/web/components/goals/GoalsEmptyState.tsx	states	GoalsEmptyState	allocations, empty-planning, privacy-persistence, savings
 apps/web/components/goals/MoveGoalMoneyDialog.tsx	dialogs	DrawerDialog	allocations, empty-planning, privacy-persistence, savings
 apps/web/components/goals/MoveGoalMoneyDialog.tsx	states	isPending, onSuccess	allocations, empty-planning, privacy-persistence, savings
+apps/web/components/goals/UndoGoalFundingDialog.tsx	dialogs	AlertDialog	allocations, empty-planning, privacy-persistence, savings
 apps/web/components/home-overview/BalanceSheetSection.tsx	states	RowsSkeleton, isPending	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/BankAlertsBanner.tsx	navigation	Link	customize, empty-household, overview, privacy-persistence
 apps/web/components/home-overview/BankAlertsBanner.tsx	states	BankAlertsBanner	customize, empty-household, overview, privacy-persistence
@@ -923,7 +927,6 @@ apps/web/components/portfolio/PortfolioTransactionEditModal.tsx	dialogs	DatePick
 apps/web/components/portfolio/PortfolioTransactionEditModal.tsx	states	isLoading, onSuccess, useRateLimitToast	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioTransactionImportModal.tsx	dialogs	DrawerDialog, PortfolioImportStepRecoveryAlert	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioTransactionImportModal.tsx	states	ColumnMatchNotice, isLoading, isPending, matchNotice, previewUnavailable	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
-apps/web/components/portfolio/PortfolioTransactionsEmptyState.tsx	navigation	PageHeader	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioTransactionsEmptyState.tsx	states	PortfolioTransactionsEmptyState	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioTransactionsTable.tsx	dialogs	DrawerDialog, DropdownMenu, PortfolioTransactionDeleteModal, PortfolioTransactionEditModal, Sheet	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioTransactionsTable.tsx	navigation	DropdownMenu, SheetHeader	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -11,6 +12,7 @@ import {
   type PortfolioImportAssetChoice,
   type PortfolioImportExistingAsset,
   recommendedChoices,
+  sameChoice,
 } from './portfolio-import-asset-review-view-model'
 import type { PortfolioImportAssetGroupDto, PortfolioImportAssetMappingDecision } from './portfolio-import-contract'
 import { PortfolioButton, type PortfolioPalette } from './portfolio-form-parts'
@@ -22,6 +24,8 @@ export type PortfolioImportAssetReviewStepProps = Readonly<{
   palette: PortfolioPalette
   busy: boolean
   onSubmit: (decisions: readonly PortfolioImportAssetMappingDecision[]) => void | Promise<void>
+  /** Whether any choice differs from the recommended one. */
+  onDirtyChange?: (dirty: boolean) => void
 }>
 
 /**
@@ -30,9 +34,12 @@ export type PortfolioImportAssetReviewStepProps = Readonly<{
  * stay on the device until every group has one, then go out as one review; nothing is sent until
  * the person confirms.
  */
-export function PortfolioImportAssetReviewStep({ groups, existingAssets, palette, busy, onSubmit }: PortfolioImportAssetReviewStepProps) {
+export function PortfolioImportAssetReviewStep({ groups, existingAssets, palette, busy, onSubmit, onDirtyChange }: PortfolioImportAssetReviewStepProps) {
   const { t } = useTranslation()
   const [choices, setChoices] = useState<Readonly<Record<number, PortfolioImportAssetChoice>>>(() => recommendedChoices(groups))
+
+  const [recommended] = useState(choices)
+  useReportDirty(groups.some(({ id }) => !sameChoice(choices[id], recommended[id])), onDirtyChange)
 
   const resolvedCount = groups.filter((group) => choices[group.id] !== undefined).length
   const allResolved = groups.length > 0 && resolvedCount === groups.length

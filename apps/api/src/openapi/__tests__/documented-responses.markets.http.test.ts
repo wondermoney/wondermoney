@@ -44,11 +44,15 @@ describe('the market data responses match the document', () => {
     eodhd.getDividends.mockResolvedValue([{ date: '2026-12-30', value: 0.5 }]);
     const date = new Date('2026-09-30');
     yahoo.quoteSummary.mockResolvedValue({
+      assetProfile: { fullTimeEmployees: 1000, industry: 'Software', longBusinessSummary: 'Example Inc makes software.', sector: 'Technology', website: 'https://example.test' },
+      calendarEvents: { earnings: { earningsDate: [new Date('2099-01-28')] } },
+      defaultKeyStatistics: { trailingEps: 4.5 },
       earnings: {
         earningsChart: { quarterly: [{ actual: 1.2, estimate: 1.1, periodEndDate: date, reportedDate: new Date('2026-10-30') }] },
         financialCurrency: 'USD',
         financialsChart: { yearly: [{ date: 2025, earnings: 10, revenue: 100 }] },
       },
+      summaryDetail: { averageVolume: 1000, beta: 1.1, currency: 'USD', dividendYield: 0.01, fiftyTwoWeekHigh: 220, fiftyTwoWeekLow: 150, marketCap: 1_000_000, trailingPE: 44 },
     });
   });
   afterAll(() => vi.unstubAllEnvs());
@@ -73,6 +77,13 @@ describe('the market data responses match the document', () => {
       call: (household) => markets.as(household.appuser).get('/v1/financial-markets/ticker/search?searchTerm=EXMP'),
       route: 'GET /v1/financial-markets/ticker/search',
     },
+    {
+      call: async (household) => {
+        const { asset } = await seedPortfolio(db.em(), household);
+        return markets.as(household.appuser).get(`/v1/financial-markets/ticker/known?symbol=${asset.symbol}`);
+      },
+      route: 'GET /v1/financial-markets/ticker/known',
+    },
     ticker('info'),
     {
       call: (household) => {
@@ -88,15 +99,16 @@ describe('the market data responses match the document', () => {
     ticker('historical-dividend'),
     ticker('financials'),
     ticker('earnings'),
+    ticker('fundamentals'),
   ];
 
   itAnswersAsDocumented(db, cases);
 
-  // No provider covers them, which their descriptions say: there is no body to check.
-  it.each(['fundamentals', 'news'])('GET /v1/financial-markets/ticker/:ticker/%s answers 404', async (path) => {
+  // No provider covers it, which its description says: there is no body to check.
+  it('GET /v1/financial-markets/ticker/:ticker/news answers 404', async () => {
     const household = await seedHousehold(db.em());
 
-    const { body, status } = await markets.as(household.appuser).get(`/v1/financial-markets/ticker/EXMP.US/${path}`);
+    const { body, status } = await markets.as(household.appuser).get(`/v1/financial-markets/ticker/EXMP.US/news`);
 
     expect({ code: (body as { code?: string }).code, status }).toEqual({ code: 'not_found', status: 404 });
   });

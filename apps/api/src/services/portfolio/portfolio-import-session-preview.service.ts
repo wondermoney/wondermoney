@@ -6,7 +6,7 @@ import type { Appuser } from '@entity/Appuser';
 import { PortfolioImportAssetCandidate } from '@entity/PortfolioImportAssetCandidate';
 import { PortfolioImportAssetGroup, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
-import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
+import { type PortfolioImportSession, PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
 import { portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from './portfolio-csv-column-mapping.schema';
@@ -109,6 +109,8 @@ export interface PortfolioImportSessionPreviewResponse {
     invalidRows: number;
     needsAssetReviewRows: number;
     readyRows: number;
+    /** Of a trades file: `readyRows` by kind. Absent when nothing is ready, or when a row names no kind. */
+    readyTrades?: ReadyTrades;
     /** The kinds of row left out as not trades (cash movements, fees and so on), most first. */
     skippedRowReasons?: { reason: NonTradeRowKind; rows: number }[];
     skippedRows: number;
@@ -116,6 +118,12 @@ export interface PortfolioImportSessionPreviewResponse {
     totalRows: number;
     unsupportedAssets?: { skippedRows: number; symbol: string }[];
   };
+}
+
+interface ReadyTrades {
+  buys: number;
+  dividends: number;
+  sales: number;
 }
 
 const MAX_PREVIEW_STRING_LENGTH = 500;
@@ -278,6 +286,8 @@ class PortfolioImportSessionPreviewService {
       }))
       .sort((a, b) => statusOrder[a.status] - statusOrder[b.status] || a.id - b.id);
 
+    const summary = mapSummary(session.summaryJson);
+
     return {
       assetGroups: mappedGroups,
       broker: session.financialBrokerKey
@@ -297,8 +307,21 @@ class PortfolioImportSessionPreviewService {
         ready: ready.map(mapRow),
       },
       status: session.status,
-      summary: { ...mapSummary(session.summaryJson), failureClass: session.status === PortfolioImportSessionStatus.FAILED ? getFailureClass(session.summaryJson) : undefined },
+      summary: {
+        ...summary,
+        failureClass: session.status === PortfolioImportSessionStatus.FAILED ? getFailureClass(session.summaryJson) : undefined,
+        readyTrades: session.importType === PortfolioImportSessionType.TRADES ? await this.countReadyTrades(session, summary.readyRows) : undefined,
+      },
     };
+  }
+
+  /** What the ready rows are, counted over the whole file: the listed rows stop at the limit. */
+  private async countReadyTrades(session: PortfolioImportSession, readyRows: number): Promise<ReadyTrades | undefined> {
+    if (!readyRows) return undefined;
+    const count = (transactionType: 'BUY' | 'DIVIDEND' | 'SELL') =>
+      DI.em.count(PortfolioImportRow, { deletedAt: undefined, normalizedJson: { transactionType }, portfolioImportSessionKey: session, status: PortfolioImportRowStatus.READY });
+    const [buys, sales, dividends] = await Promise.all([count('BUY'), count('SELL'), count('DIVIDEND')]);
+    return buys + sales + dividends === readyRows ? { buys, dividends, sales } : undefined;
   }
 }
 

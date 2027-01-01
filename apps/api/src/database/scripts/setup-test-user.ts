@@ -16,6 +16,7 @@ import { MikroORM } from '@mikro-orm/core';
 import { startOfDay, startOfToday, subDays } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
+import { scriptFailure } from '@app/database/utils/script-failure';
 import { loadDotenv } from '@config/load-dotenv';
 import { Account } from '@entity/Account';
 import { AccountType } from '@entity/AccountType';
@@ -575,9 +576,6 @@ async function main() {
     console.log(`    - Budget with ${defaultBudgetCategories.length} categories x 12 months`);
     console.log(`    - Portfolio with ${financialTransactions.length} financial transactions`);
     console.log('========================================\n');
-  } catch (error) {
-    console.error('Error setting up test user:', error);
-    throw error;
   } finally {
     await orm.close();
     await closeBetterAuthPool();
@@ -588,7 +586,7 @@ const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(pro
 
 if (executedAsScript) {
   main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
+    console.error(...scriptFailure(error, 'Error setting up test user:'));
     process.exit(1);
   });
 }

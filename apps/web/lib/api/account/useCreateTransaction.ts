@@ -70,10 +70,14 @@ export const buildCreateTransactionPayload = ({
 const useCreateTransaction = () => {
   return useAdditiveMutation({
     lists: transactionListKeys,
-    mutationFn: ({ accountId, ...request }: CreateTransactionRequest) =>
+    mutationFn: (
+      { accountId, ...transaction }: CreateTransactionRequest,
+      keyed,
+    ) =>
       api.post(
         `/v1/account/${accountId}/transaction`,
-        buildCreateTransactionPayload(request),
+        buildCreateTransactionPayload(transaction),
+        keyed,
       ),
   });
 };

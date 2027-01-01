@@ -96,11 +96,11 @@ describe('shared broker parser specs', () => {
   };
 
   /** What the web client sends back: the suggestion as the person accepted it. */
-  const confirm = (importer: Importer, importSessionId: number, csv: string, mapping: Pick<PortfolioColumnMappingSuggestion, 'columnMapping' | 'derivedValues' | 'fixedValues' | 'layout' | 'transformations'>) =>
+  const confirm = (importer: Importer, importSessionId: number, csv: string, mapping: Pick<PortfolioColumnMappingSuggestion, 'columnMapping' | 'derivedValues' | 'fixedValues' | 'layout' | 'transformations'>, search: () => Promise<never[]> = () => Promise.resolve([])) =>
     portfolioCsvColumnMappingService.confirmColumnMapping({ appuser: importer.appuser, columnMapping: mapping.columnMapping, derivedValues: mapping.derivedValues, fixedValues: mapping.fixedValues, importSessionId, layout: mapping.layout, tenant: tenantOf(importer.household), transformations: mapping.transformations }, {
       getObjectSize: () => Promise.resolve(csv.length),
       getObjectText: () => Promise.resolve(csv),
-      resolveImportSessionAssets: (input) => portfolioImportAssetResolutionService.resolveImportSessionAssets(input, { search: () => Promise.resolve([]) }),
+      resolveImportSessionAssets: (input) => portfolioImportAssetResolutionService.resolveImportSessionAssets(input, { search }),
     });
 
   /** What the confirm transition does before the worker runs: the session is importing. */
@@ -265,6 +265,24 @@ describe('shared broker parser specs', () => {
       // What a client sends when it accepts the columns alone, as an older server suggested them.
       await expect(confirm(other, importSessionId, csv, { columnMapping: PRICED_MAPPING, derivedValues: {}, fixedValues: { currency: 'EUR' }, layout: LAYOUT, transformations: {} })).rejects.toMatchObject({ status: 400 });
     });
+  });
+
+  it('counts the buys and sales a household is about to import, without rows still in review or another household\'s', async () => {
+    const unknownAsset = '12/02/2026,ZZZQ,XX0000000099,1,5,EUR,BUY';
+    const csv = [GENUINE_CSV, '11/02/2026,WRLD,XX0000000011,2,99.5,EUR,BUY', unknownAsset].join('\n');
+    const [own, other] = [await seedImporter(), await seedImporter()];
+    const previews = [];
+    for (const [importer, file] of [[own, csv], [other, GENUINE_CSV]] as const) {
+      const importSessionId = await startSession(importer, file);
+      await confirm(importer, importSessionId, file, { columnMapping: MAPPING, derivedValues: {}, fixedValues: {}, layout: LAYOUT, transformations: {} }, () => Promise.reject(new Error('The search is down')));
+      previews.push({ importer, importSessionId });
+    }
+    const summaries = await Promise.all(previews.map(async ({ importer, importSessionId }) => (await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId, limit: 1, tenant: tenantOf(importer.household) })).summary));
+
+    expect(summaries).toMatchObject([
+      { needsAssetReviewRows: 1, readyRows: 3, readyTrades: { buys: 2, dividends: 0, sales: 1 } },
+      { needsAssetReviewRows: 0, readyRows: 2, readyTrades: { buys: 1, dividends: 0, sales: 1 } },
+    ]);
   });
 
   describe('a household\'s own saved layout whose direction is not in a column', () => {
@@ -436,6 +454,29 @@ describe('shared broker parser specs', () => {
 
       await confirm(importer, importSessionId, CSV, { ...accepted, derivedValues: { transactionType: 'totalAmountSign' }, transformations: BY_QUANTITY });
       await expect(directionsOf(importSessionId)).resolves.toEqual(['BUY', 'SELL']);
+      // The review can name one source only: the rule beside the person's choice is not kept.
+      const { columnMapping: reviewed } = await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId, limit: 5, tenant: tenantOf(importer.household) });
+      expect(reviewed?.confirmed).toMatchObject({ derivedValues: { transactionType: 'totalAmountSign' } });
+      expect(reviewed?.confirmed).not.toHaveProperty('transformations.quantitySignIndicatesDirection', true);
+    });
+
+    it('shows what an import saved before its rules were checked is about to add, read from its stored rows', async () => {
+      const importer = await seedImporter();
+      const importSessionId = await startSession(importer, CSV);
+      await confirm(importer, importSessionId, CSV, { ...accepted, derivedValues: { transactionType: 'totalAmountSign' }, transformations: {} });
+      // As an earlier release left it: the quantity's sign decided, so the sale is stored as a purchase.
+      const em = db.em();
+      const sale = await em.findOneOrFail(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: { portfolioImportSessionKey: importSessionId }, rowNumber: 2 });
+      sale.normalizedJson = { ...sale.normalizedJson, transactionType: 'BUY' };
+      const stored = await em.findOneOrFail(PortfolioImportSession, { portfolioImportSessionKey: importSessionId });
+      stored.columnMappingJson = { confirmed: { ...accepted, confirmedAt: '2026-12-31T00:00:00.000Z', transformations: BY_QUANTITY }, source: 'user', version: 1 };
+      await em.flush();
+      DI.em.clear();
+
+      const preview = await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId, limit: 5, tenant: tenantOf(importer.household) });
+
+      expect(preview.summary).toMatchObject({ readyRows: 2, readyTrades: { buys: 2, dividends: 0, sales: 0 } });
+      expect(preview.columnMapping?.confirmed).toMatchObject({ fixedValues: { currency: 'EUR' }, transformations: BY_QUANTITY });
     });
 
     it('offers a layout saved with it without the rule, asks for the direction once, and remembers the answer', async () => {

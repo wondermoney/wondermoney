@@ -91,7 +91,9 @@ A downloaded update is used on the next cold launch. This works with any connect
 
 Use EAS Update for JavaScript and asset changes when both platforms' runtime fingerprints
 match the builds you are targeting. Use a new store release for changes to native code,
-dependencies, or native configuration that change the fingerprint. Before publishing, check
+dependencies, or native configuration that change the fingerprint. A plugin written in
+`app.config.ts` itself, such as the one for the Android manifest, doesn't change the fingerprint
+and still reaches people only with a store release. Before publishing, check
 each destination build with `eas fingerprint:compare --build-id <build-id> --environment
 <environment>`.
 

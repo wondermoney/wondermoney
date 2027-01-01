@@ -20,6 +20,10 @@ export type CustomizeHomeScreenProps = {
   layout: readonly DashboardLayoutEntry[]
   isLoading?: boolean
   isLoadError?: boolean
+  /** The arrangement on screen is an older one: it shows, and can't be changed until it was read. */
+  isRefreshError?: boolean
+  /** It is being read again: no change until then either. */
+  isRefreshing?: boolean
   isSaving?: boolean
   saveError?: boolean
   onMove: (id: string, direction: DashboardSectionMove) => void
@@ -44,6 +48,8 @@ export function CustomizeHomeScreen({
   layout,
   isLoading = false,
   isLoadError = false,
+  isRefreshError = false,
+  isRefreshing = false,
   isSaving = false,
   saveError = false,
   onMove,
@@ -55,6 +61,15 @@ export function CustomizeHomeScreen({
 }: CustomizeHomeScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const held = isSaving || isRefreshError || isRefreshing
+  const loadError = (
+    <SettingsNotice
+      action={<Button label={t('home.customize.retry')} onPress={onRetryLoad} size="sm" variant="secondary" />}
+      alert
+      message={t('home.customize.loadError')}
+      tone="destructive"
+    />
+  )
   const sectionName = (id: string) => t(`home.customize.sections.${id}`)
 
   return (
@@ -66,20 +81,14 @@ export function CustomizeHomeScreen({
             <PageHeader description={t('home.customize.description')} title={t('home.customize.title')} />
           </View>
 
+          {isRefreshError ? loadError : null}
           {isLoading ? (
             <View accessibilityLabel={t('home.customize.loading')} accessibilityRole="progressbar" style={styles.skeletonList}>
               {Array.from({ length: 6 }, (_, index) => (
                 <View key={index} style={[styles.skeleton, { backgroundColor: palette.muted }]} />
               ))}
             </View>
-          ) : isLoadError ? (
-            <SettingsNotice
-              action={<Button label={t('home.customize.retry')} onPress={onRetryLoad} size="sm" variant="secondary" />}
-              alert
-              message={t('home.customize.loadError')}
-              tone="destructive"
-            />
-          ) : (
+          ) : isLoadError ? loadError : (
             <View>
               {layout.map((entry, index) => {
                 const pinned = entry.id === 'net-worth'
@@ -103,21 +112,21 @@ export function CustomizeHomeScreen({
                     <View style={styles.rowControls}>
                       <IconButton
                         accessibilityLabel={t('home.customize.moveUp', { section: name })}
-                        disabled={!canMoveUp || isSaving}
+                        disabled={!canMoveUp || held}
                         icon="chevron-up"
                         onPress={() => onMove(entry.id, 'up')}
                         testID={`customize-up-${entry.id}`}
                       />
                       <IconButton
                         accessibilityLabel={t('home.customize.moveDown', { section: name })}
-                        disabled={!canMoveDown || isSaving}
+                        disabled={!canMoveDown || held}
                         icon="chevron-down"
                         onPress={() => onMove(entry.id, 'down')}
                         testID={`customize-down-${entry.id}`}
                       />
                       <Toggle
                         accessibilityLabel={name}
-                        disabled={pinned || isSaving}
+                        disabled={pinned || held}
                         hitSlop={{ top: 10, bottom: 10 }}
                         onValueChange={(visible) => onToggle(entry.id, visible)}
                         testID={`customize-visible-${entry.id}`}
@@ -141,7 +150,7 @@ export function CustomizeHomeScreen({
               />
             ) : null}
             <Button
-              disabled={isLoading || isLoadError || isSaving}
+              disabled={isLoading || isLoadError || held}
               label={t('home.customize.reset')}
               onPress={onReset}
               variant="secondary"

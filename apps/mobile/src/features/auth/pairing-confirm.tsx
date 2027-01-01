@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Modal, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { useFieldBlurred } from '@/components/ui/field-focus'
+import { Modal } from '@/components/ui/modal'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'

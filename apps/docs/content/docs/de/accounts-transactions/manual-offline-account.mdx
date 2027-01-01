@@ -1,0 +1,61 @@
+---
+title: Konto selbst anlegen
+description: Legen Sie ein Konto an, das Sie von Hand pflegen, statt es mit einer Bank zu synchronisieren.
+---
+
+Ein manuelles Konto eignet sich für Bargeld, Kredite oder jeden Saldo, den Sie selbst aktualisieren. So stehen auch diese Salden neben Ihren verbundenen Bankkonten, ohne dass eine Bankanbindung nötig ist.
+
+Für eine Immobilie, ein Fahrzeug oder einen Wertgegenstand legen Sie stattdessen einen Vermögenswert an: Den Wert legen Sie selbst fest, und ein neuer Wert erscheint nie als Einnahme oder Ausgabe. Siehe [Immobilien, Fahrzeuge und andere Vermögenswerte](/de/docs/portfolio-investments/manual-assets).
+
+Bei der Einrichtung stehen **Konto selbst anlegen** und **Kontoauszug importieren** im Schritt für das Konto sofort zur Verfügung. Wenn Sie die Einrichtung ohne Konto überspringen, bietet die **Startseite** beides weiterhin an. Beim schnellen Anlegen des ersten Kontos sind **Mein Konto** und EUR vorausgewählt: Übernehmen oder ändern Sie das, und lassen Sie den Anfangssaldo leer, um bei null zu beginnen. Für Schulden können Sie einen negativen Anfangssaldo eingeben. Der Import von Kontoauszügen erscheint nur, wenn der Server Dateien speichern kann.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Überlegen Sie, wie oft Sie den Saldo aktualisieren und ob Sie Transaktionen einzeln eintragen oder nur den aktuellen Saldo pflegen möchten. Manuelle Konten funktionieren am besten, wenn das von Anfang an klar ist.
+
+## Schritte [#steps]
+
+1. Im Web öffnen Sie **Konten**, wählen **Konto hinzufügen** und dann **Nicht verknüpft**. In der mobilen App öffnen Sie **Konten** und wählen **Manuelles Konto hinzufügen**.
+2. Geben Sie den Namen des Kontos ein und, wenn Sie möchten, die Bank und im Web auch die Kontoart.
+3. Geben Sie den aktuellen Saldo ein und wählen Sie seine Währung. Bei einer Kreditkarte oder einem Kredit geben Sie den Saldo negativ ein, damit er vom Nettovermögen abgezogen wird.
+4. Speichern Sie mit **Konto hinzufügen** (in der mobilen App mit **Konto prüfen** und dann **Manuelles Konto erstellen**).
+5. Das neue Konto öffnet sich auf seiner eigenen Seite, egal wo Sie es angelegt haben. Solange es keine Transaktionen hat, zeigt es, wie Sie es füllen können: **Kontoauszug importieren** übernimmt sie aus einer Datei Ihrer Bank, mit **Transaktion hinzufügen** tragen Sie eine von Hand ein, und mit **Stattdessen Bank verbinden** kommen sie von selbst. Beim Verbinden werden die Konten der Bank neben diesem hinzugefügt, löschen Sie dieses also danach, wenn Sie es nicht mehr brauchen. Ein Mitglied, das das Konto nur ansehen kann, sieht nichts davon. Siehe [Transaktionen aus CSV, OFX, QIF oder CAMT.053 importieren](/de/docs/accounts-transactions/import-transactions-csv). Auf einem selbst gehosteten Server erscheint **Kontoauszug importieren** erst, wenn der [Dateispeicher](/de/docs/self-hosting/configure#file-storage) eingerichtet ist.
+6. Aktualisieren Sie das Konto, wenn sich der Saldo ändert.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/manual-offline-account-add-form.png"
+  alt="Formular mit den Angaben zum Konto: Felder für Name, Bank, Kontoart und aktuellen Saldo."
+  caption="Das Formular für ein nicht verknüpftes Konto fragt nach Name, Bank, Kontoart und aktuellem Saldo (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Ergebnis prüfen [#review]
+
+Prüfen Sie den Saldo nach dem ersten Speichern und vergleichen Sie ihn mit Ihren Notizen oder dem Kontoauszug. Wenn Sie dasselbe Konto später mit einer Bank verbinden, prüfen Sie die Einträge, bevor Sie sich auf die neue Quelle verlassen.
+
+Der Anfangssaldo zählt ab dem Tag, an dem Sie das Konto anlegen, zum Verlauf Ihres Nettovermögens, auch bevor Sie Transaktionen hinzufügen.
+
+War der Anfangssaldo falsch, korrigieren Sie ihn in der Zeile **Anfangssaldo** am Ende der Transaktionen des Kontos. Siehe [Anfangssaldo](/de/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## Konten in einer anderen Währung [#accounts-in-another-currency]
+
+Ein Konto kann eine andere Währung haben als Sie. WonderMoney rechnet seinen Saldo und seine Transaktionen mit den täglichen Kursen der Europäischen Zentralbank in Ihre Währung um. Sie decken [30 Währungen](/de/docs/accounts-transactions/currencies-exchange-rates#currencies-that-convert) ab. Gibt es für die Währung des Kontos keinen Kurs, behält es seinen eigenen Saldo, zählt aber nicht zum Nettovermögen, zu den Berichten und zum Geld, das für Ziele verfügbar ist. Diese Summen sind dann als unvollständig gekennzeichnet. Es wird nie so gerechnet, als wären die Beträge schon in Ihrer Währung. Im Verlauf Ihres Nettovermögens wird der Anfangssaldo zum Kurs jedes Tages umgerechnet, und ein Tag ohne Kurs ist als unvollständig gekennzeichnet.
+
+Der umgerechnete Saldo folgt dem neuesten Kurs: Sobald neue Kurse veröffentlicht werden, wird er neu umgerechnet. Transaktionen, die mit einem mehr als eine Woche alten Kurs oder ganz ohne Kurs umgerechnet wurden, werden erneut umgerechnet, sobald ein Kurs für ihr Datum vorliegt.
+
+[Währungen und Wechselkurse](/de/docs/accounts-transactions/currencies-exchange-rates) erklärt die Kennzeichnung geschätzter und nicht umgerechneter Beträge.
+
+## Häufige Probleme [#common-issues]
+
+- Der Anfangssaldo wurde in der falschen Währung eingegeben.
+- Der Name des Kontos ist so allgemein, dass Sie es später nicht wiedererkennen.
+- Von Hand eingetragene und importierte Transaktionen wurden vermischt.
+- Der Saldo wurde nach einer Bargeldabhebung oder einer Rückzahlung nicht aktualisiert.
+
+
+## Weitere Seiten [#related-links]
+
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Wiederkehrende Zahlungen](/de/docs/accounts-transactions/recurring-payments)

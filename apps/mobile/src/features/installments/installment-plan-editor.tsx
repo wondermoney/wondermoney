@@ -4,19 +4,21 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Sheet } from '@/components/ui/sheet'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 
 import { installmentPlanEditSchema, type InstallmentPlanDetailDto } from './installments-contract'
-import { classifyInstallmentWriteFailure, useEditInstallmentPlan } from './use-installment-plan-mutations'
+import { classifyInstallmentWriteFailure, useEditInstallmentPlan, type InstallmentWriteFailure } from './use-installment-plan-mutations'
 
 export function InstallmentPlanEditor({ plan, onClose }: { plan: InstallmentPlanDetailDto; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const categories = useCategories()
   const edit = useEditInstallmentPlan()
   const saving = useRef(false)
+  const [failure, setFailure, turn] = useRefusal<InstallmentWriteFailure>()
   const [description, setDescription] = useState(plan.description)
   const [category, setCategory] = useState(plan.categoryKey ?? 0)
   const choices = categories.data
@@ -30,11 +32,13 @@ export function InstallmentPlanEditor({ plan, onClose }: { plan: InstallmentPlan
   const save = async () => {
     if (!changes.success || saving.current) return
     saving.current = true
+    setFailure(null)
     try {
       await edit.mutateAsync({ planId: plan.installmentPlanKey, changes: changes.data })
       onClose()
-    } catch {
-      // The mutation error is shown inline. Preserve the draft for retry.
+    } catch (error) {
+      // Shown inline, with the draft kept for another try.
+      setFailure(classifyInstallmentWriteFailure(error))
     } finally {
       saving.current = false
     }
@@ -49,7 +53,7 @@ export function InstallmentPlanEditor({ plan, onClose }: { plan: InstallmentPlan
       onClose={() => void close()}
       footer={<Button label={t('common.save')} onPress={save} disabled={!changes.success || edit.isPending} loading={edit.isPending} />}
     >
-      {edit.error ? <Notice tone="destructive" message={t(`installments.failures.${classifyInstallmentWriteFailure(edit.error)}`)} /> : null}
+      {failure ? <Notice key={turn} scrollIntoView tone="destructive" message={t(`installments.failures.${failure}`)} /> : null}
       <FormGroup>
         <FormTextRow
           label={t('installments.create.description')}

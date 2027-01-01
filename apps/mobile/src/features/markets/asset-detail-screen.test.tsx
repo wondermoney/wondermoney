@@ -257,4 +257,23 @@ describe('AssetDetailScreen', () => {
     const failed = await setup({ earnings: { status: 'error' } })
     expect(failed.view.getByText('Could not load earnings')).toBeOnTheScreen()
   })
+
+  describe('the facts about the company', () => {
+    const company = {
+      beta: null, ceo: null, changePercentage: null, country: 'USA', currency: 'USD', description: null, employees: 21_367,
+      exchange: 'US', image: null, industry: 'Example Goods', name: 'Example Inc', price: null, sector: null, symbol: 'AAPL', website: 'https://www.example.test/',
+    }
+
+    it('are listed, without a row for what is not known', async () => {
+      const { view } = await setup({ company })
+      expect(view.getByRole('header', { name: 'About the company' })).toBeOnTheScreen()
+      for (const label of ['Industry, Example Goods', 'Employees, 21,367', 'Website, example.test']) expect(view.getByLabelText(label)).toBeOnTheScreen()
+      expect(view.queryByText('Sector')).toBeNull()
+    })
+
+    it('are left out when the server has none', async () => {
+      const { view } = await setup({ company: { ...company, employees: null, industry: null, website: null } })
+      expect(view.queryByRole('header', { name: 'About the company' })).toBeNull()
+    })
+  })
 })

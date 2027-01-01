@@ -6,6 +6,7 @@ import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FormGroup, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -52,7 +53,7 @@ const STATUS_TONES: Record<CryptoWalletAddressDto['status'], BadgeTone> = { pend
  */
 export function CryptoWalletSection({ wallet, actions, readOnly }: { wallet: CryptoWalletDto; actions: CryptoWalletActions; readOnly: boolean }) {
   const { t } = useTranslation()
-  const [failure, setFailure] = useState<CryptoWalletWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<CryptoWalletWriteFailure>()
   const [queued, setQueued] = useState(false)
   const [adding, setAdding] = useState(false)
   const [labelling, setLabelling] = useState<CryptoWalletAddressDto | null>(null)
@@ -106,7 +107,7 @@ export function CryptoWalletSection({ wallet, actions, readOnly }: { wallet: Cry
         </View>
       ) : null}
       {queued ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t('cryptoWallet.detail.syncQueued')}</Text> : null}
-      {failure ? <Notice message={t(failure.kind === 'secret-rejected' ? 'cryptoWallet.secretBlocked' : `cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-failure" /> : null}
+      {failure ? <Notice key={turn} scrollIntoView message={t(failure.kind === 'secret-rejected' ? 'cryptoWallet.secretBlocked' : `cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-failure" /> : null}
       <AddAddressSheet
         chains={actions.chains}
         onAdd={async (value) => {
@@ -123,9 +124,11 @@ export function CryptoWalletSection({ wallet, actions, readOnly }: { wallet: Cry
         address={labelling}
         onClose={() => setLabelling(null)}
         onSave={async (label) => {
-          if (!labelling) return
-          const outcome = await run(() => actions.onSetLabel(labelling.cryptoWalletAddressKey, label))
+          if (!labelling) return null
+          setQueued(false)
+          const outcome = await actions.onSetLabel(labelling.cryptoWalletAddressKey, label)
           if (outcome === null) setLabelling(null)
+          return outcome
         }}
         pending={actions.pending}
       />
@@ -206,6 +209,8 @@ function TokenRow({ token, locale, disabled, first, onToggle }: { token: CryptoW
   )
 }
 
+const EMPTY_ADDRESS: CryptoWalletAddressDraft = { chain: null, address: '', label: '' }
+
 /** Add address, with the same guard as Add crypto wallet: a secret is cleared and never sent. */
 function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   visible: boolean
@@ -215,17 +220,20 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   onAdd: (value: CryptoWalletAddressWrite) => Outcome
 }) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<CryptoWalletAddressDraft>({ chain: chains[0] ?? null, address: '', label: '' })
-  const [error, setError] = useState<string | null>(null)
-  const [failure, setFailure] = useState<CryptoWalletWriteFailure | null>(null)
+  // The networks can load after the page opens: until the person picks one, it is the first there is.
+  const [typed, setTyped] = useState<CryptoWalletAddressDraft>(EMPTY_ADDRESS)
+  const first = chains[0] ?? null
+  const draft = { ...typed, chain: typed.chain ?? first }
+  const [error, setError, errorTurn] = useRefusal<string>()
+  const [failure, setFailure, turn] = useRefusal<CryptoWalletWriteFailure>()
   const result = buildCryptoWalletAddressPayload(draft)
-  const changed = draft.chain !== (chains[0] ?? null) || draft.address !== '' || draft.label !== ''
+  const changed = draft.chain !== first || draft.address !== '' || draft.label !== ''
   const unsent = useChangedSinceSent([draft.chain, draft.address, draft.label], failure?.kind === 'network-ambiguous' || failure?.kind === 'invalid-response')
   const close = useDiscardOnClose({
     dirty: changed && unsent,
     busy: pending,
     onClose: () => {
-      setDraft({ chain: chains[0] ?? null, address: '', label: '' })
+      setTyped(EMPTY_ADDRESS)
       setError(null)
       setFailure(null)
       onClose()
@@ -234,7 +242,7 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   const submit = async () => {
     if (!result.success || pending) return
     if (walletSecretIndexes([draft]).length > 0) {
-      setDraft((current) => ({ ...current, address: '' }))
+      setTyped((current) => ({ ...current, address: '' }))
       setError(t('cryptoWallet.secretBlocked'))
       return
     }
@@ -242,11 +250,11 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
     setFailure(null)
     const outcome = await onAdd(result.payload)
     if (outcome === null) {
-      setDraft({ chain: chains[0] ?? null, address: '', label: '' })
+      setTyped(EMPTY_ADDRESS)
       return
     }
     if (outcome.kind === 'secret-rejected') {
-      setDraft((current) => ({ ...current, address: '' }))
+      setTyped((current) => ({ ...current, address: '' }))
       setError(t('cryptoWallet.secretBlocked'))
     } else if (outcome.kind === 'address-invalid' || outcome.kind === 'address-exists') {
       setError(t(`cryptoWallet.failures.${outcome.kind}`))
@@ -269,28 +277,42 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
           chains={chains}
           disabled={pending}
           error={error}
+          refusedTurn={errorTurn}
           onChange={(patch) => {
-            setDraft((current) => ({ ...current, ...patch }))
+            setTyped((current) => ({ ...current, ...patch }))
             if (patch.address !== undefined) setError(null)
           }}
           value={draft}
         />
-        {failure ? <Notice message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" /> : null}
+        {failure ? <Notice key={turn} scrollIntoView message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" /> : null}
       </View>
     </Sheet>
   )
 }
 
-function LabelSheet({ address, pending, onClose, onSave }: { address: CryptoWalletAddressDto | null; pending: boolean; onClose: () => void; onSave: (label: string | null) => Promise<void> }) {
+function LabelSheet({ address, pending, onClose, onSave }: { address: CryptoWalletAddressDto | null; pending: boolean; onClose: () => void; onSave: (label: string | null) => Outcome }) {
   const { t } = useTranslation()
   const [label, setLabel] = useState<string | null>(null)
+  const [failure, setFailure, turn] = useRefusal<CryptoWalletWriteFailure>()
   const value = label ?? address?.label ?? ''
-  const close = () => { setLabel(null); onClose() }
+  const unsent = useChangedSinceSent([value], failure?.kind === 'network-ambiguous' || failure?.kind === 'invalid-response')
+  // Open until the save is answered: closed, its refusal would show in the next address's sheet.
+  const close = useDiscardOnClose({
+    dirty: value !== (address?.label ?? '') && unsent,
+    busy: pending,
+    onClose: () => { setLabel(null); setFailure(null); onClose() },
+  })
+  const save = async () => {
+    setFailure(null)
+    const outcome = await onSave(value.trim() === '' ? null : value.trim())
+    if (outcome === null) setLabel(null)
+    else setFailure(outcome)
+  }
   return (
     <Sheet
       closeLabel={t('common.close')}
-      footer={<Button disabled={pending} label={t('cryptoWallet.detail.saveLabel')} loading={pending} onPress={async () => { await onSave(value.trim() === '' ? null : value.trim()); setLabel(null) }} />}
-      onClose={close}
+      footer={<Button disabled={pending} label={t('cryptoWallet.detail.saveLabel')} loading={pending} onPress={save} />}
+      onClose={() => void close()}
       title={t('cryptoWallet.detail.editLabel')}
       visible={address !== null}
     >
@@ -299,6 +321,7 @@ function LabelSheet({ address, pending, onClose, onSave }: { address: CryptoWall
         <FormGroup>
           <FormTextRow accessibilityLabel={t('cryptoWallet.labelOptional')} editable={!pending} label={t('cryptoWallet.label')} maxLength={100} onChangeText={setLabel} placeholder={t('manualAssetCreate.optional')} value={value} />
         </FormGroup>
+        {failure ? <Notice key={turn} scrollIntoView message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" /> : null}
       </View>
     </Sheet>
   )
@@ -316,7 +339,7 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
   const [name, setName] = useState<string | null>(null)
   const [notes, setNotes] = useState<string | null>(null)
   const [isPrivate, setIsPrivate] = useState<boolean | null>(null)
-  const [failure, setFailure] = useState<CryptoWalletWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<CryptoWalletWriteFailure>()
   const [archiving, setArchiving] = useState(false)
   const shownName = name ?? asset.name
   const shownNotes = notes ?? asset.notes ?? ''
@@ -330,7 +353,7 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
   }
   const changed = Object.keys(change).length > 0
   const nameValid = shownName.trim().length > 0
-  const reset = () => { setEditing(false); setName(null); setNotes(null); setIsPrivate(null) }
+  const reset = () => { setEditing(false); setName(null); setNotes(null); setIsPrivate(null); setFailure(null) }
   const close = useDiscardOnClose({ dirty: changed, busy: actions.pending, onClose: reset })
   const save = async () => {
     if (!changed || !nameValid || actions.pending) return
@@ -360,11 +383,11 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
   return (
     <View style={styles.manage} testID="wallet-manage">
       <View style={styles.actions}>
-        <Button disabled={actions.pending} icon="pencil" label={t('cryptoWallet.manage.edit')} onPress={() => setEditing(true)} variant="outline" />
+        <Button disabled={actions.pending} icon="pencil" label={t('cryptoWallet.manage.edit')} onPress={() => { setFailure(null); setEditing(true) }} variant="outline" />
         <Button disabled={actions.pending} icon="archive" label={asset.archived ? t('manualAssetDetail.manage.unarchive') : t('manualAssetDetail.manage.archive')} loading={archiving} onPress={archive} variant="outline" />
         <Button disabled={actions.pending} icon="trash" label={t('cryptoWallet.manage.remove')} onPress={remove} variant="outline" />
       </View>
-      {failure && !editing ? <Notice message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-manage-failure" /> : null}
+      {failure && !editing ? <Notice key={turn} scrollIntoView message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-manage-failure" /> : null}
       <Sheet
         closeLabel={t('common.close')}
         footer={<Button disabled={!changed || !nameValid || actions.pending} label={t('cryptoWallet.manage.save')} loading={actions.pending} onPress={save} />}
@@ -380,7 +403,7 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
             {asset.isOwner ? <FormSwitchRow key="private" disabled={actions.pending} hint={t('manualAssetCreate.privateDescription')} label={t('cryptoWallet.create.private')} onValueChange={setIsPrivate} value={shownPrivate} /> : null}
             <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!actions.pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('manualAssetCreate.optional')} value={shownNotes} />
           </FormGroup>
-          {failure ? <Notice message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={turn} scrollIntoView message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" /> : null}
         </View>
       </Sheet>
     </View>

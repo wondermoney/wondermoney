@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["money.wonder.appswitcherpicture.AppSwitcherPictureModule"]
+  }
+}

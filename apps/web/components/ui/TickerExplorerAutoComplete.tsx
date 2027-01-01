@@ -111,7 +111,7 @@ const TickerExplorerAutoComplete: React.FC<AutoCompleteProps> = ({
   variant = "default",
 }) => {
   const t = useTranslations();
-  const { autocomplete, autocompleteState, inputElement, attachInput, panelRef, environmentRef, onItemClick } =
+  const { autocomplete, autocompleteState, inputElement, attachInput, panelRef, environmentRef, onItemClick, searchProblem } =
     useTickerAutocomplete({ selectedTicker, onTickerSelected });
 
   const renderSourceHeader = (sourceId: string) => {
@@ -148,6 +148,19 @@ const TickerExplorerAutoComplete: React.FC<AutoCompleteProps> = ({
           onFocus={(e) => e.currentTarget.select()}
         />
       </form>
+      {searchProblem && (
+        <Text
+          role="status"
+          variant="smallText"
+          className="text-muted-foreground mt-1 text-xs"
+        >
+          {t(
+            searchProblem === "failed"
+              ? "portfolio-import-external-symbol-search-error"
+              : "ticker-search-unavailable",
+          )}
+        </Text>
+      )}
       {autocompleteState?.isOpen && (
         <Panel ref={panelRef} {...autocomplete.getPanelProps({})}>
           {showNoResults && (

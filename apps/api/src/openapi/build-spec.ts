@@ -6,6 +6,7 @@ import { apiTokenScopesForRequest } from '@middleware/api-token-policy';
 // Extend Zod before route-catalog imports validators that register/refine OpenAPI schemas.
 import './zod-openapi';
 
+import { REQUEST_KEY_HEADER, REQUEST_KEY_RESPONSES } from './request-key-docs';
 import { type OperationDefinition, OPERATIONS } from './route-catalog';
 import { discoverAuthedRoutes, type DiscoveredRoute, fullPath } from './route-discovery';
 
@@ -92,7 +93,7 @@ function scopeSentence(scopes: string[]): string {
 
 /** Every route a token can call, with the scopes the policy grants it. */
 export async function tokenCallableRoutes(): Promise<
-  { expressPath: string; method: string; mount: string; path: string; scopes: string[] }[]
+  { expressPath: string; method: string; mount: string; path: string; savedOnce: boolean; scopes: string[] }[]
 > {
   const discovered = await discoverAuthedRoutes();
   const routes = discovered
@@ -103,6 +104,7 @@ export async function tokenCallableRoutes(): Promise<
         method: route.method,
         mount: route.mount,
         path: toOpenApiPath(fullPath(route)),
+        savedOnce: route.savedOnce,
         scopes,
       };
     })
@@ -112,7 +114,7 @@ export async function tokenCallableRoutes(): Promise<
   // authenticated-router walk. Use the same policy function and document only its bearer route.
   const mcpScopes = apiTokenScopesForRequest('/v1/mcp', 'POST', '/');
   if (mcpScopes.length > 0) {
-    routes.push({ expressPath: '/v1/mcp', method: 'POST', mount: '/v1/mcp', path: '/v1/mcp', scopes: mcpScopes });
+    routes.push({ expressPath: '/v1/mcp', method: 'POST', mount: '/v1/mcp', path: '/v1/mcp', savedOnce: false, scopes: mcpScopes });
   }
   return routes;
 }
@@ -143,7 +145,7 @@ export function assertCatalogMatches(
   }
 }
 
-function operationResponses(definition: OperationDefinition): RouteConfig['responses'] {
+function operationResponses(definition: OperationDefinition, savedOnce: boolean): RouteConfig['responses'] {
   const status = String(definition.status ?? 200);
   const success = definition.noContent
     ? { description: 'Success. The response has no body.' }
@@ -162,7 +164,11 @@ function operationResponses(definition: OperationDefinition): RouteConfig['respo
   for (const noContentStatus of definition.noContentStatuses ?? []) {
     responses[String(noContentStatus)] = { description: 'Success. The response has no body.' };
   }
-  for (const [code, description] of Object.entries(ERROR_RESPONSES)) {
+  const errors: Record<string, string> = { ...ERROR_RESPONSES };
+  if (savedOnce) {
+    for (const [code, description] of Object.entries(REQUEST_KEY_RESPONSES)) errors[code] = [errors[code], description].filter(Boolean).join(' ');
+  }
+  for (const [code, description] of Object.entries(errors)) {
     responses[code] = {
       content: { 'application/json': { schema: { $ref: '#/components/schemas/ApiError' } } },
       description,
@@ -255,6 +261,11 @@ export async function buildPublicSpec(): Promise<PublicSpecResult> {
       };
     }
 
+    if (route.savedOnce) {
+      const { description, name, pattern } = REQUEST_KEY_HEADER;
+      request.headers = z.object({ [name]: z.string().regex(new RegExp(pattern)).optional().describe(description) });
+    }
+
     const description = [scopeSentence(route.scopes), definition.description]
       .filter((part): part is string => Boolean(part))
       .join('\n\n');
@@ -264,7 +275,7 @@ export async function buildPublicSpec(): Promise<PublicSpecResult> {
       method: route.method.toLowerCase() as RouteConfig['method'],
       path: route.path,
       request: Object.keys(request).length > 0 ? (request) : undefined,
-      responses: operationResponses(definition),
+      responses: operationResponses(definition, route.savedOnce),
       security: [{ bearerAuth: [] }],
       summary: definition.summary,
       tags: [definition.tag],

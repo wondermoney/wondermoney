@@ -12,6 +12,7 @@ import { portfoliosKey } from '@/features/portfolios/query-keys'
 import { conservativePortfolioQueryOptions } from '@/features/portfolios/query-state'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 
 import { cashflowFromDate, monthComparisonRange } from './home-model'
 import { addDaysTo } from './home-timeline'
@@ -32,6 +33,7 @@ export function useHomeBudgetMonths(months: readonly Readonly<{ budgetId: number
     queries: months.map(({ budgetId, year, month }) => ({
       queryKey: budgetMonthKey(runtime.epochId, budgetId, year, month),
       queryFn: () => runtime.apiClient.read(createBudgetMonthEndpoint(budgetId, year, month)),
+      meta: DROP_WHEN_REFUSED,
       retry: false,
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,

@@ -16,6 +16,8 @@ goal-detail:
     - label: Activity note
       any: [Unexpected appliance replacement]
       profiles: [desktop, phone]
+  notes:
+    - A payment from the goal that still stands has Undo funding in the activity, on every client and only for someone who can change the goal. It asks first and names what the goal gets back.
 goal-create:
   checks:
     - label: Create goal
@@ -105,3 +107,15 @@ goal-debt:
       any: [Extra monthly payment]
   notes:
     - Verify the current balance, annual rate, minimum and extra payment. Loan selection remains available on web.
+goal-payment:
+  checks:
+    - label: Goal
+      any: [Goal]
+    - label: Amount
+      any: [Amount]
+    - label: Most the goal can pay
+      any: [Available to fund]
+  notes:
+    - Web opens the same form as a dialog from the transaction's edit sheet, where money in shows the button disabled with the reason. The app offers it in the details of money out only.
+    - Available to fund is what goals have not paid yet, up to what the goal holds. Once goals pay for all of it, a line says so in place of the form.
+    - Only goals that can pay in their own currency are listed. A line says which currencies when others are left out.

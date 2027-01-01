@@ -27,7 +27,7 @@ import { BankProviderError, type BankReportedErrorCode } from '@service/bank-pro
 import type { BankConnectionRef, BankProvider } from '@service/bank-providers/types';
 import logger from '@utils/logger';
 
-import { isInstitutionFailure, isProviderApplicationInactive, providerErrorInfoOf, providerIncidentCodeOf, type ProviderRateLimit, providerRateLimitOf } from './provider-failure';
+import { isInstitutionFailure, isProviderApplicationRefused, providerErrorInfoOf, providerIncidentCodeOf, type ProviderRateLimit, providerRateLimitOf } from './provider-failure';
 
 export type BankSyncPhaseStatus = 'failed' | 'full_success' | 'partial';
 
@@ -54,22 +54,22 @@ export interface AccountFailureContext {
 export type AccountFailureReporter = (error: unknown, context: AccountFailureContext) => void;
 
 /**
- * A phase run on its own reports each account it fails on as it goes. An application the provider
- * refuses is the household's to fix there, not a fault to investigate: it is logged, never sent.
+ * A phase run on its own reports each account it fails on as it goes. An application or key the
+ * provider refuses is the household's to fix, not a fault to investigate: it is logged, never sent.
  * A bank that failed the call is sent as a warning ({@link sentryLevelOf}).
  */
 export const captureAccountFailure: AccountFailureReporter = (error, context) => {
-  if (isProviderApplicationInactive(error)) {
-    logApplicationInactive(error, { ...context.tags, accountsFailedThisWay: 1 });
+  if (isProviderApplicationRefused(error)) {
+    logApplicationRefused(error, { ...context.tags, accountsFailedThisWay: 1 });
     return;
   }
   Sentry.captureException(error, { ...context, ...sentryLevelOf(error) });
 };
 
-function logApplicationInactive(error: unknown, context: Record<string, unknown>) {
+function logApplicationRefused(error: unknown, context: Record<string, unknown>) {
   logger.warn(
     { ...context, providerError: providerErrorInfoOf(error) },
-    'Bank sync: the bank data provider says the household\'s application is not active; the household must fix it there',
+    'Bank sync: the bank data provider refuses the household\'s application or its key; the household must fix it',
   );
 }
 
@@ -106,10 +106,12 @@ export function isBankSyncRunOutcome(error: unknown): boolean {
 export const BANK_SYNC_RUN_BUDGET_MS = 50 * 60 * 1000;
 
 /**
- * Run codes a retry cannot change. An inactive application or confirmed expired consent needs
- * the household to act before the affected accounts can sync again.
+ * Run codes a retry cannot change. An inactive application, a refused sign-in or confirmed expired
+ * consent needs the household to act before the affected accounts can sync again. A phase records
+ * `authentication` only when the aggregator refuses the sign-in itself (`providerReportedCodeOf`): a
+ * key Enable Banking does not accept, or SimpleFIN's `gen.auth`, which is never about one account.
  */
-const FINAL_RUN_ERROR_CODES: ReadonlySet<BankSyncRunErrorCode> = new Set<BankSyncRunErrorCode>(['account_in_other_household', 'consent_expired', 'provider_application_inactive']);
+const FINAL_RUN_ERROR_CODES: ReadonlySet<BankSyncRunErrorCode> = new Set<BankSyncRunErrorCode>(['account_in_other_household', 'authentication', 'consent_expired', 'provider_application_inactive']);
 
 /**
  * What a phase learned about why its accounts failed, beyond the status:
@@ -368,8 +370,8 @@ function collectAccountFailures() {
     }) satisfies AccountFailureReporter,
     report(run: { correlationId: string; status: 'threw' | BankSyncPhaseStatus }) {
       for (const { accountIds, context, error } of kinds.values()) {
-        if (isProviderApplicationInactive(error)) {
-          logApplicationInactive(error, { ...context.tags, accountsFailedThisWay: accountIds.size, correlationId: run.correlationId, runStatus: run.status });
+        if (isProviderApplicationRefused(error)) {
+          logApplicationRefused(error, { ...context.tags, accountsFailedThisWay: accountIds.size, correlationId: run.correlationId, runStatus: run.status });
           continue;
         }
         Sentry.captureException(error, {

@@ -10,7 +10,7 @@ const mockRedirect = jest.fn()
 const mockForm = jest.fn((): ReactNode => null)
 let mockAccess: 'checking' | 'allowed' | 'refused'
 jest.mock('expo-router', () => ({ Redirect: ({ href }: { href: string }) => { mockRedirect(href); return null } }))
-jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 jest.mock('./portfolio-create-route', () => ({ PortfolioCreateRoute: () => mockForm() }))
 jest.mock('./portfolio-import-route', () => ({ PortfolioImportRoute: () => mockForm() }))
 jest.mock('./portfolio-settings-route', () => ({ PortfolioSettingsRoute: () => mockForm() }))

@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { deleteAccountEndpoint } from './account-deletion-contract'
 
@@ -50,6 +50,7 @@ export function classifyDeleteAccountFailure(error: unknown): DeleteAccountFailu
   }
   if (error.code === 'http' && error.status === 429) return 'rate-limited'
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 401)) return 'access'
+  if (isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'unknown' : 'cancelled'
   return 'unknown'
 }

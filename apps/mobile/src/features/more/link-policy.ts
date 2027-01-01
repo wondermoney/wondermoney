@@ -1,9 +1,9 @@
 import { isPrivateHttpHostname } from '@/lib/api/fetch-transport'
+import { type AppEnvironment, isAppEnvironment } from '@/lib/env/env'
 
 export const externalDestinations = {
   privacy: 'https://docs.wonder.money/about/privacy-policy',
   terms: 'https://docs.wonder.money/about/terms-of-service',
-  whatsNew: 'https://wondermoney.canny.io/changelog',
   // Where a person creates the one-time setup token Connect with SimpleFIN asks for.
   simplefinBridge: 'https://bridge.simplefin.org/',
   // Where a person ends a bank consent WonderMoney could not end itself.
@@ -11,15 +11,17 @@ export const externalDestinations = {
 } as const
 
 const helpDocs = {
+  de: 'https://docs.wonder.money/de',
   en: 'https://docs.wonder.money/en',
   es: 'https://docs.wonder.money/es',
+  fr: 'https://docs.wonder.money/fr',
   it: 'https://docs.wonder.money/it',
   pt: 'https://docs.wonder.money/pt',
 } as const
 
 function docsLanguage(locale: string): keyof typeof helpDocs {
   const base = locale.trim().toLowerCase().split(/[-_]/)[0]
-  return base === 'pt' || base === 'es' || base === 'it' ? base : 'en'
+  return base === 'de' || base === 'pt' || base === 'es' || base === 'fr' || base === 'it' ? base : 'en'
 }
 
 /** The bare docs URL follows the browser language, which may differ from the app's. */
@@ -27,10 +29,12 @@ export function helpDocsUrl(locale: string): string {
   return helpDocs[docsLanguage(locale)]
 }
 
-/** Italian keeps its navigation and shows a notice above the English guide until it is translated. */
+/** Italian, German and French keep their navigation and show a notice above the English guide until it is translated. */
 export const selfHostingDocs = {
+  de: `${helpDocs.de}/docs/self-hosting`,
   en: `${helpDocs.en}/docs/self-hosting`,
   es: `${helpDocs.es}/docs/self-hosting`,
+  fr: `${helpDocs.fr}/docs/self-hosting`,
   it: `${helpDocs.it}/docs/self-hosting`,
   pt: `${helpDocs.pt}/docs/self-hosting`,
 } as const
@@ -39,16 +43,30 @@ export function selfHostingDocsUrl(locale: string): string {
   return selfHostingDocs[docsLanguage(locale)]
 }
 
-export type ApprovedEnvironment = 'local' | 'staging'
+/** The docs' page for each release. The Italian, German and French addresses show the English pages under their own navigation. */
+export const whatsNewDocs = {
+  de: `${helpDocs.de}/docs/whats-new`,
+  en: `${helpDocs.en}/docs/whats-new`,
+  es: `${helpDocs.es}/docs/whats-new`,
+  fr: `${helpDocs.fr}/docs/whats-new`,
+  it: `${helpDocs.it}/docs/whats-new`,
+  pt: `${helpDocs.pt}/docs/whats-new`,
+} as const
+
+export function whatsNewUrl(locale: string): string {
+  return whatsNewDocs[docsLanguage(locale)]
+}
+
 export type AppDisplayInfo = Readonly<{
   version: string
-  environment: ApprovedEnvironment
+  environment: AppEnvironment
 }>
 
 const approvedExternalDestinations = new Set<string>([
   ...Object.values(externalDestinations),
   ...Object.values(helpDocs),
   ...Object.values(selfHostingDocs),
+  ...Object.values(whatsNewDocs),
 ])
 const approvedVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
@@ -89,11 +107,11 @@ export function isExportDownloadDestination(candidate: string, apiBaseUrl: strin
   }
 }
 
-const SUPPORT_EMAIL = 'support@wonder.money'
+export const SUPPORT_EMAIL = 'support@wonder.money'
 
 export function buildSupportMailDestination(info: AppDisplayInfo): string | null {
   if (!approvedVersion.test(info.version)) return null
-  if (info.environment !== 'local' && info.environment !== 'staging') return null
+  if (!isAppEnvironment(info.environment)) return null
   const subject = encodeURIComponent('WonderMoney support')
   const body = encodeURIComponent(
     `App version: ${info.version}\nEnvironment: ${info.environment}`,
@@ -124,7 +142,7 @@ export function buildFeedbackMailDestination(
   feedback: { category: FeedbackCategory; message: string },
 ): string | null {
   if (!approvedVersion.test(info.version)) return null
-  if (info.environment !== 'local' && info.environment !== 'staging') return null
+  if (!isAppEnvironment(info.environment)) return null
   const trimmedMessage = feedback.message.trim()
   if (!trimmedMessage) return null
 

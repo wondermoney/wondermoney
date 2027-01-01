@@ -204,8 +204,17 @@ export default function RecurringClient({
       return codes;
     }, new Set<string>()),
   );
-  const currencyCode =
-    summaryCurrencyCodes.length === 1
+  // A charge with no currency takes the page's only one, but not when the
+  // summary counts it apart: its amount may be in any currency. Without a
+  // summary, the charges themselves say so.
+  const unknownTotals = summaryCurrencyTotals?.unknown;
+  const hasUnknownCurrency = summaryCurrencyTotals
+    ? unknownTotals != null &&
+      (unknownTotals as { count?: unknown }).count !== 0
+    : includedItems.some((item) => !isCurrencyCode(item.currency?.code));
+  const currencyCode = hasUnknownCurrency
+    ? undefined
+    : summaryCurrencyCodes.length === 1
       ? summaryCurrencyCodes[0]
       : itemCurrencyCodes.length === 1
         ? itemCurrencyCodes[0]
@@ -541,7 +550,7 @@ export default function RecurringClient({
                         return t("cadenceBasedEstimate");
 
                       const itemCurrencyCode =
-                        item.currency?.code ?? currencyCode ?? "EUR";
+                        item.currency?.code ?? currencyCode ?? "";
                       return (
                         <>
                           <span className="sr-only">

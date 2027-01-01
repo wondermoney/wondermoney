@@ -14,7 +14,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
-import type { TickerSearchResultDto } from '@/features/markets/markets-contract'
+import { describeListing, type TickerSearchResultDto } from '@/features/markets/markets-contract'
 import { useTickerSearch } from '@/features/markets/use-ticker-search'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatCategoryName } from '@/lib/formatters/category-name'
@@ -24,8 +24,9 @@ import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/l
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
+import { isPricedFromZero, isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
 import type { PortfolioPalette } from './portfolio-form-parts'
+import { tickerLookupMessageKey } from './portfolio-ticker-search-field'
 import { RedemptionAmountRow, useOverRedeemedMessage, useRedemptionAmount } from './redemption-amount'
 import type { CreatePortfolioTransactionFailure } from './use-create-portfolio-transaction'
 import type { HeldCertificates } from './use-held-certificates'
@@ -38,6 +39,7 @@ const localToday = () => {
 type TransactionField = 'type' | 'asset' | 'quantity' | 'unitPrice' | 'date' | 'currency'
 
 const QUANTITY_PATTERN = /^(?:\d+(?:\.\d*)?|\.\d+)$/
+const PRICE_PATTERN = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
 
 function invalidFields(draft: {
   assetSymbol: string
@@ -51,7 +53,8 @@ function invalidFields(draft: {
   if (draft.financialTransactionTypeId === null) fields.add('type')
   if (draft.assetSymbol.trim().length === 0) fields.add('asset')
   if (!(QUANTITY_PATTERN.test(draft.quantity.trim()) && Number(draft.quantity.trim()) > 0)) fields.add('quantity')
-  if (!(QUANTITY_PATTERN.test(draft.unitPrice.trim()) && Number(draft.unitPrice.trim()) > 0)) fields.add('unitPrice')
+  // Zero and below too, as on web: free shares, or a withdrawal.
+  if (!PRICE_PATTERN.test(draft.unitPrice.trim())) fields.add('unitPrice')
   const date = draft.transactionDate.trim()
   if (!parseIsoDate(date) || date > localToday()) fields.add('date')
   if (draft.settlementCurrencyId === null) fields.add('currency')
@@ -198,6 +201,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
               error={unitPriceError}
               locale={locale}
               onChangeText={setUnitPrice}
+              signed={!isPricedFromZero(transactionTypes.find((type) => type.financialTransactionTypeKey === financialTransactionTypeId)?.name)}
               value={unitPrice}
             />
           )}
@@ -241,7 +245,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('portfolioTransactionCreate.transactionDate')} maximumDate={localToday()} onChange={(value) => setTransactionDate(value ?? '')} value={transactionDate || null} />
             <FormTextRow key="notes" accessibilityLabel={t('portfolioTransactionCreate.notesOptional')} editable={!locked} label={t('transactionCreate.note')} maxLength={1000} multiline onChangeText={setNotes} placeholder={t('transactionCreate.optional')} value={notes} />
           </FormGroup>
-          {outcome ? <Notice message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>
@@ -252,24 +256,29 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
  * The asset as a row: a search the person types into, its matches listed
  * under it, and once one is picked, a row showing it (tap to change). The
  * search doesn't know savings certificates, so the ones held are listed too.
+ * On a server without market data it offers the listings the server has of the typed ticker.
  */
 function AssetRow({ held, label, query, symbol, onChange, onQueryChange, disabled }: { held: HeldCertificates; label: string; query: string; symbol: string; onChange: (symbol: string) => void; onQueryChange: (query: string) => void; disabled: boolean }) {
   const { t } = useTranslation()
-  const search = useTickerSearch(symbol ? '' : query)
+  const search = useTickerSearch(symbol ? '' : query, { looksUpTyped: true })
   const trimmed = query.trim()
-  const results = search.data?.results ?? []
+  const results: readonly TickerSearchResultDto[] = trimmed ? search.data?.results ?? [] : []
+  const [picked, setPicked] = useState<TickerSearchResultDto>()
   const certificates = held.certificates.filter(({ name, symbol: code }) => `${name} ${code}`.toLowerCase().includes(trimmed.toLowerCase()))
 
   if (symbol) {
     return (
-      <FormRow
-        disabled={disabled}
-        hint={t('portfolioTransactionCreate.changeAsset')}
-        label={label}
-        onPress={() => onChange('')}
-        value={symbol}
-        valueLeading={<EntityMark {...assetMark(symbol, null)} size="sm" />}
-      />
+      <View>
+        <FormRow
+          disabled={disabled}
+          hint={t('portfolioTransactionCreate.changeAsset')}
+          label={label}
+          onPress={() => onChange('')}
+          value={symbol}
+          valueLeading={<EntityMark {...assetMark(symbol, null)} size="sm" />}
+        />
+        {picked?.symbol === symbol && describeListing(picked) ? <FormRowNote>{describeListing(picked)}</FormRowNote> : null}
+      </View>
     )
   }
   return (
@@ -283,25 +292,28 @@ function AssetRow({ held, label, query, symbol, onChange, onQueryChange, disable
         placeholder={t('portfolioTickerSearch.placeholder')}
         value={query}
       />
-      {trimmed.length > 0 && search.isFetching ? <Text accessibilityLabel={t('portfolioTickerSearch.searching')} accessibilityRole="progressbar" style={styles.note} tone="muted" variant="meta">{t('portfolioTickerSearch.searching')}</Text> : null}
-      {trimmed.length > 0 && !search.isFetching && results.length === 0 && certificates.length === 0 ? <FormRowNote>{t('portfolioTickerSearch.noResults')}</FormRowNote> : null}
+      {trimmed.length > 0 && search.isUnavailable ? <FormRowNote live>{t(tickerLookupMessageKey(search.lookupProblem))}</FormRowNote> : null}
+      {trimmed.length > 0 && search.isFetching && !search.isUnavailable ? <Text accessibilityLabel={t('portfolioTickerSearch.searching')} accessibilityRole="progressbar" style={styles.note} tone="muted" variant="meta">{t('portfolioTickerSearch.searching')}</Text> : null}
+      {trimmed.length > 0 && !search.isFetching && !search.isUnavailable && results.length === 0 && certificates.length === 0 ? <FormRowNote>{t('portfolioTickerSearch.noResults')}</FormRowNote> : null}
       {held.isUnavailable ? <FormRowNote>{t('portfolioRedemption.holdingsUnavailable')}</FormRowNote> : null}
       {certificates.map((certificate) => (
         <AssetResult key={certificate.symbol} disabled={disabled} onPress={() => { onQueryChange(''); onChange(certificate.symbol) }} result={certificate} />
       ))}
-      {results.map((result: TickerSearchResultDto) => (
-        <AssetResult key={`${result.symbol}-${result.exchange ?? ''}`} disabled={disabled} onPress={() => { onQueryChange(''); onChange(result.symbol) }} result={result} />
+      {results.map((result) => (
+        <AssetResult key={`${result.symbol}-${result.exchange ?? ''}`} disabled={disabled} onPress={() => { onQueryChange(''); setPicked(result); onChange(result.symbol) }} result={result} />
       ))}
     </View>
   )
 }
 
-function AssetResult({ result, onPress, disabled }: { result: Pick<TickerSearchResultDto, 'name' | 'symbol'> & { exchange?: TickerSearchResultDto['exchange'] }; onPress: () => void; disabled: boolean }) {
+type SearchedAsset = Pick<TickerSearchResultDto, 'name' | 'symbol'> & Partial<Pick<TickerSearchResultDto, 'currency' | 'exchange'>>
+
+function AssetResult({ result, onPress, disabled }: { result: SearchedAsset; onPress: () => void; disabled: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   return (
     <Pressable
-      accessibilityLabel={[result.name, result.symbol, result.exchange].filter(Boolean).join(', ')}
+      accessibilityLabel={[result.name, result.symbol, result.exchange, result.currency].filter(Boolean).join(', ')}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -312,7 +324,7 @@ function AssetResult({ result, onPress, disabled }: { result: Pick<TickerSearchR
     >
       <EntityMark {...assetMark(result.symbol, null)} size="sm" />
       <View style={styles.resultText}>
-        <Text numberOfLines={1} variant="bodyStrong">{result.symbol}{result.exchange ? ` · ${result.exchange}` : ''}</Text>
+        <Text numberOfLines={1} variant="bodyStrong">{[result.symbol, result.exchange, result.currency].filter(Boolean).join(' · ')}</Text>
         {result.name ? <Text numberOfLines={1} tone="muted" variant="meta">{result.name}</Text> : null}
       </View>
     </Pressable>

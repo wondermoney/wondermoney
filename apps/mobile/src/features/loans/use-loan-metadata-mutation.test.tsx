@@ -114,7 +114,11 @@ describe('loan metadata write', () => {
     await hook.unmount(); client.clear()
   })
 
-  it.each(['network', 'invalid-response'] as const)('locks %s ambiguity behind authoritative refresh without retry or invalidation', async (code) => {
+  it.each([
+    ['a lost answer', new ApiError('network')],
+    ['an answer that could not be read', new ApiError('invalid-response')],
+    ['a server error', new ApiError('http', 502)],
+  ])('locks the loan behind a refresh after %s, without retry or invalidation', async (_what, error) => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     let reject!: (error: Error) => void
@@ -123,7 +127,7 @@ describe('loan metadata write', () => {
     await act(() => { hook.result.current.mutate({ loanId: 7, value: { name: 'Loan' } }) })
     await waitFor(() => expect(hook.result.current.isPending).toBe(true))
     expect(client.getMutationCache().getAll()[0].options).toMatchObject({ retry: false, networkMode: 'always' })
-    await act(async () => { reject(new ApiError(code)) })
+    await act(async () => { reject(error) })
     await waitFor(() => expect(hook.result.current.isPending).toBe(false))
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(invalidate).not.toHaveBeenCalled()
@@ -131,6 +135,15 @@ describe('loan metadata write', () => {
     await act(async () => { await expect(hook.result.current.mutateAsync({ loanId: 7, value: { includeInNetWorth: false } })).rejects.toMatchObject({ code: 'network' }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await act(() => hook.result.current.markAuthoritativeRefresh(7))
+    expect(hook.result.current.requiresAuthoritativeRefresh(7)).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
+  it('asks for no refresh after a save that was never sent', async () => {
+    const { client, wrapper } = setup()
+    mockWrite.mockRejectedValueOnce(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+    const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ loanId: 7, value: { name: 'Loan' } })).rejects.toBeInstanceOf(ApiError) })
     expect(hook.result.current.requiresAuthoritativeRefresh(7)).toBe(false)
     await hook.unmount(); client.clear()
   })
@@ -160,7 +173,9 @@ describe('loan metadata write', () => {
     expect(classifyLoanWriteFailure(new ApiError('http', 404))).toBe('not-found')
     expect(classifyLoanWriteFailure(new ApiError('network'))).toBe('network-ambiguous')
     expect(classifyLoanWriteFailure(new ApiError('invalid-response'))).toBe('invalid-response')
-    expect(classifyLoanWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyLoanWriteFailure(new ApiError('http', 502))).toBe('invalid-response')
+    expect(classifyLoanWriteFailure(new ApiError('http', 429))).toBe('general')
+    expect(classifyLoanWriteFailure(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))).toBe('general')
     expect(classifyLoanWriteFailure(new ApiError('http', 400, { serverCode: 'loan_balance_below_zero' }))).toBe('below-zero')
     expect(classifyLoanWriteFailure(new ApiError('http', 400, { serverCode: 'bad_request' }))).toBe('general')
     const { client, wrapper } = setup()

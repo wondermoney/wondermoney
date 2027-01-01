@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 import { type BankConnectionTarget, createDisconnectBankConnectionEndpoint, isValidBankConnectionId } from './connection-status-contract'
 import { bankConnectionsKey } from './query-keys'
@@ -15,6 +15,7 @@ export function classifyBankConnectionDisconnectFailure(error: unknown): BankCon
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'invalid-response') return 'invalid'

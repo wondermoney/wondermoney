@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
-import { AccessibilityInfo, Platform } from 'react-native'
+import { AccessibilityInfo, Dimensions, Platform } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -72,5 +72,18 @@ describe('a searchable option sheet', () => {
   it('has no search for a short list, or where nobody asked for one', async () => {
     expect((await setup({ options: options.slice(0, 8) })).view.queryByLabelText('Search Colour')).toBeNull()
     expect((await setup({ searchable: false })).view.queryByLabelText('Search Colour')).toBeNull()
+  })
+})
+
+describe("an option's text", () => {
+  // Two ways to read a quantity, as long in French that one line ends before they differ (#2730).
+  const signs = ['Déduire du signe de la quantité', 'Déduire du signe du montant']
+  const window = Dimensions.get('window')
+  afterEach(() => { Dimensions.set({ window } as never) })
+
+  it.each([[1, 1], [0.9, 1], [1.353, undefined], [3.571, undefined]])('at %s times the normal size takes %s line(s), and all it needs where there is no number', async (fontScale, lines) => {
+    Dimensions.set({ window: { ...window, fontScale } } as never)
+    const { view } = await setup({ options: signs.map((label, value) => ({ label, value })), searchable: false, value: 0 })
+    for (const label of signs) expect(view.getByText(label).props.numberOfLines).toBe(lines)
   })
 })

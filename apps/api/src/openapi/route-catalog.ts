@@ -59,6 +59,7 @@ import {
   getHistoricalPriceRequestSchema,
   getNewsRequestSchema,
   getQuoteRequestSchema,
+  knownTickerRequestSchema,
   searchTickerRequestSchema,
 } from '@validators/financial-markets';
 import {
@@ -68,6 +69,7 @@ import {
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
   goalActivityQueryRequestSchema,
+  goalLeftToPayRequestSchema,
   goalParamsRequestSchema,
   listGoalsRequestSchema,
   moveGoalMoneyOutRequestSchema,
@@ -671,7 +673,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/budget/:budgetKey/incomes/:incomeKey': {
     tag: 'Budgets',
     summary: 'Change a budget\'s income',
-    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send every field, with `amount` as the income\'s monthly equivalent, as when adding one. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
+    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send only the fields to change; the others stay as they are. `amount` is the income\'s monthly equivalent, as when adding one: a new `recurrency` does not change it, so send both when one payment stays the same and how often it comes changes. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
     request: updateBudgetIncomeRequestSchema,
     response: listResponse('BudgetIncomeList', 'incomes', budgetIncomeSchema),
   },
@@ -758,6 +760,19 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Goals',
     summary: 'Get the debt payoff strategy',
     response: debtStrategySchema,
+  },
+  'GET /v1/goals/left-to-pay': {
+    tag: 'Goals',
+    summary: 'Get what goals can still pay toward a transaction',
+    description: 'For an expense you can change. What goals already paid is taken off; a payment that was undone is not.',
+    request: goalLeftToPayRequestSchema,
+    response: z.object({
+      amounts: z.array(z.object({
+        currency: z.string().describe('The currency of the goals this is for.'),
+        max: z.number().describe('The most a goal in that currency can pay, whatever the goal holds; 0 when nothing is left.'),
+      })).describe('One entry per currency the transaction has an amount in: its owner\u2019s main one and its account\u2019s. Each is the whole of what is left, so they are not added up.'),
+      isComplete: z.boolean().describe('False when a goal paid in a currency the transaction has no amount in any longer, so its share is not known: nothing more can be paid then. Otherwise a `max` of 0 means that goals already pay for all of it.'),
+    }).passthrough().openapi('GoalLeftToPay'),
   },
   'GET /v1/goals/:goalKey/activity': {
     tag: 'Goals',
@@ -1400,9 +1415,17 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: searchTickerRequestSchema,
     response: marketSchemas.searchTicker,
   },
+  'GET /v1/financial-markets/ticker/known': {
+    tag: 'Financial markets',
+    summary: 'Look up a ticker this server has',
+    description: 'The listings of a ticker among the assets on this server, without asking a market data provider, so that a person can confirm a typed ticker where tickers can\'t be searched. A ticker without an exchange also finds its listings with one (`AIR.PA` for `AIR`).',
+    request: knownTickerRequestSchema,
+    response: marketSchemas.knownTicker,
+  },
   'GET /v1/financial-markets/ticker/:ticker/info': {
     tag: 'Financial markets',
     summary: 'Get company information',
+    description: 'The name, listing and price of a symbol. The beta, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer. The `ceo`, `description` and `image` are always `null`.',
     request: getCompanyInfoRequestSchema,
     response: marketSchemas.companyInformation,
   },
@@ -1444,7 +1467,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/financial-markets/ticker/:ticker/fundamentals': {
     tag: 'Financial markets',
     summary: 'Get fundamentals',
-    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
+    description: 'Key figures from the provider of company reports. Amounts per share are in the unit the listing is quoted in, such as pence in London, while the market cap is in the currency itself, such as pounds. `source.asOf` is when the figures were fetched. Answers 404 with code `not_found` when this server has no such provider, or when it has no figures for the symbol.',
     request: getFundamentalsRequestSchema,
     response: marketSchemas.fundamentals,
   },

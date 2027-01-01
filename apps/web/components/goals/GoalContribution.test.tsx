@@ -180,7 +180,11 @@ it("opens the editable assignment, cancels and sends a single smaller amount onl
     ]),
   );
   expect(api.post.mock.calls).toEqual([
-    ["/v1/goals/3/assign", { amount: 8.5, currency: "EUR" }],
+    [
+      "/v1/goals/3/assign",
+      { amount: 8.5, currency: "EUR" },
+      expect.anything(),
+    ],
   ]);
   expect(screen.queryByRole("dialog")).toBeNull();
 });

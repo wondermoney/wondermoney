@@ -126,6 +126,11 @@ export interface GoalActivity {
   destinationType: null | string;
   goalActivityKey: number;
   goalKey: GoalKey;
+  /**
+   * On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone, and
+   * to someone who can't change the payment's account; absent from older servers.
+   */
+  goalTransactionFundingKey?: null | number;
   note: null | string;
   occurredAt: Date | string;
   sourceKey: null | number;
@@ -247,6 +252,13 @@ export interface GoalAccountRequest {
 export interface HeldInBudget {
   amount: number;
   /** False when some spending behind it could not be converted, so the amount is not exact. */
+  isComplete: boolean;
+}
+
+/** The most goals can still pay toward a transaction, by currency: each is the whole of what is left. */
+export interface GoalLeftToPayResponse {
+  amounts: { currency: string; max: number }[];
+  /** False when what a goal paid can't be told any longer: nothing more can be paid then. */
   isComplete: boolean;
 }
 

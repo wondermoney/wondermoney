@@ -18,6 +18,7 @@ import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { confirmAction } from '@/features/manual-assets/asset-archive'
@@ -74,14 +75,14 @@ const reopenFailureKey = (failure: LoanWriteFailure) => {
  * repayment as the one control, or Reopen loan on a closed or paid-off one, which takes none; then Repayments and Loan assumptions as open sections. Linking (web's
  * drawer) sits under Repayments here.
  */
-export function LoanDetailScreen({ state, tools, preview, onBack, onEdit = () => {}, onRefresh, onRetryProjection = onRefresh, reopening = false, onReopen, repaymentWorkflow }: { state: LoanDetailViewState; tools?: ReactNode; preview?: Preview; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; reopening?: boolean; onReopen?: () => Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
+export function LoanDetailScreen({ state, tools, preview, onBack, onEdit, onRefresh, onRetryProjection = onRefresh, reopening = false, onReopen, repaymentWorkflow }: { state: LoanDetailViewState; tools?: ReactNode; preview?: Preview; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; reopening?: boolean; onReopen?: () => Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const scroll = useRef<FormScrollViewRef>(null)
   const workflowY = useRef(0)
-  const [reopenFailure, setReopenFailure] = useState<LoanWriteFailure | null>(null)
+  const [reopenFailure, setReopenFailure, reopenTurn] = useRefusal<LoanWriteFailure>()
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <Loading label={t('loanDetail.loading')} />
   if (state.status === 'error' || state.status === 'invalid-response' || state.status === 'not-found' || state.status === 'invalid-id') {
@@ -121,7 +122,7 @@ export function LoanDetailScreen({ state, tools, preview, onBack, onEdit = () =>
               onBack={onBack}
               leading={<EntityMark glyph="receipt-text" />}
               // The only secondary action, so its own glyph rather than a one-item menu.
-              action={<IconButton accessibilityLabel={t('loanDetail.editLoan')} icon="pencil" onPress={onEdit} style={styles.overflow} />}
+              action={onEdit ? <IconButton accessibilityLabel={t('loanDetail.editLoan')} icon="pencil" onPress={onEdit} style={styles.overflow} /> : undefined}
               figure={(
                 <View style={styles.figure}>
                   <HeadlineFigure
@@ -152,6 +153,8 @@ export function LoanDetailScreen({ state, tools, preview, onBack, onEdit = () =>
             {state.status === 'refresh-error' ? <Alert label={t('loanDetail.stale')} /> : null}
             {closed && reopenFailure ? (
               <Notice
+                key={reopenTurn}
+                scrollIntoView
                 tone="destructive"
                 message={t(reopenFailureKey(reopenFailure))}
                 action={reopenFailure === 'network-ambiguous' || reopenFailure === 'invalid-response' ? <Button label={t('loanEdit.refreshAuthoritative')} loading={state.refreshing} onPress={refresh} size="sm" variant="outline" /> : undefined}

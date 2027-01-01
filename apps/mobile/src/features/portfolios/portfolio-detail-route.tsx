@@ -27,7 +27,8 @@ export function PortfolioDetailRoute() {
   const dividendIncomeQuery = usePortfolioDividendIncome(portfolioId)
   const allocation = usePortfolioResource((epoch) => portfolioAllocationKey(epoch, portfolioId ?? 0), () => createPortfolioAllocationEndpoint(portfolioId!), portfolioId !== null)
   const gains = useRealizedGains(portfolioId, { enabled: portfolioId !== null })
-  const canWrite = useHouseholdWriteAccess().access === 'allowed' && portfolioId !== null
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed' && portfolioId !== null
   const router = useRouter()
   const { signOut } = useProductRuntime()
   let state: PortfolioDetailViewState
@@ -68,7 +69,7 @@ export function PortfolioDetailRoute() {
     onOpenImport={canWrite ? () => router.push(`/portfolio/${portfolioId}/import`) : undefined}
     onOpenAddTransaction={canWrite ? () => router.push(`/portfolio/${portfolioId}/transaction-create`) : undefined}
     onOpenHolding={(assetId) => portfolioId !== null && router.push(`/portfolio/${portfolioId}/holding/${assetId}`)}
-    onRefresh={async () => { await Promise.all([query.refetch(), allocation.refetch(), dividendIncomeQuery.refetch(), performanceQuery.refetch(), gains.refetch()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), allocation.refetch(), dividendIncomeQuery.refetch(), performanceQuery.refetch(), gains.refetch(), refetchAccess()]) }}
     onLogout={signOut}
   />
 }

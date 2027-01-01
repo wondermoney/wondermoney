@@ -132,8 +132,10 @@ export const isPostDispatchCancellation = (error: unknown): error is ApiError & 
 )
 
 /**
- * A save whose time ran out before it left the phone, while the session was being checked. Its
- * code is `network` like any other save without an answer, but nothing can have been saved.
+ * A save that never left the phone: the session check before it got no answer, or not in time. Or one
+ * the server refused because the session was no longer good, which has been renewed since or could not be
+ * for want of an answer. Its code is `network` like any other save without an answer, but nothing can have
+ * been saved, and it can be tried again.
  */
 export const isUnsentWrite = (error: unknown): boolean => (
   error instanceof ApiError && error.code === 'network' && error.writeDispatchState === 'pre-dispatch'
@@ -147,6 +149,34 @@ export const isUnsentWrite = (error: unknown): boolean => (
 export const mayHaveBeenSaved = (error: unknown): boolean => error instanceof ApiError && !isUnsentWrite(error) && (
   error.code === 'network' || error.code === 'invalid-response' || isPostDispatchCancellation(error)
   || (error.code === 'http' && (error.status ?? 0) >= 500 && error.status !== 501)
+)
+
+/** Codes of a read the server answered with a refusal, or that leave nothing to trust. */
+const REFUSED_READ: ReadonlySet<ApiErrorCode> = new Set([
+  'demo-forbidden', 'household-read-only', 'account-read-only', 'account-share-manager-required',
+  'email-verification-required', 'auth-session', 'mfa-required', 'invalid-response',
+])
+
+/**
+ * Whether what was read before stays on the page after this read failed. It does when the server could
+ * not be reached or had a fault of its own; not when it refused the read or no longer has it.
+ */
+export const keepsLastRead = (error: unknown): boolean => !(error instanceof ApiError)
+  || !(REFUSED_READ.has(error.code) || (error.code === 'http' && [401, 403, 404, 410].includes(error.status ?? 0)))
+
+/**
+ * A read the API itself refused. A proxy in front of it can answer 403 or 404 too, and a captive
+ * portal a page that isn't an answer; neither says anything about the person's access.
+ */
+export const refusedByApi = (error: unknown): boolean => error instanceof ApiError && !keepsLastRead(error)
+  && error.code !== 'invalid-response' && (error.code !== 'http' || error.serverCode !== undefined)
+
+/** 409: the first request with this `Idempotency-Key` is still being worked on. */
+export const REQUEST_KEY_IN_PROGRESS = 'request_key_in_progress'
+
+/** 422: this `Idempotency-Key` already saved something else, so the earlier save did arrive. */
+export const isRequestKeyReused = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'http' && error.status === 422 && error.serverCode === 'request_key_reused'
 )
 
 /**

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
+import { StyleSheet, Text, TextInput, useColorScheme, View, type TextInstance } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { useMessageInView, useRefusal } from '@/components/ui/scroll-into-view'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
@@ -56,7 +57,7 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
   const editor = closed ? null : openEditor
   const reviewed = closed ? null : openReview
   const [unlink, setUnlink] = useState<LoanRepaymentViewModel | null>(null)
-  const [failure, setFailure] = useState<RepaymentWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<RepaymentWriteFailure>()
   // Reopened: the refusal that said the loan was closed no longer holds.
   const [wasClosed, setWasClosed] = useState(closed)
   if (wasClosed !== closed) {
@@ -126,7 +127,7 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
 
   return <View style={styles.section}>
     <View style={styles.titleBlock}><Text accessibilityRole="header" style={[styles.heading, { color: palette.foreground }]}>{t('loanRepayment.title')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.classificationOnly')}</Text></View>
-    {failure ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t(failure === 'not-found' && failureAction === 'link' ? 'loanRepayment.result.staleCandidate' : `loanRepayment.result.${failure}`)}</Text> : null}
+    {failure ? <Refusal key={turn} message={t(failure === 'not-found' && failureAction === 'link' ? 'loanRepayment.result.staleCandidate' : `loanRepayment.result.${failure}`)} palette={palette} /> : null}
 
     {reviewed ? <View style={[styles.review, { borderColor: palette.border, backgroundColor: palette.muted }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t(reviewed.type === 'link' ? 'loanRepayment.reviewLink' : 'loanRepayment.reviewEdit')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.reviewHelper')}</Text><AllocationSummary write={reviewed} money={money} palette={palette} /><View style={styles.actions}><Action label={t('common.cancel')} onPress={() => setReviewed(null)} palette={palette} disabled={pending} /><Action label={pending ? t('loanRepayment.saving') : t('loanRepayment.confirm')} onPress={() => execute(reviewed)} palette={palette} primary disabled={pending || failure === 'demo' || failure === 'access' || failure === 'mfa' || failure === 'not-found' || failure === 'conflict'} busy={pending} /></View></View> : null}
 
@@ -142,6 +143,12 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
       {repayments.length > 0 ? <View style={styles.section}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.manageLinked')}</Text>{repayments.map((repayment) => <View key={repayment.id} style={[styles.manageRow, { borderColor: palette.border }]}><View style={styles.grow}><Text style={[styles.data, { color: palette.foreground }]}>{money(repayment.total)}</Text><Text style={[styles.small, { color: palette.mutedForeground }]}>{repayment.transaction.merchantName ?? repayment.transaction.description ?? t('transactions.unnamed')}</Text></View>{closed ? null : <Action label={t('loanRepayment.edit')} onPress={() => { setFailure(null); const inputs = inputStrings(locale, repayment.principal, repayment.interest, repayment.fee, repayment.total); setEditor({ type: 'edit', repayment, opening: inputs, inputs }) }} palette={palette} disabled={locked} />}<Action label={t('loanRepayment.unlink')} onPress={() => { setFailure(null); setUnlink(repayment) }} palette={palette} disabled={locked} /></View>)}</View> : null}
     </> : null}
   </View>
+}
+
+/** Why the last write was refused. It stands above the review whose button was pressed, so it scrolls into view. */
+function Refusal({ message, palette }: { message: string; palette: Palette }) {
+  const ref = useMessageInView<TextInstance>(message)
+  return <Text accessibilityRole="alert" ref={ref} style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{message}</Text>
 }
 
 function CandidateCard({ candidate, money, locale, palette, disabled, onSelect }: { candidate: LoanRepaymentCandidateDto; money: (value: number) => string; locale: string; palette: Palette; disabled: boolean; onSelect: () => void }) {

@@ -44,7 +44,9 @@ EMAIL_FROM=money@example.com
 
 Or set `RESEND_API_KEY` to use Resend instead. To test without a real provider, use the bundled Mailpit: add `mail` to `COMPOSE_PROFILES`, set `SMTP_HOST=mailpit` and `SMTP_PORT=1025`, run `docker compose up -d`, and read the mail at http://localhost:8025.
 
-`SMTP_PORT` defaults to `587`. The connection uses implicit TLS on port 465 and, on any other port, STARTTLS when the server offers it; set `SMTP_SECURE` to `true` or `false` to choose yourself.
+`SMTP_PORT` defaults to `587`. The connection uses implicit TLS on port 465 and, on any other port, STARTTLS when the server offers it; set `SMTP_SECURE` to `true` or `false` to choose yourself. The server's certificate must be one the API trusts: with a self-signed one, or one from your own certificate authority, no email is sent. To trust it, mount the authority's certificate (or the self-signed one) as a PEM file in the `api` and `worker` containers, set `NODE_EXTRA_CA_CERTS` in `.env` to its path inside them, and run `docker compose up -d`.
+
+If your server needs a login, set both `SMTP_USER` and `SMTP_PASSWORD`. With only the user set, the API and the worker warn in their logs when they start, and no email is sent. If it needs no login, leave both empty.
 
 The API picks the provider from what is set: Resend when `RESEND_API_KEY` is set, otherwise SMTP when `SMTP_HOST` is. To choose yourself, set `EMAIL_DRIVER` to `smtp`, `resend` or `log`; `log` writes every message to the API log instead of sending it. `EMAIL_FROM_NAME` sets the sender's name, which is `INSTANCE_NAME` when it is empty.
 
@@ -140,7 +142,7 @@ Set `EODHD_API_KEY` to turn on ticker search, live prices and the Financial Mark
 | Provider | What it gives | Needs |
 |---|---|---|
 | `eodhd` | Search, latest prices, daily history, dividends and splits, on most exchanges | `EODHD_API_KEY` |
-| `yahoo` | Annual revenue and net income, quarterly earnings per share and estimates where available | Permission for automated access |
+| `yahoo` | Key figures, a company profile, annual revenue and net income, quarterly earnings per share and estimates, where available | Permission for automated access |
 | `stooq` | The latest daily close and daily history for US, London, Xetra and Tokyo listings and the main US indices. No search, dividends or splits | Nothing |
 | `coingecko` | Crypto search, latest prices and up to a year of daily history, for pairs written like `BTC-USD` | Nothing |
 

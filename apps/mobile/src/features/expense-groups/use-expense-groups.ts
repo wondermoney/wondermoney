@@ -4,6 +4,8 @@ import { useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
+import type { KeyedWriteEndpoint } from '@/lib/api/runtime-schema'
 
 import {
   createAddGroupMemberEndpoint,
@@ -134,6 +136,9 @@ export function useSettlementSuggestions(groupId: number, query: Readonly<{ from
   })
 }
 
+/** Sends a write that adds something to the groups. */
+type AddToGroups = <Value>(endpoint: KeyedWriteEndpoint<Value>, body: unknown) => Promise<Value>
+
 /**
  * One mutation shape for every group write, one at a time. A `share` write (an expense shared, a
  * settlement, or either removed) also changes what the household spent or earned. A `person` write
@@ -141,9 +146,10 @@ export function useSettlementSuggestions(groupId: number, query: Readonly<{ from
  * shares them. A `group` write (the group itself, someone added or removed) only changes the
  * groups, since the API refuses to remove a group or a member with money in it.
  */
-function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
+function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void, add: AddToGroups) => Promise<Value>) {
   const { runtime, blockAccess } = useRuntime(name)
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const inFlight = useRef(false)
   const refresh = (epochId: number) => {
     if (changes === 'share') return refreshAfterTransactionChange(queryClient, epochId, 'group-share')
@@ -156,7 +162,10 @@ function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' |
       if (inFlight.current) throw new Error('A group change is already pending.')
       inFlight.current = true
       try {
-        return await run(runtime, input, () => refresh(runtime.epochId))
+        const commit = () => refresh(runtime.epochId)
+        return await run(runtime, input, commit, (endpoint, body) => (
+          keyedWrite(runtime.apiClient, endpoint, { body, commit, lists: [expenseGroupsRootKey(runtime.epochId)] })
+        ))
       } catch (error) {
         if (mayHaveBeenSaved(error)) refresh(runtime.epochId)
         throw error
@@ -202,8 +211,8 @@ export function useSavedInGroups() {
 }
 
 export function useCreateExpenseGroup() {
-  return useGroupWrite('useCreateExpenseGroup', 'group', (runtime, draft: CreateGroupDraft, commit) => (
-    runtime.apiClient.write(createExpenseGroupEndpoint, { body: freezeCreateGroup(draft), commit })
+  return useGroupWrite('useCreateExpenseGroup', 'group', (_runtime, draft: CreateGroupDraft, _commit, add) => (
+    add(createExpenseGroupEndpoint, freezeCreateGroup(draft))
   ))
 }
 
@@ -221,8 +230,8 @@ export function useDeleteExpenseGroup() {
 }
 
 export function useAddGroupMember() {
-  return useGroupWrite('useAddGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; member: MemberPayload }>, commit) => (
-    runtime.apiClient.write(createAddGroupMemberEndpoint(input.groupId), { body: input.member, commit })
+  return useGroupWrite('useAddGroupMember', 'group', (_runtime, input: Readonly<{ groupId: number; member: MemberPayload }>, _commit, add) => (
+    add(createAddGroupMemberEndpoint(input.groupId), input.member)
   ))
 }
 
@@ -251,8 +260,8 @@ export function useUnshareExpense() {
 }
 
 export function useRecordSettlement() {
-  return useGroupWrite('useRecordSettlement', 'share', (runtime, input: Readonly<{ groupId: number; settlement: RecordSettlementDraft }>, commit) => (
-    runtime.apiClient.write(createRecordSettlementEndpoint(input.groupId), { body: freezeRecordSettlement(input.settlement), commit })
+  return useGroupWrite('useRecordSettlement', 'share', (_runtime, input: Readonly<{ groupId: number; settlement: RecordSettlementDraft }>, _commit, add) => (
+    add(createRecordSettlementEndpoint(input.groupId), freezeRecordSettlement(input.settlement))
   ))
 }
 

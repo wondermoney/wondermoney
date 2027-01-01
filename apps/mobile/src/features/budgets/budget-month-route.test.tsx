@@ -14,7 +14,7 @@ const mockMutate = jest.fn()
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   useLocalSearchParams: () => ({ budgetId: '7', year: '2026', month: '7' }),
-  usePreventRemove: jest.fn(),
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }))
 jest.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined }))
@@ -29,7 +29,7 @@ jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({
   data: { viewerAppuserKey: 3, members: [{ appuserKey: 1, role: 'owner' }, { appuserKey: 3, role: mockState.role }] },
 }) }))
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleConfirmed: true, readOnly: mockState.role === 'viewer' }),
+  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: true, refetch: jest.fn(), readOnly: mockState.role === 'viewer' }),
 }))
 jest.mock('./first-budget-push-offer', () => ({ FirstBudgetPushOffer: () => null }))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: () => mockMonth() }))

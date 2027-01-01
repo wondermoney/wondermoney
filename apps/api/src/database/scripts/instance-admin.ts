@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { RequestContext } from '@mikro-orm/core';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 
 export type InstanceAdminCommand = { command: 'grant' | 'revoke'; email: string } | { command: 'list' };
 
@@ -65,7 +66,10 @@ export function parseInstanceAdminArgs(args: string[]): InstanceAdminCommand {
 const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
 
 if (executedAsScript) {
-  void main().then((code) => {
+  main().then((code) => {
     process.exitCode = code;
+  }, (error: unknown) => {
+    console.error(...scriptFailure(error));
+    process.exitCode = 1;
   });
 }

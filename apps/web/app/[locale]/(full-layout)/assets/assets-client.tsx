@@ -4,6 +4,7 @@ import { Plus, Upload, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
 import AssetKinds from "@/components/manual-asset/AssetKinds";
@@ -110,17 +111,19 @@ export default function AssetsClient() {
           title={t("empty.title")}
           description={t("empty.description")}
         />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            className="max-sm:min-h-11"
-            onClick={() => setDrawerOpen(true)}
-          >
-            <Plus className="icon-control" />
-            {t("actions.add")}
-          </Button>
-          {walletButton}
-          {importButton}
-        </div>
+        <WritersOnly>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="max-sm:min-h-11"
+              onClick={() => setDrawerOpen(true)}
+            >
+              <Plus className="icon-control" />
+              {t("actions.add")}
+            </Button>
+            {walletButton}
+            {importButton}
+          </div>
+        </WritersOnly>
         {drawer}
       </div>
     );
@@ -132,7 +135,7 @@ export default function AssetsClient() {
         <PageHeader
           title={t("page.title")}
           actions={
-            <>
+            <WritersOnly>
               <PageActionsMenu
                 actions={[
                   {
@@ -156,7 +159,7 @@ export default function AssetsClient() {
                 icon={<Plus aria-hidden />}
                 onClick={() => setDrawerOpen(true)}
               />
-            </>
+            </WritersOnly>
           }
         />
 

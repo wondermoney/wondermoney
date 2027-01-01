@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import React, { useCallback, useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { DateBlock } from "@/components/ui/DateBlock";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { Table } from "@/components/ui/Table";
@@ -239,6 +240,10 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
         [onPortfolioFilterChange],
       );
 
+      const dateRangeLabel =
+        transactionDateRange?.from || transactionDateRange?.to
+          ? undefined
+          : t("all-time");
       const onDateRangeFilterChange = useCallback(
         (dateRange: DateRange | undefined) => {
           setTransactionDateRange?.(dateRange);
@@ -411,38 +416,40 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                 </span>
               ) : (
                 <div className="flex justify-end">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${t("actions")}, ${row.original.financialAssetKey.symbol.replace("CURRENCY_", "")}`}
-                      >
-                        <MoreHorizontal className="size-4" aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onSelect={() =>
-                          isTransactionItem(row.original) &&
-                          setEditingTransaction(row.original)
-                        }
-                      >
-                        <Edit className="mr-2 size-4" aria-hidden="true" />
-                        {t("edit-transaction")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive-text focus:text-destructive-text"
-                        onSelect={() =>
-                          isTransactionItem(row.original) &&
-                          setDeletingTransaction(row.original)
-                        }
-                      >
-                        <Trash2 className="mr-2 size-4" aria-hidden="true" />
-                        {t("delete-transaction")}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <WritersOnly>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${t("actions")}, ${row.original.financialAssetKey.symbol.replace("CURRENCY_", "")}`}
+                        >
+                          <MoreHorizontal className="size-4" aria-hidden="true" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onSelect={() =>
+                            isTransactionItem(row.original) &&
+                            setEditingTransaction(row.original)
+                          }
+                        >
+                          <Edit className="mr-2 size-4" aria-hidden="true" />
+                          {t("edit-transaction")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive-text focus:text-destructive-text"
+                          onSelect={() =>
+                            isTransactionItem(row.original) &&
+                            setDeletingTransaction(row.original)
+                          }
+                        >
+                          <Trash2 className="mr-2 size-4" aria-hidden="true" />
+                          {t("delete-transaction")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </WritersOnly>
                 </div>
               ),
           }),
@@ -686,6 +693,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                       compactOnMobile
                       onSelect={onDateRangeFilterChange}
                       value={transactionDateRange}
+                      displayLabel={dateRangeLabel}
                     />
                   )}
                   <Sheet>
@@ -722,6 +730,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                     compactOnMobile
                     onSelect={onDateRangeFilterChange}
                     value={transactionDateRange}
+                    displayLabel={dateRangeLabel}
                   />
                 )}
                 <DrawerDialog

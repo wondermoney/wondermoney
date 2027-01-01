@@ -103,6 +103,7 @@
     "home": "Vai alla home"
   },
   "common": {
+    "mayHaveTwice": "Se invii di nuovo la stessa cosa, potresti averla due volte",
     "next": "Avanti",
     "save": "Salva",
     "back": "Indietro",
@@ -843,8 +844,14 @@
     "saveOnly": "Salva solo il conto",
     "confirm": "Crea il conto manuale",
     "creating": "Creazione del conto",
-    "unknownTitle": "L'esito è sconosciuto",
-    "unknownMessage": "La richiesta potrebbe essere arrivata al server, ma non è stato possibile verificarne il risultato. Non inviare di nuovo questi dati. Controlla invece i Conti; campi uguali non dimostrano quale richiesta ha creato un conto.",
+    "unknownTitle": "Controlla prima i tuoi conti",
+    "unknownMessage": "Se invii di nuovo gli stessi dati, potresti avere il conto due volte. Uno con lo stesso nome potrebbe essere uno che avevi già.",
+    "accountsRead": {
+      "reading": "Aggiornamento dei tuoi conti…",
+      "failed": "Non è stato possibile aggiornare i tuoi conti, quindi non si sa ancora se il conto è stato creato.",
+      "found": "I tuoi conti sono aggiornati. Uno di questi ha questo nome.",
+      "none": "I tuoi conti sono aggiornati. Nessuno ha questo nome."
+    },
     "checkAccounts": "Controlla i conti",
     "createAnother": "Crea un altro conto",
     "unavailable": "Non disponibile",
@@ -852,13 +859,14 @@
       "fields": "Inserisci un nome di 1–100 caratteri, scegli una valuta e inserisci un saldo entro il limite supportato."
     },
     "errors": {
+      "arrived": "Questo conto non è stato inviato. Tra i tuoi conti ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo.",
       "validation": "Il server non ha accettato questi valori. Modifica i dettagli e rivedili di nuovo.",
       "demo": "I profili demo sono in sola lettura. Non è stato creato alcun conto.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Al momento non hai l'autorizzazione per creare un conto.",
       "mfa": "È richiesta un'ulteriore verifica prima di poter creare un conto.",
-      "cancelled": "La creazione del conto è stata annullata prima dell'invio. Non è stato creato alcun conto.",
-      "unknown": "Non è possibile confermare il risultato in modo sicuro.",
+      "cancelled": "Questo conto non è stato inviato. Puoi riprovare.",
+      "unknown": "Non si sa se il conto è stato creato.",
       "general": "Impossibile creare il conto. Rivedi i dettagli prima di riprovare."
     },
     "institutionMore": "Altri {{count}}: continua a scrivere per restringere",
@@ -967,7 +975,6 @@
   },
   "accountEdit": {
     "title": "Modifica il conto",
-    "helper": "Aggiorna il nome e la privacy di questo conto",
     "back": "Indietro",
     "loading": "Caricamento dell'editor del conto",
     "stale": "Impossibile aggiornare. Sono mostrati i dettagli del conto caricati in precedenza.",
@@ -977,9 +984,37 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Salva i dettagli",
     "saving": "Salvataggio…",
+    "saved": "Modifiche al conto salvate.",
     "privacyTitle": "Conto privato",
     "privacyHelper": "Solo tu puoi vedere questo conto e le sue transazioni. Le altre persone della tua famiglia non lo vedranno da nessuna parte.",
     "privacySwitch": "Conto privato",
+    "ownership": {
+      "title": "Proprietà",
+      "description": "Quale parte di questo conto rientra nel patrimonio netto di ciascun membro. I report sulle spese non vengono suddivisi.",
+      "split": "Suddividi tra i membri",
+      "splitDescription": "Disattivato: il conto conta per intero per il suo proprietario.",
+      "splitDescriptionJoint": "Disattivato: questo conto cointestato conta come Condiviso.",
+      "percentLabel": "Quota di {{name}}, in percentuale",
+      "total": "Totale: {{total}} su 100%",
+      "invalid": "Inserisci ogni quota come percentuale da 0 a 100, con al massimo due decimali.",
+      "notSplit": "Non suddiviso: conta per intero per {{name}}.",
+      "notSplitJoint": "Non suddiviso: questo conto cointestato conta come Condiviso.",
+      "formerMembers": "Il {{percent}} appartiene a persone che hanno lasciato la famiglia e conta come Condiviso. Salvando nuove quote, passa ai membri indicati sopra.",
+      "managerOnly": "Solo il proprietario del conto o il proprietario della famiglia può modificarlo.",
+      "loadError": "Impossibile caricare la proprietà. Puoi comunque salvare le altre modifiche.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Le quote devono sommare al 100%.",
+        "general": "Impossibile salvare la proprietà. Riprova."
+      }
+    },
     "sharing": {
       "title": "Condivisione",
       "screenTitle": "Condivisione del conto",
@@ -994,6 +1029,8 @@
       "memberAccess": "Accesso per {{name}}",
       "viewerHint": "Gli osservatori possono solo vedere, mai modificare.",
       "unnamedMember": "Membro della famiglia",
+      "wholeHousehold": "Condividi con tutta la famiglia",
+      "wholeHouseholdHint": "Anche con chi si unirà in seguito.",
       "laterShared": "Anche chi si unirà alla famiglia in seguito potrà vederlo e modificarlo.",
       "laterPrivate": "Chi si unirà alla famiglia in seguito non lo vedrà finché qualcuno non lo condividerà.",
       "alone": "Nella tua famiglia non c'è ancora nessun altro con cui condividerlo.",
@@ -1008,7 +1045,7 @@
         "cancelled": "Il salvataggio è stato annullato perché il contesto di accesso è cambiato.",
         "not-found": "Questo conto non esiste più.",
         "invalid": "Qualcuno si è unito alla famiglia o l'ha lasciata da quando questo elenco è stato caricato. Aggiorna e riprova.",
-        "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+        "network-ambiguous": "Non si sa se la condivisione è stata salvata. Puoi salvare di nuovo senza problemi.",
         "general": "Impossibile salvare la condivisione."
       }
     },
@@ -1022,7 +1059,7 @@
       "access": "Non hai più l'autorizzazione per modificare questo conto.",
       "cancelled": "Il salvataggio è stato annullato perché il contesto di accesso è cambiato. Rivedi il modulo attuale prima di riprovare.",
       "not-found": "Questo conto non esiste più. Il modulo non è stato svuotato.",
-      "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+      "network-ambiguous": "Non si sa se le modifiche sono state salvate. Puoi salvare di nuovo senza problemi.",
       "invalid": "Inserisci il nome del conto e controlla i valori inviati.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
@@ -1208,6 +1245,10 @@
       "title": "Conto non disponibile",
       "message": "Torna a Conti e scegli un conto"
     },
+    "keptEdit": {
+      "missing": "Questa transazione non è più in questo elenco. Resta qui finché non salvi o scarti le modifiche.",
+      "gone": "Questa transazione è stata eliminata o non è più disponibile. Puoi ancora copiare ciò che hai scritto, ma non salvarlo."
+    },
     "reviewResult": {
       "busy": "È in corso l’abbinamento dei trasferimenti. Riprova tra poco.",
       "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
@@ -1229,7 +1270,7 @@
       "loan-repayment-other": "Questa transazione paga il prestito di un altro membro e la modifica non è compatibile con quella rata. È quella persona a doverla prima modificare nel prestito.",
       "loan-repayment-several": "Questa transazione paga più prestiti e la modifica non è compatibile con le rate. Modificale prima nei prestiti. Se uno è di un altro membro, solo quella persona può modificarlo.",
       "linked": "A questa transazione è collegato un rimborso, una rata di prestito o una spesa condivisa nella sua valuta. Rimuovi prima il collegamento, poi inserisci l’importo addebitato.",
-      "changed": "Questa transazione è stata modificata o eliminata. Aggiorna l’elenco e riprova.",
+      "changed": "Questa transazione è stata modificata o eliminata da quando l’hai aperta. Annulla, poi riaprila.",
       "split-invalid": "Non è stato possibile salvare la suddivisione: la somma delle righe deve corrispondere all'importo della transazione.",
       "split-loan-repayment": "Il rimborso di un prestito non può essere suddiviso.",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"
@@ -1436,6 +1477,7 @@
       "noteOnly": "Viene salvata solo una nota. Non viene spostato denaro.",
       "pairTitle": "Mantenere il movimento in entrata?",
       "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
+      "pairDescriptionOne": "Per questo trasferimento di {{amount}} è stato aggiunto un movimento in entrata. Se lo mantieni, conta come entrata.",
       "keep": "Mantieni",
       "remove": "Elimina",
       "changed": {
@@ -1677,7 +1719,7 @@
     },
     "unknown": {
       "title": "L'esito è sconosciuto",
-      "message": "La richiesta potrebbe essere andata a buon fine. Questa transazione rivista non può essere inviata di nuovo. Aggiorna e controlla conto, data, importo e commerciante corrispondenti prima di fare altro.",
+      "message": "Questa transazione potrebbe essere stata salvata, quindi da qui non si può inviare di nuovo. Cercala nel conto prima di aggiungerla un'altra volta.",
       "inspect": "Aggiorna e controlla il conto"
     },
     "kindLabel": "Tipo di transazione",
@@ -2185,6 +2227,12 @@
       "local": "Locale",
       "staging": "Staging"
     },
+    "supportEmail": {
+      "address": "Puoi scriverci a {{address}}.",
+      "copy": "Copia l'indirizzo email",
+      "copied": "Indirizzo email copiato",
+      "copyFailed": "Impossibile copiare l'indirizzo email. Riprova."
+    },
     "goals": "Obiettivi",
     "help": "Aiuto",
     "whatsNew": "Novità",
@@ -2311,6 +2359,11 @@
     "editTitle": "Modifica categoria",
     "editHelper": "Aggiorna questa categoria personale. Le categorie di sistema non si possono modificare.",
     "back": "Torna a Categorie",
+    "unanswered": {
+      "discardTitle": "Uscire da questo modulo?",
+      "discardMessage": "Questi dati potrebbero essere già stati salvati. Controlla le tue categorie prima di riprovare.",
+      "discard": "Esci"
+    },
     "discardTitle": "Scartare le modifiche alla categoria?",
     "discardMessage": "I dettagli della categoria che hai rivisto non verranno salvati.",
     "discard": "Scarta modifiche",
@@ -2333,6 +2386,7 @@
     "review": "Rivedi categoria",
     "reviewTitle": "Rivedi e conferma",
     "reviewHelper": "Controlla i dettagli bloccati della categoria prima di crearla.",
+    "createAnother": "Crea un'altra categoria",
     "editForm": "Modifica dettagli",
     "confirm": "Conferma categoria",
     "saving": "Salvataggio…",
@@ -2340,15 +2394,15 @@
     "refreshCategories": "Aggiorna Categorie",
     "reconciliationTitle": "Controlla il risultato della categoria",
     "reconciliation": {
-      "checking": "Aggiornamento delle Categorie ufficiali prima di qualsiasi altra modifica.",
-      "refresh-failed": "Il risultato della categoria è ancora sconosciuto. Nessuna richiesta è stata ripetuta. Aggiorna Categorie prima di fare un'altra modifica.",
-      "create-neutral": "Categorie aggiornate, ma nomi o colori corrispondenti non possono dimostrare se questa richiesta di creazione è stata completata. Nessuna richiesta è stata ripetuta.",
-      "edit-applied": "Categorie aggiornate: questa categoria ora corrisponde a tutte le modifiche confermate.",
-      "edit-not-applied": "Categorie aggiornate: questa categoria non corrisponde alle modifiche confermate. Se serve, ricomincia dalla categoria attuale; questa richiesta non è stata ripetuta.",
-      "edit-not-found": "Categorie aggiornate: questa categoria personale non è più disponibile. La richiesta non è stata ripetuta."
+      "checking": "Aggiornamento delle categorie per vedere se è stata salvata…",
+      "refresh-failed": "Non è stato possibile aggiornare le categorie, quindi non si sa ancora se è stata salvata. Aggiornale prima di cambiare altro.",
+      "create-neutral": "Le categorie sono aggiornate. Controlla se quella nuova c'è già prima di aggiungerla di nuovo. Una con lo stesso nome potrebbe essere una che avevi già.",
+      "edit-applied": "Le modifiche sono state salvate.",
+      "edit-not-applied": "Questa categoria non mostra le tue modifiche. Aprila di nuovo se vuoi ancora farle.",
+      "edit-not-found": "Questa categoria non è più disponibile."
     },
     "states": {
-      "loading": "Caricamento delle Categorie ufficiali…",
+      "loading": "Caricamento delle categorie…",
       "error": "Impossibile caricare le Categorie. Controlla la connessione e riprova.",
       "invalid-response": "Non è stato possibile verificare la risposta delle Categorie.",
       "not-found": "Questa categoria non è disponibile. Torna a Categorie e scegli una categoria personale visibile.",
@@ -2356,6 +2410,7 @@
       "access-transition": "L'accesso sta cambiando."
     },
     "failures": {
+      "arrived": "Questa categoria non è stata inviata. Tra le tue categorie ora ce n'è una con lo stesso nome di quella rimasta senza risposta. Guarda lì prima di inviare questa.",
       "validation": "I dettagli della categoria non sono validi.",
       "demo": "I profili demo sono in sola lettura. Nessuna categoria è stata modificata.",
       "read-only": "$t(common.householdReadOnly)",
@@ -2364,7 +2419,7 @@
       "not-found": "Questa categoria o la categoria principale selezionata non è più disponibile. Aggiorna Categorie.",
       "request": "Il server ha rifiutato questi dettagli della categoria.",
       "cancelled": "La richiesta è stata annullata prima dell'invio. Non è cambiato nulla e puoi confermare di nuovo.",
-      "unknown": "Il risultato è sconosciuto. Bisogna aggiornare le Categorie prima di un'altra modifica.",
+      "unknown": "Non si sa se la categoria è stata salvata. Aggiorna le categorie prima di cambiare altro.",
       "general": "Impossibile modificare la categoria."
     },
     "countsAsSpending": "Conta come spesa",
@@ -2549,7 +2604,7 @@
     "confirmUnlink": "Conferma scollegamento",
     "unlinking": "Scollegamento…",
     "unknownTitle": "Risultato del rimborso sconosciuto",
-    "unknownMessage": "L'ultima richiesta di rimborso potrebbe essere stata completata. Tutte le modifiche ai rimborsi sono bloccate finché lo storico dei rimborsi e i candidati non vengono aggiornati correttamente.",
+    "unknownMessage": "Non si sa se l'ultima modifica ai rimborsi è stata salvata. Aggiorna prima di farne un'altra.",
     "refreshBoth": "Aggiorna storico e candidati",
     "result": {
       "demo": "I profili demo sono in sola lettura. Nessuna classificazione dei rimborsi è stata modificata.",
@@ -2623,7 +2678,7 @@
     "back": "Torna al prestito",
     "loading": "Caricamento dell'editor del prestito",
     "stale": "Impossibile aggiornare. Vengono mostrati i dettagli del prestito caricati in precedenza.",
-    "refreshRequired": "L'ultimo salvataggio ha un risultato sconosciuto. Aggiorna i dati ufficiali del prestito prima di salvare o cambiare di nuovo questa impostazione.",
+    "refreshRequired": "Non si sa se le modifiche sono state salvate. Aggiorna il prestito prima di salvare di nuovo.",
     "refreshAuthoritative": "Aggiorna i dati del prestito",
     "refreshing": "Aggiornamento…",
     "detailsTitle": "Dettagli del prestito",
@@ -2643,6 +2698,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Salva dettagli",
     "saving": "Salvataggio…",
+    "saved": "Modifiche al prestito salvate.",
     "netWorthTitle": "Patrimonio netto stimato",
     "netWorthHelper": "Scegli se questa passività incide sul tuo patrimonio netto stimato. Il debito in sé non cambia.",
     "netWorthSwitch": "Includi questa passività nel patrimonio netto stimato",
@@ -2661,9 +2717,9 @@
       "mfa": "È necessaria una verifica aggiuntiva prima di poter modificare questo prestito.",
       "cancelled": "Il salvataggio è stato annullato perché il contesto del tuo accesso è cambiato. Controlla il modulo attuale prima di riprovare.",
       "not-found": "Questo prestito non esiste più. Il modulo non è stato svuotato.",
-      "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà in automatico. Aggiorna il prestito prima di riprovare.",
+      "network-ambiguous": "$t(loanEdit.refreshRequired)",
       "invalid": "Inserisci un nome e controlla importi, date e limiti di caratteri.",
-      "invalid-response": "Non è stato possibile verificare la risposta del server. Il modulo non è stato svuotato.",
+      "invalid-response": "$t(loanEdit.refreshRequired)",
       "below-zero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale iniziale o controlla la data di inizio.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
@@ -2786,6 +2842,7 @@
     "householdMember": "Famiglia",
     "outsideHousehold": "Esterno alla famiglia",
     "addPerson": "Aggiungi persona",
+    "personAdded": "Ora {{name}} è nel gruppo.",
     "create": {
       "title": "Nuovo gruppo",
       "save": "Crea",
@@ -3481,6 +3538,7 @@
     "inventoryErrorTitle": "Impossibile caricare l'elenco dei budget",
     "inventoryErrorMessage": "Aggiorna l'elenco dei budget prima di crearne uno",
     "step": "Passaggio {{current}} di {{total}}",
+    "edit": "Modifica i dettagli",
     "back": "Torna a Budget",
     "previous": "Indietro",
     "continue": "Continua",
@@ -3529,7 +3587,8 @@
       "safety": "La creazione viene inviata una sola volta. Se l'esito è incerto, l'app non riprova e non dà per scontato che sia riuscita"
     },
     "failures": {
-      "unknown": "L'esito della creazione è sconosciuto. L'app sta controllando entrambi gli elenchi dei budget e non invierà di nuovo la richiesta",
+      "arrived": "Questo budget non è stato inviato. Tra i tuoi budget ce n'è uno nuovo, che potrebbe essere quello rimasto senza risposta. Guarda lì prima di inviare questo",
+      "unknown": "Non si sa se il budget è stato creato. Controllo dei tuoi budget in corso",
       "demo": "I profili demo sono in sola lettura. Non è stato creato nessun budget",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Non hai più l'accesso per creare un budget",
@@ -3537,16 +3596,16 @@
       "general": "Impossibile creare il budget. I tuoi dati sono stati conservati"
     },
     "unknown": {
-      "title": "Esito della creazione sconosciuto",
+      "title": "Il budget potrebbe essere stato creato",
       "message": "Non è possibile determinare l'esito. Controlla i candidati aggiornati senza considerarli una prova che la creazione sia riuscita",
-      "refreshFailed": "Impossibile aggiornare gli elenchi dei budget. Da questo tentativo non verranno inviate altre creazioni",
+      "refreshFailed": "Non è stato possibile aggiornare i tuoi budget, quindi non si sa ancora se il budget è stato creato",
       "count": {
-        "zero": "Nell'elenco aggiornato non è comparso nessun nuovo budget candidato",
-        "one": "Nell'elenco aggiornato è comparso un nuovo budget candidato",
-        "many": "Nell'elenco aggiornato sono comparsi {{count}} nuovi budget candidati"
+        "zero": "Non è stato trovato nessun nuovo budget",
+        "one": "È stato trovato un nuovo budget",
+        "many": "Sono stati trovati {{count}} nuovi budget"
       },
-      "candidate": "Budget candidato {{id}}",
-      "noInference": "Un candidato non conferma come è stato creato"
+      "candidate": "Budget {{id}}",
+      "noInference": "Un nuovo budget potrebbe anche essere stato creato su un altro dispositivo"
     },
     "dependents": {
       "question": "Quante persone a carico ci sono nella tua famiglia?",
@@ -3588,8 +3647,8 @@
     "adding": "Aggiunta della categoria…",
     "newAttempt": "Fai un nuovo tentativo",
     "failures": {
-      "unknown": "L'esito è incerto. Il mese corrente viene aggiornato prima di consentire un altro tentativo",
-      "duplicate": "Il server ha segnalato un duplicato. Il mese corrente è stato aggiornato perché la categoria potrebbe esistere già",
+      "unknown": "Non si sa se la categoria è stata aggiunta. Aggiornamento del mese per controllare",
+      "duplicate": "Questa categoria potrebbe essere già nel budget. Aggiornamento del mese per controllare",
       "demo": "I profili demo sono in sola lettura. Non è stata aggiunta nessuna categoria",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Non hai più l'accesso per aggiungere una categoria al budget",
@@ -3598,11 +3657,11 @@
       "general": "Impossibile aggiungere la categoria. I tuoi valori sono stati conservati"
     },
     "reconciliation": {
-      "committed": "La categoria è presente nel mese corrente aggiornato ed è considerata salvata",
-      "absent": "La categoria non è presente nel mese corrente aggiornato. Puoi fare un nuovo tentativo, se vuoi",
-      "duplicate-present": "Il server ha segnalato un duplicato e la categoria è presente nel mese corrente aggiornato. Potrebbe esistere già da prima",
-      "duplicate-unknown": "Non è stato possibile confermare lo stato della categoria. Aggiorna di nuovo il mese corrente prima di fare un nuovo tentativo",
-      "refresh-failed": "Impossibile aggiornare il mese corrente, quindi l'esito resta sconosciuto"
+      "committed": "La categoria è nel budget di questo mese",
+      "absent": "La categoria non è nel budget di questo mese. Puoi riprovare",
+      "duplicate-present": "La categoria è nel budget di questo mese. Forse c'era già",
+      "duplicate-unknown": "Non si sa se la categoria è nel budget. Aggiorna il mese prima di riprovare",
+      "refresh-failed": "Non è stato possibile aggiornare il mese, quindi non si sa se la categoria è stata aggiunta"
     }
   },
   "budgetAccounts": {
@@ -3687,7 +3746,6 @@
   },
   "budgetEdit": {
     "title": "Modifica budget",
-    "helper": "Aggiorna il nome e la descrizione di questo budget",
     "back": "Torna ai Budget",
     "loading": "Caricamento dell'editor del budget",
     "stale": "Impossibile aggiornare. Vengono mostrati i dettagli del budget caricati in precedenza.",
@@ -3706,6 +3764,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Salva dettagli",
     "saving": "Salvataggio…",
+    "saved": "Modifiche al budget salvate.",
     "discardTitle": "Annullare le modifiche non salvate?",
     "discardMessage": "Le modifiche al budget non salvate andranno perse.",
     "discard": "Annulla modifiche",
@@ -3715,7 +3774,7 @@
       "access": "Non hai più accesso per modificare questo budget.",
       "cancelled": "Il salvataggio è stato annullato perché il tuo contesto di accesso è cambiato. Controlla il modulo attuale prima di riprovare.",
       "not-found": "Questo budget non esiste più. Il modulo non è stato svuotato.",
-      "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+      "network-ambiguous": "Non si sa se le modifiche sono state salvate. Puoi salvare di nuovo senza problemi.",
       "invalid": "Inserisci un nome per il budget e controlla i valori inviati.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
@@ -3748,6 +3807,24 @@
     }
   },
   "goals": {
+    "fundTransaction": {
+      "action": "Finanzia con l'obiettivo",
+      "title": "Finanzia la transazione con un obiettivo",
+      "submit": "Finanzia transazione",
+      "description": "Usa il denaro riservato all'obiettivo per coprire questa spesa senza cambiarne la categoria.",
+      "goal": "Obiettivo",
+      "chooseGoal": "Seleziona un obiettivo",
+      "max": "Disponibile per il finanziamento: {{amount}}",
+      "currencies": "Solo gli obiettivi in {{currencies}} possono finanziare questa transazione.",
+      "noGoals": "Crea un obiettivo prima di finanziare questa transazione.",
+      "noAmount": "Questa spesa non può ancora essere finanziata, perché non ha un importo nella valuta del conto.",
+      "amountPositive": "L'importo deve essere maggiore di 0.",
+      "amountMax": "L'importo non può superare {{amount}}.",
+      "wrongCurrency": "Questa transazione non ha un importo in {{currency}}, quindi questo obiettivo non può finanziarla.",
+      "exceeds": "È più di quanto resta da finanziare. Questo obiettivo può pagare fino a {{amount}}.",
+      "nothingLeft": "Di questa transazione non resta nulla da finanziare con questo obiettivo.",
+      "paid": "Gli obiettivi coprono già questa transazione. Non resta nulla da finanziare."
+    },
     "heldInBudget": {
       "line": "Le categorie del tuo budget hanno già da parte {{amount}}. Questo denaro è ancora incluso in Disponibile da assegnare.",
       "moreThanAvailable": "Le categorie del budget hanno già da parte {{amount}}, più di quanto è disponibile da assegnare.",
@@ -3769,8 +3846,9 @@
     "previewEmergency": "Fondo di emergenza",
     "previewVacation": "Vacanza",
     "previewTaxes": "Tasse",
-    "createUnknownTitle": "Esito della creazione dell'obiettivo sconosciuto",
-    "createUnknownMessage": "In questa sessione non è possibile creare un altro obiettivo. Aggiorna gli Obiettivi per controllare l'elenco ufficiale; dettagli corrispondenti non confermano l'esito precedente",
+    "createUnknownTitle": "L'obiettivo potrebbe essere stato creato",
+    "createUnknownMessage": "Aggiorna gli obiettivi per vedere se c'è. Dopo potrai crearne un altro",
+    "createCheckMessage": "I tuoi obiettivi sono aggiornati. Guarda se c'è già prima di crearlo di nuovo",
     "helper": "Riserve interne assegnate per scopo",
     "tabArchived": "Archiviati",
     "loading": "Caricamento degli obiettivi",
@@ -3895,21 +3973,22 @@
     "currency": "Valuta",
     "profileCurrency": "Valuta del tuo profilo",
     "notSet": "Non impostata",
+    "createAnother": "Crea un altro obiettivo",
     "edit": "Modifica dettagli",
     "confirm": "Conferma e crea",
     "creating": "Creazione dell'obiettivo",
-    "unknownTitle": "Esito della creazione sconosciuto",
-    "unknownMessage": "La richiesta potrebbe essere arrivata al server. Questo tentativo è bloccato e non verrà inviato di nuovo",
-    "reconciling": "Aggiornamento dell'elenco ufficiale degli Obiettivi…",
-    "refreshFailed": "Impossibile aggiornare gli Obiettivi. Non si può trarre alcuna conclusione sul tentativo di creazione",
-    "reviewGoals": "Controlla l'elenco aggiornato degli Obiettivi. Non può confermare quale richiesta abbia creato un elemento",
+    "unknownTitle": "L'obiettivo potrebbe essere stato creato",
+    "unknownMessage": "Se invii di nuovo gli stessi dati, potresti avere l'obiettivo due volte",
+    "reconciling": "Aggiornamento dei tuoi obiettivi…",
+    "refreshFailed": "Non è stato possibile aggiornare gli obiettivi, quindi non si sa ancora se è stato creato",
+    "reviewGoals": "I tuoi obiettivi sono aggiornati. Guarda lì se è stato creato",
     "refreshGoals": "Aggiorna Obiettivi",
     "refreshingGoals": "Aggiornamento degli Obiettivi",
-    "noInference": "Non dedurre il successo da nomi, importi, date o ID di obiettivi appena comparsi",
+    "noInference": "Un obiettivo con lo stesso nome potrebbe essere uno che avevi già",
     "detailLoading": "Obiettivo creato: verifica dei dettagli",
     "detailLoadingMessage": "L'obiettivo con ID {{id}} è stato creato. In attesa di una risposta verificata sui dettagli prima di aprirlo",
     "detailUnavailableTitle": "Obiettivo creato, dettagli non disponibili",
-    "detailUnavailableMessage": "L'obiettivo con ID {{id}} è stato creato, ma non è stato possibile verificarne i dettagli ufficiali. Riprova legge solo i dettagli; non creerà un altro obiettivo",
+    "detailUnavailableMessage": "L'obiettivo con ID {{id}} è stato creato, ma non è stato possibile verificarne i dettagli. Riprova legge solo i dettagli; non creerà un altro obiettivo",
     "retryDetails": "Riprova a caricare i dettagli",
     "returnGoals": "Torna agli Obiettivi",
     "failures": {
@@ -3919,8 +3998,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Il tuo accesso è cambiato prima che questo obiettivo potesse essere creato",
       "mfa": "Completa l'autenticazione a più fattori prima di creare un obiettivo",
-      "cancelled": "La creazione è stata annullata prima dell'invio della richiesta. Nessun obiettivo è stato creato",
-      "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi"
+      "cancelled": "Questo obiettivo non è stato inviato. Puoi riprovare",
+      "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi",
+      "arrived": "Questo obiettivo non è stato inviato. Tra i tuoi obiettivi ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     },
     "fieldErrors": {
       "name": "Inserisci un nome di massimo 100 caratteri.",
@@ -3961,7 +4041,7 @@
       "saving": "Salvataggio",
       "discard": "Annulla modifiche",
       "discardTitle": "Annullare le modifiche all'obiettivo?",
-      "discardMessage": "I dettagli dell'obiettivo non salvati andranno persi"
+      "discardMessage": "I dettagli dell'obiettivo non salvati andranno persi."
     },
     "accounts": {
       "loading": "Caricamento dei conti",
@@ -4010,9 +4090,11 @@
         "mfa": "Completa l'autenticazione a più fattori prima di modificare questa riserva",
         "not-found": "Questo obiettivo non è più disponibile",
         "cancelled": "La modifica della riserva è stata annullata quando la tua sessione è cambiata",
-        "network-ambiguous": "La connessione si è interrotta prima che il risultato fosse confermato. Le modifiche all'obiettivo restano bloccate fino a un aggiornamento riuscito",
+        "network-ambiguous": "Non si sa se l'importo è stato salvato. Aggiorna prima di modificare di nuovo questo obiettivo",
+        "unsent": "La modifica non è stata salvata. Puoi riprovare",
         "invalid-response": "Non è stato possibile verificare la risposta sulla riserva. Aggiorna prima di fare un'altra modifica",
-        "general": "Impossibile completare la modifica della riserva. L'importo è stato mantenuto"
+        "refused": "Impossibile completare la modifica della riserva. L'importo è stato mantenuto",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "In questo obiettivo resta meno di {{amount}}",
@@ -4030,7 +4112,9 @@
       "not-found": "Questo obiettivo o conto non è più disponibile. Aggiorna prima di riprovare",
       "cancelled": "La modifica è stata annullata quando la tua sessione è cambiata",
       "network-ambiguous": "La connessione si è interrotta prima che potessimo confermare il risultato. I dati inseriti sono ancora qui; aggiorna prima di riprovare",
+      "unsent": "La modifica non è stata salvata. Puoi riprovare",
       "invalid-response": "Non è stato possibile verificare la risposta del server. Aggiorna prima di riprovare",
+      "refused": "La modifica non è stata salvata. Controlla l'obiettivo e riprova",
       "general": "Non è stato possibile confermare la modifica. Aggiorna prima di riprovare"
     },
     "activity": "Attività",
@@ -4073,6 +4157,12 @@
       "unknown": "Altra attività"
     },
     "transactionExpired": "Transazione scaduta, eliminata dalla banca. Questo obiettivo la copre ancora.",
+    "undoFunding": {
+      "action": "Annulla finanziamento",
+      "named": "Annulla finanziamento di {{amount}}",
+      "title": "Annullare questo finanziamento?",
+      "message": "L'obiettivo recupera {{amount}}. La transazione non cambia"
+    },
     "assignMoney": "Assegna denaro",
     "moveMoneyOut": "Sposta denaro fuori",
     "manage": "Gestisci obiettivo",
@@ -4217,19 +4307,20 @@
     "review": "Rivedi portafoglio",
     "reviewTitle": "Rivedi la creazione",
     "reviewHelper": "Controlla questi dettagli prima di creare il portafoglio",
+    "createAnother": "Crea un altro portafoglio",
     "edit": "Modifica",
     "confirm": "Crea portafoglio",
     "creating": "Creazione del portafoglio",
     "confirming": "Conferma del portafoglio",
-    "confirmingMessage": "Il portafoglio {{id}} è stato creato. Verifica dei dettagli ufficiali in corso",
+    "confirmingMessage": "Il portafoglio {{id}} è stato creato. Caricamento dei dettagli in corso",
     "detailUnavailableTitle": "Portafoglio creato; dettagli non disponibili",
     "detailUnavailableMessage": "Il portafoglio {{id}} è stato creato, ma non è ancora stato possibile verificarne i dettagli",
     "retryDetail": "Riprova a caricare i dettagli",
-    "unknownTitle": "Esito della creazione sconosciuto",
-    "unknownMessage": "La richiesta potrebbe essere arrivata al server. In questa sessione non è possibile creare un altro portafoglio",
-    "reconciling": "Aggiornamento dell'elenco dei portafogli senza basarsi sul nome",
-    "refreshFailed": "Impossibile aggiornare l'elenco dei portafogli. Non è stata fatta alcuna ipotesi su nomi duplicati",
-    "noInference": "Controlla l'elenco aggiornato. L'app non dedurrà il successo da un nome corrispondente",
+    "unknownTitle": "Il portafoglio potrebbe essere stato creato",
+    "unknownMessage": "Se invii di nuovo gli stessi dati, potresti avere il portafoglio due volte",
+    "reconciling": "Aggiornamento dei tuoi portafogli…",
+    "refreshFailed": "Non è stato possibile aggiornare i portafogli, quindi non si sa ancora se è stato creato",
+    "noInference": "I tuoi portafogli sono aggiornati. Guarda lì se è stato creato. Uno con lo stesso nome potrebbe essere uno che avevi già",
     "refreshList": "Aggiorna l'elenco dei portafogli",
     "options": {
       "loadingTitle": "Caricamento delle valute",
@@ -4245,9 +4336,10 @@
       "access": "Il tuo accesso è cambiato. Torna all'app e riprova",
       "mfa": "È richiesta un'ulteriore verifica",
       "cancelled": "La creazione è stata annullata prima dell'invio",
-      "unknown": "L'esito della creazione è sconosciuto",
+      "unknown": "Non si sa se il portafoglio è stato creato",
       "request": "Impossibile creare il portafoglio con questi dettagli",
-      "general": "Impossibile creare il portafoglio"
+      "general": "Impossibile creare il portafoglio",
+      "arrived": "Questo portafoglio non è stato inviato. Tra i tuoi portafogli ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     }
   },
   "portfolioSettings": {
@@ -4300,15 +4392,15 @@
     "validation": "Modifica almeno un campo e inserisci un nome valido",
     "nameError": "Inserisci un nome di massimo 255 caratteri.",
     "descriptionCleared": "Rimuovi la descrizione attuale",
-    "unknownTitle": "Esito del salvataggio sconosciuto",
-    "unknownMessage": "I valori inviati vengono mantenuti. Prima di un altro salvataggio devi aggiornare i dettagli ufficiali del portafoglio",
-    "reconciling": "Aggiornamento dei dettagli ufficiali",
-    "reconciliationFailed": "I dettagli aggiornati non hanno dato un risultato certo. Un altro salvataggio resta bloccato",
-    "reconcileRequired": "Aggiorna i dettagli ufficiali prima di salvare di nuovo",
-    "notAppliedMessage": "I dettagli ufficiali sono diversi da tutti i campi inviati. Conferma di aver preso atto che le modifiche non sono state applicate prima di fare un altro tentativo",
-    "acknowledge": "Ho capito, non applicate",
+    "unknownTitle": "Le modifiche potrebbero essere state salvate",
+    "unknownMessage": "Quello che hai inserito è ancora qui",
+    "reconciling": "Aggiornamento dei dettagli",
+    "reconciliationFailed": "Non si sa ancora se è stato salvato tutto. Aggiorna di nuovo prima di salvare",
+    "reconcileRequired": "Aggiorna i dettagli prima di salvare di nuovo",
+    "notAppliedMessage": "Nessuna delle modifiche è stata salvata. Continua per salvarle di nuovo",
+    "acknowledge": "Continua",
     "appliedTitle": "Modifiche confermate",
-    "appliedMessage": "Tutti i campi inviati corrispondono ai dettagli ufficiali del portafoglio",
+    "appliedMessage": "Tutte le modifiche sono state salvate",
     "continue": "Continua",
     "refresh": "Aggiorna dettagli",
     "states": {
@@ -4330,7 +4422,7 @@
       "mfa": "È richiesta un'ulteriore verifica",
       "not-found": "Questo portafoglio non è più disponibile",
       "cancelled": "Il salvataggio è stato annullato prima dell'invio",
-      "unknown": "L'esito del salvataggio è sconosciuto",
+      "unknown": "Non si sa se le modifiche sono state salvate",
       "request": "Queste modifiche non sono state accettate",
       "general": "Impossibile salvare le impostazioni del portafoglio"
     }
@@ -4462,6 +4554,9 @@
       "message": "Non è stato possibile verificare l'attività del portafoglio ricevuta"
     },
     "emptyTitle": "Ancora nessuna attività",
+    "otherDatesTitle": "Nessuna attività in queste date",
+    "otherDates": "Ci sono attività in altre date",
+    "showAllDates": "Mostra tutte le date",
     "addTransaction": "Aggiungi transazione"
   },
   "portfolioAnalytics": {
@@ -4918,6 +5013,7 @@
     "retry": "Riprova",
     "saving": "Salvataggio della modifica…",
     "saveError": "Non è stato possibile confermare questa modifica. Le tue preferenze vengono aggiornate dal server.",
+    "unsent": "La modifica non è stata salvata. Puoi riprovare.",
     "push": {
       "title": "Notifiche push",
       "description": "Ricevi avvisi su questo telefono. Ognuno resta disattivato finché non lo attivi, e la prima volta il telefono ti chiede il permesso. Se attivi sia le email sia le notifiche push, ricevi entrambe.",
@@ -5254,11 +5350,16 @@
         "title": "La tua applicazione Enable Banking non è attiva",
         "message": "Enable Banking dice che la tua applicazione non è attiva, quindi non puoi collegare nessuna banca con essa. Riattivala nel Control Panel di Enable Banking, oppure registrane una nuova e aggiungi la sua chiave dal web, in Impostazioni → Provider bancario."
       },
+      "keyRefused": {
+        "title": "Enable Banking ha rifiutato la tua chiave",
+        "message": "Non puoi collegare nessuna banca con essa. Controlla la tua applicazione nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave dal web, in Impostazioni → Provider bancario."
+      },
       "startError": {
         "access": "Non hai l'autorizzazione per collegare una banca.",
         "mfa": "Prima di collegare una banca serve un'ulteriore verifica.",
         "notFound": "Questa banca non è più disponibile. Scegline un'altra.",
         "applicationInactive": "Enable Banking dice che la tua applicazione non è attiva. Riattivala nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave dal web, in Impostazioni → Provider bancario.",
+        "keyRefused": "Enable Banking ha rifiutato la tua chiave. Controlla la tua applicazione nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave dal web, in Impostazioni → Provider bancario.",
         "unavailable": "L'operazione non è andata a buon fine. Controlla la connessione e riprova.",
         "general": "Qualcosa è andato storto nell'avviare il collegamento. Riprova."
       },
@@ -5558,6 +5659,7 @@
     },
     "priceChart": {
       "heading": "Storico dei prezzi",
+      "chartLabel": "Prezzo dal {{from}} al {{to}}, tra {{low}} e {{high}}",
       "loading": "Caricamento dello storico dei prezzi…",
       "error": "Impossibile caricare lo storico dei prezzi",
       "empty": "Storico dei prezzi insufficiente per il grafico",
@@ -5568,6 +5670,19 @@
         "YTD": "YTD",
         "ALL": "Tutto"
       }
+    },
+    "notCovered": "Questa sezione non fa parte dei dati di mercato che riceve questo server. Prezzi e storico dei prezzi non sono interessati.",
+    "keyStatistics": {
+      "heading": "Statistiche chiave",
+      "lastClose": "Ultima chiusura",
+      "yearChange": "Variazione (1 anno)",
+      "basis_one": "Da {{count}} seduta di storico dei prezzi",
+      "basis_other": "Da {{count}} sedute di storico dei prezzi"
+    },
+    "company": {
+      "heading": "Informazioni sulla società",
+      "employees": "Dipendenti",
+      "website": "Sito web"
     },
     "fundamentals": {
       "heading": "Fondamentali",
@@ -5705,6 +5820,14 @@
     "mapping-title": "Associa le colonne ai campi del portafoglio",
     "mapping-save": "Salva mappatura",
     "not-mapped": "Non mappata",
+    "direction-missing": "Mappa un tipo di transazione o scegli una regola per la direzione.",
+    "directions": {
+      "quantitySign": "Ricava dal segno della quantità",
+      "totalAmountSign": "Ricava dal segno dell'importo",
+      "allBuys": "Usa BUY per tutte le righe",
+      "allSales": "Usa SELL per tutte le righe"
+    },
+    "fixed-currency": "Usa {{currency}} per tutte le righe",
     "mapping-error-description": "Controlla la mappatura e riprova.",
     "columns": {
       "transactionDate": "Data della transazione",
@@ -5732,6 +5855,11 @@
     },
     "reviewTitle": "Rivedi l'importazione",
     "readyRows": "Pronte da importare",
+    "readyTrades": {
+      "buys": "Acquisti",
+      "sales": "Vendite",
+      "dividends": "Dividendi"
+    },
     "duplicateRows": "Già importate",
     "invalidRows": "Non leggibili",
     "needsAssetReviewRows": "Da controllare a mano",
@@ -5796,6 +5924,8 @@
       "skip": "Salta questo gruppo",
       "change": "Cambia",
       "resolvedAs": "Abbinato a {{symbol}}",
+      "otherIsin": "{{symbol}} ha l'ISIN {{found}}, ma il file indica {{expected}}. Scegli un altro ticker.",
+      "otherCurrency": "{{symbol}} è quotato in {{found}} e il file indica {{expected}}. Può essere giusto, perché alcuni broker regolano in un'altra valuta. Controlla che sia la quotazione che hai comprato.",
       "resolvedSkipped": "Saltato: per questo gruppo non verrà importata nessuna transazione",
       "submit": "Conferma gli abbinamenti",
       "submitting": "Conferma in corso…"
@@ -5827,7 +5957,10 @@
   "portfolioTickerSearch": {
     "placeholder": "es. AAPL",
     "searching": "Ricerca in corso…",
-    "noResults": "Nessun ticker corrispondente"
+    "noResults": "Nessun ticker corrispondente",
+    "unavailable": "Questo server non ha dati di mercato configurati, quindi non è possibile cercare i ticker. Scrivi il ticker esatto, ad es. AAPL o VWCE.DE, e scegli il tuo dall'elenco.",
+    "lookupFailed": "Impossibile cercare questo ticker. Riprova.",
+    "unknownTicker": "Questo server non conosce questo ticker e non ha dati di mercato per cercarlo."
   },
   "portfolioRedemption": {
     "moreThanHeld": "È più dei {{amount}} di capitale presenti nel portafoglio.",
@@ -5864,6 +5997,7 @@
     "loading": "Caricamento dei dettagli della transazione",
     "metadataError": "Impossibile caricare i dettagli necessari per aggiungere una transazione",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "L'aggiunta di transazioni non è disponibile in modalità demo.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Non hai più l'accesso per modificare questo portafoglio.",
@@ -5882,9 +6016,37 @@
       "type": "Scegli un tipo di transazione.",
       "asset": "Cerca e seleziona un titolo.",
       "quantity": "Inserisci una quantità maggiore di 0.",
-      "unitPrice": "Inserisci un prezzo unitario maggiore di 0.",
+      "unitPrice": "Inserisci un prezzo unitario valido.",
       "date": "Inserisci una data valida (AAAA-MM-GG).",
       "currency": "Scegli una valuta di regolamento."
+    }
+  },
+  "holdingPrice": {
+    "title": "Storico dei prezzi",
+    "set": "Imposta prezzo",
+    "setTitle": "Imposta un prezzo",
+    "editTitle": "Modifica prezzo manuale",
+    "description": "Un prezzo manuale è in {{currency}} e vale solo per la tua famiglia. Un prezzo di mercato più recente lo sostituisce.",
+    "date": "Data",
+    "price": "Prezzo ({{currency}})",
+    "note": "Nota (facoltativa)",
+    "save": "Salva prezzo",
+    "remove": "Rimuovi prezzo manuale",
+    "removeTitle": "Rimuovere il prezzo manuale del {{date}}?",
+    "removeDescription": "Torna a valere il prezzo di mercato e lo storico del portafoglio viene ricalcolato da quella data.",
+    "removeConfirm": "Rimuovi",
+    "loadError": "Impossibile caricare lo storico dei prezzi.",
+    "empty": "Non c'è ancora uno storico dei prezzi per questa posizione.",
+    "noCurrency": "Questo titolo non ha una valuta, quindi non è possibile impostarne il prezzo.",
+    "manual": "Manuale",
+    "manualLegend": "I prezzi manuali sono indicati da un punto vuoto.",
+    "inheritedManual": "Il prezzo in questa data deriva da un prezzo manuale precedente.",
+    "marketSources": "Prezzi di mercato da {{providers}}.",
+    "failures": {
+      "demo": "Questo account demo è in sola lettura. I prezzi manuali non possono essere modificati.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Impossibile salvare il prezzo. Riprova.",
+      "remove": "Impossibile rimuovere il prezzo manuale. Riprova."
     }
   },
   "holdingDetail": {
@@ -7068,7 +7230,7 @@
     "invalid": "Inserisci un importo positivo entro il limite, con i decimali della valuta.",
     "stale": "I dati sono cambiati. Controlla gli importi aggiornati prima di riprovare.",
     "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
-    "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
+    "failed": "Il denaro non è stato spostato. Puoi riprovare."
   },
   "budgetAdjustment": {
     "starting": "Saldo iniziale",

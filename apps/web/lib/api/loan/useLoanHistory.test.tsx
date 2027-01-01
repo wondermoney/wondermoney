@@ -87,7 +87,9 @@ it("sends adjustments and rate changes to the loan's routes", async () => {
     expect(apiMock.post).toHaveBeenCalledWith(
       "/v1/loan/5/adjustments",
       { type: "FEE", effectiveDate: "2026-01-01", amount: 2 },
-      { params: { timezone: resolveViewerTimeZone() } },
+      expect.objectContaining({
+        params: { timezone: resolveViewerTimeZone() },
+      }),
     ),
   );
   await waitFor(() =>

@@ -132,10 +132,31 @@
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/account/transaction/category-spending": {
@@ -1071,9 +1092,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
@@ -1365,6 +1405,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `enable_banking_credential_refused`: Enable Banking refused the key. Code `enable_banking_application_not_activated`: the Enable Banking application is not active. Code `bad_request`: there is no key, or the request is not valid."
           }
         }
       }
@@ -1603,6 +1646,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `enable_banking_credential_refused`: Enable Banking refused the key. Code `enable_banking_application_not_activated`: the Enable Banking application is not active. Code `bad_request`: there is no key, or the request is not valid."
           }
         }
       },
@@ -1621,6 +1667,9 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `enable_banking_credential_refused`: Enable Banking refused the key. Code `enable_banking_application_not_activated`: the Enable Banking application is not active. Code `bad_request`: there is no key, or the request is not valid."
           }
         }
       }
@@ -1657,10 +1706,31 @@
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/budget/full": {
@@ -1934,9 +2004,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
@@ -1974,9 +2063,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
@@ -2221,10 +2329,31 @@
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/category/{categoryId}": {
@@ -2289,8 +2418,29 @@
         "responses": {
           "201": {
             "description": "Created"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/loan/{loanId}/summary": {
@@ -2348,6 +2498,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2355,13 +2515,16 @@
             "description": "Created"
           },
           "400": {
-            "description": "Code `loan_balance_below_zero`: the adjustment would take the balance below zero on some date. Code `bad_request`: a value is not valid."
+            "description": "Code `loan_balance_below_zero`: the adjustment would take the balance below zero on some date. Code `bad_request`: a value is not valid. Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
           },
           "404": {
             "description": "Not Found"
           },
           "409": {
-            "description": "Code `loan_closed`: the loan is closed or paid off."
+            "description": "Code `loan_closed`: the loan is closed or paid off. Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -2467,17 +2630,33 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "201": {
             "description": "Created"
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
           "404": {
             "description": "Not Found"
           },
           "409": {
-            "description": "Code `loan_rate_date_taken`: the loan already has a rate for this date. Code `loan_closed`: the loan is closed or paid off."
+            "description": "Code `loan_rate_date_taken`: the loan already has a rate for this date. Code `loan_closed`: the loan is closed or paid off. Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -2938,8 +3117,29 @@
         "responses": {
           "201": {
             "description": "Created"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/expense-groups/{groupId}": {
@@ -3029,11 +3229,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "201": {
             "description": "Created"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -3233,11 +3452,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "201": {
             "description": "Created"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -3294,8 +3532,29 @@
         "responses": {
           "201": {
             "description": "Created"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/goals/available-to-assign": {
@@ -3309,6 +3568,16 @@
       }
     },
     "/v1/goals/debt-strategy": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/goals/left-to-pay": {
       "get": {
         "description": "",
         "responses": {
@@ -3349,11 +3618,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -3369,11 +3657,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -3389,11 +3696,30 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
         }
       }
@@ -3746,6 +4072,16 @@
         }
       }
     },
+    "/v1/financial-markets/ticker/known": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/financial-markets/ticker/{ticker}/info": {
       "get": {
         "description": "",
@@ -3880,8 +4216,8 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": ""
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -3938,30 +4274,93 @@
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/manual-assets/import": {
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/manual-assets/crypto-wallets": {
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/manual-assets/{manualAssetId}/addresses": {
@@ -4266,8 +4665,29 @@
         "responses": {
           "201": {
             "description": "Created"
+          },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/installment-plans/commitments": {
@@ -4520,10 +4940,31 @@
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/portfolio/transactions": {
@@ -4993,9 +5434,28 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
@@ -5504,10 +5964,31 @@
       "post": {
         "description": "",
         "responses": {
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores."
+          },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds."
+          },
+          "422": {
+            "description": "Code `request_key_reused`: the `Idempotency-Key` was already used for another request."
+          },
           "default": {
             "description": ""
           }
-        }
+        },
+        "parameters": [
+          {
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/v1/rule/export": {

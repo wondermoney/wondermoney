@@ -1,0 +1,95 @@
+---
+title: Währungen und Wechselkurse
+description: So rechnet WonderMoney Beträge in anderen Währungen um, und das bedeuten „Nicht umgerechnet“ und „Geschätzt“.
+---
+
+Ihre Konten und Transaktionen können jede Währung haben. WonderMoney zeigt alle Summen in Ihrer eigenen und rechnet andere Beträge mit den täglichen Wechselkursen der Europäischen Zentralbank um. Sie decken die folgenden 30 Währungen ab.
+
+## Währungen, die umgerechnet werden [#currencies-that-convert]
+
+Ein Betrag lässt sich zwischen je zwei dieser Währungen umrechnen. Für sie veröffentlicht die Europäische Zentralbank täglich einen Referenzkurs. Die Kurse reichen bis 1999 zurück oder bis zu dem Tag, an dem die Bank die Währung aufgenommen hat.
+
+| Code | Währung |
+|---|---|
+| AUD | Australischer Dollar |
+| BRL | Brasilianischer Real |
+| CAD | Kanadischer Dollar |
+| CHF | Schweizer Franken |
+| CNY | Chinesischer Yuan |
+| CZK | Tschechische Krone |
+| DKK | Dänische Krone |
+| EUR | Euro |
+| GBP | Britisches Pfund |
+| HKD | Hongkong-Dollar |
+| HUF | Ungarischer Forint |
+| IDR | Indonesische Rupiah |
+| ILS | Israelischer Schekel |
+| INR | Indische Rupie |
+| ISK | Isländische Krone |
+| JPY | Japanischer Yen |
+| KRW | Südkoreanischer Won |
+| MXN | Mexikanischer Peso |
+| MYR | Malaysischer Ringgit |
+| NOK | Norwegische Krone |
+| NZD | Neuseeland-Dollar |
+| PHP | Philippinischer Peso |
+| PLN | Polnischer Złoty |
+| RON | Rumänischer Leu |
+| SEK | Schwedische Krone |
+| SGD | Singapur-Dollar |
+| THB | Thailändischer Baht |
+| TRY | Türkische Lira |
+| USD | US-Dollar |
+| ZAR | Südafrikanischer Rand |
+
+Ein Betrag in jeder anderen Währung wird in dieser Währung gezeigt und mit **Nicht umgerechnet** gekennzeichnet.
+
+## So wird jeder Betrag umgerechnet [#how-each-amount-is-converted]
+
+Jeder Betrag in einer anderen Währung wird zum Kurs seines Datums umgerechnet. Für eine Transaktion oder den Saldo eines Kontos gibt es drei Möglichkeiten:
+
+- **Umgerechnet.** Für das Datum gibt es einen Kurs. Der Betrag steht in Ihrer Währung da, darunter der ursprüngliche. Eine Kennzeichnung gibt es nicht.
+- **Geschätzt.** Der einzige verfügbare Kurs ist mehr als eine Woche älter als das Datum des Betrags. Der Betrag wird zu diesem Kurs umgerechnet und mit **Geschätzt** gekennzeichnet. Das Datum des Kurses steht in der Erklärung dazu. Er zählt zu Ihren Summen und wird neu umgerechnet, sobald ein neuerer Kurs veröffentlicht wird.
+- **Nicht umgerechnet.** Für die Währung gibt es keinen Kurs. Der Betrag steht in seiner eigenen Währung da, mit **Nicht umgerechnet** gekennzeichnet, und fehlt in allen Summen in Ihrer Währung. Es wird nie so gerechnet, als wäre er schon in Ihrer Währung.
+
+In der mobilen App stehen die Kennzeichnungen in denselben Zeilen. Die Bildschirme für Konten und Transaktionen lesen sie zusammen mit dem Betrag vor.
+
+## Käufe in einer anderen Währung als der des Kontos [#purchases-in-another-currency-than-the-account]
+
+Der Saldo eines Kontos steht in der Währung des Kontos. Wenn Sie eine Transaktion in einer anderen Währung hinzufügen, scannen oder importieren, berechnet WonderMoney zum Kurs ihres Datums, was sie in der Währung des Kontos kostet, ändert den Saldo um diesen Betrag und behält den Betrag des Kaufs daneben als ursprünglichen. Ein Kauf über 42,50 USD bei einem Kurs von 0,90 verringert ein Eurokonto um 38,25 EUR.
+
+Dieser Betrag wird einmal berechnet, spätere Kurse ändern ihn nicht. Eine Ausnahme ist ein mit **Geschätzt** gekennzeichneter Betrag, der aus einem mehr als eine Woche alten Kurs stammt: Er und der Saldo werden neu berechnet, sobald es für den Tag einen besseren Kurs gibt. Hat Ihre Bank etwas anderes abgebucht, bearbeiten Sie die Transaktion und geben Sie den echten Betrag ein. Er bleibt dann so, wie Sie ihn eingegeben haben. Ändern Sie das Datum, wird ein von WonderMoney berechneter Betrag zum Kurs des neuen Datums umgerechnet, ein von Ihnen eingegebener bleibt. Gibt es für das neue Datum keinen Kurs, bleibt der Betrag und wird mit **Geschätzt** gekennzeichnet.
+
+Wenn es für das Datum keinen Kurs gibt:
+
+- **Von Hand oder aus einem Beleg hinzugefügt.** WonderMoney fragt, wie viel Ihrem Konto belastet wurde, und speichert nichts, bis Sie es eingeben.
+- **Aus einer Datei importiert.** Die Transaktion wird in ihrer eigenen Währung gespeichert, mit **Nicht umgerechnet** gekennzeichnet und zählt nicht im Saldo. Sobald ein Kurs da ist, wird sie umgerechnet, und der Saldo ändert sich. Wenn Sie nicht warten möchten, bearbeiten Sie sie und geben Sie ein, was Ihrem Konto belastet wurde.
+
+Ein verbundenes Bankkonto behält den Saldo, den Ihre Bank meldet.
+
+Transaktionen aus der Zeit, bevor das so funktioniert hat, werden korrigiert, wenn Sie ihren Betrag bearbeiten oder [die Salden des Kontos neu berechnen](/de/docs/troubleshooting/wrong-balances). Bis dahin wirken sie so auf den Saldo wie bisher. Eine ohne Wechselkurs zählt dann nicht mehr im Saldo, bis ein Kurs da ist oder Sie eingeben, was belastet wurde. Eine, die mit einer Erstattung, einer Kreditrate oder einer Gruppe für gemeinsame Ausgaben verknüpft ist, behält ihre Währung, bis Sie die Verknüpfung lösen.
+
+## Summen, in denen Beträge fehlen [#totals-that-leave-amounts-out]
+
+Konnte ein Betrag nicht umgerechnet werden und fehlt er deshalb in einer Summe, steht das dabei:
+
+- **Nettovermögen.** Ein Warnzeichen neben dem Betrag auf der Startseite erklärt, wie viele Konten, Kredite oder Portfolios fehlen und für welche Währungen es keinen Kurs gibt. Der Bereich „Vermögen und Schulden“ darunter wiederholt das.
+- **Verlauf des Nettovermögens.** Die Grafik auf der Startseite, der Verlauf in der mobilen App und der Bericht zum Nettovermögen behalten einen Monat, in dem sich etwas nicht bewerten ließ, zum Beispiel ein Portfolio, dessen Positionen nie einen Kurs hatten. Der Monat zeigt die Summe von allem anderen oder seine letzte Summe, bevor etwas ohne Wert hinzukam, und ein Hinweis unter der Grafik nennt ihn als unvollständig. Zu, von oder über einen solchen Monat hinweg wird keine Veränderung berechnet, damit ein erster Kurs nicht wie ein Gewinn aussieht. Ein Monat, in dem sich gar nichts bewerten ließ, fehlt in der Grafik, und auch über ihn hinweg wird keine Veränderung berechnet. Der CSV-Export hat eine Spalte `isComplete`, die bei einem unvollständigen Monat `false` enthält. Ist über das, was Sie besitzen oder schulden, gar nichts bekannt, steht auf der Startseite und im Bericht statt einer Null ein Strich und in der CSV-Datei eine leere Zelle. Monate, die ältere Versionen mit null gespeichert haben, bevor ein Portfolio seinen ersten Kurs hatte, sind ebenfalls als unvollständig gekennzeichnet, und ihr Nettovermögen bleibt, wie es war. Endet ein Monat an einem Tag, an dem nur ein Teil der Positionen eines Portfolios einen Kurs hatte, zählen diese, und der Monat gilt als unvollständig. Das wird ab jetzt so gespeichert und für vergangene Tage dann, wenn der Verlauf des Portfolios neu aufgebaut wird.
+- **Konten.** Die Summe auf der Seite „Konten“ ist nicht verfügbar, und eine Warnung nennt die Währungen ohne Kurs.
+- **Berichte, Budgets und Cashflow.** Ein Hinweis unter der Summe sagt, wie viele Transaktionen fehlen und in welchen Währungen.
+
+Die Kurse werden an Werktagen von selbst aktualisiert. Deckt die Quelle eine Währung oder ein Datum nicht ab, nennt die Warnung, was fehlt. Kurse von Hand einzugeben, ist im Web nicht möglich.
+
+## Summen und Rundung [#totals-and-rounding]
+
+Ein umgerechneter Betrag kann Bruchteile eines Cents haben. Die Berichte Cashflow, Ausgaben nach Kategorie und Sankey berechnen jede Summe aus diesen genauen Beträgen und runden sie einmal. Für dieselben Transaktionen zeigen sie deshalb dieselbe Summe. Die Zeilen werden einzeln gerundet und können zusammen einen oder wenige Cent mehr oder weniger ergeben als die Summe. Drei Kategorien mit je 0,014 zeigen jeweils 0,01, ihre Summe von 0,042 aber 0,04. **Sonstiges** in den Ausgaben nach Kategorie und die Summe aller Portfolios in der Wertentwicklung funktionieren genauso.
+
+## Wann die Kennzeichnung verschwindet [#when-the-labels-go-away]
+
+Kurse werden an jedem Werktag abgerufen. Nach jeder Aktualisierung rechnet WonderMoney geschätzte und nicht umgerechnete Beträge erneut um, ebenso den Saldo jedes Kontos in einer anderen Währung zum neuesten Kurs. Eine Kennzeichnung verschwindet, sobald es für das Datum des Betrags einen Kurs gibt.
+
+## Weitere Seiten [#related-links]
+
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Automatische Wechselkurse](/de/docs/settings-security-privacy/exchange-rates)

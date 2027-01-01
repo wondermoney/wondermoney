@@ -16,6 +16,14 @@ export type EditableIncome = Readonly<{
   recurrency: BudgetRecurrence
 }>
 
+/** The form as it was typed. */
+export type BudgetDraft = Readonly<{
+  household: number
+  dependents: number
+  incomes: readonly EditableIncome[]
+  visibility: BudgetVisibility
+}>
+
 export const monthlyEquivalent = (amount: number, isRecurrent: boolean, recurrency: BudgetRecurrence): number => (
   amount * (isRecurrent ? occurrences[recurrency] : 1) / 12
 )

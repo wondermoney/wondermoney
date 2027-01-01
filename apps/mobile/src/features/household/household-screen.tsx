@@ -16,6 +16,8 @@ import {
   SettingsSection,
   SettingsSubheading,
 } from '@/features/more/settings-ui'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -53,6 +55,8 @@ export type HouseholdScreenProps = Readonly<{
   /** The viewer leaves the household. */
   onLeave: () => Promise<void>
   leavePending: boolean
+  /** Whether an invite is filled in but not sent. */
+  onDirtyChange?: (dirty: boolean) => void
 }>
 
 const DEFAULT_INVITE_ROLE: GrantableHouseholdRole = 'member'
@@ -133,6 +137,7 @@ function HouseholdLoaded({
   removePending,
   onLeave,
   leavePending,
+  onDirtyChange,
   palette,
 }: Omit<HouseholdScreenProps, 'state'> & { data: HouseholdViewModel; stale: boolean; palette: Palette }) {
   const { t } = useTranslation()
@@ -140,10 +145,13 @@ function HouseholdLoaded({
   const [inviteRole, setInviteRole] = useState<GrantableHouseholdRole>(DEFAULT_INVITE_ROLE)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [inviteFailure, setInviteFailure] = useState<HouseholdWriteFailure | null>(null)
+  const [inviteMayBeSent, setInviteMayBeSent] = useState(false)
   const [memberFailure, setMemberFailure] = useState<HouseholdWriteFailure | null>(null)
   const [leaveFailure, setLeaveFailure] = useState<HouseholdWriteFailure | null>(null)
   const [pendingInviteFailure, setPendingInviteFailure] = useState<HouseholdWriteFailure | null>(null)
   const [dialog, setDialog] = useState<MemberDialog | null>(null)
+  const unsent = useChangedSinceSent([email, inviteRole], inviteMayBeSent)
+  useReportDirty(data.canInvite && (email !== '' || inviteRole !== DEFAULT_INVITE_ROLE) && unsent, onDirtyChange)
 
   const memberBusy = changeRolePending || transferPending || removePending
   const roleLabel = (role: HouseholdRoleValue) => t(ROLE_LABEL_KEY[role])
@@ -183,12 +191,14 @@ function HouseholdLoaded({
     }
     setEmailError(null)
     setInviteFailure(null)
+    setInviteMayBeSent(false)
     try {
       await onInvite(parsed.data, selectedInviteRole)
       setEmail('')
       setInviteRole(DEFAULT_INVITE_ROLE)
     } catch (error) {
       setInviteFailure(classifyHouseholdWriteFailure(error))
+      setInviteMayBeSent(mayHaveBeenSaved(error))
     }
   }
 

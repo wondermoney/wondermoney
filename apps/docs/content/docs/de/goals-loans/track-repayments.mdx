@@ -1,0 +1,85 @@
+---
+title: Kreditraten verfolgen
+description: Kreditraten erfassen und sehen, wie sich die Restschuld ändert.
+---
+
+Mit Kreditraten halten Sie fest, was Sie auf einen Kredit oder Kreditrahmen gezahlt haben.
+
+So passt die Restschuld zu den erfassten Zahlungen.
+
+<DocsImage
+  src="/images/docs/goals-loans/track-repayments-detail.png"
+  alt="Seite eines Kredits mit Restschuld, regelmäßiger Rate, jährlichem Zinssatz und einer Tabelle der Kreditraten."
+  caption="Die Seite des Kredits zeigt Restschuld, Bedingungen der Rückzahlung und die Tabelle der Kreditraten (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Kreditrate verknüpfen [#link-a-repayment]
+
+Eine Kreditrate ist eine Ihrer Transaktionen, die mit dem Kredit verknüpft ist. Getrennt eingeben lässt sie sich nicht. Ihr Datum ist das Datum der Transaktion. Im Verlauf Ihres Nettovermögens sinkt der Kredit um die Tilgung im selben Monat, in dem die Zahlung das Konto verlässt.
+
+1. Wählen Sie auf der Seite des Kredits **Kreditrate verknüpfen**.
+2. Wählen Sie die Transaktion. Die Liste zeigt Ihre Ausgänge, jeweils mit einer Übereinstimmung, die angibt, wie gut Betrag, Datum und Händler zum Kredit passen.
+3. Prüfen Sie die Aufteilung: die gesamte Zahlung, aufgeteilt in Tilgung, Zinsen und Gebühren.
+4. Wählen Sie **Aufteilung speichern**.
+
+In der Liste fehlen Zahlungen, die sich nicht verknüpfen lassen: Zahlungen auf Konten, die Sie nur ansehen können, Zahlungen, die auf mehrere Kategorien oder mit anderen Personen aufgeteilt sind, Zahlungen, für die es schon eine [Erstattung](/de/docs/accounts-transactions/understand-transactions#reimbursements) gibt oder mit denen Schulden in einer [Ausgabengruppe](/de/docs/accounts-transactions/shared-expense-groups) ausgeglichen wurden, und Zahlungen, deren Betrag auf null geändert wurde. Wenn Sie die andere Verknüpfung entfernen, ist die Zahlung wieder verfügbar.
+
+Nur die Tilgung verringert die Restschuld, und nur Zinsen und Gebühren zählen als Ausgaben: Budgets, der Cashflow auf der Startseite und alle Berichte lassen die Tilgung weg, weil sie Ihre Schulden verringert. In einer Liste von Transaktionen, die Sie aus einem Bericht öffnen, zeigen die Zeilen die ganze Zahlung, und die Summen darüber zählen nur Zinsen und Gebühren. Macht die Bank eine verknüpfte Zahlung mit einer Erstattung rückgängig, entfernen Sie die Verknüpfung der Kreditrate: Sonst zählt die Erstattung als Einnahme, während von der Zahlung nur Zinsen und Gebühren als Ausgabe gezählt haben. In der Tabelle **Kreditraten** können Sie später die Aufteilung einer Kreditrate bearbeiten oder ihre Verknüpfung entfernen.
+
+- Eine Kreditrate folgt ihrer Transaktion. Storniert die Bank die Zahlung und läuft sie ab, wirkt sich die Kreditrate nicht mehr auf Restschuld, Tilgungsplan und Nettovermögen aus und steht nicht mehr in der Tabelle **Kreditraten**, bis die Zahlung wieder gebucht wird.
+- Geben Sie die Aufteilung in der Währung des Kredits ein. Bei einer Zahlung in Fremdwährung verwendet WonderMoney den ursprünglichen Betrag, wenn die Bank ihn in der Währung des Kredits erfasst hat. Sonst kann WonderMoney eine Schätzung zum Wechselkurs am Zahlungsdatum vorschlagen. Vergleichen Sie Schätzungen mit der Abrechnung Ihres Kredits und verwenden Sie deren Beträge, wenn es keine Schätzung gibt.
+- Ist der Betrag, den die Bank in der Währung des Kredits erfasst hat, kleiner als die Aufteilung, steht dort **Zu prüfen**. WonderMoney setzt die Aufteilung aus, bis Sie sie korrigieren, und zählt die gebuchte Transaktion als normale Ausgabe. Macht die Bank die Zahlung rückgängig, entfernen Sie die Verknüpfung.
+- Bei einer Kreditrate steht auch **Zu prüfen**, wenn die Bank ihre Zahlung wieder einsetzt oder auf ein anderes Datum verschiebt und im Kredit kein Platz mehr dafür ist. Ein Beispiel: Die Bank senkt eine Zahlung, Sie verknüpfen eine weitere Kreditrate, und dann stellt die Bank den ersten Betrag wieder her. Die Transaktion der Bank bleibt, wie sie ist. Ihre Aufteilung bleibt erhalten, verringert den Kredit aber nicht, und die ganze Zahlung zählt als normale Ausgabe. Um das zu korrigieren, bearbeiten Sie die Aufteilung, sodass die Tilgung zur Restschuld passt, und speichern sie, oder Sie entfernen die Verknüpfung. Haben Sie auf andere Weise Platz geschaffen, etwa durch Entfernen der anderen Kreditrate, öffnen Sie die Aufteilung und speichern sie noch einmal, auch ohne Änderung. Die Tilgung muss über null liegen. Ist beim Kredit nichts mehr offen, hilft deshalb nur, die Verknüpfung zu entfernen. Bei einem Kredit, der als geschlossen oder abbezahlt markiert ist, lässt sich die Aufteilung erst bearbeiten, wenn Sie auf der Seite des Kredits **Kredit wieder öffnen** wählen. Die Verknüpfung können Sie in beiden Fällen entfernen.
+- Andere Mitglieder, die das Konto sehen können, sehen, dass die Transaktion eine Kreditrate ist und wie sie sich aufteilt, weil ihre Summen dieselben Zinsen und Gebühren zählen. Einen Kredit sieht nur die Person, der er gehört. Der Name des Kredits wird den anderen deshalb nicht angezeigt.
+- Wenn Sie die Transaktion ausblenden, verschwindet sie aus Ihren Listen und Summen, aber nicht aus dem Kredit. Die Kreditrate verringert weiterhin die Restschuld, und Sie können sie in der Tabelle **Kreditraten** bearbeiten oder ihre Verknüpfung entfernen.
+- WonderMoney lehnt eine Änderung ab, durch die die Restschuld an irgendeinem Datum unter null fallen würde, auch an späteren. Prüfen Sie die Tilgung der Kreditraten, deren Datum nach der liegt, die Sie ändern. Liegt ein Kredit schon unter null, können Sie trotzdem eine Änderung machen, die den Unterschied verringert.
+
+## Was die Ansicht Ihnen sagt [#what-the-view-tells-you]
+
+- Wie viel noch offen ist.
+- Wie Kreditraten die Schulden mit der Zeit verändern.
+- Ob eine Kreditrate schon erfasst ist.
+
+<DocsImage
+  src="/images/docs/goals-loans/track-repayments-link-repayment.png"
+  alt="Fenster zum Verknüpfen von Kreditraten mit vorgeschlagenen Transaktionen, Kontonamen, Übereinstimmung, Beträgen und je einer Schaltfläche zum Verknüpfen."
+  caption="Prüfen Sie Konto und Übereinstimmung jedes Vorschlags, bevor Sie ihn als Kreditrate verknüpfen (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Häufige Fehler [#common-mistakes]
+
+- Den falschen Kredit wählen. Jede Transaktion kann nur mit einem Kredit gleichzeitig verknüpft sein. Um eine Kreditrate zu verschieben, entfernen Sie die vorhandene Verknüpfung und verknüpfen die Transaktion mit dem richtigen Kredit.
+- Annehmen, dass eine Kreditrate den Stand eines Ziels ändert. Kredite und Ziele sind getrennt.
+
+Wurde eine Zahlung erstattet oder rückgängig gemacht, entfernen Sie ihre Verknüpfung, damit sie die Restschuld nicht mehr verringert.
+
+## Restschuld korrigieren [#correct-the-balance]
+
+Steht in der Abrechnung Ihrer Bank eine andere Restschuld, erfassen Sie diesen Betrag. Wählen Sie auf der Seite des Kredits **Restschuld korrigieren**, behalten Sie die Art **Restschuld korrigieren** bei und geben Sie Restschuld und Datum der Abrechnung ein. Null ist erlaubt, für einen Kredit, der laut Bank abbezahlt ist.
+
+- Eine Korrektur ersetzt die erfasste Restschuld ab ihrem Datum. Sie ist keine zusätzliche Zahlung. Kreditraten vor diesem Datum sind im Betrag der Bank schon enthalten, und Kreditraten an diesem Datum oder danach verringern die korrigierte Restschuld. Enthält der Betrag der Bank schon eine Zahlung vom selben Tag, geben Sie der Korrektur das Datum des Folgetags.
+- Eine Korrektur mit einem Datum in der Zukunft ändert die heutige Restschuld nicht. Sie gilt ab ihrem Datum.
+- Die anderen Arten ändern die Restschuld um einen Betrag: Eine Gebühr, kapitalisierte Zinsen oder ein erhöhter Kredit kommen dazu, ein verringerter Kredit oder ein Schuldenerlass geht davon ab.
+
+Jede Korrektur steht unter **Korrekturen der Restschuld**. Dort können Sie sie bearbeiten oder löschen. Restschuld, Tilgungsplan und Prognose zum Abbezahlen passen sich an.
+
+## Änderungen des Zinssatzes erfassen [#record-rate-changes]
+
+Bei einem Kredit mit variablem Zinssatz stellen Sie beim Hinzufügen oder Bearbeiten die Art des Zinssatzes auf **Variabel** und geben den Zinssatz ein, mit dem der Kredit begonnen hat. Fügen Sie dann auf der Seite des Kredits unter **Verlauf des Zinssatzes** jede Änderung mit dem Datum hinzu, ab dem sie gilt.
+
+- Die Zinsen jedes Monats richten sich nach dem Zinssatz, der zu Beginn dieses Monats galt. Gilt an einem Zahlungstermin ein neuer Zinssatz, wird die Rate neu berechnet, damit der Kredit weiterhin am Ende der Laufzeit abbezahlt ist.
+- WonderMoney ruft keine Referenzzinssätze wie den Euribor ab und sagt keine Änderungen voraus. Fügen Sie jede Änderung hinzu, wenn Ihre Bank sie mitteilt.
+
+## In der mobilen App [#in-the-mobile-app]
+
+In der mobilen App können Sie Kreditraten verknüpfen und die Restschuld, die Kreditraten und die Prognose zum Abbezahlen sehen. Ab Version 1.0.31 zeigt sie auch den Tilgungsplan, erfasst Korrekturen der Restschuld und Änderungen des Zinssatzes und vergleicht eine zusätzliche Zahlung pro Monat. Eine Korrektur der Restschuld bearbeiten oder löschen Sie im Web.
+
+## Verwandte Seiten [#related-pages]
+
+- [Ziele und Kredite](/de/docs/goals-loans)
+- [Kredit oder Kreditrahmen hinzufügen](/de/docs/goals-loans/add-loan-credit-facility)
+- [Konten mit Zielen verknüpfen](/de/docs/goals-loans/link-accounts-goals)

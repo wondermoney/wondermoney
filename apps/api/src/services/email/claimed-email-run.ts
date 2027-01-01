@@ -8,13 +8,16 @@ import logger from '@utils/logger';
 const SEND_SPACING_MS = 600;
 /**
  * Refusals that speak of the provider or the server's setup, not of one mailbox: a rate limit or
- * quota, a missing or refused API key, a connection that failed, an SMTP server that is unavailable
- * or refused to authenticate. The next send would meet the same, so the run stops at the first.
+ * quota, a missing or refused API key or SMTP password, a connection that failed, an SMTP server that
+ * is unavailable, refused to authenticate or refused the sender. The next send would meet the same,
+ * so the run stops at the first.
  */
 const PROVIDER_PROBLEM_CODES = new Set([
-  'daily_quota_exceeded', 'econnection', 'edns', 'esocket', 'invalid_api_key', 'missing_api_key',
+  'daily_quota_exceeded', 'econnection', 'edns', 'esocket', 'etimedout', 'etls', 'invalid_api_key', 'missing_api_key',
   'monthly_quota_exceeded', 'rate_limit_exceeded', 'restricted_api_key', 'smtp_421', 'smtp_530', 'smtp_535',
+  'smtp_password_missing',
 ]);
+const isProviderProblem = (errorCode = '') => PROVIDER_PROBLEM_CODES.has(errorCode) || errorCode.endsWith('_mail_from');
 /** Refusals in a row, of any other kind, after which the run takes the provider to be the problem and stops. */
 const MAX_REFUSALS_IN_A_ROW = 3;
 
@@ -83,7 +86,7 @@ export async function claimSentEmail(em: EntityManager, appuserKey: number, emai
  * A refusal of the address itself is final. Any other refusal, or a send that throws, gives that
  * person's claim back, so a later run tries them again, and the run goes on to the next: one mailbox
  * that keeps refusing (a full one) holds nobody else up. The run stops (`stopped`) only at a sign of
- * a provider or setup problem: a refusal in {@link PROVIDER_PROBLEM_CODES}, or
+ * a provider or setup problem: a refusal {@link isProviderProblem} knows, or
  * {@link MAX_REFUSALS_IN_A_ROW} refusals in a row. The job then fails and pg-boss retries it. An
  * answer that never came is recorded unknown and not retried.
  */
@@ -150,7 +153,7 @@ export async function sendClaimedEmails<Recipient extends { appuserKey: number; 
       run.failed += 1;
     } else {
       logger.warn({ appuserKey, errorCode: outcome.errorCode, retryable: outcome.retryable }, `${label} not accepted; a later run tries it again`);
-      if (await postpone(PROVIDER_PROBLEM_CODES.has(outcome.errorCode ?? ''))) break;
+      if (await postpone(isProviderProblem(outcome.errorCode))) break;
     }
   }
   return run;

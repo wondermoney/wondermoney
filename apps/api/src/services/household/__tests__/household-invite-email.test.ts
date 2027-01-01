@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocked = vi.hoisted(() => ({
   fireAndForget: vi.fn(),
-  sendRenderedEmail: vi.fn(() => Promise.resolve()),
+  sendRenderedEmail: vi.fn((): Promise<object> => Promise.resolve({ providerMessageIds: ['m-1'], type: 'accepted' })),
+  warn: vi.fn(),
 }));
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/email/email', () => ({ sendRenderedEmail: mocked.sendRenderedEmail }));
+vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: mocked.warn } }));
 vi.mock('@utils/fire-and-forget', () => ({ fireAndForget: mocked.fireAndForget }));
 
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
@@ -95,6 +97,20 @@ describe('the household invite email', () => {
     const withToken = hrefs.filter((href) => href.searchParams.has('token'));
     expect(withToken.length).toBeGreaterThan(0);
     expect(withToken.every((href) => href.searchParams.get('token') === invite.token && href.origin === appOrigin)).toBe(true);
+  });
+
+  it.each([
+    [{ errorCode: 'smtp_553', retryable: false, type: 'rejected' }, 'smtp_553'],
+    [{ type: 'unknown' }, 'did not say'],
+  ])('logs an invite the provider did not accept, %j, without its address', async (outcome, reason) => {
+    mocked.sendRenderedEmail.mockResolvedValueOnce(outcome);
+    await inviteAs({ firstName: 'Ada' });
+    await sentEmail();
+
+    expect(mocked.warn).toHaveBeenCalledOnce();
+    const logged = JSON.stringify(mocked.warn.mock.calls[0]);
+    expect(logged).toContain(reason);
+    expect(logged).not.toContain('partner@example.com');
   });
 
   it('falls back to the inviter email address and escapes that too', async () => {

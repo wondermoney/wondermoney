@@ -14,6 +14,7 @@ import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { Loan } from '@entity/Loan';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
+import { type AccountActor, assertAccountWritable, writableTransactionKeys } from '@service/account/account-access';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
 import { loadRateTable, rateScope } from '@service/currency/exchange-rate';
 import { lockGoals } from '@service/transaction/transaction-lock';
@@ -28,10 +29,10 @@ import { compareStrategies } from './debt-projection.service';
 import { goalActivityDelta, goalBalance, SPENDING_TYPES } from './goal-balance';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
 import { isGoalMutable, returnMoneyOfPaymentsDeletedSinceArchived, reverseFunding } from './goal-funding-reversal';
-import { leftToPay, payableIn, storedPaymentOf } from './goal-payment';
+import { leftToPay, type PaidByGoal, paidByGoals, payableIn, type StoredPayment, storedPaymentOf } from './goal-payment';
 import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
 
-export interface ActivityPageInput extends GoalContext { goalKey: number; limit: number; offset: number }
+export interface ActivityPageInput extends AccountActor { goalKey: number; limit: number; offset: number }
 
 export interface ArchiveGoalInput extends GoalContext { goalKey: number }
 /** `amount` is in the goal's currency, whatever the person's own is; a `currency` that is sent has to be that one. */
@@ -52,6 +53,7 @@ export interface DebtGoalFields {
 export interface FundTransactionFromGoalInput extends GoalContext { amount: number; goalKey: number; transactionKey: number }
 export interface GetGoalInput extends GoalContext { goalKey: number; now?: Date }
 export interface GoalContext { appuserKey: number; tenantKey: number }
+export interface LeftToPayInput extends AccountActor { transactionKey: number }
 export interface LinkGoalAccountInput extends GoalContext { accountKey: number; goalKey: number }
 export interface ListGoalsInput extends GoalContext { includeArchived?: boolean }
 /** `amount` is in the goal's currency, whatever the person's own is; a `currency` that is sent has to be that one. */
@@ -62,6 +64,9 @@ export interface UpdateGoalInput extends DebtGoalFields, GoalContext { currencyK
 
 /** What a goal paid for still left it when the transaction is hidden. Who may see its account still applies. */
 const HIDDEN_TOO = { filters: { [HIDDEN_FILTER]: false } };
+
+/** What is left, as the largest amount of its currency a goal can pay. */
+const mostToPay = (left: Big, code: string): number => roundDownToCurrency(left.round(4, Big.roundDown).toNumber(), code);
 
 export class GoalService {
   constructor(private readonly em: EntityManager) {}
@@ -141,24 +146,19 @@ export class GoalService {
       const goal = await this.lockGoal(em, input, ['currencyKey']);
       this.assertGoalIsMutable(goal);
       const transaction = await this.lockTransaction(input.transactionKey, input, em);
-      // A retracted charge never moved money, so a goal cannot pay for it. PENDING
-      // can: it is committed spending, and its booking replaces it in place.
-      if (isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new BadRequestError('Transaction has expired and cannot be funded from a goal', ERROR_CODE.TRANSACTION_EXPIRED);
-      const payment = storedPaymentOf(transaction);
-      if (!big(payment.standing ?? payment.ownerAmount).lt(0)) throw new BadRequestError('Transaction must be an expense');
+      const payment = this.expenseOf(transaction);
       const goalCurrency = goal.currencyKey.currencyKey;
       const payable = payableIn(transaction, goalCurrency);
       if (!payable) throw new BadRequestError('The transaction has no amount in the goal currency', ERROR_CODE.GOAL_CURRENCY_NOT_PAYABLE);
 
-      const [fundings, goalActivities] = await Promise.all([this.getTransactionFundings(transaction, input, em), this.getGoalActivities(goal, input, em)]);
+      const [paid, goalActivities] = await Promise.all([this.getStandingFundings(transaction, input, em), this.getGoalActivities(goal, input, em)]);
       const rawAmount = new Big(input.amount);
       const amount = this.normalizeAndValidateAmount(input.amount);
-      const live = fundings.filter((funding) => !funding.reversedAt).map((funding) => ({ amount: funding.amount, currency: funding.currencyKey.currencyKey }));
-      const left = leftToPay(payment, payable, live, goalCurrency);
+      const left = leftToPay(payment, payable, paid, goalCurrency);
       // What is left in a converted currency can end between two amounts that can be stored.
       if (rawAmount.gt(left) || big(amount).gt(left)) {
         const { code } = goal.currencyKey;
-        throw new BadRequestError('Funding amount cannot exceed transaction remaining amount', ERROR_CODE.GOAL_FUNDING_EXCEEDS_TRANSACTION, { currency: code, max: String(roundDownToCurrency(left.round(4, Big.roundDown).toNumber(), code)) });
+        throw new BadRequestError('Funding amount cannot exceed transaction remaining amount', ERROR_CODE.GOAL_FUNDING_EXCEEDS_TRANSACTION, { currency: code, max: String(mostToPay(left, code)) });
       }
       if (rawAmount.gt(goalBalance(goalActivities))) throw new BadRequestError('Funding amount cannot exceed goal available balance');
 
@@ -205,6 +205,32 @@ export class GoalService {
     const goal = await this.findGoal(input.goalKey, input, ['accountLinks', 'accountLinks.accountKey', 'currencyKey']);
     const activities = await this.em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, orderBy: { occurredAt: 'desc' } });
     return { goal: this.serializeGoal(goal), summary: await this.buildSummary(goal, activities, input.now ?? new Date(), input) };
+  }
+
+  /**
+   * The most that goals can still pay toward a transaction, by currency: what
+   * {@link fundTransactionFromGoal} would refuse more than. For who may pay it, as it tells what goals
+   * already paid. Empty while the transaction has no amount a goal can pay.
+   *
+   * `isComplete` is false when a goal paid in a currency the transaction has no amount in any longer:
+   * nothing more can be paid then, though goals may not have paid for all of it.
+   */
+  async getLeftToPay(input: LeftToPayInput): Promise<{ amounts: { currency: string; max: number }[]; isComplete: boolean }> {
+    const transaction = await this.em.findOne(Transaction, { deletedAt: undefined, tenantKey: getRef(this.em, Tenant, input.tenantKey), transactionKey: input.transactionKey }, { populate: ['accountKey.currencyKey', 'appuserCurrencyKey', 'transactionStatusKey'] });
+    const account = transaction?.accountKey;
+    if (!transaction || !account) throw new NotFoundError('Transaction not found');
+    await assertAccountWritable(this.em, account, input);
+    const payment = this.expenseOf(transaction);
+    const paid = await this.getStandingFundings(transaction, input);
+    const currencies = new Map([transaction.appuserCurrencyKey, account.currencyKey].flatMap((currency) => (currency ? [[currency.currencyKey, currency.code] as const] : [])));
+    const payables = [...currencies].flatMap(([currency, code]) => {
+      const payable = payableIn(transaction, currency);
+      return payable?.gt(0) ? [{ code, currency, payable }] : [];
+    });
+    return {
+      amounts: payables.map(({ code, currency, payable }) => ({ currency: code, max: mostToPay(leftToPay(payment, payable, paid, currency), code) })),
+      isComplete: payables.every(({ currency }) => paidByGoals(payment, paid, currency).complete),
+    };
   }
 
   /**
@@ -281,12 +307,24 @@ export class GoalService {
     return { avalanche, currencyCode, debts, extraBudget, snowball, unconvertedCurrencies: [] };
   }
 
+  /** The transaction a funding of this goal paid toward; undefined when there is no such funding. */
+  async getFundedTransactionKey(input: UndoTransactionFundingInput): Promise<number | undefined> {
+    const funding = await this.em.findOne(
+      GoalTransactionFunding,
+      { deletedAt: undefined, goalKey: { goalKey: input.goalKey }, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: { tenantKey: input.tenantKey } },
+      // Apart from the identity map, so that the undo reads the funding anew once it is locked.
+      { ...HIDDEN_TOO, disableIdentityMap: true },
+    );
+    return funding?.transactionKey.transactionKey;
+  }
+
   /**
    * A page of the goal's activity. Each entry carries `transactionExpired`: true on a
    * `spent_from_goal` entry whose transaction has since expired (the bank retracted it) while the
    * goal still pays for it, i.e. some funding of that transaction from this goal is not reversed.
    * Such fundings are kept, not unlinked: they are the user's record, and the flag lets a client
-   * warn and offer the reversal.
+   * warn and offer the reversal. `goalTransactionFundingKey` names the funding to reverse while it
+   * stands, to a member who can change the transaction's account.
    */
   async getGoalActivity(input: ActivityPageInput): Promise<{ activities: GoalActivityEntryDto[]; limit: number; offset: number; total: number }> {
     const goal = await this.findGoal(input.goalKey, input, ['currencyKey']);
@@ -297,9 +335,12 @@ export class GoalService {
       // repeat one entry and skip another.
       { ...HIDDEN_TOO, limit: input.limit, offset: input.offset, orderBy: [{ occurredAt: 'desc' }, { goalActivityKey: 'desc' }], populate: ['currencyKey'] },
     );
-    const expiredFundedTransactionKeys = await this.getExpiredFundedTransactionKeys(goal, activities, input);
+    const [expiredFundedTransactionKeys, standingFundingKeys] = await Promise.all([this.getExpiredFundedTransactionKeys(goal, activities, input), this.getStandingFundingKeys(goal, activities, input)]);
     const entries = activities.map((activity) =>
-      toGoalActivityEntryDto(activity, activity.type === GoalActivityType.SPENT_FROM_GOAL && !!activity.transactionKey && expiredFundedTransactionKeys.has(activity.transactionKey.transactionKey)),
+      toGoalActivityEntryDto(activity, {
+        goalTransactionFundingKey: standingFundingKeys.get(activity.goalActivityKey) ?? null,
+        transactionExpired: activity.type === GoalActivityType.SPENT_FROM_GOAL && !!activity.transactionKey && expiredFundedTransactionKeys.has(activity.transactionKey.transactionKey),
+      }),
     );
     return { activities: entries, limit: input.limit, offset: input.offset, total };
   }
@@ -536,12 +577,51 @@ export class GoalService {
     return em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, orderBy: { occurredAt: 'desc' } });
   }
 
-  private async getTransactionFundings(transaction: Transaction, input: GoalContext, em: EntityManager = this.em): Promise<GoalTransactionFunding[]> {
-    return em.find(GoalTransactionFunding, {
+  /**
+   * The funding each `spent_from_goal` entry recorded, by the entry's key, while it is not reversed
+   * and the actor may reverse it.
+   * Nothing stores the link. An entry and its funding are saved together, so the payments of one
+   * transaction are paired in the order they were made, each with the first entry of its amount.
+   */
+  private async getStandingFundingKeys(goal: Goal, activities: GoalActivity[], input: AccountActor): Promise<Map<number, number>> {
+    const spentOn = [...new Set(activities.flatMap((activity) => (activity.type === GoalActivityType.SPENT_FROM_GOAL && activity.transactionKey ? [activity.transactionKey.transactionKey] : [])))];
+    const transactionKeys = [...(await writableTransactionKeys(this.em, spentOn, input, { includeDeleted: true }))];
+    const standing = new Map<number, number>();
+    if (transactionKeys.length === 0) return standing;
+    const where = { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey), transactionKey: { transactionKey: { $in: transactionKeys } } };
+    const [fundings, spent] = await Promise.all([
+      this.em.find(GoalTransactionFunding, where, { ...HIDDEN_TOO, orderBy: { goalTransactionFundingKey: 'asc' } }),
+      this.em.find(GoalActivity, { ...where, type: GoalActivityType.SPENT_FROM_GOAL }, { ...HIDDEN_TOO, orderBy: { goalActivityKey: 'asc' } }),
+    ]);
+    const unpaired = [...spent];
+    for (const funding of fundings) {
+      const activity = unpaired.find((entry) => entry.transactionKey?.transactionKey === funding.transactionKey.transactionKey && big(entry.amount).eq(big(funding.amount)));
+      if (!activity) continue;
+      unpaired.splice(unpaired.indexOf(activity), 1);
+      if (!funding.reversedAt) standing.set(activity.goalActivityKey, funding.goalTransactionFundingKey);
+    }
+    return standing;
+  }
+
+  /** What goals paid toward a transaction and did not take back. */
+  private async getStandingFundings(transaction: Transaction, input: GoalContext, em: EntityManager = this.em): Promise<PaidByGoal[]> {
+    const fundings = await em.find(GoalTransactionFunding, {
       deletedAt: undefined,
+      reversedAt: null,
       tenantKey: getRef(em, Tenant, input.tenantKey),
       transactionKey: transaction,
     }, HIDDEN_TOO);
+    return fundings.map((funding) => ({ amount: funding.amount, currency: funding.currencyKey.currencyKey }));
+  }
+
+  /** What was paid, of a transaction goals can pay for; refuses any other. */
+  private expenseOf(transaction: Transaction): StoredPayment {
+    // A retracted charge never moved money, so a goal cannot pay for it. PENDING
+    // can: it is committed spending, and its booking replaces it in place.
+    if (isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new BadRequestError('Transaction has expired and cannot be funded from a goal', ERROR_CODE.TRANSACTION_EXPIRED);
+    const payment = storedPaymentOf(transaction);
+    if (!big(payment.standing ?? payment.ownerAmount).lt(0)) throw new BadRequestError('Transaction must be an expense');
+    return payment;
   }
 
   /** Whether anything the goal paid still counts. */
@@ -696,6 +776,7 @@ export interface GoalActivityEntryDto {
   destinationType: null | string;
   goalActivityKey: number;
   goalKey: number;
+  goalTransactionFundingKey: null | number;
   note: null | string;
   occurredAt: Date;
   sourceKey: null | number;
@@ -728,7 +809,7 @@ export function toGoalAccountLinkDto(link: GoalAccountLink): GoalAccountLinkDto 
 }
 
 /** Populate the activity's `currencyKey` first. */
-export function toGoalActivityEntryDto(activity: GoalActivity, transactionExpired: boolean): GoalActivityEntryDto {
+export function toGoalActivityEntryDto(activity: GoalActivity, { goalTransactionFundingKey, transactionExpired }: Pick<GoalActivityEntryDto, 'goalTransactionFundingKey' | 'transactionExpired'>): GoalActivityEntryDto {
   return {
     amount: activity.amount ?? null,
     appuserKey: activity.appuserKey.appuserKey,
@@ -740,6 +821,7 @@ export function toGoalActivityEntryDto(activity: GoalActivity, transactionExpire
     destinationType: activity.destinationType ?? null,
     goalActivityKey: activity.goalActivityKey,
     goalKey: activity.goalKey.goalKey,
+    goalTransactionFundingKey,
     note: activity.note ?? null,
     occurredAt: activity.occurredAt,
     sourceKey: activity.sourceKey ?? null,

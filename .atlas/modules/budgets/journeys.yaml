@@ -95,6 +95,7 @@ budget-overrun:
     - apps/mobile/src/features/budgets/budget-month-screen.tsx
     - apps/mobile/src/features/budgets/budget-overrun-review.tsx
     - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - packages/shared/lib/budget-recurrence
 budget-move:
   title: Cover an overspent monthly category from another category
@@ -157,6 +158,7 @@ budget-adjustment:
     - apps/web/components/budget/BudgetTable.tsx
     - apps/mobile/src/features/budgets/budget-parts.tsx
     - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
     - packages/shared/lib/budget-recurrence
 budget-starting-balance:
@@ -176,6 +178,7 @@ budget-starting-balance:
     - apps/web/components/budget/BudgetTable.tsx
     - apps/mobile/src/features/budgets/budget-parts.tsx
     - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
     - packages/shared/lib/budget-recurrence
 native-budget:
@@ -196,6 +199,8 @@ native-budget:
     - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
     - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
 native-income:
   title: Add and edit a recurring budget income
   profiles:

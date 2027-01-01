@@ -6,6 +6,10 @@ export const availableToAssignQueryKey = ["goals", "available-to-assign"] as con
 export const availableToAssignInQueryKey = (currency: string) =>
   [...availableToAssignQueryKey, currency] as const;
 
+/** Under `goalsQueryKey`, which every payment from a goal and every undone one invalidates. */
+export const goalLeftToPayQueryKey = (transactionKey: number) =>
+  ["goals", "left-to-pay", transactionKey] as const;
+
 export const debtStrategyQueryKey = ["goals", "debt-strategy"] as const;
 
 export const goalDetailsRootKey = ["goal"] as const;

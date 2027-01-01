@@ -54,7 +54,7 @@ async function open(matchSuggestion: MatchTransactionDto | null, hidden = false,
       </PrivacyModeProvider>
     </QueryClientProvider>,
   )
-  return { onClose, view }
+  return { client, onClose, view }
 }
 
 const sent = () => mockWrite.mock.calls.map(([endpoint, options]) => [endpoint.path, options.body])
@@ -131,4 +131,18 @@ it('matches with a bank transaction chosen by hand, after comparing the two', as
   expect(view.queryByRole('button', { name: 'Keep both' })).toBeNull()
   await fireEvent.press(view.getByRole('button', { name: 'Same payment' }))
   await waitFor(() => expect(sent()).toEqual([['/v1/account/transaction/7/match', { bankTransactionId: 9 }]]))
+})
+
+it('keeps the transactions to choose from when the server cannot be reached, and says so', async () => {
+  mockRead.mockResolvedValueOnce({ candidates: [bank({ merchantName: 'Other shop', transactionKey: 9 })] })
+  const { client, view } = await open(null)
+  await view.findByRole('button', { name: /Other shop/ })
+  mockRead.mockRejectedValueOnce(new ApiError('network'))
+  await client.invalidateQueries({ predicate: () => true })
+  expect(await view.findByText("The bank transactions could not be loaded.")).toBeTruthy()
+  expect(view.getByRole('button', { name: /Other shop/ })).toBeTruthy()
+  mockRead.mockRejectedValueOnce(new ApiError('http', 404))
+  await client.invalidateQueries({ predicate: () => true })
+  await waitFor(() => expect(view.queryByRole('button', { name: /Other shop/ })).toBeNull())
+  expect(view.getAllByText("The bank transactions could not be loaded.")).toHaveLength(1)
 })

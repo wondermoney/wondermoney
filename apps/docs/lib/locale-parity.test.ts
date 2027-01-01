@@ -47,7 +47,11 @@ Ancora nulla.
 function failures(changes: Record<string, string | null> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'docs-parity-'));
   dirs.push(root);
-  const files: Record<string, string | null> = { 'it/meta.json': '{"title":"Documentazione"}' };
+  const files: Record<string, string | null> = {
+    'de/meta.json': '{"title":"Dokumentation"}',
+    'fr/meta.json': '{"title":"Documentation"}',
+    'it/meta.json': '{"title":"Documentazione"}',
+  };
   for (const locale of ['en', 'pt', 'es']) {
     files[`${locale}/meta.json`] = META;
     files[`${locale}/index.mdx`] = '# Home';
@@ -94,6 +98,17 @@ describe('Italian, translated page by page', () => {
     }
   });
 
+  it('reads a French number with a no-break space between the thousands', () => {
+    const found = (limit: string) =>
+      failures({
+        'en/budgets.mdx': ENGLISH.replace('Wait 3 days', 'Wait 5,000 days'),
+        'fr/budgets.mdx': ITALIAN.replaceAll('/it/', '/fr/').replace('3 giorni', `${limit} jours`),
+      });
+    expect(found('5\u202f000')).toEqual([]);
+    expect(found('5\u00a0000')).toEqual([]);
+    expect(found('5\u202f001')[0]).toContain('numbers: missing 5000; not in en: 5001');
+  });
+
   it('fails when a heading has no English anchor, so links to it would break', () => {
     expect(italianPage(' [#common-issues]', '')[0]).toContain('headings: missing ## #common-issues');
   });
@@ -118,6 +133,17 @@ describe('Italian, translated page by page', () => {
   it('fails when its own navigation list differs', () => {
     expect(failures({ 'it/meta.json': JSON.stringify({ title: 'Docs', pages: ['index'] }) })[0]).toContain(
       '"pages" is missing "budgets"',
+    );
+  });
+});
+
+describe.each(['de', 'fr'])('%s, translated page by page like Italian', (locale) => {
+  const page = ITALIAN.replace('/it/docs/accounts', `/${locale}/docs/accounts`);
+
+  it('accepts a page that matches the English one, and fails for one that does not', () => {
+    expect(failures({ [`${locale}/budgets.mdx`]: page })).toEqual([]);
+    expect(failures({ [`${locale}/budgets.mdx`]: page.replace('Attendi 3', 'Attendi 5') })[0]).toContain(
+      `${locale}/budgets.mdx is behind en/budgets.mdx`,
     );
   });
 });

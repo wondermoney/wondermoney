@@ -8,7 +8,7 @@ import { CategoriesRoute } from './categories-route'
 let mockAccess = 'allowed'
 const mockRefetch = jest.fn(async () => undefined)
 const mockRefetchAccess = jest.fn(async () => undefined)
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() }) }))
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() }) }))
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: mockRefetchAccess }) }))
 const categories = { categories: [
   { categoryKey: 1, name: 'FOOD', textColor: '#111111', bgColor: '#AABBCC', icon: 'cooking-pot', isSystemCategory: true, childCategory: [
@@ -20,7 +20,7 @@ jest.mock('./use-categories', () => ({ useCategories: () => ({ refetch: mockRefe
 jest.mock('./use-category-write', () => ({
   useCategoryWrite: () => ({ mutate: jest.fn(), isPending: false }),
   useCategoryWriteDemoLocked: () => false,
-  useCategoryWriteGate: () => null,
+  useCategoryWriteReview: () => ({ paused: false, review: jest.fn() }),
 }))
 
 const renderRoute = async () => {

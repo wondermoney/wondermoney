@@ -363,7 +363,7 @@ describe('auth recovery coordinator', () => {
       .mockResolvedValueOnce(undefined)
 
     const failure = await coordinator.recoverTrustedUnauthorized()
-    expect(failure).toEqual({ status: 'auth-session' })
+    expect(failure).toEqual({ status: 'session-ending' })
     expect(JSON.stringify(failure)).not.toContain('sensitive')
     await expect(coordinator.recoverTrustedUnauthorized()).resolves.toEqual({
       status: 'session-revoked',
@@ -383,8 +383,8 @@ describe('auth recovery coordinator', () => {
     expect(transitionAuthenticatedContext).toHaveBeenCalledTimes(1)
     transition.reject(new Error('secret'))
     await expect(Promise.all([first, second])).resolves.toEqual([
-      { status: 'auth-session' },
-      { status: 'auth-session' },
+      { status: 'session-ending' },
+      { status: 'session-ending' },
     ])
   })
 

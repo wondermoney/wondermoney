@@ -26,7 +26,8 @@ change, amber for attention. Everything else is neutral ink.
 
 ### `FormBar` (`form-bar`)
 `FormBar({ title?, onClose, closeLabel, closeDisabled?, onSave?, next?, saveLabel?, saveDisabled?,
-saving?, testID? })`. Use Cancel on the left. Set `next` to show Next when a review
+saving?, testID? })`. With larger text the title shrinks before a word breaks (`useTitleFit`, as in
+`PageHeader` and `ObjectHeader`). Use Cancel on the left. Set `next` to show Next when a review
 follows. Otherwise the action reads Save. Set `saveDisabled` until the form is valid. Use `saving` to show
 a spinner and announce busy. Put it first inside the screen's
 `SafeAreaView`, outside the `ScrollView`. Without `onSave` it shows close only (loading, error).
@@ -53,7 +54,8 @@ empty: "Choose", "None", "Today"). `FormGroup` is the one subtle rounded contain
 hairlines between rows. The accessible name is "label, value"; pass `accessibilityLabel` when it
 should differ from the visible label ("Category (optional)"). `error` puts a destructive line
 under the row (role alert); `hint` a muted one. The label never truncates: it keeps its natural
-width (wrapping past two thirds of the row) and the value or input beside it shrinks instead.
+width (wrapping past two thirds of the row) and the value or input beside it shrinks instead. With
+larger text, a value or input without room for its text goes below the label.
 - `FormRow({ label, value?, placeholder?, onPress, … })` opens your own sheet or picker.
 - `FormSelectRow({ options, value, onChange, placeholder, sheetTitle?, … })` opens an `OptionSheet`.
 - `FormTextRow({ label, value, onChangeText, multiline?, … TextInputProps })`: typed, value
@@ -98,11 +100,11 @@ the field and the first tap on a button only closes it. `form-scroll-view.test.t
 
 ### `AmountEntry` (`amount-entry`)
 `AmountEntry({ value, onChangeText, currency, locale, accessibilityLabel, caption?, error?,
-editable?, autoFocus? })`: the flow's amount, big and centred in Geist Mono at `display`, the
+editable?, autoFocus?, signed? })`: the flow's amount, big and centred in Geist Mono at `display`, the
 currency symbol muted on the locale's side. Tapping the block opens a decimal keypad. Strings in
 and out; the caller accepts `,` as the decimal point. With `allowExpressions` the keyboard is
 `expressionKeyboard` (`expression-keyboard.ts`): use it for any field that takes a sum, and
-`signedNumberKeyboard` for one number that can be negative.
+`signedNumberKeyboard` for one number that can be negative (`signed` here).
 ```tsx
 <AmountEntry accessibilityLabel={t('x.amount')} value={amount} onChangeText={setAmount}
   currency={currency?.code ?? null} locale={locale} error={amountError} />
@@ -396,7 +398,8 @@ Nothing renders without a valid time. The words come from `formatRelativeTime` i
 `Sheet({ visible, title, closeLabel?, onClose, footer?, children })`: a bottom sheet with title,
 close and scrolling content. `OptionSheet({ visible, title, options | groups, value?, mode?,
 dismissLabel?, onSelect, onClose })`: `choice` (radio rows, current value violet with a check) or
-`menu` (menu items). Choosing closes the sheet, then calls `onSelect`. On a wide screen the panel
+`menu` (menu items). With larger text an option takes the lines it needs and keeps its words
+whole (`useWholeWords`); at the normal size it stays on one line. Choosing closes the sheet, then calls `onSelect`. On a wide screen the panel
 is no wider than the content column and sits under it, right of the tab rail on a tab screen
 (`useSheetPanelStyle`); the scrim still covers the whole window, and a tap anywhere outside the
 panel closes it. The panel rests on the bottom edge and rises onto a docked keyboard only while a

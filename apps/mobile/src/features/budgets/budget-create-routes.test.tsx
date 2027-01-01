@@ -7,13 +7,15 @@ import { ApiError } from '@/lib/api/errors'
 
 import { BudgetAddCategoryRoute } from './budget-add-category-route'
 import { BudgetCreateRoute } from './budget-create-route'
+import type { BudgetDraft } from './budget-create-model'
 import type { BudgetAddCategoryWrite, BudgetCreateWrite } from './budgets-contract'
 import { FirstBudgetPushOffer } from './first-budget-push-offer'
 import { budgetFixture } from './test-fixtures'
 
 const mockCreatePayload: BudgetCreateWrite = { houseHoldSize: 2, dependentsNum: 0, incomes: [] }
 const mockCategoryPayload: BudgetAddCategoryWrite = { categoryKey: 12, amountBudgeted: 80, recurrency: 'MONTHLY' }
-const mockCreate = { isPending: false, mutateAsync: jest.fn() }
+const mockDraft: BudgetDraft = { household: 2, dependents: 0, incomes: [], visibility: 'household' }
+const mockCreate = { isPending: false, lostBudget: null, checkBudgets: jest.fn(), createAnother: jest.fn(), mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
 let mockReadOnly = false
@@ -58,9 +60,9 @@ jest.mock('./use-add-budget-category', () => {
   return { ...actual, useAddBudgetCategory: () => mockAddCategory }
 })
 jest.mock('./budget-create-screen', () => ({
-  BudgetCreateScreen: (props: { currency: string | null; candidates: readonly { id: number }[] | null; reconciliationFailed: boolean; failure: string | null; onSubmit: (value: BudgetCreateWrite) => Promise<void>; onCreateAnother: () => void; onBack: () => void; onDirtyChange?: (dirty: boolean) => void }) => {
+  BudgetCreateScreen: (props: { currency: string | null; candidates: readonly { id: number }[] | null; reconciliationFailed: boolean; failure: string | null; onSubmit: (value: BudgetCreateWrite, draft: BudgetDraft) => Promise<void>; onCreateAnother: () => void; onBack: () => void; onDirtyChange?: (dirty: boolean) => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`create:${props.failure ?? 'none'}:${props.reconciliationFailed ? 'failed' : props.candidates?.map((item) => item.id).join(',') ?? 'open'}`}</Native.Text><Native.Text>{`currency:${props.currency}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit create" onPress={() => void props.onSubmit(mockCreatePayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Create another test" onPress={props.onCreateAnother} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Change a value" onPress={() => props.onDirtyChange?.(true)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close form" onPress={props.onBack} /></>
+    return <><Native.Text>{`create:${props.failure ?? 'none'}:${props.reconciliationFailed ? 'failed' : props.candidates?.map((item) => item.id).join(',') ?? 'open'}`}</Native.Text><Native.Text>{`currency:${props.currency}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit create" onPress={() => void props.onSubmit(mockCreatePayload, mockDraft)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Create another test" onPress={props.onCreateAnother} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Change a value" onPress={() => props.onDirtyChange?.(true)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close form" onPress={props.onBack} /></>
   },
 }))
 jest.mock('./budget-add-category-screen', () => ({
@@ -81,6 +83,7 @@ describe('cancelled budget creation reconciliation', () => {
     mockReadOnly = false
     mockCreate.isPending = false
     mockCreate.mutateAsync.mockRejectedValue(new ApiError('cancelled'))
+    mockCreate.checkBudgets.mockResolvedValue([{ id: 9, name: 'Candidate' }])
     mockInventory.mockReturnValue({ data: { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }] }, isLoading: false, isError: false })
     mockRead.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/budget/full'
       ? { budgets: [budgetFixture] }
@@ -185,26 +188,33 @@ describe('cancelled budget creation reconciliation', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/budgets', params: { firstBudget: 'create-visit' } }))
   })
 
-  it('refreshes inventory and full list, retains the payload, and blocks resubmit until Create another', async () => {
+  it('reads the budgets, retains the payload, and blocks resubmit until Create another', async () => {
     const view = await render(<BudgetCreateRoute />, { wrapper })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit create' })) })
     await waitFor(() => expect(view.getByText('create:unknown:9')).toBeOnTheScreen())
-    expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path)).toEqual(expect.arrayContaining(['/v1/budget', '/v1/budget/full']))
+    expect(mockCreate.checkBudgets).toHaveBeenCalledTimes(1)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit create' })) })
     expect(mockCreate.mutateAsync).toHaveBeenCalledTimes(1)
-    expect(mockCreate.mutateAsync).toHaveBeenCalledWith(mockCreatePayload)
+    expect(mockCreate.mutateAsync).toHaveBeenCalledWith({ draft: mockDraft, payload: mockCreatePayload })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Create another test' })) })
     await waitFor(() => expect(view.getByText('create:none:open')).toBeOnTheScreen())
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit create' })) })
     await waitFor(() => expect(mockCreate.mutateAsync).toHaveBeenCalledTimes(2))
-    expect(mockCreate.mutateAsync).toHaveBeenLastCalledWith(mockCreatePayload)
+    expect(mockCreate.mutateAsync).toHaveBeenLastCalledWith({ draft: mockDraft, payload: mockCreatePayload })
   })
 
-  it('keeps creation blocked when either authoritative refresh fails', async () => {
-    mockRead.mockImplementation(async (endpoint: { path: string }) => {
-      if (endpoint.path === '/v1/budget/full') throw new ApiError('network')
-      return { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }] }
-    })
+  it('keeps the form open for another try when the budget never left the phone', async () => {
+    mockCreate.mutateAsync.mockRejectedValue(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    for (const calls of [1, 2]) {
+      await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+      await waitFor(() => expect(view.getByText('create:general:open')).toBeOnTheScreen())
+      expect(mockCreate.mutateAsync).toHaveBeenCalledTimes(calls)
+    }
+  })
+
+  it('keeps creation blocked when the budgets cannot be read', async () => {
+    mockCreate.checkBudgets.mockRejectedValue(new ApiError('network'))
     const view = await render(<BudgetCreateRoute />, { wrapper })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit create' })) })
     await waitFor(() => expect(view.getByText('create:unknown:failed')).toBeOnTheScreen())
@@ -226,6 +236,13 @@ describe('cancelled category-add reconciliation', () => {
     mockParams = { budgetId: '7' }
     mockAddCategory.mutateAsync.mockRejectedValue(new ApiError('cancelled'))
     mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isError: false, isAccessTransition: false, refetch: jest.fn() })
+  })
+
+  it.each([[new ApiError('network'), 'ready'], [new ApiError('http', 502), 'ready'], [new ApiError('http', 403), 'error']])('after a refresh that failed with %s the form is %s', async (error, state) => {
+    mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isError: true, error, isAccessTransition: false, refetch: jest.fn() })
+    mockUseBudgetMonth.mockReturnValue({ data: month([11]), isLoading: false, isError: true, error, isNotFound: false, isAccessTransition: false })
+    const view = await render(<BudgetAddCategoryRoute />)
+    expect(view.getByText(`state:${state}`)).toBeOnTheScreen()
   })
 
   it('offers recovery when reading the budget list fails, even before a month is known', async () => {
@@ -286,6 +303,16 @@ describe('cancelled category-add reconciliation', () => {
     expect(refetch).toHaveBeenCalledTimes(1)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit category' })) })
     expect(mockAddCategory.mutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the category open for another try when it never left the phone', async () => {
+    mockAddCategory.mutateAsync.mockRejectedValue(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+    const view = await render(<BudgetAddCategoryRoute />, { wrapper })
+    for (const calls of [1, 2]) {
+      await fireEvent.press(view.getByRole('button', { name: 'Submit category' }))
+      await waitFor(() => expect(view.getByText('category:general:open')).toBeOnTheScreen())
+      expect(mockAddCategory.mutateAsync).toHaveBeenCalledTimes(calls)
+    }
   })
 
   it('retains the payload and clears the gate only after an explicit new attempt for confirmed absence', async () => {

@@ -16,6 +16,7 @@ import {
   buildSupportMailDestination,
   externalDestinations,
   helpDocsUrl,
+  whatsNewUrl,
   type FeedbackCategory,
 } from './link-policy'
 import { MoreScreen } from './more-screen'
@@ -57,14 +58,14 @@ export function MoreRoute() {
         ? { count: pendingChanges.count, onOpen: () => router.push('/more/pending-changes' as unknown as Href) }
         : undefined}
       onOpenHelp={() => openApprovedExternal(helpDocsUrl(i18n.language))}
-      {...(onHostedServer ? hostedOnlyActions(appInfo) : {})}
+      {...(onHostedServer ? hostedOnlyActions(appInfo, i18n.language) : {})}
     />
   )
 }
 
-function hostedOnlyActions(appInfo: ReturnType<typeof getRuntimeAppDisplayInfo>) {
+function hostedOnlyActions(appInfo: ReturnType<typeof getRuntimeAppDisplayInfo>, language: string) {
   return {
-    onOpenWhatsNew: () => openApprovedExternal(externalDestinations.whatsNew),
+    onOpenWhatsNew: () => openApprovedExternal(whatsNewUrl(language)),
     onOpenPrivacy: () => openApprovedExternal(externalDestinations.privacy),
     onOpenTerms: () => openApprovedExternal(externalDestinations.terms),
     onOpenSupport: async () => {

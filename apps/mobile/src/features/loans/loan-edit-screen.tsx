@@ -11,6 +11,7 @@ import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
@@ -61,6 +62,8 @@ type Props = Readonly<{
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveLoan: (value: LoanWrite) => Promise<void>
+  /** The details are saved. `confirming`: the net worth switch still waits for its own answer. */
+  onDetailsSaved: (confirming: boolean) => void
   onRefreshAuthoritative: () => Promise<LoanEditModel | null>
   pending: boolean
   refreshRequired: boolean
@@ -139,7 +142,7 @@ export function LoanEditScreen(props: Props) {
  * then the net worth switch on its own, which saves through its own
  * confirmation rather than the ✓.
  */
-function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefreshAuthoritative, pending, refreshRequired, securedAssets = [] }: Omit<Props, 'state' | 'onRetry'> & { model: LoanEditModel; stale: boolean }) {
+function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onDetailsSaved, onRefreshAuthoritative, pending, refreshRequired, securedAssets = [] }: Omit<Props, 'state' | 'onRetry'> & { model: LoanEditModel; stale: boolean }) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -165,7 +168,7 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefre
   const [includeInNetWorth, setIncludeInNetWorth] = useState(model.includeInNetWorth)
   const [confirmationTarget, setConfirmationTarget] = useState<boolean | null>(null)
   const [refreshingAuthoritative, setRefreshingAuthoritative] = useState(false)
-  const [failure, setFailure] = useState<LoanWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<LoanWriteFailure>()
   const typed = { originalPrincipal: decimal(originalPrincipal), openingPrincipalBalance: decimal(openingPrincipalBalance), regularPaymentAmount: decimal(regularPaymentAmount), annualInterestRateBps: decimal(annualInterestRateBps), termMonths }
   const changes = createLoanMetadataChanges(saved, { name, providerName, notes, type, rateType, amortizationMethod, openingBalanceDate, paymentDayOfMonth, securedAssetKey, ...typed })
   const inclusionDirty = includeInNetWorth !== saved.includeInNetWorth
@@ -198,10 +201,12 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefre
     setFailure(null)
     try {
       await onSaveLoan(changes)
-      setSaved((current) => ({ ...current, ...changes }))
     } catch (error) {
       setFailure(classifyLoanWriteFailure(error))
+      return
     }
+    setSaved((current) => ({ ...current, ...changes }))
+    onDetailsSaved(confirmationTarget !== null)
   }
 
   const stageInclusion = (target: boolean) => {
@@ -285,8 +290,9 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefre
       <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {stale && !refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.stale')} /> : null}
-          {failure ? <Notice message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
-          {refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" /> : null}
+          {/* After a save without an answer, this one notice says it all; the save's own line would repeat it. */}
+          {refreshRequired ? <Notice key={turn} scrollIntoView action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" />
+            : failure ? <Notice key={turn} scrollIntoView message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
           <AmountEntry
             accessibilityLabel={t('loanEdit.principal')}
             caption={t('loanEdit.principal')}

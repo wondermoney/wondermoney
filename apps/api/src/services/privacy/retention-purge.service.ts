@@ -40,6 +40,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
  * | `creditCardReminders` | payment-due reminder deliveries | the delivery last changed |
+ * | `requestKeys` | the key a request was sent with, and its answer | (not 30 days) no repeat can use it: a day after the request |
  * | `analyticsEvents` | our copy of a service event | it was delivered to PostHog |
  * | `receiptScans` | a receipt image sent for reading, with its file | it was read |
  * | `portfolioImports` | an imported portfolio file, its rows and its file | the import last changed |
@@ -125,6 +126,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['pushClaims', () => purgePushNotificationClaims(em, now, limits)],
     ['bankSyncAlerts', () => purgeBankSyncAlertDeliveries(em, now)],
     ['creditCardReminders', () => purgeCreditCardReminderDeliveries(em, now, limits)],
+    ['requestKeys', () => purgeRequestKeys(em, now, limits)],
     ['analyticsEvents', () => purgeDeliveredAnalyticsEvents(em, now, limits)],
     ['receiptScans', () => purgeReceiptScans(em, now, storage, limits)],
     ['portfolioImports', () => purgePortfolioImports(em, now, storage, limits, input.logger)],
@@ -290,6 +292,14 @@ export async function clearQuietEmailDates(em: EntityManager, now: Date): Promis
     'run',
   ));
   return { emailed, lastUsed };
+}
+
+/**
+ * Request keys (`keyed_request`), once a request sent again no longer gets the first answer. That
+ * includes a claim whose process died: it expires with the day it was taken.
+ */
+function purgeRequestKeys(em: EntityManager, now: Date, limits: Limits): Promise<BatchedDelete> {
+  return deleteInBatches(em, 'keyed_request', 'keyed_request_key', 't.expires_at <= ?::timestamptz', [now], limits);
 }
 
 /**

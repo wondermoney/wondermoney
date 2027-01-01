@@ -4,17 +4,18 @@ import { accountLocale } from '@utils/account-language';
 
 import type { BankRecoveryEmailInput } from '../email';
 
-const { loggerInfo, resendCtor, resendSendMock } = vi.hoisted(() => {
+const { loggerInfo, loggerWarn, resendCtor, resendSendMock } = vi.hoisted(() => {
   const resendSend = vi.fn();
   return {
     loggerInfo: vi.fn(),
+    loggerWarn: vi.fn(),
     resendCtor: vi.fn(function () { return { emails: { send: resendSend } }; }),
     resendSendMock: resendSend,
   };
 });
 
 vi.mock('@utils/logger', () => ({
-  default: { error: vi.fn(), info: loggerInfo, warn: vi.fn() },
+  default: { error: vi.fn(), info: loggerInfo, warn: loggerWarn },
 }));
 
 vi.mock('resend', () => ({ Resend: resendCtor }));
@@ -622,6 +623,22 @@ describe('password reset and email verification in the account language', () => 
     }
 
     expect(new Set(resendSendMock.mock.calls.map(([payload]) => (payload as { subject: string }).subject)).size).toBe(10);
+  });
+
+  it.each([
+    ['refuses it', { message: 'The domain is not verified', name: 'invalid_from_address', statusCode: 403 }, 'invalid_from_address'],
+    ['does not answer', { message: 'Unable to fetch data.', name: 'application_error', statusCode: null }, 'did not say'],
+  ])('logs, without the address, when the provider %s, as neither the person nor a retry would', async (_case, error, reason) => {
+    resendSendMock.mockResolvedValue({ data: null, error });
+    const { sendEmailVerificationEmail, sendPasswordResetEmail } = await loadModule('production');
+    loggerWarn.mockClear();
+
+    await sendPasswordResetEmail({ email: 'ana@example.test' }, resetUrl, 'EN');
+    await sendEmailVerificationEmail({ email: 'ana@example.test' }, verificationUrl, 'EN');
+
+    const logged = loggerWarn.mock.calls.map((call) => JSON.stringify(call));
+    expect(logged).toEqual([expect.stringContaining('Password reset'), expect.stringContaining('Email verification')]);
+    expect(logged.every((line) => line.includes(reason) && !line.includes('ana@') && !line.includes('T0K3N'))).toBe(true);
   });
 
   it('reads English for a language it has no copy in', async () => {

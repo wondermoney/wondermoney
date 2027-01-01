@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -73,13 +73,13 @@ const typeLabel = (name: string) =>
     messages[`financial-transaction-type-${name}` as keyof typeof messages],
   );
 
-function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransactionEditModal>["data"]> = {}, locale = "en", localeMessages: object = messages) {
+function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransactionEditModal>["data"]> = {}, locale = "en", localeMessages: object = messages, closeModal = () => {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale={locale} messages={localeMessages as typeof messages}>
         <PortfolioTransactionEditModal
           isOpen
-          closeModal={() => {}}
+          closeModal={closeModal}
           data={{
             portfolioId: 5,
             transactionId: 41,
@@ -151,8 +151,7 @@ test("keeps a saved fee rebate when editing only the trade notes", async () => {
   await user.click(screen.getByRole("button", { name: messages.save }));
 
   assert.equal(mutateAsync.mock.calls.length, 1);
-  assert.equal(mutateAsync.mock.calls[0]?.[0].body.feeAmount, -2.5);
-  assert.equal(mutateAsync.mock.calls[0]?.[0].body.feeCurrencyId, "151");
+  assert.deepEqual(mutateAsync.mock.calls[0]?.[0].body, { notes: "Fee credited by broker" });
 });
 
 test("a blank enabled fee needs an amount, and switching fees off clears the saved pair", async () => {
@@ -172,6 +171,99 @@ test("a blank enabled fee needs an amount, and switching fees off clears the sav
   const { body } = mutateAsync.mock.calls[0][0];
   assert.equal(body.feeAmount, null);
   assert.equal(body.feeCurrencyId, null);
+});
+
+const field = (name: string) =>
+  document.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+const retype = async (name: string, value: string) => {
+  const user = userEvent.setup();
+  await user.clear(field(name));
+  await user.type(field(name), value);
+};
+const press = (name: string) =>
+  userEvent.setup().click(screen.getByRole("button", { name }));
+const bodies = () =>
+  mutateAsync.mock.calls.map(([request]) =>
+    JSON.parse(JSON.stringify((request as { body: unknown }).body)) as unknown,
+  );
+const converted = {
+  brokerId: 7,
+  feeAmount: "1.50",
+  feeCurrencyId: 151,
+  notes: "First buy",
+  originalCurrencyId: 152,
+  originalUnitPrice: "110",
+};
+const amounts = {
+  quantity: 2,
+  unitPrice: 100,
+  settlementCurrencyId: "151",
+  originalUnitPrice: 110,
+  originalCurrencyId: "152",
+};
+
+test("a save leaves alone what was not changed", async () => {
+  mutateAsync.mockResolvedValue(undefined);
+  renderEditor(converted);
+  await userEvent.setup().type(screen.getByRole("textbox", { name: messages.notes }), "!");
+  await press(messages.save);
+  assert.deepEqual(bodies(), [{ notes: "First buy!" }]);
+});
+
+test("saving without a change sends nothing and closes", async () => {
+  const closeModal = vi.fn();
+  renderEditor(converted, "en", messages, closeModal);
+  await press(messages.save);
+  await waitFor(() => assert.equal(closeModal.mock.calls.length, 1));
+  assert.deepEqual(bodies(), []);
+});
+
+test("a new price goes with the quantity, the currency and the original price it was typed beside", async () => {
+  mutateAsync.mockResolvedValue(undefined);
+  renderEditor(converted);
+  await retype("unitPrice", "90");
+  await press(messages.save);
+  assert.deepEqual(bodies(), [{ ...amounts, unitPrice: 90 }]);
+});
+
+test("a new fee goes with its currency alone", async () => {
+  mutateAsync.mockResolvedValue(undefined);
+  renderEditor(converted);
+  await retype("feeAmount", "2");
+  await press(messages.save);
+  assert.deepEqual(bodies(), [{ feeAmount: 2, feeCurrencyId: "151" }]);
+});
+
+test("switching a buy to a sell sends the type alone", async () => {
+  mutateAsync.mockResolvedValue(undefined);
+  renderEditor(converted);
+  const user = userEvent.setup();
+  await user.click(screen.getAllByRole("combobox").find(({ textContent }) => textContent === typeLabel("BUY"))!);
+  await user.click(await screen.findByRole("option", { name: typeLabel("SELL") }));
+  await press(messages.save);
+  assert.deepEqual(bodies(), [{ financialTransactionTypeId: "2" }]);
+});
+
+test("after a save without an answer, the same save is sent again and a value put back is sent too", async () => {
+  mutateAsync.mockRejectedValueOnce(new Error("Network Error")).mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue(undefined);
+  renderEditor(converted);
+  await retype("quantity", "3");
+  await press(messages.save);
+  await press(messages.save);
+  await retype("quantity", "2");
+  await press(messages.save);
+  assert.deepEqual(bodies(), [{ ...amounts, quantity: 3 }, { ...amounts, quantity: 3 }, amounts]);
+});
+
+test("a value put back after a refusal is not sent", async () => {
+  mutateAsync.mockRejectedValueOnce({ response: { status: 400 } }).mockResolvedValue(undefined);
+  renderEditor(converted);
+  await retype("quantity", "3");
+  await press(messages.save);
+  await retype("quantity", "2");
+  await retype("feeAmount", "2");
+  await press(messages.save);
+  assert.deepEqual(bodies()[1], { feeAmount: 2, feeCurrencyId: "151" });
 });
 
 /** The day the date button shows. */
@@ -212,7 +304,9 @@ for (const [zone, stored, shown] of [
       mutateAsync.mockResolvedValue(undefined);
       renderEditor({ transactionDate: stored });
       assert.equal(dateButton().textContent, shown);
-      await userEvent.setup().click(screen.getByRole("button", { name: messages.save }));
+      const user = userEvent.setup();
+      await user.type(screen.getByRole("textbox", { name: messages.notes }), "Rebalanced");
+      await user.click(screen.getByRole("button", { name: messages.save }));
       assert.equal(mutateAsync.mock.calls.length, 1);
       assert.ok(!Object.hasOwn(sentBody(), "transactionDate"));
     }));
@@ -256,7 +350,7 @@ const estimateRedemptions = (estimatedAmount: number) =>
     .mockResolvedValue({ data: { currencyCode: "EUR", estimatedAmount } });
 const savedBody = async () => {
   await userEvent.setup().click(screen.getByRole("button", { name: messages.save }));
-  assert.equal(mutateAsync.mock.calls.length, 1);
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
   return mutateAsync.mock.calls[0]?.[0].body as Record<string, unknown>;
 };
 
@@ -267,7 +361,25 @@ test("a redemption opens on the amount received saved with it", async () => {
     name: messages["portfolio-ca-amount-received-use-estimate"],
   });
   assert.equal(receivedInput().value, "10500.5");
-  assert.equal((await savedBody()).amountReceived, 10500.5);
+  await userEvent.setup().type(screen.getByRole("textbox", { name: messages.notes }), "Moved");
+  assert.deepEqual(await savedBody(), { notes: "Moved" });
+});
+
+test("a new amount received goes with the principal it was paid for", async () => {
+  estimateRedemptions(10344.6);
+  renderEditor({ ...redemption, settlementAmount: "-10500.5000" });
+  await screen.findByRole("button", {
+    name: messages["portfolio-ca-amount-received-use-estimate"],
+  });
+  await retype("amountReceived", "10400");
+  assert.deepEqual(await savedBody(), {
+    amountReceived: 10400,
+    originalCurrencyId: null,
+    originalUnitPrice: null,
+    quantity: 10000,
+    settlementCurrencyId: "151",
+    unitPrice: 1,
+  });
 });
 
 test("an older redemption, saved at its principal, stays so until an amount is given", async () => {
@@ -277,7 +389,8 @@ test("an older redemption, saved at its principal, stays so until an amount is g
     name: messages["portfolio-ca-amount-received-use-estimate"],
   });
   assert.equal(receivedInput().value, "");
-  assert.equal((await savedBody()).amountReceived, null);
+  await userEvent.setup().type(screen.getByRole("textbox", { name: messages.notes }), "Old one");
+  assert.deepEqual(await savedBody(), { notes: "Old one" });
 
   mutateAsync.mockClear();
   await userEvent.setup().click(useEstimate);
@@ -287,19 +400,24 @@ test("an older redemption, saved at its principal, stays so until an amount is g
 test("a subscription has no amount received", async () => {
   renderEditor({ ...redemption, financialTransactionTypeId: 1, quantity: "10000", settlementAmount: "10000" });
   assert.equal(screen.queryByLabelText("Amount received"), null);
+  await retype("quantity", "9000");
   assert.ok(!Object.hasOwn(await savedBody(), "amountReceived"));
 });
 
 test("a redemption kept in another currency turns to euros only with the amount received", async () => {
   estimateRedemptions(10344.6);
   renderEditor({ ...redemption, settlementAmount: "-10000", settlementCurrencyId: 152 });
-  const useEstimate = await screen.findByRole("button", {
+  const useEstimate = () => screen.findByRole("button", {
     name: messages["portfolio-ca-amount-received-use-estimate"],
   });
+  await useEstimate();
+  await retype("quantity", "10000.5");
+  await userEvent.setup().type(receivedInput(), "1");
+  await userEvent.setup().clear(receivedInput());
   assert.equal(Number((await savedBody()).settlementCurrencyId), 152);
 
   mutateAsync.mockClear();
-  await userEvent.setup().click(useEstimate);
+  await userEvent.setup().click(await useEstimate());
   assert.equal(Number((await savedBody()).settlementCurrencyId), 151);
 });
 

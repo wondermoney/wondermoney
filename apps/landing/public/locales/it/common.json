@@ -11330,7 +11330,7 @@
       "schemaName": "WonderMoney Self-hosting",
       "schemaDescription": "Software open source di finanza personale con licenza AGPL che gira sul tuo server con Docker Compose o Kubernetes, con single sign-on e un'API REST con token personali.",
       "whatTitle": "La stessa app, sulla tua macchina",
-      "whatBody": "Un server self-hosted ha la stessa app di wonder.money: conti, sincronizzazione bancaria, budget, obiettivi, prestiti, famiglie e portafogli. Gli extra facoltativi si attivano quando li configuri e restano nascosti altrimenti.",
+      "whatBody": "Un server self-hosted ha la stessa app di wonder.money: conti, sincronizzazione bancaria, budget, obiettivi, prestiti, famiglie e portafogli. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Gli altri extra facoltativi si attivano quando li configuri e restano nascosti altrimenti.",
       "whatPoint1": "Un solo file Docker Compose esegue Postgres, l'API, un worker in background e l'app web",
       "whatPoint2": "Circa 2 GB di memoria libera: un piccolo VPS, un server di casa o un NAS",
       "whatPoint3": "Funzioni IA con qualsiasi endpoint compatibile con OpenAI, incluso un Ollama locale",
@@ -11344,6 +11344,7 @@
       "step2Body": "Lo script di installazione configura i container e genera i segreti. Aggiungi un dominio e HTTPS per usarlo fuori dalla tua rete.",
       "step3Title": "Comincia a usarlo",
       "step3Body": "Crea il tuo account, o ripristina un'esportazione da wonder.money: un'esportazione si carica in una famiglia vuota su un altro server.",
+      "compareLine": "Stai ancora scegliendo? Abbiamo confrontato WonderMoney con altre app da ospitare in proprio:",
       "apiTitle": "Un'API per i tuoi script",
       "apiBody": "Dai a uno script, a un foglio di calcolo o a una dashboard di casa l'accesso alle tue finanze con un token API personale, su wonder.money o sul tuo server.",
       "apiPoint1": "Un'API REST con documentazione di riferimento pubblica",
@@ -11365,6 +11366,7 @@
     },
     "comparison": {
       "eyebrow": "Confronto",
+      "disclosure": "Questa pagina è scritta da WonderMoney. Quello che dice su {{name}} viene dalle sue pagine, elencate in Fonti.",
       "tableTitle": "Fianco a fianco",
       "tableSubtitle": "Funzioni, prezzo e piattaforme, come ciascun prodotto li descriveva al {{date}}.",
       "featureLabel": "Funzione",
@@ -11400,6 +11402,10 @@
         "northAmericanBanks": {
           "label": "Sincronizzazione con banche di Stati Uniti e Canada",
           "wonderMoney": "SimpleFIN, su un server tuo"
+        },
+        "bookkeeping": {
+          "label": "Contabilità",
+          "wonderMoney": "Niente partita doppia: le transazioni vanno in categorie, un pagamento si può dividere, e un trasferimento collega due dei tuoi conti; nessun piano dei conti, libro giornale o fattura"
         },
         "budgeting": {
           "label": "Budget",
@@ -11447,6 +11453,7 @@
       "howFree": "Il maintainer paga i server, e chi vuole può contribuire. Non ci sono pubblicità né piani a pagamento, e i tuoi dati non vengono venduti. Se un giorno cambiasse, usarlo sul tuo server resterebbe gratis.",
       "moreTitle": "Altri confronti",
       "roundup": "Tutte le app che abbiamo confrontato, raggruppate in base a ciò che ognuna fa meglio:",
+      "selfHosted": "Le app che puoi eseguire sul tuo server, fianco a fianco:",
       "trademark": "{{name}} è un marchio del rispettivo titolare. WonderMoney non è affiliato a {{name}} né da esso approvato.",
       "ctaHeadline": "Prova WonderMoney con i tuoi conti",
       "ctaBody": "È gratis e open source. Usalo su wonder.money o installalo sul tuo server."
@@ -11470,6 +11477,7 @@
         "reports": "Report su flusso di cassa, patrimonio netto e spese, report personalizzati in tabella o grafico, e tutte le dashboard che vuoi",
         "investments": "I conti fuori budget seguono i saldi nel tempo, senza posizioni né quotazioni",
         "multiCurrency": "No: un budget funziona in una sola valuta; la documentazione descrive un ripiego con regole e un tasso di cambio inserito a mano",
+        "household": "Più persone possono avere un accesso, ognuna ai budget che scegli; serve un provider di identità OpenID",
         "importExport": "Importa file CSV, QIF, OFX, QFX e CAMT e budget di YNAB; esporta tutti i tuoi dati in un file zip, per un backup o per cambiare server",
         "api": "Un pacchetto Node.js con accesso completo ai tuoi dati e uno strumento da riga di comando; nessuna API HTTP"
       },
@@ -11494,11 +11502,13 @@
         "platforms": "Una web app; le app mobili sono progetti di terzi, come Abacus e Waterfly III",
         "europeanBanks": "Tramite il Data Importer, uno strumento separato, con Enable Banking (GoCardless solo per chi ha già un account), o da file CSV e CAMT",
         "northAmericanBanks": "Tramite il Data Importer, con SimpleFIN, Sophtron o Lunch Flow",
+        "bookkeeping": "Partita doppia: il denaro passa sempre da un conto a un altro, con suddivisioni, riconciliazione con l'estratto conto e transazioni ricorrenti; pensato per le finanze personali, non per la contabilità aziendale",
         "budgeting": "Un importo per budget per un periodo da un giorno a un anno, e salvadanai per gli obiettivi di risparmio; volutamente non a base zero",
         "rules": "Gruppi di regole con condizioni e azioni che impostano categoria, budget o tag, collegano un abbonamento o un salvadanaio e altro, su transazioni nuove o esistenti; nessuna categorizzazione con l'IA",
         "reports": "Report finanziario, di audit, di budget, di categoria, di tag e di spese e entrate, per qualsiasi periodo da un giorno a 20 anni, con grafici",
         "investments": "I conti di attività seguono i saldi, senza posizioni né quotazioni di mercato",
         "multiCurrency": "Conti in qualsiasi valuta, un importo in valuta estera su ogni transazione e conversione facoltativa nella tua valuta principale",
+        "household": "Più persone possono avere un accesso, ma le finanze di ognuna restano separate e non si possono condividere",
         "importExport": "Importa file CSV, CAMT.052 e CAMT.053 e dati bancari tramite il Data Importer; esporta tutte le transazioni in CSV, che non sa reimportare",
         "api": "Un'API REST con OAuth2 e token di accesso personali, e webhook"
       },
@@ -11546,7 +11556,7 @@
       "heroTitle": "WonderMoney vs Wallet by BudgetBakers",
       "heroSubtitle": "Wallet è un'app di budget di un'azienda di Praga fondata nel 2014, con il collegamento bancario incluso e venduto in un piano Premium. WonderMoney è gratis e open source, e puoi installarlo sul tuo server. Quanto vuoi pagare, e come vuoi collegare la tua banca, decide quasi tutto in questo confronto.",
       "rows": {
-        "price": "Gratis per registrare a mano. Premium, con un piano mensile, annuale o a vita al prezzo mostrato nell'app, aggiunge collegamento bancario, conti condivisi, investimenti, export e API; la prova gratuita parte quando aggiungi un quarto conto o colleghi una banca. Lifetime Premium: 49,99 € sull'App Store in Portogallo",
+        "price": "Gratis per registrare a mano. Premium, con un piano mensile, annuale o a vita al prezzo mostrato nell'app, aggiunge collegamento bancario, conti condivisi, investimenti, export e API; la prova gratuita parte quando aggiungi un quarto conto o colleghi una banca. Lifetime Premium: 29,99 € sull'App Store in Portogallo",
         "openSource": "No",
         "since": "Di BudgetBakers s.r.o., un'azienda di Praga fondata nel 2014",
         "hosting": "Solo sul servizio di BudgetBakers, su Amazon Web Services",
@@ -11648,6 +11658,7 @@
         "investments": "Investimenti e patrimonio netto"
       },
       "criteriaNote": "Le app sono raggruppate in base a ciò che ognuna fa meglio e, in ogni gruppo, in ordine alfabetico, senza classifica.",
+      "selfHosted": "Vuoi eseguire l'app sul tuo server?",
       "groupsTitle": "Quale fa per te",
       "groups": {
         "budgetingMethod": "La migliore per seguire un metodo di budget",
@@ -11689,10 +11700,25 @@
         "compareLunchMoney": {
           "bestFor": "Soldi in molte valute: più di 160, ogni transazione convertita al tasso della sua data. Il collegamento bancario è integrato per alcune o la maggior parte delle banche di 17 paesi europei, e puoi fare il budget per periodi diversi dal mese.",
           "skipIf": "Preferisci non pagare un abbonamento, vuoi un'app open source da gestire tu, o vuoi che ogni persona della famiglia condivida solo i conti che sceglie: in Lunch Money tutti vedono tutti i conti."
+        },
+        "compareGnucash": {
+          "bestFor": "Contabilità in partita doppia sul tuo computer, senza server e senza bisogno di connessione, in più di cento valute, con report che puoi modificare e salvare. Gratuito con licenza GNU GPL, e sviluppato dal 1997.",
+          "skipIf": "Vuoi un'app web o per telefono, più persone che la usano insieme, o sincronizzare un conto personale fuori dalla Germania: GnuCash è un programma per computer per una persona alla volta."
+        },
+        "compareToshl": {
+          "bestFor": "Soldi in molte valute: circa 200, a tassi aggiornati ogni ora o a uno che imposti tu, con budget per quasi qualsiasi periodo. Il piano Medici collega banche di più di 30 paesi europei senza nulla da registrare.",
+          "skipIf": "Vuoi più di due conti o due budget, o il collegamento bancario, senza abbonamento, o un accesso separato per ogni persona: in Toshl tutti usano lo stesso.",
+          "price": "Gratis per due conti e due budget. Negli Stati Uniti, Pro costa 2,99 USD al mese o 19,99 USD all'anno, e Medici, che ha il collegamento bancario, 4,99 USD o 39,99 USD. Nell'App Store portoghese costano 2,99 € e 4,99 € al mese; i prezzi dipendono dal paese"
+        },
+        "compareSpendee": {
+          "bestFor": "Portafogli in valute diverse con un solo totale, un tuo tasso di cambio per un acquisto, e un budget che mostra quanto ti resta da spendere ogni giorno. Premium collega banche di 31 paesi europei senza nulla da registrare prima.",
+          "skipIf": "Vuoi il collegamento bancario, più di un portafoglio o più di un budget senza abbonamento, o condividere un conto bancario collegato o un budget: Spendee condivide solo i portafogli contanti.",
+          "price": "Gratis per un portafoglio contanti e un budget. Sulla pagina dei prezzi di Spendee, nei paesi dell'euro che abbiamo controllato, Plus costa 2,99 € al mese o 29,99 € all'anno, e Premium, che ha il collegamento bancario, 6,99 € o 7,99 € al mese o 39,99 € all'anno; i prezzi dipendono dal paese e dallo store"
         }
       },
       "leftOut": {
-        "compareMonarch": "Monarch Money non è in questa lista: è disponibile solo negli Stati Uniti e in Canada."
+        "compareMonarch": "Monarch Money non è in questa lista: è disponibile solo negli Stati Uniti e in Canada.",
+        "compareGhostfolio": "Ghostfolio non è in questa lista: segue investimenti e patrimonio netto, e le sue pagine non indicano budget."
       },
       "tableTitle": "Fianco a fianco",
       "tableSubtitle": "Ogni app come la descrivono le sue pagine; la verifica più vecchia è del {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
@@ -11701,6 +11727,255 @@
       "checkedOn": "verificato il {{date}}",
       "correctionNote": "Anche le correzioni dei team di queste app sono benvenute.",
       "trademark": "{{names}} sono marchi dei rispettivi titolari. WonderMoney non è affiliato a nessuna delle altre app di questa pagina né da esse approvato."
+    },
+    "selfHostedApps": {
+      "metaTitle": "App di finanza self-hosted a confronto — WonderMoney",
+      "metaDescription": "Sei app di finanza per il tuo server, fianco a fianco: installazione, banche europee, budget, investimenti e telefono. Di WonderMoney, che è una di queste.",
+      "heroTitle": "App di finanza personale self-hosted a confronto",
+      "heroSubtitle": "Sei app open source che puoi eseguire sul tuo server: cosa fa ognuna, di cosa ha bisogno e a chi è adatta. Sono in ordine alfabetico, senza classifica.",
+      "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app è stato letto sul sito, nella documentazione o nel repository dell'app stessa; i link e le date sono in Fonti.",
+      "answerTitle": "La risposta breve",
+      "tableSubtitle": "Ogni app come la descrivono le sue pagine, lette il {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
+      "rows": {
+        "install": "Come si installa",
+        "update": "Come si aggiorna",
+        "needs": "Di cosa ha bisogno",
+        "bankSync": "Sincronizzazione bancaria in Europa e costo",
+        "languages": "Lingue"
+      },
+      "textsTitle": "A chi è adatta ogni app",
+      "chooseOther": "Meglio di WonderMoney se",
+      "chooseUs": "Una buona scelta se",
+      "apps": {
+        "actualBudget": {
+          "answer": "Un budget a buste che funziona offline, con o senza server",
+          "chooseIf": "Vuoi un budget a buste che funziona offline, o su un solo computer senza alcun server, con report che costruisci tu. Su un server è un unico container.",
+          "skipIf": "Vuoi seguire azioni e fondi ai prezzi di mercato, tenere più valute in un solo budget o installare un'app per telefono già finita: quelle per iOS e Android sono ancora in test.",
+          "rows": {
+            "install": "Con Docker o lo strumento a riga di comando del server; oppure un'app desktop per Windows, macOS o Linux, senza server",
+            "update": "Scarichi la nuova immagine e riavvii il container",
+            "needs": "Un container e una cartella per i dati, o solo un computer con l'app desktop; la documentazione non indica quanta memoria serve",
+            "bankSync": "Enable Banking con credenziali che registri tu, su un server con HTTPS; sincronizza solo mentre Actual è aperto. La documentazione non dice quanto costa Enable Banking",
+            "languages": "Tradotto da volontari; una lingua viene aggiunta quando almeno metà è tradotta"
+          }
+        },
+        "fava": {
+          "answer": "Contabilità in partita doppia in un file di testo che scrivi tu",
+          "chooseIf": "Vuoi i tuoi conti in un semplice file di testo che apri con qualsiasi editor, in partita doppia e senza database. Beancount tiene i conti e Fava li mostra nel browser.",
+          "skipIf": "Vuoi la sincronizzazione bancaria, o un'app da usare senza scrivere tu le registrazioni e gli script di importazione.",
+          "rows": {
+            "openSource": "Sì: Fava con licenza MIT, Beancount con GPL-2.0",
+            "install": "Un comando con pip o uv, di Python; il repository contiene anche una configurazione Docker fornita da collaboratori",
+            "update": "Aggiorni il pacchetto Python",
+            "needs": "Python 3.11 o successivo e un file di testo; nessun database",
+            "bankSync": "Nessuna; scrivi in Python gli importatori per i file che ti dà la banca",
+            "budgeting": "Un importo per conto per un giorno, una settimana, un mese, un trimestre o un anno, confrontato con quanto hai speso",
+            "investments": "Posizioni per lotto con il loro costo; un comando separato recupera i prezzi",
+            "platforms": "Un'app web, servita sul tuo computer se non la configuri diversamente; le sue pagine non parlano di un'app per telefono",
+            "languages": "17, tra cui inglese, portoghese, spagnolo, francese e tedesco, ma non l'italiano",
+            "importExport": "I tuoi dati sono già un file di testo; importa con importatori che scrivi tu ed esporta i risultati delle query in CSV"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Contabilità in partita doppia in un'app web, con regole dettagliate",
+          "chooseIf": "Vuoi la contabilità in partita doppia in un'app web, budget per periodi da un giorno a un anno, che in WonderMoney sono mensili, e un'API che arriva a quasi tutto nell'app.",
+          "skipIf": "Vuoi condividere conti con qualcuno, seguire azioni e fondi ai prezzi di mercato o usare un'app per telefono dello stesso team: quelle di Firefly III sono fatte da altri.",
+          "rows": {
+            "install": "Con Docker Compose, due file di configurazione e un'attività pianificata; oppure sul tuo server web con PHP",
+            "update": "Fai un backup, scarichi le nuove immagini e le riavvii",
+            "needs": "L'app e un database, MariaDB se non cambi nulla. Il Data Importer è una seconda installazione, necessaria solo per la sincronizzazione bancaria e per importare file. La documentazione non indica quanta memoria serve",
+            "bankSync": "Enable Banking tramite il Data Importer, uno strumento separato, gratis per i tuoi conti; GoCardless solo per chi ha già un account",
+            "languages": "Più di 30, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
+          }
+        },
+        "ghostfolio": {
+          "answer": "Investimenti e patrimonio netto, senza budget",
+          "chooseIf": "Vuoi seguire solo investimenti e patrimonio netto, con un controllo se hai troppo in un solo conto o in una sola valuta. Il livello di rischio di WonderMoney non lo considera.",
+          "skipIf": "Vuoi budget o sincronizzazione bancaria, che le sue pagine non indicano, o un'app degli store per il tuo server.",
+          "rows": {
+            "install": "Con Docker Compose, da una copia del repository e un file di configurazione",
+            "update": "Scarichi la nuova immagine e la riavvii; il database si aggiorna all'avvio",
+            "needs": "L'app, PostgreSQL e Redis, su una macchina x86 o ARM; la documentazione non indica quanta memoria serve",
+            "languages": "11: inglese, cinese, olandese, francese, tedesco, italiano, coreano, polacco, portoghese, spagnolo e turco"
+          }
+        },
+        "sure": {
+          "answer": "Conti di banche e broker sincronizzati in un'unica app",
+          "chooseIf": "Vuoi sincronizzare operazioni e posizioni da broker come Trading 212 e Trade Republic, cosa che WonderMoney non fa.",
+          "skipIf": "Vuoi app per telefono dall'App Store e da Google Play: quelle di Sure sono ancora versioni di prova.",
+          "rows": {
+            "install": "Con Docker Compose, dopo aver generato una chiave segreta",
+            "update": "Fai un backup, scarichi le nuove immagini e le riavvii; non si aggiorna da solo",
+            "needs": "Quattro container: app web, worker, PostgreSQL e Redis. La documentazione dice che Sure funziona su macchine o container limitati a 512 MB di memoria, o almeno 1 GB con le funzioni di IA, ma non dà un totale con PostgreSQL e Redis",
+            "bankSync": "Enable Banking con la tua applicazione, gratis, con accesso fino a 180 giorni alla volta; anche collegamenti diretti, come Wise e Trade Republic, e Lunch Flow, un servizio a pagamento",
+            "languages": "20, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Budget, investimenti e conti condivisi in un'unica app, con app per telefono negli store",
+          "chooseIf": "Vuoi budget, investimenti e più valute in un'unica app, app per iOS e Android che si collegano al tuo server e un nucleo familiare in cui ognuno condivide solo i conti che sceglie.",
+          "skipIf": "Uno dei limiti elencati più sotto è importante per te.",
+          "rows": {
+            "install": "Con uno script di installazione o Docker Compose; anche un chart Helm per Kubernetes e un unico container per Unraid",
+            "update": "Se hai usato lo script di installazione, lo esegui di nuovo; altrimenti scarichi le nuove immagini e le riavvii. È incluso un servizio di backup che puoi attivare",
+            "needs": "Quattro container: app web, API, worker e PostgreSQL, con circa 2 GB di memoria libera. Per importare file serve anche uno spazio di archiviazione: quello incluso o il tuo S3. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Per leggere gli estratti conto PDF serve un tuo fornitore di IA, con un modello che legge le immagini",
+            "languages": "Sei: inglese, portoghese (del Portogallo), spagnolo, francese, tedesco e italiano",
+            "bankSync": "Open Banking in sola lettura tramite Enable Banking, con una chiave Enable Banking gratuita che registri una volta; approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni"
+          }
+        }
+      },
+      "leftOut": "GnuCash non è nella tabella perché è un programma per un solo computer, senza server da eseguire. Se ti basta la contabilità in partita doppia su Linux, Windows o macOS, guarda prima quello:",
+      "missingTitle": "Cosa non fa WonderMoney",
+      "missing": {
+        "offline": "Non funziona offline: l'app web e le app per telefono hanno bisogno di una connessione al tuo server.",
+        "brokers": "Non si sincronizza con i broker: aggiungi le posizioni a mano o le importi da un file.",
+        "prices": "Sul tuo server non mostra prezzi di mercato finché non configuri una fonte: una tua chiave EODHD, o Stooq e CoinGecko, che coprono meno mercati.",
+        "bankSetup": "La sincronizzazione bancaria richiede una preparazione: serve una chiave Enable Banking gratuita, che registri una volta.",
+        "method": "Non ha la contabilità in partita doppia né un budget a base zero rigoroso.",
+        "reports": "Non puoi costruire e salvare report tuoi.",
+        "memory": "Non sta sui server più piccoli: ha bisogno di circa 2 GB di memoria libera."
+      },
+      "installTitle": "Esegui WonderMoney sul tuo server",
+      "installBody": "La guida, in inglese, spiega installazione, HTTPS, aggiornamenti, backup e sincronizzazione bancaria.",
+      "installLink": "Leggi la guida al self-hosting",
+      "sourcesNote": "Tutto ciò che questa pagina dice sulle altre app è stato letto sulle loro pagine, elencate qui con la data. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere."
+    },
+    "ynabAlternatives": {
+      "metaTitle": "Alternative gratuite a YNAB in Europa — WonderMoney",
+      "metaDescription": "Otto app per fare un budget gratis in Europa, a confronto su metodo di YNAB, banche e trasferimento dei dati. Di WonderMoney, che è una di queste.",
+      "heroTitle": "Alternative gratuite a YNAB in Europa",
+      "heroSubtitle": "Otto app che ti permettono di fare un budget gratis e che puoi usare in Europa: cosa conserva ognuna del metodo di YNAB e cosa non fa. Sono in ordine alfabetico, senza classifica.",
+      "answerTitle": "La risposta breve",
+      "answerBody": "YNAB è un abbonamento a pagamento. Se vuoi conservarne il metodo, Actual Budget è la più vicina di queste otto: metti a budget solo il denaro che hai già, finché non resta nulla da distribuire. Le sue app per telefono sono ancora in test, e il collegamento bancario richiede un server che gestisci tu. Se ti basta un budget mensile più semplice, WonderMoney è gratis, con le app per telefono e il collegamento alle banche europee tramite una chiave gratuita che registri una volta.",
+      "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app è stato letto sul sito, nella documentazione, nella scheda dello store o nel repository dell'app stessa; i link e le date sono in Fonti.",
+      "methodTitle": "Cosa conserva ogni app di YNAB",
+      "methodBody": "YNAB ti chiede di dare un compito a ogni euro che hai già: lo assegni alle categorie finché Ready to Assign arriva a zero. Quello che resta in una categoria ci rimane il mese dopo, e gli obiettivi ti aiutano a pianificare in anticipo. La tabella mostra come ogni app gestisce queste tre cose e cosa riprende da un'esportazione di YNAB.",
+      "tableSubtitle": "Ogni app come la descrivono le sue pagine, lette il {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
+      "rows": {
+        "free": "Cosa è gratis",
+        "everyEuro": "Ogni euro ha un compito",
+        "rollover": "Quello che avanza si riporta",
+        "goals": "Obiettivi",
+        "ynabData": "I tuoi dati di YNAB"
+      },
+      "leftOut": {
+        "compareFinary": "Finary non è nella tabella perché il suo budget fa parte dei piani a pagamento, non di quello gratis:",
+        "compareWalletBudgetbakers": "Wallet, di BudgetBakers, ha una versione gratis per annotare a mano, ma le pagine che abbiamo potuto leggere non dicono se include i budget, quindi non è nella tabella neanche lui:"
+      },
+      "textsTitle": "A chi è adatta ogni app",
+      "chooseOther": "Meglio di WonderMoney se",
+      "chooseUs": "Una buona scelta se",
+      "apps": {
+        "actualBudget": {
+          "answer": "Il metodo di YNAB, se gestisci un server o usi un solo computer",
+          "chooseIf": "Vuoi continuare a dare un compito a ogni euro, o portare con te l'intero budget di YNAB e non solo le transazioni. Funziona anche offline.",
+          "skipIf": "Vuoi app per telefono già finite, più valute in un solo budget o il collegamento bancario senza gestire un server.",
+          "rows": {
+            "free": "Tutto. Gestisci tu il server o paghi un servizio che lo faccia, oppure usi un solo computer, senza server",
+            "everyEuro": "Sì: metti a budget solo il denaro che hai già, finché l'importo da distribuire arriva a zero",
+            "rollover": "Sì: quello che avanza resta nella categoria. Quello che spendi in più viene tolto dal denaro del mese dopo o, se preferisci, resta nella categoria",
+            "goals": "Modelli di obiettivo, come un importo entro una data, in una funzione che la documentazione definisce sperimentale",
+            "ynabData": "Importa interi budget da YNAB 4 e dallo YNAB attuale. Da quest'ultimo scarichi prima un file JSON, con uno strumento della community o un token di accesso di YNAB; le categorie di pagamento delle carte di credito non vengono riportate"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Budget per qualsiasi periodo, in un'app web in partita doppia sul tuo server",
+          "chooseIf": "Vuoi la contabilità in partita doppia sul tuo server, con budget per periodi da un giorno a un anno: quelli di WonderMoney sono mensili.",
+          "skipIf": "Vuoi dare un compito a ogni euro, cosa che la documentazione esclude, o un'app per telefono dello stesso team: quelle di Firefly III sono fatte da altri.",
+          "rows": {
+            "free": "Tutto, su un server che gestisci tu o che paghi a un servizio",
+            "everyEuro": "No: la documentazione dice che non è possibile. Stabilisci quanto pensi di spendere, senza dover arrivare a zero",
+            "rollover": "Facoltativo: un budget automatico può conservare quello che non spendi e compensare il mese dopo quello che spendi in più",
+            "goals": "Salvadanai: parti di un conto di risparmio che metti da parte, con un importo obiettivo se vuoi",
+            "ynabData": "Importa file CSV da qualsiasi fonte, YNAB compreso, con il Data Importer, uno strumento separato"
+          }
+        },
+        "gnucash": {
+          "answer": "Conti in partita doppia sul tuo computer, con le buste solo a mano",
+          "chooseIf": "Vuoi i tuoi conti in un file sul tuo computer, senza server né connessione, e la partita doppia ti va bene.",
+          "skipIf": "Vuoi le buste senza contabilità aggiuntiva, o un'app web o per telefono.",
+          "rows": {
+            "free": "Tutto",
+            "everyEuro": "Non di serie: le buste richiedono conti aggiuntivi tenuti a mano",
+            "ynabData": "Il suo wiki spiega i passaggi per YNAB 4: modifichi l'esportazione in un foglio di calcolo e la importi come CSV"
+          }
+        },
+        "goodbudget": {
+          "answer": "Buste sul web e sul telefono, per un conto",
+          "chooseIf": "Vuoi buste riempite solo con il denaro che hai già, senza nulla da gestire, e ti va bene aggiungere le transazioni a mano o da un file.",
+          "skipIf": "Vuoi il collegamento a una banca europea, che non ha, o più di un conto o di un anno di storico senza pagare.",
+          "rows": {
+            "free": "10 buste normali e altre 10 per obiettivi o spese annuali, 1 conto, 2 dispositivi e 1 anno di storico",
+            "platforms": "Web, iPhone e Android; l'App Store indica l'app per iPhone solo in inglese",
+            "europeanBanks": "Nessuna: il collegamento bancario è incluso in Premium e copre solo banche statunitensi. Puoi importare file della tua banca",
+            "everyEuro": "Quasi: riempi le buste con il denaro dei tuoi conti, ma la guida suggerisce di lasciarne una parte non assegnata",
+            "rollover": "Facoltativo: quando riempi una busta, aggiungi a quello che avanza o la completi fino al suo importo",
+            "goals": "Buste con un importo obiettivo e una scadenza, tra le 10 aggiuntive del piano gratis",
+            "ynabData": "Importa file QFX, OFX e CSV; nessuna importazione da YNAB indicata"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget, per le spese in contanti che annoti a mano",
+          "chooseIf": "Vuoi soprattutto annotare le spese in contanti e vedere quanto puoi ancora spendere ogni giorno.",
+          "skipIf": "Vuoi un budget per ogni categoria, un secondo portafoglio o il collegamento bancario senza abbonamento.",
+          "rows": {
+            "free": "Un portafoglio contanti e un budget",
+            "everyEuro": "Non nel piano gratis: ha un budget, per tutte le spese o per le categorie che scegli. I budget per categoria richiedono Plus o Premium",
+            "ynabData": "Importa file CSV ed Excel in un portafoglio contanti, nell'app web; nessuna importazione da YNAB indicata"
+          }
+        },
+        "sure": {
+          "answer": "Budget per categoria accanto ai broker sincronizzati, sul tuo server",
+          "chooseIf": "Gestisci un tuo server e vuoi sincronizzare le posizioni da broker come Trading 212 e Trade Republic, cosa che WonderMoney non fa.",
+          "skipIf": "Preferisci non gestire un server, o vuoi app per telefono dall'App Store e da Google Play: quelle di Sure sono ancora versioni di prova.",
+          "rows": {
+            "free": "Tutto, su un server che gestisci tu o che paghi a un servizio",
+            "everyEuro": "Non obbligatorio: dividi tra le categorie le entrate che prevedi, e quello che non dividi conta come spesa senza categoria",
+            "rollover": "Facoltativo: quello che avanza si riporta, quello che spendi in più mai",
+            "goals": "Un importo obiettivo, con una data se vuoi, in una funzione in anteprima che attivi nelle impostazioni",
+            "ynabData": "Importa il registro esportato da YNAB, con i suoi conti e le sue categorie"
+          }
+        },
+        "toshl": {
+          "answer": "Due budget per quasi qualsiasi periodo, compilati a mano o da un file",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo che fissi tu: quelli di WonderMoney sono mensili.",
+          "skipIf": "Vuoi più di due conti o due budget, o il collegamento bancario, senza abbonamento.",
+          "rows": {
+            "free": "Due conti e due budget, con movimenti aggiunti a mano o da un file",
+            "everyEuro": "Non nel piano gratis: ha due budget, per tutte le spese o per le categorie che scegli. L'importo può seguire le tue entrate",
+            "rollover": "Facoltativo, per quello che avanza e per quello che spendi in più",
+            "ynabData": "Importa file CSV, Excel, OFX, QFX e QIF nell'app web; nessuna importazione da YNAB indicata"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Un budget mensile per categoria, con banche europee, investimenti e app per telefono",
+          "chooseIf": "Vuoi un budget per ogni categoria, il collegamento alle banche europee e le app per iOS e Android senza pagare, con i tuoi investimenti nello stesso posto.",
+          "skipIf": "Vuoi il metodo rigoroso di YNAB, un'app che funzioni offline, o per te conta un altro dei limiti indicati più sotto.",
+          "rows": {
+            "everyEuro": "Non in modo rigoroso: Da pianificare mostra quante delle tue entrate non hai ancora pianificato, ma nulla deve arrivare a zero. Conta le entrate che indichi, non il denaro nei tuoi conti",
+            "rollover": "Facoltativo per ogni categoria: quello che avanza si riporta, e anche quello che spendi in più, a meno che tu non lo disattivi",
+            "goals": "Un importo obiettivo, con una data o un versamento mensile se vuoi, per risparmiare o estinguere un debito",
+            "ynabData": "Importa il registro esportato dallo YNAB attuale e da YNAB 4, con i suoi conti e le sue categorie; non gli importi a budget né gli obiettivi"
+          }
+        }
+      },
+      "missingTitle": "Cosa non fa WonderMoney",
+      "missing": {
+        "method": "Non ti obbliga a dare un compito a ogni euro. Se YNAB funziona per te proprio per questa disciplina, Actual Budget è più adatto.",
+        "plan": "Non riporta gli importi a budget né gli obiettivi di YNAB: li imposti di nuovo.",
+        "offline": "Non funziona offline, mentre le app per telefono di YNAB possono aprire il tuo piano senza connessione."
+      },
+      "importTitle": "Porta il tuo storico di YNAB in WonderMoney",
+      "importSteps": {
+        "export": "In YNAB, esporta il budget ed estrai il file zip. Conserva il file il cui nome termina con Register.csv.",
+        "open": "In WonderMoney, sul web, apri un conto qualsiasi e scegli Importa transazioni, poi Importa da YNAB.",
+        "match": "Scegli dove va ogni conto di YNAB, o fai creare un nuovo conto per lui, e una categoria per ogni categoria di YNAB.",
+        "check": "Controlla le righe e importale. Quelle già presenti nel conto vengono saltate."
+      },
+      "importNote": "Gli importi a budget e gli obiettivi non vengono importati, e l'importazione si fa sul web, non nell'app per telefono.",
+      "importLink": "Leggi la guida all'importazione da YNAB",
+      "sourcesNote": "Tutto ciò che questa pagina dice sulle altre app è stato letto sulle loro pagine, elencate qui con la data. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere.",
+      "linkLine": "Vuoi sostituire YNAB con qualcosa di gratuito?"
     },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: quale scegliere — WonderMoney",
@@ -11720,7 +11995,7 @@
         "investments": "Posizioni, operazioni e prezzo di carico, sincronizzati da broker come Trading 212, Trade Republic e Questrade o tramite SnapTrade, con prezzi da Yahoo Finance, Twelve Data o un altro fornitore a tua scelta; criptovalute sincronizzate da exchange come Binance e Coinbase, tramite CoinStats, o da wallet in autocustodia su Bitcoin, Ethereum e Solana",
         "multiCurrency": "Conti in qualsiasi valuta, con i totali convertiti ai tassi di un fornitore che configuri, Twelve Data per impostazione predefinita; un importo ancora senza tasso resta fuori dai saldi finché non arriva",
         "household": "Una famiglia: ogni membro ha il proprio accesso, e ogni conto è condiviso con ciascun membro come solo visualizzazione, può annotare o controllo completo",
-        "importExport": "Importa file CSV, comprese le esportazioni di Actual Budget e Mint, file QIF ed estratti conto in PDF; esporta tutti i tuoi dati in un file che un altro server Sure può importare",
+        "importExport": "Importa file CSV, comprese le esportazioni di Actual Budget, Mint e YNAB, file QIF ed estratti conto in PDF; esporta tutti i tuoi dati in un file che un altro server Sure può importare",
         "api": "Un'API REST con chiavi API o OAuth2, e un server MCP che legge i tuoi dati e può creare e applicare regole dopo un'anteprima"
       },
       "chooseThem1": "I tuoi soldi sono su Wise, Trade Republic o Trading 212, presso un broker che SnapTrade raggiunge, o su un exchange di criptovalute come Binance o Coinbase, e vuoi quei conti sincronizzati invece che importati",
@@ -11762,6 +12037,127 @@
       "chooseUs3": "Vuoi un codice che puoi leggere e far girare da solo, con app ufficiali che si collegano anche al tuo server",
       "verdict": "Lunch Money è avanti su diverse cose che contano quando i tuoi soldi sono in più di un paese: converte più di 160 valute al tasso della data di ogni transazione, sincronizza le banche di Stati Uniti, Canada e 17 paesi europei senza nulla da configurare, ti fa fare il budget su periodi diversi dal mese, salva report personalizzati e ha più strumenti costruiti sulla sua API. Esiste dal 2019. WonderMoney è gratis e open source, gira sul tuo server se vuoi, segue le posizioni dei tuoi investimenti e permette a ogni persona di un nucleo familiare di tenere alcuni conti per sé. Se vivi tra molte valute e l'abbonamento per te vale la spesa, Lunch Money è oggi la scelta più vicina a ciò che ti serve; se i tuoi soldi sono in euro, sterline, dollari o nelle altre valute che WonderMoney converte, e preferisci non pagare, prova WonderMoney."
     },
+    "compareGhostfolio": {
+      "metaTitle": "Ghostfolio vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "Ghostfolio segue investimenti e patrimonio netto; WonderMoney aggiunge budget, banche e conti condivisi. Confrontati secondo le sue stesse pagine.",
+      "heroTitle": "WonderMoney vs Ghostfolio",
+      "heroSubtitle": "Entrambi sono open source con licenza AGPL, e puoi usarli come servizio ospitato o sul tuo server. Ghostfolio segue investimenti e patrimonio netto, e analizza gli investimenti più a fondo. WonderMoney mette il portafoglio accanto al budget e ai conti bancari sincronizzati.",
+      "rows": {
+        "price": "Gratis sul tuo server. Nel suo cloud, il piano Basic è gratuito; Premium, che lì aggiunge, tra le altre cose, il riepilogo con patrimonio netto, liquidità e passività, allocazione, indici di riferimento, il controllo dei rischi, i grafici dell'andamento e dei dividendi e il calcolatore FIRE, costa 48 USD all'anno, e Max, fino a cinque account utente, 149 USD all'anno. Premium non si rinnova da solo",
+        "openSource": "Sì, con licenza AGPL-3.0",
+        "since": "Open source dal 2021, avviato da uno sviluppatore; circa 340 contributori su GitHub, e nuove versioni quasi ogni settimana",
+        "hosting": "Sul tuo server con Docker Compose, PostgreSQL e Redis, o nel suo cloud",
+        "platforms": "Un'app web che puoi installare sul telefono; la sua app Android è solo per la versione cloud",
+        "europeanBanks": "Nessuna indicata; aggiungi le operazioni a mano o le importi da un file",
+        "northAmericanBanks": "Nessuna indicata",
+        "budgeting": "Nessuno indicato",
+        "reports": "Il rendimento del portafoglio, il suo andamento, gli investimenti e i dividendi nel tempo, e un calcolatore FIRE per la pensione anticipata; patrimonio netto, con liquidità e passività; non indica report su entrate o spese",
+        "investments": "Azioni, ETF, obbligazioni, criptovalute e materie prime, con rendimento, allocazione, indici di riferimento, dividendi e un controllo dei rischi; prezzi da Yahoo Finance, CoinGecko o dal suo servizio dati a pagamento",
+        "multiCurrency": "Investimenti in più valute, con i totali in quella che scegli, per impostazione predefinita ai tassi di cambio di Yahoo Finance; mostra l'effetto del cambio sul tuo rendimento. Sul tuo server potresti dover caricare una volta i tassi passati",
+        "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda il tuo portafoglio (la modifica è sperimentale), o condividere un link pubblico",
+        "importExport": "Importa operazioni di investimento da file CSV o JSON, e le esporta",
+        "api": "Un'API REST che importa ed esporta il tuo portafoglio, e un server MCP per assistenti IA, ancora sperimentale e disattivato per impostazione predefinita sul tuo server"
+      },
+      "chooseThem1": "Vuoi seguire solo gli investimenti, e nel dettaglio: allocazione per conto, valuta, paese, settore e per i titoli dentro i tuoi ETF, e un controllo se hai troppo in un solo conto, in una sola valuta o in una sola area",
+      "chooseThem2": "Hai un tuo server e vuoi i prezzi di mercato senza configurare una fonte: Ghostfolio usa Yahoo Finance e CoinGecko fin dall'inizio, mentre WonderMoney ha bisogno di una tua chiave EODHD, o di Stooq e CoinGecko attivati",
+      "chooseThem3": "Vuoi un calcolatore per la pensione anticipata accanto al portafoglio, o un'app in cinese, olandese, coreano, polacco o turco",
+      "chooseUs1": "Vuoi le tue spese nello stesso posto: budget mensili, conti sincronizzati da banche europee e regole che ordinano le transazioni",
+      "chooseUs2": "Vuoi app per iOS e Android che si collegano al tuo server",
+      "chooseUs3": "Condividi le tue finanze: ogni persona ha il proprio accesso e condivide solo i conti che sceglie",
+      "verdict": "Solo per gli investimenti, Ghostfolio va più a fondo: scompone il portafoglio in più modi, controlla se è troppo concentrato, calcola quanto il cambio ha modificato il rendimento, ed è open source dal 2021, con molti più contributori. WonderMoney confronta i tuoi portafogli con un indice di riferimento e un'allocazione obiettivo e ne mostra la volatilità e la caduta maggiore, ma il suo livello di rischio non considera la concentrazione. Nessuno dei due indica una sincronizzazione con i broker. WonderMoney è adatto a chi vuole gli investimenti accanto a un budget, ai conti bancari e a un nucleo familiare condiviso, con app per iOS e Android. Sul tuo server ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "GnuCash è contabilità in partita doppia sul tuo computer; WonderMoney è un'app web e per telefono collegata alle banche. Entrambi sono gratuiti.",
+      "heroTitle": "WonderMoney vs GnuCash",
+      "heroSubtitle": "Entrambi sono gratuiti e open source. GnuCash è un programma di contabilità in partita doppia che tiene i dati sul tuo computer. WonderMoney è un'app web e per telefono per budget, conti bancari e investimenti, su wonder.money o sul tuo server.",
+      "rows": {
+        "price": "Gratis; accetta donazioni",
+        "openSource": "Sì, con licenza GNU GPL, versione 2 o 3",
+        "since": "In sviluppo dal 1997, con la prima versione stabile nel 1998; fatto da volontari, con una nuova versione circa ogni tre mesi",
+        "hosting": "Sul tuo computer, senza server: i tuoi dati sono un file che tieni tu. Può anche usare un database SQLite, MySQL o PostgreSQL, che il suo sito definisce sperimentale",
+        "platforms": "Un programma per Linux, Windows e macOS, con menu in 61 lingue; nessuna app web o per telefono, e le sue FAQ dicono che si può compilare solo per computer",
+        "offline": "Sì: il programma e i tuoi dati sono sul tuo computer; si collega per recuperare prezzi o movimenti bancari",
+        "bookkeeping": "Partita doppia: ogni transazione pareggia tra i conti, con suddivisioni, riconciliazione con l'estratto conto e transazioni pianificate; anche clienti, fornitori e fatture per una piccola attività",
+        "europeanBanks": "FinTS, per le banche tedesche: saldi, movimenti, bonifici e addebiti diretti. EBICS in Austria, Francia, Germania e Svizzera, di solito per clienti aziendali; la documentazione cerca ancora chi lo provi. Anche PayPal. Per le altre banche importi un file",
+        "northAmericanBanks": "OFX Direct Connect, che secondo il suo wiki la maggior parte delle banche che lo offrivano aveva abbandonato entro il 2024; altrimenti importi i file della tua banca",
+        "budgeting": "Un importo previsto per ogni conto e periodo, per esempio dodici mesi, confrontato con quello reale nei report di budget; può stimare gli importi dalle transazioni passate. Le buste richiedono conti aggiuntivi tenuti a mano",
+        "rules": "Nessuna da scrivere: quando importi, suggerisce un conto in base alle importazioni precedenti, e puoi modificare ciò che ha imparato",
+        "reports": "Stato patrimoniale, conto economico, flusso di cassa, patrimonio netto, transazioni, budget, portafoglio e report aziendali; puoi cambiarne le opzioni e salvare le tue versioni",
+        "investments": "Azioni, obbligazioni e fondi, con dividendi, frazionamenti e plusvalenze, e il rendimento di ogni posizione a costo medio, FIFO o LIFO; prezzi inseriti a mano, o recuperati da fonti come Yahoo Finance una volta installato il modulo Finance::Quote",
+        "multiCurrency": "Più di cento valute; con i conti per il trading attivati, registra per te guadagni e perdite tra di esse. Tassi inseriti a mano, o recuperati di norma da Alpha Vantage con una chiave gratuita; altre fonti, come la Banca centrale europea, non richiedono una chiave, ma un'impostazione fuori dal programma",
+        "household": "Una persona alla volta: puoi condividere il file, ma solo una può averlo aperto per modificarlo. Non ha accessi propri",
+        "importExport": "Importa file CSV, QIF, OFX, QFX, MT940 e MT942, e altri formati bancari come CAMT.052; esporta conti e transazioni in CSV",
+        "api": "Nessuna API web indicata; collegamenti per Python, che i suoi pacchetti per Windows, macOS e Flatpak non includono, e uno strumento a riga di comando che recupera i prezzi e genera report"
+      },
+      "chooseThem1": "Vuoi una contabilità vera: partita doppia, riconciliazione con gli estratti conto e fatture per una piccola attività. WonderMoney non ha la partita doppia",
+      "chooseThem2": "Vuoi tutto su un solo computer, che funzioni senza connessione, senza server da gestire né account da creare",
+      "chooseThem3": "Vuoi report da modificare e salvare, o inviare bonifici dal programma tramite una banca tedesca",
+      "chooseUs1": "Vuoi vedere i tuoi soldi sul telefono o in qualsiasi browser, non solo sul computer dove è installato un programma",
+      "chooseUs2": "Vuoi sincronizzare conti di banche in Europa, oltre alla Germania, tramite Open Banking, o budget a buste con riporto già incluso",
+      "chooseUs3": "Condividi le tue finanze: ogni persona ha il proprio accesso, nello stesso momento, e condivide solo i conti che sceglie",
+      "verdict": "Per la contabilità, GnuCash è avanti: ha la partita doppia, la riconciliazione con gli estratti conto, le fatture, report da modificare e salvare, più valute e l'uso offline, in un programma sviluppato dal 1997. WonderMoney non ha strumenti di partita doppia, report personalizzati salvati né uso offline. WonderMoney è adatto a chi preferisce seguire spese, budget e investimenti invece di tenere una contabilità, sul telefono o nel browser, con la sincronizzazione delle banche europee e un nucleo familiare che lo usa insieme. Sul tuo server ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
+    },
+    "compareToshl": {
+      "metaTitle": "Toshl vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "Toshl è un'app per il budget con un piano gratis, piani a pagamento e circa 200 valute; WonderMoney è gratis e open source. Prezzo e banche a confronto.",
+      "heroTitle": "WonderMoney vs Toshl",
+      "heroSubtitle": "Toshl è un'app per il budget per smartphone e web, che esiste dal 2010. Il piano gratis copre due conti, e il collegamento bancario arriva con il piano più caro. WonderMoney è gratis e open source, con i tuoi investimenti accanto al budget. Quante valute usi, e quanto pagheresti per un collegamento bancario senza nulla da registrare, decidono quasi tutto in questo confronto.",
+      "rows": {
+        "price": "Gratis per due conti e due budget, con movimenti aggiunti a mano o da un file. Negli Stati Uniti, Pro costa 2,99 USD al mese o 19,99 USD all'anno e aggiunge conti e budget illimitati, movimenti ripetuti, grafici di pianificazione, foto degli scontrini ed esportazione in PDF ed Excel. Medici costa 4,99 USD al mese o 39,99 USD all'anno e aggiunge il collegamento bancario. Nell'App Store portoghese costano 2,99 € e 4,99 € al mese. I prezzi dipendono dal paese. Entrambi i piani iniziano con un periodo di prova gratuito di 30 giorni, che chiede i tuoi dati di pagamento",
+        "openSource": "No",
+        "since": "Da aprile 2010, avviato da un team in Slovenia; prodotto da Toshl Inc., un'azienda statunitense la cui controllata slovena fornisce i collegamenti bancari nell'Unione europea",
+        "hosting": "Solo sul servizio di Toshl",
+        "platforms": "Android, iPhone e un'app web; per iPad e altri tablet, le sue FAQ rimandano all'app web",
+        "europeanBanks": "Incluso nel piano Medici, senza nulla da registrare, tramite Salt Edge o Plaid; il suo elenco di banche copre più di 30 paesi europei, Svizzera e Regno Unito compresi",
+        "northAmericanBanks": "Incluso nel piano Medici, per lo più tramite Plaid, per banche di Stati Uniti e Canada",
+        "budgeting": "Budget per tutte le spese, o per le categorie, i tag o i conti che scegli, per giorno, settimana, mese, anno o un periodo che fissi tu, in qualsiasi valuta, con riporto facoltativo del saldo; l'importo può seguire le tue entrate. Il piano gratis ne ha due",
+        "rules": "Assegna da sé una categoria e dei tag alle transazioni delle banche collegate, e impara da quelle che correggi; nessuna regola da scrivere indicata",
+        "reports": "Un grafico di come si muovono i tuoi soldi, un riepilogo mensile e grafici per categoria e tag; report settimanali, mensili e annuali via email. I grafici di pianificazione, con il patrimonio netto e le stime per i mesi successivi, e i report in PDF richiedono Pro o Medici",
+        "investments": "Nessuna posizione o portafoglio indicati; Medici collega anche alcuni broker, come Charles Schwab, ed exchange di criptovalute, come Coinbase e Bitstamp, e ne importa saldi e transazioni",
+        "multiCurrency": "Circa 200 valute, per qualsiasi transazione, conto o budget, a tassi di cambio aggiornati ogni ora o a un tasso che imposti tu; per la maggior parte delle valute i tassi passati risalgono al 1999. I totali sono nella tua valuta principale",
+        "household": "Un solo accesso per tutti: più persone possono usare lo stesso account nello stesso momento, e ne condividono tutti i dati",
+        "importExport": "Importa file CSV, TSV, Excel, OFX, QFX e QIF nell'app web; esporta in CSV con ogni piano, e in PDF ed Excel con Pro o Medici",
+        "api": "Un'API REST per il tuo account, con un token che crei tu"
+      },
+      "chooseThem1": "Usi valute oltre le 30 pubblicate dalla Banca centrale europea: Toshl ne converte circa 200, e puoi impostare tu il tasso",
+      "chooseThem2": "Vuoi il collegamento bancario senza registrare nulla prima, in Europa, negli Stati Uniti o in Canada, e il piano Medici per te vale la spesa",
+      "chooseThem3": "Fai il budget per giorno, per settimana o per un periodo tuo, o per un solo tag, oppure vuoi l'app in sloveno, russo o cinese",
+      "chooseUs1": "Preferisci non pagare per il collegamento bancario, né per più di due conti e due budget: WonderMoney è gratis su wonder.money e sul tuo server, senza piani a pagamento",
+      "chooseUs2": "Hai investimenti: WonderMoney valuta ogni giorno le posizioni che aggiungi o importi, e le conta nel tuo patrimonio netto",
+      "chooseUs3": "Condividi le tue finanze: ogni persona ha il proprio accesso e condivide solo i conti che sceglie",
+      "verdict": "Toshl è avanti se i tuoi soldi sono in molte valute, o se vuoi il collegamento bancario senza nulla da registrare: converte circa 200 valute a tassi aggiornati ogni ora, collega banche in Europa, Stati Uniti e Canada con il piano Medici e ti fa fare il budget per quasi qualsiasi periodo. Esiste dal 2010. Il piano gratis si ferma a due conti e due budget, e lascia fuori il collegamento bancario, i movimenti ripetuti, i grafici di pianificazione e l'esportazione in PDF ed Excel. WonderMoney fa il budget per mese e converte 30 valute, e per le banche europee ti chiede di registrare una volta una chiave gratuita di Enable Banking; le banche di Stati Uniti e Canada richiedono SimpleFIN su un server che gestisci tu. In cambio è gratis e open source, con gli investimenti, un accesso per ogni persona del nucleo familiare e regole che scrivi tu, e puoi installarlo sul tuo server. Lì ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "Spendee è un'app per il budget che vende il collegamento bancario nei piani a pagamento; WonderMoney è gratis e open source. Prezzo, banche e condivisione.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee è un'app per il budget di un'azienda di Praga, che esiste dal 2013. Il piano gratis ha un portafoglio contanti, e il collegamento bancario arriva con il piano Premium. WonderMoney è gratis e open source, con i tuoi investimenti accanto al budget, e puoi installarlo sul tuo server. Quanto vuoi pagare, e se condividi più di un portafoglio contanti, decidono quasi tutto in questo confronto.",
+      "rows": {
+        "price": "Gratis per un portafoglio contanti e un budget. Sulla pagina dei prezzi di Spendee, Plus costa 2,49 USD al mese o 27,99 USD all'anno negli Stati Uniti, e 2,99 € o 29,99 € nei paesi dell'euro che abbiamo controllato; aggiunge portafogli e budget illimitati, e portafogli condivisi. Premium costa 6,99 USD al mese o 35,99 USD all'anno, e 6,99 € o 7,99 € al mese, a seconda del paese, o 39,99 € all'anno; aggiunge il collegamento bancario e le categorie automatiche. I prezzi dipendono dal paese e dallo store. A volte l'app propone Premium con un pagamento unico",
+        "openSource": "No",
+        "since": "Dal 2013, di SPENDEE a.s., un'azienda di Praga",
+        "hosting": "Solo sul servizio di Spendee, su Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch e un'app web",
+        "europeanBanks": "Incluso in Premium, senza nulla da registrare prima, tramite Salt Edge o Plaid; il suo elenco di banche copre 31 paesi europei. Spendee dice di aver bisogno della nazionalità, dell'identificazione personale e dell'indirizzo permanente dei suoi utenti, per la legge antiriciclaggio",
+        "northAmericanBanks": "Incluso in Premium, tramite Salt Edge o Plaid; il suo elenco di banche copre Stati Uniti e Canada",
+        "budgeting": "Un budget totale, settimanale o mensile dal giorno che scegli, con quanto ti resta da spendere ogni giorno. Il piano gratis ha un budget, che in alternativa può essere personalizzato. Plus e Premium aggiungono i budget per categoria e budget personalizzati illimitati, per le categorie, i conti o le etichette che scegli; nessun riporto del saldo indicato",
+        "rules": "Premium assegna da sé una categoria ai pagamenti della banca, e impara quando ne sposti uno; nessuna regola da scrivere indicata",
+        "reports": "Una panoramica con grafici di entrate e spese, per categoria e nel tempo, per una settimana, un mese, un anno o il periodo che scegli, filtrati per portafoglio o categoria; nessun report da salvare indicato",
+        "investments": "Nessuna posizione o portafoglio di investimento indicati; Premium collega anche wallet di criptovalute, come Coinbase, e portafogli elettronici",
+        "multiCurrency": "Ogni portafoglio ha la sua valuta, e puoi aggiungere una transazione in qualsiasi valuta a un tasso che imposti tu. Nella tua valuta principale i saldi usano il tasso di oggi, mentre la panoramica e i budget mantengono il valore che la transazione aveva quando è stata registrata; i totali passati possono ancora variare un po' se la tua valuta principale non è il dollaro statunitense. Il piano gratis ha un solo portafoglio, quindi averne in più valute richiede Plus o Premium",
+        "household": "Portafogli condivisi: ogni persona ha il proprio accesso, e solo il proprietario ha bisogno di Plus o Premium. Funzionano con portafogli contanti compilati a mano; i conti bancari collegati non si possono ancora condividere, e i budget sono personali",
+        "importExport": "Importa file CSV, Excel, TSV e ODS in un portafoglio contanti, nell'app web, con ogni piano. Esporta in CSV gli ultimi 30, 90 o 365 giorni con il piano gratis; Excel e lo storico completo richiedono Plus o Premium",
+        "api": "Nessuna indicata"
+      },
+      "chooseThem1": "Vuoi un budget semplice che ti dica quanto puoi ancora spendere oggi, con pagamenti Apple Pay (su iOS 27) e Google Wallet che si registrano da soli, e ti va bene inserire il resto a mano",
+      "chooseThem2": "Vuoi il collegamento bancario senza registrare nulla prima, negli Stati Uniti, in Canada o in uno di 31 paesi europei, e Premium per te vale la spesa",
+      "chooseThem3": "Vuoi aggiungere spese da un Apple Watch, o usare l'app in una delle 21 lingue che ha e WonderMoney no, come polacco, ceco o olandese",
+      "chooseUs1": "Preferisci non pagare per il collegamento bancario, né per più di un portafoglio o di un budget: WonderMoney è gratis su wonder.money e sul tuo server, senza piani a pagamento",
+      "chooseUs2": "Condividi le tue finanze: ogni persona ha il proprio accesso e condivide solo i conti che sceglie, compresi i conti bancari collegati, e potete tenere un budget insieme",
+      "chooseUs3": "Hai investimenti: WonderMoney valuta ogni giorno le posizioni che aggiungi o importi, e le conta nel tuo patrimonio netto",
+      "verdict": "Spendee è avanti se vuoi il collegamento bancario senza nulla da registrare, o un tuo tasso di cambio per un acquisto: il piano Premium collega banche di 31 paesi europei, Stati Uniti e Canada, e l'app accetta transazioni in qualsiasi valuta. Esiste dal 2013, ha un'app per Apple Watch ed è disponibile in 27 lingue. Il piano gratis si ferma a un portafoglio contanti e un budget, e lascia fuori il collegamento bancario, la condivisione di un tuo portafoglio e l'esportazione dello storico completo. WonderMoney converte 30 valute, e per le banche europee ti chiede di registrare una volta una chiave gratuita di Enable Banking; le banche di Stati Uniti e Canada richiedono SimpleFIN su un server che gestisci tu. In cambio è gratis e open source, con gli investimenti, conti bancari e budget condivisi, e regole che scrivi tu, e puoi installarlo sul tuo server. Lì ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
+    },
     "homeFacts": {
       "title": "WonderMoney in cifre, con le fonti",
       "price": {
@@ -11783,6 +12179,625 @@
         "text": "classi di quote di fondi PPR confrontate per costo, rischio e rendimento.",
         "source": "Fonte: {{link}}, elenco letto il {{date}}.",
         "link": "il confronto di PPR"
+      }
+    },
+    "portugalApps": {
+      "metaTitle": "Le migliori app di budget in Portogallo — WonderMoney",
+      "metaDescription": "Sei app di budget per il Portogallo: quali banche portoghesi collegano, in che portoghese sono, quanto costano e cosa fanno quelle delle banche. Di WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Portogallo",
+      "heroSubtitle": "Sei app per gestire il tuo budget in Portogallo: quali banche portoghesi collega ognuna, in che portoghese è e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
+      "answerBody": "Guarda prima l'app della tua banca: quella di Millennium crea budget e mostra anche le spese presso altre banche. Tra le altre app fatte in Portogallo, Guito ha app per telefono e segue i piani pensione PPR e i Certificados de Aforro, i certificati di risparmio dello Stato, e Navefi stima le tue detrazioni IRS, l'imposta portoghese sul reddito; entrambe fanno pagare il collegamento bancario. WonderMoney, fatto anch'esso in Portogallo, è gratis con il collegamento bancario incluso, ma prima registri una chiave gratuita presso Enable Banking.",
+      "tableTitle": "Le sei app in Portogallo",
+      "rows": {
+        "price": "Prezzo in Portogallo",
+        "banks": "Banche portoghesi",
+        "language": "In portoghese",
+        "local": "Fatto per il Portogallo"
+      },
+      "leftOut": {
+        "ynab": "YNAB non è nella tabella: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:",
+        "finary": "Nemmeno Finary: il budget fa parte dei piani a pagamento, e l'App Store la indica in tedesco, spagnolo, francese e inglese:",
+        "boonzi": "Nemmeno Boonzi, anch'essa portoghese: secondo l'App Store, l'app per telefono è stata aggiornata l'ultima volta il 30 dicembre 2020."
+      },
+      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sette dicono di mostrare i conti che hai presso altre banche.",
+      "banksNote": "Di Banco CTT, Banco Montepio, Bankinter e Crédito Agrícola abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app.",
+      "missing": {
+        "missingBank": "Non collega Banco CTT, che non è nell'elenco di Enable Banking per il Portogallo. Navefi la cita; in WonderMoney importi l'estratto conto.",
+        "irs": "Non stima le tue detrazioni IRS, come fa Navefi.",
+        "ppr": "Non ha un posto pensato per un PPR, come ha Guito: puoi aggiungerlo come bene e aggiornarne tu il valore."
+      },
+      "apps": {
+        "guito": {
+          "answer": "Fatta in Portogallo, con app per telefono, PPR e Certificados de Aforro",
+          "chooseIf": "Vuoi seguire i tuoi PPR accanto al budget, sincronizzare il tuo broker o collegare le banche senza registrare nulla, e il piano Plus per te vale la spesa.",
+          "skipIf": "Vuoi il collegamento bancario senza abbonamento, o un'app da eseguire sul tuo server.",
+          "rows": {
+            "price": "Gratis con conti compilati a mano o con estratti conto. Plus, a 7,99 € al mese o 59,99 € all'anno e con 14 giorni di prova, aggiunge il collegamento bancario e sincronizza Trading 212, Interactive Brokers, Binance e Coinbase",
+            "banks": "Con Plus, in sola lettura, fino a 10 collegamenti. L'elenco ha 20 nomi per il Portogallo, tra cui Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI e Montepio",
+            "language": "Portoghese, di un'azienda in Portogallo; l'app per iPhone è anche in inglese, spagnolo, francese e italiano",
+            "local": "Fondi PPR e Certificados de Aforro, fino a tre di ciascuno nel piano gratuito",
+            "platforms": "Web, iPhone e Android",
+            "budgeting": "Budget mensili per categoria, per i conti che scegli, con avvisi e riporto facoltativo; anche nel piano gratuito"
+          }
+        },
+        "navefi": {
+          "answer": "Fatta in Portogallo, nel browser, con le detrazioni IRS",
+          "chooseIf": "Vuoi vedere quanto manca al tetto di ogni detrazione IRS, o hai un conto presso Banco CTT.",
+          "skipIf": "Vuoi un'app dell'App Store o di Google Play, o il collegamento bancario senza abbonamento.",
+          "rows": {
+            "price": "Gratis con voci a mano ed estratti conto in PDF o CSV. Automático, a 69 € all'anno o 7,99 € al mese, aggiunge il collegamento bancario. Património, a 129 € all'anno o 14,99 € al mese, aggiunge previsioni e Interactive Brokers",
+            "banks": "Nei piani a pagamento, in sola lettura, senza limite di collegamenti; ricolleghi ogni 90 giorni. Cita 12 banche, tra cui Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI, Montepio e Banco CTT",
+            "language": "Portoghese europeo, assistenza compresa; il sito è anche in inglese",
+            "local": "Nei piani a pagamento, una stima delle tue detrazioni IRS rispetto a ogni tetto. Anche le date delle imposte su reddito, casa e auto (IRS, IMI, IUC), e regole che riconoscono Multibanco e MB WAY",
+            "platforms": "Un'app web che puoi aggiungere alla schermata Home del telefono; le app per iOS e Android sono in preparazione",
+            "budgeting": "Budget mensili per categoria che partono dal giorno di paga rilevato dall'app, con avviso al 90% e riporto facoltativo; anche nel piano gratuito"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget semplice, con banche portoghesi nel piano a pagamento",
+          "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch o collegare le banche senza registrare nulla, e Premium per te vale la spesa.",
+          "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
+          "rows": {
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per il Portogallo, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 6,99 € al mese, 39,99 € all'anno o 99,99 € una volta sola",
+            "banks": "Con Premium. L'elenco ha 37 nomi per il Portogallo, tra cui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "language": "Portoghese; l'App Store non dice se europeo o brasiliano"
+          }
+        },
+        "toshl": {
+          "answer": "Budget per quasi ogni periodo, con banche portoghesi nel piano più caro",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo a tua scelta: quelli di WonderMoney sono mensili.",
+          "skipIf": "Vuoi il portoghese europeo, più di due budget o il collegamento bancario senza abbonamento.",
+          "rows": {
+            "price": "Gratis per due conti e due budget. Sull'App Store portoghese, Pro costa 2,99 € al mese e Medici, con il collegamento bancario, 4,99 € al mese",
+            "banks": "Con Medici. L'elenco ha 50 collegamenti per il Portogallo, tra cui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "language": "Portoghese; il sito offre solo quello brasiliano"
+          }
+        },
+        "wallet": {
+          "answer": "Budget sul telefono, con il collegamento bancario nel piano a pagamento",
+          "chooseIf": "Vuoi un'app che funzioni anche offline, o pagare il collegamento bancario una volta sola e non ogni mese.",
+          "skipIf": "Vuoi verificare che la tua banca sia inclusa prima di pagare, o vedere i budget nell'app web.",
+          "rows": {
+            "price": "Gratis per registrare a mano. Premium aggiunge il collegamento bancario; l'App Store portoghese indica Lifetime Premium a 29,99 €",
+            "banks": "Con Premium. La pagina cita più di 15.000 banche e non elenca quelle in Portogallo",
+            "language": "Portoghese; l'App Store non dice se europeo o brasiliano"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con banche portoghesi, investimenti e app per telefono",
+          "chooseIf": "Vuoi un budget per ogni categoria, le tue banche portoghesi e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
+          "skipIf": "Preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
+          "rows": {
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per il Portogallo, per lo più Caixas de Crédito Agrícola locali, e comprende Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "language": "Portoghese europeo, sul web e nelle app per telefono",
+            "local": "Certificados de Aforro, con interessi stimati per le serie da D a F. Regole per negozi e servizi portoghesi. Legge gli estratti conto di Millennium BCP, ActivoBank, Bankinter, BPI e Montepio nel formato di ogni banca"
+          }
+        }
+      },
+      "bankApps": {
+        "activoBank": {
+          "otherBanks": "Saldi, movimenti e dettagli dei conti di 17 banche portoghesi",
+          "spending": "Un Gestor de Finanças per tenere d'occhio le spese; nessun budget indicato"
+        },
+        "bpi": {
+          "otherBanks": "Saldi e movimenti, e bonifici da quei conti",
+          "spending": "Categorie automatiche, riepiloghi mensili e annuali e limiti di spesa; non dice se i conti presso altre banche contano"
+        },
+        "caixadirecta": {
+          "otherBanks": "I conti correnti che aggiungi, con saldi e movimenti"
+        },
+        "millennium": {
+          "otherBanks": "I conti che colleghi, e bonifici da questi",
+          "spending": "Budget generali o per categoria, categorie automatiche, categorie e tag tuoi, e confronto tra i mesi. Mostra anche le spese presso altre banche"
+        },
+        "moey": {
+          "otherBanks": "Tutti i tuoi conti bancari, con pagamenti dall'app",
+          "spending": "Spese per categoria e obiettivi di risparmio per tutti i tuoi conti; nessun budget indicato"
+        },
+        "novobanco": {
+          "otherBanks": "I conti che aggiungi, sul sito e nell'app",
+          "spending": "Movimenti divisi per tipo di spesa o entrata, compresi quelli di altre banche; nessun budget indicato"
+        },
+        "santander": {
+          "otherBanks": "Conti presso i 27 istituti che cita, nella sua app e in NetBanco. I bonifici da questi si fanno in NetBanco. Accedi di nuovo all'altra banca ogni 180 giorni"
+        }
+      }
+    },
+    "countryApps": {
+      "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app è stato letto sul sito, nella documentazione, nella scheda dello store o nel repository dell'app stessa; i link e le date sono in Fonti.",
+      "tableSubtitle": "Ogni app come la descrivono le sue pagine, lette il {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
+      "textsTitle": "A chi è adatta ogni app",
+      "chooseOther": "Meglio di WonderMoney se",
+      "chooseUs": "Una buona scelta se",
+      "missingTitle": "Cosa non fa WonderMoney",
+      "sourcesNote": "Tutto ciò che questa pagina dice sulle altre app è stato letto sulle loro pagine, elencate qui con la data. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere.",
+      "answerTitle": "La risposta breve",
+      "banksTitle": "Cosa fa già l'app della tua banca",
+      "bankRows": {
+        "otherBanks": "Conti presso altre banche",
+        "spending": "Spese e budget"
+      },
+      "missing": {
+        "payments": "Legge soltanto i tuoi conti. Per fare un bonifico ti serve ancora l'app della tua banca."
+      },
+      "wonderMoney": {
+        "budgeting": "Budget a buste per categoria, a partire dal giorno del mese che scegli, con riporto facoltativo al mese successivo"
+      },
+      "linkLine": "Cerchi un'app in un solo Paese?"
+    },
+    "spainApps": {
+      "metaTitle": "Le migliori app di budget in Spagna — WonderMoney",
+      "metaDescription": "Cinque app di budget per la Spagna: quali banche collegano, se sono in spagnolo, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Spagna",
+      "heroSubtitle": "Cinque app per gestire il tuo budget in Spagna: quali banche spagnole collega ognuna, se è in spagnolo e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
+      "answerBody": "Guarda prima l'app della tua banca: quella di ING crea budget, e sei banche di questa pagina mostrano i tuoi conti presso altre banche. Tra le altre app, Tesora è quella fatta in Spagna: è gratis, collega banche e alcuni broker senza registrare nulla e fissa un limite per ogni categoria. Anche WonderMoney è gratis con il collegamento bancario, ma prima registri una chiave gratuita presso Enable Banking. In cambio, ogni persona del tuo nucleo ha il proprio accesso, puoi fare budget per sottocategoria e puoi eseguirlo sul tuo server.",
+      "tableTitle": "Le cinque app in Spagna",
+      "rows": {
+        "price": "Prezzo in Spagna",
+        "banks": "Banche spagnole",
+        "language": "In spagnolo",
+        "local": "Fatto per la Spagna"
+      },
+      "leftOut": {
+        "fintonic": "Fintonic non è nella tabella: è spagnola e gratis, ma le sue pagine parlano di prestiti e di un punteggio di credito calcolato dalle banche che colleghi, e non citano budget.",
+        "finary": "Nemmeno Finary: il budget c'è solo nei piani Plus e Pro, da 149,99 € all'anno:",
+        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:",
+        "byHand": "Nemmeno le app che compili tu, come Savi, che ha i budget, e Tally, che legge gli estratti conto Norma 43 ma non ha budget per categoria."
+      },
+      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sei dicono di mostrare i conti che hai presso altre banche.",
+      "banksNote": "Di Abanca, Bankinter, Ibercaja, imagin, Kutxabank e Sabadell abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app.",
+      "missing": {
+        "missingBank": "Non collega imagin, che non è nell'elenco di Enable Banking per la Spagna. Spendee, Tesora e Toshl la citano; in WonderMoney importi l'estratto conto.",
+        "homeValue": "Non stima quanto vale la tua casa, come fa Tesora: il valore lo inserisci tu."
+      },
+      "apps": {
+        "spendee": {
+          "answer": "Un budget semplice, con banche spagnole nel piano a pagamento",
+          "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch o collegare le banche senza registrare nulla, e Premium per te vale la spesa.",
+          "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
+          "rows": {
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per la Spagna, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 7,99 € al mese, 39,99 € all'anno o 129,99 € una volta sola",
+            "banks": "Con Premium. L'elenco ha 99 nomi per la Spagna, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Spagnolo, nell'app e sul suo sito per la Spagna"
+          }
+        },
+        "tesora": {
+          "answer": "Fatta in Spagna e gratis, con banche e alcuni broker",
+          "chooseIf": "Vuoi il collegamento bancario gratis senza registrare nulla, sincronizzare anche broker come MyInvestor e Trade Republic, o collegare imagin.",
+          "skipIf": "Vuoi collegare più di cinque istituti, un budget per una sottocategoria, un'app in una lingua diversa dallo spagnolo, o una da eseguire sul tuo server.",
+          "rows": {
+            "price": "Gratis: nessun piano a pagamento e nessun abbonamento",
+            "banks": "Gratis, in sola lettura, fino a 5 istituti alla volta. Elenca 29 banche e broker, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Approvi l'accesso presso la tua banca, di nuovo dopo circa 90 giorni, o inserisci le credenziali dell'home banking nella schermata del suo fornitore, che non scadono. DEGIRO, Interactive Brokers, Trading 212 e XTB si aggiungono con l'estratto conto in PDF",
+            "language": "Solo spagnolo, assistenza compresa",
+            "local": "Broker e gestioni automatizzate spagnoli, come MyInvestor e Indexa Capital, e una stima del valore della tua casa dall'indice del ministero spagnolo della Casa",
+            "platforms": "Web, iPhone e Android",
+            "budgeting": "Un limite mensile per ogni categoria principale, con avvisi all'80% e al 100% e limiti che può proporre; nessuno per le sottocategorie, e nessun riporto indicato"
+          }
+        },
+        "toshl": {
+          "answer": "Budget per quasi ogni periodo, con banche spagnole nel piano più caro",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo a tua scelta: quelli di WonderMoney sono mensili.",
+          "skipIf": "Vuoi più di due budget, o il collegamento bancario, senza abbonamento.",
+          "rows": {
+            "price": "Gratis per due conti e due budget. Sull'App Store spagnolo, Pro costa 2,99 € al mese e Medici, con il collegamento bancario, 4,99 € al mese",
+            "banks": "Con Medici. L'elenco ha 121 collegamenti per la Spagna, alcuni per aziende, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Spagnolo, nell'app e sul suo sito"
+          }
+        },
+        "wallet": {
+          "answer": "Budget sul telefono, con il collegamento bancario nel piano a pagamento",
+          "chooseIf": "Vuoi un'app che funzioni anche offline, o pagare il collegamento bancario una volta sola e non ogni mese.",
+          "skipIf": "Vuoi verificare che la tua banca sia inclusa prima di pagare, o vedere i budget nell'app web.",
+          "rows": {
+            "price": "Gratis per registrare a mano. Premium aggiunge il collegamento bancario; l'App Store spagnolo indica Lifetime Premium a 29,99 €",
+            "banks": "Con Premium. La pagina cita più di 15.000 banche e non elenca quelle in Spagna",
+            "language": "Spagnolo, nell'app e sul suo sito"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con banche spagnole, per tutto il nucleo",
+          "chooseIf": "Vuoi gestire il budget con il tuo nucleo, ognuno con il proprio accesso, con le tue banche spagnole e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
+          "skipIf": "Preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
+          "rows": {
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per la Spagna, molti dei quali Cajas Rurales locali, e comprende BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e ING",
+            "language": "Spagnolo, sul web e nelle app per telefono",
+            "local": "Regole per 18 negozi e servizi in Spagna, come Mercadona, Iberdrola e Renfe"
+          }
+        }
+      },
+      "bankApps": {
+        "bbva": {
+          "otherBanks": "Le banche che colleghi, con conti, carte e prestiti in una sola schermata",
+          "spending": "Analisi di entrate e uscite, con un piano personalizzato, abbonamenti rilevati e andamento mese per mese; nessun budget indicato"
+        },
+        "caixaBank": {
+          "otherBanks": "Informazioni sui tuoi conti presso altre banche, sul sito e nell'app",
+          "spending": "Spese divise per categoria, con avvisi; nessun budget indicato"
+        },
+        "ing": {
+          "otherBanks": "Conti presso le banche principali. Rinnovi l'accesso almeno ogni 180 giorni e non puoi ancora fare bonifici da questi",
+          "spending": "Budget e categorie. Se lo autorizzi, divide per categoria anche i movimenti di altre banche, ma i report delle spese non li includono ancora"
+        },
+        "openbank": {
+          "otherBanks": "Le banche che aggiungi, con saldi e movimenti, sul sito e nell'app. Le dai il nome utente e la password dell'altra banca",
+          "spending": "Movimenti divisi per categoria, compresi quelli di altre banche; spese confrontate con mesi e anni precedenti; nessun limite indicato"
+        },
+        "santander": {
+          "otherBanks": "I conti che aggiungi, con i movimenti in una sola schermata",
+          "spending": "Entrate e uscite per categoria, con grafici; nessun budget indicato"
+        },
+        "unicaja": {
+          "otherBanks": "Conti, carte, depositi e piani pensione che aggiungi, e puoi spostare denaro da lì",
+          "spending": "Movimenti per data o categoria; nessun budget indicato"
+        }
+      }
+    },
+    "italyApps": {
+      "metaTitle": "Le migliori app di budget in Italia — WonderMoney",
+      "metaDescription": "Sei app di budget per l'Italia: quali banche collegano, se sono in italiano, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Italia",
+      "heroSubtitle": "Sei app per gestire il tuo budget in Italia: quali banche italiane collega ognuna, se è in italiano e quanto costa qui. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
+      "answerBody": "Guarda prima l'app della tua banca: quelle di Banco BPM, Sella e Webank ti fanno fissare budget o limiti di spesa e mostrano anche i tuoi conti presso altre banche. Tra le altre app, due sono fatte in Italia: Fast Budget collega le banche, Poste Italiane compresa, a 29,99 € all'anno, e iDindi serve per registrare le spese a mano sui dispositivi Apple. WonderMoney ha il collegamento bancario gratis, ma prima registri una chiave gratuita presso Enable Banking, e non collega Poste Italiane. In cambio, ogni persona del tuo nucleo ha il proprio accesso e puoi eseguirlo sul tuo server.",
+      "tableTitle": "Le sei app in Italia",
+      "rows": {
+        "price": "Prezzo in Italia",
+        "banks": "Banche italiane",
+        "language": "In italiano",
+        "local": "Fatto per l'Italia"
+      },
+      "leftOut": {
+        "finary": "Finary non è nella tabella: il budget c'è solo nei piani Plus e Pro, da 149,99 € all'anno, e l'App Store non indica l'italiano tra le lingue:",
+        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
+      },
+      "banksBody": "Queste sono le app delle banche e, per Intesa Sanpaolo, il suo internet banking, per i propri clienti. Tutte e sette le banche dicono che lì puoi vedere i conti che hai presso altre banche.",
+      "banksNote": "Di BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app. Le pagine di Fineco e UniCredit citano budget per il tuo conto.",
+      "missing": {
+        "missingBank": "Non collega Poste Italiane (BancoPosta e Postepay) né HYPE, che non sono nell'elenco di Enable Banking per l'Italia. Fast Budget, Spendee e Toshl le citano; in WonderMoney importi un file con i tuoi movimenti."
+      },
+      "apps": {
+        "fastBudget": {
+          "answer": "Fatta in Italia, con le banche italiane nel piano più caro",
+          "chooseIf": "Hai il conto presso Poste Italiane o HYPE, vuoi budget per una settimana, un anno o i giorni che scegli, o vuoi iniziare con i dati salvati solo sul tuo telefono.",
+          "skipIf": "Vuoi il collegamento bancario senza pagare, o un accesso separato per ogni persona in casa.",
+          "rows": {
+            "price": "Gratis su un solo dispositivo. Pro, a 5,99 € all'anno sull'App Store italiano, toglie la pubblicità e il limite di conti, carte e budget. Sul sito, Premium costa 19,99 € all'anno e aggiunge la web app e fino a cinque dispositivi; Ultra, con il collegamento bancario, costa 29,99 € all'anno",
+            "banks": "Con Ultra, in sola lettura, tramite Salt Edge. L'elenco ha più di 400 nomi per l'Italia, tra cui Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
+            "language": "Italiano, nell'app, sul sito e nelle guide",
+            "local": "Sviluppata in Italia. Le sue pagine non citano altro fatto solo per l'Italia",
+            "platforms": "Android, iPhone, iPad e una web app, compresa in Premium e Ultra",
+            "budgeting": "Budget per una o più categorie, per una settimana, un mese, un anno o i giorni che scegli, con avvisi; nessun riporto indicato"
+          }
+        },
+        "idindi": {
+          "answer": "Fatta in Italia, per registrare le spese a mano sui dispositivi Apple",
+          "chooseIf": "In casa avete tutti un iPhone e preferisci registrare le spese a mano, a voce o con una foto dello scontrino, condividendo solo i conti che scegli.",
+          "skipIf": "Vuoi collegare la tua banca, o qualcuno in casa ha un telefono Android.",
+          "rows": {
+            "price": "4,99 € una volta sola sull'App Store italiano. Premium, con conti condivisi, sincronizzazione e versione web, costa 2,99 € al mese o 24,99 € all'anno, e chi inviti non lo paga, ma deve avere l'app",
+            "banks": "Nessuna indicata: le spese le registri tu",
+            "language": "Italiano, nell'app",
+            "local": "Un'app italiana, sull'App Store dal 2009. Le sue pagine non citano altro fatto solo per l'Italia",
+            "platforms": "iPhone, iPad e Mac, e sul web con Premium",
+            "budgeting": "Budget per una settimana, un mese, un trimestre o un anno, con un avviso prima di superarli; su un conto condiviso ognuno può avere i propri"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget semplice, con banche italiane nel piano a pagamento",
+          "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch o Poste Italiane collegata senza registrare nulla, e Premium per te vale la spesa.",
+          "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
+          "rows": {
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per l'Italia, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 7,99 € al mese, 39,99 € all'anno o 129,99 € una volta sola",
+            "banks": "Con Premium. L'elenco ha 453 nomi per l'Italia, tra cui Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
+            "language": "Italiano, nell'app e sul suo sito per l'Italia"
+          }
+        },
+        "toshl": {
+          "answer": "Budget per quasi ogni periodo, con banche italiane nel piano più caro",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo a tua scelta, o Poste Italiane collegata: i budget di WonderMoney sono mensili.",
+          "skipIf": "Vuoi più di due budget, o il collegamento bancario, senza abbonamento.",
+          "rows": {
+            "price": "Gratis per due conti e due budget. Sull'App Store italiano, Pro costa 2,99 € al mese e Medici, con il collegamento bancario, 4,99 € al mese",
+            "banks": "Con Medici. L'elenco ha 462 collegamenti per l'Italia, alcuni per aziende, tra cui Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
+            "language": "Italiano, nell'app e sul suo sito"
+          }
+        },
+        "wallet": {
+          "answer": "Budget sul telefono, con il collegamento bancario nel piano a pagamento",
+          "chooseIf": "Vuoi un'app che funzioni anche offline, o pagare il collegamento bancario una volta sola e non ogni mese.",
+          "skipIf": "Vuoi verificare che la tua banca sia inclusa prima di pagare, o vedere i budget nell'app web.",
+          "rows": {
+            "price": "Gratis per registrare a mano. Premium aggiunge il collegamento bancario; l'App Store italiano indica Lifetime Premium a 29,99 €",
+            "banks": "Con Premium. La pagina cita più di 15.000 banche e non elenca quelle in Italia",
+            "language": "Italiano, nell'app e sul suo sito"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con banche italiane ma senza Poste Italiane, per tutto il nucleo",
+          "chooseIf": "Vuoi gestire il budget con il tuo nucleo, ognuno con il proprio accesso, con le tue banche italiane e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
+          "skipIf": "Il tuo conto principale è presso Poste Italiane, preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
+          "rows": {
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per l'Italia, più della metà banche di credito cooperativo, casse rurali o Raiffeisen, e comprende Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco; non Poste Italiane né HYPE",
+            "language": "Italiano, sul web e nelle app per telefono",
+            "local": "Regole per 23 negozi e pagamenti in Italia, come Esselunga, Trenitalia, pagoPA e il modello F24"
+          }
+        }
+      },
+      "bankApps": {
+        "bancoBpm": {
+          "otherBanks": "Conti e carte di altre banche, tramite YouConnect, con saldi e movimenti",
+          "spending": "Spese per categoria con una previsione mensile, e un limite che fissi per ogni categoria"
+        },
+        "bbva": {
+          "otherBanks": "Le banche che colleghi, con i tuoi conti in un unico posto",
+          "spending": "Spese per categoria e budget; non dice se contano i conti presso altre banche"
+        },
+        "hype": {
+          "otherBanks": "Tutti i tuoi conti in un'unica app, con HYPE Next (2,90 € al mese) o Premium"
+        },
+        "illimity": {
+          "otherBanks": "I tuoi conti presso altre banche, nella stessa app"
+        },
+        "intesa": {
+          "otherBanks": "XME Banks, gratis nell'internet banking: conti, carte di credito e prepagate presso le banche che elenca, e bonifici da questi. Intesa Sanpaolo non aggiunge commissioni su questi bonifici, ma l'altra banca può applicarne. Inserisci le credenziali che usi presso l'altra banca",
+          "spending": "Entrate e uscite di ogni conto collegato, ed etichette; nessun budget indicato"
+        },
+        "sella": {
+          "otherBanks": "I tuoi conti e le tue carte di altre banche, nella stessa app",
+          "spending": "Entrate e uscite per categoria e per punto vendita, e budget, con limiti di spesa che imposti tu"
+        },
+        "webank": {
+          "otherBanks": "Conti e carte di altre banche, tramite WeConnect, con saldi e movimenti",
+          "spending": "Movimenti divisi per categoria, un limite per ogni categoria e una previsione mensile"
+        }
+      }
+    },
+    "franceApps": {
+      "metaTitle": "Le migliori app di budget in Francia — WonderMoney",
+      "metaDescription": "Sei app di budget per la Francia: quali banche collegano, se sono in francese, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Francia",
+      "heroSubtitle": "Sei app per gestire il tuo budget in Francia: quali banche francesi collega ognuna, se è in francese e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
+      "answerBody": "Se vuoi collegare le tue banche francesi gratis e senza registrare nulla, guarda prima Bankin' e Linxo: sono entrambe francesi e collegano le banche nel piano gratuito, BNP Paribas compresa. Anche WonderMoney ha il collegamento bancario gratis, ma prima registri una chiave gratuita presso Enable Banking, e non collega BNP Paribas né Hello bank!. In cambio, le tue categorie personali non costano nulla, ogni persona del tuo nucleo ha il proprio accesso e puoi eseguirlo sul tuo server. Se vuoi solo vedere tutti i conti insieme, può bastare l'app della tua banca: otto di quelle qui sotto mostrano conti presso altre banche.",
+      "tableTitle": "Le sei app in Francia",
+      "rows": {
+        "price": "Prezzo in Francia",
+        "banks": "Banche francesi",
+        "language": "In francese",
+        "local": "Fatto per la Francia"
+      },
+      "leftOut": {
+        "finary": "Finary non è nella tabella: il piano gratuito segue i tuoi investimenti, e il budget c'è solo nei piani Plus e Pro, da 149,99 € all'anno senza sconto:",
+        "linxoLab": "Nemmeno Linxo Lab, l'app gratuita più recente di Linxo: le sue pagine parlano di seguire le spese per categoria, non di fissare un budget.",
+        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
+      },
+      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e otto dicono di mostrare i conti che hai presso altre banche. Diverse ordinano le tue spese; nessuna delle pagine che abbiamo letto dice che puoi fissare un budget tuo. Di BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! e LCL abbiamo letto solo le pagine sull'App Store.",
+      "banksNote": "Di AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app. La Banque Postale dice che la sua app non li mostra più dal 31 luglio 2023.",
+      "missing": {
+        "missingBank": "Non collega BNP Paribas, Hello bank!, BforBank né Nickel, che non sono nell'elenco di Enable Banking per la Francia. Bankin', Linxo e Spendee le citano tutte e quattro; in WonderMoney importi un file con i tuoi movimenti."
+      },
+      "apps": {
+        "bankin": {
+          "answer": "Francese, con le banche collegate nel piano gratuito",
+          "chooseIf": "Vuoi collegare le tue banche francesi senza pagare né registrare una chiave, BNP Paribas compresa, o il cashback su quello che compri.",
+          "skipIf": "Vuoi categorie personali, i conti di risparmio collegati o un'esportazione senza pagare.",
+          "rows": {
+            "price": "Gratis, con pubblicità. Sull'App Store francese, Plus costa 4,99 € al mese o 39,99 € all'anno e aggiunge conti di risparmio e di investimento, categorie personali e un'esportazione. Pro, per i conti professionali, costa 19,99 € al mese o 99,99 € all'anno",
+            "banks": "Nel piano gratuito. Cita più di 350 banche in vari Paesi, tra cui BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
+            "language": "Francese, nell'app e sul suo sito",
+            "local": "Una società francese, indipendente dalle banche. Cashback presso marchi come Fnac e Franprix",
+            "platforms": "iPhone, iPad e Android. Le sue condizioni dicono che puoi usarla anche sul sito, senza dire che cosa funziona lì",
+            "budgeting": "Un budget che fissi per ogni categoria di spesa, una previsione del saldo a fine mese e un avviso prima di andare in rosso. I budget passati sono in Plus"
+          }
+        },
+        "linxo": {
+          "answer": "Francese, sul telefono e sul web, con le banche collegate nel piano gratuito",
+          "chooseIf": "Vuoi collegare le tue banche francesi senza pagare né registrare una chiave, fare bonifici dall'app, o seguire un PEA, un PER o un'assicurazione sulla vita accanto ai conti, fino a due tipi di conto nel piano gratuito.",
+          "skipIf": "Vuoi categorie personali o una previsione del saldo senza pagare, o qualcuno in casa non legge il francese.",
+          "rows": {
+            "price": "Gratis, con i tuoi investimenti visibili per un massimo di due tipi di conto. Premium costa 5,99 € al mese o 47,99 € all'anno sull'App Store francese, toglie questo limite e aggiunge categorie personali, una previsione del saldo a 30 giorni e ricerche oltre i sei mesi",
+            "banks": "Nel piano gratuito, con aggiornamento quotidiano. Cita circa 320 banche e tipi di conto, tra cui BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
+            "language": "Francese: l'unica lingua indicata dall'App Store",
+            "local": "Una società francese con Crédit Agricole tra gli azionisti. Segue i prodotti di risparmio francesi come PEA, PEE, PER e assicurazione sulla vita",
+            "platforms": "iPhone, iPad, Apple Watch, Android e web",
+            "budgeting": "Obiettivi di budget e categorie automatiche nel piano gratuito; categorie personali e una previsione del saldo a 30 giorni con Premium"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget semplice, con banche francesi nel piano a pagamento",
+          "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch o BNP Paribas collegata senza registrare nulla, e Premium per te vale la spesa.",
+          "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
+          "rows": {
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per la Francia, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 7,99 € al mese, 39,99 € all'anno o 129,99 € una volta sola",
+            "banks": "Con Premium. L'elenco ha 114 nomi per la Francia, tra cui BNP Paribas, Société Générale, LCL, Crédit Agricole, La Banque Postale, BoursoBank; non vi abbiamo trovato Crédit Mutuel né Fortuneo",
+            "language": "Francese, nell'app e sul suo sito per la Francia"
+          }
+        },
+        "toshl": {
+          "answer": "Budget per quasi ogni periodo, con banche francesi nel piano più caro",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo a tua scelta, o BNP Paribas collegata: i budget di WonderMoney sono mensili.",
+          "skipIf": "Vuoi più di due budget, o il collegamento bancario, senza abbonamento.",
+          "rows": {
+            "price": "Gratis per due conti e due budget. Sull'App Store francese, Pro costa 2,99 € al mese e Medici, con il collegamento bancario, 4,99 € al mese",
+            "banks": "Con Medici. Conta 135 collegamenti per la Francia, e la sua pagina ne cita alcuni, come BNP Paribas, Hello bank!, CIC, LCL, BoursoBank",
+            "language": "Francese, nell'app e sul suo sito"
+          }
+        },
+        "wallet": {
+          "answer": "Budget sul telefono, con il collegamento bancario nel piano a pagamento",
+          "chooseIf": "Vuoi un'app che funzioni anche offline, o pagare il collegamento bancario una volta sola e non ogni mese.",
+          "skipIf": "Vuoi verificare che la tua banca sia inclusa prima di pagare, o vedere i budget nell'app web.",
+          "rows": {
+            "price": "Gratis per registrare a mano. Premium aggiunge il collegamento bancario; l'App Store francese indica Lifetime Premium a 29,99 €",
+            "banks": "Con Premium. La pagina cita più di 15.000 banche e non elenca quelle in Francia",
+            "language": "Francese, nell'app e sul suo sito"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con banche francesi ma senza BNP Paribas, per tutto il nucleo",
+          "chooseIf": "Vuoi gestire il budget con il tuo nucleo, ognuno con il proprio accesso, con categorie personali, le tue banche francesi e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
+          "skipIf": "Il tuo conto principale è presso BNP Paribas o Hello bank!, preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
+          "rows": {
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per la Francia, più della metà banche regionali di Crédit Agricole, Banque Populaire e Caisse d'Epargne, e comprende Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; non BNP Paribas, Hello bank!, BforBank né Nickel",
+            "language": "Francese, sul web e nelle app per telefono",
+            "local": "Ancora nulla: le sue regole di categoria già pronte non coprono i negozi francesi"
+          }
+        }
+      },
+      "bankApps": {
+        "banquePopulaire": {
+          "otherBanks": "Conti, risparmi e prestiti presso altre banche, gratis, nell'app e nell'internet banking. Inserisci le credenziali che usi presso l'altra banca e le confermi di nuovo ogni 90 giorni, tranne nelle banche che chiedono questa conferma a ogni accesso",
+          "spending": "Spese divise per categoria, le tue categorie principali, ed entrate e uscite"
+        },
+        "bnpParibas": {
+          "otherBanks": "I tuoi conti bancari presso altre banche, che aggiungi nell'app",
+          "spending": "Spese ed entrate divise per categoria, con un widget «Budget» che mostra il mese"
+        },
+        "boursoBank": {
+          "otherBanks": "I tuoi conti correnti presso altre banche, con una parte dei risparmi e degli investimenti; l'elenco delle banche è nella tua area clienti"
+        },
+        "caisseEpargne": {
+          "otherBanks": "I tuoi conti presso altre banche, nella stessa schermata",
+          "spending": "Spese divise per categoria, le tue categorie principali, ed entrate e uscite"
+        },
+        "creditAgricole": {
+          "otherBanks": "Conti presso altre banche, che colleghi nell'app Ma Banque",
+          "spending": "Spese divise per categoria, e le tue spese ed entrate a colpo d'occhio"
+        },
+        "helloBank": {
+          "otherBanks": "Conti presso altre banche, che aggiungi nell'app, con saldi e movimenti"
+        },
+        "lcl": {
+          "otherBanks": "Conti presso altre banche, che aggiungi nell'app e puoi rinominare"
+        },
+        "societeGenerale": {
+          "otherBanks": "Conti bancari e risparmi presso altre banche, nell'app",
+          "spending": "Spese divise per categoria"
+        }
+      }
+    },
+    "germanyApps": {
+      "metaTitle": "Le migliori app di budget in Germania — WonderMoney",
+      "metaDescription": "Sette app di budget per la Germania: quali banche collegano, se sono in tedesco, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Germania",
+      "heroSubtitle": "Sette app per gestire il tuo budget in Germania: quali banche tedesche collega ognuna, se è in tedesco e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
+      "answerBody": "Se vuoi collegare le tue banche tedesche e avere budget gratis, guarda prima finanzblick: il collegamento bancario, i budget e la versione web non costano nulla, e non c'è una chiave da registrare. Outbank tiene i dati sui tuoi dispositivi a 39,99 € all'anno, e Finanzguru trova i tuoi contratti, con budget tuoi nel piano a pagamento. Anche WonderMoney è gratis, ma prima registri una chiave gratuita presso Enable Banking, e non collega comdirect, Postbank né Trade Republic. In cambio, ogni persona del tuo nucleo ha il proprio accesso, i tuoi investimenti stanno accanto al budget e puoi eseguirlo sul tuo server.",
+      "tableTitle": "Le sette app in Germania",
+      "rows": {
+        "price": "Prezzo in Germania",
+        "banks": "Banche tedesche",
+        "language": "In tedesco",
+        "local": "Fatto per la Germania"
+      },
+      "leftOut": {
+        "finary": "Finary non è nella tabella: il piano gratuito segue i tuoi investimenti, e il budget c'è solo nei piani Plus e Pro, da 149,99 € all'anno senza sconto:",
+        "moneyMoney": "Nemmeno MoneyMoney, un'app tedesca con budget per categoria: funziona solo su Mac, da 79,99 € all'anno.",
+        "starMoney": "Nemmeno StarMoney: la pagina sull'App Store della sua app per telefono cita conti e pagamenti, ma non budget.",
+        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
+      },
+      "banksBody": "Queste sono le app delle banche e, per le Sparkassen, anche il loro internet banking. Tutte e cinque dicono che lì puoi vedere i conti che hai presso altre banche. Tra le pagine che abbiamo letto, solo quelle delle Sparkassen dicono che puoi fissare budget per categoria. Di 1822direkt e C24 Bank abbiamo letto solo le pagine sull'App Store.",
+      "banksNote": "Di comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken e Targobank abbiamo letto solo le pagine sull'App Store. Quelle di GLS Bank e PSD Banken citano il «multibanking» senza dire altro. Le altre non dicono di mostrare conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app.",
+      "missing": {
+        "missingBank": "Non collega comdirect, Postbank né Trade Republic, che non sono nell'elenco di Enable Banking per la Germania. Nemmeno 1822direkt e Consorsbank ci sono con quei nomi, solo le società che le gestiscono, Frankfurter Sparkasse e BNP Paribas Niederlassung Deutschland, quindi verifica prima di registrare una chiave. Finanzguru, Outbank e Spendee citano comdirect, Postbank e Trade Republic; in WonderMoney importi un file con i tuoi movimenti."
+      },
+      "apps": {
+        "finanzblick": {
+          "answer": "Tedesca e gratuita, con banche collegate e budget compresi",
+          "chooseIf": "Vuoi il collegamento bancario e i budget senza pagare né registrare una chiave, fare bonifici dalla stessa app, o avere i movimenti utili per le tasse ordinati per WISO Steuer.",
+          "skipIf": "La tua banca è fuori dalla Germania, o non vuoi aprire un account Buhl.",
+          "rows": {
+            "price": "Gratis: nessun abbonamento e nessun acquisto in-app. Serve un account Buhl gratuito",
+            "banks": "Gratis. Cita più di 4000 banche in Germania, collegate con lo standard tedesco FinTS (HBCI), tra cui Sparkasse, Volksbank, DKB, Postbank, Deutsche Bank, Commerzbank, N26",
+            "language": "Tedesco, nell'app e sul suo sito",
+            "local": "Fatta da Buhl, l'azienda di WISO Steuer, con i server in Germania. Riconosce i movimenti che contano per la dichiarazione dei redditi e li passa a WISO Steuer",
+            "platforms": "iPhone, iPad, Android e web, con un'app per Apple Watch",
+            "budgeting": "Budget che imposti tu, con un avviso prima di superarli, e categorie personali"
+          }
+        },
+        "finanzguru": {
+          "answer": "Tedesca, per trovare i tuoi contratti, con i budget nel piano a pagamento",
+          "chooseIf": "Vuoi che i tuoi contratti e le assicurazioni siano trovati dai pagamenti e disdetti dall'app o, con Plus, vedere quanto ti resta fino al prossimo stipendio.",
+          "skipIf": "Vuoi impostare budget tuoi o guardare più di tre mesi indietro senza pagare, o un'app sul web.",
+          "rows": {
+            "price": "Gratis per conti, spese e contratti, fino a tre mesi indietro. Plus, con budget tuoi, previsioni e tutto lo storico, costa 0,99 € a settimana sul suo sito",
+            "banks": "Nel piano gratuito. Cita più di 4000 banche e fornitori, tra cui Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
+            "language": "Tedesco, nell'app e sul suo sito",
+            "local": "Un'app tedesca, sotto la vigilanza della BaFin. Riconosce i tuoi contratti e le assicurazioni e può disdirli. Offre anche consulenza assicurativa gratuita e fa da intermediaria per un conto pensione con contributi statali (Altersvorsorgedepot)",
+            "platforms": "iPhone, iPad, Android e Mac con chip Apple",
+            "budgeting": "Budget che imposti tu, con Plus. Il piano gratuito mostra entrate, spese e contratti"
+          }
+        },
+        "outbank": {
+          "answer": "Tedesca, con i dati solo sui tuoi dispositivi, in abbonamento",
+          "chooseIf": "Vuoi i tuoi dati finanziari salvati solo sui tuoi dispositivi, comdirect, Postbank o Trade Republic collegate, o fare bonifici dall'app.",
+          "skipIf": "Vuoi un'app gratuita, o un'app sul web.",
+          "rows": {
+            "price": "3,99 € al mese o 39,99 € all'anno dopo 14 giorni di prova gratuita. Business, per i conti aziendali, costa 9,99 € al mese o 99,99 € all'anno",
+            "banks": "Comprese. Cita più di 4500 banche e fornitori in Germania, Austria e Svizzera, tra cui Sparkasse, Volksbank, ING, comdirect, DKB, Postbank, C24, Trade Republic",
+            "language": "Tedesco, nell'app e sul suo sito",
+            "local": "Un'app tedesca. Riconosce i tuoi contratti e i termini di disdetta, e segue assicurazioni tedesche e carte fedeltà come Payback",
+            "platforms": "iPhone, iPad, Mac, Android e Apple Watch",
+            "budgeting": "Budget e obiettivi di risparmio che imposti tu, con categorie e regole personali"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget semplice, con banche tedesche nel piano a pagamento",
+          "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch, o comdirect o Postbank collegate senza registrare nulla, e Premium per te vale la spesa.",
+          "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
+          "rows": {
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per la Germania, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 7,99 € al mese, 39,99 € all'anno o 129,99 € una volta sola",
+            "banks": "Con Premium. L'elenco ha 1106 nomi per la Germania, tra cui Deutsche Bank, Commerzbank, ING, comdirect, Postbank, N26, C24, Trade Republic",
+            "language": "Tedesco, nell'app e sul suo sito per la Germania"
+          }
+        },
+        "toshl": {
+          "answer": "Budget per quasi ogni periodo, con banche tedesche nel piano più caro",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo a tua scelta, o comdirect collegata: i budget di WonderMoney sono mensili.",
+          "skipIf": "Vuoi più di due budget, o il collegamento bancario, senza abbonamento.",
+          "rows": {
+            "price": "Gratis per due conti e due budget. Sull'App Store tedesco, Pro costa 2,99 € al mese e Medici, con il collegamento bancario, 4,99 € al mese",
+            "banks": "Con Medici. Conta 3209 collegamenti per la Germania, e la sua pagina ne cita alcuni, come Deutsche Bank, Commerzbank, HypoVereinsbank, ING, comdirect, N26",
+            "language": "Tedesco, nell'app e sul suo sito"
+          }
+        },
+        "wallet": {
+          "answer": "Budget sul telefono, con il collegamento bancario nel piano a pagamento",
+          "chooseIf": "Vuoi un'app che funzioni anche offline, o pagare il collegamento bancario una volta sola e non ogni mese.",
+          "skipIf": "Vuoi verificare che la tua banca sia inclusa prima di pagare, o vedere i budget nell'app web.",
+          "rows": {
+            "price": "Gratis per registrare a mano. Premium aggiunge il collegamento bancario; l'App Store tedesco indica Lifetime Premium a 29,99 €",
+            "banks": "Con Premium. La pagina cita più di 15.000 banche e non elenca quelle in Germania",
+            "language": "Tedesco, nell'app e sul suo sito"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con banche tedesche ma senza comdirect né Postbank, per tutto il nucleo",
+          "chooseIf": "Vuoi gestire il budget con il tuo nucleo, ognuno con il proprio accesso, con le tue banche tedesche e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
+          "skipIf": "Il tuo conto principale è presso comdirect, Postbank o Trade Republic, preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
+          "rows": {
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per la Germania, per la maggior parte Sparkassen, Volksbanken e Raiffeisenbanken, e comprende Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; non comdirect, Postbank né Trade Republic",
+            "language": "Tedesco, sul web e nelle app per telefono",
+            "local": "Ancora nulla: le sue regole di categoria già pronte non coprono i negozi tedeschi"
+          }
+        }
+      },
+      "bankApps": {
+        "direkt1822": {
+          "otherBanks": "Conti presso altre banche, che aggiungi nell'app"
+        },
+        "c24": {
+          "otherBanks": "Conti presso altre banche, che colleghi nell'app",
+          "spending": "Spese divise per categoria, con consigli su pagamenti regolari e contratti"
+        },
+        "sparda": {
+          "otherBanks": "Conti presso altre banche compatibili con FinTS (HBCI), con saldi e movimenti, nelle Sparda-Banken aderenti"
+        },
+        "sparkasse": {
+          "otherBanks": "Conti e depositi titoli presso altre banche, nell'app e nell'internet banking, e, nelle Sparkassen aderenti, bonifici da questi. Inserisci le credenziali che usi presso l'altra banca",
+          "spending": "Finanzplaner, gratis, che attivi nell'internet banking: spese per categoria su tutti i conti collegati, budget che imposti tu e una previsione per il mese. L'app mostra i grafici e permette di pianificare un budget su un conto offline che compili tu; alcune funzioni dipendono dalla tua Sparkasse"
+        },
+        "volksbanken": {
+          "otherBanks": "I conti che scegli presso altre banche, che aggiungi nell'app VR Banking",
+          "spending": "Entrate e uscite analizzate in un libro dei conti digitale, nelle banche aderenti"
+        }
       }
     }
   },

@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 
 import {
-  buildAccountSharesWrite,
+  everyoneHasTheMost,
   shareableMembers,
   shareChoicesFor,
   type AccountShareMemberDto,
@@ -20,15 +20,21 @@ import {
 /** The sharing the edit screen shows. `unsupported`: an older API, where the private switch stays. */
 export type AccountSharingViewState =
   | { status: 'loading' | 'error' | 'unsupported' }
-  | { status: 'loaded'; shares: AccountSharesDto }
+  /** `isOld`: kept from an earlier visit and not read again yet. */
+  | { status: 'loaded'; shares: AccountSharesDto; isOld?: boolean }
 
 type Props = Readonly<{
   shares: AccountSharesDto
   choices: ShareChoices
-  /** The plain private toggle, for a household with nobody else in it. */
-  privateToggle: boolean
+  /**
+   * Off shares the account with the whole household, people who join later too. It is a choice once
+   * every member has the most they can get, or with nobody else in the household.
+   */
+  isPrivate: boolean
+  /** The list is being read again, so the household choice may still change. */
+  isOld: boolean
   onChange: (appuserKey: number, choice: ShareChoice) => void
-  onPrivateToggle: (value: boolean) => void
+  onPrivateChange: (value: boolean) => void
   disabled: boolean
 }>
 
@@ -39,16 +45,17 @@ export const memberName = (member: Pick<AccountShareMemberDto, 'firstName' | 'la
 /**
  * Who sees the account, per household member: the account owner as "Owner", everyone else
  * Hidden, Can view or Can edit (a household viewer only Hidden or Can view). Only the account
- * owner or the household owner can change it (`canManage`); anyone else reads the same list. A
+ * owner or the household owner can change it (`canManage`); anyone else reads the same list. Once
+ * everyone has the most they can get, a switch shares it with people who join later too. A
  * household with nobody else keeps the plain private switch.
  */
-export function AccountSharingSection({ shares, choices, privateToggle, onChange, onPrivateToggle, disabled }: Props) {
+export function AccountSharingSection({ shares, choices, isPrivate, isOld, onChange, onPrivateChange, disabled }: Props) {
   const { t } = useTranslation()
   const others = shareableMembers(shares)
   const owner = shares.members.find((member) => member.isAccountOwner) ?? null
+  const canShareWithHousehold = everyoneHasTheMost(shares, choices)
   const choiceLabel = (choice: ShareChoice) => t(`accountEdit.sharing.choices.${choice}`)
   const nameOf = (member: AccountShareMemberDto) => memberName(member) ?? t('accountEdit.sharing.unnamedMember')
-  const sharedWithHousehold = !buildAccountSharesWrite(shares, choices, privateToggle).isPrivate
 
   return (
     <View style={styles.section} testID="account-sharing">
@@ -64,8 +71,8 @@ export function AccountSharingSection({ shares, choices, privateToggle, onChange
               disabled={disabled || !shares.canManage}
               hint={t('accountEdit.privacyHelper')}
               label={t('accountEdit.privacyTitle')}
-              onValueChange={onPrivateToggle}
-              value={privateToggle}
+              onValueChange={onPrivateChange}
+              value={isPrivate}
             />
           </FormGroup>
           <Text tone="muted" variant="label">{t('accountEdit.sharing.alone')}</Text>
@@ -94,9 +101,20 @@ export function AccountSharingSection({ shares, choices, privateToggle, onChange
                 <StaticRow key={`member-${member.appuserKey}`} hint={hint} label={nameOf(member)} value={choiceLabel(choice)} />
               )
             })}
+            {canShareWithHousehold && shares.canManage ? (
+              <FormSwitchRow
+                key="household"
+                disabled={disabled || isOld}
+                hint={t('accountEdit.sharing.wholeHouseholdHint')}
+                label={t('accountEdit.sharing.wholeHousehold')}
+                onValueChange={(shared) => onPrivateChange(!shared)}
+                testID="account-sharing-household"
+                value={!isPrivate}
+              />
+            ) : null}
           </FormGroup>
           <Text tone="muted" testID="account-sharing-later" variant="label">
-            {sharedWithHousehold ? t('accountEdit.sharing.laterShared') : t('accountEdit.sharing.laterPrivate')}
+            {canShareWithHousehold && !isPrivate ? t('accountEdit.sharing.laterShared') : t('accountEdit.sharing.laterPrivate')}
           </Text>
         </>
       )}
@@ -117,13 +135,13 @@ export function AccountSharingPlaceholder({ status, onRetry }: { status: 'loadin
   )
 }
 
-/** A form row that only reads: the member on the left, their access on the right. */
-function StaticRow({ label, value, hint }: { label: string; value: string; hint?: string | null }) {
+/** A form row that only reads: the member on the left, their access on the right, or below when they don't fit together. */
+export function StaticRow({ label, value, hint }: { label: string; value: string; hint?: string | null }) {
   return (
-    <View accessibilityLabel={`${label}, ${value}`} accessible>
+    <View accessibilityLabel={[label, value, hint].filter(Boolean).join(', ')} accessible>
       <View style={styles.row}>
         <Text style={styles.label} variant="body">{label}</Text>
-        <Text numberOfLines={1} style={styles.value} tone="muted" variant="body">{value}</Text>
+        <Text style={styles.value} tone="muted" variant="body">{value}</Text>
       </View>
       {hint ? <FormRowNote>{hint}</FormRowNote> : null}
     </View>
@@ -135,11 +153,15 @@ const styles = StyleSheet.create({
   row: {
     minHeight: FORM_ROW_HEIGHT,
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'center',
     alignItems: 'center',
-    gap: themeTokens.spacing[4],
+    columnGap: themeTokens.spacing[4],
+    rowGap: themeTokens.spacing[1],
     paddingHorizontal: themeTokens.spacing[4],
     paddingVertical: themeTokens.spacing[2],
   },
   label: { flexShrink: 0, maxWidth: '66%' },
-  value: { flex: 1, minWidth: 0, textAlign: 'right' },
+  // It must not shrink: on Android a text that can stays beside the name, cut.
+  value: { flexGrow: 1, flexShrink: 0, maxWidth: '100%', textAlign: 'right' },
 })

@@ -2,7 +2,7 @@ import { parseEnv } from '@expo/env'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ExpoConfig } from 'expo/config'
-import { type ConfigPlugin, withGradleProperties, withMainActivity, withProjectBuildGradle } from 'expo/config-plugins'
+import { AndroidConfig, type ConfigPlugin, withAndroidManifest, withGradleProperties, withMainActivity, withProjectBuildGradle } from 'expo/config-plugins'
 
 // JSON, not the sibling .ts module: Expo's config loader transpiles app.config.ts alone
 // and cannot resolve a TypeScript import. See src/lib/auth/google-oauth-clients.ts.
@@ -320,4 +320,16 @@ const withAndroidLinks: ConfigPlugin = (expoConfig) =>
     return mod
   })
 
-export default withAndroidLinks(withNativeJobPool(withReleaseGradleProperties(config)))
+// Without this, Android restarts the activity when the system's text size changes: the app goes back to
+// Home and an open form loses what was typed. React Native lays the page out again itself
+// (`enableFontScaleChangesUpdatingLayout`, on by default), and its own test app declares the same.
+// Not `density` (the display size): text already on the page would keep its old pixel size.
+const withTextSizeChange: ConfigPlugin = (expoConfig) =>
+  withAndroidManifest(expoConfig, (mod) => {
+    const activity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults).$
+    const handled = activity['android:configChanges']?.split('|') ?? []
+    activity['android:configChanges'] = [...new Set([...handled, 'fontScale'])].join('|')
+    return mod
+  })
+
+export default withTextSizeChange(withAndroidLinks(withNativeJobPool(withReleaseGradleProperties(config))))

@@ -954,6 +954,62 @@ const ROUTE_SLUGS = {
 		de: "beste-budget-apps-europa",
 		it: "migliori-app-budget-europa",
 	},
+	pageSelfHostedApps: {
+		pt: "apps-financas-alojamento-proprio",
+		en: "self-hosted-personal-finance-apps",
+		es: "apps-finanzas-personales-autoalojadas",
+		fr: "applis-finances-personnelles-auto-hebergees",
+		de: "selbst-gehostete-finanz-apps",
+		it: "app-finanza-personale-self-hosted",
+	},
+	pageBestAppsPortugal: {
+		pt: "melhores-apps-orcamento-portugal",
+		en: "best-budgeting-apps-portugal",
+		es: "mejores-apps-presupuesto-portugal",
+		fr: "meilleures-applis-budget-portugal",
+		de: "beste-budget-apps-portugal",
+		it: "migliori-app-budget-portugal",
+	},
+	pageBestAppsSpain: {
+		pt: "melhores-apps-orcamento-espanha",
+		en: "best-budgeting-apps-spain",
+		es: "mejores-apps-presupuesto-espana",
+		fr: "meilleures-applis-budget-espagne",
+		de: "beste-budget-apps-spanien",
+		it: "migliori-app-budget-spagna",
+	},
+	pageBestAppsItaly: {
+		pt: "melhores-apps-orcamento-italia",
+		en: "best-budgeting-apps-italy",
+		es: "mejores-apps-presupuesto-italia",
+		fr: "meilleures-applis-budget-italie",
+		de: "beste-budget-apps-italien",
+		it: "migliori-app-budget-italia",
+	},
+	pageBestAppsFrance: {
+		pt: "melhores-apps-orcamento-franca",
+		en: "best-budgeting-apps-france",
+		es: "mejores-apps-presupuesto-francia",
+		fr: "meilleures-applis-budget-france",
+		de: "beste-budget-apps-frankreich",
+		it: "migliori-app-budget-francia",
+	},
+	pageBestAppsGermany: {
+		pt: "melhores-apps-orcamento-alemanha",
+		en: "best-budgeting-apps-germany",
+		es: "mejores-apps-presupuesto-alemania",
+		fr: "meilleures-applis-budget-allemagne",
+		de: "beste-budget-apps-deutschland",
+		it: "migliori-app-budget-germania",
+	},
+	pageYnabAlternatives: {
+		pt: "alternativas-gratis-ynab-europa",
+		en: "free-ynab-alternatives-europe",
+		es: "alternativas-gratis-ynab-europa",
+		fr: "alternatives-gratuites-ynab-europe",
+		de: "kostenlose-ynab-alternativen-europa",
+		it: "alternative-gratuite-ynab-europa",
+	},
 	compareActualBudget: {
 	
 		pt: "wondermoney-vs-actual-budget",
@@ -1025,6 +1081,38 @@ const ROUTE_SLUGS = {
 		fr: "wondermoney-vs-lunch-money",
 		de: "wondermoney-vs-lunch-money",
 		it: "wondermoney-vs-lunch-money",
+	},
+	compareGhostfolio: {
+		pt: "wondermoney-vs-ghostfolio",
+		en: "wondermoney-vs-ghostfolio",
+		es: "wondermoney-vs-ghostfolio",
+		fr: "wondermoney-vs-ghostfolio",
+		de: "wondermoney-vs-ghostfolio",
+		it: "wondermoney-vs-ghostfolio",
+	},
+	compareGnucash: {
+		pt: "wondermoney-vs-gnucash",
+		en: "wondermoney-vs-gnucash",
+		es: "wondermoney-vs-gnucash",
+		fr: "wondermoney-vs-gnucash",
+		de: "wondermoney-vs-gnucash",
+		it: "wondermoney-vs-gnucash",
+	},
+	compareToshl: {
+		pt: "wondermoney-vs-toshl",
+		en: "wondermoney-vs-toshl",
+		es: "wondermoney-vs-toshl",
+		fr: "wondermoney-vs-toshl",
+		de: "wondermoney-vs-toshl",
+		it: "wondermoney-vs-toshl",
+	},
+	compareSpendee: {
+		pt: "wondermoney-vs-spendee",
+		en: "wondermoney-vs-spendee",
+		es: "wondermoney-vs-spendee",
+		fr: "wondermoney-vs-spendee",
+		de: "wondermoney-vs-spendee",
+		it: "wondermoney-vs-spendee",
 	},
 	toolChildcare: {
 	
@@ -1108,6 +1196,13 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageSavingsGuide",
 	"guideMoneyCheckin",
 	"pageBestBudgetingApps",
+	"pageSelfHostedApps",
+	"pageBestAppsPortugal",
+	"pageBestAppsSpain",
+	"pageBestAppsItaly",
+	"pageBestAppsFrance",
+	"pageBestAppsGermany",
+	"pageYnabAlternatives",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the
@@ -1236,6 +1331,10 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareFinary",
 	"compareSure",
 	"compareLunchMoney",
+	"compareGhostfolio",
+	"compareGnucash",
+	"compareToshl",
+	"compareSpendee",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]
@@ -1294,6 +1393,12 @@ const SECTION_PAGE_IDS = {
 } as const
 
 export type PageId = RouteId | (typeof SECTION_PAGE_IDS)[keyof typeof SECTION_PAGE_IDS]
+
+/** Every id `pageIdForPathname` can give, and so every id a store link can carry. */
+export const PAGE_IDS: ReadonlyArray<PageId> = [
+	...(Object.keys(ROUTE_SLUGS) as RouteId[]),
+	...Object.values(SECTION_PAGE_IDS),
+]
 
 let pageIdByPath: Map<string, PageId> | undefined
 

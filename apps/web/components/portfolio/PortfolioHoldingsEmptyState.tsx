@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { PercentSign } from "@/components/ui/Marks";
@@ -79,10 +80,12 @@ const PortfolioHoldingsEmptyState: React.FC<
 
       {/* CTA */}
       <div>
-        <Button className="max-sm:min-h-11" onClick={onCreatePortfolio}>
-          <Plus className="size-4" />
-          {t("add-transaction")}
-        </Button>
+        <WritersOnly>
+          <Button className="max-sm:min-h-11" onClick={onCreatePortfolio}>
+            <Plus className="size-4" />
+            {t("add-transaction")}
+          </Button>
+        </WritersOnly>
       </div>
 
       {/* Preview */}

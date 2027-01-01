@@ -1,4 +1,4 @@
-import { AccountUnavailableError, BankProviderError, type BankReportedErrorCode, InstitutionUnavailableError, ProviderApplicationInactiveError, type ProviderErrorInfo, ProviderForbiddenError, ProviderReportedError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError } from '@service/bank-providers/errors';
+import { AccountUnavailableError, BankProviderError, type BankReportedErrorCode, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderCredentialRefusedError, type ProviderErrorInfo, ProviderForbiddenError, ProviderReportedError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError } from '@service/bank-providers/errors';
 
 /**
  * Provider failure signals the sync phases read from a per-account error before they swallow it.
@@ -52,21 +52,22 @@ function statusOf(error: unknown): number | undefined {
 
 /**
  * The code an aggregator reported for an account it answered for (`ProviderReportedError`), or
- * `provider_application_inactive` for an application it refuses, so a partial or failed run is
- * recorded under what the aggregator said rather than a generic code.
+ * `provider_application_inactive` for an application it refuses and `authentication` for a key it
+ * refuses, so a partial or failed run is recorded under what the aggregator said rather than a generic code.
  */
 export function providerReportedCodeOf(error: unknown): BankReportedErrorCode | undefined {
   if (error instanceof ProviderReportedError) return error.reportedCode;
   if (error instanceof ProviderApplicationInactiveError) return 'provider_application_inactive';
+  if (error instanceof ProviderCredentialRefusedError) return 'authentication';
   return undefined;
 }
 
 /**
- * True when the provider refuses the household's own application (`ProviderApplicationInactiveError`).
- * Only the household can fix that, at the provider, so the run logs it and sends Sentry nothing.
+ * True when the provider refuses the household's own application (`ProviderApplicationInactiveError`)
+ * or its key (`ProviderCredentialRefusedError`). Only the household can fix that, at the provider, so the run logs it and sends Sentry nothing.
  */
-export function isProviderApplicationInactive(error: unknown): boolean {
-  return error instanceof ProviderApplicationInactiveError;
+export function isProviderApplicationRefused(error: unknown): boolean {
+  return error instanceof ProviderApplicationInactiveError || error instanceof ProviderCredentialRefusedError;
 }
 
 /**

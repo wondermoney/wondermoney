@@ -189,7 +189,6 @@ it("edits an adjustment, reading the amount in the reader's locale", async () =>
       key: 8,
       body: {
         type: "FEE",
-        effectiveDate: "2026-01-01",
         amount: 1234.5,
         reason: null,
       },
@@ -253,6 +252,10 @@ it.each(LOCALES)(
       locale,
       localized,
     );
+    fireEvent.change(
+      screen.getByLabelText(new RegExp(`^${adjustment.amount}`)),
+      { target: { value: "15" } },
+    );
     fireEvent.click(screen.getByRole("button", { name: adjustment.save }));
     await waitFor(() => expect(mock.toastError).toHaveBeenCalledTimes(2));
 
@@ -262,3 +265,38 @@ it.each(LOCALES)(
     ]);
   },
 );
+
+it("sends of an edit only what was changed, an amount with its type", async () => {
+  const fee: LoanAdjustment = {
+    loanAdjustmentKey: 8,
+    type: "FEE",
+    effectiveDate: "2026-01-01T00:00:00.000Z",
+    amount: 12,
+    reason: "Old",
+  };
+  const save = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Save adjustment" }));
+  const change = (label: string | RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  renderDialog(fee);
+  change("Pick a date", "2026-01-05");
+  // It may have arrived, so the same save and a date put back are sent.
+  mock.update.mockRejectedValueOnce(new Error("Network Error"));
+  save();
+  await waitFor(() => expect(mock.toastError).toHaveBeenCalledOnce());
+  change("Pick a date", "2026-01-01");
+  save();
+  await waitFor(() => expect(mock.update).toHaveBeenCalledTimes(2));
+
+  cleanup();
+  renderDialog(fee);
+  change(/^Amount/, "15");
+  save();
+  await waitFor(() => expect(mock.update).toHaveBeenCalledTimes(3));
+  expect(mock.update.mock.calls.map(([request]) => request.body)).toEqual([
+    { effectiveDate: "2026-01-05" },
+    { effectiveDate: "2026-01-01" },
+    { type: "FEE", amount: 15 },
+  ]);
+});

@@ -7,6 +7,7 @@ import { Client, type ClientConfig } from 'pg';
 import { loadConfiguration } from './config/configuration.js';
 import { loadDotenv } from './config/load-dotenv.js';
 import { missingAttachmentKeyIndexWarning } from './database/attachment-key-index-check.js';
+import { migratorWithLockLimit, withLockLimit } from './database/migration-lock-limit.js';
 import { ensureCertificadoAforroReferenceData } from './database/seeders/CertificadoAforroReferenceSeeder.js';
 import { correctCurrencyNames } from './database/seeders/currency-names.js';
 import { ensureFinancialBrokers } from './database/seeders/FinancialBrokerSeeder.js';
@@ -15,7 +16,7 @@ import { hasReferenceData, ReferenceDataSeeder } from './database/seeders/Refere
 import config from './mikro-orm.config.js';
 import { backfillAccountOpeningBalances } from './services/account/account-opening-balance.service.js';
 import { backfillBankConnections } from './services/bank-providers/bank-connection-backfill.service.js';
-import { databaseErrorsIn, driverMessageOf, scrubDatabaseError } from './utils/database-error.js';
+import { operatorWordsOf, scrubDatabaseError } from './utils/database-error.js';
 
 /**
  * Advisory-lock key for the migration runner.
@@ -222,20 +223,14 @@ export function shouldSeedReferenceData(referenceDataPresent: boolean, env: Node
 let running: string | undefined;
 
 /**
- * Syntax and names in the SQL itself (class 42), and a refusal a migration words for whoever upgrades
- * (`raise exception` with P0001). Both speak of the schema; any other message can quote a row.
- */
-const SAYS_NO_ROW = /^(?:42|P0001$)/;
-
-/**
  * What a failed start prints, in the log of the API's container: the migration, Postgres' own words where
  * they quote no row, and the error by its SQLSTATE, table, constraint and place (`scrubDatabaseError`).
  */
 export function migrationFailure(error: unknown, migration?: string): unknown[] {
-  const refusal = (databaseErrorsIn(error) as { code?: unknown; message?: unknown }[]).find(({ code }) => typeof code === 'string' && SAYS_NO_ROW.test(code));
+  const words = operatorWordsOf(error);
   return [
     `[migrate] failed${migration ? ` in ${migrationName(migration)}` : ''}`,
-    ...(typeof refusal?.message === 'string' ? [driverMessageOf(refusal.message)] : []),
+    ...(words ? [words] : []),
     scrubDatabaseError(error),
   ];
 }
@@ -249,11 +244,11 @@ async function main() {
 
     const orm = await MikroORM.init<PostgreSqlDriver>(config);
     try {
-      const migrator = orm.migrator;
+      const migrator = migratorWithLockLimit(orm.em);
       const executed = await migrator.getExecuted();
       const baseline = planBaseline(executed.map((migration) => migration.name));
       if (baseline.action === 'mark') {
-        await orm.em.transactional(async (em) => {
+        await withLockLimit(orm.em, BASELINE_MIGRATION, async (em) => {
           for (const { name, sql: statements } of CHAIN_AFTER_1_0_0.filter(({ name }) => baseline.replay.includes(name))) {
             running = name;
             for (const sql of statements) await em.execute(sql);

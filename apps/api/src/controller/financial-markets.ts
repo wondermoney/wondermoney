@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import type { Request, Response } from 'express';
 
 import {
@@ -9,6 +11,7 @@ import {
   getHistoricalPriceRequestSchema,
   getNewsRequestSchema,
   getQuoteRequestSchema,
+  knownTickerRequestSchema,
   searchTickerRequestSchema,
 } from '@app/validators/financial-markets';
 import {
@@ -16,10 +19,13 @@ import {
   companyInformationResponseSchema,
   earningsResponseSchema,
   financialsResponseSchema,
+  fundamentalsResponseSchema,
   type HistoricalDividendResponseDto,
   historicalDividendResponseSchema,
   type HistoricalPriceResponseDto,
   historicalPriceResponseSchema,
+  type KnownTickerResponseDto,
+  knownTickerResponseSchema,
   type QuoteResponseDto,
   quoteResponseSchema,
   type SearchTickerResponseDto,
@@ -27,9 +33,13 @@ import {
 } from '@app/validators/financial-markets-dtos';
 import { zParse } from '@app/validators/parser';
 import type { MarketDataProviderId } from '@config/market-data-providers';
+import { cacheAtMost } from '@middleware/response-cache';
+import { partFetchedAt, savedCompanyReport } from '@service/market-data/company-reports';
 import { handleMarketDataError } from '@service/market-data/errors';
+import { findKnownListings } from '@service/market-data/known-listings';
 import { findListing, listingSymbol, matchingListings } from '@service/market-data/listing';
 import { companyReports, latestQuote, symbolListings } from '@service/market-data/market-data-memo';
+import type { CompanyReports } from '@service/market-data/providers/types';
 import { marketData } from '@service/market-data/registry';
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
 import { isIsoCalendarDay, unixSecondsToIso } from '@utils/iso-date';;
@@ -50,31 +60,30 @@ export async function getCompanyInformation(req: Request, res: Response) {
     if (!profile) {
       return res.json({ companyInformation: null })
     }
-    // Fundamentals-tier fields (beta, ceo, description, employees, industry,
-    // sector, website, image) are unavailable without EODHD's Fundamentals
-    // tier (not in our plan) and stay null. Price and
-    // changePercentage are NOT fundamentals-gated — they come from the same
-    // real-time quote call `getQuote` uses below, so Explorer's header and
-    // the Watchlist row show the same "current price" concept from one
-    // source of truth instead of one live and one derived from EOD history
-    // (which can disagree, sometimes by a lot, mid-session).
-    const { changePercentage, price } = await fetchQuoteSnapshot(ticker)
+    // Price and changePercentage come from the same real-time quote call
+    // `getQuote` uses below, so Explorer's header and the Watchlist row show
+    // the same "current price" concept from one source of truth instead of one
+    // live and one derived from EOD history (which can disagree, sometimes by a
+    // lot, mid-session). The facts about the company come from the saved report
+    // the other panels read. Its description, CEO and logo stay null.
+    const [{ changePercentage, price }, { complete, report }] = await Promise.all([fetchQuoteSnapshot(ticker), companyReportSoon(ticker)])
+    if (!complete) cacheAtMost(res, INCOMPLETE_TTL_MS)
     const dto: CompanyInformationResponseDto = {
-      beta: null,
+      beta: report?.figures?.beta ?? null,
       ceo: null,
       changePercentage,
       country: stringValue(profile.Country),
       currency: upperCurrency(profile.Currency),
       description: null,
-      employees: null,
+      employees: report?.profile?.employees ?? null,
       exchange: stringValue(profile.Exchange),
       image: null,
-      industry: null,
+      industry: report?.profile?.industry ?? null,
       name: stringValue(profile.Name),
       price,
-      sector: null,
+      sector: report?.profile?.sector ?? null,
       symbol: listingSymbol(profile),
-      website: null,
+      website: report?.profile?.website ?? null,
     }
     return res.json({ companyInformation: companyInformationResponseSchema.parse(dto) })
   } catch (error) {
@@ -84,34 +93,49 @@ export async function getCompanyInformation(req: Request, res: Response) {
 
 export async function getEarnings(req: Request, res: Response) {
   const { params: { ticker } } = await zParse(getEarningsRequestSchema, req)
-  const { fetchedAt, provider, value } = await readReports(ticker)
+  const report = await readReports(ticker)
+  const { provider, value } = report
   return res.json(earningsResponseSchema.parse({
     currency: value.currency,
     earnings: value.earnings.map(({ date, eps, epsEstimated, periodEnd }) => ({
       date, eps, epsEstimated, periodEnd, revenue: null, revenueEstimated: null,
     })),
-    source: { asOf: fetchedAt.toISOString(), provider },
+    source: { asOf: partFetchedAt(report, 'earnings'), provider },
     symbol: readSymbol(ticker),
   }))
 }
 
 export async function getFinancials(req: Request, res: Response) {
   const { params: { ticker } } = await zParse(getFinancialsRequestSchema, req)
-  const { fetchedAt, provider, value } = await readReports(ticker)
+  const report = await readReports(ticker)
+  const { provider, value } = report
   return res.json(financialsResponseSchema.parse({
     currency: value.currency,
     financials: value.financials.map(({ netIncome, period, revenue }) => ({
       grossProfit: null, netIncome, operatingIncome: null, period, revenue,
     })),
-    source: { asOf: fetchedAt.toISOString(), provider },
+    source: { asOf: partFetchedAt(report, 'financials'), provider },
     symbol: readSymbol(ticker),
   }))
 }
 
-export async function getFundamentals(req: Request, _res: Response) {
-  await zParse(getFundamentalsRequestSchema, req)
-  // Not covered by the current EODHD plan tier (Fundamentals-gated).
-  throw new NotFoundError('Fundamentals data is not covered by the current market-data plan')
+export async function getFundamentals(req: Request, res: Response) {
+  const { params: { ticker } } = await zParse(getFundamentalsRequestSchema, req)
+  const report = await readReports(ticker)
+  const { provider, value } = report
+  if (!value.figures) throw new NotFoundError('No key figures for this symbol')
+  const { nextEarningsDate, ...figures } = value.figures
+  return res.json(fundamentalsResponseSchema.parse({
+    ...figures,
+    // The report is kept for hours, and longer through an outage: a day that has passed is no longer the next one.
+    nextEarningsDate: nextEarningsDate !== null && nextEarningsDate >= new Date().toISOString().slice(0, 10) ? nextEarningsDate : null,
+    pegRatio: null,
+    priceToBook: null,
+    priceToSales: null,
+    roe: null,
+    source: { asOf: partFetchedAt(report, 'figures'), provider },
+    symbol: readSymbol(ticker),
+  }))
 }
 
 export async function getHistoricalDividend(req: Request, res: Response) {
@@ -256,6 +280,15 @@ export async function searchTicker(req: Request, res: Response) {
   }
 }
 
+/** Reads the database only: what a server without market data has for a typed ticker. */
+export async function getKnownTicker(req: Request, res: Response) {
+  const {
+    query: { symbol },
+  } = await zParse(knownTickerRequestSchema, req)
+  const dto: KnownTickerResponseDto = { results: await findKnownListings(symbol) }
+  return res.json(knownTickerResponseSchema.parse(dto))
+}
+
 function dateString(value: unknown): null | string {
   const s = stringValue(value)
   if (!s) return null
@@ -269,6 +302,34 @@ async function readReports(ticker: string) {
     return await companyReports(ticker)
   } catch (error) {
     handleMarketDataError(error)
+  }
+}
+
+/** How long a company's name and price wait for its report. */
+const REPORT_PATIENCE_MS = 3000
+/** How long an answer without the newest report is kept: long enough to spare the quote provider, short enough to pick the report up soon. */
+const INCOMPLETE_TTL_MS = 5 * 60 * 1000
+
+/**
+ * The company's report for an answer that doesn't need it, and whether that is all there is to have
+ * for now. While a lookup takes too long the saved report stands in; the lookup carries on, and a
+ * later request finds its result.
+ */
+async function companyReportSoon(ticker: string): Promise<{ complete: boolean; report: CompanyReports | null }> {
+  if (!marketData().has('reports')) return { complete: true, report: null }
+  const giveUp = new AbortController()
+  try {
+    const answer = await Promise.race([
+      companyReports(ticker),
+      sleep(REPORT_PATIENCE_MS, undefined, { signal: giveUp.signal }),
+    ])
+    if (answer) return { complete: true, report: answer.value }
+    return { complete: false, report: (await savedCompanyReport(ticker))?.value ?? null }
+  } catch (error) {
+    logger.warn({ error, ticker }, 'Failed to load the company report for company information')
+    return { complete: false, report: null }
+  } finally {
+    giveUp.abort()
   }
 }
 

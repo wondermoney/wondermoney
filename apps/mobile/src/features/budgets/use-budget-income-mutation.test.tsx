@@ -23,7 +23,7 @@ describe('useBudgetIncomeMutation', () => {
 
   it.each<[string, BudgetIncomeChange, object, unknown]>([
     ['adds', { budgetId: 7, incomeId: null, income }, { method: 'POST', path: '/v1/budget/7/incomes' }, { incomes: [income] }],
-    ['changes', { budgetId: 7, incomeId: 4, income }, { method: 'PATCH', path: '/v1/budget/7/incomes/4' }, income],
+    ['changes', { budgetId: 7, incomeId: 4, income, changes: { name: 'Salary' } }, { method: 'PATCH', path: '/v1/budget/7/incomes/4' }, { name: 'Salary' }],
     ['deletes', { budgetId: 7, incomeId: 4, income: null }, { method: 'DELETE', path: '/v1/budget/7/incomes/4' }, undefined],
   ])('%s an income and refreshes the budget', async (_label, change, endpoint, body) => {
     const { client, hook } = await setup()
@@ -38,8 +38,24 @@ describe('useBudgetIncomeMutation', () => {
 
   it('never sends a zero amount', async () => {
     const { client, hook } = await setup()
-    await act(async () => { await expect(hook.result.current.mutateAsync({ budgetId: 7, incomeId: 4, income: { ...income, amount: 0 } })).rejects.toThrow() })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ budgetId: 7, incomeId: 4, income: { ...income, amount: 0 }, changes: { amount: 0 } })).rejects.toThrow() })
     expect(mockWrite).not.toHaveBeenCalled()
+    await hook.unmount(); client.clear()
+  })
+
+  it('sends the whole income to an older server, which refuses a part of one', async () => {
+    const { client, hook } = await setup()
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 400)).mockResolvedValue({ incomes: [] })
+    await act(async () => { await hook.result.current.mutateAsync({ budgetId: 7, incomeId: 4, income, changes: { name: 'Salary' } }) })
+    expect(mockWrite.mock.calls.map(([, { body }]) => body)).toEqual([{ name: 'Salary' }, income])
+    await hook.unmount(); client.clear()
+  })
+
+  it('sends a change once when it may have been made', async () => {
+    const { client, hook } = await setup()
+    mockWrite.mockRejectedValue(new ApiError('network'))
+    await act(async () => { await expect(hook.result.current.mutateAsync({ budgetId: 7, incomeId: 4, income, changes: { name: 'Salary' } })).rejects.toThrow() })
+    expect(mockWrite).toHaveBeenCalledTimes(1)
     await hook.unmount(); client.clear()
   })
 

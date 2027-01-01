@@ -4,6 +4,7 @@ import AddCategory from '@/app/(app)/budgets/[budgetId]/categories/add'
 import EditBudget from '@/app/(app)/budgets/[budgetId]/edit'
 import Income from '@/app/(app)/budgets/[budgetId]/income'
 import CreateBudget from '@/app/(app)/budgets/create'
+import { ApiError } from '@/lib/api/errors'
 
 const mockEditor = jest.fn(() => null)
 const mockHousehold = jest.fn()
@@ -29,11 +30,17 @@ it.each([AddCategory, EditBudget, Income, CreateBudget])('guards direct navigati
   expect(mockRedirect).toHaveBeenCalledWith({ href: '/budgets' })
   expect(mockEditor).not.toHaveBeenCalled()
 
-  mockHousehold.mockReturnValue({ ...household('member'), isError: true })
+  mockHousehold.mockReturnValue({ ...household('member'), isError: true, error: new ApiError('http', 403, { serverCode: 'forbidden' }) })
   await view.rerender(<Route />)
   expect(mockEditor).not.toHaveBeenCalled()
 
   mockHousehold.mockReturnValue(household('member'))
   await view.rerender(<Route />)
   expect(mockEditor).toHaveBeenCalled()
+
+  // A server that can't be reached doesn't close a form someone is filling in.
+  mockRedirect.mockClear()
+  mockHousehold.mockReturnValue({ ...household('member'), isError: true, error: new ApiError('network') })
+  await view.rerender(<Route />)
+  expect(mockRedirect).not.toHaveBeenCalled()
 })

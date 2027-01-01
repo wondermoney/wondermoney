@@ -248,6 +248,27 @@ describe('RecurringScreen', () => {
     expect(onUpdate).not.toHaveBeenCalled()
     view.unmount()
   })
+  it('shows someone who can only view the household the payments and nothing to change them', async () => {
+    const i18n = await initMobileI18n('en')
+    const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, status: 'candidate' }, { ...recurringItemFixture, recurringSeriesKey: 8 }, { ...recurringItemFixture, recurringSeriesKey: 9, status: 'dismissed' }] })
+    const summary = mapRecurringSummary(recurringSummaryFixture)
+    const screen = (readOnly: boolean, shown = rows) => <I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: shown, summary, refreshing: false }} readOnly={readOnly} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>
+    const changes = { name: /Confirm|Not recurring|not recurring|Restore|Edit|Scan|Detect/ }
+    const view = await render(screen(false))
+    expect(view.getAllByRole('button', changes)).not.toHaveLength(0)
+    // The editor closes when the household stops taking this person's changes.
+    await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
+    expect(view.getByLabelText('Display name')).toBeOnTheScreen()
+    await view.rerender(screen(true))
+    expect(view.queryByLabelText('Display name')).toBeNull()
+    expect(view.getAllByText('Music service')).not.toHaveLength(0)
+    expect(view.queryAllByRole('button', changes)).toHaveLength(0)
+    await view.rerender(screen(true, []))
+    expect(view.queryAllByRole('button', changes)).toHaveLength(0)
+    await view.unmount()
+    const none = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'no-account' }} readOnly onAddAccount={jest.fn()} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
+    expect(none.queryByRole('button')).toBeNull()
+  })
   it('disables known demo writes and exposes a non-color explanation', async () => {
     const i18n = await initMobileI18n('en')
     const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, status: 'candidate' }] })

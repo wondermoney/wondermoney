@@ -19,6 +19,7 @@ import {
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
   goalActivityQueryRequestSchema,
+  goalLeftToPayRequestSchema,
   goalParamsRequestSchema,
   listGoalsRequestSchema,
   moveGoalMoneyOutRequestSchema,
@@ -100,13 +101,20 @@ export async function getGoal(req: Request, res: Response) {
 
 export async function getGoalActivity(req: Request, res: Response) {
   const { params, query } = await zParse(goalActivityQueryRequestSchema, req);
-  const result = await getGoalService().getGoalActivity({ ...(await getGoalContext(req)), goalKey: params.goalKey, limit: query.limit, offset: query.offset });
+  const result = await getGoalService().getGoalActivity({ ...(await getGoalContext(req)), goalKey: params.goalKey, householdRole: req.householdRole, limit: query.limit, offset: query.offset });
   return res.json(result);
 }
 
 export async function getGoalDebtStrategy(req: Request, res: Response) {
   const strategy = await getGoalService().getDebtStrategy(await getGoalContext(req));
   return res.json(strategy);
+}
+
+/** What goals can still pay toward one transaction. */
+export async function getGoalLeftToPay(req: Request, res: Response) {
+  const { query } = await zParse(goalLeftToPayRequestSchema, req);
+  const left = await getGoalService().getLeftToPay({ ...(await getGoalContext(req)), householdRole: req.householdRole, transactionKey: query.transactionKey });
+  return res.json(left);
 }
 
 export async function linkGoalAccount(req: Request, res: Response) {
@@ -137,7 +145,11 @@ export async function restoreGoal(req: Request, res: Response) {
 
 export async function undoGoalTransactionFunding(req: Request, res: Response) {
   const { params } = await zParse(undoGoalTransactionFundingRequestSchema, req);
-  const funding = await getGoalService().undoTransactionFunding({ ...(await getGoalContext(req)), goalKey: params.goalKey, goalTransactionFundingKey: params.fundingKey });
+  const input = { ...(await getGoalContext(req)), goalKey: params.goalKey, goalTransactionFundingKey: params.fundingKey };
+  const transactionKey = await getGoalService().getFundedTransactionKey(input);
+  // As paying does, it changes what the transaction counts as. The goal can have its money back after the account is deleted.
+  if (transactionKey !== undefined) await assertTransactionWritable(DI.em, transactionKey, accountActor(req), { includeDeleted: true });
+  const funding = await getGoalService().undoTransactionFunding(input);
   return res.json({ funding: toGoalFundingDto(funding) });
 }
 

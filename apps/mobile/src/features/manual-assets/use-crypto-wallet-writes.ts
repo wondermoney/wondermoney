@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import {
   createCryptoWalletAddAddressEndpoint,
@@ -24,6 +25,7 @@ import {
   cryptoWalletUpdateWriteSchema,
   type CryptoWalletUpdateWrite,
 } from './manual-assets-contract'
+import { manualAssetsKey } from './query-keys'
 import { classifyManualAssetWriteFailure, isLoanQueryOfEpoch, isManualAssetSaved, refreshAfterWrite, type ManualAssetWriteFailure } from './use-manual-asset-writes'
 
 export type CryptoWalletWriteFailureKind =
@@ -86,13 +88,14 @@ const refuseSecrets = (addresses: readonly { address: string }[]) => {
 /** Add crypto wallet. An address that looks like a secret stops it before the request. */
 export function useCreateCryptoWallet() {
   const { runtime, queryClient, onError } = useWalletRuntime('useCreateCryptoWallet')
+  const keyedWrite = useKeyedWrite()
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: CryptoWalletCreateWrite) => {
       refuseSecrets(value.addresses)
       const body = cryptoWalletCreateWriteSchema.parse(value)
-      return runtime.apiClient.write(cryptoWalletCreateEndpoint, { body, commit: () => refreshAfterWrite(queryClient, runtime.epochId) })
+      return keyedWrite(runtime.apiClient, cryptoWalletCreateEndpoint, { body, commit: () => refreshAfterWrite(queryClient, runtime.epochId), lists: [manualAssetsKey(runtime.epochId)] })
     },
     onError: (error) => {
       onError(error)

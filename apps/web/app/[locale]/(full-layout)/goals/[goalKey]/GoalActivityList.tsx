@@ -27,9 +27,15 @@ const DIRECTION: Partial<Record<GoalActivityType, "+" | "\u2212">> = {
 export default function GoalActivityList({
   activity: activityPages,
   currencyCode,
+  onUndoFunding,
 }: {
   activity: GoalActivityPages;
   currencyCode?: string;
+  /** Undoes a payment still standing. Omitted for someone who can't change the goal. */
+  onUndoFunding?: (funding: {
+    amount: string;
+    goalTransactionFundingKey: number;
+  }) => void;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -63,6 +69,7 @@ export default function GoalActivityList({
           {activities.map((activity) => {
             const date = new Date(activity.occurredAt);
             const currency = activity.currencyCode ?? currencyCode;
+            const fundingKey = activity.goalTransactionFundingKey;
             const isRest = isBelowSmallestAmount(
               activity.amount ?? 0,
               currency ?? "",
@@ -107,8 +114,7 @@ export default function GoalActivityList({
                   )}
                   {/* The funded transaction was retracted by the bank but the
                       goal still pays for it. Text plus an icon, never colour
-                      alone. There is no reversal action in the web UI yet, so
-                      this only warns. */}
+                      alone. */}
                   {activity.transactionExpired ? (
                     <p className="text-warning-text mt-1 flex items-start gap-1 text-xs">
                       <TriangleAlert
@@ -119,6 +125,22 @@ export default function GoalActivityList({
                         {t("goals.goal-activity-transaction-expired")}
                       </span>
                     </p>
+                  ) : null}
+                  {onUndoFunding && fundingKey && amount ? (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0 text-xs underline underline-offset-4 max-sm:min-h-11"
+                      aria-label={t("goals.undo-funding-label", { amount })}
+                      onClick={() =>
+                        onUndoFunding({
+                          amount,
+                          goalTransactionFundingKey: fundingKey,
+                        })
+                      }
+                    >
+                      {t("goals.undo-funding")}
+                    </Button>
                   ) : null}
                 </div>
                 {amount ? (

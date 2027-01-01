@@ -6,14 +6,18 @@ import { toLocalizedPath, type RouteId } from "@/lib/routes";
 // Internal linking map per docs/strategy/SEO_LANDING_PAGES.md §"Internal Linking Map"
 const SEO_PAGE_ADJACENCY: Partial<Record<RouteId, ReadonlyArray<RouteId>>> = {
   pageNetWorthTracker: ["pageHowToCalculateNetWorth", "featureAccounts", "pageFireCalculator"],
-  pagePortfolioTracker: ["pageEtfTracker", "pageNetWorthTracker"],
-  pageEtfTracker: ["pagePortfolioTracker", "pageNetWorthTracker"],
+  pagePortfolioTracker: ["pageEtfTracker", "pageNetWorthTracker", "compareGhostfolio"],
+  pageEtfTracker: ["pagePortfolioTracker", "pageNetWorthTracker", "compareGhostfolio"],
   pagePersonalFinanceApp: ["pageBudgetApp", "pageOpenBankingApp", "pageNetWorthTracker"],
   pageOpenBankingApp: ["featureAccounts", "pagePersonalFinanceApp", "pageBudgetApp"],
-  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageOpenBankingApp"],
+  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageYnabAlternatives", "pageOpenBankingApp", "compareToshl", "compareSpendee", "compareWalletBudgetbakers"],
 };
 
 const TITLE_KEY_BY_ROUTE_ID: Partial<Record<RouteId, string>> = {
+  compareGhostfolio: "lp.compareGhostfolio.heroTitle",
+  compareSpendee: "lp.compareSpendee.heroTitle",
+  compareToshl: "lp.compareToshl.heroTitle",
+  compareWalletBudgetbakers: "lp.compareWalletBudgetbakers.heroTitle",
   compareYnab: "lp.compareYnab.heroTitle",
   pageNetWorthTracker: "lp.netWorthTracker.heroTitle",
   pagePortfolioTracker: "lp.portfolioTracker.heroTitle",
@@ -24,6 +28,7 @@ const TITLE_KEY_BY_ROUTE_ID: Partial<Record<RouteId, string>> = {
   pagePersonalFinanceApp: "lp.personalFinanceApp.heroTitle",
   pageOpenBankingApp: "lp.openBankingApp.heroTitle",
   pageBudgetApp: "lp.budgetApp.heroTitle",
+  pageYnabAlternatives: "lp.ynabAlternatives.heroTitle",
 };
 
 type Props = { locale: Lang; routeId: RouteId };

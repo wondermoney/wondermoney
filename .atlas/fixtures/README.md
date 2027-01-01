@@ -43,7 +43,7 @@ Numbers in paths and landmarks are **fixture-specific keys**. Check the entity a
 access on the disposable API. The managed `owner` seed has current account 7,
 Family credit card 10, laptop plan 2, Acme transaction 332, household budget 2,
 salary 3, emergency goal 2, Porto dinner group 2, home mortgage 7, home property 3,
-long-term portfolio 7, AAPL asset 11 and custom category 36. The separate `unavailable`
+long-term portfolio 7, AAPL asset 11 and its own category 40 (Pet care). The separate `unavailable`
 and `shortfall` fixtures each reserve account 42 in their own disposable database.
 Member and manager paths use account 11. First-write examples use accounts 11 and 12
 and portfolios 13 and 14. Update only the matching flow and checks when a key changes.

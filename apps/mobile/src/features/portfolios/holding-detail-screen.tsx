@@ -51,9 +51,11 @@ export type HoldingDetailScreenProps = {
   /** Absent for someone who can only read. */
   onDeleteTransaction?: (trade: PortfolioTradeRef) => Promise<void>
   onEditTransaction?: (trade: PortfolioTradeRef, draft: PortfolioTransactionEditDraft) => Promise<void>
+  /** The security's price history (`HoldingPriceHistory`), for a holding that has market prices. */
+  priceHistory?: React.ReactNode
 }
 
-export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity, portfolioId = null, onDeleteTransaction, onEditTransaction }: HoldingDetailScreenProps) {
+export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity, portfolioId = null, onDeleteTransaction, onEditTransaction, priceHistory }: HoldingDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t, i18n } = useTranslation()
@@ -70,9 +72,10 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
   const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
   // Rounded before the formatters divide by 100: 4.85 / 100 is a little under 0.0485, and web's holding page formats the points undivided.
-  const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(roundHalfUp(value, 1), locale, { maximumFractionDigits: 1 })
+  const percent = (value: number) => formatPercentagePoints(roundHalfUp(value, 1), locale, { maximumFractionDigits: 1 })
 
-  const gainText = holding.gain === null ? t('holdingDetail.unavailable') : `${holding.gain > 0 ? '+' : ''}${money(holding.gain)} · ${percent(holding.gainPercent)}`
+  // What cost nothing has a gain, but not in percent.
+  const gainText = holding.gain === null ? t('holdingDetail.unavailable') : `${holding.gain > 0 ? '+' : ''}${money(holding.gain)}${holding.gainPercent === null ? '' : ` · ${percent(holding.gainPercent)}`}`
   const realizedGain = holding.realizedGain ?? null
   const toneOf = (amount: number | null) => (amount === null ? 'muted' : amount > 0 ? 'success' : amount < 0 ? 'destructive' : 'default') as 'muted' | 'success' | 'destructive' | 'default'
   const leads = [
@@ -130,6 +133,8 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
             {/* One note: the open position's, else its sales' (the same trades would be counted twice). */}
             <UnconvertedAmountsNote completeness={holding.gainsCompleteness ?? (holding.costCompleteness?.isComplete === false ? holding.costCompleteness : holding.realizedCompleteness)} testID="holding-cost-unconverted" />
           </View>
+
+          {priceHistory}
 
           <Section title={t('holdingDetail.activity')} variant="open">
             {state.totals ? <HoldingTotalsStats totals={state.totals} locale={locale} /> : null}

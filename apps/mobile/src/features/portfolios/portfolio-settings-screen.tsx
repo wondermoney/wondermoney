@@ -63,6 +63,8 @@ type PortfolioSettingsScreenProps = {
   /** The accounts this member can see, for the link picker; empty while they load. */
   accounts?: readonly LinkableAccount[]
   unknownPayload: Readonly<PortfolioSettingsWrite> | null
+  /** Changes that were typed and are known not to be saved: the form opens with them. */
+  unsaved?: Readonly<PortfolioSettingsWrite> | null
   reconciling: boolean
   reconciliation: PortfolioSettingsReconciliation | null
   /** Something differs from what the form opened with. Changes that may already be saved can't be lost. */
@@ -83,6 +85,7 @@ export function PortfolioSettingsScreen({
   linkHolder = null,
   accounts = [],
   unknownPayload,
+  unsaved = null,
   reconciling,
   reconciliation,
   onDirtyChange,
@@ -99,19 +102,22 @@ export function PortfolioSettingsScreen({
   // Percentages are read in the app's language ("12,5" in pt and es).
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [baseline, setBaseline] = useState(model)
-  const [name, setName] = useState(unknownPayload?.name ?? model.name)
-  const [description, setDescription] = useState(unknownPayload && 'description' in unknownPayload ? unknownPayload.description ?? '' : model.description ?? '')
-  const [benchmarkSymbol, setBenchmarkSymbol] = useState(unknownPayload && 'benchmarkSymbol' in unknownPayload ? unknownPayload.benchmarkSymbol ?? '' : model.benchmarkSymbol ?? '')
-  const [excluded, setExcluded] = useState(unknownPayload?.excluded ?? model.excluded)
+  const typed = unknownPayload ?? unsaved
+  const [name, setName] = useState(typed?.name ?? model.name)
+  const [description, setDescription] = useState(typed && 'description' in typed ? typed.description ?? '' : model.description ?? '')
+  const [benchmarkSymbol, setBenchmarkSymbol] = useState(typed && 'benchmarkSymbol' in typed ? typed.benchmarkSymbol ?? '' : model.benchmarkSymbol ?? '')
+  const [excluded, setExcluded] = useState(typed?.excluded ?? model.excluded)
   const [allocationInputs, setAllocationInputs] = useState<Record<PortfolioTargetAssetClass, string>>(() => (
-    allocationInputsFrom(unknownPayload && 'targetAllocation' in unknownPayload ? unknownPayload.targetAllocation : model.targetAllocation, locale)
+    allocationInputsFrom(typed && 'targetAllocation' in typed ? typed.targetAllocation : model.targetAllocation, locale)
   ))
   const [link, setLink] = useState<PortfolioAccountLinkDraft>(() => (
-    unknownPayload && unknownPayload.accountLink !== undefined
-      ? unknownPayload.accountLink ?? NOT_LINKED_DRAFT
+    typed && typed.accountLink !== undefined
+      ? typed.accountLink ?? NOT_LINKED_DRAFT
       : draftFromLink(model.accountLink)
   ))
   const [reviewed, setReviewed] = useState<Readonly<PortfolioSettingsWrite> | null>(null)
+  // Back at the form, the message answers settings that are being changed: reviewing those starts at their top.
+  const [edited, setEdited] = useState(false)
   const blocked = unknownPayload !== null
 
   const allocationHasEntries = PORTFOLIO_TARGET_ASSET_CLASSES.some((key) => allocationInputs[key].trim().length > 0)
@@ -155,7 +161,7 @@ export function PortfolioSettingsScreen({
   }
   // A stored value the form reads differently is a difference to save, but nobody typed it.
   const changed = useChangedSinceOpening([name, description, benchmarkSymbol, excluded, link.accountId, link.mode, ...Object.values(allocationInputs)])
-  useReportDirty(!blocked && changed && Object.keys(candidate).length > 0, onDirtyChange)
+  useReportDirty(!blocked && (changed || unsaved !== null) && Object.keys(candidate).length > 0, onDirtyChange)
   const parsed = portfolioSettingsWriteSchema.safeParse(candidate)
   const invalidAllocation = (key: PortfolioTargetAssetClass) => {
     const raw = allocationInputs[key].trim()
@@ -169,7 +175,7 @@ export function PortfolioSettingsScreen({
     setReviewed(Object.freeze(parsed.data))
   }
 
-  const editReview = () => setReviewed(null)
+  const editReview = () => { setReviewed(null); setEdited(true) }
   const cancelReview = () => {
     setBaseline(model)
     setName(model.name)
@@ -178,7 +184,7 @@ export function PortfolioSettingsScreen({
     setExcluded(model.excluded)
     setAllocationInputs(allocationInputsFrom(model.targetAllocation, locale))
     setLink(draftFromLink(model.accountLink))
-    setReviewed(null)
+    editReview()
   }
   const failureMessage = failure ? portfolioSettingsFailureMessage(t, failure, linkHolder) : null
 
@@ -188,7 +194,7 @@ export function PortfolioSettingsScreen({
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={blocked ? undefined : reviewed ? () => void onSave(reviewed) : buildReview}
+        onSave={blocked ? undefined : reviewed ? () => { setEdited(false); void onSave(reviewed) } : buildReview}
         saveDisabled={reviewed ? pending : !parsed.success || pending}
         next={!reviewed}
         saveLabel={reviewed ? (pending ? t('portfolioSettings.saving') : t('portfolioSettings.confirm')) : t('portfolioSettings.review')}
@@ -215,7 +221,7 @@ export function PortfolioSettingsScreen({
 
           {blocked ? (
             <View style={styles.form}>
-              <Notice message={t('portfolioSettings.unknownMessage')} title={t('portfolioSettings.unknownTitle')} tone="destructive" />
+              <Notice scrollIntoView message={t('portfolioSettings.unknownMessage')} title={t('portfolioSettings.unknownTitle')} tone="destructive" />
               <ReviewChanges accounts={accounts} linkedAccountName={model.accountLink?.accountName} payload={unknownPayload} />
               <Text tone="muted" variant="meta">
                 {reconciling
@@ -240,7 +246,7 @@ export function PortfolioSettingsScreen({
                 <Text tone="muted" variant="meta">{t('portfolioSettings.reviewHelper')}</Text>
               </View>
               <ReviewChanges accounts={accounts} linkedAccountName={model.accountLink?.accountName} payload={reviewed} />
-              {failureMessage ? <Notice message={failureMessage} tone="destructive" /> : null}
+              {failureMessage ? <Notice scrollIntoView={!edited} message={failureMessage} tone="destructive" /> : null}
               <View style={styles.actions}>
                 <Button disabled={pending} label={t('portfolioSettings.cancelReview')} onPress={cancelReview} variant="secondary" />
                 <Button disabled={pending} label={t('portfolioSettings.edit')} onPress={editReview} variant="secondary" />
@@ -287,11 +293,11 @@ export function PortfolioSettingsScreen({
               </View>
 
               {failureMessage ? <Notice message={failureMessage} tone="destructive" /> : null}
-              {deleteFailed ? <Notice message={t('portfolioSettings.deleteFailed')} tone="destructive" /> : null}
+              {deleteFailed ? <Notice scrollIntoView={!edited} message={t('portfolioSettings.deleteFailed')} tone="destructive" /> : null}
               {onDelete ? <Button disabled={pending} icon="trash" label={t('portfolioSettings.delete')} variant="destructive-quiet" onPress={() => {
                 Alert.alert(t('portfolioSettings.deleteConfirm', { name: model.name }), t('portfolioSettings.deleteDescription'), [
                   { text: t('common.cancel'), style: 'cancel' },
-                  { text: t('portfolioSettings.delete'), style: 'destructive', onPress: onDelete },
+                  { text: t('portfolioSettings.delete'), style: 'destructive', onPress: () => { setEdited(false); onDelete() } },
                 ])
               }} /> : null}
             </View>

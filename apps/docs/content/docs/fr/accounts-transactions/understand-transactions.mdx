@@ -1,0 +1,191 @@
+---
+title: Comprendre les transactions
+description: Lisez, filtrez et vérifiez les transactions qui apparaissent dans WonderMoney.
+---
+
+Les transactions sont la trace de l’argent qui entre dans un compte ou en sort. Servez-vous de la liste pour vérifier l’activité importée, repérer ce qui manque et garder les catégories à jour.
+
+Quand vous avez un mois de dépenses, regardez la catégorie au total le plus élevé. Le même résumé vous mène aux transactions qui n’ont pas encore de catégorie.
+
+## Parcours d’une transaction [#transaction-lifecycle]
+
+Une transaction suit un parcours défini :
+
+- **En attente.** La banque a signalé le paiement, mais ne l’a pas encore confirmé. Les paiements par carte commencent en général ainsi.
+- **Comptabilisée.** La banque a confirmé la transaction. Un paiement en attente est rapproché automatiquement de sa version comptabilisée : les deux ne restent donc pas longtemps séparés.
+- **Expirée.** Une transaction en attente que la banque cesse de lister sans la confirmer est marquée comme expirée quand elle a plus de 7 jours, et retirée de la liste. D’anciennes transactions en attente ne s’accumulent donc pas.
+
+Le solde disponible est le solde actuel corrigé de l’activité en attente : l’argent encore en attente se reflète donc dans ce que vous voyez.
+
+## Journal d’audit [#audit-log]
+
+Chaque modification d’une transaction, y compris le traitement des doublons et les changements d’état, est consignée dans un journal d’audit. Si vous voulez comprendre pourquoi une transaction est dans un certain état, l’historique vous le dit : sur le web, choisissez **Modifier** sur une transaction pour le voir sous **Activité**. L’application mobile ne le montre pas.
+
+## Pièces jointes [#attachments]
+
+Joignez à une transaction les documents de l’achat : un reçu, une facture, une garantie. Ouvrez la transaction et utilisez **Pièces jointes** pour y glisser des fichiers ou les choisir ; dans l’application mobile, prenez une photo ou choisissez des fichiers de l’appareil. Sélectionnez un fichier pour l’ouvrir, et retirez-le avec sa commande de suppression.
+
+Chaque transaction accepte jusqu’à 10 fichiers de 10 Mo chacun au maximum : JPEG, PNG, WebP, HEIC ou PDF. Le serveur contrôle le contenu réel du fichier : le renommer ne change donc pas ce qu’il est. Les pièces jointes sont privées : les liens de téléchargement sont de courte durée et seul votre foyer peut les voir. Quand vous scannez un reçu pour créer une transaction, l’image est jointe automatiquement.
+
+Les pièces jointes ont besoin du stockage de fichiers sur le serveur. Si le vôtre n’en a pas, la section reste masquée.
+
+## Changer la date d’une transaction [#change-a-transactions-date]
+
+Choisissez **Modifier** sur une transaction pour changer sa date. Une transaction saisie à la main peut avoir n’importe quelle date.
+
+Une transaction de votre banque peut être déplacée de 31 jours au plus de part et d’autre de la date de la banque, mais pas dans le futur : un dîner du vendredi que la banque a daté du lundi revient au vendredi. La liste, les budgets, les rapports et les soldes successifs utilisent alors votre date. Le solde actuel du compte ne change pas, et les synchronisations bancaires gardent votre date. La date de la banque s’affiche sous la vôtre tant qu’elles diffèrent, et **Utiliser la date de la banque** y revient. Dans l’application mobile, cela fonctionne dans les versions après la 1.0.25.
+
+Partout ailleurs, la date suit les mêmes règles. Un remboursement de prêt se déplace avec sa transaction, un montant dans une autre devise est converti au taux du nouveau jour, et un virement que WonderMoney avait associé de lui-même se sépare quand ses deux côtés sont à plus de 3 jours d’écart. Le relevé d’une carte de crédit compte toujours l’achat à la date de la banque. Une transaction importée d’un fichier garde la date du fichier.
+
+## Modifier plusieurs transactions à la fois [#change-several-transactions-at-once]
+
+Sélectionnez des transactions pour leur attribuer une catégorie, les marquer comme vérifiées, les masquer ou les afficher à nouveau, ajouter ou retirer une étiquette, ou les supprimer en une seule étape.
+
+- **Sur le web**, cochez les lignes dans la liste des transactions ; la case de l’en-tête sélectionne toutes les lignes de la page. Une barre avec les actions apparaît sous la liste.
+- **Dans l’application mobile**, ouvrez le menu d’une ligne et choisissez **Sélectionner**, puis cochez d’autres lignes, ou choisissez **Sélectionner les transactions chargées**.
+
+Quand toutes les lignes de la page (dans l’application mobile, toutes les lignes chargées) sont sélectionnées et que la période et les filtres en trouvent d’autres, choisissez **Sélectionner les transactions trouvées** (dans l’application mobile, « Sélectionner les transactions correspondantes »). L’action couvre alors toutes les transactions de la liste, y compris celles qui ne sont pas encore chargées, et rien d’autre : jamais les transactions d’un autre foyer, ni les comptes privés que vous ne pouvez pas voir. Elle n’est pas proposée quand certains des comptes que vous voyez sont en lecture seule pour vous : sur le web, filtrez d’abord sur des comptes que vous pouvez modifier ; dans l’application mobile, ouvrez les transactions de l’un de ces comptes.
+
+Une action couvre 5 000 transactions au plus. Si les filtres en trouvent davantage, resserrez-les d’abord.
+
+## Supprimer des transactions [#delete-transactions]
+
+Vous pouvez supprimer les transactions ajoutées à la main, importées d’un fichier ou créées à partir d’un reçu.
+
+- **Sur le web**, ouvrez le menu d’une transaction et choisissez **Supprimer**, ou sélectionnez-en plusieurs et choisissez **Supprimer** dans la barre.
+- **Dans l’application mobile**, ouvrez le menu d’une ligne et choisissez **Supprimer**, ou sélectionnez-en plusieurs et choisissez **Supprimer**.
+
+WonderMoney demande d’abord une confirmation et indique combien de transactions seront supprimées. Une transaction supprimée quitte toutes les listes, tous les totaux et tous les rapports, et les soldes successifs du compte sont recalculés sans elle : le solde après chaque transaction suivante, et celui d’un compte que vous tenez à la main, sont ce qu’ils auraient été si elle n’avait jamais été saisie. Le journal d’audit garde une trace de la suppression, mais une transaction supprimée ne peut pas être restaurée.
+
+Les transactions envoyées par votre banque ne peuvent pas être supprimées, car la synchronisation suivante les renverrait. Quand une sélection en contient, elles sont laissées de côté et WonderMoney propose de les masquer. Une transaction masquée n’entre ni dans les listes ni dans les totaux ; activez **Afficher les transactions masquées** dans les filtres pour la revoir.
+
+## Logos des commerçants [#merchant-logos]
+
+Une transaction avec un commerçant montre pour lui un petit cercle dans son détail et, sur le web, dans la page de vérification et, sur un grand écran, dans la liste. Sans logo, le cercle contient la première lettre du commerçant, et sa couleur vient du nom : le même commerçant a donc toujours la même couleur.
+
+Sur un téléphone, dans la liste web comme dans l’application mobile, chaque ligne montre plutôt l’icône de sa catégorie, et le jour et le mois apparaissent une seule fois, devant les transactions de ce jour.
+
+Pour donner un logo à un commerçant sur le web, ouvrez l’une de ses transactions et, sous **Commerçant**, choisissez **Modifier le commerçant** :
+
+- **Site web** : le site du commerçant, comme `https://example.com`. Si les logos des commerçants sont activés sur votre serveur, WonderMoney récupère lui-même le logo de ce site et vous le montre ; le service de logos n’apprend jamais qui vous êtes. Sur un serveur sans cette fonction, le site est seulement enregistré.
+- **URL du logo** : l’adresse d’une image à utiliser à la place. Elle doit commencer par `https://`. Toutes les personnes de votre foyer qui voient le commerçant chargent cette image depuis sa propre adresse : n’utilisez donc que celle d’un site de confiance.
+
+Laissez un champ vide pour l’effacer. Les informations du commerçant sont partagées avec votre foyer, et tous ses membres peuvent les changer, sauf les lecteurs. L’application mobile montre les mêmes logos et initiales. Quand une image ne peut pas être chargée, la première lettre la remplace.
+
+## Avant de commencer [#before-you-start]
+
+Vérifiez que le compte a terminé sa première synchronisation ou contient des transactions saisies à la main. Si vous vérifiez un mois de budget, contrôlez d’abord la période.
+
+## Étapes [#steps]
+
+1. Ouvrez la liste des transactions d’un compte.
+2. Filtrez par date, catégorie, compte ou commerçant si nécessaire. Le filtre par commerçant accepte une partie du nom, ignore les majuscules et les accents et, sur le web, reste dans l’adresse de la page : vous pouvez donc enregistrer ou partager le lien.
+3. Ouvrez une transaction pour vérifier le montant, le commerçant et les notes.
+4. Mettez à jour la catégorie, la description ou les étiquettes si besoin.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/understand-transactions-list.png"
+  alt="Liste des transactions avec les totaux des entrées et des sorties, le nombre à vérifier et les colonnes date, commerçant et compte, catégorie et montant."
+  caption="Chaque ligne montre le commerçant, la catégorie et le montant d’une transaction. Le solde après celle-ci se trouve dans son détail et dans la liste de la page du compte."
+  width={1440}
+  height={900}
+/>
+
+## Dates et périodes [#dates-and-date-ranges]
+
+Une période couvre des jours entiers de votre fuseau horaire. Les banques envoient en général une date de comptabilisation sans heure, et WonderMoney compte une telle transaction à cette date où que vous soyez : une période qui commence ou finit ce jour-là l’inclut, et une période qui finit la veille ne l’inclut pas. Une transaction avec une heure, comme celle que vous ajoutez vous-même, compte à cette heure dans votre fuseau horaire. Les listes et les détails des transactions, sur le web et dans l’application mobile, montrent une date de comptabilisation telle quelle, et une transaction avec une heure au jour correspondant de votre fuseau horaire.
+
+Les périodes de la page des comptes suivent aussi votre calendrier : **1 mois** commence au même jour du mois précédent, et **Depuis le 1er janvier** ce jour-là, dans votre fuseau horaire. Pour les paiements récurrents, **Dernier paiement** et **Prochain paiement** montrent une date de comptabilisation telle quelle, et un paiement attendu à une telle date reste sous **À venir** pendant toute cette journée.
+
+## Solde initial [#opening-balance]
+
+Les transactions d’un compte se terminent par une ligne **Solde initial**, sous la plus ancienne : ce que le compte contenait avant elle. Le solde initial plus toutes les transactions comptabilisées donne le solde du compte, sans les transactions [que la banque n’a pas envoyées](#expected-balance).
+
+La ligne apparaît quand la période atteint la plus ancienne transaction du compte et qu’aucun autre filtre n’est actif, sur la page des transactions du compte et quand la liste de tous les comptes est filtrée sur un seul. Ce n’est pas une transaction. Elle ne compte jamais comme revenu ou dépense, et aucun rapport, total, catégorie ou export ne la contient.
+
+- **Sur un compte connecté à une banque**, le solde initial est calculé à partir du solde indiqué par votre banque, moins vos transactions. Vous ne pouvez pas le modifier. Quand vous importez des transactions plus anciennes, il recule dans le temps et change, et le solde du compte reste celui de votre banque. Sur un compte passé de GoCardless à Enable Banking, les transactions d’avant le passage gardent les soldes enregistrés alors. S’il manque des jours autour du passage, le solde initial et les transactions peuvent ne pas donner exactement le solde du compte.
+- **Sur un compte manuel ou importé**, vous pouvez le corriger. Ouvrez la ligne, saisissez le solde et choisissez **Enregistrer** (dans l’application mobile, **Enregistrer les modifications**). WonderMoney recalcule alors le solde après chaque transaction, et celui du compte. Une personne qui peut seulement voir le compte ne peut pas le changer.
+
+N’ajoutez pas un solde initial comme transaction sur un compte connecté à une banque. Le solde de la banque contient déjà cet argent : la transaction compterait donc comme un revenu que vous n’avez jamais eu, et le solde initial baisserait d’autant.
+
+## Solde attendu [#expected-balance]
+
+Le solde d’un compte connecté à une banque est le chiffre indiqué par votre banque. Quand vous ajoutez un paiement à la main ou à partir d’un reçu avant que la banque ne l’envoie, ce chiffre ne le contient pas encore. La page du compte en montre alors un second, plus petit, sous le solde : **Solde attendu**, le solde de la banque plus ce que vous avez ajouté et que la banque n’a pas encore envoyé. Sélectionnez-le pour voir le solde de la banque, chaque transaction comptée et le total. Quand les deux sont égaux, seul le solde s’affiche.
+
+Une transaction compte pendant 7 jours à partir de sa date, et une transaction datée dans le futur compte à partir de cette date. D’ici là, sa ligne affiche **En attente de la banque**. Elle cesse de compter plus tôt dans ces cas :
+
+- la banque envoie le paiement et vous [rapprochez les deux](/fr/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy) ;
+- vous indiquez que le solde de la banque le contient déjà. Certaines banques baissent le solde avant d’envoyer le paiement. Ouvrez la transaction, ou le menu de sa ligne, et choisissez **Déjà dans le solde de la banque**. Pour revenir en arrière, choisissez **Pas encore dans le solde de la banque** ;
+- vous importez un relevé qui montre le paiement, vous laissez cette ligne de côté comme doublon, et le solde de la banque date de ce jour ou d’après ;
+- vous la supprimez ou la masquez.
+
+Après 7 jours, la transaction ne compte plus, et sa ligne affiche **Non envoyé par la banque**. Vous pouvez encore la rapprocher, ou indiquer qu’elle est déjà dans le solde de la banque. WonderMoney n’en décide pas à votre place. Une personne qui peut seulement voir le compte voit tout cela, sans pouvoir répondre.
+
+- **Tous les autres chiffres restent ceux de la banque.** Le solde et le solde disponible du compte, le patrimoine net, la page d’accueil et les prévisions ne comptent pas la transaction. Les dépenses, les budgets et les rapports la comptent comme toute autre, comme ils l’ont toujours fait.
+- **La transaction n’a pas de solde successif** tant qu’elle attend, ou une fois marquée **Non envoyé par la banque**. Elle en reçoit un quand vous la rapprochez ou indiquez qu’elle est dans le solde de la banque.
+- **Quand vous déconnectez la banque**, aucune banque n’enverra plus ces transactions : celles qui attendent encore ou n’ont pas été envoyées deviennent des transactions ordinaires avec un solde successif. Le solde du compte reste le dernier indiqué par la banque, et le solde attendu disparaît. Une connexion qu’il suffit de renouveler ne change rien.
+
+Les transactions importées d’un fichier n’attendent jamais la banque, ni celles que vous aviez ajoutées avant que WonderMoney n’ait le solde attendu. Sur un compte que vous tenez à la main, le solde suit déjà vos transactions. Dans l’application mobile, cela fonctionne dans les versions après la 1.0.26.
+
+## Totaux [#totals]
+
+Pour un remboursement de prêt lié sur le web, survolez l’icône d’information à côté de son montant, sélectionnez-la ou touchez-la pour voir le nom du prêt et la part comptée comme dépense.
+
+Chaque total que WonderMoney affiche pour une période additionne des transactions que vous pouvez lister, et chacun indique lesquelles :
+
+- **Entrées d’argent** et **Sorties d’argent**, au-dessus de la liste des transactions, additionnent les transactions de la période, sur tous les comptes et quels que soient les filtres du tableau, dans votre devise. Les virements entre vos propres comptes et les catégories qui ne comptent pas comme des dépenses sont laissés de côté, et les transactions des autres membres sont converties au taux de change de leur date.
+- **Les rapports** ne comptent que les transactions comptabilisées, sauf si vous activez **Inclure les transactions en attente**, et laissent de côté les virements entre vos propres comptes, sauf si vous activez **Inclure les virements**.
+- **Sur la page d’accueil**, le flux de trésorerie et les dépenses par catégorie comptent aussi les transactions en attente, et jamais les virements entre vos propres comptes.
+
+Les transactions masquées ou expirées, et les parties d’une transaction dans une catégorie qui ne compte pas comme une dépense, n’entrent jamais dans le total d’un rapport ou de la page d’accueil.
+
+Dans le rapport des dépenses par catégorie, sélectionnez le total pour ouvrir la liste avec exactement les transactions qui le composent : mêmes dates, mêmes filtres et mêmes réglages, sorties d’argent seulement. La liste montre leur somme, qui est le total du rapport. Vos propres filtres sur la liste les resserrent encore, et **Afficher toutes les transactions** revient à la liste entière. Les montants de [Comparer deux mois](/fr/docs/budgets/compare-months) et de [Dépenses comparées à vos habitudes](/fr/docs/budgets/spending-vs-normal) ouvrent leurs transactions de la même façon. Dans l’application mobile, tout cela fonctionne à partir de la version 1.0.31, et le bouton de retour ramène au rapport tel que vous l’aviez laissé.
+
+## Remboursements [#reimbursements]
+
+Un remboursement, ou un ami qui vous rend de l’argent, arrive comme une entrée, alors que l’achat concerné compte encore en entier. Liez les deux, et WonderMoney ne compte que ce que vous avez vraiment dépensé : le montant lié est déduit de la catégorie de la dépense et de vos revenus.
+
+- **Sur le web**, ouvrez la transaction entrante et choisissez **Marquer comme remboursement**. **Dans l’application mobile**, ouvrez-la et choisissez **Marquer comme remboursement**.
+- Choisissez la dépense qu’elle rembourse. WonderMoney suggère des dépenses des 60 jours précédents, du même commerçant ou d’un montant au moins égal ; cherchez par description ou par commerçant pour remonter plus loin.
+- Saisissez le montant à lier. Il commence à ce que les deux transactions ont encore de libre ; un remboursement peut couvrir une partie d’une dépense.
+
+Par exemple, un remboursement de 20 lié à un achat de 50 dans Courses laisse 30 de dépenses dans Courses, et 20 de revenus en moins. Les budgets, les rapports, la page d’accueil et les totaux au-dessus de la liste des transactions comptent tous ainsi. Les soldes des comptes ne changent pas : l’argent a bien bougé.
+
+- Une dépense peut avoir plusieurs remboursements, et un remboursement peut couvrir plusieurs dépenses. Si l’une des deux transactions est comptabilisée pour un montant plus faible, WonderMoney réduit ses déductions en proportion des liens enregistrés. C’est aussi le cas quand vous modifiez le montant d’une transaction. Une annulation par la banque suspend la déduction. Chaque lien retire toujours le même montant des dépenses et des revenus. Supprimez un lien pour libérer son montant et le lier à nouveau.
+- Si l’une des deux transactions devient un virement ou change de sens, le lien enregistré reste visible et n’agit plus sur les totaux.
+- Quand la dépense est divisée, le montant lié est déduit de chaque ligne en proportion.
+- La dépense affiche **Remboursée** et le remboursement **Remboursement**. Sélectionnez la mention pour ouvrir l’autre transaction. Ouvrez l’une ou l’autre pour voir ses liens, et choisissez **Dissocier** pour en supprimer un ; les totaux reviennent à ce qu’ils étaient.
+- Supprimer l’une des deux transactions supprime ses liens.
+- Si la banque annule l’une des deux transactions et qu’elle expire, le lien ne compte plus dans les totaux, mais réserve toujours son montant jusqu’à ce que vous le supprimiez. La transaction l’affiche comme **Association expirée** avec **Dissocier**, et sa mention ne compte que les liens encore actifs.
+- Pour l’instant, les deux transactions doivent être dans la même devise. Une transaction d’un compte privé ne peut être liée qu’à une transaction d’un compte que voient exactement les mêmes personnes : personne dans le foyer ne voit ainsi la moitié d’un lien. Il faut aussi pouvoir modifier les deux comptes.
+- Une transaction partagée dans un [groupe de dépenses](/fr/docs/accounts-transactions/shared-expense-groups), ou qui règle une dette du groupe, ne peut pas être aussi un remboursement : la part de vos amis est déjà hors de vos totaux. Un [remboursement de prêt](/fr/docs/goals-loans/track-repayments) non plus. WonderMoney ne suggère pas ces transactions.
+
+## Saisir des montants [#typing-amounts]
+
+Les champs de montant lisent les nombres comme on les écrit dans la langue de votre application. En portugais, en espagnol, en italien, en français et en allemand, la virgule est le séparateur décimal et le point groupe les milliers : `1.234,56` vaut mille deux cent trente-quatre et 56 centimes, et `1.000` vaut mille. L’espace que le français met entre les milliers, comme dans `1 234,56`, est lue aussi. En anglais, c’est l’inverse : `1,234.56`, et `1.000` vaut un.
+
+- Un nombre avec les deux séparateurs, comme `1.234,56` ou `1,234.56`, est lu de la même façon dans toutes les langues.
+- Les espaces et les apostrophes peuvent grouper les milliers (`1 234,56`, `1'234.56`).
+- Un signe moins devant, des parenthèses et un symbole ou un code de devise (`-12,30 €`, `(12.30)`, `EUR 12,30`) sont acceptés.
+- La plupart des champs de montant acceptent aussi un calcul, comme `12.40+3.15` ou `100/3`. Le résultat est arrondi une fois, à la plus petite unité de la devise du champ : `100/3` vaut 33,33 en euros et 33 en yens.
+- Une valeur que WonderMoney ne peut pas lire avec certitude, comme `1.2.3` ou `12,`, affiche une erreur sous le champ au lieu d’être enregistrée comme un autre montant.
+
+## Vérification [#review]
+
+Cherchez les transactions sans catégorie, les doublons et celles qui appartiennent à un paiement récurrent. Une courte vérification chaque semaine garde l’historique du compte utile pour les budgets et les résumés.
+
+## Problèmes courants [#common-issues]
+
+- Un paiement par carte en attente n’a pas encore été rapproché de sa version comptabilisée.
+- Une transaction en attente s’affiche comme expirée parce que la banque ne l’a jamais confirmée.
+- Il manque un paiement récent dans les données importées.
+- Un paiement saisi à la main est aussi arrivé de la banque. [Rapprochez les deux](/fr/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy) pour n’en garder qu’un.
+- Une correction manuelle a été saisie deux fois.
+- La période cache la transaction que vous cherchez.
+
+## Liens utiles [#related-links]
+
+- [Attribuer une catégorie aux transactions](/fr/docs/accounts-transactions/categorize-transactions)
+- [Transactions manquantes ou en double](/fr/docs/accounts-transactions/missing-duplicate-transactions)
+- [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems)
+- [Paiements récurrents](/fr/docs/accounts-transactions/recurring-payments)

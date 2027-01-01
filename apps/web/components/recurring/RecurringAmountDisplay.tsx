@@ -7,6 +7,7 @@ import type {
   RecurringItem,
 } from "@/lib/api/recurring/useRecurringItems";
 import { cn } from "@/lib/utils";
+import { isCurrencyCode } from "@/lib/utils/formatCurrency";
 import {
   useFormatCurrency,
   useFormatCurrencyForScreenReader,
@@ -40,9 +41,6 @@ export interface RecurringAmountDisplayProps {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const isCurrencyCode = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Z]{3}$/.test(value);
-
 type FormatMoney = ReturnType<typeof useFormatCurrency>;
 type FormatSpoken = ReturnType<typeof useFormatCurrencyForScreenReader>;
 
@@ -59,8 +57,11 @@ function getDisplayNode(
   format: FormatMoney,
   currencyCode?: string,
 ): ReactNode | null {
-  // A non-ISO code formats as a plain number, as it always has here.
-  const formatMoney = (value: number) => format(value, currencyCode ?? "");
+  // A non-ISO code formats as a plain number with two decimals.
+  const formatMoney = (value: number) =>
+    isCurrencyCode(currencyCode)
+      ? format(value, currencyCode)
+      : format(value, "", { minimumFractionDigits: 2 });
   const exact = getSourceValue(source, "expectedAmount");
   const min = getSourceValue(source, "expectedAmountMin");
   const max = getSourceValue(source, "expectedAmountMax");
@@ -118,7 +119,7 @@ function getAccessibleLabel(
         ? "fixed"
         : null);
   const accessibleMoney = (value: number) =>
-    formatSpoken(value, isCurrencyCode(currencyCode) ? currencyCode : "EUR");
+    formatSpoken(value, currencyCode ?? "");
 
   if (amountType === "fixed") {
     const value = exact ?? average ?? last;

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { DROP_WHEN_API_REFUSED } from '@/lib/query/query-client'
 
 import { householdEndpoint } from './household-contract'
 import { householdKey } from './query-keys'
@@ -15,6 +16,7 @@ export function useHousehold() {
   const query = useQuery({
     queryKey: householdKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(householdEndpoint),
+    meta: DROP_WHEN_API_REFUSED,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
@@ -34,6 +36,8 @@ export function useHousehold() {
   return {
     ...query,
     data: suppressData ? undefined : query.data,
+    /** The last answer, also while `data` leaves it out because a newer one could not be read. */
+    lastRead: query.data,
     isAccessTransition,
     isInitialFailure: query.isError && (query.data === undefined || suppressData),
     isRefreshFailure: query.isError && query.data !== undefined && !suppressData,

@@ -47,6 +47,8 @@ export type TransactionChange =
   | 'account-deleted'
   /** Their account became a joint one or stopped, so its money moved between a member and Shared. */
   | 'account-owner'
+  /** An account was split between members, or no longer: each one's net worth counts their part. */
+  | 'account-split'
 
 type Affects = (queryKey: QueryKey, epochId: number) => boolean
 
@@ -156,6 +158,7 @@ const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   money,
   'account-deleted': [...money, merchants],
   'account-owner': [rows, spending, accounts, netWorth],
+  'account-split': [availableBalances, netWorth],
 }
 
 /**

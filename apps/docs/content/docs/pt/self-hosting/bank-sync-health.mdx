@@ -27,7 +27,7 @@ Um administrador inicia sessão como qualquer outra pessoa, com as mesmas regras
 
 ## Abrir a página
 
-Vai ao teu `APP_URL` seguido de `/pt/admin/bank-sync` (ou `/en/` ou `/es/`), por exemplo `https://money.example.com/pt/admin/bank-sync`. Não há ligação para ela nos menus. Quem não é administrador recebe o mesmo "página não encontrada" que num endereço que não existe.
+Vai ao teu `APP_URL` seguido de `/pt/admin/bank-sync` (ou com `/en/`, `/es/`, `/it/`, `/fr/` ou `/de/` para outro idioma), por exemplo `https://money.example.com/pt/admin/bank-sync`. Não há ligação para ela nos menus. Quem não é administrador recebe o mesmo "página não encontrada" que num endereço que não existe.
 
 ## O que mostra
 
@@ -46,7 +46,7 @@ Uma ligação está **com falhas** quando a última sincronização falhou e as 
 
 | Código | Normalmente significa |
 |---|---|
-| `consent_expired`, `authentication`, `invalid_requisition`, `cancelled` | O banco já não aceita o consentimento. A pessoa tem de voltar a ligar o banco em **Definições → Ligações** |
+| `consent_expired`, `authentication`, `invalid_requisition`, `cancelled` | O banco já não aceita o consentimento. A pessoa tem de voltar a ligar o banco em **Definições → Ligações**. `authentication` inclui também a Enable Banking recusar a chave que a ligação usa: a pessoa adiciona primeiro uma nova chave em **Definições → Fornecedor bancário** e depois volta a ligar o banco. Essa recusa não é repetida nem enviada ao Sentry; o worker regista um aviso |
 | `provider_application_inactive` | A Enable Banking diz que a aplicação da Enable Banking que a ligação usa deixou de estar ativa, por isso recusa todos os pedidos. Esperar ou só voltar a ligar não resolve. A pessoa reativa a aplicação no Painel de Controlo da Enable Banking. Ou regista uma nova, adiciona a chave em **Definições → Fornecedor bancário** e volta a ligar cada banco: uma ligação mantém a chave com que foi criada. Uma chave partilhada pela instância cabe ao operador corrigir. A sincronização não é repetida nem enviada para o Sentry; o worker regista um aviso. Conta como falha, por isso a pessoa recebe um alerta ao fim de 48 horas |
 | `rate_limited` | O banco limitou a frequência dos pedidos. As sincronizações retomam quando o limite passar |
 | `provider_unavailable` | O agregador esteve em baixo. Normalmente resolve-se sozinho |

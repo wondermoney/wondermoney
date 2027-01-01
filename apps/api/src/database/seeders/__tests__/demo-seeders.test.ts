@@ -5,6 +5,7 @@ import { FinancialTransaction } from '@entity/FinancialTransaction';
 
 import { AccountSeeder } from '../AccountSeeder';
 import { BudgetSeeder } from '../BudgetSeeder';
+import { DemoCategorySeeder } from '../DemoCategorySeeder';
 import { demoBudget } from '../demo/demo-budget';
 import { demoLoans } from '../demo/demo-loans';
 import { demoAccounts } from '../demo/demo-fixtures';
@@ -67,6 +68,17 @@ describe('demo seeders', () => {
         }),
       ]),
     );
+  });
+
+  it("keeps the demo user's own categories in the demo household", async () => {
+    const { created, em } = createEm();
+    const tenant = { tenantKey: 1 };
+    const ctx: Dictionary = { _DEMO_appuser: { appuserKey: 1 }, _DEMO_tenant: tenant, subCategories: [] };
+
+    await new DemoCategorySeeder().run(em, ctx);
+
+    expect(created.map((row) => (row as { name: string }).name)).toEqual(['MyCustomCategory', 'MySubCategory A', 'MySubCategory B', 'MySubCategory C']);
+    for (const category of created) expect(category).toMatchObject({ isSystemCategory: false, tenantKey: tenant });
   });
 
   it('seeds demo budget name from fixtures', async () => {

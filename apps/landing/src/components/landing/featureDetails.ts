@@ -49,6 +49,7 @@ import {
 	RecurringPreview,
 	SelfHostingPreview,
 } from "@/components/homepage/previews/FeatureDetailPreviews";
+import type { RouteId } from "@/lib/routes";
 
 /**
  * An explanatory section of a feature page, read from `lp.<namespace>.<key>*`: `Title`, then
@@ -73,6 +74,8 @@ export type FeatureDetailConfig = {
 	Preview: ComponentType;
 	/** The first sits above the steps, the rest below them. */
 	sections: readonly [FeatureDetailSection, ...FeatureDetailSection[]];
+	/** A related page linked under the steps by its `title` key, after the line `lp.<ns>.compareLine`. */
+	compare?: Readonly<{ routeId: RouteId; title: string }>;
 };
 
 /** The feature pages added in #600, rendered by `FeatureDetail.tsx`. */
@@ -124,6 +127,7 @@ export const FEATURE_DETAILS = {
 			{ key: "what", body: true, icons: [Container, Server, Puzzle, KeyRound, Landmark, Boxes] },
 			{ key: "api", body: true, icons: [BookOpen, KeyRound, Clock, Hash], reverse: true },
 		],
+		compare: { routeId: "pageSelfHostedApps", title: "lp.selfHostedApps.heroTitle" },
 	},
 } as const satisfies Record<string, FeatureDetailConfig>;
 

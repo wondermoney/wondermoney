@@ -1,0 +1,51 @@
+---
+title: Bankkonto verbinden
+description: Richten Sie eine neue Bankanbindung ein und wählen Sie die Konten für den Import.
+---
+
+Verbinden Sie ein Bankkonto, wenn WonderMoney Salden und Transaktionen einer unterstützten Bank über Open Banking importieren soll. Das ist der übliche Weg für Konten, die sich von selbst synchronisieren.
+
+Beim ersten Start können Sie eine Bank direkt im Schritt für das Konto verbinden, sobald ein Enable-Banking-Schlüssel vorhanden ist. Dann brauchen Sie diesen Ablauf nicht eigens zu öffnen. Diese Seite beschreibt den eigenständigen Ablauf, der genauso funktioniert.
+
+Verbindungen zu europäischen Banken laufen über Enable Banking und haben nur Lesezugriff. Sie verbinden sich mit einem eigenen Enable-Banking-Schlüssel, den Sie einmal unter **Einstellungen → Anbieter der Bankanbindung** hinzufügen. [Erstes Bankkonto verbinden](/de/docs/start-here/connect-first-bank-account) führt Sie hindurch. Ein selbst gehosteter Server kann einen Schlüssel mit Ihrem Haushalt teilen, dann entfällt dieser Schritt.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Prüfen Sie, ob die Bank unterstützt wird, und halten Sie bereit, was Sie brauchen, um die Verbindung bei der Bank zu erlauben. Solange kein Enable-Banking-Schlüssel vorhanden ist, öffnet die Option **Verknüpft** den Assistenten **Bankanbindung einrichten**. Er erstellt den Schlüssel und führt dann weiter zur Liste der Banken.
+
+Mit Ihrem eigenen Schlüssel liest Ihre Enable-Banking-Anwendung nur Konten, die im „Control Panel“ von Enable Banking mit ihr verknüpft sind. Beim Aktivieren wurde Ihre erste Bank verknüpft. Jede weitere Bank verknüpfen Sie dort mit **Link accounts**, bevor Sie sie hier verbinden. Siehe [Später weitere Banken hinzufügen](/de/docs/start-here/connect-first-bank-account#add-more-banks-later). Ab Ihrer zweiten Bank zeigt der letzte Schritt **Verknüpfen Sie die Bank zuerst bei Enable Banking** mit der Schaltfläche **Enable Banking öffnen**.
+
+## Schritte [#steps]
+
+1. Öffnen Sie **Konten**, wählen Sie **Konto hinzufügen** und dann **Verknüpft**.
+2. Wählen Sie das **Land** Ihrer Bank und dann die Bank aus der Liste.
+3. Lesen Sie, was als Nächstes passiert, und wählen Sie **Weiter zur Bank**. Sie verlassen WonderMoney und melden sich bei Ihrer Bank an.
+4. Erlauben Sie den Lesezugriff. Wenn Ihre Bank fragt, welche Konten Sie freigeben möchten, wählen Sie sie dort aus: WonderMoney fügt jedes Konto hinzu, das die Bank freigibt.
+5. Sie kommen von selbst zu WonderMoney zurück. Ihre Konten und die letzten Transaktionen werden im Hintergrund importiert und erscheinen kurz darauf unter **Konten**.
+
+In der mobilen App öffnen Sie **Mehr → Bankanbindungen**, wählen **Bank verbinden**, dann die Bank, und schließen die Einwilligung in Ihrem Browser ab. Den Enable-Banking-Schlüssel können Sie auf dem Smartphone einrichten. Schlägt die Prüfung fehl, vergleichen Sie die ID der Production-Anwendung und versuchen Sie es erneut. Wenn sich zum ersten Mal eine Bank verbindet, bietet die App an, [Warnungen zur Bankanbindung](/de/docs/settings-security-privacy/email-preferences#push-notifications-in-the-mobile-app) als Push-Benachrichtigung einzuschalten: Wählen Sie **Einschalten** oder **Nicht jetzt**. Die Verbindung geht in beiden Fällen weiter.
+
+## Banken in den USA und in Kanada [#banks-in-the-united-states-and-canada]
+
+Auf einer selbst gehosteten Instanz, die SimpleFIN eingeschaltet hat, erscheint **Mit SimpleFIN verbinden** im Web im Dialog **Konto hinzufügen** und unter **Einstellungen → Verbindungen**, in der mobilen App unter **Bankanbindungen**. Fügen Sie ein Setup-Token von SimpleFIN Bridge ein und wählen Sie **Verbinden**. Ihre Konten erscheinen nach der ersten Synchronisierung. Siehe [SimpleFIN für Banken in den USA und Kanada](/de/docs/self-hosting/simplefin).
+
+## Ergebnis prüfen [#review]
+
+Prüfen Sie nach dem Verbinden die importierten Salden und Transaktionen der gewählten Konten. Wenn Sie auch manuelle Konten führen, halten Sie sie von den synchronisierten getrennt.
+
+## Häufige Probleme [#common-issues]
+
+- Die Bank verlangt einen zweiten Schritt zum Bestätigen.
+- Bei der Auswahl wurden die falschen Konten freigegeben.
+- Die Verbindung wurde erstellt, aber die Synchronisierung steht noch aus.
+- Das Konto gibt es schon als manuelles Konto.
+- **Es wurden keine Konten freigegeben**: Die Bank ist verbunden, aber kein Konto ist bei WonderMoney angekommen, deshalb wurde nichts hinzugefügt. Die Bank ist noch nicht mit Ihrer Enable-Banking-Anwendung verknüpft, oder Sie haben bei der Bank kein Konto freigegeben. Verknüpfen Sie sie mit **Link accounts** und verbinden Sie sie dann erneut.
+
+## Weitere Seiten [#related-links]
+
+- [Erstes Bankkonto verbinden](/de/docs/start-here/connect-first-bank-account)
+- [Probleme mit Bankanbindungen](/de/docs/troubleshooting/bank-connection-problems)
+- [Bankanbindungen verwalten](/de/docs/accounts-transactions/manage-bank-connections)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)
+- [SimpleFIN für Banken in den USA und Kanada](/de/docs/self-hosting/simplefin), auf selbst gehosteten Instanzen, die es eingeschaltet haben

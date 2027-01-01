@@ -28,7 +28,31 @@ export const tickerSearchResponseSchema = z.object({
   source: marketSourceSchema,
 })
 
-export type TickerSearchResultDto = z.infer<typeof tickerSearchResultSchema>
+const knownTickerResponseSchema = z.object({
+  results: z.array(tickerSearchResultSchema.extend({
+    financialAssetId: z.number().int().positive(),
+    isin: z.string().nullable(),
+  })),
+})
+
+/** A listing to pick. The asset's id and ISIN come with one the server has already, and not with a search result. */
+export type TickerSearchResultDto = z.infer<typeof tickerSearchResultSchema> & Partial<z.infer<typeof knownTickerResponseSchema>['results'][number]>
+
+/** What the API takes as a ticker. */
+export const TICKER_PATTERN = /^[A-Z0-9][\w.:\-/]{0,19}$/i
+
+/** The listings of a typed ticker among the assets the server has: all there is to show without market data. */
+export function createKnownTickerEndpoint(symbol: string) {
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/financial-markets/ticker/known?symbol=${encodeURIComponent(symbol)}`,
+    schema: knownTickerResponseSchema,
+  })
+}
+
+/** "Airbus SE · XPAR · EUR": what tells one listing of a ticker from another. */
+export const describeListing = ({ currency, exchange, name }: Pick<TickerSearchResultDto, 'currency' | 'exchange' | 'name'>) =>
+  [name, exchange, currency].filter(Boolean).join(' · ')
 
 export function createSearchTickersEndpoint(searchTerm: string) {
   return readEndpoint({
@@ -67,9 +91,9 @@ export function createQuoteEndpoint(symbol: string) {
 /**
  * `/quote`'s `name` is permanently null server-side (EODHD's needs the Fundamentals tier the API
  * doesn't have); its `currency` is the listing's from the provider's search, null when unknown or
- * ambiguous (see getQuote in the API's financial-markets controller). `/info` sources name/currency/country/
- * exchange from a different, unrestricted EODHD call (`eodhd.search()`), so those four fields are
- * real today; the rest (price, sector, description, etc.) stay null.
+ * ambiguous (see getQuote in the API's financial-markets controller). `/info` takes the name, currency,
+ * country and exchange from that search, and the sector, industry, employees and website from
+ * the provider of company reports: null without one, or on an older server. `description` is always null.
  */
 export const companyInformationSchema = z.object({
   beta: z.number().nullable(),
@@ -203,11 +227,8 @@ export function createRemoveFromWatchlistEndpoint(symbol: string) {
 /**
  * Key-metrics TTM. Every field mirrors the API's own
  * `fundamentalsResponseSchema` (financial-markets-dtos.ts) exactly, including
- * field order and the explicit-null convention: the provider (EODHD)
- * currently has no plan tier covering this endpoint, so it 404s for every
- * ticker today (see the API's `getFundamentals` controller), but the
- * contract and caching window are already real — the same shape live data
- * will fill.
+ * field order and the explicit-null convention. A 404 means the server has no
+ * provider for them, or no figures for this ticker; an older server always sends it.
  */
 export const fundamentalsResponseSchema = z.object({
   avgVolume: z.number().nullable(),

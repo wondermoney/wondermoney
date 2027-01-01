@@ -29,6 +29,8 @@ interface EditedTransactionResponse {
   transaction: {
     settlementAmount: number;
     settlementCurrencyKey: { code: string };
+    /** A transfer whose amount becomes 0 is none any more. */
+    transactionTypeKey?: { name: string } | null;
   };
 }
 

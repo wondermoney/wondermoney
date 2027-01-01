@@ -47,7 +47,8 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
   onRefresh: () => void | Promise<void>
   /** Kept for the route's signature; the Loans page is top level and has no back link. */
   onBack?: () => void
-  onCreateLoan: () => void
+  /** Left out for someone who can only view the household. */
+  onCreateLoan?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -69,14 +70,14 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
                 <Text accessibilityRole="header" variant="section">{t('loans.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('loans.emptyMessage')}</Text>
               </View>
-              <Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} style={styles.hug} />
+              {onCreateLoan ? <Button block icon="plus" label={t('loans.add')} onPress={onCreateLoan} /> : null}
               <LoanPreview locale={locale} currency={overview ? overview.currency ?? 'EUR' : null} />
             </View>
           ) : (
             <>
               <View style={styles.lead}>
                 <PageHeader
-                  primaryAction={<Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} testID="loans-add" />}
+                  primaryAction={onCreateLoan ? <Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} testID="loans-add" /> : undefined}
                   title={t('loans.title')}
                 />
                 {overview ? <LoansLead loans={state.loans} overview={overview} locale={locale} /> : null}

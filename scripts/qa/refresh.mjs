@@ -1,15 +1,17 @@
 // Keep the shared Atlas captures of the web app current. CI runs this after merges to
 // develop (.github/workflows/atlas-captures.yml). See the README for running it by hand.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { setup, shortError } from './failure-issue.mjs'
 import { webBuild } from './services.mjs'
 
 const web = 'desktop,phone'
 const usage = `node scripts/qa/refresh.mjs plan [--all] [--shards 4]
-node scripts/qa/refresh.mjs capture --tasks JSON`
+node scripts/qa/refresh.mjs capture --tasks JSON [--results FILE]`
 
 /** One task per journey and fixture. `due` holds journey/profile pairs, or everything if unset.
  * A journey that continues from another one shares its task, so nothing resets in between. */
@@ -131,13 +133,44 @@ function plan({ all, shards: limit = '4' }) {
   return shards(tasksFor(atlas('catalog', '--profile', web).journeys, due), Number(limit))
 }
 
-const attempt = (name, run) => {
+const attempt = (name, run, failed = () => {}) => {
   try {
     run()
     return true
   } catch (error) {
     console.error(name + ' failed: ' + error.message)
+    failed(error)
     return false
+  }
+}
+
+/** What each journey did in one pass, for the failure issue. A later pass replaces an earlier one. */
+export function recorder() {
+  const passes = []
+  const add = (journey, profile, error) => {
+    const pass = passes.at(-1)
+    const key = journey + '/' + profile
+    // Several stacks start in one pass, and one that fails is a failure.
+    if (!error && pass.has(key)) return
+    pass.set(key, { journey, profile, ok: !error, ...(error && { error }) })
+  }
+  return {
+    pass: () => passes.push(new Map()),
+    passed: (journey, profiles) => profiles.forEach((profile) => add(journey, profile)),
+    setupPassed: () => add(setup, 'web'),
+    setupFailed: (fixture) => add(setup, 'web', fixture + ' stack did not start'),
+    failed(journey, profiles, error) {
+      if (error.missing) {
+        for (const { profile, screen, missing } of error.missing)
+          add(journey, profile, 'missing on ' + screen + ': ' + missing.join(', '))
+        return
+      }
+      // Atlas captures one profile after the other and stops at the first failure. It says which
+      // only in the paths of its files. The others were not captured, or not completely.
+      const named = profiles.filter((profile) => error.message.includes('/trazo/' + profile + '/'))
+      for (const profile of named.length ? named : profiles) add(journey, profile, shortError(error.message))
+    },
+    results: () => [...new Map(passes.flatMap((pass) => [...pass])).values()],
   }
 }
 
@@ -160,8 +193,10 @@ const label = ({ journeys, profiles }) => journeys.join('+') + '/' + profiles.jo
 export function shareRun(run, call = atlas) {
   const missing = missingControls(call('compare', '--run', run))
   if (missing.length) {
-    const details = missing.map((c) => `${c.journey}/${c.profile} ${c.screen} missing ${c.missing.join(', ')}`)
-    throw Error(details.join(' | '))
+    const details = missing.map(
+      (c) => `${c.journey}/${c.profile} ${c.screen} missing ${c.missing.join(', ')}`,
+    )
+    throw Object.assign(Error(details.join(' | ')), { missing })
   }
   call('baseline', '--run', run)
 }
@@ -175,21 +210,34 @@ function captureJourney(id, profiles) {
   shareRun(added[0])
 }
 
-async function run(group) {
+async function run(group, record) {
   const [{ fixture }] = group
   const failed = []
   const begun = Date.now()
-  let ready = attempt(fixture + ' startup', () => up(fixture))
+  const start = (name) =>
+    attempt(
+      fixture + name,
+      () => up(fixture),
+      () => record.setupFailed(fixture),
+    )
+  let ready = start(' startup')
+  if (ready) record.setupPassed()
   console.log('stack  ' + fixture, Math.round((Date.now() - begun) / 1000) + 's')
   for (const [i, task] of group.entries()) {
     const started = Date.now()
     // Some journeys save data. Give each one the original seed.
     if (ready && i && !attempt(fixture + ' reset', () => wm('reset'))) {
       await stop()
-      ready = attempt(fixture + ' restart', () => up(fixture))
+      ready = start(' restart')
     }
     const ran = Date.now()
-    const done = ready && task.journeys.every((id) => attempt(id, () => captureJourney(id, task.profiles)))
+    const one = (id) => {
+      const fail = (error) => record.failed(id, task.profiles, error)
+      const passed = attempt(id, () => captureJourney(id, task.profiles), fail)
+      if (passed) record.passed(id, task.profiles)
+      return passed
+    }
+    const done = ready && task.journeys.every(one)
     if (!done) failed.push(task)
     const wait = Math.round((ran - started) / 1000)
     console.log(
@@ -202,7 +250,7 @@ async function run(group) {
   return failed
 }
 
-async function capture(tasks) {
+async function capture(tasks, file) {
   if (execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim())
     throw Error('Commit your changes first. Only captures of a commit can be shared.')
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
@@ -210,15 +258,21 @@ async function capture(tasks) {
     throw Error(
       'The web build is not from this commit. Run node scripts/qa/build-web.mjs or delete ' + webBuild,
     )
+  const record = recorder()
   const pass = async (list) => {
+    record.pass()
     const failed = []
-    for (const group of stacks(list, built ? Infinity : undefined)) failed.push(...(await run(group)))
+    for (const group of stacks(list, built ? Infinity : undefined)) failed.push(...(await run(group, record)))
     return failed
   }
   let failed = await pass(tasks)
   if (failed.length) {
     console.log('Trying ' + failed.length + ' again on a fresh stack')
     failed = await pass(failed)
+  }
+  if (file) {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, JSON.stringify(record.results()))
   }
   if (failed.length) {
     console.error('::error::Not refreshed: ' + failed.map(label).join(' '))
@@ -233,10 +287,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       all: { type: 'boolean' },
       shards: { type: 'string' },
       tasks: { type: 'string' },
+      results: { type: 'string' },
     },
   })
   if (positionals.length === 1 && positionals[0] === 'plan') console.log(JSON.stringify(plan(values)))
   else if (positionals.length === 1 && positionals[0] === 'capture' && values.tasks)
-    await capture(JSON.parse(values.tasks))
+    await capture(JSON.parse(values.tasks), values.results)
   else throw Error(usage)
 }

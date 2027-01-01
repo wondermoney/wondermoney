@@ -213,3 +213,86 @@ test("the mobile form bar keeps Cancel and the linked submit available above the
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   assert.deepEqual(close.mock.calls, [[false]]);
 });
+
+test("a full-height form marks its header, so that messages start under it", () => {
+  setViewport(false);
+  const form = (mobileForm?: "single-action") => (
+    <NextIntlClientProvider locale="en" messages={enCommon}>
+      <DrawerDialog footer={<button>Save</button>} mobileForm={mobileForm} open title="Add">
+        <p>Form</p>
+      </DrawerDialog>
+    </NextIntlClientProvider>
+  );
+  const { unmount } = render(form("single-action"));
+  // As `globals.css` looks for it.
+  const header = document.querySelector('[data-state="open"] [data-form-header]');
+  assert.ok(header?.contains(screen.getByRole("button", { name: "Save" })));
+  unmount();
+
+  render(form());
+  assert.equal(document.querySelector("[data-form-header]"), null);
+});
+
+test("messages start under a full-height form's header, however tall it gets", () => {
+  setViewport(false);
+  const heights = new Map<string, number>();
+  const observers = new Set<() => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly notify: () => void) {}
+      observe() {
+        observers.add(this.notify);
+        this.notify();
+      }
+      disconnect() {
+        observers.delete(this.notify);
+      }
+    },
+  );
+  const offsetHeight = vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      const title = this.querySelector("h2")?.textContent ?? "";
+      return this.matches("[data-form-header]") ? (heights.get(title) ?? 56) : 0;
+    });
+  // `globals.css` adds the gap to this height.
+  const height = () =>
+    document.documentElement.style.getPropertyValue("--form-header-height");
+  const resize = (title: string, to: number) => {
+    heights.set(title, to);
+    for (const notify of observers) notify();
+  };
+  const forms = (...titles: string[]) => (
+    <NextIntlClientProvider locale="en" messages={enCommon}>
+      {titles.map((title) => (
+        <DrawerDialog key={title} mobileForm="single-action" open title={title}>
+          <p>Form</p>
+        </DrawerDialog>
+      ))}
+    </NextIntlClientProvider>
+  );
+  try {
+    const { rerender, unmount } = render(forms("Edit loan"));
+    assert.equal(height(), "56px");
+    // The title wraps, or the browser's text gets larger.
+    resize("Edit loan", 104);
+    assert.equal(height(), "104px");
+
+    // A second form on top of it, and back.
+    heights.set("Add account", 80);
+    rerender(forms("Edit loan", "Add account"));
+    assert.equal(height(), "80px");
+    resize("Edit loan", 128);
+    assert.equal(height(), "80px");
+    rerender(forms("Edit loan"));
+    assert.equal(height(), "128px");
+
+    unmount();
+    assert.equal(height(), "");
+    assert.equal(observers.size, 0);
+  } finally {
+    offsetHeight.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});

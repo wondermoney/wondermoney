@@ -1,6 +1,6 @@
 /**
  * `/llms.txt` and `/{locale}/llms.txt` (llmstxt.org): what WonderMoney is, in one paragraph, and
- * the site's home, feature, comparison (with the budgeting apps roundup), tool and guide pages with
+ * the site's home, feature, comparison (with the two roundups), tool and guide pages with
  * one line each, for AI assistants that read and cite the site. Built at build time from the route map and the same copy the pages show, so
  * a page is listed exactly when it is built, and the copy goes through the claims and offer
  * checks with the rest of the catalogue (`llms.*` in the locale files). Each page is linked by its
@@ -8,6 +8,7 @@
  * `/llms-full.txt` holds those copies in one file.
  */
 import { COMPARISON_ROUTE_IDS, getComparison } from "./comparisons"
+import { COUNTRY_APPS } from "./countryApps"
 import { FEATURE_MENU } from "./featureMenu"
 import { llmsFullTxtPath, markdownPath } from "./markdownCopies"
 import { SUPPORTED_LANGS, type Lang } from "./i18nLocale"
@@ -22,7 +23,7 @@ import { getTranslations } from "./translations"
 export type LlmsGuide = Readonly<{ slug: string; title: string; excerpt: string }>
 
 /** Languages docs.wonder.money is written in; the rest read the English docs. */
-const DOCS_LANGS: ReadonlyArray<Lang> = ["en", "pt", "es"]
+const DOCS_LANGS: ReadonlyArray<Lang> = ["en", "pt", "es", "de"]
 
 const LANGUAGE_NAMES: Record<Lang, string> = {
 	pt: "Português",
@@ -72,6 +73,19 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 					t("lp.bestBudgetingApps.heroTitle"),
 					copyOf(toLocalizedPath("pageBestBudgetingApps", locale)),
 					t("lp.bestBudgetingApps.metaDescription"),
+				),
+				link(
+					t("lp.selfHostedApps.heroTitle"),
+					copyOf(toLocalizedPath("pageSelfHostedApps", locale)),
+					t("lp.selfHostedApps.metaDescription"),
+				),
+				...COUNTRY_APPS.map(({ ns, routeId }) =>
+					link(t(`lp.${ns}.heroTitle`), copyOf(toLocalizedPath(routeId, locale)), t(`lp.${ns}.metaDescription`)),
+				),
+				link(
+					t("lp.ynabAlternatives.heroTitle"),
+					copyOf(toLocalizedPath("pageYnabAlternatives", locale)),
+					t("lp.ynabAlternatives.metaDescription"),
 				),
 				...COMPARISON_ROUTE_IDS.map((routeId) => {
 					const { ns } = getComparison(routeId)

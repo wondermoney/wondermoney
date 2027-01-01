@@ -9,7 +9,8 @@ name: Atlas captures
 #   - A pull request that changes this pipeline captures two journeys and publishes nothing.
 #
 # The result is one file on the "atlas-captures" pre-release (.github/scripts/atlas-captures.sh).
-# It is public and holds synthetic data only. Not a required check: nothing waits for it.
+# It is public and holds synthetic data only. Not a required check: nothing waits for it. An issue
+# opens when a journey fails twice in a row (_failure-issue.yml).
 # Native captures still come from a developer's computer and are never published here.
 on:
   push:
@@ -149,7 +150,16 @@ jobs:
       - name: Capture
         env:
           TASKS: ${{ matrix.tasks }}
-        run: node scripts/qa/refresh.mjs capture --tasks "$TASKS"
+          INDEX: ${{ strategy.job-index }}
+        run: node scripts/qa/refresh.mjs capture --tasks "$TASKS" --results "$RUNNER_TEMP/results/$INDEX.json"
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: atlas-results-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/results/*.json
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
       # One failed journey fails the job, but the others are still published.
       - name: Export
         if: '!cancelled()'
@@ -201,3 +211,19 @@ jobs:
           atlas baseline --profile desktop,phone --json |
             jq -r '"Captured \(.captured), current \(.current), outdated \(.outdated | length), missing \(.missing | length)"' |
             tee -a "$GITHUB_STEP_SUMMARY"
+
+  failures:
+    name: Report repeated failures
+    needs: [plan, build, capture, publish]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'cancelled') &&
+      github.repository == 'wondermoney/wondermoney' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    uses: ./.github/workflows/_failure-issue.yml
+    with:
+      suite: web
+      failed: ${{ contains(needs.*.result, 'failure') }}

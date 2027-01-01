@@ -4,16 +4,18 @@ steps:
   - on: app
     open: /budgets
     do:
-      - tap: Everyday plan
+      - tap: 'Everyday plan, €1,800.00 a month from Salary, 11 categories, Current account, Planned, €300.00, Spent, €0.00, Progress, Nothing spent yet'
       - scroll: { to: { id: budget-goal-contributions } }
+      - scroll: { to: Left to plan }
     screen: budget-goals-line
     landmarks: [{ id: budget-goal-contributions }, Left to plan]
   - on: app
     open: /budgets
     do:
-      - tap: Everyday plan
+      - tap: 'Everyday plan, €1,800.00 a month from Salary, 11 categories, Current account, Planned, €300.00, Spent, €0.00, Progress, Nothing spent yet'
       - tap: { id: budget-more }
       - tap: Edit budget details
       - scroll: { to: { id: budget-count-goals } }
+      - scroll: down
     screen: budget-goals-setting
     landmarks: [{ id: budget-count-goals }]

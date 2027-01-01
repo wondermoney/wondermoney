@@ -92,7 +92,11 @@ it("offers and takes what is available in the goal's currency, not the main one"
   await userEvent.click(screen.getByRole("button", { name: en.submit }));
   await waitFor(() =>
     expect(api.post.mock.calls).toEqual([
-      ["/v1/goals/3/assign", { amount: 892.85, currency: "EUR" }],
+      [
+        "/v1/goals/3/assign",
+        { amount: 892.85, currency: "EUR" },
+        expect.anything(),
+      ],
     ]),
   );
 });

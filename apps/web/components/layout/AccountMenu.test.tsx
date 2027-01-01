@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
+
+import { getDocsLink } from "@/lib/docs-links";
 
 import messages from "../../messages/en/common.json";
 import AccountMenu from "./AccountMenu";
@@ -25,7 +28,11 @@ vi.mock("@/lib/auth/user-context", () => ({
   }),
 }));
 vi.mock("@/lib/auth/useSignOut", () => ({ useSignOut: () => vi.fn() }));
-vi.mock("@/components/ui/Link", () => ({ Link: () => null }));
+vi.mock("@/components/ui/Link", () => ({
+  Link: ({ href, children }: { href: string; children: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
 vi.mock("./Feedback", () => ({ default: () => null }));
 vi.mock("./VersionInfo", () => ({ default: () => null }));
 
@@ -74,4 +81,13 @@ test("a name longer than the profile kept at sign-up shows in full until it is e
   renderMenu();
   assert.ok(screen.getByText("João Silva"));
   assert.equal(screen.queryByText("João Pedro Silva"), null);
+});
+
+test("What's new opens the release pages in the docs", () => {
+  renderMenu();
+  fireEvent.click(screen.getByRole("button"));
+  assert.equal(
+    screen.getByRole("link", { name: messages["whats-new"] }).getAttribute("href"),
+    getDocsLink("whatsNew", "en"),
+  );
 });

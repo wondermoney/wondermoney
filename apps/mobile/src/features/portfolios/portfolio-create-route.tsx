@@ -17,31 +17,39 @@ import { textStyles } from '@/theme/typography'
 import { selectPortfolioDefaultCurrency } from './portfolio-create-default'
 import { PortfolioButton } from './portfolio-form-parts'
 import { PortfolioCreateScreen } from './portfolio-create-screen'
-import { createPortfolioEndpoint, portfoliosEndpoint, type AggregateDashboardResponseDto, type PortfolioCreateWrite } from './portfolios-contract'
-import { aggregatePortfolioDashboardKey, portfolioKey, portfoliosKey } from './query-keys'
+import { createPortfolioEndpoint, type AggregateDashboardResponseDto, type PortfolioCreateWrite } from './portfolios-contract'
+import { aggregatePortfolioDashboardKey, portfolioKey } from './query-keys'
 import { classifyPortfolioCreateFailure, useCreatePortfolio, type PortfolioCreateFailure } from './use-create-portfolio'
 import { usePortfolioCurrencies } from './use-portfolio-currencies'
 
 export function PortfolioCreateRoute() {
-  const { runtime } = useProductRuntime(); if (!runtime) throw new Error('PortfolioCreateRoute requires an authenticated runtime')
+  const { runtime, blockAccess } = useProductRuntime(); if (!runtime) throw new Error('PortfolioCreateRoute requires an authenticated runtime')
   const currencies = usePortfolioCurrencies(); const accounts = useAccounts(); const create = useCreatePortfolio(); const queryClient = useQueryClient(); const router = useRouter()
   const submissionLock = useRef(false); const detailLock = useRef(false); const didNavigate = useRef(false); const unknownRefreshAttempted = useRef(false); const confirmedPayload = useRef<Readonly<PortfolioCreateWrite> | null>(null)
   const [failure, setFailure] = useState<PortfolioCreateFailure | null>(null); const [confirmedPortfolioId, setConfirmedPortfolioId] = useState<number | null>(null); const [detailState, setDetailState] = useState<'idle' | 'loading' | 'unavailable'>('idle'); const [refreshingList, setRefreshingList] = useState(false); const [listRefreshFailed, setListRefreshFailed] = useState(false)
+  // What may have been created stays on the page until the person goes on to another. The form keeps what was typed,
+  // also when the currencies are only loaded after that.
+  const [lost, setLost] = useState(create.unknownOutcome?.payload ?? null)
+  const [draft, setDraft] = useState<Readonly<PortfolioCreateWrite> | null>(null)
+  const [listRead, setListRead] = useState(false)
   const [navigationLocked, setNavigationLocked] = useState(false)
   const guard = useDiscardGuard({ busy: navigationLocked || create.isPending })
-  const refreshList = async () => { if (refreshingList) return; setRefreshingList(true); setListRefreshFailed(false); try { await queryClient.invalidateQueries({ queryKey: portfoliosKey(runtime.epochId), exact: true, refetchType: 'all' }); await queryClient.fetchQuery({ queryKey: portfoliosKey(runtime.epochId), queryFn: () => runtime.apiClient.read(portfoliosEndpoint), staleTime: 0 }) } catch { setListRefreshFailed(true) } finally { setRefreshingList(false) } }
+  const refreshList = async () => { if (refreshingList) return; setRefreshingList(true); setListRefreshFailed(false); setListRead(false); try { await create.checkPortfolios(); setListRead(true) } catch (error) { if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required'); setListRefreshFailed(true) } finally { setRefreshingList(false) } }
   useEffect(() => { if (!create.unknownOutcome || unknownRefreshAttempted.current) return; unknownRefreshAttempted.current = true; void refreshList() })
   const loadCanonicalDetail = async (portfolioId: number, payload: Readonly<PortfolioCreateWrite>) => { if (detailLock.current || didNavigate.current) return; detailLock.current = true; setNavigationLocked(true); setDetailState('loading'); try { const response = await queryClient.fetchQuery({ queryKey: portfolioKey(runtime.epochId, portfolioId), queryFn: () => runtime.apiClient.read(createPortfolioEndpoint(portfolioId)), staleTime: 0 }); const expectedCurrency = currencies.data?.currencies.find((currency) => currency.currencyKey === payload.currencyId); if (response.portfolio.portfolioKey !== portfolioId || response.portfolio.name !== payload.name || !expectedCurrency || response.portfolio.currencyKey.code !== expectedCurrency.code) throw new ApiError('invalid-response'); didNavigate.current = true; guard.release(); router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as Href) } catch { setNavigationLocked(false); setDetailState('unavailable') } finally { detailLock.current = false } }
-  const submit = async (payload: PortfolioCreateWrite) => { if (submissionLock.current || create.isPending || create.unknownOutcome) return; submissionLock.current = true; setNavigationLocked(true); confirmedPayload.current = payload; setFailure(null); try { const response = await create.mutateAsync(payload); setConfirmedPortfolioId(response.portfolioId); await loadCanonicalDetail(response.portfolioId, payload) } catch (error) { setNavigationLocked(false); const kind = classifyPortfolioCreateFailure(error); setFailure(kind); if (kind !== 'unknown') { submissionLock.current = false; confirmedPayload.current = null } else await refreshList() } }
+  const submit = async (payload: PortfolioCreateWrite) => { if (submissionLock.current || create.isPending || lost) return; submissionLock.current = true; setNavigationLocked(true); confirmedPayload.current = payload; setFailure(null); try { const response = await create.mutateAsync(payload); setConfirmedPortfolioId(response.portfolioId); await loadCanonicalDetail(response.portfolioId, payload) } catch (error) { setNavigationLocked(false); const kind = classifyPortfolioCreateFailure(error); setFailure(kind); if (kind !== 'unknown') { submissionLock.current = false; confirmedPayload.current = null } else {
+      // Another one that only got no answer since this form was opened comes first. The form keeps what was typed.
+      unknownRefreshAttempted.current = true; setLost(create.getUnknown()?.payload ?? payload); await refreshList() } } }
+  const createAnother = () => { create.createAnother(); submissionLock.current = false; confirmedPayload.current = null; setDraft(lost); setLost(null); setFailure(null) }
   const back = () => void guard.leave(() => router.replace('/portfolio' as Href))
   if (currencies.isAccessTransition) return null
-  if (!currencies.data && !create.unknownOutcome) {
+  if (!currencies.data && !lost) {
     const state = currencies.isPending ? 'loading' : currencies.isInvalidResponse ? 'invalid' : 'error'
     return <PortfolioCreateScreenState state={state} onBack={back} onRetry={async () => { await currencies.refetch() }} />
   }
   const dashboard = queryClient.getQueryData<AggregateDashboardResponseDto>(aggregatePortfolioDashboardKey(runtime.epochId))
   const values = currencies.data?.currencies ?? []; const defaultCurrencyId = selectPortfolioDefaultCurrency(values, viewerCurrencyCode(accounts.data), dashboard?.summary.currency)
-  return <PortfolioCreateScreen currencies={values} defaultCurrencyId={defaultCurrencyId} pending={create.isPending || detailState === 'loading'} unknownPayload={create.unknownOutcome?.payload ?? null} failure={failure} detailState={detailState} confirmedPortfolioId={confirmedPortfolioId} refreshingList={refreshingList} listRefreshFailed={listRefreshFailed} onDirtyChange={guard.setDirty} onBack={back} onSubmit={submit} onRefreshList={refreshList} onRetryDetail={async () => { if (confirmedPortfolioId !== null && confirmedPayload.current) await loadCanonicalDetail(confirmedPortfolioId, confirmedPayload.current) }} />
+  return <PortfolioCreateScreen currencies={values} defaultCurrencyId={defaultCurrencyId} pending={create.isPending || detailState === 'loading'} unknownPayload={lost} draft={draft} failure={failure} detailState={detailState} confirmedPortfolioId={confirmedPortfolioId} refreshingList={refreshingList} listRefreshFailed={listRefreshFailed} onDirtyChange={guard.setDirty} onBack={back} onSubmit={submit} onRefreshList={refreshList} onCreateAnother={listRead ? createAnother : undefined} onRetryDetail={async () => { if (confirmedPortfolioId !== null && confirmedPayload.current) await loadCanonicalDetail(confirmedPortfolioId, confirmedPayload.current) }} />
 }
 
 function PortfolioCreateScreenState({ state, onBack, onRetry }: { state: 'loading' | 'invalid' | 'error'; onBack: () => void; onRetry: () => Promise<void> }) { const { t } = useTranslation(); const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']; return <SafeAreaView style={[stateStyles.safe, { backgroundColor: palette.background }]}><View style={stateStyles.center}><Text accessibilityRole="header" style={[stateStyles.title, { color: palette.foreground }]}>{t(`portfolioCreate.options.${state}Title`)}</Text>{state !== 'loading' ? <Text accessibilityRole="alert" style={[stateStyles.copy, { color: palette.mutedForeground }]}>{t(`portfolioCreate.options.${state}Message`)}</Text> : null}{state !== 'loading' ? <PortfolioButton label={t('common.retry')} onPress={onRetry} palette={palette} /> : null}<BackControl fallback="/portfolio" label={t('portfolioCreate.back')} onPress={onBack} /></View></SafeAreaView> }

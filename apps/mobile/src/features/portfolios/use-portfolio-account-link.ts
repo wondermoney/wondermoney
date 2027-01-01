@@ -2,7 +2,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import type { PortfolioAccountLinkInput } from './portfolio-account-link'
 import { createPortfolioSettingsEndpoint, portfolioSettingsWriteSchema } from './portfolios-contract'
@@ -26,6 +26,7 @@ export function classifyPortfolioLinkFailure(error: unknown): Readonly<{ failure
   if (error.code === 'http' && error.status === 403) return { failure: 'link-managed', holder: null }
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 401)) return { failure: 'access', holder: null }
   if (error.code === 'http' && error.status === 404) return { failure: 'not-found', holder: null }
+  if (isUnsentWrite(error)) return { failure: 'general', holder: null }
   if (isPostDispatchCancellation(error) || error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return { failure: 'unknown', holder: null }
   if (error.code === 'http' && (error.status ?? 0) >= 400) return { failure: 'request', holder: null }
   return { failure: 'general', holder: null }

@@ -5,12 +5,14 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { ImportTransactionsMenu } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
 import PortfolioCreateDialog from "@/components/portfolio/PortfolioCreateDialog";
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
 import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTransactionImportModal";
 import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTransactionsEmptyState";
+import PortfolioTransactionsOtherDates from "@/components/portfolio/PortfolioTransactionsOtherDates";
 import PortfolioTransactionsTable from "@/components/portfolio/PortfolioTransactionsTable";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
@@ -69,7 +71,8 @@ export default function PortfolioTransactionsClient({
     DateRange | undefined
   >({ from: defaultDateRange.from, to: defaultDateRange.to });
   const handleDateRangeChange = (dateRange?: DateRange) => {
-    setTransactionDateRange(dateRange);
+    // No dates is every date: the picker stays on screen to choose some again.
+    setTransactionDateRange(dateRange ?? { from: undefined });
     setHasUsedDateFilter(true);
   };
   // Filtered by the API, so a choice reaches trades not loaded yet.
@@ -135,126 +138,135 @@ export default function PortfolioTransactionsClient({
     !isLoadingPortfoliosTransactions &&
     portfoliosTransactionsData?.transactions &&
     portfoliosTransactionsData.transactions.length === 0;
-  const showTransactionsEmptyState =
-    noTransactions &&
-    !hasUsedDateFilter &&
+  const noFilters =
     tickerFilter.length === 0 &&
     typeFilter.length === 0 &&
-    portfolioFilter.length === 0 &&
-    !hasAnyTransactions;
+    portfolioFilter.length === 0;
+  // The list names every asset ever traded, whatever its dates, so it knows of trades imported or
+  // deleted after the server rendered the page. An API older than that list leaves the server's word.
+  const hasTrades = portfoliosTransactionsData?.assets
+    ? portfoliosTransactionsData.assets.length > 0
+    : hasAnyTransactions;
+  const showTransactionsEmptyState =
+    noTransactions && !hasUsedDateFilter && noFilters && !hasTrades;
+  const showOtherDates =
+    noTransactions &&
+    noFilters &&
+    hasTrades &&
+    (transactionDateRange?.from ?? transactionDateRange?.to) !== undefined;
 
   if (isLoadingPortfoliosData) {
     return <Spinner />;
   }
 
-  if (noPortfolios) {
-    return (
-      <>
-        <PortfolioTransactionsEmptyState
-          onAddTransaction={openPortfolioCreateModal}
-          noPortfolios
-        />
-        <PortfolioCreateDialog
-          isOpen={isCreatePortfolioModalOpen}
-          setOpen={setIsCreatePortfolioModalOpen}
-          showTrigger={false}
-          onPortfolioCreated={(portfolioKey) => {
-            setLastCreatedPortfolioId(portfolioKey.toString());
-            openAddManualTransactionModal();
-          }}
-        />
-        <PortfolioTransactionAddModal
-          isOpen={isAddManualTransactionModalOpen}
-          setOpen={setIsAddManualTransactionOpen}
-          defaultPortfolioId={lastCreatedPortfolioId}
-          trigger={null}
-        />
-      </>
-    );
-  }
+  const showEmptyPage = noPortfolios || showTransactionsEmptyState;
 
-  if (showTransactionsEmptyState) {
-    return (
-      <>
-        <PortfolioTransactionsEmptyState
-          onAddTransaction={openAddManualTransactionModal}
-        />
-        <PortfolioTransactionAddModal
-          isOpen={isAddManualTransactionModalOpen}
-          setOpen={setIsAddManualTransactionOpen}
-          defaultPortfolioId={lastCreatedPortfolioId}
-          trigger={null}
-        />
-      </>
-    );
-  }
-
+  // One header for every state of the page: the dialogs in it stay open, and keep what they say,
+  // when the first trades come in and the list takes the empty page's place.
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title={t("transactions")}
+        description={
+          noPortfolios
+            ? t("portfolio-transactions-no-portfolio-description")
+            : showTransactionsEmptyState
+              ? t("portfolio-transactions-empty-description")
+              : undefined
+        }
         actions={
-          <>
-            <ImportTransactionsMenu
-              onImport={() => setImportTransactionModalOpen(true)}
-            />
+          <WritersOnly>
+            {showEmptyPage ? null : (
+              <ImportTransactionsMenu
+                onImport={() => setImportTransactionModalOpen(true)}
+              />
+            )}
             <PortfolioTransactionImportModal
               isOpen={isImportTransactionModalOpen}
               setOpen={setImportTransactionModalOpen}
-              defaultPortfolioId={portfoliosData?.portfolios[0].portfolioKey.toString()}
+              defaultPortfolioId={portfoliosData?.portfolios[0]?.portfolioKey.toString()}
               trigger={null}
             />
             <PortfolioTransactionAddModal
               isOpen={isAddManualTransactionModalOpen}
               setOpen={setIsAddManualTransactionOpen}
+              defaultPortfolioId={lastCreatedPortfolioId}
               trigger={
-                <ToolbarAction
-                  label={t("add-transaction")}
-                  icon={<Plus aria-hidden />}
-                />
+                showEmptyPage ? null : (
+                  <ToolbarAction
+                    label={t("add-transaction")}
+                    icon={<Plus aria-hidden />}
+                  />
+                )
               }
             />
-          </>
+          </WritersOnly>
         }
       />
-      <PortfolioTransactionsTable
-        transactions={portfoliosTransactionsData?.transactions ?? []}
-        serverTotal={portfoliosTransactionsData?.total}
-        paginationBoundsKnown={!hasNextPage}
-        tickerFilter={tickerFilter}
-        onTickerFilterChange={setTickerFilter}
-        tickerChoices={
-          portfoliosTransactionsData?.assets ??
-          initialPortfoliosTransactionsData.assets
-        }
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-        portfolioFilter={portfolioFilter}
-        onPortfolioFilterChange={setPortfolioFilter}
-        portfolioChoices={portfolioChoices}
-        transactionDateRange={transactionDateRange}
-        setTransactionDateRange={handleDateRangeChange}
-        bodyPlaceholder={
-          isLoadingPortfoliosTransactions ? (
-            <Spinner>{t("loading")}</Spinner>
-          ) : !portfoliosTransactionsData && error ? (
-            <DataLoadError error={error} onRetry={() => void refetch()} />
-          ) : undefined
-        }
-        footerActions={
-          // Only when the API says there is another page.
-          hasNextPage ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-            >
-              {isFetchingNextPage ? t("loading") : t("load-more")}
-            </Button>
-          ) : undefined
-        }
-      />
+      {noPortfolios ? (
+        <>
+          <PortfolioTransactionsEmptyState
+            onAddTransaction={openPortfolioCreateModal}
+            noPortfolios
+          />
+          <PortfolioCreateDialog
+            isOpen={isCreatePortfolioModalOpen}
+            setOpen={setIsCreatePortfolioModalOpen}
+            showTrigger={false}
+            onPortfolioCreated={(portfolioKey) => {
+              setLastCreatedPortfolioId(portfolioKey.toString());
+              openAddManualTransactionModal();
+            }}
+          />
+        </>
+      ) : showTransactionsEmptyState ? (
+        <PortfolioTransactionsEmptyState
+          onAddTransaction={openAddManualTransactionModal}
+        />
+      ) : (
+        <PortfolioTransactionsTable
+          transactions={portfoliosTransactionsData?.transactions ?? []}
+          serverTotal={portfoliosTransactionsData?.total}
+          paginationBoundsKnown={!hasNextPage}
+          tickerFilter={tickerFilter}
+          onTickerFilterChange={setTickerFilter}
+          tickerChoices={
+            portfoliosTransactionsData?.assets ??
+            initialPortfoliosTransactionsData.assets
+          }
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+          portfolioFilter={portfolioFilter}
+          onPortfolioFilterChange={setPortfolioFilter}
+          portfolioChoices={portfolioChoices}
+          transactionDateRange={transactionDateRange}
+          setTransactionDateRange={handleDateRangeChange}
+          bodyPlaceholder={
+            isLoadingPortfoliosTransactions ? (
+              <Spinner>{t("loading")}</Spinner>
+            ) : !portfoliosTransactionsData && error ? (
+              <DataLoadError error={error} onRetry={() => void refetch()} />
+            ) : showOtherDates ? (
+              <PortfolioTransactionsOtherDates
+                onShowAll={() => handleDateRangeChange(undefined)}
+              />
+            ) : undefined
+          }
+          footerActions={
+            // Only when the API says there is another page.
+            hasNextPage ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? t("loading") : t("load-more")}
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
     </div>
   );
 }

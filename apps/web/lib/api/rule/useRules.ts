@@ -145,8 +145,8 @@ export const invalidateRules = (qc: QueryClient) =>
 export function useCreateRule() {
   return useAdditiveMutation({
     lists: [rulesKey],
-    mutationFn: async (input: RuleInput) => {
-      const { data } = await api.post<{ rule: Rule }>("/v1/rule", input);
+    mutationFn: async (input: RuleInput, keyed) => {
+      const { data } = await api.post<{ rule: Rule }>("/v1/rule", input, keyed);
       return data.rule;
     },
   });

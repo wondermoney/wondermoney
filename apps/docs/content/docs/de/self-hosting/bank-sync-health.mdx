@@ -1,0 +1,139 @@
+---
+title: Status der Synchronisierung
+description: Auf einer Admin-Seite oder per Skript sehen, welche Banken sich auf dem eigenen Server nicht synchronisieren, bevor es jemandem auffällt.
+---
+
+Wenn eine Bank etwas ändert oder eine Einwilligung abläuft, schlagen Synchronisierungen unbemerkt fehl: Die App zeigt weiter die zuletzt abgerufenen Salden. Die Seite „Status der Synchronisierung“ zeigt für den ganzen Server, wie viele Verbindungen in welchem Zustand sind, welche Fehler auftreten und welche Banken betroffen sind. Nur Admins des Servers können sie öffnen.
+
+## Jemanden zum Admin machen [#make-someone-an-admin]
+
+Das erste WonderMoney-Konto auf einem neuen Server ist schon Admin: Wer die Einrichtung abgeschlossen hat, kann diese Seite sofort öffnen. Weitere Personen machen Sie auf einem dieser Wege zum Admin.
+
+**Mit Single Sign-on** setzen Sie `OIDC_ADMIN_GROUPS`: Mitglieder dieser Gruppen sind Admins, geprüft bei jeder Anmeldung. Die Gruppen entscheiden dann auch für das erste Konto. Siehe [Single Sign-on](/de/docs/self-hosting/single-sign-on#admins).
+
+**Ohne Single Sign-on** führen Sie den Befehl `instance-admin` im API-Container aus. Die Person braucht zuerst ein WonderMoney-Konto.
+
+```bash
+docker compose exec api node dist/database/scripts/instance-admin.js grant you@example.com
+docker compose exec api node dist/database/scripts/instance-admin.js list
+docker compose exec api node dist/database/scripts/instance-admin.js revoke you@example.com
+```
+
+Auf Kubernetes führen Sie denselben Befehl so aus: `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/instance-admin.js grant you@example.com`.
+
+Die Änderung gilt ab der nächsten Anfrage, niemand muss sich neu anmelden. Ist `OIDC_ADMIN_GROUPS` gesetzt, bestimmen bei der nächsten Anmeldung über den Anbieter wieder die Gruppen, ob die Person Admin ist. Verwalten Sie Admins also an einer Stelle.
+
+Ein Admin meldet sich an wie alle anderen, mit denselben Regeln für die Zwei-Faktor-Authentifizierung: Ist sie für ein Konto eingeschaltet, wird der Code abgefragt, bevor die Anmeldung gilt. Schalten Sie die [Zwei-Faktor-Authentifizierung](/de/docs/settings-security-privacy/two-factor-authentication) für Admin-Konten ein.
+
+## Seite öffnen [#open-the-page]
+
+Öffnen Sie Ihre `APP_URL`, gefolgt von `/en/admin/bank-sync` (oder mit `/pt/`, `/es/`, `/it/`, `/fr/` oder `/de/` für eine andere Sprache), zum Beispiel `https://money.example.com/en/admin/bank-sync`. In den Menüs gibt es keinen Link dorthin. Wer kein Admin ist, bekommt dieselbe Meldung „Seite nicht gefunden“ wie bei einer Adresse, die es nicht gibt.
+
+## Was die Seite zeigt [#what-it-shows]
+
+| Abschnitt | Zeigt |
+|---|---|
+| Verbindungen | Alle Bankanbindungen nach Zustand: verknüpft, abgelaufen, Fehler, autorisiert, begonnen und nie verknüpft. Dazu, wie viele seit mehr als 48 Stunden gestört sind |
+| Banken | Für jede Bank die Synchronisierungen der letzten 7 Tage, wie viele fehlgeschlagen sind, die Erfolgsquote und wie viele ihrer Verbindungen gestört sind. Banken mit Handlungsbedarf stehen oben |
+| Fehler | Synchronisierungen nach Fehlercode, für die letzten 24 Stunden und die letzten 7 Tage |
+| Seit mehr als 48 Stunden gestört | Eine Zeile für jede gestörte Verbindung: die Bank, der letzte Fehlercode, der Zustand der Verbindung, der Beginn der Störung und die letzte erfolgreiche Synchronisierung |
+
+Bei einer Bank besteht **Handlungsbedarf**, wenn mindestens zwei ihrer Verbindungen seit mehr als 48 Stunden gestört sind oder wenn von mindestens drei Synchronisierungen in den letzten 7 Tagen weniger als die Hälfte gelungen ist.
+
+Eine Verbindung ist **gestört**, wenn ihre letzte Synchronisierung fehlgeschlagen ist und die Fehler vor mehr als 48 Stunden begonnen haben. Gezählt wird ab dem ersten Fehler nach der letzten Synchronisierung, die Daten gebracht hat; eine teilweise Synchronisierung, bei der einige Konten synchronisiert wurden, startet die Zählung neu. Eine Verbindung, die jemand entfernt hat, erscheint nicht.
+
+### Fehlercodes [#error-codes]
+
+| Code | Bedeutet meist |
+|---|---|
+| `consent_expired`, `authentication`, `invalid_requisition`, `cancelled` | Die Bank akzeptiert die Einwilligung nicht mehr. Die Person muss die Bank unter **Einstellungen → Verbindungen** neu verbinden. `authentication` umfasst auch den Fall, dass Enable Banking den Schlüssel der Verbindung ablehnt: Dann fügt die Person zuerst unter **Einstellungen → Anbieter der Bankanbindung** einen neuen Schlüssel hinzu und verbindet die Bank danach neu. Diese Ablehnung wird nicht wiederholt und nicht an Sentry gesendet; der Worker schreibt eine Warnung ins Log |
+| `provider_application_inactive` | Enable Banking meldet, dass die Enable-Banking-Anwendung der Verbindung nicht mehr aktiv ist, und lehnt deshalb jeden Aufruf ab. Warten oder neu verbinden allein hilft nicht. Die Person aktiviert die Anwendung im Control Panel von Enable Banking wieder. Oder sie registriert eine neue, fügt deren Schlüssel unter **Einstellungen → Anbieter der Bankanbindung** hinzu und verbindet dann jede Bank neu: Eine Verbindung behält den Schlüssel, mit dem sie eingerichtet wurde. Einen Schlüssel für den ganzen Server muss die Person in Ordnung bringen, die den Server betreibt. Der Lauf wird nicht wiederholt und nicht an Sentry gesendet; der Worker schreibt eine Warnung ins Log. Er zählt als Störung, die Person wird also nach 48 Stunden gewarnt |
+| `rate_limited` | Die Bank hat begrenzt, wie oft sie abgefragt werden darf. Die Synchronisierungen laufen weiter, sobald die Begrenzung vorbei ist |
+| `provider_unavailable` | Der Aggregator war nicht erreichbar. Das geht meist von selbst vorbei |
+| `institution_unavailable`, `timeout` | Die Bank war nicht erreichbar oder zu langsam, hat dem Aggregator nicht geantwortet (`ASPSP_ERROR` bei Enable Banking) oder eine Anfrage aus einem anderen Grund als der Einwilligung abgelehnt. Die Synchronisierung wird wiederholt, und das geht meist von selbst vorbei. Bei einer Verbindung über Enable Banking gilt nach 48 Stunden: Die Verbindung zählt als gestört, und die Person wird gewarnt, dass die Bank nicht antwortet und dass neu verbinden helfen kann. Während die Konten synchronisiert werden, geht ein Fehler der Bank als Warnung an Sentry, einmal pro Synchronisierung. Scheitert der erste Aufruf, der die Konten auflistet, meldet die Aufgabe das als Fehler an Sentry |
+| `balance_unavailable` | Die Transaktionen wurden synchronisiert, aber die Bank hat für ein Konto keinen Saldo gesendet. Er wurde deshalb aus den Transaktionen berechnet. Das erledigt sich, sobald die Bank wieder einen Saldo sendet |
+| `account_in_other_household` | Alle Konten, die die Bank aufgelistet hat, gehören der Person in einem Haushalt, den sie verlassen hat und der die Konten behält. Deshalb wurde keines hinzugefügt. Eine Wiederholung ändert daran nichts |
+| `account_unavailable` | Die Bank gibt zu einem der Konten der Verbindung keinen Zugang mehr, meist weil es dort geschlossen wurde, und die anderen Konten wurden synchronisiert. Der Lauf wird nicht wiederholt und zählt nie als Störung. Gibt die Bank zu keinem Konto der Verbindung mehr Zugang, scheitert der Lauf stattdessen mit `transaction_phase_failed`: Der Worker prüft zuerst, ob die Einwilligung beendet ist, und die Verbindung zählt wie jede andere als gestört |
+| `account_phase_failed`, `transaction_phase_failed`, `data_validation`, `internal`, `unknown` | Auf diesem Server ist etwas fehlgeschlagen. Die Einzelheiten stehen im Log des Workers (`docker compose logs worker`) |
+
+## Was die Seite nicht zeigt [#what-it-does-not-show]
+
+Die Seite und die Endpunkte dahinter liefern nur Anzahlen, Banken, Zustände, Fehlercodes und Zeiten. Sie enthalten nie einen Namen, eine E-Mail-Adresse, einen Haushalt, einen Kontonamen, eine Kontonummer oder eine Transaktion, und sie nennen keine ID für eine Verbindung. Sie können hier keine Verbindung ändern oder wiederholen; die Person, der sie gehört, verbindet sie in den eigenen Einstellungen neu.
+
+## Per Skript [#from-a-script]
+
+Dieselben Daten gibt es als JSON mit dem Admin-API-Schlüssel (`ADMIN_API_KEY`):
+
+```bash
+curl -H "x-api-key: $ADMIN_API_KEY" https://money.example.com/v1/admin/bank-sync/health
+curl -H "x-api-key: $ADMIN_API_KEY" https://money.example.com/v1/admin/bank-sync/failing
+```
+
+Ein persönliches API-Token kann sie nicht lesen, auch nicht das eines Admins: Die API antwortet mit 404. Diese Endpunkte gehören nicht zur [öffentlichen API-Referenz](/de/docs/api/reference).
+
+## Doppelte Transaktionen entfernen [#remove-duplicate-transactions]
+
+Vor WonderMoney 1.30 konnte die Synchronisierung über Enable Banking eine Transaktion mehrmals speichern, wenn die Bank deren ID zwischen zwei Abrufen geändert hat: eine vorgemerkte Zahlung einmal pro ID neben der gebuchten Fassung, eine gebuchte Zahlung zweimal oder eine gebuchte Zahlung neben einer vorgemerkten, die ihr nie zugeordnet wurde. Das passiert bei Synchronisierungen nicht mehr. Früher gespeicherte Kopien bleiben aber in Listen, Summen und Budgets, bis Sie sie mit dem Befehl `repair-enable-banking-duplicates` im API-Container entfernen.
+
+1. Erstellen Sie ein [Backup](/de/docs/self-hosting/upgrade-and-backup).
+2. Führen Sie den Befehl ohne Optionen aus. Das ist ein Probelauf: Er ändert nichts und gibt für jeden Haushalt aus, wie viele Gruppen von Kopien er gefunden hat, wie viele Zeilen er entfernen würde und wie viele Gruppen er nicht anrührt.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js
+   ```
+
+   Um die Gruppen eines Haushalts zu sehen (die Zeile, die jeweils bleibt, die Zeilen, die entfernt würden, mit Beträgen und Daten, und warum sie Kopien sind), ergänzen Sie `--tenant=` mit der Nummer des Haushalts aus dieser Liste.
+3. Stoppen Sie den Worker, damit keine Banksynchronisierung läuft, während die Kopien entfernt werden: `docker compose stop worker`.
+4. Führen Sie den Befehl mit `--apply` erneut aus, und starten Sie den Worker danach wieder:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js --apply
+   docker compose start worker
+   ```
+
+Auf Kubernetes stoppen Sie den Worker mit `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, führen dieselben Befehle mit `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-enable-banking-duplicates.js` aus und skalieren den Worker wieder auf 1. Scheitert ein Konto, nennt der Befehl es und endet mit einem Fehler; die anderen Konten werden repariert, und Sie können ihn erneut ausführen.
+
+Was der Befehl tut:
+
+- Kopien sind Zeilen desselben Kontos mit gleichem Betrag, gleicher Währung und gleichem Händler oder gleicher Beschreibung, deren Daten nur wenige Tage auseinanderliegen: eine vorgemerkte Zahlung und die gebuchte, zu der sie wurde, oder zwei gebuchte Zeilen vom selben Tag.
+- Er entfernt auch die Kopien, die beim erneuten Verbinden entstanden sind. Vor WonderMoney 1.30 konnte das erneute Verbinden einer Bank die Transaktionen des letzten Jahres ein zweites Mal speichern. Eine gebuchte Zeile ist eine solche Kopie, wenn das Konto eine genau gleiche enthält (gleicher Tag, Betrag, Währung, Händler und Text der Bank), die vor dem erneuten Verbinden gespeichert wurde und die seitdem keine Synchronisierung gesehen hat, und wenn die Kopie von der ersten Synchronisierung nach dem erneuten Verbinden gespeichert wurde, die auch Transaktionen von mehr als drei Tagen davor gespeichert hat. Hat diese Synchronisierung eine andere Zahl solcher Zeilen gespeichert, wird die Gruppe als „needs a look“ aufgeführt. Der Probelauf zählt diese Gruppen als `reconnect_copy`, und `--tenant=` zeigt, wann jede Zeile gespeichert wurde und wann das erneute Verbinden begann.
+- Er behält die Zeile, die etwas enthält, das eine Person ergänzt hat, oder auf die etwas anderes verweist: eine von Hand gewählte Kategorie, eine Notiz, eine Aufteilung, einen geänderten Betrag, Händler oder Text, Schlagwörter, einen Anhang, eine Verknüpfung mit einer Erstattung, einer gemeinsamen Ausgabe, einem Kredit, einer wiederkehrenden Zahlung oder einem Ziel. Eine Zeile auszublenden oder als geprüft zu markieren zählt nicht. Enthält keine Zeile so etwas, bleibt die gebuchte. Die behaltene Zeile wird zur gebuchten Zahlung mit allem, was daran hängt, und übernimmt die Kategorie einer Kopie, wenn sie selbst keine hat.
+- Die anderen Zeilen werden gelöscht, jede mit einem Eintrag im Verlauf der Transaktion. Laufende Salden und die Zuordnung von Umbuchungen werden neu berechnet. Die von der Bank gemeldeten Kontosalden bleiben, wie sie sind; ein Saldo, den WonderMoney selbst berechnet hat, weil die Bank keinen gesendet hat, zählt die Kopien nicht mehr mit.
+- Er führt nie zwei Käufe zusammen, die nur ähnlich aussehen: Zeilen von verschiedenen Tagen, gebuchte Zeilen mit je einer eigenen Referenz der Bank, Zeilen, die eine Synchronisierung zusammen gespeichert hat, und eine vorgemerkte Zahlung, die die Bank neben einer ähnlichen gebuchten noch aufführt (ein zweiter Kaffee zum selben Preis), bleiben getrennt.
+- Eine Gruppe, bei der er nicht sicher sein kann, wird als „needs a look“ aufgeführt und bleibt, wie sie ist: zwei Zeilen, die beide etwas von einer Person Ergänztes enthalten, eine vorgemerkte Zahlung, die zu zwei Zahlungen gehören könnte oder vielleicht mit einem anderen Betrag gebucht wurde, eine zu behaltende Zeile, die ausgeblendet ist. Lassen Sie diese so, oder [eröffnen Sie ein Issue](https://github.com/wondermoney/wondermoney/issues) und beschreiben Sie, wie die Zeilen aussehen, ohne echte Beträge oder Namen. Wenn Sie eine gebuchte Kopie ausblenden, verschwindet sie aus Listen und Summen, zählt aber weiter im laufenden Saldo des Kontos, und eine synchronisierte Zeile lässt sich in der App nicht löschen.
+
+Ein weiterer Lauf entfernt nichts mehr: Er führt nur die Gruppen wieder auf, die er nicht anrührt.
+
+## Jedem Haushalt eigene Händler geben [#give-each-household-its-own-merchants]
+
+Frühere Versionen von WonderMoney haben den Händler einer synchronisierten oder importierten Transaktion (bei einer Überweisung oft der Name der bezahlten Person) ohne Haushalt gespeichert, sodass zwei Haushalte, die an denselben Empfänger gezahlt haben, einen Händler teilten. Synchronisierungen und Importe geben jetzt jedem Haushalt eigene Händler. Der Befehl `split-shared-merchants` im API-Container von WonderMoney 1.31 und 1.32 holt das für die früher gespeicherten Händler nach: Jeder Haushalt, der einen geteilten Händler verwendet, bekommt einen eigenen Händler mit diesem Namen oder behält den, den er schon hat, und alles im Haushalt, was den geteilten nannte, wird ihm zugeordnet.
+
+**Führen Sie ihn unter 1.31 oder 1.32 aus, bevor Sie auf 1.33 aktualisieren.** WonderMoney 1.33 hat den Befehl nicht mehr und verlangt, dass jeder Händler zu einem Haushalt gehört: Solange ein Händler ohne Haushalt übrig ist oder Zeilen eines Haushalts den Händler eines anderen verwenden, startet die API nicht, ändert nichts an Ihren Daten und schreibt ins Log, wie viele übrig sind. Gehen Sie in diesem Fall auf 1.32 zurück (`WM_VERSION=1.32` in `.env`), führen Sie den Befehl wie unten beschrieben aus, und aktualisieren Sie dann erneut.
+
+1. Betreiben Sie API und Worker mit Version 1.32 (oder 1.31.x), damit neue Synchronisierungen und Importe die eigenen Händler jedes Haushalts anlegen, und erstellen Sie ein [Backup](/de/docs/self-hosting/upgrade-and-backup).
+2. Führen Sie den Befehl ohne Optionen aus. Das ist ein Probelauf: Er ändert nichts und gibt für jeden Haushalt aus, wie viele Händler er trennen und wie viele Zeilen er umhängen würde.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js
+   ```
+
+   Um die Händler eines Haushalts nach Nummer zu sehen, ergänzen Sie `--tenant=` mit der Nummer des Haushalts aus dieser Liste. Der Befehl gibt nie den Namen eines Händlers aus.
+3. Stoppen Sie den Worker, damit keine Banksynchronisierung läuft, während die Händler getrennt werden: `docker compose stop worker`.
+4. Führen Sie den Befehl mit `--apply` erneut aus, und starten Sie den Worker danach wieder:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   docker compose start worker
+   ```
+
+Auf Kubernetes stoppen Sie den Worker mit `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, führen dieselben Befehle mit `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js` aus und skalieren den Worker wieder auf 1. Jeder Haushalt wird in einem Schritt getrennt: Scheitert einer, nennt der Befehl ihn und endet mit einem Fehler. Dieser Haushalt bleibt, wie er war, die anderen werden getrennt, und Sie können den Befehl erneut ausführen.
+
+Was der Befehl tut:
+
+- Für jeden Haushalt, dessen Transaktionen, Vorlagen oder Regeln einen geteilten Händler verwenden, auch gelöschte, nimmt er den eigenen Händler des Haushalts mit demselben Namen (Groß- und Kleinschreibung und Akzente zählen nicht) oder legt einen an. Ein neuer übernimmt die Website des geteilten Händlers, das Logo aber nur, wenn allein dieser Haushalt ihn verwendet, denn ein Logo hat ein einzelner Haushalt ausgesucht. Ein vorhandener behält seine Website und sein Logo. Verwenden nur gelöschte Zeilen des Haushalts den geteilten Händler, wird die neue Kopie schon als gelöscht angelegt, damit der Name nicht in den Händlerlisten oder der Suche des Haushalts erscheint; verwendet der Haushalt den Namen wieder, bekommt er einen neuen Händler.
+- Er hängt die Transaktionen des Haushalts (auch gelöschte, jede mit einem Eintrag im Verlauf der Transaktion), die Vorlagen und die Regeln an diesen Händler um. Die gelernten Kategorien der Mitglieder für den Händler und die abgelehnten Regelvorschläge gehen mit: verschoben, wenn das ihr einziger Haushalt ist, kopiert zum Händler jedes Haushalts, wenn sie Mitglied in mehreren sind. Hatte der Händler des Haushalts schon eine gelernte Kategorie, werden beide zusammengeführt.
+- Ein geteilter Händler, den keine Transaktion, Vorlage oder Regel mehr nennt, wird gelöscht. Läuft der Befehl über alle Haushalte, löscht er auch die geteilten Händler, die nirgends genannt werden.
+- Ein geteilter Händler, dessen Name keine Buchstaben oder Ziffern enthält, bleibt, wie er ist, und wird in der Ausgabe gezählt. Dasselbe gilt für einen, den nur Transaktionen ohne Haushalt verwenden: Der Befehl hängt nur Zeilen von Haushalten um. 1.33 zählt beide als übrig, und ein weiterer Lauf beseitigt sie nicht: Bleibt einer übrig, [eröffnen Sie ein Issue](https://github.com/wondermoney/wondermoney/issues), bevor Sie aktualisieren.
+- Einige Transaktionen, Vorlagen und Regeln eines Haushalts verwenden den Händler eines anderen Haushalts: Bevor es Händler pro Haushalt gab, hat eine Synchronisierung oder ein Import manchmal den Händler eines anderen Haushalts mit genau demselben Namen getroffen. Der Befehl behandelt diese wie geteilte Händler: Der Haushalt bekommt einen eigenen Händler mit diesem Namen, und zwar nur mit dem Namen (Website und Logo hat der andere Haushalt ausgesucht), und seine Zeilen werden umgehängt. Händler und Zeilen des anderen Haushalts bleiben genau, wie sie waren.
+
+Ein weiterer Lauf hängt nichts mehr um.

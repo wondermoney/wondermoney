@@ -18,6 +18,8 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { AssetPriceChart, type AssetPriceChartProps } from './asset-price-chart'
+import { CompanyProfileSection } from './company-profile-section'
+import type { CompanyInformationDto } from './markets-contract'
 import { formatAsOfTimestamp, formatCloseDate, signPrefix, type LastClose, type QuoteViewModel } from './markets-view-model'
 import { MarketsFailure, MarketsLoading, marketsStyles } from './markets-screen-parts'
 import { TickerEarningsPanel, type TickerEarningsState } from './ticker-earnings-panel'
@@ -52,15 +54,17 @@ export type AssetDetailScreenProps = {
   watchlistToggle: WatchlistToggleState
   onToggleWatchlist: () => void
   isTogglingWatchlist: boolean
-  priceChart: Omit<AssetPriceChartProps, 'palette'>
+  priceChart: Omit<AssetPriceChartProps, 'currency' | 'palette'>
   fundamentals: TickerFundamentalsState
   financials: TickerFinancialsState
   earnings: TickerEarningsState
+  /** The facts about the company, once known. */
+  company?: CompanyInformationDto | null
   /** Stands in for the price when the market-data source has no live quote. */
   lastClose?: LastClose | null
 }
 
-export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onToggleWatchlist, isTogglingWatchlist, priceChart, fundamentals, financials, earnings, lastClose = null }: AssetDetailScreenProps) {
+export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onToggleWatchlist, isTogglingWatchlist, priceChart, fundamentals, financials, earnings, company = null, lastClose = null }: AssetDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -157,7 +161,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
                 {volumeText ? <LeadStat label={t('assetDetail.volume')} text={volumeText} /> : null}
               </LeadStats>
             ) : null}
-            <AssetPriceChart {...priceChart} palette={palette} />
+            <AssetPriceChart {...priceChart} currency={data.currency} palette={palette} />
           </View>
 
           <TickerFundamentalsPanel state={fundamentals} currency={data.currency} palette={palette} />
@@ -166,6 +170,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
 
           <TickerEarningsPanel state={earnings} palette={palette} />
 
+          <CompanyProfileSection company={company} palette={palette} />
         </View>
       </ScrollView>
     </SafeAreaView>
