@@ -92,6 +92,15 @@ export function postedTransactionSql(alias: string): string {
   return excludesTransactionStatusesSql(alias, [PENDING_TRANSACTION_STATUS, EXPIRED_TRANSACTION_STATUS]);
 }
 
+/**
+ * The opposite of {@link postedTransactionSql}, for a value computed for each of many rows:
+ * PostgreSQL reads the statuses once here, where it costs the other form as a lookup per row, which
+ * can trigger JIT compilation. Null, not false, for a row with no status, so use it in a condition only.
+ */
+export function unpostedTransactionSql(alias: string): string {
+  return `"${alias}"."transaction_status_key" in (select unposted_status."transaction_status_key" from "transaction_status" unposted_status where unposted_status."name" in ('${PENDING_TRANSACTION_STATUS}', '${EXPIRED_TRANSACTION_STATUS}'))`;
+}
+
 function excludesTransactionStatusesSql(alias: string, names: readonly string[]): string {
   return `not exists (select 1 from "transaction_status" excluded_status where excluded_status."transaction_status_key" = "${alias}"."transaction_status_key" and excluded_status."name" in (${names.map((name) => `'${name}'`).join(', ')}))`;
 }
