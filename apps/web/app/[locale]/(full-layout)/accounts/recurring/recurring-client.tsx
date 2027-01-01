@@ -205,11 +205,13 @@ export default function RecurringClient({
     }, new Set<string>()),
   );
   // A charge with no currency takes the page's only one, but not when the
-  // summary counts it apart: its amount may be in any currency.
+  // summary counts it apart: its amount may be in any currency. Without a
+  // summary, the charges themselves say so.
   const unknownTotals = summaryCurrencyTotals?.unknown;
-  const hasUnknownCurrency =
-    unknownTotals != null &&
-    (unknownTotals as { count?: unknown }).count !== 0;
+  const hasUnknownCurrency = summaryCurrencyTotals
+    ? unknownTotals != null &&
+      (unknownTotals as { count?: unknown }).count !== 0
+    : includedItems.some((item) => !isCurrencyCode(item.currency?.code));
   const currencyCode = hasUnknownCurrency
     ? undefined
     : summaryCurrencyCodes.length === 1

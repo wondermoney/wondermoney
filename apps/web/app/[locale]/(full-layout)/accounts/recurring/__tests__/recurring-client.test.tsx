@@ -302,6 +302,13 @@ test("keeps a charge with no currency out of the other charges' currency", () =>
   assert.match(text, /\$100\.00/);
   assert.doesNotMatch(text, /\$(150|130|50|30)\.00/);
   assert.doesNotMatch(text, /€|euro/);
+
+  // The summary failed to load: the charges still stay apart.
+  cleanup();
+  h.summary = undefined;
+  const alone = renderCalendar().container.textContent ?? "";
+  assert.match(alone, /\$100\.00/);
+  assert.doesNotMatch(alone, /\$(150|130|50|30)\.00/);
 });
 
 test("offers retry when the calendar request fails instead of showing an empty day", async () => {
