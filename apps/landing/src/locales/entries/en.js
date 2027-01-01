@@ -12439,7 +12439,7 @@ self.__WM_TRANSLATIONS__.en = {
       "metaDescription": "Six budgeting apps for Italy: which Italian banks they link, their Italian, their price, and what bank apps do. Written by WonderMoney, one of them.",
       "heroTitle": "The best budgeting apps in Italy",
       "heroSubtitle": "Six apps you can budget with in Italy: which Italian banks each one links, whether it is in Italian and what it costs there. Then what your bank's own app may already do. They are in alphabetical order, not ranked.",
-      "answerBody": "Look at your bank's own app first: Banco BPM, BBVA, Sella and Webank let you set budgets or spending limits and also show your accounts at other banks. Of the other apps, two are made in Italy: Fast Budget links banks, Poste Italiane included, for €29.99 a year, and iDindi is for adding what you spend by hand on Apple devices. WonderMoney has free bank sync, but you first register a free key with Enable Banking, and it can't link Poste Italiane. In return, each person in your household gets their own login and you can run it on your own server.",
+      "answerBody": "Look at your bank's own app first: Banco BPM, Sella and Webank let you set budgets or spending limits and also show your accounts at other banks. Of the other apps, two are made in Italy: Fast Budget links banks, Poste Italiane included, for €29.99 a year, and iDindi is for adding what you spend by hand on Apple devices. WonderMoney has free bank sync, but you first register a free key with Enable Banking, and it can't link Poste Italiane. In return, each person in your household gets their own login and you can run it on your own server.",
       "tableTitle": "The six apps in Italy",
       "rows": {
         "price": "Price in Italy",
@@ -12449,10 +12449,9 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "leftOut": {
         "finary": "Finary isn't in the table: its budget comes only with the Plus and Pro plans, from €149.99 a year, and the App Store doesn't list Italian among its languages:",
-        "ynab": "Nor is YNAB: it is a paid subscription, and the App Store lists it in English only:",
-        "byHand": "Nor are Foresight and I Miei Soldi Deluxe, two more Italian apps you fill in yourself."
+        "ynab": "Nor is YNAB: it is a paid subscription, and the App Store lists it in English only:"
       },
-      "banksBody": "These are the banks' apps for their own customers. All seven say they show accounts you have at other banks.",
+      "banksBody": "These are the banks' own apps and, for Intesa Sanpaolo, its online banking, for their own customers. All seven banks say you can see accounts you have at other banks there.",
       "banksNote": "For BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane and UniCredit we went by the App Store pages alone. Those pages say nothing about showing accounts at other banks, so look in your app. Fineco's and UniCredit's do list budgets for your own account.",
       "missing": {
         "missingBank": "It can't link Poste Italiane (BancoPosta and Postepay) or HYPE, which aren't on Enable Banking's list for Italy. Fast Budget, Spendee and Toshl name them; in WonderMoney you import a file of your transactions."
@@ -12463,11 +12462,11 @@ self.__WM_TRANSLATIONS__.en = {
           "chooseIf": "Your account is with Poste Italiane or HYPE, you want budgets for a week, a year or a number of days you choose, or you want to start with the data kept only on your phone.",
           "skipIf": "You want bank sync without paying, or a separate login for each person at home.",
           "rows": {
-            "price": "Free on one device. On its site, Premium costs €19.99 a year and adds the web app and up to five devices; Ultra, with bank sync, costs €29.99 a year",
+            "price": "Free on one device. Pro, €5.99 a year in the Italian App Store, removes the ads and the limit on accounts, cards and budgets. On its site, Premium costs €19.99 a year and adds the web app and up to five devices; Ultra, with bank sync, costs €29.99 a year",
             "banks": "In Ultra, read-only, through Salt Edge. Its list has more than 400 names for Italy, among them Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane and HYPE",
             "language": "Italian, in the app, on its site and in its guides",
             "local": "Developed in Italy. Its pages list nothing else made only for Italy",
-            "platforms": "Android, iPhone and a web app, which comes with Premium and Ultra",
+            "platforms": "Android, iPhone, iPad and a web app, which comes with Premium and Ultra",
             "budgeting": "Budgets for one or more categories, for a week, a month, a year or a number of days you choose, with alerts; no rollover listed"
           }
         },
@@ -12476,7 +12475,7 @@ self.__WM_TRANSLATIONS__.en = {
           "chooseIf": "Everyone at home has an iPhone and you'd rather add what you spend by hand, by voice or from a photo of the receipt, sharing only the accounts you choose.",
           "skipIf": "You want your bank linked, or someone at home has an Android phone.",
           "rows": {
-            "price": "€4.99 once in the Italian App Store. Premium, with shared accounts, sync and the web, costs €2.99 a month or €24.99 a year, and the people you invite don't pay for it",
+            "price": "€4.99 once in the Italian App Store. Premium, with shared accounts, sync and the web, costs €2.99 a month or €24.99 a year, and the people you invite don't pay for it, but each of them needs the app",
             "banks": "None listed: you add what you spend yourself",
             "language": "Italian, in the app",
             "local": "An Italian app, on the App Store since 2009. Its pages list nothing else made only for Italy",
@@ -12541,12 +12540,12 @@ self.__WM_TRANSLATIONS__.en = {
           "otherBanks": "Your accounts at other banks, in the same app"
         },
         "intesa": {
-          "otherBanks": "XME Banks, free in its online banking: accounts, credit cards and prepaid cards at the banks it lists, and transfers from them. You type the login you use at the other bank",
+          "otherBanks": "XME Banks, free in its online banking: accounts, credit cards and prepaid cards at the banks it lists, and transfers from them. Intesa Sanpaolo adds no fee to those transfers, but the other bank may charge one. You type the login you use at the other bank",
           "spending": "The money in and out of every linked account, and labels; no budgets listed"
         },
         "sella": {
           "otherBanks": "Your accounts and cards at other banks, in the same app",
-          "spending": "Money in and out by category and by shop, and a limit you set for the categories you choose"
+          "spending": "Money in and out by category and by shop, and budgets, with spending limits you set"
         },
         "webank": {
           "otherBanks": "Accounts and cards at other banks, through WeConnect, with balances and transactions",

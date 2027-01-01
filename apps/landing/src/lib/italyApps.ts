@@ -24,7 +24,7 @@ export const ITALY_APPS: CountryApps = {
 				{ title: "Fast Budget help: Plans (in Italian)", url: "https://fastbudget.app/localized/it/faq/answer/purchases/faq-purchases-and-subscriptions" },
 				{ title: "Fast Budget help: Budgets (in Italian)", url: "https://fastbudget.app/localized/it/faq/answer/budgets/faq-budgets-guide" },
 				{ title: "Fast Budget help: Several devices (in Italian)", url: "https://fastbudget.app/localized/it/faq/answer/sync/faq-sync" },
-				{ title: "Fast Budget on the Italian App Store (languages)", url: "https://apps.apple.com/it/app/fast-budget-gestione-spese/id1178825025" },
+				{ title: "Fast Budget on the Italian App Store (price of Pro, devices, languages)", url: "https://apps.apple.com/it/app/fast-budget-gestione-spese/id1178825025" },
 			],
 		},
 		{
@@ -175,16 +175,6 @@ export const ITALY_APPS: CountryApps = {
 			routeId: "compareYnab",
 			checked: "2027-01-01",
 			sources: [{ title: "YNAB on the Italian App Store (subscription, languages)", url: "https://apps.apple.com/it/app/ynab/id1010865877" }],
-		},
-		{
-			key: "byHand",
-			name: "Foresight, I Miei Soldi Deluxe",
-			routeId: null,
-			checked: "2027-01-01",
-			sources: [
-				{ title: "Foresight on the Italian App Store", url: "https://apps.apple.com/it/app/foresight-finanze-personali/id6787131429" },
-				{ title: "I Miei Soldi Deluxe on the Italian App Store", url: "https://apps.apple.com/it/app/i-miei-soldi-deluxe/id611717629" },
-			],
 		},
 	],
 }

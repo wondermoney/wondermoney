@@ -109,7 +109,6 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 			"BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane, UniCredit": ["apps.apple.com/it/app/"],
 			Finary: ["finary.com/", "apps.apple.com/it/app/finary/"],
 			YNAB: ["apps.apple.com/it/app/ynab/"],
-			"Foresight, I Miei Soldi Deluxe": ["apps.apple.com/it/app/foresight-finanze-personali/", "apps.apple.com/it/app/i-miei-soldi-deluxe/"],
 		},
 		banks: ["Intesa Sanpaolo", "UniCredit", "Banco BPM", "BANCA NAZIONALE DEL LAVORO S.P.A. (IN FORMA CONTRATTA BNL S.P.A.)", "BPER Banca", "FinecoBank"],
 		missingBank: /poste|bancoposta|hype/iu,

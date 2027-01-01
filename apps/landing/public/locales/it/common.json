@@ -12437,7 +12437,7 @@
       "metaDescription": "Sei app di budget per l'Italia: quali banche collegano, se sono in italiano, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
       "heroTitle": "Le migliori app di budget in Italia",
       "heroSubtitle": "Sei app per gestire il tuo budget in Italia: quali banche italiane collega ognuna, se è in italiano e quanto costa qui. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
-      "answerBody": "Guarda prima l'app della tua banca: quelle di Banco BPM, BBVA, Sella e Webank ti fanno fissare budget o limiti di spesa e mostrano anche i tuoi conti presso altre banche. Tra le altre app, due sono fatte in Italia: Fast Budget collega le banche, Poste Italiane compresa, a 29,99 € all'anno, e iDindi serve per registrare le spese a mano sui dispositivi Apple. WonderMoney ha il collegamento bancario gratis, ma prima registri una chiave gratuita presso Enable Banking, e non collega Poste Italiane. In cambio, ogni persona del tuo nucleo ha il proprio accesso e puoi eseguirlo sul tuo server.",
+      "answerBody": "Guarda prima l'app della tua banca: quelle di Banco BPM, Sella e Webank ti fanno fissare budget o limiti di spesa e mostrano anche i tuoi conti presso altre banche. Tra le altre app, due sono fatte in Italia: Fast Budget collega le banche, Poste Italiane compresa, a 29,99 € all'anno, e iDindi serve per registrare le spese a mano sui dispositivi Apple. WonderMoney ha il collegamento bancario gratis, ma prima registri una chiave gratuita presso Enable Banking, e non collega Poste Italiane. In cambio, ogni persona del tuo nucleo ha il proprio accesso e puoi eseguirlo sul tuo server.",
       "tableTitle": "Le sei app in Italia",
       "rows": {
         "price": "Prezzo in Italia",
@@ -12447,10 +12447,9 @@
       },
       "leftOut": {
         "finary": "Finary non è nella tabella: il budget c'è solo nei piani Plus e Pro, da 149,99 € all'anno, e l'App Store non indica l'italiano tra le lingue:",
-        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:",
-        "byHand": "Nemmeno Foresight e I Miei Soldi Deluxe, altre due app italiane che compili tu."
+        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
       },
-      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sette dicono di mostrare i conti che hai presso altre banche.",
+      "banksBody": "Queste sono le app delle banche e, per Intesa Sanpaolo, il suo internet banking, per i propri clienti. Tutte e sette le banche dicono che lì puoi vedere i conti che hai presso altre banche.",
       "banksNote": "Di BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche, quindi guarda nella tua app. Quelle di Fineco e UniCredit citano budget per il tuo conto.",
       "missing": {
         "missingBank": "Non collega Poste Italiane (BancoPosta e Postepay) né HYPE, che non sono nell'elenco di Enable Banking per l'Italia. Fast Budget, Spendee e Toshl le citano; in WonderMoney importi un file con i tuoi movimenti."
@@ -12461,11 +12460,11 @@
           "chooseIf": "Hai il conto presso Poste Italiane o HYPE, vuoi budget per una settimana, un anno o i giorni che scegli, o vuoi iniziare con i dati salvati solo sul tuo telefono.",
           "skipIf": "Vuoi il collegamento bancario senza pagare, o un accesso separato per ogni persona in casa.",
           "rows": {
-            "price": "Gratis su un solo dispositivo. Sul sito, Premium costa 19,99 € all'anno e aggiunge la web app e fino a cinque dispositivi; Ultra, con il collegamento bancario, costa 29,99 € all'anno",
+            "price": "Gratis su un solo dispositivo. Pro, a 5,99 € all'anno sull'App Store italiano, toglie la pubblicità e il limite di conti, carte e budget. Sul sito, Premium costa 19,99 € all'anno e aggiunge la web app e fino a cinque dispositivi; Ultra, con il collegamento bancario, costa 29,99 € all'anno",
             "banks": "Con Ultra, in sola lettura, tramite Salt Edge. L'elenco ha più di 400 nomi per l'Italia, tra cui Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
             "language": "Italiano, nell'app, sul sito e nelle guide",
             "local": "Sviluppata in Italia. Le sue pagine non citano altro fatto solo per l'Italia",
-            "platforms": "Android, iPhone e una web app, compresa in Premium e Ultra",
+            "platforms": "Android, iPhone, iPad e una web app, compresa in Premium e Ultra",
             "budgeting": "Budget per una o più categorie, per una settimana, un mese, un anno o i giorni che scegli, con avvisi; nessun riporto indicato"
           }
         },
@@ -12474,7 +12473,7 @@
           "chooseIf": "In casa avete tutti un iPhone e preferisci registrare le spese a mano, a voce o con una foto dello scontrino, condividendo solo i conti che scegli.",
           "skipIf": "Vuoi collegare la tua banca, o qualcuno in casa ha un telefono Android.",
           "rows": {
-            "price": "4,99 € una volta sola sull'App Store italiano. Premium, con conti condivisi, sincronizzazione e versione web, costa 2,99 € al mese o 24,99 € all'anno, e chi inviti non lo paga",
+            "price": "4,99 € una volta sola sull'App Store italiano. Premium, con conti condivisi, sincronizzazione e versione web, costa 2,99 € al mese o 24,99 € all'anno, e chi inviti non lo paga, ma deve avere l'app",
             "banks": "Nessuna indicata: le spese le registri tu",
             "language": "Italiano, nell'app",
             "local": "Un'app italiana, sull'App Store dal 2009. Le sue pagine non citano altro fatto solo per l'Italia",
@@ -12539,12 +12538,12 @@
           "otherBanks": "I tuoi conti presso altre banche, nella stessa app"
         },
         "intesa": {
-          "otherBanks": "XME Banks, gratis nell'internet banking: conti, carte di credito e prepagate presso le banche che elenca, e bonifici da questi. Inserisci le credenziali che usi presso l'altra banca",
+          "otherBanks": "XME Banks, gratis nell'internet banking: conti, carte di credito e prepagate presso le banche che elenca, e bonifici da questi. Intesa Sanpaolo non aggiunge commissioni su questi bonifici, ma l'altra banca può applicarne. Inserisci le credenziali che usi presso l'altra banca",
           "spending": "Entrate e uscite di ogni conto collegato, ed etichette; nessun budget indicato"
         },
         "sella": {
           "otherBanks": "I tuoi conti e le tue carte di altre banche, nella stessa app",
-          "spending": "Entrate e uscite per categoria e per punto vendita, e un limite che fissi per le categorie che scegli"
+          "spending": "Entrate e uscite per categoria e per punto vendita, e budget, con limiti di spesa che imposti tu"
         },
         "webank": {
           "otherBanks": "Conti e carte di altre banche, tramite WeConnect, con saldi e movimenti",
