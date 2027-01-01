@@ -988,6 +988,33 @@
     "privacyTitle": "Private account",
     "privacyHelper": "Only you can see this account and its transactions. Other people in your household won't see it anywhere.",
     "privacySwitch": "Private account",
+    "ownership": {
+      "title": "Ownership",
+      "description": "What part of this account counts in each member's net worth. Spending reports aren't split.",
+      "split": "Split between members",
+      "splitDescription": "Off: the account counts in full for its owner.",
+      "splitDescriptionJoint": "Off: this joint account counts as Shared.",
+      "percentLabel": "Share for {{name}}, in percent",
+      "total": "Total: {{total}} of 100%",
+      "invalid": "Enter each share as a percentage from 0 to 100, with up to two decimals.",
+      "notSplit": "Not split: it counts in full for {{name}}.",
+      "notSplitJoint": "Not split: this joint account counts as Shared.",
+      "formerMembers": "{{percent}} belongs to people who have left the household and counts as Shared. Saving new shares gives it to the members above.",
+      "managerOnly": "Only the account's owner or the household owner can change this.",
+      "loadError": "Ownership could not be loaded. Your other changes can still be saved.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "The shares must add up to 100%.",
+        "general": "Ownership could not be saved. Try again."
+      }
+    },
     "sharing": {
       "title": "Sharing",
       "screenTitle": "Account sharing",

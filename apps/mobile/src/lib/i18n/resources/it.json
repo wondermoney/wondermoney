@@ -988,6 +988,33 @@
     "privacyTitle": "Conto privato",
     "privacyHelper": "Solo tu puoi vedere questo conto e le sue transazioni. Le altre persone della tua famiglia non lo vedranno da nessuna parte.",
     "privacySwitch": "Conto privato",
+    "ownership": {
+      "title": "Proprietà",
+      "description": "Quale parte di questo conto rientra nel patrimonio netto di ciascun membro. I report sulle spese non vengono suddivisi.",
+      "split": "Suddividi tra i membri",
+      "splitDescription": "Disattivato: il conto conta per intero per il suo proprietario.",
+      "splitDescriptionJoint": "Disattivato: questo conto cointestato conta come Condiviso.",
+      "percentLabel": "Quota di {{name}}, in percentuale",
+      "total": "Totale: {{total}} su 100%",
+      "invalid": "Inserisci ogni quota come percentuale da 0 a 100, con al massimo due decimali.",
+      "notSplit": "Non suddiviso: conta per intero per {{name}}.",
+      "notSplitJoint": "Non suddiviso: questo conto cointestato conta come Condiviso.",
+      "formerMembers": "Il {{percent}} appartiene a persone che hanno lasciato la famiglia e conta come Condiviso. Salvando nuove quote, passa ai membri indicati sopra.",
+      "managerOnly": "Solo il proprietario del conto o il proprietario della famiglia può modificarlo.",
+      "loadError": "Impossibile caricare la proprietà. Puoi comunque salvare le altre modifiche.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Le quote devono sommare al 100%.",
+        "general": "Impossibile salvare la proprietà. Riprova."
+      }
+    },
     "sharing": {
       "title": "Condivisione",
       "screenTitle": "Condivisione del conto",

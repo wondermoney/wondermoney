@@ -11,7 +11,7 @@ import {
   type AccountSharesWrite,
 } from './account-sharing-contract'
 import { isValidAccountId } from './accounts-contract'
-import { accountKey, accountSharesKey, accountsKey } from './query-keys'
+import { accountKey, accountOwnershipKey, accountSharesKey, accountsKey } from './query-keys'
 
 /** Why a sharing change was not saved (`accountEdit.sharing.failures.*`). */
 export type AccountSharingFailure = 'demo' | 'read-only' | 'account-read-only' | 'manager-required' | 'access' | 'cancelled' | 'not-found' | 'invalid' | 'network-ambiguous' | 'general'
@@ -84,6 +84,8 @@ export function useAccountSharesMutation() {
           void Promise.all([
             queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true }),
             queryClient.invalidateQueries({ queryKey: accountKey(runtime.epochId, accountId), exact: true }),
+            // A part of the account can only be given to those who see it.
+            queryClient.invalidateQueries({ queryKey: accountOwnershipKey(runtime.epochId, accountId), exact: true }),
           ])
         },
       })
