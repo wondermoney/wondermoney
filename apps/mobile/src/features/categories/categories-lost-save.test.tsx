@@ -148,7 +148,6 @@ describe('the list of categories after a save without an answer', () => {
     client.clear()
   })
 
-<<<<<<< HEAD
   it('stays paused when it was closed before its list was read', async () => {
     const { client, create, open } = await setup()
     mockRead.mockRejectedValue(new ApiError('network'))
@@ -223,8 +222,10 @@ describe('the list of categories after a save without an answer', () => {
     await edit.unmount()
     await create(await open(<CategoryCreateRoute />))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
-=======
-  it('says that it may have been saved when the form is left', async () => {
+    client.clear()
+  })
+
+  it('asks before what was typed is lost, and not once a lost create is kept', async () => {
     const { client, create, open } = await setup()
     const form = await open(<CategoryCreateRoute />)
     await fireEvent.changeText(form.getByLabelText('Name'), 'Travel')
@@ -233,9 +234,9 @@ describe('the list of categories after a save without an answer', () => {
     await act(async () => { (Alert.alert as jest.Mock).mock.calls.at(-1)[2][0].onPress() })
     await create(form)
     await waitFor(() => expect(form.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
+    const asked = (Alert.alert as jest.Mock).mock.calls.length
     await fireEvent.press(form.getByRole('button', { name: 'Close' }))
-    expect(Alert.alert).toHaveBeenLastCalledWith('Leave this form?', 'These details may already have been saved. Check your categories before you try again.', [expect.any(Object), expect.objectContaining({ text: 'Leave' })], expect.any(Object))
->>>>>>> origin/fix/server-unreachable-pages
+    expect(Alert.alert).toHaveBeenCalledTimes(asked)
     client.clear()
   })
 
