@@ -10,6 +10,7 @@ import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/ui/date-block'
 import { DateField } from '@/components/ui/date-field'
+import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
@@ -28,7 +29,7 @@ import { textStyles } from '@/theme/typography'
 import { activeRowFilterCount, NO_ROW_FILTERS, PortfolioActivityToolbar, type PortfolioActivityFilterChoices, type PortfolioActivityRowFilters } from './portfolio-activity-toolbar'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { type Palette, PortfolioFailure, PortfolioLoading, ScreenAction } from './portfolio-screen-parts'
-import { isSavingsCertificateSymbol, type PortfolioActivityFilters, type PortfolioTransactionEditDraft } from './portfolios-contract'
+import { isPricedFromZero, isSavingsCertificateSymbol, type PortfolioActivityFilters, type PortfolioTransactionEditDraft } from './portfolios-contract'
 import { RedemptionAmountRow, useOverRedeemedMessage, useRedemptionAmount } from './redemption-amount'
 import { formatTradeDate, tradeCalendarDay } from './trade-date'
 import { classifyDeletePortfolioTransactionFailure, type DeletePortfolioTransactionFailure } from './use-delete-portfolio-transaction'
@@ -273,7 +274,7 @@ const sameAmounts = (one: TradeAmounts, other: TradeAmounts, received: boolean) 
 /** The original price and its currency, as they were: neither can be changed here. */
 const originalPrice = ({ originalCurrencyKey, originalUnitPrice }: PortfolioActivityRow): TradeAmounts => {
   if (originalUnitPrice === undefined) return {}
-  return originalCurrencyKey && originalUnitPrice && originalUnitPrice > 0
+  return originalCurrencyKey && originalUnitPrice
     ? { originalCurrencyId: originalCurrencyKey, originalUnitPrice: numberToPlainDecimal(originalUnitPrice) }
     : { originalCurrencyId: null, originalUnitPrice: null }
 }
@@ -287,7 +288,8 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<EditPortfolioTransactionFailure | null>(null)
   const [quantityDraft, setQuantityDraft] = useState(() => (storedQuantity !== null ? formatNumberInput(storedQuantity, locale) : ''))
-  const [unitPriceDraft, setUnitPriceDraft] = useState(() => (row.unitPrice !== null ? formatNumberInput(row.unitPrice, locale) : ''))
+  const storedPrice = row.unitPrice !== null ? formatNumberInput(row.unitPrice, locale) : ''
+  const [unitPriceDraft, setUnitPriceDraft] = useState(storedPrice)
   const [dateDraft, setDateDraft] = useState(originalDate)
   const [notesDraft, setNotesDraft] = useState(row.notes ?? '')
 
@@ -296,7 +298,9 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
   const unitPriceWire = toWireDecimalInput(unitPriceDraft, locale)
   const unreadable = (draft: string, wire: string) => draft.trim() !== '' && !(Number(wire) > 0)
   const quantityInvalid = unreadable(quantityDraft, quantityWire)
-  const unitPriceInvalid = unreadable(unitPriceDraft, unitPriceWire)
+  // Any price can be stored, zero and below included. A savings certificate's is always 1, which the API holds a new one to.
+  const unitPriceInvalid = unitPriceDraft.trim() !== '' && unitPriceDraft !== storedPrice
+    && !(isSavingsCertificateSymbol(row.ticker) ? Number(unitPriceWire) === 1 : Number.isFinite(Number(unitPriceWire)))
   const newQuantity = quantityWire !== '' && (storedQuantity === null || quantityWire !== numberToPlainDecimal(storedQuantity)) ? quantityWire : undefined
   // The API signs a sale's quantity by its type, and any other row's not at all.
   const sign = row.quantity !== null && row.quantity < 0 && row.type !== 'SELL' ? '-' : ''
@@ -382,7 +386,7 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
         <FormTextRow key="quantity" editable={!saving} error={quantityInvalid ? t('portfolioTransactionCreate.fieldErrors.quantity') : overRedeemed} keyboardType="decimal-pad" label={t(isRedemption ? 'portfolioRedemption.principal' : 'portfolioActivity.editQuantity')} onChangeText={setQuantityDraft} value={quantityDraft} />
         {isRedemption
           ? <RedemptionAmountRow key="amountReceived" editable={!saving} locale={locale} redemption={redemption} />
-          : <FormTextRow key="unitPrice" editable={!saving} error={unitPriceInvalid ? t('portfolioTransactionCreate.fieldErrors.unitPrice') : null} keyboardType="decimal-pad" label={t('portfolioActivity.editUnitPrice')} onChangeText={setUnitPriceDraft} value={unitPriceDraft} />}
+          : <FormTextRow key="unitPrice" editable={!saving} error={unitPriceInvalid ? t('portfolioTransactionCreate.fieldErrors.unitPrice') : null} keyboardType={isPricedFromZero(row.type) && (row.unitPrice ?? 0) >= 0 ? 'decimal-pad' : signedNumberKeyboard.keyboardType} label={t('portfolioActivity.editUnitPrice')} onChangeText={setUnitPriceDraft} value={unitPriceDraft} />}
         <DateField key="date" appearance="row" disabled={saving} label={t('portfolioActivity.editDate')} onChange={(value) => setDateDraft(value ?? '')} value={dateDraft || null} />
         <FormTextRow key="notes" editable={!saving} label={t('portfolioActivity.editNotes')} multiline onChangeText={setNotesDraft} value={notesDraft} />
       </FormGroup>

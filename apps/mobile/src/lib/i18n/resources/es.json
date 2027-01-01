@@ -5897,7 +5897,7 @@
       "type": "Elige el tipo de transacción.",
       "asset": "Busca y selecciona un activo.",
       "quantity": "Introduce una cantidad mayor que 0.",
-      "unitPrice": "Introduce un precio unitario mayor que 0.",
+      "unitPrice": "Introduce un precio unitario válido.",
       "date": "Introduce una fecha válida (AAAA-MM-DD).",
       "currency": "Elige una moneda de liquidación."
     }

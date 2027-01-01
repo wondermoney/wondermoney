@@ -5897,7 +5897,7 @@
       "type": "Scegli un tipo di transazione.",
       "asset": "Cerca e seleziona un titolo.",
       "quantity": "Inserisci una quantità maggiore di 0.",
-      "unitPrice": "Inserisci un prezzo unitario maggiore di 0.",
+      "unitPrice": "Inserisci un prezzo unitario valido.",
       "date": "Inserisci una data valida (AAAA-MM-GG).",
       "currency": "Scegli una valuta di regolamento."
     }

@@ -5897,7 +5897,7 @@
       "type": "Choose a transaction type.",
       "asset": "Search for and select an asset.",
       "quantity": "Enter a quantity greater than 0.",
-      "unitPrice": "Enter a unit price greater than 0.",
+      "unitPrice": "Enter a valid unit price.",
       "date": "Enter a valid date (YYYY-MM-DD).",
       "currency": "Choose a settlement currency."
     }

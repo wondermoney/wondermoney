@@ -24,7 +24,7 @@ import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/l
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
+import { isPricedFromZero, isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
 import type { PortfolioPalette } from './portfolio-form-parts'
 import { RedemptionAmountRow, useOverRedeemedMessage, useRedemptionAmount } from './redemption-amount'
 import type { CreatePortfolioTransactionFailure } from './use-create-portfolio-transaction'
@@ -38,6 +38,7 @@ const localToday = () => {
 type TransactionField = 'type' | 'asset' | 'quantity' | 'unitPrice' | 'date' | 'currency'
 
 const QUANTITY_PATTERN = /^(?:\d+(?:\.\d*)?|\.\d+)$/
+const PRICE_PATTERN = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
 
 function invalidFields(draft: {
   assetSymbol: string
@@ -51,7 +52,8 @@ function invalidFields(draft: {
   if (draft.financialTransactionTypeId === null) fields.add('type')
   if (draft.assetSymbol.trim().length === 0) fields.add('asset')
   if (!(QUANTITY_PATTERN.test(draft.quantity.trim()) && Number(draft.quantity.trim()) > 0)) fields.add('quantity')
-  if (!(QUANTITY_PATTERN.test(draft.unitPrice.trim()) && Number(draft.unitPrice.trim()) > 0)) fields.add('unitPrice')
+  // Zero and below too, as on web: free shares, or a withdrawal.
+  if (!PRICE_PATTERN.test(draft.unitPrice.trim())) fields.add('unitPrice')
   const date = draft.transactionDate.trim()
   if (!parseIsoDate(date) || date > localToday()) fields.add('date')
   if (draft.settlementCurrencyId === null) fields.add('currency')
@@ -198,6 +200,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
               error={unitPriceError}
               locale={locale}
               onChangeText={setUnitPrice}
+              signed={!isPricedFromZero(transactionTypes.find((type) => type.financialTransactionTypeKey === financialTransactionTypeId)?.name)}
               value={unitPrice}
             />
           )}

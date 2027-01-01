@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
 
+import { freezePortfolioTransactionEdit, type PortfolioTransactionEditDraft } from './portfolios-contract'
 import { activityCalendarFilters, formatPortfolioActivityTimestamp, PortfolioActivityScreen } from './portfolio-activity-screen'
 
 type EstimateRequest = { quantity: string } | null
@@ -394,6 +395,64 @@ describe('portfolio activity and analytics presentation', () => {
       await waitFor(() => expect(onEditTransaction).toHaveBeenLastCalledWith({ portfolioId: 3, transactionId: 41 }, { notes: 'Mine' }))
     })
 
+    describe.each([
+      ['zero', { unitPrice: 0, originalCurrencyKey: null, originalUnitPrice: null }, '0', { unitPrice: '0', originalUnitPrice: null, originalCurrencyId: null }],
+      ['below zero', { type: 'WITHDRAWAL', unitPrice: -50.5, originalUnitPrice: -60 }, '-50.5', { unitPrice: '-50.5', originalUnitPrice: '-60', originalCurrencyId: 2 }],
+    ])('a stored price of %s', (_name, stored, shown, price) => {
+      const row = { ...transaction, ...stored } as typeof transaction
+
+      it('saves the notes and the date without the price', async () => {
+        const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+        const { view } = await openEdit(row, onEditTransaction)
+        expect(view.getByLabelText('Unit price')).toHaveDisplayValue(shown)
+        expect(view.queryByText('Enter a valid unit price.')).not.toBeOnTheScreen()
+        await fireEvent.changeText(view.getByLabelText('Notes'), 'Bonus')
+        await fireEvent.changeText(view.getByLabelText('Transaction date'), '2026-07-01')
+        await saveEdit(view)
+        await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { notes: 'Bonus', transactionDate: '2026-07-01' }))
+      })
+
+      it.each([['left as it is', shown], ['emptied', '']])('goes with a changed quantity when it is %s', async (_how, typed) => {
+        const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+        const { view } = await openEdit(row, onEditTransaction)
+        await fireEvent.changeText(view.getByLabelText('Unit price'), typed)
+        await fireEvent.changeText(view.getByLabelText('Quantity'), '5')
+        await saveEdit(view)
+        await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { ...amounts, ...price, quantity: '5' }))
+        // What the form sends has to pass the request's own check as well.
+        expect(freezePortfolioTransactionEdit(onEditTransaction.mock.calls[0]![1] as PortfolioTransactionEditDraft)).toMatchObject({ ...price, quantity: '5' })
+      })
+    })
+
+    it.each(['0', '-3'])('takes a typed price of %s, as web does', async (typed) => {
+      const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+      const { view } = await openEdit(transaction, onEditTransaction)
+      await fireEvent.changeText(view.getByLabelText('Unit price'), typed)
+      await saveEdit(view)
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { ...amounts, unitPrice: typed }))
+    })
+
+    it("holds a savings certificate to the API's price of 1, except one stored otherwise", async () => {
+      const certificate = { ...transaction, name: 'Série F', quantity: 1000, ticker: 'CA-SERIE-F', unitPrice: 0 }
+      const view = await provider(screenWith(certificate, jest.fn()))
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for CA-SERIE-F' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Edit' }))
+      const save = () => view.getByRole('button', { name: 'Save changes' })
+      expect(save()).toBeEnabled()
+      await fireEvent.changeText(view.getByLabelText('Unit price'), '-1')
+      expect(save()).toBeDisabled()
+      await fireEvent.changeText(view.getByLabelText('Unit price'), '1')
+      expect(save()).toBeEnabled()
+    })
+
+    it('offers a minus where the price can be below zero', async () => {
+      const { view } = await openEdit(transaction, jest.fn())
+      expect(view.getByLabelText('Unit price').props.keyboardType).toBe('decimal-pad')
+      await view.unmount()
+      const { view: withdrawal } = await openEdit({ ...transaction, type: 'WITHDRAWAL' }, jest.fn())
+      expect(withdrawal.getByLabelText('Unit price').props.keyboardType).toBe('numbers-and-punctuation')
+    })
+
     it('closes without a request when nothing was changed', async () => {
       const onEditTransaction = jest.fn().mockResolvedValue(undefined)
       const { view } = await openEdit(transaction, onEditTransaction)
@@ -407,7 +466,7 @@ describe('portfolio activity and analytics presentation', () => {
       const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
       await openRowMenu(view, 'Edit')
       await fireEvent.changeText(view.getByLabelText('Unit price'), '1.2.3')
-      expect(view.getByText('Enter a unit price greater than 0.')).toBeOnTheScreen()
+      expect(view.getByText('Enter a valid unit price.')).toBeOnTheScreen()
       expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
       expect(onEditTransaction).not.toHaveBeenCalled()

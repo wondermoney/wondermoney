@@ -5897,7 +5897,7 @@
       "type": "Choisissez un type de transaction.",
       "asset": "Recherchez et choisissez un actif.",
       "quantity": "Saisissez une quantité supérieure à 0.",
-      "unitPrice": "Saisissez un prix unitaire supérieur à 0.",
+      "unitPrice": "Saisissez un prix unitaire valide.",
       "date": "Saisissez une date valide (AAAA-MM-JJ).",
       "currency": "Choisissez la devise de règlement."
     }
