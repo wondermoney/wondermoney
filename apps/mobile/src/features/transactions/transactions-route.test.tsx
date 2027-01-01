@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 
+import { noteHouseholdJoined } from '@/features/household/household-joins'
 import { ApiError } from '@/lib/api/errors'
 
 import { PairedEntryUndecided } from './paired-entry-choice'
@@ -66,6 +67,8 @@ jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAcc
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-transaction-splits', () => ({ useSetTransactionSplits: () => ({ mutateAsync: mockSetSplitsAsync, isPending: false }), useRemoveTransactionSplits: () => ({ mutateAsync: mockRemoveSplitsAsync, isPending: false }) }))
 jest.mock('./use-transaction-reimbursements', () => ({ useUnlinkReimbursement: () => ({ mutateAsync: mockUnlinkAsync, isPending: false }) }))
+const mockGone = { asked: null as number | null, ids: new Set<number | null>(), check: jest.fn(async () => undefined) }
+jest.mock('./use-transaction-gone', () => ({ useTransactionGone: (id: number | null) => { mockGone.asked = id; return { gone: mockGone.ids.has(id), check: mockGone.check } } }))
 jest.mock('./transaction-reimbursement-screen', () => ({ TransactionReimbursementScreen: (props: { transaction: { id: number } }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{`reimburse ${props.transaction.id}`}</Native.Text> } }))
 jest.mock('@/features/expense-groups/use-group-access', () => ({ useGroupAccess: () => ({ canWrite: mockCanWriteGroups, household: null, candidates: [] }) }))
 jest.mock('@/features/expense-groups/split-with-group-screen', () => ({ SplitWithGroupScreen: (props: { transaction: { id: number }; canWrite: boolean }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{`share ${props.transaction.id} ${props.canWrite ? 'write' : 'read'}`}</Native.Text> } }))
@@ -382,6 +385,33 @@ describe('TransactionsRoute', () => {
     await render(<TransactionsRoute />)
     ;(mockCapturedProps.onOpenLoan as (keys: readonly number[]) => void)(loanKeys)
     expect(mockPush).toHaveBeenLastCalledWith(href)
+  })
+
+  it('finds out whether a row kept for its unsaved changes was deleted, again on a refresh and after a refused save', async () => {
+    mockGone.ids = new Set([41]); mockGone.check.mockClear()
+    const refetch = jest.fn()
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch })
+    await render(<TransactionsRoute />)
+    expect(mockGone.asked).toBeNull()
+    expect(mockCapturedProps.keptRowGone).toBe(false)
+    await act(async () => { (mockCapturedProps.onKeptRowChange as (id: number) => void)(41) })
+    expect(mockCapturedProps.keptRowGone).toBe(true)
+    await act(async () => { await (mockCapturedProps.onRefresh as () => Promise<void>)() })
+    expect(mockGone.check).toHaveBeenCalledTimes(1)
+    refetch.mockClear()
+    mockMutateAmountAsync.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
+    await act(async () => { await (mockCapturedProps.onEditAmount as (id: number, updatedAmount: string) => Promise<unknown>)(41, '45') })
+    expect(mockGone.check).toHaveBeenCalledTimes(2)
+    // The refusal says to open it again, which has to be the current one.
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('tells the list when the person has joined another household', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    const before = mockCapturedProps.household
+    await act(async () => noteHouseholdJoined())
+    expect(mockCapturedProps.household).not.toBe(before)
   })
 
   it('reports amount-edit success and passes the combined pending state through', async () => {

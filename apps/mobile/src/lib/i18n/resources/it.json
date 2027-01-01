@@ -1208,6 +1208,10 @@
       "title": "Conto non disponibile",
       "message": "Torna a Conti e scegli un conto"
     },
+    "keptEdit": {
+      "missing": "Questa transazione non è più in questo elenco. Resta qui finché non salvi o scarti le modifiche.",
+      "gone": "Questa transazione è stata eliminata o non è più disponibile. Puoi ancora copiare ciò che hai scritto, ma non salvarlo."
+    },
     "reviewResult": {
       "busy": "È in corso l’abbinamento dei trasferimenti. Riprova tra poco.",
       "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
@@ -1229,7 +1233,7 @@
       "loan-repayment-other": "Questa transazione paga il prestito di un altro membro e la modifica non è compatibile con quella rata. È quella persona a doverla prima modificare nel prestito.",
       "loan-repayment-several": "Questa transazione paga più prestiti e la modifica non è compatibile con le rate. Modificale prima nei prestiti. Se uno è di un altro membro, solo quella persona può modificarlo.",
       "linked": "A questa transazione è collegato un rimborso, una rata di prestito o una spesa condivisa nella sua valuta. Rimuovi prima il collegamento, poi inserisci l’importo addebitato.",
-      "changed": "Questa transazione è stata modificata o eliminata. Aggiorna l’elenco e riprova.",
+      "changed": "Questa transazione è stata modificata o eliminata da quando l’hai aperta. Annulla, poi riaprila.",
       "split-invalid": "Non è stato possibile salvare la suddivisione: la somma delle righe deve corrispondere all'importo della transazione.",
       "split-loan-repayment": "Il rimborso di un prestito non può essere suddiviso.",
       "error": "Impossibile modificare le transazioni selezionate. Riprova"

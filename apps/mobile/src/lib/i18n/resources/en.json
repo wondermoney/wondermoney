@@ -1208,6 +1208,10 @@
       "title": "Account not available",
       "message": "Return to Accounts and choose an account"
     },
+    "keptEdit": {
+      "missing": "This transaction is no longer in this list. It stays here until you save or discard your changes.",
+      "gone": "This transaction was deleted or is no longer available. You can still copy what you typed, but it can’t be saved."
+    },
     "reviewResult": {
       "busy": "Transfers are being matched right now. Try again in a moment.",
       "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
@@ -1229,7 +1233,7 @@
       "loan-repayment-other": "This transaction pays another member’s loan, and the change doesn’t fit that repayment. They have to change it in the loan first.",
       "loan-repayment-several": "This transaction pays several loans, and the change doesn’t fit their repayments. Change them in the loans first. If one is another member’s, only they can change it.",
       "linked": "A refund, a loan repayment or a shared expense is linked to this transaction in its own currency. Unlink it first, then enter the amount charged.",
-      "changed": "This transaction was changed or deleted. Refresh the list, then try again.",
+      "changed": "This transaction was changed or deleted since you opened it. Cancel, then open it again.",
       "split-invalid": "The split could not be saved: the lines must add up to the transaction's amount.",
       "split-loan-repayment": "A loan repayment can't be split.",
       "error": "The selected transactions could not be changed. Try again"

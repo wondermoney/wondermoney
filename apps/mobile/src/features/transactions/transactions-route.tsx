@@ -5,6 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { effectiveMemberFilter, type AccountAttributionDto, type SpentByValue } from '@/features/household/member-attribution'
+import { useHouseholdJoins } from '@/features/household/household-joins'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
@@ -43,6 +44,7 @@ import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transactions'
 import { useTransferAmount } from './use-transfer-amount'
 import { useReturnVisit } from '@/features/net-worth/return-visit-provider'
+import { useTransactionGone } from './use-transaction-gone'
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
 import { usePairedEntryQuestion } from './use-paired-entry-question'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
@@ -148,6 +150,9 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const pairedEntryQuestion = usePairedEntryQuestion()
   const amountMutation = useEditTransactionAmount(pairedEntryQuestion.ask)
   const guard = useDiscardGuard({ busy: amountMutation.isPending })
+  const [keptRowId, setKeptRowId] = useState<number | null>(null)
+  const keptRow = useTransactionGone(keptRowId)
+  const household = useHouseholdJoins()
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
   const transferMutation = useEditTransactionTransfer(transferAmount)
@@ -262,7 +267,10 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       return 'success'
     } catch (error) {
       if (error instanceof PairedEntryUndecided) return 'dismissed'
-      return classifyEdit(error, blockAccess)
+      const refusal = classifyEdit(error, blockAccess)
+      // Opened again, the row is the current one.
+      if (refusal === 'changed') void Promise.all([query.refetch(), keptRow.check()])
+      return refusal
     }
   }
 
@@ -387,7 +395,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
     onFiltersChange={setFilters}
-    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch(), keptRow.check()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}
     onBulkReview={(scope) => runAction({ type: 'review', ...selectionOf(scope) })}
     onAssignCategory={(scope, categoryId) => runAction({ type: 'category', categoryId, ...selectionOf(scope) })}
@@ -397,6 +405,9 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onDeleteOne={runDeleteOne}
     onEditAmount={runAmountEdit}
     onEditDirtyChange={guard.setDirty}
+    onKeptRowChange={setKeptRowId}
+    keptRowGone={keptRow.gone}
+    household={household}
     tags={toTagsState(tagsQuery)}
     onSetTags={runSetTags}
     onCreateTag={createTag}

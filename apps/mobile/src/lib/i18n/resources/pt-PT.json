@@ -1208,6 +1208,10 @@
       "title": "Conta indisponível",
       "message": "Volta a Contas e escolhe uma conta"
     },
+    "keptEdit": {
+      "missing": "Esta transação já não está nesta lista. Fica aqui até guardares ou descartares as alterações.",
+      "gone": "Esta transação foi eliminada ou já não está disponível. Ainda podes copiar o que escreveste, mas não é possível guardá-lo."
+    },
     "reviewResult": {
       "busy": "As transferências estão a ser associadas neste momento. Tenta novamente daqui a pouco.",
       "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
@@ -1229,7 +1233,7 @@
       "loan-repayment-other": "Esta transação paga o empréstimo de outro membro e a alteração não é compatível com esse pagamento. Essa pessoa tem de o alterar primeiro no empréstimo.",
       "loan-repayment-several": "Esta transação paga vários empréstimos e a alteração não é compatível com os pagamentos. Altera-os primeiro nos empréstimos. Se um for de outro membro, só essa pessoa o pode alterar.",
       "linked": "Esta transação tem um reembolso, um pagamento de empréstimo ou uma despesa partilhada ligada na sua própria moeda. Remove primeiro essa ligação e depois indica o montante cobrado.",
-      "changed": "Esta transação foi alterada ou eliminada. Atualiza a lista e tenta novamente.",
+      "changed": "Esta transação foi alterada ou eliminada desde que a abriste. Cancela e volta a abri-la.",
       "split-invalid": "Não foi possível guardar a divisão: as linhas têm de somar o montante da transação.",
       "split-loan-repayment": "O pagamento de um empréstimo não pode ser dividido.",
       "error": "Não foi possível alterar as transações selecionadas. Tenta novamente"

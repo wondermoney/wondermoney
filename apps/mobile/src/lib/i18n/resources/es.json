@@ -1208,6 +1208,10 @@
       "title": "Cuenta no disponible",
       "message": "Vuelve a Cuentas y elige una cuenta"
     },
+    "keptEdit": {
+      "missing": "Esta transacción ya no está en esta lista. Se queda aquí hasta que guardes o descartes los cambios.",
+      "gone": "Esta transacción se eliminó o ya no está disponible. Aún puedes copiar lo que has escrito, pero no se puede guardar."
+    },
     "reviewResult": {
       "busy": "Se están vinculando transferencias en este momento. Inténtalo de nuevo en unos instantes.",
       "ambiguous": "Un ingreso de esa cuenta puede ser el otro lado, pero está oculto, en una categoría de Ingresos, vinculado como reembolso, o hay más de uno. Cámbialo en esa cuenta o añade tú la transacción de entrada.",
@@ -1229,7 +1233,7 @@
       "loan-repayment-other": "Esta transacción paga el préstamo de otro miembro y el cambio no encaja con ese pago. Esa persona tiene que cambiarlo antes en el préstamo.",
       "loan-repayment-several": "Esta transacción paga varios préstamos y el cambio no encaja con los pagos. Cámbialos antes en los préstamos. Si uno es de otro miembro, solo esa persona puede cambiarlo.",
       "linked": "Esta transacción tiene vinculado un reembolso, un pago de préstamo o un gasto compartido en su propia moneda. Desvincúlalo primero y después indica el importe cobrado.",
-      "changed": "Esta transacción se ha modificado o eliminado. Actualiza la lista e inténtalo de nuevo.",
+      "changed": "Esta transacción se ha modificado o eliminado desde que la abriste. Cancela y vuelve a abrirla.",
       "split-invalid": "No se pudo guardar la división: las líneas deben sumar el importe de la transacción.",
       "split-loan-repayment": "El pago de un préstamo no se puede dividir.",
       "error": "No se pudieron modificar las transacciones seleccionadas. Inténtalo de nuevo"

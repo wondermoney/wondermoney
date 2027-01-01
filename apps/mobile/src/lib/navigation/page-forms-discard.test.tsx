@@ -44,6 +44,7 @@ jest.mock('@/features/transactions/use-edit-transaction-transfer', () => ({ useE
 jest.mock('@/features/transactions/use-edit-transaction-attribution', () => ({ useEditTransactionAttribution: () => mockOther }))
 jest.mock('@/features/transactions/use-transaction-splits', () => ({ useSetTransactionSplits: () => mockOther, useRemoveTransactionSplits: () => mockOther }))
 jest.mock('@/features/transactions/use-transaction-reimbursements', () => ({ useUnlinkReimbursement: () => mockOther }))
+jest.mock('@/features/transactions/use-transaction-gone', () => ({ useTransactionGone: () => ({ gone: false, check: jest.fn() }) }))
 jest.mock('@/features/transactions/use-transfer-destinations', () => ({ useTransferDestinations: () => ({ accounts: [], portfolios: [], goals: [] }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockRead({ accounts: [] }) }))
 jest.mock('@/features/accounts/use-opening-balance', () => ({ useOpeningBalance: () => jest.fn() }))
@@ -82,7 +83,6 @@ describe('editing a transaction in the list', () => {
   it.each([
     ['Cancel', async () => { await press('Cancel') }],
     ['editing another one', async () => { await press('Actions for Bakery'); await fireEvent.press(screen.getByRole('menuitem', { name: 'Edit transaction' })) }],
-    ['another date range, which reads the list again', async () => { await press(/^Date range,/); await fireEvent.press(screen.getByRole('radio', { name: 'All dates' })) }],
   ])('asks before %s closes a changed one', async (_what, leave) => {
     await openTransaction()
     await type('Transaction description', 'Team lunch')
@@ -128,6 +128,17 @@ describe('editing a transaction in the list', () => {
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Edit transaction' }))
     expect(editing('Team lunch')()).toBe(true)
     expect(alert).not.toHaveBeenCalled()
+  })
+
+  it('keeps what was typed over another date range, and still asks before the page is left', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockReset()
+    await openTransaction()
+    await type('Transaction description', 'Team lunch')
+    await press(/^Date range,/)
+    await fireEvent.press(screen.getByRole('radio', { name: 'All dates' }))
+    expect(alert).not.toHaveBeenCalled()
+    expect(editing('Team lunch')()).toBe(true)
+    await expectAskedBeforeClosing(swipe, ledgerOpen)
   })
 
   it('stays without asking while its save runs', async () => {
