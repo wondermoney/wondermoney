@@ -1208,6 +1208,10 @@
       "title": "Conta indisponível",
       "message": "Volta a Contas e escolhe uma conta"
     },
+    "keptEdit": {
+      "missing": "Esta transação já não está nesta lista. Fica aqui até guardares ou descartares as alterações.",
+      "gone": "Esta transação foi eliminada ou já não está disponível. Ainda podes copiar o que escreveste, mas não é possível guardá-lo."
+    },
     "reviewResult": {
       "busy": "As transferências estão a ser associadas neste momento. Tenta novamente daqui a pouco.",
       "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",

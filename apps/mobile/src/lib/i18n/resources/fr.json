@@ -1208,6 +1208,10 @@
       "title": "Compte indisponible",
       "message": "Revenez aux comptes et choisissez-en un"
     },
+    "keptEdit": {
+      "missing": "Cette transaction n’est plus dans cette liste. Elle reste ici jusqu’à ce que vous enregistriez ou abandonniez vos modifications.",
+      "gone": "Cette transaction a été supprimée ou n’est plus disponible. Vous pouvez encore copier ce que vous avez saisi, mais pas l’enregistrer."
+    },
     "reviewResult": {
       "busy": "Des virements sont en cours de rapprochement. Réessayez dans un instant.",
       "ambiguous": "Un versement sur ce compte est peut-être la contrepartie, mais il est masqué, classé dans Revenus, associé comme remboursement, ou il y en a plusieurs. Modifiez-le sur ce compte ou ajoutez vous-même la transaction entrante.",

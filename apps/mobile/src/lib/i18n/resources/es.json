@@ -1208,6 +1208,10 @@
       "title": "Cuenta no disponible",
       "message": "Vuelve a Cuentas y elige una cuenta"
     },
+    "keptEdit": {
+      "missing": "Esta transacción ya no está en esta lista. Se queda aquí hasta que guardes o descartes los cambios.",
+      "gone": "Esta transacción se eliminó o ya no está disponible. Aún puedes copiar lo que has escrito, pero no se puede guardar."
+    },
     "reviewResult": {
       "busy": "Se están vinculando transferencias en este momento. Inténtalo de nuevo en unos instantes.",
       "ambiguous": "Un ingreso de esa cuenta puede ser el otro lado, pero está oculto, en una categoría de Ingresos, vinculado como reembolso, o hay más de uno. Cámbialo en esa cuenta o añade tú la transacción de entrada.",

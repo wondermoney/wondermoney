@@ -1208,6 +1208,10 @@
       "title": "Account not available",
       "message": "Return to Accounts and choose an account"
     },
+    "keptEdit": {
+      "missing": "This transaction is no longer in this list. It stays here until you save or discard your changes.",
+      "gone": "This transaction was deleted or is no longer available. You can still copy what you typed, but it can’t be saved."
+    },
     "reviewResult": {
       "busy": "Transfers are being matched right now. Try again in a moment.",
       "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",

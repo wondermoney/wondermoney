@@ -1208,6 +1208,10 @@
       "title": "Konto nicht verfügbar",
       "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
+    "keptEdit": {
+      "missing": "Diese Transaktion ist nicht mehr in dieser Liste. Sie bleibt hier, bis Sie Ihre Änderungen speichern oder verwerfen.",
+      "gone": "Diese Transaktion wurde gelöscht oder ist nicht mehr verfügbar. Sie können Ihre Eingaben noch kopieren, aber nicht mehr speichern."
+    },
     "reviewResult": {
       "busy": "Umbuchungen werden gerade abgeglichen. Versuchen Sie es gleich noch einmal.",
       "ambiguous": "Eine Gutschrift auf diesem Konto könnte die andere Seite sein. Sie ist aber ausgeblendet, unter „Einnahmen“ eingeordnet oder als Erstattung verknüpft, oder es gibt mehrere. Ändern Sie sie dort oder fügen Sie die eingehende Transaktion selbst hinzu.",
