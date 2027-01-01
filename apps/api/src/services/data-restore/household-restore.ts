@@ -9,6 +9,7 @@ import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
 import { BankWait, FxStatus, ManualTransferRole } from '@entity/Transaction';
+import { settleRestoredGoalCounting } from '@service/budget/budget-goals.service';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
@@ -176,11 +177,13 @@ export async function restoreHousehold(em: EntityManager, target: RestoreTarget,
       const db = sqlQuery(tx);
       await sql`select pg_advisory_xact_lock(${ADVISORY_LOCK_NAMESPACE.HOUSEHOLD_RESTORE}, ${target.tenantKey})`.execute(db);
       await assertHouseholdEmpty(db, target.tenantKey);
-      const outcome = await new HouseholdRestore(db, target, parsed, deps, catalogued, options.dryRun).run();
+      const restore = new HouseholdRestore(db, target, parsed, deps, catalogued, options.dryRun);
+      const outcome = await restore.run();
       if (options.dryRun) throw new DryRunRollback(outcome);
       // Every restored account is now the restoring member's and none keeps its shares: a change of
       // who sees each of them, so the household's transfers are matched again once this commits.
       await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: target.tenantKey });
+      await settleRestoredGoalCounting(tx, { ...restore.goalCounting, tenantKey: target.tenantKey });
       return outcome;
     });
   } catch (error) {
@@ -295,6 +298,8 @@ async function insertRows(db: Db, table: string, rows: Row[]): Promise<void> {
 
 /** `count` fresh keys from `table`'s sequence, ascending, so restored rows keep the export's order. */
 class HouseholdRestore {
+  /** The household budgets written, and the one of them the file says counts goals, for `settleRestoredGoalCounting`. */
+  readonly goalCounting: { chosen: null | number; restored: number[] } = { chosen: null, restored: [] };
   private readonly accounts = new Keys();
   private readonly budgets = new Keys();
   private readonly categories = new Keys();
@@ -1358,10 +1363,14 @@ class HouseholdRestore {
     const keys = await allocateKeys(this.db, 'budget', 'budget_key', list.length);
     // One household budget at most counts goals: a file saying otherwise restores with its first one.
     const countsGoals = list.find((row) => row.countsGoals && row.ownerMemberId === null);
+    // Chosen at the very end: until the commit, a marked row would hold up whoever marks another.
     await insertRows(this.db, 'budget', list.map((row, index) => {
-      this.budgets.set(row.id, keys[index]!);
+      const key = keys[index]!;
+      this.budgets.set(row.id, key);
+      if (row.ownerMemberId === null) this.goalCounting.restored.push(key);
+      if (row === countsGoals) this.goalCounting.chosen = key;
       // A personal budget stays personal: the restoring member's own, as everything personal is here.
-      return { appuser_key: this.target.appuserKey, budget_key: keys[index], counts_goals: row === countsGoals, currency_key: this.currency(row.currency), description: row.description, name: row.name, num_adults: row.numAdults, num_dependents: row.numDependents, owner_appuser_key: this.member(row.ownerMemberId), period_start_day: row.periodStartDay, rollover_carries_overspend: row.rolloverCarriesOverspend, tenant_key: this.target.tenantKey, ...this.stamp() };
+      return { appuser_key: this.target.appuserKey, budget_key: key, counts_goals: false, currency_key: this.currency(row.currency), description: row.description, name: row.name, num_adults: row.numAdults, num_dependents: row.numDependents, owner_appuser_key: this.member(row.ownerMemberId), period_start_day: row.periodStartDay, rollover_carries_overspend: row.rolloverCarriesOverspend, tenant_key: this.target.tenantKey, ...this.stamp() };
     }));
     this.count('budgets', list.length);
 

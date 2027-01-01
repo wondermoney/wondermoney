@@ -49,4 +49,11 @@ export const ADVISORY_LOCK_NAMESPACE = {
   TRANSFER_MATCHING: 650_072,
   /** `goal.service.ts`: cash assignments against one household's shared available balance. */
   GOAL_ASSIGNMENT: 650_073,
+  /**
+   * `budget-goals.service.ts`: which of a household's budgets counts its goals, from reading the
+   * budgets to committing a new one or a new choice; key `tenantKey`. Apart from the household's own
+   * lock (`lockTenant`) because a restore takes it too, holding rows that a member change may be
+   * waiting for. Taken after the member's row (`createBudget`), and no other lock is waited for after it.
+   */
+  GOAL_COUNTING: 650_074,
 } as const;

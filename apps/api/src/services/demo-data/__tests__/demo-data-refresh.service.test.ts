@@ -6,6 +6,7 @@ import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 vi.mock('@app/database/di', () => ({ DI: { em: {} } }));
 // The persisted demo examples are covered by demo-household-seed.service.test.ts.
 vi.mock('@app/database/seeders/demo/demo-features', () => ({ upsertDemoFeatures: vi.fn() }));
+vi.mock('@service/budget/budget-goals.service', () => ({ keepGoalCounting: vi.fn() }));
 vi.mock('@service/portfolio/portfolio-snapshot.service', () => ({
   default: { backfillSnapshotsForPortfolio: vi.fn() },
 }));
@@ -24,6 +25,7 @@ import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { Transaction } from '@entity/Transaction';
+import { keepGoalCounting } from '@service/budget/budget-goals.service';
 import { demoBankTransactionFixtures } from '@service/demo-data/demo-data-fixtures';
 import { DemoDataRefreshService } from '@service/demo-data/demo-data-refresh.service';
 import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.service';
@@ -664,6 +666,8 @@ describe('demo data refresh service', () => {
       dryRun: false,
       planned: { bankTransactions: 0, portfolioTransactions: 0 },
     });
+    // Added as any household budget is, so the one that counts goals goes on counting them.
+    expect(keepGoalCounting).toHaveBeenCalledWith(em, demoTenant.tenantKey);
     expect(em.create).toHaveBeenCalledWith(
       expect.any(Function),
       expect.objectContaining({
