@@ -7,6 +7,8 @@ import { ANALYTICS_IMPORT_FAILURE_REASONS, transactionImport } from '@wondermone
 import { z } from 'zod';
 
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
+import { AssistantAuditEventType } from '@entity/AssistantAuditLog';
+import { AssistantChatRetentionMode } from '@entity/AssistantConsent';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { PortfolioImportAssetGroupSelectedAction, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
 import { PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
@@ -1764,13 +1766,23 @@ export const operationStartedSchema = open('OperationStarted', {
 });
 
 export const assistantConsentSchema = open('AssistantConsent', {
-  consent: z.record(z.string(), z.unknown()),
+  consent: z.object({
+    assistantEnabled: z.boolean().openapi({ description: 'False until the person turns the assistant on.' }),
+    chatRetentionMode: z.enum(AssistantChatRetentionMode),
+    consentVersion: z.number().int(),
+    disabledAt: dateTime.nullable(),
+    enabledAt: dateTime.nullable(),
+    launcherHidden: z.boolean(),
+    providerDisclosureVersion: z.number().int(),
+  }),
 });
 
 export const assistantAuditEventSchema = open('AssistantAuditEvent', {
+  conversationId: z.string(),
   createdAt: dateTime,
-  eventType: z.string(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  eventType: z.enum(AssistantAuditEventType),
+  metadata: z.record(z.string(), z.unknown()).nullable().optional().openapi({ description: 'What the event was about, never the data itself: only `dataCategory`, `dateRange`, `denialReason`, `granularity`, `period`, `recordCount` and `status` can appear.' }),
+  toolName: nullableString.openapi({ description: 'The tool called or refused; null for a finished reply.' }),
 });
 
 const proposalValue = z.union([z.string(), z.boolean(), z.null()]);

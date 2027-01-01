@@ -1045,20 +1045,42 @@
       "AssistantAuditEvent": {
         "type": "object",
         "properties": {
+          "conversationId": {
+            "type": "string"
+          },
           "createdAt": {
             "type": "string"
           },
           "eventType": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "error",
+              "response_completed",
+              "tool_called",
+              "tool_denied"
+            ]
           },
           "metadata": {
-            "type": "object",
-            "additionalProperties": {}
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "What the event was about, never the data itself: only `dataCategory`, `dateRange`, `denialReason`, `granularity`, `period`, `recordCount` and `status` can appear."
+          },
+          "toolName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tool called or refused; null for a finished reply."
           }
         },
         "required": [
+          "conversationId",
           "createdAt",
-          "eventType"
+          "eventType",
+          "toolName"
         ],
         "additionalProperties": {}
       },
@@ -1082,7 +1104,48 @@
         "properties": {
           "consent": {
             "type": "object",
-            "additionalProperties": {}
+            "properties": {
+              "assistantEnabled": {
+                "type": "boolean",
+                "description": "False until the person turns the assistant on."
+              },
+              "chatRetentionMode": {
+                "type": "string",
+                "enum": [
+                  "temporary"
+                ]
+              },
+              "consentVersion": {
+                "type": "integer"
+              },
+              "disabledAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "enabledAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "launcherHidden": {
+                "type": "boolean"
+              },
+              "providerDisclosureVersion": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "assistantEnabled",
+              "chatRetentionMode",
+              "consentVersion",
+              "disabledAt",
+              "enabledAt",
+              "launcherHidden",
+              "providerDisclosureVersion"
+            ]
           }
         },
         "required": [
