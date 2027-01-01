@@ -6,7 +6,7 @@ import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
-import { checkLostCreate, noteAnsweredCreate, readAnew, rememberLostCreate } from '@/lib/api/lost-create'
+import { checkLostCreate, LostCreateArrivedError, noteAnsweredCreate, readAnew, rememberLostCreate } from '@/lib/api/lost-create'
 
 import {
   categoriesEndpoint,
@@ -25,7 +25,7 @@ export type CategoryWriteInput =
   | Readonly<{ type: 'create'; payload: CategoryCreateWrite }>
   | Readonly<{ type: 'edit'; categoryId: number; payload: CategoryEditWrite }>
 export type CategoryWriteGate = Readonly<CategoryWriteInput>
-export type CategoryWriteFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'request' | 'cancelled' | 'unknown' | 'general'
+export type CategoryWriteFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'request' | 'cancelled' | 'unknown' | 'arrived' | 'general'
 
 export const categoryWriteUnknownKey = (epochId: number) => ['category-write-unknown', epochId] as const
 const lostCategoryKey = (epochId: number) => ['category-write-lost', epochId] as const
@@ -83,6 +83,7 @@ export const isCountsAsSpendingAffectedQuery = (queryKey: readonly unknown[], ep
 )
 
 export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailure {
+  if (error instanceof LostCreateArrivedError) return 'arrived'
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'validation' : 'general'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'household-read-only') return 'read-only'

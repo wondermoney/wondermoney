@@ -37,13 +37,42 @@ export async function readAnew<T>(queryClient: QueryClient, query: Readonly<{ qu
   return data
 }
 
-/** Asks the server at once and shows the answer. Without a connection it fails, where `readAnew` waits for one. */
+const READS_AT_MOST = 3
+
+/**
+ * Asks the server at once and shows the answer. Without a connection it fails, where `readAnew` waits for one.
+ * An answer that is overtaken is dropped, and the list read again: another page may have shown a newer list
+ * meanwhile, or the lists were emptied because the person joined another household.
+ */
 export async function readNow<T>(queryClient: QueryClient, query: Readonly<{ queryKey: QueryKey; queryFn: () => Promise<T> }>): Promise<T> {
-  const data = await query.queryFn()
-  // A read that began earlier must not replace this answer.
-  await queryClient.cancelQueries({ queryKey: query.queryKey, exact: true })
-  queryClient.setQueryData(query.queryKey, data)
-  return data
+  const { queryKey, queryFn } = query
+  const cache = queryClient.getQueryCache()
+  for (let reads = 0; reads < READS_AT_MOST; reads += 1) {
+    // Also for a list no page has opened yet, so that emptying the lists is noticed.
+    const shown = cache.build(queryClient, queryClient.defaultQueryOptions({ queryKey }))
+    let overtaken = false
+    const stopWatching = cache.subscribe((event) => {
+      if (event.query !== shown) return
+      // `setState` is a reset.
+      if (event.type === 'removed' || (event.type === 'updated' && ['success', 'invalidate', 'setState'].includes(event.action.type))) overtaken = true
+    })
+    let data: T
+    try {
+      data = await queryFn()
+    } finally {
+      stopWatching()
+    }
+    if (overtaken) continue
+    // From here to the write nothing else runs. A page's own read may have begun before this one or after it:
+    // it is stopped, so that it can't replace this answer with an older one, and begins again.
+    const alsoReading = shown.state.fetchStatus !== 'idle'
+    void queryClient.cancelQueries({ queryKey, exact: true })
+    queryClient.setQueryData(queryKey, data)
+    if (alsoReading) void queryClient.invalidateQueries({ queryKey, exact: true })
+    return data
+  }
+  // The list kept changing: as when it can't be read, nothing is known and nothing has been sent.
+  throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
 }
 
 const lostCreates = (queryClient: QueryClient, key: QueryKey) => queryClient.getQueryData<readonly LostCreate[]>(key) ?? []
@@ -55,7 +84,9 @@ const keepLostCreates = (queryClient: QueryClient, key: QueryKey, lost: readonly
 
 /** Call when the list was read after a create that got no answer; `shown` is that list, which the person now sees. */
 export function rememberLostCreate(queryClient: QueryClient, key: QueryKey, name: string, shown: readonly NamedEntry[]): void {
-  keepLostCreates(queryClient, key, [...lostCreates(queryClient, key), { name, known: shown.map(({ id }) => id) }])
+  const ids = shown.map(({ id }) => id)
+  const earlier = lostCreates(queryClient, key).map((lost) => ({ name: lost.name, known: [...lost.known, ...ids] }))
+  keepLostCreates(queryClient, key, [...earlier, { name, known: ids }])
 }
 
 /** Call when a create was answered: the new entry is not the lost one, which may still arrive. */

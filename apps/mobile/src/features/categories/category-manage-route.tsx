@@ -9,7 +9,6 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { SettingsLoading } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
-import { LostCreateArrivedError } from '@/lib/api/lost-create'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
@@ -116,10 +115,6 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       guard.release()
       router.replace('/settings/categories')
     } catch (error) {
-      if (error instanceof LostCreateArrivedError) {
-        setReconciliation('create-neutral')
-        return
-      }
       const kind = classifyCategoryWriteFailure(error)
       setFailure(kind)
       if (kind === 'unknown') {

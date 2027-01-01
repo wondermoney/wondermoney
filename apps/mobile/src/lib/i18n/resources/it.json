@@ -103,6 +103,7 @@
     "home": "Vai alla home"
   },
   "common": {
+    "mayHaveTwice": "Se invii di nuovo la stessa cosa, potresti averla due volte",
     "next": "Avanti",
     "save": "Salva",
     "back": "Indietro",
@@ -2358,6 +2359,7 @@
       "access-transition": "L'accesso sta cambiando."
     },
     "failures": {
+      "arrived": "Questa categoria non è stata inviata. Tra le tue categorie ora ce n'è una con lo stesso nome di quella rimasta senza risposta. Guarda lì prima di inviare questa.",
       "validation": "I dettagli della categoria non sono validi.",
       "demo": "I profili demo sono in sola lettura. Nessuna categoria è stata modificata.",
       "read-only": "$t(common.householdReadOnly)",

@@ -89,9 +89,8 @@ describe('a create whose answer was lost', () => {
     await lose('Travel')
     await check()
     await lose('Hotels')
-    // The read that lifts the second block shows the first one, which nobody was told about.
-    read.mockResolvedValue(list('Food', 'Travel'))
     await check()
+    read.mockResolvedValue(list('Food', 'Travel'))
     await expect(view.result.current.beforeCreate()).rejects.toBeInstanceOf(LostCreateArrivedError)
     read.mockResolvedValue(list('Food', 'Travel', 'Hotels'))
     await expect(view.result.current.beforeCreate()).rejects.toBeInstanceOf(LostCreateArrivedError)

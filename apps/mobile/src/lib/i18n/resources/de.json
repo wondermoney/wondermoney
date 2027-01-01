@@ -103,6 +103,7 @@
     "home": "Zur Startseite"
   },
   "common": {
+    "mayHaveTwice": "Wenn Sie dasselbe noch einmal senden, haben Sie es möglicherweise doppelt",
     "next": "Weiter",
     "save": "Speichern",
     "back": "Zurück",
@@ -2358,6 +2359,7 @@
       "access-transition": "Der Zugriff wird gerade geändert."
     },
     "failures": {
+      "arrived": "Diese Kategorie wurde nicht gesendet. Unter Ihren Kategorien gibt es jetzt eine mit dem Namen der Kategorie, die ohne Antwort blieb. Sehen Sie dort nach, bevor Sie diese senden.",
       "validation": "Die Angaben zur Kategorie sind ungültig.",
       "demo": "In der Demo können Sie nichts ändern. Es wurde keine Kategorie geändert.",
       "read-only": "$t(common.householdReadOnly)",

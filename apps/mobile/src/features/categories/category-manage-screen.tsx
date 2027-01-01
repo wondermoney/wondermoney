@@ -55,7 +55,11 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const [counts, setCounts] = useState(props.initial?.countsAsSpending ?? true)
   const [reviewed, setReviewed] = useState<CategoryCreateWrite | CategoryEditWrite | null>(props.initialReview ?? null)
   const [validation, setValidation] = useState(false)
+  // Back at the form, the message answers a category that is being changed.
+  const [edited, setEdited] = useState(false)
   const locked = props.reconciliation !== null
+  // The lost category turned up just before this one was sent. Looking at the details again comes before sending.
+  const arrived = props.failure === 'arrived' && !edited
   const defaultName = props.initial?.name ?? ''
   const defaultColor = props.initial?.color ?? '#2563EB'
   const defaultIcon = props.initial?.icon ?? 'folder'
@@ -138,7 +142,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
     closeDisabled={props.pending}
     closeLabel={t('common.close')}
     onClose={props.onBack}
-    onSave={!shown ? stageReview : locked ? undefined : () => void props.onSubmit(shown)}
+    onSave={!shown ? stageReview : locked || arrived ? undefined : () => { setEdited(false); void props.onSubmit(shown) }}
     saveDisabled={!shown ? !parsedCandidate.success || props.pending : !confirmable}
     next={!shown}
     saveLabel={!shown ? t('categoryManage.review') : props.pending ? t('categoryManage.saving') : t('categoryManage.confirm')}
@@ -205,7 +209,13 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
           <Button disabled={props.pending} label={t('categoryManage.backToCategories')} onPress={props.onBack} variant="secondary" />
           {props.reconciliation === 'refresh-failed' ? <Button label={t('categoryManage.refreshCategories')} onPress={props.onRefresh} /> : null}
         </View>
-      </View> : <View style={styles.actions}><Button disabled={!confirmable} label={t('categoryManage.editForm')} onPress={() => setReviewed(null)} variant="secondary" /></View>}
+      </View> : <View style={styles.block}>
+        {arrived ? <Text tone="muted" variant="meta">{t('common.mayHaveTwice')}</Text> : null}
+        <View style={styles.actions}>
+          {arrived ? <Button label={t('categoryManage.backToCategories')} onPress={props.onBack} /> : null}
+          <Button disabled={!confirmable} label={t('categoryManage.editForm')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+        </View>
+      </View>}
     </View>}
   </Shell>
 }

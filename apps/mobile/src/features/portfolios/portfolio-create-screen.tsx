@@ -126,9 +126,12 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                   ) : null}
                 </View>
               ) : (
-                <View style={styles.actions}>
-                  {arrived ? <Button label={t('portfolioCreate.back')} onPress={onBack} /> : null}
-                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+                <View style={styles.state}>
+                  {arrived ? <Text tone="muted" variant="meta">{t('common.mayHaveTwice')}</Text> : null}
+                  <View style={styles.actions}>
+                    {arrived ? <Button label={t('portfolioCreate.back')} onPress={onBack} /> : null}
+                    <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+                  </View>
                 </View>
               )}
             </View>

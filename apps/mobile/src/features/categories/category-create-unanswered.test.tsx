@@ -22,6 +22,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => {
   return { useProductRuntime: () => value }
 })
 
+const ARRIVED = /^This category wasn't sent\. One with the same name/
 const UP_TO_DATE = /^Your categories are up to date\. Check whether the new one is there/
 
 const setup = async () => {
@@ -77,15 +78,19 @@ describe('creating a category after one without an answer', () => {
     client.clear()
   })
 
-  it('sends no second one when the lost request arrived after the list was read', async () => {
+  it('sends nothing when the lost request arrived after the list was read, says so, and keeps what was typed', async () => {
     const { client, create, loseFirst } = await setup()
     const view = await loseFirst()
     mockRead.mockResolvedValue(arrived)
-    await create(view, 'Travel')
-    await waitFor(() => expect(view.getByText(UP_TO_DATE)).toBeOnTheScreen())
+    await create(view, 'Rent')
+    await waitFor(() => expect(view.getByText(ARRIVED)).toBeOnTheScreen())
+    expect(view.queryByText(UP_TO_DATE)).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Confirm category' })).not.toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Back to Categories' })).toBeOnTheScreen()
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(client.getQueryData(categoriesKey(3))).toEqual(arrived)
-    await view.unmount()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    expect(view.getByLabelText('Name').props.value).toBe('Rent')
     client.clear()
   })
 
@@ -100,14 +105,14 @@ describe('creating a category after one without an answer', () => {
   })
 
   it('lets a second one with the same name be made on purpose, once the person was told', async () => {
-    const { client, create, loseFirst, open } = await setup()
+    const { client, create, loseFirst } = await setup()
     const view = await loseFirst()
     mockRead.mockResolvedValue(arrived)
     await create(view, 'Travel')
-    await waitFor(() => expect(view.getByText(UP_TO_DATE)).toBeOnTheScreen())
-    await view.unmount()
-    const again = await open()
-    await create(again, 'Travel')
+    await waitFor(() => expect(view.getByText(ARRIVED)).toBeOnTheScreen())
+    expect(view.getByText('If you send the same one again, you may have it twice')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await create(view, 'Travel')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
     client.clear()
   })

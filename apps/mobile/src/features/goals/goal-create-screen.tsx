@@ -208,9 +208,12 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                   ) : null}
                 </View>
               ) : (
-                <View style={styles.actions}>
-                  {arrived ? <Button label={t('goalCreate.returnGoals')} onPress={props.onBack} /> : null}
-                  <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+                <View style={styles.state}>
+                  {arrived ? <Text tone="muted" variant="meta">{t('common.mayHaveTwice')}</Text> : null}
+                  <View style={styles.actions}>
+                    {arrived ? <Button label={t('goalCreate.returnGoals')} onPress={props.onBack} /> : null}
+                    <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+                  </View>
                 </View>
               )}
             </View>

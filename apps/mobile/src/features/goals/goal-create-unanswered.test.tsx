@@ -17,6 +17,7 @@ const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
+const mockBlockAccess = jest.fn()
 
 const mockUseEffect = useEffect
 jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
@@ -24,7 +25,7 @@ jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMem
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'EUR' }, refetch: jest.fn() }) }))
 jest.mock('./goal-contribution', () => ({ GoalContribution: () => null }))
 jest.mock('@/components/providers/product-runtime-provider', () => {
-  const value = { runtime: { epochId: 3, apiClient: { read: (endpoint: unknown) => mockRead(endpoint), write: (...args: unknown[]) => mockWrite(...args) } }, blockAccess: jest.fn(), signOut: jest.fn() }
+  const value = { runtime: { epochId: 3, apiClient: { read: (endpoint: unknown) => mockRead(endpoint), write: (...args: unknown[]) => mockWrite(...args) } }, blockAccess: (reason: string) => mockBlockAccess(reason), signOut: jest.fn() }
   return { useProductRuntime: () => value }
 })
 
@@ -121,6 +122,7 @@ describe('creating a goal after one without an answer', () => {
     expect(client.getQueryData(archivedGoalsKey(3))).toEqual(arrived)
     expect(form.queryByRole('button', { name: 'Confirm and create' })).not.toBeOnTheScreen()
     expect(form.getByRole('button', { name: 'Return to Goals' })).toBeOnTheScreen()
+    expect(form.getByText('If you send the same one again, you may have it twice')).toBeOnTheScreen()
     await fireEvent.press(form.getByRole('button', { name: 'Edit details' }))
     await create(form, 'Reserve')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
@@ -137,6 +139,30 @@ describe('creating a goal after one without an answer', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await fireEvent.press(form.getByRole('button', { name: 'Confirm and create' }))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('keeps the list of the Goals page when the slower read of the form is answered with an older one', async () => {
+    const { client, create, show } = await setup()
+    client.setQueryData(archivedGoalsKey(3), before)
+    await show('list')
+    let answerForm: (goals: typeof before) => void = () => undefined
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answerForm = resolve })).mockResolvedValue(arrived)
+    const form = await show('form')
+    await create(form, 'Reserve')
+    await waitFor(() => expect(client.getQueryData(archivedGoalsKey(3))).toEqual(arrived))
+    await act(async () => { answerForm(before) })
+    await waitFor(() => expect(form.getByText(/^Your goals are up to date/)).toBeOnTheScreen())
+    expect(client.getQueryData(archivedGoalsKey(3))).toEqual(arrived)
+    client.clear()
+  })
+
+  it('asks for the second factor when reading the goals needs it', async () => {
+    const { client, loseFirst } = await setup()
+    mockRead.mockRejectedValue(new ApiError('mfa-required'))
+    await loseFirst()
+    expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
     client.clear()
   })
 

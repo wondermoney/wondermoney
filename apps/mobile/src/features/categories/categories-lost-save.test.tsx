@@ -77,6 +77,21 @@ describe('the list of categories after a save without an answer', () => {
     client.clear()
   })
 
+  it('keeps its list when the slower read of the create page is answered with an older one', async () => {
+    const { client, create, open } = await setup()
+    await open(<CategoriesRoute />)
+    const arrived = { categories: [...before.categories, category(2, 'Travel')] }
+    let answerForm: (categories: typeof before) => void = () => undefined
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answerForm = resolve })).mockResolvedValue(arrived)
+    const form = await open(<CategoryCreateRoute />)
+    await create(form)
+    await waitFor(() => expect(client.getQueryData(categoriesKey(3))).toEqual(arrived))
+    await act(async () => { answerForm(before) })
+    await waitFor(() => expect(form.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
+    expect(client.getQueryData(categoriesKey(3))).toEqual(arrived)
+    client.clear()
+  })
+
   it('reads itself again when it opens with a save still open', async () => {
     const { client, create, open } = await setup()
     mockRead.mockRejectedValue(new ApiError('network'))

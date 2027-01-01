@@ -103,6 +103,7 @@
     "home": "Go home"
   },
   "common": {
+    "mayHaveTwice": "If you send the same one again, you may have it twice",
     "next": "Next",
     "save": "Save",
     "back": "Back",
@@ -2358,6 +2359,7 @@
       "access-transition": "Access is changing."
     },
     "failures": {
+      "arrived": "This category wasn't sent. One with the same name as the category that got no answer is now in your categories. Look there before you send this one.",
       "validation": "The category details are invalid.",
       "demo": "Demo profiles are read-only. No category changed.",
       "read-only": "$t(common.householdReadOnly)",

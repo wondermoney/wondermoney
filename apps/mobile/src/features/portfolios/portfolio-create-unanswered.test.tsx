@@ -18,6 +18,9 @@ let mockList: unknown = before
 const mockListRead = jest.fn()
 const mockWrite = jest.fn()
 const mockReplace = jest.fn()
+const mockBlockAccess = jest.fn()
+/** Holds the next answer for the list back. */
+let mockHold: Promise<unknown> | null = null
 let refreshPage: () => Promise<void> = async () => undefined
 
 const mockUseEffect = useEffect
@@ -26,10 +29,11 @@ jest.mock('@/components/providers/product-runtime-provider', () => {
   const read = async ({ path }: { path: string }) => {
     if (path !== '/v1/portfolio') throw new (jest.requireActual<typeof import('@/lib/api/errors')>('@/lib/api/errors').ApiError)('network')
     mockListRead()
+    if (mockHold) { const held = mockHold; mockHold = null; return held }
     if (mockList instanceof Error) throw mockList
     return mockList
   }
-  const value = { runtime: { epochId: 3, apiClient: { read, write: (...args: unknown[]) => mockWrite(...args) } }, blockAccess: jest.fn(), signOut: jest.fn() }
+  const value = { runtime: { epochId: 3, apiClient: { read, write: (...args: unknown[]) => mockWrite(...args) } }, blockAccess: (reason: string) => mockBlockAccess(reason), signOut: jest.fn() }
   return { useProductRuntime: () => value }
 })
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' } }) }))
@@ -75,6 +79,7 @@ describe('creating a portfolio after one without an answer', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockList = before
+    mockHold = null
     mockWrite.mockReset().mockResolvedValue({ portfolioId: 9 })
   })
 
@@ -120,6 +125,7 @@ describe('creating a portfolio after one without an answer', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(client.getQueryData(portfoliosKey(3))).toEqual(arrived)
     expect(form.queryByRole('button', { name: 'Create portfolio' })).not.toBeOnTheScreen()
+    expect(form.getByText('If you send the same one again, you may have it twice')).toBeOnTheScreen()
     await fireEvent.press(form.getByRole('button', { name: 'Edit' }))
     await create(form, 'Pension')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
@@ -137,6 +143,31 @@ describe('creating a portfolio after one without an answer', () => {
     mockList = before
     await fireEvent.press(form.getByRole('button', { name: 'Create portfolio' }))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('keeps the list of the portfolios page when the slower read of the form is answered with an older one', async () => {
+    const { client, create, show } = await setup()
+    client.setQueryData(portfoliosKey(3), before)
+    await show('list')
+    let answerForm: (portfolios: typeof before) => void = () => undefined
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    const form = await show('form')
+    mockHold = new Promise((resolve) => { answerForm = resolve as typeof answerForm })
+    mockList = arrived
+    await create(form, 'Pension')
+    await waitFor(() => expect(client.getQueryData(portfoliosKey(3))).toEqual(arrived))
+    await act(async () => { answerForm(before) })
+    await waitFor(() => expect(form.getByText(/^Your portfolios are up to date/)).toBeOnTheScreen())
+    expect(client.getQueryData(portfoliosKey(3))).toEqual(arrived)
+    client.clear()
+  })
+
+  it('asks for the second factor when reading the portfolios needs it', async () => {
+    const { client, loseFirst } = await setup()
+    mockList = new ApiError('mfa-required')
+    await loseFirst()
+    expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
     client.clear()
   })
 

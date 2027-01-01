@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalCreateScreen } from './goal-create-screen'
@@ -12,7 +13,7 @@ import { goalDetailKey } from './query-keys'
 import { classifyGoalCreateFailure, useCreateGoal, type GoalCreateFailure } from './use-create-goal'
 
 export function GoalCreateRoute() {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('GoalCreateRoute requires an authenticated runtime')
   const mutation = useCreateGoal()
   const accounts = useAccounts()
@@ -39,7 +40,8 @@ export function GoalCreateRoute() {
     setGoalsRefreshFailed(false)
     try {
       await mutation.checkGoals()
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setGoalsRefreshFailed(true)
     } finally {
       setRefreshingGoals(false)
