@@ -14,7 +14,8 @@ import type {
   PortfolioImportSessionPreviewResponse,
 } from "@/lib/api/portfolio/importSessionTypes";
 import useUpdatePortfolioImportRowInclusion from "@/lib/api/portfolio/useUpdatePortfolioImportRowInclusion";
-import { useFormatNumber } from "@/lib/utils/useFormatNumber";
+
+import { PortfolioImportExistingTradeRow, rowAssetLabel } from "./PortfolioImportExistingTradeRow";
 
 interface PortfolioImportExistingTradesPanelProps {
   /** What analytics was told of this import so far. */
@@ -22,20 +23,6 @@ interface PortfolioImportExistingTradesPanelProps {
   importSessionId: number;
   onPreviewRefetch: () => Promise<unknown>;
   preview: PortfolioImportSessionPreviewResponse;
-}
-
-function rowAssetLabel(row: PortfolioImportPreviewRow) {
-  const normalized = row.normalized ?? {};
-  for (const key of ["ticker", "isin", "assetName"] as const) {
-    const value = normalized[key];
-    if (typeof value === "string" && value.trim()) return value;
-  }
-  return undefined;
-}
-
-function rowNumber(row: PortfolioImportPreviewRow, key: "quantity" | "unitPrice") {
-  const value = row.normalized?.[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
 /**
@@ -51,7 +38,6 @@ export function PortfolioImportExistingTradesPanel({
   preview,
 }: PortfolioImportExistingTradesPanelProps) {
   const t = useTranslations();
-  const formatNumber = useFormatNumber();
   const updateInclusion = useUpdatePortfolioImportRowInclusion();
   // A row's id while its switch is saved, or "all" while every row is.
   const [pending, setPending] = useState<number | "all">();
@@ -96,20 +82,10 @@ export function PortfolioImportExistingTradesPanel({
           {rows.map((row) => {
             const included = row.status === "ready";
             const label = rowAssetLabel(row) ?? t("portfolio-import-existing-trades-row", { row: row.rowNumber });
-            const quantity = rowNumber(row, "quantity");
             const switchId = `existing-trades-row-${row.id}`;
             return (
               <li key={row.id} className="flex items-center justify-between gap-3 py-2">
-                <div className="min-w-0">
-                  <label htmlFor={switchId} className="text-foreground block truncate text-sm font-medium">
-                    {label}
-                  </label>
-                  <div className="text-muted-foreground text-xs">
-                    {quantity === undefined
-                      ? t("portfolio-import-existing-trades-row", { row: row.rowNumber })
-                      : t("portfolio-import-existing-trades-quantity", { quantity: formatNumber(quantity), row: row.rowNumber })}
-                  </div>
-                </div>
+                <PortfolioImportExistingTradeRow htmlFor={switchId} row={row} />
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="text-muted-foreground text-xs" aria-hidden="true">
                     {included ? t("portfolio-import-existing-trades-included") : t("portfolio-import-existing-trades-skipped")}

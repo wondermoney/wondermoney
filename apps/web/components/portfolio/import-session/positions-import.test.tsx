@@ -21,6 +21,7 @@ import ptMessages from "../../../messages/pt/common.json";
 import { PortfolioImportColumnMappingStep } from "./PortfolioImportColumnMappingStep";
 import { PortfolioImportConfirmStep } from "./PortfolioImportConfirmStep";
 import { PortfolioImportModeSelector } from "./PortfolioImportModeSelector";
+import { PortfolioImportTerminalStep } from "./PortfolioImportTerminalStep";
 
 const state = vi.hoisted(() => ({
   confirm: vi.fn(),
@@ -199,6 +200,22 @@ test("does not let the same holdings file through as a trade history", async () 
 
   screen.getByText(m["portfolio-import-column-validation-transaction-date"]);
   assert.equal(onSubmit.mock.calls.length, 0);
+});
+
+test("says in the result which rows were held back because their asset already has trades", async () => {
+  const user = userEvent.setup();
+  renderWith(
+    <PortfolioImportTerminalStep
+      onClose={() => {}}
+      preview={positionsPreview([heldBackRow()], { importedRows: 1, readyRows: 0, terminalKind: "partial_success" })}
+    />,
+  );
+
+  screen.getByText(m["portfolio-import-terminal-partial"]);
+  assert.equal(screen.queryByText(m["portfolio-import-details-failed"]), null);
+  await user.click(screen.getByRole("button", { name: "1 row is for an asset that already has trades" }));
+  screen.getByText("AAPL");
+  screen.getByText("Row 2 · 10 units");
 });
 
 test("warns about rows for assets with trades and includes one when the person switches it on", async () => {

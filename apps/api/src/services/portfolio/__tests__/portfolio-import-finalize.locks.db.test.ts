@@ -14,14 +14,16 @@ import { FinancialBroker } from '@entity/FinancialBroker';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
-import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { PortfolioImportSession, PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { Tenant } from '@entity/Tenant';
 import { parseCsvRows } from '@service/account/csv-upload-boundary.service';
 
+import type { PortfolioColumnMapping } from '../portfolio-csv-column-mapping.schema';
 import portfolioCsvColumnMappingService from '../portfolio-csv-column-mapping.service';
 import PortfolioCsvParsePreviewService from '../portfolio-csv-parse-preview.service';
 import portfolioImportAssetResolutionService from '../portfolio-import-asset-resolution.service';
 import service from '../portfolio-import-finalize.service';
+import { EXISTING_TRADES_SKIP_REASON } from '../portfolio-import-positions';
 import portfolioImportSessionService from '../portfolio-import-session.service';
 import portfolioTransactionService from '../portfolio-transaction.service';
 
@@ -124,21 +126,33 @@ describe.runIf(TEST_SERVER_URL)('what an import being written keeps from others'
     const inRequest = <T>(work: () => Promise<T>) => RequestContext.create(db.orm.em, work);
 
     /** A confirmed import of a file with these trades, each `type quantity`, each with its number as order id when `numbered`. */
-    async function confirmed(trades: string[], { numbered = false } = {}) {
-      const csv = ['Date,Type,Symbol,Quantity,Price,Currency,Order', ...trades.map((trade, index) => {
+    const confirmed = (trades: string[], { numbered = false } = {}) => confirmedFile(
+      ['Date,Type,Symbol,Quantity,Price,Currency,Order', ...trades.map((trade, index) => {
         const [type, quantity] = trade.split(' ');
         return `2026-11-${10 + index},${type},AAPL,${quantity},10,USD,${index + 1}`;
-      })].join('\n');
+      })],
+      { currency: 'Currency', quantity: 'Quantity', ticker: 'Symbol', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price', ...(numbered ? { externalTransactionId: 'Order' } : {}) },
+    );
+
+    /** A confirmed import of a file that says this many AAPL shares are held. */
+    const confirmedPosition = (quantity: number) => confirmedFile(
+      ['Symbol,Quantity,Average cost,Currency,Acquired', `AAPL,${quantity},9,USD,2026-11-02`],
+      { currency: 'Currency', quantity: 'Quantity', ticker: 'Symbol', transactionDate: 'Acquired', unitPrice: 'Average cost' },
+      PortfolioImportSessionType.POSITIONS,
+    );
+
+    async function confirmedFile(lines: string[], columnMapping: PortfolioColumnMapping, importType = PortfolioImportSessionType.TRADES) {
+      const csv = lines.join('\n');
       const reader = { getObjectSize: () => Promise.resolve(csv.length), getObjectText: () => Promise.resolve(csv) };
       const appuser = await db.em().findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey });
       const tenant = { tenantKey: household.tenant.tenantKey };
       return inRequest(async () => {
-        const { portfolioImportSessionKey: importSessionId } = await portfolioImportSessionService.createSession({ appuser, correlationId: `import-${Math.random()}`, portfolioId: setup.portfolio.portfolioKey, s3Bucket: 'bucket', s3Key: 'key', tenant });
+        const { portfolioImportSessionKey: importSessionId } = await portfolioImportSessionService.createSession({ appuser, correlationId: `import-${Math.random()}`, importType, portfolioId: setup.portfolio.portfolioKey, s3Bucket: 'bucket', s3Key: 'key', tenant });
         await db.em().nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { status: PortfolioImportSessionStatus.PARSING });
         await inRequest(() => new PortfolioCsvParsePreviewService().parseImportSession({ importSessionId }, { ...reader, parseCsvRows }));
         await inRequest(() => portfolioCsvColumnMappingService.confirmColumnMapping({
           appuser,
-          columnMapping: { currency: 'Currency', quantity: 'Quantity', ticker: 'Symbol', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price', ...(numbered ? { externalTransactionId: 'Order' } : {}) },
+          columnMapping,
           importSessionId,
           layout: { dataStartRowIndex: 1, headerRowIndex: 0 },
           tenant,
@@ -195,6 +209,30 @@ describe.runIf(TEST_SERVER_URL)('what an import being written keeps from others'
 
       expect(first).toMatchObject({ failedRows: 0, importedRows: 1 });
       expect(second).toMatchObject({ failedRows: 0, importedRows: 2 });
+      expect(await stored()).toBe(3);
+    });
+
+    it('holds a position back when the other import is still writing its trades', async () => {
+      const trades = await confirmed(['BUY 5']);
+      const position = await confirmedPosition(5);
+
+      const [first, second] = await overlapping(trades, position);
+
+      expect(first).toMatchObject({ failedRows: 0, importedRows: 1 });
+      expect(second).toMatchObject({ failedRows: 0, importedRows: 0, skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL });
+      expect(await stored()).toBe(1);
+      expect(await db.em().findOneOrFail(PortfolioImportRow, { portfolioImportSessionKey: { portfolioImportSessionKey: position } })).toMatchObject({ failureReason: null, skipReason: EXISTING_TRADES_SKIP_REASON, status: PortfolioImportRowStatus.SKIPPED });
+    });
+
+    it('writes a position that comes before the other import\'s trades, and the trades after it', async () => {
+      const position = await confirmedPosition(5);
+      const trades = await confirmed(['BUY 1', 'SELL 6']);
+
+      const [first, second] = await overlapping(position, trades);
+
+      expect(first).toMatchObject({ failedRows: 0, importedRows: 1, status: PortfolioImportSessionStatus.SUCCEEDED });
+      // A file of trades adds to what is held, as it does when the position was there from the start.
+      expect(second).toMatchObject({ failedRows: 0, importedRows: 2, status: PortfolioImportSessionStatus.SUCCEEDED });
       expect(await stored()).toBe(3);
     });
   });

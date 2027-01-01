@@ -21,6 +21,7 @@ import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.ser
 import { certificateImportAmounts } from './certificate-import-amounts';
 import { MAINTENANCE_FAILURE, portfolioRowFailure } from './portfolio-import-failures';
 import portfolioImportParserSpecService from './portfolio-import-parser-spec.service';
+import { countExistingTradeRows, holdBackRowsTradedSince, isPositionsSession } from './portfolio-import-positions';
 import { identifyImportRows, type ImportedTradeRow, orderSharedId } from './portfolio-import-row-identity';
 import { buysNeededBySale, inTradeOrder, toDate } from './portfolio-import-row-order';
 import { terminalKind, type TerminalKind } from './portfolio-import-session-state';
@@ -89,6 +90,7 @@ class PortfolioImportFinalizeService {
 
       const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey.financialAssetTypeKey', 'importedFinancialTransactionKey'] });
       await settleOrderRowIds(em, session, rows);
+      const heldBackRows = await holdBackRowsTradedSince(em, session, rows);
       const queue = inTradeOrder(rows);
 
       const create = deps.createPortfolioTransaction ?? ((appuser, params, entityManager) => portfolioTransactionService.createPortfolioTransaction(appuser, params, entityManager));
@@ -244,13 +246,16 @@ class PortfolioImportFinalizeService {
       const summary = summarizeRows(rows);
       const rowFailureReason = getFirstRowFailureReason(rows);
       const remainingBlocking = summary.failedRows + summary.duplicateRows + summary.invalidRows + summary.skippedRows + summary.readyRows;
-      const nextStatus = summary.importedRows > 0 && remainingBlocking === 0 ? PortfolioImportSessionStatus.SUCCEEDED : summary.importedRows > 0 ? PortfolioImportSessionStatus.PARTIAL : PortfolioImportSessionStatus.FAILED;
+      // Nothing was written because of trades added since the preview: that is the person's to decide, as
+      // it is in the preview, so the import goes back to its review.
+      const backToReview = heldBackRows > 0 && summary.importedRows === 0 && summary.failedRows === 0;
+      const nextStatus = summary.importedRows > 0 && remainingBlocking === 0 ? PortfolioImportSessionStatus.SUCCEEDED : summary.importedRows > 0 || backToReview ? PortfolioImportSessionStatus.PARTIAL : PortfolioImportSessionStatus.FAILED;
       // `duplicate_only` carries information the status alone loses, so it is kept
       // as an explicit case; every other terminal kind comes from the shared mapper.
-      const sessionTerminalKind: TerminalKind = summary.importedRows === 0 && summary.duplicateRows > 0 && remainingBlocking === summary.duplicateRows ? 'duplicate_only' : terminalKind(nextStatus);
+      const sessionTerminalKind: TerminalKind | undefined = backToReview ? undefined : summary.importedRows === 0 && summary.duplicateRows > 0 && remainingBlocking === summary.duplicateRows ? 'duplicate_only' : terminalKind(nextStatus);
       session.status = nextStatus;
       const preservedSummary = session.summaryJson ?? {};
-      session.summaryJson = { ...preservedSummary, ...summary, ...(rowFailureReason ? { failureReason: rowFailureReason } : {}), ...(maintenanceFailed ? { importMaintenanceError: MAINTENANCE_FAILURE } : {}), status: nextStatus, terminalKind: sessionTerminalKind };
+      session.summaryJson = { ...preservedSummary, ...summary, ...(isPositionsSession(session) ? countExistingTradeRows(rows) : {}), ...(backToReview ? { canConfirm: false } : {}), ...(rowFailureReason ? { failureReason: rowFailureReason } : {}), ...(maintenanceFailed ? { importMaintenanceError: MAINTENANCE_FAILURE } : {}), status: nextStatus, terminalKind: sessionTerminalKind };
 
       const refused = rows.filter((row) => row.status === PortfolioImportRowStatus.FAILED || row.status === PortfolioImportRowStatus.INVALID);
       // Logged and recorded once the transaction commits (below).

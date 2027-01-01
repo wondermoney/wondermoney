@@ -16,6 +16,7 @@ import {
   isDuplicateOnlyResult,
 } from "@/lib/portfolio/import-session-flow";
 
+import { PortfolioImportExistingTradeRow } from "./PortfolioImportExistingTradeRow";
 import { PortfolioImportRowDetailList } from "./PortfolioImportRowDetailList";
 import { PortfolioImportStatusBadge } from "./PortfolioImportStatusBadge";
 import { PortfolioImportUnsupportedAssetsAlert } from "./PortfolioImportUnsupportedAssetsAlert";
@@ -63,6 +64,32 @@ export function PortfolioImportTerminalStep({
     </Accordion>
   ) : null;
 
+  // Only a positions file holds rows back for existing trades. Those it was told to include were written.
+  const heldBackRows =
+    preview?.importType === "positions"
+      ? (preview.rows.existingTrades ?? []).filter((row) => row.status === "skipped")
+      : [];
+  const heldBackRowDetails = heldBackRows.length ? (
+    <Accordion type="single" collapsible className="w-full text-left">
+      <AccordionItem value="existing-trades">
+        <AccordionTrigger className="py-3 text-sm no-underline hover:no-underline">
+          {t("portfolio-import-existing-trades-title", {
+            count: Math.max(summary?.existingTradeSkippedRows ?? 0, heldBackRows.length),
+          })}
+        </AccordionTrigger>
+        <AccordionContent>
+          <ul className="grid gap-2">
+            {heldBackRows.map((row) => (
+              <li key={row.id}>
+                <PortfolioImportExistingTradeRow row={row} />
+              </li>
+            ))}
+          </ul>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  ) : null;
+
   const isFailedTerminalStatus =
     status === "failed" || status === "cancelled" || status === "expired";
   const hasVisibleCounts =
@@ -93,6 +120,7 @@ export function PortfolioImportTerminalStep({
         </div>
 
         {failedRowDetails}
+        {heldBackRowDetails}
 
         <div className="flex justify-center">
           <Button type="button" variant="secondary" onClick={onChooseAnotherFile ?? onClose}>
@@ -157,6 +185,7 @@ export function PortfolioImportTerminalStep({
       />
 
       {failedRowDetails}
+      {heldBackRowDetails}
 
       <div className="flex justify-end">
         <Button type="button" variant="secondary" onClick={onClose}>
