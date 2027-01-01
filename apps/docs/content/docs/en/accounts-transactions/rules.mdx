@@ -212,28 +212,28 @@ Each rule matches the bank's original description, ignoring capitals and accents
 
 | Rule | Description contains | Category | Merchant |
 | --- | --- | --- | --- |
-| Carrefour | “Carrefour” but not “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance” | Groceries | Carrefour |
-| E.Leclerc | “E.Leclerc” but not “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc” | Groceries | E.Leclerc |
+| Carrefour | “Carrefour” but not “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Carrefour |
+| E.Leclerc | “E.Leclerc” but not “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | E.Leclerc |
 | Intermarché | “Intermarché” but not “wintermarche” | Groceries | Intermarché |
-| Auchan | “Auchan” but not “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance” | Groceries | Auchan |
-| Lidl | “Lidl” | Groceries | Lidl |
+| Auchan | “Auchan” but not “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Auchan |
+| Lidl | “Lidl” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Lidl |
 | Monoprix | “Monoprix” | Groceries | Monoprix |
 | Picard Surgelés | “Picard Surgelés” | Groceries | Picard Surgelés |
 | TotalEnergies | “TotalEnergies”, “Relais” | Fuel | TotalEnergies |
 | SNCF | “SNCF” | Public Transport | SNCF |
 | RATP | “RATP” but not “stratp”, “bratp” | Public Transport | RATP |
 | Free Mobile | “Free Mobile” | TV, Phone & Internet | Free Mobile |
-| SFR | “SFR” but not “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru” | TV, Phone & Internet | SFR |
+| SFR | “SFR” but not “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | SFR |
 | Bouygues Telecom | “Bouygues Telecom” | TV, Phone & Internet | Bouygues Telecom |
-| EDF | “EDF” but not “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu” | Electricity | EDF |
-| Engie | “Engie” but not “engievre”, “engieß”, “engier”, “engieb”, “engiess” | — | Engie |
-| Veolia | “Veolia” | Water | Veolia |
+| EDF | “EDF” but not “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | EDF |
+| Engie | “Engie” but not “engievre”, “engieß”, “engier”, “engieb”, “engiess”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Engie |
+| Veolia | “Veolia” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Water | Veolia |
 | Uber Eats | “Uber”, “Eats” | Food delivery | Uber Eats |
 | Deliveroo | “Deliveroo” | Food delivery | Deliveroo |
 | Netflix | “Netflix” | Streaming Services | Netflix |
 | Spotify | “Spotify” | Streaming Services | Spotify |
-| Pharmacie | “Pharmacie” but not “pharmacien” | Health | — |
-| MAIF | “MAIF” but not “maiff”, “maife” | — | MAIF |
+| Pharmacie | “Pharmacie” but not “pharmacien”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | — |
+| MAIF | “MAIF” but not “maiff”, “maife”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | MAIF |
 | DGFiP | “DGFIP” | — | DGFiP |
 | France Travail | “France Travail” | — | France Travail |
 | Salaire | “Salaire” | Salary | — |
@@ -242,16 +242,16 @@ Each rule matches the bank's original description, ignoring capitals and accents
 
 | Rule | Description contains | Category | Merchant |
 | --- | --- | --- | --- |
-| REWE | “REWE” but not “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe” | Groceries | REWE |
+| REWE | “REWE” but not “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | REWE |
 | EDEKA | “EDEKA” | Groceries | EDEKA |
-| Lidl | “Lidl” | Groceries | Lidl |
+| Lidl | “Lidl” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Lidl |
 | Aldi Süd | “ALDI SU” but not “baldi” | Groceries | Aldi Süd |
 | Aldi Nord | “ALDI NORD” but not “baldi” | Groceries | Aldi Nord |
 | Kaufland | “Kaufland” | Groceries | Kaufland |
-| Penny | “Penny Markt” | Groceries | Penny |
+| Penny | “Penny Markt” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Penny |
 | Netto Marken-Discount | “Netto Marken” | Groceries | Netto Marken-Discount |
 | dm | “dm”, “drogerie” | Health | dm |
-| Rossmann | “Dirk Rossmann” | Health | Rossmann |
+| Rossmann | “Dirk Rossmann” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | Rossmann |
 | Tankstelle | “Tankstelle” | Fuel | — |
 | Deutsche Bahn | “DB Vertrieb” | Public Transport | Deutsche Bahn |
 | Telekom | “Telekom Deutschland” | TV, Phone & Internet | Telekom |
@@ -262,7 +262,7 @@ Each rule matches the bank's original description, ignoring capitals and accents
 | Rundfunkbeitrag | “Rundfunkbeitrag” | TV, Phone & Internet | Rundfunkbeitrag |
 | Lieferando | “Lieferando” | Food delivery | Lieferando |
 | Netflix | “Netflix” | Streaming Services | Netflix |
-| Apotheke | “Apotheke” but not “Apotheker” | Health | — |
+| Apotheke | “Apotheke” but not “Apotheker”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | — |
 | HUK-COBURG | “HUK-COBURG” | — | HUK-COBURG |
 | Finanzamt | “Finanzamt” | — | Finanzamt |
 | Familienkasse | “Familienkasse” | — | Familienkasse |
