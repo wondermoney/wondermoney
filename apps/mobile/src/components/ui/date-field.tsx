@@ -1,6 +1,7 @@
 import { createElement, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, TextInput, useColorScheme, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
 import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
@@ -111,10 +112,13 @@ function NativeDatePicker(props: DateTimePickerProps) {
 const KEYBOARD_LEAVES_MS = 1000
 
 /**
- * iOS's calendar under its field, scrolled into view when it opens. A form slides back down as the
- * keyboard leaves, so with one up it waits for that. The native calendar has no height at first and
- * gets it later; its size is followed until it is touched, so a month that takes another height
- * doesn't move the page under the finger.
+ * iOS's calendar under its field, scrolled into view when it opens. `FormScrollView` slides back down
+ * as the keyboard leaves, so with one up it waits for keyboard-controller's `keyboardDidHide`, not
+ * React Native's. That one is iOS's and comes about 0.2s sooner: the library times its own end by the
+ * keyboard's spring, and then sets a page that was at its end to where it ended without the calendar.
+ *
+ * The native calendar has no height at first and gets it later; its size is followed until it is
+ * touched, so a month that takes another height doesn't move the page under the finger.
  */
 function CalendarInView({ calendar, children, style }: { calendar: ReactNode; children: ReactNode; style: StyleProp<ViewStyle> }) {
   const scrollIntoView = useContext(ScrollIntoViewContext)
@@ -131,7 +135,7 @@ function CalendarInView({ calendar, children, style }: { calendar: ReactNode; ch
   }, [scrollIntoView])
 
   useLayoutEffect(() => {
-    if (!Keyboard.isVisible()) return
+    if (!KeyboardController.isVisible()) return
     const current = state.current
     current.keyboardUp = true
     const stop = () => {
@@ -143,7 +147,7 @@ function CalendarInView({ calendar, children, style }: { calendar: ReactNode; ch
       current.keyboardUp = false
       show()
     }
-    const subscription = Keyboard.addListener('keyboardDidHide', left)
+    const subscription = KeyboardEvents.addListener('keyboardDidHide', left)
     const limit = setTimeout(left, KEYBOARD_LEAVES_MS)
     return stop
   }, [show])

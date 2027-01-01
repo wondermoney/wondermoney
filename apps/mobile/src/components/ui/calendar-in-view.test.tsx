@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { AccessibilityInfo, DeviceEventEmitter, Keyboard, ScrollView, View } from 'react-native'
+import { AccessibilityInfo, ScrollView, View } from 'react-native'
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -36,17 +37,23 @@ describe.each([['a form', form], ['a sheet', sheet]])('a calendar opened in %s',
   let scrollTo: jest.SpyInstance
   /** Where the calendar with its Done button sits in the scrolled content. */
   let place: { y: number; height: number }
+  let listeners: Map<string, Set<() => void>>
 
   beforeEach(() => {
     jest.useFakeTimers()
     place = { y: 700, height: CALENDAR }
+    listeners = new Map()
+    jest.spyOn(KeyboardEvents, 'addListener').mockImplementation(((name: string, listener: () => void) => {
+      listeners.set(name, (listeners.get(name) ?? new Set()).add(listener))
+      return { remove: () => listeners.get(name)?.delete(listener) }
+    }) as never)
     scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: object) => void }, 'scrollTo').mockImplementation(() => {})
     scrollTo.mockClear()
     jest.spyOn(ScrollView.prototype as unknown as { getInnerViewRef: () => object }, 'getInnerViewRef').mockReturnValue({})
     jest.spyOn(View.prototype as unknown as { measureLayout: (...args: unknown[]) => void }, 'measureLayout')
       .mockImplementation((_content, onSuccess) => (onSuccess as (...at: number[]) => void)(0, place.y, 390, place.height))
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false)
-    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false)
+    jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(false)
   })
 
   afterEach(() => {
@@ -61,6 +68,8 @@ describe.each([['a form', form], ['a sheet', sheet]])('a calendar opened in %s',
     return node
   }
   const grow = (height: number) => fireEvent(screen.getByTestId('native-calendar').parent!, 'layout', layoutEvent(height))
+  /** An event as keyboard-controller sends it. */
+  const keyboard = (name: string) => act(async () => { [...(listeners.get(name) ?? [])].forEach((listener) => listener()) })
   const settle = () => act(async () => { await Promise.resolve() })
 
   /** Opens the calendar with the page scrolled to `offset`, and gives it its height. */
@@ -101,21 +110,21 @@ describe.each([['a form', form], ['a sheet', sheet]])('a calendar opened in %s',
   })
 
   it('waits for the keyboard to have left, and measures the page as it is then', async () => {
-    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+    jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(true)
     await open(500)
     expect(scrollTo).not.toHaveBeenCalled()
 
     // The form slides back down as the keyboard leaves.
     await fireEvent(scroller(), 'scroll', { nativeEvent: { contentOffset: { x: 0, y: 200 } } })
-    await act(async () => { DeviceEventEmitter.emit('keyboardWillHide', {}) })
+    await keyboard('keyboardWillHide')
     expect(scrollTo).not.toHaveBeenCalled()
-    await act(async () => { DeviceEventEmitter.emit('keyboardDidHide', {}) })
+    await keyboard('keyboardDidHide')
     expect(scrollTo).toHaveBeenCalledTimes(1)
     expect(scrollTo).toHaveBeenCalledWith({ y: 700 + CALENDAR + MARGIN - VIEWPORT, animated: true })
   })
 
   it('doesn’t wait forever for a keyboard that never says it left', async () => {
-    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+    jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(true)
     await open()
     await act(async () => { jest.advanceTimersByTime(1000) })
     expect(scrollTo).toHaveBeenCalledTimes(1)
@@ -130,13 +139,11 @@ describe.each([['a form', form], ['a sheet', sheet]])('a calendar opened in %s',
   })
 
   it('scrolls nothing when it is closed before the keyboard has left', async () => {
-    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+    jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(true)
     await open()
     await fireEvent.press(screen.getByTestId('date-trigger'))
-    await act(async () => {
-      DeviceEventEmitter.emit('keyboardDidHide', {})
-      jest.advanceTimersByTime(1000)
-    })
+    await keyboard('keyboardDidHide')
+    await act(async () => { jest.advanceTimersByTime(1000) })
     expect(scrollTo).not.toHaveBeenCalled()
   })
 })
