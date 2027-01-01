@@ -4395,7 +4395,7 @@ self.__WM_TRANSLATIONS__.en = {
       "fields": {
         "year": "Year the benefit is paid",
         "grossMonthly": "Gross monthly salary",
-        "allowances": "Allowances",
+        "allowances": "Holiday and Christmas allowances",
         "age": "Age when you became unemployed",
         "contributionMonths": "Months with registered pay",
         "years20": "Years with registered pay in the last 20",
@@ -4403,14 +4403,14 @@ self.__WM_TRANSLATIONS__.en = {
         "dependants": "Children or dependants"
       },
       "allowanceOptions": {
-        "fourteen": "14 payments (holiday and Christmas paid separately)",
-        "twelfths": "In twelfths (the salary already includes them)"
+        "fourteen": "Paid separately (14 payments)",
+        "twelfths": "In twelfths (already in the salary)"
       },
       "households": {
-        "alone": "I live alone or my partner has no right to the increase",
+        "alone": "Alone, or no right to the increase",
         "partnerWorking": "My partner is working",
-        "partnerUnemployed": "My partner is also unemployed (registered at IEFP)",
-        "singleParent": "I am the only parent in the household"
+        "partnerUnemployed": "My partner is also unemployed",
+        "singleParent": "I am the only parent"
       },
       "help": {
         "year": "The limits follow the IAS of the year each month is paid, even if the benefit started the year before.",
@@ -4513,15 +4513,15 @@ self.__WM_TRANSLATIONS__.en = {
       "fields": {
         "grossMonthly": "Gross monthly salary",
         "year": "Year of the sick leave",
-        "allowances": "Allowances",
+        "allowances": "Holiday and Christmas allowances",
         "sickDays": "Days of sick leave",
         "dependants": "Children up to 16 (or 24 with child benefit)",
         "disabilityBonus": "Does your household receive the disability bonus for a child or dependant?",
         "hospitalisation": "Hospital stay or outpatient surgery"
       },
       "allowanceOptions": {
-        "fourteen": "14 payments (holiday and Christmas paid separately)",
-        "twelfths": "In twelfths (the salary already includes them)"
+        "fourteen": "Paid separately (14 payments)",
+        "twelfths": "In twelfths (already in the salary)"
       },
       "disabilityBonusOptions": {
         "no": "No",
@@ -5352,7 +5352,6 @@ self.__WM_TRANSLATIONS__.en = {
       "description": "Estimate your state pension in Portugal: monthly amount, replacement rate and gap.",
       "pageTitle": "State pension calculator Portugal 2027: old-age pension",
       "pageDescription": "Rough estimate of the Portuguese old-age pension for careers from 2002, with two retirement dates side by side and their break-even age.",
-      "ageValue": "{{years}} years and {{months}} months",
       "fields": {
         "grossMonthly": "Average gross monthly salary (today's euros)",
         "year": "Year the pension starts",
@@ -5422,7 +5421,7 @@ self.__WM_TRANSLATIONS__.en = {
         "sameDate": "The two dates are the same. Change the other date to see them side by side.",
         "unreachable": "With {{years}} years of contributions this date is too early: you would have started contributing before 16.",
         "notOpen": "Early retirement in the general regime needs 40 years of contributions, so this age is not open with {{years}}. The normal age is {{normal}}.",
-        "breakEven": "The later date catches up at {{years}} years and {{months}} months: from then on it has paid out more in total.",
+        "breakEven": "The later date catches up at {{age}}: from then on it has paid out more in total.",
         "noBreakEven": "By age {{age}} the later date has not made up the payments it went without.",
         "aheadEarlier": "By age {{age}} the earlier date has paid out {{more}} more.",
         "aheadLater": "By age {{age}} the later date has paid out {{more}} more.",
@@ -5450,8 +5449,8 @@ self.__WM_TRANSLATIONS__.en = {
         "unsupportedOther": "Early retirement for very long careers (48 years of contributions, or 46 if you started before 17: no penalty and no factor), for long-term unemployment and for physically demanding professions, where the factor can still apply, and disability pensions. Nor the update of a pension already being paid: one awarded in 2026 keeps its calculation and rises from January 2027 under Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Two dates side by side",
         "methodCompareBody": "The comparison prices the same career at two retirement dates, so it leaves out the years of contributions that working longer would add. It adds 14 payments a year from each date up to age {{age}} and stays at the gross pension, in today's euros: no IRS and no update of the pension after retirement. The break-even is the age at which the later date's total reaches the earlier one's.",
-        "compareExample": "Side by side, retiring at {{ageYears}} years and {{ageMonths}} months pays {{monthly}} a month, and at {{otherYears}} years and {{otherMonths}} months it pays {{otherMonthly}}.",
-        "compareExampleTotals": "Up to age {{horizon}} the first receives {{enteredTotal}} in total and the second {{otherTotal}}, and from {{breakEvenYears}} years and {{breakEvenMonths}} months on the second has paid out more.",
+        "compareExample": "Side by side, retiring at {{age}} pays {{monthly}} a month, and at {{otherAge}} it pays {{otherMonthly}}.",
+        "compareExampleTotals": "Up to age {{horizon}} the first receives {{enteredTotal}} in total and the second {{otherTotal}}, and from {{breakEvenAge}} on the second has paid out more.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social guide: old-age pension",
         "sourceLaw": "Decreto-Lei n.º 187/2007, consolidated (Diário da República)",
@@ -8672,7 +8671,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "municipalities": {
         "manual": "Another municipality",
-        "manualOption": "Another municipality (I'll enter the reference rent)"
+        "manualOption": "Another municipality (enter it)"
       },
       "typologies": {
         "t0": "T0",

@@ -4405,14 +4405,14 @@ self.__WM_TRANSLATIONS__.pt = {
         "dependants": "Filhos ou dependentes"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagamentos (subsídios de férias e de Natal à parte)",
-        "twelfths": "Em duodécimos (o salário já os inclui)"
+        "fourteen": "Pagos à parte (14 pagamentos)",
+        "twelfths": "Em duodécimos (já no salário)"
       },
       "households": {
-        "alone": "Vivo sozinho/a ou o/a parceiro/a não dá direito ao aumento",
-        "partnerWorking": "O/a meu/minha parceiro/a trabalha",
-        "partnerUnemployed": "O/a meu/minha parceiro/a também está desempregado/a (inscrito/a no IEFP)",
-        "singleParent": "Sou o único responsável do agregado"
+        "alone": "Sozinho/a ou sem direito ao aumento",
+        "partnerWorking": "Parceiro/a a trabalhar",
+        "partnerUnemployed": "Parceiro/a também desempregado/a",
+        "singleParent": "Único responsável do agregado"
       },
       "help": {
         "year": "Os limites seguem o IAS do ano em que cada mês é pago, mesmo que o subsídio tenha começado no ano anterior.",
@@ -4515,15 +4515,15 @@ self.__WM_TRANSLATIONS__.pt = {
       "fields": {
         "grossMonthly": "Salário bruto mensal",
         "year": "Ano da baixa",
-        "allowances": "Subsídios",
+        "allowances": "Subsídios de férias e de Natal",
         "sickDays": "Dias de baixa",
         "dependants": "Filhos até 16 anos (ou 24 com abono de família)",
         "disabilityBonus": "O teu agregado familiar recebe a bonificação por deficiência de um filho ou dependente?",
         "hospitalisation": "Internamento hospitalar ou cirurgia de ambulatório"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagamentos (subsídios de férias e de Natal à parte)",
-        "twelfths": "Em duodécimos (o salário já os inclui)"
+        "fourteen": "Pagos à parte (14 pagamentos)",
+        "twelfths": "Em duodécimos (já no salário)"
       },
       "disabilityBonusOptions": {
         "no": "Não",
@@ -5354,7 +5354,6 @@ self.__WM_TRANSLATIONS__.pt = {
       "description": "Estima a pensão de reforma em Portugal: valor mensal, taxa de substituição e diferença face ao salário.",
       "pageTitle": "Simulador de pensão de reforma 2027: pensão de velhice",
       "pageDescription": "Estimativa aproximada da pensão de velhice para carreiras desde 2002, com duas datas de reforma lado a lado e a idade de equilíbrio.",
-      "ageValue": "{{years}} anos e {{months}} meses",
       "fields": {
         "grossMonthly": "Salário bruto mensal médio (euros de hoje)",
         "year": "Ano em que a pensão começa",
@@ -5424,7 +5423,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "sameDate": "As duas datas são iguais. Muda a outra data para as veres lado a lado.",
         "unreachable": "Com {{years}} anos de descontos esta data é cedo demais: terias começado a descontar antes dos 16 anos.",
         "notOpen": "A reforma antecipada no regime geral exige 40 anos de descontos, por isso esta idade não está disponível com {{years}}. A idade normal é {{normal}}.",
-        "breakEven": "A data mais tardia recupera aos {{years}} anos e {{months}} meses: a partir daí já pagou mais no total.",
+        "breakEven": "A data mais tardia recupera aos {{age}}: a partir daí já pagou mais no total.",
         "noBreakEven": "Até aos {{age}} anos a data mais tardia não recupera os pagamentos de que prescindiu.",
         "aheadEarlier": "Até aos {{age}} anos a data mais cedo pagou mais {{more}}.",
         "aheadLater": "Até aos {{age}} anos a data mais tardia pagou mais {{more}}.",
@@ -5452,8 +5451,8 @@ self.__WM_TRANSLATIONS__.pt = {
         "unsupportedOther": "Reforma antecipada por carreiras muito longas (48 anos de descontos, ou 46 se começaste antes dos 17: sem penalização nem fator), por desemprego de longa duração e em profissões de desgaste rápido, em que o fator ainda se pode aplicar, e pensões de invalidez. Nem a atualização de uma pensão já em pagamento: a atribuída em 2026 mantém o cálculo e sobe desde janeiro de 2027 pela Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Duas datas lado a lado",
         "methodCompareBody": "A comparação avalia a mesma carreira em duas datas de reforma, por isso não conta os anos de descontos que trabalhar mais acrescentaria. Soma 14 pagamentos por ano desde cada data até aos {{age}} anos e fica-se pelo valor bruto da pensão, em euros de hoje: sem IRS e sem atualizações da pensão depois da reforma. O ponto de equilíbrio é a idade em que o total da data mais tardia alcança o da mais antiga.",
-        "compareExample": "Lado a lado, reformar-te aos {{ageYears}} anos e {{ageMonths}} meses paga {{monthly}} por mês e, aos {{otherYears}} anos e {{otherMonths}} meses, paga {{otherMonthly}}.",
-        "compareExampleTotals": "Até aos {{horizon}} anos, a primeira data recebe {{enteredTotal}} no total e a segunda {{otherTotal}}, e a partir dos {{breakEvenYears}} anos e {{breakEvenMonths}} meses a segunda já pagou mais.",
+        "compareExample": "Lado a lado, reformar-te aos {{age}} paga {{monthly}} por mês e, aos {{otherAge}}, paga {{otherMonthly}}.",
+        "compareExampleTotals": "Até aos {{horizon}} anos, a primeira data recebe {{enteredTotal}} no total e a segunda {{otherTotal}}, e a partir dos {{breakEvenAge}} a segunda já pagou mais.",
         "sourcesTitle": "Fontes",
         "sourceGuide": "Guia da Segurança Social: pensão de velhice",
         "sourceLaw": "Decreto-Lei n.º 187/2007, texto consolidado (Diário da República)",
@@ -8674,7 +8673,7 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "municipalities": {
         "manual": "Outro concelho",
-        "manualOption": "Outro concelho (introduzo a renda de referência)"
+        "manualOption": "Outro concelho (renda à mão)"
       },
       "typologies": {
         "t0": "T0",
@@ -8753,15 +8752,15 @@ self.__WM_TRANSLATIONS__.pt = {
         "correctedIncome": "Rendimento mensal corrigido",
         "score": "Pontuação estimada",
         "band": "Escalão e percentagem",
-        "tableNote": "Renda de referência de {{municipality}} ({{typology}}): {{referenceRent}}. É o limite máximo de renda da {{act}} para {{year}}, lido a {{date}}.",
-        "tableNoteUpdated": "Renda de referência de {{municipality}} ({{typology}}) em {{year}}: {{referenceRent}}. É o limite máximo da {{act}} com a subida de {{update}} do coeficiente de atualização das rendas (artigo 3.º). O valor oficial pode ter outro arredondamento.",
+        "tableNote": "Renda de referência (concelho: {{municipality}}, {{typology}}): {{referenceRent}}. É o limite máximo de renda da {{act}} para {{year}}, lido a {{date}}.",
+        "tableNoteUpdated": "Renda de referência em {{year}} (concelho: {{municipality}}, {{typology}}): {{referenceRent}}. É o limite máximo da {{act}} com a subida de {{update}} do coeficiente de atualização das rendas (artigo 3.º). O valor oficial pode ter outro arredondamento.",
         "manualNote": "Renda de referência que introduziste: {{referenceRent}}. Não vem da tabela oficial, que cobre os 308 concelhos por tipologia.",
         "periodNote": "{{percentage}} é a percentagem do {{band}} nos primeiros {{monthsPerApplication}} meses de apoio; o programa paga até {{maxMonths}} meses, com a percentagem a descer a cada 12.",
         "coverage": "Estimativa indicativa. A renda de referência é o limite máximo que a {{act}} fixa para cada concelho e tipologia, atualizado todos os anos em janeiro; desde setembro de 2026 substituiu a tabela anterior do Programa de Apoio ao Arrendamento, que o Portal da Habitação ainda publica com valores mais baixos e que podes introduzir à mão. O IHRU decide a candidatura, a pontuação e a atribuição, por ordem de rendimento e agregado e até ao orçamento do ano. Não cobre as listas de espera, as condições do senhorio, as majorações de áreas históricas, do interior ou de famílias monoparentais, o acréscimo de 0,25 por pessoa com deficiência na escala de equivalência nem a renovação anual. Não é uma garantia de apoio."
       },
       "guide": {
         "exampleTitle": "Exemplo prático",
-        "example": "Um casal de {{applicantAge}} e {{partnerAge}} anos com uma criança de {{childAge}} anos, {{members}} pessoas, ganha {{income}} por mês e quer arrendar um {{typology}} no concelho de {{municipality}} por {{rent}}. A renda de referência é {{referenceRent}}, a taxa de esforço fica em {{effortRate}} e o rendimento corrigido em {{correctedIncome}}. A pontuação chega a {{score}} pontos, o que dá o {{band}} e {{percentage}}: o apoio é {{subsidy}} por mês e a renda fica em {{outOfPocket}}.",
+        "example": "Um casal de {{applicantAge}} e {{partnerAge}} anos com uma criança de {{childAge}} anos, {{members}} pessoas, ganha {{income}} por mês e quer arrendar um {{typology}} por {{rent}} (concelho: {{municipality}}). A renda de referência é {{referenceRent}}, a taxa de esforço fica em {{effortRate}} e o rendimento corrigido em {{correctedIncome}}. A pontuação chega a {{score}} pontos, o que dá o {{band}} e {{percentage}}: o apoio é {{subsidy}} por mês e a renda fica em {{outOfPocket}}.",
         "flowCaption": "O apoio é a percentagem aplicada à menor das duas rendas.",
         "breakdownCaption": "O esforço, a pontuação e o que sobra para o teu bolso.",
         "methodTitle": "Como se calcula",

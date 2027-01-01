@@ -4403,13 +4403,13 @@ self.__WM_TRANSLATIONS__.fr = {
         "dependants": "Enfants ou personnes à charge"
       },
       "allowanceOptions": {
-        "fourteen": "14 versements (primes de vacances et de Noël à part)",
-        "twelfths": "Lissées (le salaire les inclut déjà)"
+        "fourteen": "Versées à part (14 versements)",
+        "twelfths": "Lissées (déjà dans le salaire)"
       },
       "households": {
-        "alone": "Je vis seul(e) ou mon conjoint ne donne pas droit à la majoration",
+        "alone": "Seul(e) ou sans majoration",
         "partnerWorking": "Mon conjoint travaille",
-        "partnerUnemployed": "Mon conjoint est aussi au chômage (inscrit à l'IEFP)",
+        "partnerUnemployed": "Mon conjoint est aussi au chômage",
         "singleParent": "Je suis le seul parent du foyer"
       },
       "help": {
@@ -4520,8 +4520,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "hospitalisation": "Hospitalisation ou chirurgie ambulatoire"
       },
       "allowanceOptions": {
-        "fourteen": "14 paiements (primes de vacances et de Noël à part)",
-        "twelfths": "Étalées sur 12 mois (le salaire les inclut déjà)"
+        "fourteen": "Versées à part (14 versements)",
+        "twelfths": "Lissées (déjà dans le salaire)"
       },
       "disabilityBonusOptions": {
         "no": "Non",
@@ -5352,7 +5352,6 @@ self.__WM_TRANSLATIONS__.fr = {
       "description": "Estimez votre pension de retraite au Portugal : montant mensuel, taux de remplacement et écart avec votre salaire.",
       "pageTitle": "Pension de retraite au Portugal 2027 : simulateur",
       "pageDescription": "Estimation approximative de la pension de vieillesse depuis 2002, avec deux dates de départ côte à côte et leur âge d'équilibre.",
-      "ageValue": "{{years}} ans et {{months}} mois",
       "fields": {
         "grossMonthly": "Salaire brut mensuel moyen (euros d'aujourd'hui)",
         "year": "Année de départ de la pension",
@@ -5422,7 +5421,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "sameDate": "Les deux dates sont identiques. Changez l'autre date pour les voir côte à côte.",
         "unreachable": "Avec {{years}} années de cotisation, cette date est trop précoce : vous auriez commencé à cotiser avant 16 ans.",
         "notOpen": "Le départ anticipé dans le régime général exige 40 années de cotisation : cet âge n'est donc pas ouvert avec {{years}}. L'âge normal est de {{normal}}.",
-        "breakEven": "La date la plus tardive rattrape l'autre à {{years}} ans et {{months}} mois : à partir de là, elle a versé plus au total.",
+        "breakEven": "La date la plus tardive rattrape l'autre à {{age}} : à partir de là, elle a versé plus au total.",
         "noBreakEven": "Jusqu'à {{age}} ans, la date la plus tardive ne rattrape pas les versements auxquels elle a renoncé.",
         "aheadEarlier": "Jusqu'à {{age}} ans, la date la plus précoce a versé {{more}} de plus.",
         "aheadLater": "Jusqu'à {{age}} ans, la date la plus tardive a versé {{more}} de plus.",
@@ -5450,8 +5449,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "unsupportedOther": "Le départ anticipé pour carrière très longue (48 années de cotisation, ou 46 si vous avez commencé avant 17 ans : ni décote ni facteur), pour chômage de longue durée et pour les métiers pénibles, où le facteur peut encore s'appliquer, ainsi que les pensions d'invalidité. Ni la revalorisation d'une pension déjà versée : celle attribuée en 2026 garde son calcul et augmente dès janvier 2027 selon la Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Deux dates côte à côte",
         "methodCompareBody": "La comparaison évalue la même carrière à deux dates de départ, donc elle ne compte pas les années de cotisation qu'un départ plus tardif ajouterait. Elle additionne 14 versements par an depuis chaque date jusqu'à {{age}} ans et s'en tient à la pension brute, en euros d'aujourd'hui : sans impôt et sans revalorisation après le départ. Le point d'équilibre est l'âge auquel le total de la date la plus tardive rejoint celui de la plus précoce.",
-        "compareExample": "Côte à côte, un départ à {{ageYears}} ans et {{ageMonths}} mois verse {{monthly}} par mois, et à {{otherYears}} ans et {{otherMonths}} mois il verse {{otherMonthly}}.",
-        "compareExampleTotals": "Jusqu'à {{horizon}} ans, la première date perçoit {{enteredTotal}} au total et la seconde {{otherTotal}}, et à partir de {{breakEvenYears}} ans et {{breakEvenMonths}} mois la seconde a versé davantage.",
+        "compareExample": "Côte à côte, un départ à {{age}} verse {{monthly}} par mois, et à {{otherAge}} il verse {{otherMonthly}}.",
+        "compareExampleTotals": "Jusqu'à {{horizon}} ans, la première date perçoit {{enteredTotal}} au total et la seconde {{otherTotal}}, et à partir de {{breakEvenAge}} la seconde a versé davantage.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Guide de la Segurança Social : pension de vieillesse",
         "sourceLaw": "Décret-loi n.º 187/2007, texte consolidé (Diário da República)",
@@ -8672,7 +8671,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "municipalities": {
         "manual": "Autre commune",
-        "manualOption": "Autre commune (je saisis le loyer de référence)"
+        "manualOption": "Autre commune (loyer à saisir)"
       },
       "typologies": {
         "t0": "T0",

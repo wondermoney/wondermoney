@@ -6,11 +6,11 @@ type ReferenceItem = {
 }
 
 interface Props {
-	title?: string
+	title: string
 	references?: ReadonlyArray<ReferenceItem>
 }
 
-const { title = "References", references = [] } = Astro.props
+const { title, references = [] } = Astro.props
 
 function getSafeExternalUrl(url?: string): string | null {
 	if (!url) {

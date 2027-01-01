@@ -93,7 +93,7 @@ export function buildPorta65Guide(locale: Lang) {
 		maxMonths: String(PORTA65_LIMITS.maxMonths),
 		year: String(PORTA65_EXAMPLE.year),
 		date: PORTA65_REFERENCE_RENTS_SOURCE.readOn,
-		act: PORTA65_REFERENCE_RENTS_SOURCE.act,
+		act: locale === "pt" ? PORTA65_REFERENCE_RENTS_SOURCE.act : PORTA65_REFERENCE_RENTS_SOURCE.actNumber,
 		update: percent(referenceRentUpdateBp(PORTA65_EXAMPLE.year), 2),
 		reviewed: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
 			new Date(PORTA65_LIMITS.reviewed),

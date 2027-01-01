@@ -4401,13 +4401,13 @@
         "dependants": "Figli o persone a carico"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagamenti (indennità di ferie e tredicesima a parte)",
-        "twelfths": "In dodicesimi (lo stipendio le include già)"
+        "fourteen": "A parte (14 pagamenti)",
+        "twelfths": "In dodicesimi (già nello stipendio)"
       },
       "households": {
-        "alone": "Vivo da solo/a o il/la partner non dà diritto alla maggiorazione",
-        "partnerWorking": "Il/la mio/a partner lavora",
-        "partnerUnemployed": "Anche il/la mio/a partner è disoccupato/a (iscritto/a all'IEFP)",
+        "alone": "Da solo/a o senza maggiorazione",
+        "partnerWorking": "Il/la partner lavora",
+        "partnerUnemployed": "Anche il/la partner è disoccupato/a",
         "singleParent": "Sono l'unico genitore del nucleo"
       },
       "help": {
@@ -4518,8 +4518,8 @@
         "hospitalisation": "Ricovero ospedaliero o chirurgia ambulatoriale"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagamenti (mensilità aggiuntive a parte)",
-        "twelfths": "In dodicesimi (lo stipendio le include già)"
+        "fourteen": "A parte (14 pagamenti)",
+        "twelfths": "In dodicesimi (già nello stipendio)"
       },
       "disabilityBonusOptions": {
         "no": "No",
@@ -5350,7 +5350,6 @@
       "description": "Stima la tua pensione di vecchiaia in Portogallo: importo mensile, tasso di sostituzione e divario rispetto allo stipendio.",
       "pageTitle": "Pensione di vecchiaia in Portogallo 2027: calcolatore",
       "pageDescription": "Stima approssimativa della pensione di vecchiaia dal 2002, con due date di pensionamento affiancate e l'età di pareggio.",
-      "ageValue": "{{years}} anni e {{months}} mesi",
       "fields": {
         "grossMonthly": "Stipendio lordo mensile medio (euro di oggi)",
         "year": "Anno di inizio della pensione",
@@ -5420,7 +5419,7 @@
         "sameDate": "Le due date sono uguali. Cambia l'altra data per vederle affiancate.",
         "unreachable": "Con {{years}} anni di contributi questa data è troppo anticipata: avresti iniziato a versare prima dei 16 anni.",
         "notOpen": "Il pensionamento anticipato nel regime generale richiede 40 anni di contributi, quindi questa età non è disponibile con {{years}}. L'età normale è {{normal}}.",
-        "breakEven": "La data più tarda recupera a {{years}} anni e {{months}} mesi: da lì in poi ha pagato di più in totale.",
+        "breakEven": "La data più tarda recupera a {{age}}: da lì in poi ha pagato di più in totale.",
         "noBreakEven": "Fino ai {{age}} anni la data più tarda non recupera le mensilità a cui ha rinunciato.",
         "aheadEarlier": "Fino ai {{age}} anni la data più anticipata ha pagato {{more}} in più.",
         "aheadLater": "Fino ai {{age}} anni la data più tarda ha pagato {{more}} in più.",
@@ -5448,8 +5447,8 @@
         "unsupportedOther": "Pensionamento anticipato per carriere molto lunghe (48 anni di contributi, o 46 se hai iniziato prima dei 17: senza penalizzazione né fattore), per disoccupazione di lunga durata e nelle professioni usuranti, in cui il fattore può ancora applicarsi, e pensioni di invalidità. Nemmeno l'adeguamento di una pensione già in pagamento: quella concessa nel 2026 mantiene il suo calcolo e sale da gennaio 2027 secondo la Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Due date affiancate",
         "methodCompareBody": "Il confronto valuta la stessa carriera a due date di pensionamento, quindi non conta gli anni di contributi che un'uscita più tarda aggiungerebbe. Somma 14 mensilità l'anno da ogni data fino ai {{age}} anni e si ferma all'importo lordo della pensione, in euro di oggi: senza IRPEF e senza rivalutazioni dopo il pensionamento. Il punto di pareggio è l'età in cui il totale della data più tarda raggiunge quello della più anticipata.",
-        "compareExample": "Affiancate, andare in pensione a {{ageYears}} anni e {{ageMonths}} mesi paga {{monthly}} al mese e, a {{otherYears}} anni e {{otherMonths}} mesi, paga {{otherMonthly}}.",
-        "compareExampleTotals": "Fino ai {{horizon}} anni la prima data riceve {{enteredTotal}} in totale e la seconda {{otherTotal}}, e da {{breakEvenYears}} anni e {{breakEvenMonths}} mesi la seconda ha già pagato di più.",
+        "compareExample": "Affiancate, andare in pensione a {{age}} paga {{monthly}} al mese e, a {{otherAge}}, paga {{otherMonthly}}.",
+        "compareExampleTotals": "Fino ai {{horizon}} anni la prima data riceve {{enteredTotal}} in totale e la seconda {{otherTotal}}, e da {{breakEvenAge}} la seconda ha già pagato di più.",
         "sourcesTitle": "Fonti",
         "sourceGuide": "Guida della Segurança Social: pensione di vecchiaia",
         "sourceLaw": "Decreto-Lei n.º 187/2007, testo consolidato (Diário da República)",
@@ -8651,7 +8650,7 @@
       "help": {
         "applicantAge": "L’età il primo giorno del mese in cui presenti la domanda (articolo 7, comma 6, della Portaria n.º 277-A/2010).",
         "year": "Determina il salario minimo e le rendite di riferimento.",
-        "household": "Contano solo i giovani richiedenti (dai 18 ai 35 anni, e in una coppia uno fino ai 37) e i loro familiari a carico : figli, figliastri e fratelli senza reddito. Non includere altre persone che vivono con te.",
+        "household": "Contano solo i giovani richiedenti (dai 18 ai 35 anni, e in una coppia uno fino ai 37) e i loro familiari a carico: figli, figliastri e fratelli senza reddito. Non includere altre persone che vivono con te.",
         "monthlyIncome": "La somma dei redditi lordi delle categorie A e B di tutti i membri, al mese. Per le prestazioni di servizi con ricevuta conta il 70 % di quel valore.",
         "municipality": "Il comune della casa che vuoi affittare. La tabella ufficiale ({{act}}) copre tutti i 308 comuni, per tipologia.",
         "referenceRent": "La rendita di riferimento della tua tipologia nel tuo comune. Se la domanda è stata decisa con la tabella precedente a settembre 2026, inserisci quel valore.",
@@ -8670,7 +8669,7 @@
       },
       "municipalities": {
         "manual": "Altro comune",
-        "manualOption": "Altro comune (inserisco la rendita di riferimento)"
+        "manualOption": "Altro comune (rendita a mano)"
       },
       "typologies": {
         "t0": "T0",
@@ -8697,7 +8696,7 @@
       },
       "conditions": {
         "title": "Le condizioni del programma",
-        "note": "Le condizioni richieste dal programma sono qui, una per una. Quelle da confermare non entrano nella stima : la domanda deve dimostrarle.",
+        "note": "Le condizioni richieste dal programma sono qui, una per una. Quelle da confermare non entrano nella stima: la domanda deve dimostrarle.",
         "age": {
           "label": "Età tra 18 e 35 anni",
           "met": "Rispettata. Il programma sostiene i giovani dai {{minAge}} ai {{maxAge}} anni, e in una coppia un membro può avere fino a {{coupleMaxAge}} anni.",
@@ -8730,11 +8729,11 @@
         },
         "otherHome": {
           "label": "Nessuno è proprietario o affittuario di un’altra casa",
-          "check": "Da confermare nella domanda : nessun membro può essere proprietario o affittuario di un’altra casa per abitazione (articolo 7, comma 1, lettera b))."
+          "check": "Da confermare nella domanda: nessun membro può essere proprietario o affittuario di un’altra casa per abitazione (articolo 7, comma 1, lettera b))."
         },
         "landlord": {
           "label": "Nessuno è parente del locatore",
-          "check": "Da confermare : nessun membro può essere parente o affine del locatore, in linea retta o collaterale (articolo 7, comma 1, lettera c))."
+          "check": "Da confermare: nessun membro può essere parente o affine del locatore, in linea retta o collaterale (articolo 7, comma 1, lettera c))."
         }
       },
       "result": {
@@ -8751,13 +8750,13 @@
         "band": "Fascia e percentuale",
         "tableNote": "Rendita di riferimento di {{municipality}} ({{typology}}): {{referenceRent}}. È il limite massimo della {{act}} per il {{year}}, letto il {{date}}.",
         "tableNoteUpdated": "Rendita di riferimento di {{municipality}} ({{typology}}) nel {{year}}: {{referenceRent}}. È il limite massimo della {{act}} con l'aumento del {{update}} del coefficiente di aggiornamento degli affitti (articolo 3). Il valore ufficiale può avere un altro arrotondamento.",
-        "manualNote": "La rendita di riferimento che hai inserito : {{referenceRent}}. Non viene dalla tabella ufficiale, che copre i 308 comuni per tipologia.",
-        "periodNote": "{{percentage}} è la percentuale della {{band}} nei primi {{monthsPerApplication}} mesi di sostegno ; il programma paga fino a {{maxMonths}} mesi, con la percentuale che scende ogni 12.",
+        "manualNote": "La rendita di riferimento che hai inserito: {{referenceRent}}. Non viene dalla tabella ufficiale, che copre i 308 comuni per tipologia.",
+        "periodNote": "{{percentage}} è la percentuale della {{band}} nei primi {{monthsPerApplication}} mesi di sostegno; il programma paga fino a {{maxMonths}} mesi, con la percentuale che scende ogni 12.",
         "coverage": "Stima indicativa. La rendita di riferimento è il limite massimo che la {{act}} fissa per ogni comune e tipologia, aggiornato ogni gennaio; da settembre 2026 ha sostituito la tabella precedente del Programa de Apoio ao Arrendamento, che il Portal da Habitação pubblica ancora con valori più bassi e che puoi inserire a mano. L’IHRU decide la domanda, il punteggio e l’assegnazione, per ordine di reddito e nucleo e entro il bilancio dell’anno. Non copre le liste d’attesa, le condizioni del locatore, le maggiorazioni per le aree storiche, l’interno o le famiglie monoparentali, lo 0,25 per persona con disabilità nella scala di equivalenza e il rinnovo annuale. Non è una garanzia di sostegno."
       },
       "guide": {
         "exampleTitle": "Esempio pratico",
-        "example": "Una coppia di {{applicantAge}} e {{partnerAge}} anni con un figlio di {{childAge}} anni, {{members}} persone, guadagna {{income}} al mese e vuole affittare un {{typology}} nel comune di {{municipality}} per {{rent}}. La rendita di riferimento è {{referenceRent}}, il tasso di sforzo è {{effortRate}} e il reddito corretto {{correctedIncome}}. Il punteggio arriva a {{score}} punti, che danno la {{band}} e il {{percentage}} : il sostegno è {{subsidy}} al mese e l’affitto resta a {{outOfPocket}}.",
+        "example": "Una coppia di {{applicantAge}} e {{partnerAge}} anni con un figlio di {{childAge}} anni, {{members}} persone, guadagna {{income}} al mese e vuole affittare un {{typology}} nel comune di {{municipality}} per {{rent}}. La rendita di riferimento è {{referenceRent}}, il tasso di sforzo è {{effortRate}} e il reddito corretto {{correctedIncome}}. Il punteggio arriva a {{score}} punti, che danno la {{band}} e il {{percentage}}: il sostegno è {{subsidy}} al mese e l’affitto resta a {{outOfPocket}}.",
         "flowCaption": "Il sostegno è la percentuale applicata alla minore delle due rendite.",
         "breakdownCaption": "Lo sforzo, il punteggio e quanto resta a carico tuo.",
         "methodTitle": "Come si calcola",
@@ -8774,13 +8773,13 @@
           "typology": "Tipologia"
         },
         "method": {
-          "base": "Il programma applica la percentuale alla minore delle due rendite : quella che pagherai e la rendita massima di riferimento del comune per la tipologia. Se il tuo affitto è più alto, il sostegno non cresce con lui. Per il 2027 aumentiamo la tabella della portaria del {{update}}, il coefficiente di aggiornamento degli affitti: l'articolo 3 lo applica dal 1° gennaio quando non viene pubblicata una revisione, e non ne abbiamo trovata nessuna. L'articolo non fissa un arrotondamento e non abbiamo trovato un elenco dell'IHRU per il 2027, quindi il valore ufficiale può differire di centesimi o essere arrotondato all'euro.",
-          "percentage": "La percentuale viene dal Quadro I della Portaria n.º 277-A/2010 : 50 %, 40 % o 30 % per i primi 12 mesi, secondo la fascia in cui cade il punteggio della domanda.",
-          "band": "Il punteggio del Quadro V somma quattro criteri, fino a 240 punti : il nucleo (fino a 90), il tasso di sforzo (fino a 90), il reddito (fino a 30) e l’affitto (fino a 30). Da 120 punti in su è la 1ª fascia, da 90 a 120 la 2ª e sotto 90 la 3ª.",
+          "base": "Il programma applica la percentuale alla minore delle due rendite: quella che pagherai e la rendita massima di riferimento del comune per la tipologia. Se il tuo affitto è più alto, il sostegno non cresce con lui. Per il 2027 aumentiamo la tabella della portaria del {{update}}, il coefficiente di aggiornamento degli affitti: l'articolo 3 lo applica dal 1° gennaio quando non viene pubblicata una revisione, e non ne abbiamo trovata nessuna. L'articolo non fissa un arrotondamento e non abbiamo trovato un elenco dell'IHRU per il 2027, quindi il valore ufficiale può differire di centesimi o essere arrotondato all'euro.",
+          "percentage": "La percentuale viene dal Quadro I della Portaria n.º 277-A/2010: 50 %, 40 % o 30 % per i primi 12 mesi, secondo la fascia in cui cade il punteggio della domanda.",
+          "band": "Il punteggio del Quadro V somma quattro criteri, fino a 240 punti: il nucleo (fino a 90), il tasso di sforzo (fino a 90), il reddito (fino a 30) e l’affitto (fino a 30). Da 120 punti in su è la 1ª fascia, da 90 a 120 la 2ª e sotto 90 la 3ª.",
           "household": "La somma del nucleo è 1 per il primo giovane richiedente, 0,7 per ogni altro richiedente e 0,25 per ogni familiare a carico, più 0,25 per un nucleo monoparentale. Ogni punto vale 30 punti di punteggio, fino a 90. Nell’esempio, {{members}} persone danno {{householdPoints}} punti.",
-          "effortRate": "Il tasso di sforzo è l’affitto sul reddito lordo mensile, senza correzione, e il limite è il 60 % : sopra, la domanda non passa. Il criterio B vale la proporzione tra il tuo tasso e quel limite, fino a 90 punti ; nell’esempio, {{effortRate}} dà {{effortPoints}} punti.",
+          "effortRate": "Il tasso di sforzo è l’affitto sul reddito lordo mensile, senza correzione, e il limite è il 60 %: sopra, la domanda non passa. Il criterio B vale la proporzione tra il tuo tasso e quel limite, fino a 90 punti; nell’esempio, {{effortRate}} dà {{effortPoints}} punti.",
           "income": "Il reddito mensile corretto non può superare quattro volte il salario minimo di {{rmmg}}, cioè {{incomeRmmgLimit}}, né quattro volte la rendita di riferimento sul reddito non corretto, {{incomeReferenceLimit}}: è così che lo scrive l’articolo 7, comma 1, lettera d), anche se le domande frequenti del programma applicano la correzione a entrambi i limiti. Con un nucleo di più di una persona le due letture danno risultati diversi. Il criterio C dà 30 punti sotto 2,5 rendite di riferimento, 20 tra 2,5 e 3,5 e 10 oltre.",
-          "rent": "Il criterio D confronta l’affitto con la rendita di riferimento : fino al 50 % vale 30 punti ; sopra, ogni punto percentuale ne toglie, e dal 100 % non vale nessun punto.",
+          "rent": "Il criterio D confronta l’affitto con la rendita di riferimento: fino al 50 % vale 30 punti; sopra, ogni punto percentuale ne toglie, e dal 100 % non vale nessun punto.",
           "scale": "La scala di equivalenza pesa 1 per il primo adulto, 0,7 per ogni altro adulto e 0,25 per ogni familiare a carico (articolo 5, comma 3, del Decreto-Lei n.º 308/2007). Non include lo 0,25 per persona con disabilità, che questo simulatore non chiede, né lo 0,25 della monoparentalità, che è del punteggio. Nell’esempio, {{income}} diviso per {{scale}} dà {{correctedIncome}}.",
           "typology": "La tipologia ammessa dipende dalla dimensione del nucleo (Quadro III): fino a due persone T2; tre T3; quattro T4; cinque T5; sei o più T6. La tabella stampa da T0 a T5 e, per ogni camera oltre la quinta, il proprio incremento, che dà il T6. Nell’esempio, {{members}} persone ammettono fino alla {{maxTypology}}."
         },
@@ -8804,18 +8803,18 @@
         "scopeSupportedTerm": "Coperto",
         "scopeSupportedBody": "Le condizioni di accesso che dipendono dai dati che inserisci (età, nucleo, reddito, comune, tipologia e affitto), il punteggio dei quattro criteri del Quadro V e la percentuale del Quadro I per i primi 12 mesi, sulla rendita di riferimento della {{act}}.",
         "scopeUnsupportedTerm": "Fuori dalla stima",
-        "scopeUnsupportedBody": "L’ordine con cui le domande vengono approvate e la lista d’attesa, che dipendono dal reddito, dal nucleo e dal bilancio dell’anno ; le condizioni del locatore e del contratto ; le maggiorazioni del 20 % nelle aree storiche o di riqualificazione urbana, del 10 % nell’interno e del 15 % o 20 % per i familiari a carico, con il 10 % o 5 % in più per le famiglie monoparentali ; i limiti più favorevoli del Quadro II per NUTS III ; il rinnovo annuale e le domande successive. Non è una garanzia di sostegno né una consulenza legale.",
+        "scopeUnsupportedBody": "L’ordine con cui le domande vengono approvate e la lista d’attesa, che dipendono dal reddito, dal nucleo e dal bilancio dell’anno; le condizioni del locatore e del contratto; le maggiorazioni del 20 % nelle aree storiche o di riqualificazione urbana, del 10 % nell’interno e del 15 % o 20 % per i familiari a carico, con il 10 % o 5 % in più per le famiglie monoparentali; i limiti più favorevoli del Quadro II per NUTS III; il rinnovo annuale e le domande successive. Non è una garanzia di sostegno né una consulenza legale.",
         "sourcesTitle": "Fonti",
-        "sourceDecree": "Decreto-Lei n.º 308/2007, nella versione del Decreto-Lei n.º 42/2024 : condizioni, reddito e sostegno",
-        "sourcePortaria": "Portaria n.º 277-A/2010, consolidata : Quadri I, III e V",
-        "sourcePortariaPdf": "Portaria n.º 277-A/2010, sul Portal da Habitação : la tabella dei punteggi",
+        "sourceDecree": "Decreto-Lei n.º 308/2007, nella versione del Decreto-Lei n.º 42/2024: condizioni, reddito e sostegno",
+        "sourcePortaria": "Portaria n.º 277-A/2010, consolidata: Quadri I, III e V",
+        "sourcePortariaPdf": "Portaria n.º 277-A/2010, sul Portal da Habitação: la tabella dei punteggi",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: il RSAA e il nuovo riferimento dei limiti di rendita (articolo 14)",
         "sourceReferenceRents": "Portaria n.º 454/2026/1 del 13 ottobre: la rendita massima per comune e tipologia, per il 2026",
         "sourceRentUpdate": "Portal da Habitação: coefficienti di aggiornamento degli affitti (1,0256 per il 2027)",
         "sourceReferenceRentsEarlier": "Portal da Habitação: la tabella del 2026 del regime precedente, in vigore fino a ottobre 2026",
         "sourceRmmg": "Portal da Habitação: il salario minimo di ogni anno",
         "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027",
-        "sourceProgramme": "Portal da Habitação : domande frequenti del Porta 65 Jovem",
+        "sourceProgramme": "Portal da Habitação: domande frequenti del Porta 65 Jovem",
         "reviewed": "Regole, tabella e limiti rivisti il {{reviewed}}. Il salario minimo e l'aggiornamento delle rendite 2027 sono stati aggiunti il 1° gennaio 2027."
       },
       "nextStepHeadline": "Dal sostegno al budget del mese",

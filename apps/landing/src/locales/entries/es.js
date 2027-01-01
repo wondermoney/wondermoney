@@ -4403,13 +4403,13 @@ self.__WM_TRANSLATIONS__.es = {
         "dependants": "Hijos o personas a cargo"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagos (pagas de vacaciones y Navidad aparte)",
-        "twelfths": "Prorrateadas (el salario ya las incluye)"
+        "fourteen": "Aparte (14 pagos)",
+        "twelfths": "Prorrateadas (ya en el salario)"
       },
       "households": {
-        "alone": "Vivo solo/a o mi pareja no da derecho al aumento",
+        "alone": "Solo/a o sin derecho al aumento",
         "partnerWorking": "Mi pareja trabaja",
-        "partnerUnemployed": "Mi pareja también está en paro (inscrita en el IEFP)",
+        "partnerUnemployed": "Mi pareja también está en paro",
         "singleParent": "Soy el único progenitor del hogar"
       },
       "help": {
@@ -4520,8 +4520,8 @@ self.__WM_TRANSLATIONS__.es = {
         "hospitalisation": "Ingreso hospitalario o cirugía ambulatoria"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagos (pagas de vacaciones y Navidad aparte)",
-        "twelfths": "Prorrateadas (el salario ya las incluye)"
+        "fourteen": "Aparte (14 pagos)",
+        "twelfths": "Prorrateadas (ya en el salario)"
       },
       "disabilityBonusOptions": {
         "no": "No",
@@ -5352,7 +5352,6 @@ self.__WM_TRANSLATIONS__.es = {
       "description": "Estima tu pensión de jubilación en Portugal: importe mensual, tasa de sustitución y diferencia con tu sueldo.",
       "pageTitle": "Pensión de jubilación en Portugal 2027: calculadora",
       "pageDescription": "Estimación aproximada de la pensión de jubilación desde 2002, con dos fechas de jubilación lado a lado y su edad de equilibrio.",
-      "ageValue": "{{years}} años y {{months}} meses",
       "fields": {
         "grossMonthly": "Sueldo bruto mensual medio (euros de hoy)",
         "year": "Año en que empieza la pensión",
@@ -5422,7 +5421,7 @@ self.__WM_TRANSLATIONS__.es = {
         "sameDate": "Las dos fechas son iguales. Cambia la otra fecha para verlas lado a lado.",
         "unreachable": "Con {{years}} años de cotización esta fecha es demasiado pronto: habrías empezado a cotizar antes de los 16.",
         "notOpen": "La jubilación anticipada en el régimen general exige 40 años de cotización, así que esta edad no está disponible con {{years}}. La edad normal es {{normal}}.",
-        "breakEven": "La fecha más tardía recupera a los {{years}} años y {{months}} meses: a partir de ahí ya ha cobrado más en total.",
+        "breakEven": "La fecha más tardía recupera a los {{age}}: a partir de ahí ya ha cobrado más en total.",
         "noBreakEven": "Hasta los {{age}} años la fecha más tardía no recupera las pagas a las que renunció.",
         "aheadEarlier": "Hasta los {{age}} años la fecha más temprana ha cobrado {{more}} más.",
         "aheadLater": "Hasta los {{age}} años la fecha más tardía ha cobrado {{more}} más.",
@@ -5450,8 +5449,8 @@ self.__WM_TRANSLATIONS__.es = {
         "unsupportedOther": "Jubilación anticipada por carreras muy largas (48 años de cotización, o 46 si empezaste antes de los 17: sin penalización ni factor), por desempleo de larga duración y en profesiones especialmente duras, en las que el factor aún puede aplicarse, y pensiones de invalidez. Tampoco la actualización de una pensión ya en pago: la concedida en 2026 mantiene su cálculo y sube desde enero de 2027 según la Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Dos fechas lado a lado",
         "methodCompareBody": "La comparación valora la misma carrera en dos fechas de jubilación, así que no cuenta los años de cotización que trabajar más añadiría. Suma 14 pagas al año desde cada fecha hasta los {{age}} años y se queda en el importe bruto de la pensión, en euros de hoy: sin IRPF y sin actualizaciones tras la jubilación. El punto de equilibrio es la edad a la que el total de la fecha más tardía alcanza al de la más temprana.",
-        "compareExample": "Lado a lado, jubilarte a los {{ageYears}} años y {{ageMonths}} meses paga {{monthly}} al mes y, a los {{otherYears}} años y {{otherMonths}} meses, paga {{otherMonthly}}.",
-        "compareExampleTotals": "Hasta los {{horizon}} años, la primera fecha cobra {{enteredTotal}} en total y la segunda {{otherTotal}}, y a partir de los {{breakEvenYears}} años y {{breakEvenMonths}} meses la segunda ya ha cobrado más.",
+        "compareExample": "Lado a lado, jubilarte a los {{age}} paga {{monthly}} al mes y, a los {{otherAge}}, paga {{otherMonthly}}.",
+        "compareExampleTotals": "Hasta los {{horizon}} años, la primera fecha cobra {{enteredTotal}} en total y la segunda {{otherTotal}}, y a partir de los {{breakEvenAge}} la segunda ya ha cobrado más.",
         "sourcesTitle": "Fuentes",
         "sourceGuide": "Guía de la Segurança Social: pensión de vejez",
         "sourceLaw": "Decreto-Ley n.º 187/2007, texto consolidado (Diário da República)",
@@ -8672,7 +8671,7 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "municipalities": {
         "manual": "Otro municipio",
-        "manualOption": "Otro municipio (introduzco la renta de referencia)"
+        "manualOption": "Otro municipio (renta a mano)"
       },
       "typologies": {
         "t0": "T0",

@@ -80,6 +80,7 @@ function Porta65Calculator() {
 			otherAges: current.otherAges.filter((_, position) => position !== index),
 		}));
 
+	const act = locale === "pt" ? PORTA65_REFERENCE_RENTS_SOURCE.act : PORTA65_REFERENCE_RENTS_SOURCE.actNumber;
 	const money = (cents: number, decimals = 2) => formatMoney(locale, cents / 100, { decimals });
 	const percent = (basisPoints: number, decimals = 1) =>
 		formatPercent(locale, basisPoints / 100, { decimals });
@@ -121,7 +122,7 @@ function Porta65Calculator() {
 				members: String(result.household.members),
 				year: String(input.year),
 				date: PORTA65_REFERENCE_RENTS_SOURCE.readOn,
-				act: PORTA65_REFERENCE_RENTS_SOURCE.act,
+				act,
 				update: percent(referenceRentUpdateBp(input.year), 2),
 			}
 		: {};
@@ -221,7 +222,7 @@ function Porta65Calculator() {
 							...PORTA65_MUNICIPALITIES.map((name) => ({ value: name, label: name })),
 						]}
 						onChange={(value) => update("municipality", value === MANUAL ? null : value)}
-						help={t(k("help.municipality"), { act: PORTA65_REFERENCE_RENTS_SOURCE.act })}
+						help={t(k("help.municipality"), { act })}
 					/>
 					{input.municipality === null && (
 						<CalculatorInput

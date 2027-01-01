@@ -24,6 +24,7 @@ import {
   type StatePensionScenario,
   type StatePensionYear,
 } from "@/lib/calculators/statePension";
+import { formatAgeInText } from "@/lib/calculators/retirementDateFormat";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, numberFormatter } from "@/lib/numberFormat";
@@ -79,8 +80,7 @@ function StatePensionCalculator() {
     return t(k(`errors.${code}`), params);
   };
   const l = STATE_PENSION_LIMITS;
-  const ageLabel = (months: number) =>
-    t(k("ageValue"), { years: String(Math.floor(months / 12)), months: String(months % 12) });
+  const ageLabel = (months: number) => formatAgeInText(locale, months);
   const year = String(input.year);
   const rules = STATE_PENSION_RULES[input.year];
   const normalAge = ageLabel(rules.normalAgeMonths);
@@ -275,8 +275,7 @@ function StatePensionCalculator() {
 function Comparison({ comparison }: { comparison: StatePensionComparison }) {
   const { t, locale } = useTranslations();
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
-  const ageLabel = (months: number) =>
-    t(k("ageValue"), { years: String(Math.floor(months / 12)), months: String(months % 12) });
+  const ageLabel = (months: number) => formatAgeInText(locale, months);
   const horizonYears = String(PENSION_HORIZON_AGE_MONTHS / 12);
 
   const { entered, alternative, earlier, breakEvenAgeMonths, ahead } = comparison;
@@ -286,10 +285,7 @@ function Comparison({ comparison }: { comparison: StatePensionComparison }) {
   let outcomeText: string;
   if (sameDate) outcomeText = t(k("compare.sameDate"));
   else if (breakEvenAgeMonths !== null) {
-    outcomeText = t(k("compare.breakEven"), {
-      years: String(Math.floor(breakEvenAgeMonths / 12)),
-      months: String(breakEvenAgeMonths % 12),
-    });
+    outcomeText = t(k("compare.breakEven"), { age: ageLabel(breakEvenAgeMonths) });
   } else {
     outcomeText = t(k("compare.noBreakEven"), { age: horizonYears });
   }

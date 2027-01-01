@@ -4401,14 +4401,14 @@
         "dependants": "Kinder oder Unterhaltsberechtigte"
       },
       "allowanceOptions": {
-        "fourteen": "14 Zahlungen (Urlaubs- und Weihnachtsgeld getrennt)",
+        "fourteen": "Getrennt gezahlt (14 Zahlungen)",
         "twelfths": "In Zwölfteln (im Gehalt enthalten)"
       },
       "households": {
-        "alone": "Ich lebe allein oder mein Partner begründet keinen Anspruch auf den Zuschlag",
+        "alone": "Allein oder ohne Anspruch",
         "partnerWorking": "Mein Partner arbeitet",
-        "partnerUnemployed": "Mein Partner ist ebenfalls arbeitslos (beim IEFP gemeldet)",
-        "singleParent": "Ich bin der einzige Elternteil im Haushalt"
+        "partnerUnemployed": "Mein Partner ist auch arbeitslos",
+        "singleParent": "Ich bin alleiniger Elternteil"
       },
       "help": {
         "year": "Die Grenzen richten sich nach dem IAS des Jahres, in dem der Monat gezahlt wird, auch wenn die Leistung im Vorjahr begann.",
@@ -4518,8 +4518,8 @@
         "hospitalisation": "Krankenhausaufenthalt oder ambulante Operation"
       },
       "allowanceOptions": {
-        "fourteen": "14 Zahlungen (Urlaubs- und Weihnachtsgeld getrennt)",
-        "twelfths": "In Zwölfteln (das Gehalt enthält sie bereits)"
+        "fourteen": "Getrennt gezahlt (14 Zahlungen)",
+        "twelfths": "In Zwölfteln (im Gehalt enthalten)"
       },
       "disabilityBonusOptions": {
         "no": "Nein",
@@ -5350,7 +5350,6 @@
       "description": "Schätzen Sie Ihre Altersrente in Portugal: Monatsbetrag, Ersatzquote und Lücke zum Gehalt.",
       "pageTitle": "Rentenrechner Portugal 2027: Schätzung der Altersrente",
       "pageDescription": "Grobe Schätzung der Altersrente ab 2002, mit zwei Rentenbeginnen im Vergleich und der Gewinnschwelle.",
-      "ageValue": "{{years}} Jahre und {{months}} Monate",
       "fields": {
         "grossMonthly": "Durchschnittliches Bruttomonatsgehalt (Euro von heute)",
         "year": "Jahr des Rentenbeginns",
@@ -5420,7 +5419,7 @@
         "sameDate": "Beide Termine sind gleich. Ändern Sie den anderen Termin, um sie im Vergleich zu sehen.",
         "unreachable": "Mit {{years}} Beitragsjahren ist dieser Termin zu früh: Sie hätten vor 16 Jahren mit den Beiträgen begonnen.",
         "notOpen": "Ein vorzeitiger Rentenbeginn in der allgemeinen Regelung erfordert 40 Beitragsjahre; mit {{years}} ist dieses Alter dort nicht möglich. Das Regelalter beträgt {{normal}}.",
-        "breakEven": "Ab {{years}} Jahren und {{months}} Monaten hat der spätere Termin insgesamt mehr ausgezahlt.",
+        "breakEven": "Der spätere Termin holt auf (Alter: {{age}}): Von da an hat er insgesamt mehr ausgezahlt.",
         "noBreakEven": "Bis zum Alter von {{age}} Jahren holt der spätere Termin die entgangenen Zahlungen nicht auf.",
         "aheadEarlier": "Bis zum Alter von {{age}} Jahren hat der frühere Termin {{more}} mehr ausgezahlt.",
         "aheadLater": "Bis zum Alter von {{age}} Jahren hat der spätere Termin {{more}} mehr ausgezahlt.",
@@ -5448,8 +5447,8 @@
         "unsupportedOther": "Vorzeitiger Rentenbeginn bei sehr langen Laufbahnen (48 Beitragsjahre, oder 46 bei Beginn vor dem 17. Geburtstag: kein Abschlag und kein Faktor), bei Langzeitarbeitslosigkeit und in besonders belastenden Berufen, bei denen der Faktor weiterhin gelten kann, sowie Invaliditätsrenten. Auch nicht die Anpassung laufender Renten: Eine 2026 bewilligte Rente behält ihre Berechnung und steigt ab Januar 2027 nach der Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Zwei Termine im Vergleich",
         "methodCompareBody": "Der Vergleich bewertet dieselbe Laufbahn zu zwei Rentenbeginnen und rechnet daher die Beitragsjahre nicht mit, die ein späterer Beginn hinzufügen würde. Er addiert 14 Zahlungen pro Jahr ab jedem Termin bis zum Alter von {{age}} Jahren und bleibt bei der Bruttorente in Euro von heute: ohne Steuern und ohne Rentenanpassung nach dem Rentenbeginn. Die Gewinnschwelle ist das Alter, in dem die Summe des späteren Termins die des früheren erreicht.",
-        "compareExample": "Nebeneinander: Ein Beginn mit {{ageYears}} Jahren und {{ageMonths}} Monaten zahlt {{monthly}} im Monat, ein Beginn mit {{otherYears}} Jahren und {{otherMonths}} Monaten zahlt {{otherMonthly}}.",
-        "compareExampleTotals": "Bis zum Alter von {{horizon}} Jahren erhält der erste Termin insgesamt {{enteredTotal}} und der zweite {{otherTotal}}; ab {{breakEvenYears}} Jahren und {{breakEvenMonths}} Monaten hat der zweite mehr ausgezahlt.",
+        "compareExample": "Nebeneinander: Der frühere Beginn (Alter: {{age}}) zahlt {{monthly}} im Monat, der spätere (Alter: {{otherAge}}) zahlt {{otherMonthly}}.",
+        "compareExampleTotals": "Bis zum Alter von {{horizon}} Jahren erhält der erste Termin insgesamt {{enteredTotal}} und der zweite {{otherTotal}}; ab dem Gleichstand (Alter: {{breakEvenAge}}) hat der zweite mehr ausgezahlt.",
         "sourcesTitle": "Quellen",
         "sourceGuide": "Leitfaden der Segurança Social: Altersrente",
         "sourceLaw": "Decreto-Lei n.º 187/2007 in der konsolidierten Fassung (Diário da República)",
@@ -8651,7 +8650,7 @@
       "help": {
         "applicantAge": "Ihr Alter am ersten Tag des Monats, in dem Sie sich bewerben (Artikel 7, Absatz 6 der Portaria n.º 277-A/2010).",
         "year": "Davon hängen Mindestlohn und Referenzmieten ab.",
-        "household": "Es zählen nur die jungen Antragsteller (18 bis 35 Jahre, bei einem Paar einer bis 37) und ihre Angehörigen : Kinder, Stiefkinder und Geschwister ohne Einkommen. Lassen Sie andere Personen, die bei Ihnen wohnen, weg.",
+        "household": "Es zählen nur die jungen Antragsteller (18 bis 35 Jahre, bei einem Paar einer bis 37) und ihre Angehörigen: Kinder, Stiefkinder und Geschwister ohne Einkommen. Lassen Sie andere Personen, die bei Ihnen wohnen, weg.",
         "monthlyIncome": "Die Summe der Bruttoeinkünfte der Kategorien A und B aller Mitglieder, pro Monat. Bei Dienstleistungen auf Rechnung zählen 70 % dieses Betrags.",
         "municipality": "Die Gemeinde der Wohnung, die Sie mieten möchten. Die offizielle Tabelle ({{act}}) umfasst alle 308 Gemeinden, nach Typologie.",
         "referenceRent": "Die Referenzmiete Ihrer Typologie in Ihrer Gemeinde. Wurde der Antrag mit der Tabelle vor September 2026 entschieden, geben Sie diesen Wert ein.",
@@ -8670,7 +8669,7 @@
       },
       "municipalities": {
         "manual": "Andere Gemeinde",
-        "manualOption": "Andere Gemeinde (ich gebe die Referenzmiete ein)"
+        "manualOption": "Andere Gemeinde (Miete eingeben)"
       },
       "typologies": {
         "t0": "T0",
@@ -8697,7 +8696,7 @@
       },
       "conditions": {
         "title": "Die Bedingungen des Programms",
-        "note": "Alle Bedingungen des Programms stehen hier, eine nach der anderen. Die noch zu bestätigenden zählen nicht in die Schätzung : der Antrag muss sie belegen.",
+        "note": "Alle Bedingungen des Programms stehen hier, eine nach der anderen. Die noch zu bestätigenden zählen nicht in die Schätzung: der Antrag muss sie belegen.",
         "age": {
           "label": "Alter zwischen 18 und 35 Jahren",
           "met": "Erfüllt. Das Programm unterstützt junge Menschen von {{minAge}} bis {{maxAge}} Jahren, bei einem Paar darf eine Person bis {{coupleMaxAge}} Jahre alt sein.",
@@ -8730,11 +8729,11 @@
         },
         "otherHome": {
           "label": "Niemand besitzt oder mietet eine andere Wohnung",
-          "check": "Im Antrag zu bestätigen : kein Mitglied darf Eigentümer oder Mieter einer anderen Wohnung zum Wohnen sein (Artikel 7, Absatz 1, Buchstabe b))."
+          "check": "Im Antrag zu bestätigen: kein Mitglied darf Eigentümer oder Mieter einer anderen Wohnung zum Wohnen sein (Artikel 7, Absatz 1, Buchstabe b))."
         },
         "landlord": {
           "label": "Niemand ist mit dem Vermieter verwandt",
-          "check": "Zu bestätigen : kein Mitglied darf mit dem Vermieter verwandt oder verschwägert sein, in gerader oder Seitenlinie (Artikel 7, Absatz 1, Buchstabe c))."
+          "check": "Zu bestätigen: kein Mitglied darf mit dem Vermieter verwandt oder verschwägert sein, in gerader oder Seitenlinie (Artikel 7, Absatz 1, Buchstabe c))."
         }
       },
       "result": {
@@ -8751,13 +8750,13 @@
         "band": "Stufe und Satz",
         "tableNote": "Referenzmiete von {{municipality}} ({{typology}}): {{referenceRent}}. Das ist die Obergrenze der {{act}} für {{year}}, gelesen am {{date}}.",
         "tableNoteUpdated": "Referenzmiete von {{municipality}} ({{typology}}) für {{year}}: {{referenceRent}}. Das ist die Obergrenze der {{act}}, erhöht um {{update}}, den Koeffizienten der Mietanpassung (Artikel 3). Der amtliche Wert kann anders gerundet sein.",
-        "manualNote": "Die von Ihnen eingegebene Referenzmiete : {{referenceRent}}. Sie stammt nicht aus der offiziellen Tabelle, die alle 308 Gemeinden nach Typologie abdeckt.",
-        "periodNote": "{{percentage}} ist der Satz der {{band}} für die ersten {{monthsPerApplication}} Monate ; das Programm zahlt bis zu {{maxMonths}} Monate, mit einem niedrigeren Satz alle 12 Monate.",
+        "manualNote": "Die von Ihnen eingegebene Referenzmiete: {{referenceRent}}. Sie stammt nicht aus der offiziellen Tabelle, die alle 308 Gemeinden nach Typologie abdeckt.",
+        "periodNote": "{{percentage}} ist der Satz der {{band}} für die ersten {{monthsPerApplication}} Monate; das Programm zahlt bis zu {{maxMonths}} Monate, mit einem niedrigeren Satz alle 12 Monate.",
         "coverage": "Eine indikative Schätzung. Die Referenzmiete ist die Obergrenze, die die {{act}} für jede Gemeinde und Typologie festlegt und die jeden Januar angepasst wird; seit September 2026 ersetzt sie die frühere Tabelle des Programa de Apoio ao Arrendamento, die das Portal da Habitação weiterhin mit niedrigeren Werten veröffentlicht und die Sie von Hand eingeben können. Das IHRU entscheidet über Antrag, Punktzahl und Zuteilung, nach Einkommen und Haushalt und innerhalb des Jahresbudgets. Nicht abgedeckt sind Wartelisten, die Bedingungen des Vermieters, die Zuschläge für historische Gebiete, das Landesinnere oder Alleinerziehende, die 0,25 je Person mit Behinderung in der Äquivalenzskala und die jährliche Verlängerung. Es ist keine Garantie auf Unterstützung."
       },
       "guide": {
         "exampleTitle": "Rechenbeispiel",
-        "example": "Ein Paar von {{applicantAge}} und {{partnerAge}} Jahren mit einem Kind von {{childAge}} Jahren, {{members}} Personen, verdient {{income}} im Monat und möchte ein {{typology}} in der Gemeinde {{municipality}} für {{rent}} mieten. Die Referenzmiete beträgt {{referenceRent}}, die Mietbelastung liegt bei {{effortRate}} und das korrigierte Einkommen bei {{correctedIncome}}. Die Punktzahl erreicht {{score}} Punkte, was die {{band}} und {{percentage}} ergibt : die Unterstützung beträgt {{subsidy}} im Monat und die Miete bleibt bei {{outOfPocket}}.",
+        "example": "Ein Paar von {{applicantAge}} und {{partnerAge}} Jahren mit einem Kind von {{childAge}} Jahren, {{members}} Personen, verdient {{income}} im Monat und möchte ein {{typology}} in der Gemeinde {{municipality}} für {{rent}} mieten. Die Referenzmiete beträgt {{referenceRent}}, die Mietbelastung liegt bei {{effortRate}} und das korrigierte Einkommen bei {{correctedIncome}}. Die Punktzahl erreicht {{score}} Punkte, was die {{band}} und {{percentage}} ergibt: die Unterstützung beträgt {{subsidy}} im Monat und die Miete bleibt bei {{outOfPocket}}.",
         "flowCaption": "Die Unterstützung ist der Satz, angewendet auf die niedrigere der beiden Mieten.",
         "breakdownCaption": "Die Belastung, die Punktzahl und was für Sie bleibt.",
         "methodTitle": "So wird gerechnet",
@@ -8774,13 +8773,13 @@
           "typology": "Typologie"
         },
         "method": {
-          "base": "Das Programm wendet den Satz auf die niedrigere der beiden Mieten an : auf die Miete, die Sie zahlen werden, und auf die höchste Referenzmiete der Gemeinde für die Typologie. Ist Ihre Miete höher, wächst die Unterstützung nicht mit. Für 2027 erhöhen wir die Tabelle der Portaria um {{update}}, den Koeffizienten der Mietanpassung: Artikel 3 wendet ihn zum 1. Januar an, wenn keine Überarbeitung veröffentlicht wird, und wir haben keine gefunden. Der Artikel regelt keine Rundung, und eine Liste des IHRU für 2027 haben wir nicht gefunden; der amtliche Wert kann daher um Cent abweichen oder auf Euro gerundet sein.",
-          "percentage": "Der Satz stammt aus Quadro I der Portaria n.º 277-A/2010 : 50 %, 40 % oder 30 % für die ersten 12 Monate, je nach Stufe der Punktzahl des Antrags.",
-          "band": "Die Punktzahl in Quadro V addiert vier Kriterien, bis 240 Punkte : den Haushalt (bis 90), die Mietbelastung (bis 90), das Einkommen (bis 30) und die Miete (bis 30). Ab 120 Punkten ist es die 1. Stufe, von 90 bis 120 die 2. und unter 90 die 3.",
+          "base": "Das Programm wendet den Satz auf die niedrigere der beiden Mieten an: auf die Miete, die Sie zahlen werden, und auf die höchste Referenzmiete der Gemeinde für die Typologie. Ist Ihre Miete höher, wächst die Unterstützung nicht mit. Für 2027 erhöhen wir die Tabelle der Portaria um {{update}}, den Koeffizienten der Mietanpassung: Artikel 3 wendet ihn zum 1. Januar an, wenn keine Überarbeitung veröffentlicht wird, und wir haben keine gefunden. Der Artikel regelt keine Rundung, und eine Liste des IHRU für 2027 haben wir nicht gefunden; der amtliche Wert kann daher um Cent abweichen oder auf Euro gerundet sein.",
+          "percentage": "Der Satz stammt aus Quadro I der Portaria n.º 277-A/2010: 50 %, 40 % oder 30 % für die ersten 12 Monate, je nach Stufe der Punktzahl des Antrags.",
+          "band": "Die Punktzahl in Quadro V addiert vier Kriterien, bis 240 Punkte: den Haushalt (bis 90), die Mietbelastung (bis 90), das Einkommen (bis 30) und die Miete (bis 30). Ab 120 Punkten ist es die 1. Stufe, von 90 bis 120 die 2. und unter 90 die 3.",
           "household": "Die Summe des Haushalts beträgt 1 für den ersten jungen Antragsteller, 0,7 für jeden weiteren Antragsteller und 0,25 für jeden Angehörigen, plus 0,25 für einen alleinerziehenden Haushalt. Jeder Punkt zählt 30 Punkte der Punktzahl, bis 90. Im Beispiel ergeben {{members}} Personen {{householdPoints}} Punkte.",
-          "effortRate": "Die Mietbelastung ist die Miete über dem Bruttomonatseinkommen, unkorrigiert, und ihre Grenze liegt bei 60 % : darüber kommt der Antrag nicht durch. Kriterium B zählt das Verhältnis zwischen Ihrer Belastung und dieser Grenze, bis 90 Punkte ; im Beispiel ergeben {{effortRate}} insgesamt {{effortPoints}} Punkte.",
+          "effortRate": "Die Mietbelastung ist die Miete über dem Bruttomonatseinkommen, unkorrigiert, und ihre Grenze liegt bei 60 %: darüber kommt der Antrag nicht durch. Kriterium B zählt das Verhältnis zwischen Ihrer Belastung und dieser Grenze, bis 90 Punkte; im Beispiel ergeben {{effortRate}} insgesamt {{effortPoints}} Punkte.",
           "income": "Das korrigierte Monatseinkommen darf weder das Vierfache des Mindestlohns von {{rmmg}}, also {{incomeRmmgLimit}}, noch das Vierfache der Referenzmiete beim unkorrigierten Einkommen, {{incomeReferenceLimit}}, überschreiten; so formuliert es Artikel 7, Absatz 1, Buchstabe d), auch wenn die Fragen und Antworten des Programms die Korrektur auf beide Grenzen anwenden. Bei einem Haushalt mit mehr als einer Person ergeben die beiden Lesarten unterschiedliche Ergebnisse. Kriterium C gibt 30 Punkte unter 2,5 Referenzmieten, 20 zwischen 2,5 und 3,5 und 10 darüber.",
-          "rent": "Kriterium D vergleicht die Miete mit der Referenzmiete : bis 50 % zählt es 30 Punkte ; darüber kostet jeder Prozentpunkt Punkte, und ab 100 % zählt es keine mehr.",
+          "rent": "Kriterium D vergleicht die Miete mit der Referenzmiete: bis 50 % zählt es 30 Punkte; darüber kostet jeder Prozentpunkt Punkte, und ab 100 % zählt es keine mehr.",
           "scale": "Die Äquivalenzskala wiegt 1 für den ersten Erwachsenen, 0,7 für jeden weiteren Erwachsenen und 0,25 für jeden Angehörigen (Artikel 5, Absatz 3 des Decreto-Lei n.º 308/2007). Sie enthält weder die 0,25 je Person mit Behinderung, die dieser Rechner nicht abfragt, noch die 0,25 für Alleinerziehende, die zur Punktzahl gehören. Im Beispiel ergeben {{income}} geteilt durch {{scale}} den Wert {{correctedIncome}}.",
           "typology": "Die zulässige Typologie hängt von der Größe des Haushalts ab (Quadro III): bis zwei Personen T2; drei T3; vier T4; fünf T5; sechs oder mehr T6. Die Tabelle gibt T0 bis T5 aus und für jedes Schlafzimmer über fünf ihren eigenen Zuschlag, der T6 ergibt. Im Beispiel erlauben {{members}} Personen bis {{maxTypology}}."
         },
@@ -8804,18 +8803,18 @@
         "scopeSupportedTerm": "Abgedeckt",
         "scopeSupportedBody": "Die Zugangsbedingungen, die von Ihren Angaben abhängen (Alter, Haushalt, Einkommen, Gemeinde, Typologie und Miete), die Punktzahl der vier Kriterien des Quadro V und der Prozentsatz des Quadro I für die ersten 12 Monate, bezogen auf die Referenzmiete der {{act}}.",
         "scopeUnsupportedTerm": "Nicht abgedeckt",
-        "scopeUnsupportedBody": "Die Reihenfolge, in der Anträge bewilligt werden, und die Warteliste, die von Einkommen, Haushalt und Jahresbudget abhängen ; die Bedingungen des Vermieters und des Vertrags ; die Zuschläge von 20 % in historischen oder Sanierungsgebieten, von 10 % im Landesinneren und von 15 % oder 20 % für Angehörige, mit 10 % oder 5 % mehr für Ein-Eltern-Familien ; die günstigeren Grenzen von Quadro II nach NUTS III ; die jährliche Erneuerung und Folge-Anträge. Es ist keine Garantie auf Unterstützung und keine Rechtsberatung.",
+        "scopeUnsupportedBody": "Die Reihenfolge, in der Anträge bewilligt werden, und die Warteliste, die von Einkommen, Haushalt und Jahresbudget abhängen; die Bedingungen des Vermieters und des Vertrags; die Zuschläge von 20 % in historischen oder Sanierungsgebieten, von 10 % im Landesinneren und von 15 % oder 20 % für Angehörige, mit 10 % oder 5 % mehr für Ein-Eltern-Familien; die günstigeren Grenzen von Quadro II nach NUTS III; die jährliche Erneuerung und Folge-Anträge. Es ist keine Garantie auf Unterstützung und keine Rechtsberatung.",
         "sourcesTitle": "Quellen",
-        "sourceDecree": "Decreto-Lei n.º 308/2007 in der Fassung des Decreto-Lei n.º 42/2024 : Bedingungen, Einkommen und Unterstützung",
-        "sourcePortaria": "Portaria n.º 277-A/2010, konsolidiert : Quadros I, III und V",
-        "sourcePortariaPdf": "Portaria n.º 277-A/2010 auf dem Portal da Habitação : die Punktetabelle",
+        "sourceDecree": "Decreto-Lei n.º 308/2007 in der Fassung des Decreto-Lei n.º 42/2024: Bedingungen, Einkommen und Unterstützung",
+        "sourcePortaria": "Portaria n.º 277-A/2010, konsolidiert: Quadros I, III und V",
+        "sourcePortariaPdf": "Portaria n.º 277-A/2010 auf dem Portal da Habitação: die Punktetabelle",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: das RSAA und die neue Bezugsgröße der Mietobergrenzen (Artikel 14)",
         "sourceReferenceRents": "Portaria n.º 454/2026/1 vom 13. Oktober: die höchste Miete je Gemeinde und Typologie, für 2026",
         "sourceRentUpdate": "Portal da Habitação: Koeffizienten der Mietanpassung (1,0256 für 2027)",
         "sourceReferenceRentsEarlier": "Portal da Habitação: die Tabelle 2026 des früheren Regimes, gültig bis Oktober 2026",
         "sourceRmmg": "Portal da Habitação: der Mindestlohn jedes Jahres",
         "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
-        "sourceProgramme": "Portal da Habitação : häufige Fragen zum Porta 65 Jovem",
+        "sourceProgramme": "Portal da Habitação: häufige Fragen zum Porta 65 Jovem",
         "reviewed": "Regeln, Tabelle und Grenzen überprüft am {{reviewed}}. Der Mindestlohn und die Mietanpassung 2027 wurden am 1. Januar 2027 ergänzt."
       },
       "nextStepHeadline": "Von der Unterstützung zum Monatsbudget",
