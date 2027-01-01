@@ -1,7 +1,8 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AxiosInstance } from "axios";
+import { type AxiosInstance, isAxiosError } from "axios";
 
 import api from "../api";
+import { isAnswerLost } from "../errors";
 import { invalidateAfterPortfolioTransaction, portfolioHistoryKeys } from "./portfolioInvalidation";
 
 export type HoldingPriceSource = "manual" | "market";
@@ -103,12 +104,19 @@ async function invalidateAfterPriceChange(queryClient: QueryClient, financialAss
   ]);
 }
 
+/** It may be saved all the same, or what the form shows is no longer there: the page is read again. */
+const mayHaveChanged = (error: unknown) =>
+  isAnswerLost(error) || (isAxiosError(error) && error.response?.status === 404);
+
 export function useSaveHoldingPriceOverride() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ date, financialAssetKey, ...body }: SaveHoldingPriceInput) => {
       const { data } = await api.put<HoldingPriceOnDay>(`/v1/portfolio/holding/${financialAssetKey}/prices/${date}`, body);
       return data;
+    },
+    onError: (error, input) => {
+      if (mayHaveChanged(error)) void invalidateAfterPriceChange(queryClient, input.financialAssetKey);
     },
     onSuccess: (_data, input) => invalidateAfterPriceChange(queryClient, input.financialAssetKey),
   });
@@ -119,6 +127,9 @@ export function useDeleteHoldingPriceOverride() {
   return useMutation({
     mutationFn: async ({ date, financialAssetKey }: { date: string; financialAssetKey: number }) => {
       await api.delete(`/v1/portfolio/holding/${financialAssetKey}/prices/${date}`);
+    },
+    onError: (error, input) => {
+      if (mayHaveChanged(error)) void invalidateAfterPriceChange(queryClient, input.financialAssetKey);
     },
     onSuccess: (_data, input) => invalidateAfterPriceChange(queryClient, input.financialAssetKey),
   });

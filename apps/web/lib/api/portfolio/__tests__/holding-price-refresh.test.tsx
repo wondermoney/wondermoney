@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { act, cleanup } from "@testing-library/react";
+import { AxiosError } from "axios";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
 import { reportsKeys } from "@/lib/api/reports/keys";
@@ -74,4 +75,35 @@ test.each([
   assert.deepEqual(UNRELATED.map(count), UNRELATED.map(() => 0));
   // A slower worker: the next visit reads them once more.
   assert.deepEqual(stale, HISTORY.map(() => true));
+});
+
+const unanswered = new AxiosError("Network Error", "ERR_NETWORK");
+const answered = (status: number) =>
+  Object.assign(new AxiosError("Request failed"), { response: { data: {}, status } });
+
+test.each([
+  ["setting", useSaveHoldingPriceOverride, { ...price, currency: "EUR", price: 12 }],
+  ["removing", useDeleteHoldingPriceOverride, price],
+] as const)("%s a price reads everything again when it may have been saved, or is gone", async (_what, useHook, input) => {
+  const keys = [...HISTORY, ...TODAY, ...UNRELATED];
+  for (const [error, again] of [
+    [unanswered, true],
+    [answered(502), true],
+    [answered(404), true],
+    [answered(400), false],
+    [answered(403), false],
+  ] as const) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    apiMock.put.mockRejectedValue(error);
+    apiMock.delete.mockRejectedValue(error);
+    const fetches = await refetchesAfter(keys, async (client) => {
+      await assert.rejects(runMutation(client, useHook as Parameters<typeof runMutation>[1], input));
+      await later(HISTORY_REBUILD_MS + 100);
+      vi.useRealTimers();
+    });
+    const count = (key: readonly unknown[]) => fetches.get(JSON.stringify(key));
+    assert.deepEqual(HISTORY.map(count), HISTORY.map(() => (again ? 2 : 0)));
+    assert.deepEqual(TODAY.map(count), TODAY.map(() => (again ? 1 : 0)));
+    assert.deepEqual(UNRELATED.map(count), UNRELATED.map(() => 0));
+  }
 });
