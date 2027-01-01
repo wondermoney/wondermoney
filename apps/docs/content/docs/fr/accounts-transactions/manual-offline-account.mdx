@@ -1,0 +1,61 @@
+---
+title: Compte manuel
+description: Ajoutez un compte que vous mettez à jour vous-même, sans synchronisation avec une banque.
+---
+
+Utilisez un compte manuel pour suivre des espèces, un prêt ou tout autre solde que vous mettez à jour vous-même. Il réunit ces soldes avec vos comptes bancaires connectés, sans connexion à une banque.
+
+Pour un logement, un véhicule ou un objet de valeur, ajoutez plutôt un actif : vous fixez sa valeur, et une nouvelle valeur ne compte jamais comme un revenu ou une dépense. Consultez [Logements, véhicules et autres actifs](/fr/docs/portfolio-investments/manual-assets).
+
+Pendant la configuration, **Ajouter un compte manuellement** et **Importer un relevé** sont disponibles dès l’étape du compte. Si vous passez la configuration sans compte, la page **Accueil** garde ces actions à disposition. La création rapide du premier compte propose **Mon compte** et EUR : gardez ces valeurs ou modifiez-les, et laissez le solde initial vide pour partir de zéro. Pour une dette, vous pouvez saisir un solde initial négatif. L’import de relevés n’apparaît que si le serveur prend en charge le stockage de fichiers.
+
+## Avant de commencer [#before-you-start]
+
+Décidez à quelle fréquence vous mettrez le solde à jour, et si vous ajouterez les transactions une par une ou seulement le solde actuel. Un compte manuel fonctionne mieux avec une habitude claire.
+
+## Étapes [#steps]
+
+1. Sur le web, ouvrez **Comptes**, sélectionnez **Ajouter un compte** et choisissez **Non associé**. Dans l’application mobile, ouvrez **Comptes** et sélectionnez **Ajouter un compte manuel**.
+2. Saisissez le nom du compte et, si vous le souhaitez, son établissement financier et, sur le web, son type.
+3. Saisissez le solde actuel et choisissez sa devise. Pour une carte de crédit ou un prêt, saisissez un montant négatif : il sera déduit de votre patrimoine net.
+4. Enregistrez avec **Ajouter un compte** (dans l’application mobile, **Vérifier le compte**, puis **Créer le compte manuel**).
+5. Le nouveau compte s’ouvre sur sa propre page, quel que soit l’endroit d’où vous l’avez ajouté. Tant qu’il n’a aucune transaction, la page propose les façons de le remplir : **Importer un relevé** pour les reprendre d’un fichier de votre banque, **Ajouter une transaction** pour en saisir une à la main et **Connecter plutôt votre banque** pour qu’elles arrivent toutes seules. La connexion ajoute les comptes de la banque à côté de celui-ci ; supprimez-le ensuite si vous n’en avez plus besoin. Un membre qui peut seulement voir le compte ne voit aucune de ces options. Consultez [Importer des transactions depuis un fichier CSV, OFX, QIF ou CAMT.053](/fr/docs/accounts-transactions/import-transactions-csv). Sur un serveur auto-hébergé, **Importer un relevé** n’apparaît qu’une fois le [stockage de fichiers](/fr/docs/self-hosting/configure#file-storage) configuré.
+6. Mettez le compte à jour quand le solde change.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/manual-offline-account-add-form.png"
+  alt="Formulaire du compte avec des champs pour le nom, l’établissement financier, le type de compte et le solde actuel."
+  caption="Le formulaire d’un compte non associé demande un nom, un établissement, un type de compte et le solde actuel."
+  width={1440}
+  height={900}
+/>
+
+## Vérification [#review]
+
+Contrôlez le solde après le premier enregistrement et comparez-le à vos notes ou à un relevé. Si vous connectez plus tard ce même compte à une banque, relisez les transactions avant de changer de source.
+
+Le solde de départ compte dans l’historique de votre patrimoine net dès le jour où vous créez le compte, même avant d’ajouter des transactions.
+
+Si le solde de départ était faux, corrigez-le sur la ligne **Solde initial**, à la fin des transactions du compte. Consultez [Solde initial](/fr/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## Comptes dans une autre devise [#accounts-in-another-currency]
+
+Un compte peut être dans une autre devise que la vôtre. WonderMoney convertit son solde et ses transactions dans votre devise avec les taux quotidiens de la Banque centrale européenne, qui couvrent [30 devises](/fr/docs/accounts-transactions/currencies-exchange-rates#currencies-that-convert). Quand il n’existe aucun taux pour la devise du compte, celui-ci garde son propre solde, mais il n’entre ni dans le patrimoine net, ni dans les rapports, ni dans l’argent disponible à affecter aux objectifs, et ces totaux sont signalés comme incomplets. Ses montants ne sont jamais comptés comme s’ils étaient déjà dans votre devise. Dans l’historique de votre patrimoine net, le solde de départ est converti au taux de chaque jour, et un jour sans taux est signalé comme incomplet.
+
+Le solde converti suit le dernier taux : à chaque publication de nouveaux taux, il est converti à nouveau. Les transactions converties avec un taux vieux de plus d’une semaine, ou sans taux, le sont à nouveau dès qu’un taux est publié pour leur date.
+
+[Devises et taux de change](/fr/docs/accounts-transactions/currencies-exchange-rates) explique les mentions des montants estimés ou non convertis.
+
+## Problèmes courants [#common-issues]
+
+- Le solde de départ a été saisi dans la mauvaise devise.
+- Le nom du compte est trop général pour le reconnaître plus tard.
+- Des transactions saisies à la main se mélangent aux transactions importées.
+- Le solde n’a pas été mis à jour après un retrait d’espèces ou un remboursement.
+
+
+## Liens utiles [#related-links]
+
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Attribuer une catégorie aux transactions](/fr/docs/accounts-transactions/categorize-transactions)
+- [Paiements récurrents](/fr/docs/accounts-transactions/recurring-payments)

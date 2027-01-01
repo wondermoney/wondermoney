@@ -1,0 +1,114 @@
+---
+title: Cartes de crédit
+description: Indiquez le cycle des relevés d’une carte et voyez ce que vous devez ce mois-ci.
+---
+
+Les dépenses d’une carte de crédit appartiennent à un relevé, clôturé un jour fixe et payé à une échéance. WonderMoney se sert de ces deux jours pour savoir à quel relevé appartient chaque transaction : vous voyez ainsi ce que vous devez, à quelle échéance, et combien de crédit il reste.
+
+## Avant de commencer [#before-you-start]
+
+Trouvez les deux jours sur le relevé de votre carte ou dans l’application de votre banque : le jour de clôture du relevé et celui de l’échéance du paiement. Ce sont deux jours du mois, de 1 à 31.
+
+## Étapes [#steps]
+
+1. Ouvrez le compte et choisissez **Modifier**.
+2. Activez **Compte de carte de crédit**.
+3. Saisissez le jour de clôture du relevé et celui de l’échéance du paiement.
+4. Saisissez le plafond de crédit, si vous voulez voir le crédit encore disponible. Le paiement minimum est facultatif.
+5. Enregistrez.
+
+La page du compte montre alors le relevé en cours : son solde, son échéance et le crédit encore disponible. Le solde d’un relevé est ce qu’il a débité, moins les paiements et les remboursements qui lui sont attribués.
+
+## Fins de mois et jour de clôture [#month-ends-and-the-close-day]
+
+Un jour de clôture qui n’existe pas dans un mois plus court devient le dernier jour de ce mois. Une carte clôturée le 31 l’est le 28 février une année ordinaire et le 29 février une année bissextile.
+
+Une transaction faite le jour de la clôture appartient au relevé clôturé ce jour-là. Le lendemain commence le relevé suivant.
+
+L’échéance est le premier jour d’échéance après la clôture. Une clôture le 5 et un paiement le 25 tombent le même mois ; une clôture le 20 et un paiement le 10 donnent une échéance le mois suivant.
+
+## Déplacer une transaction vers un autre relevé [#moving-a-transaction-to-another-statement]
+
+Quand le relevé de votre banque contredit sa propre liste de transactions, une transaction peut être déplacée seule : elle reçoit une date de relevé et compte dans le relevé qui contient cette date, au lieu de celui de sa propre date. Effacer la date la remet à sa place. Les applications web et mobile n’ont pas encore de commande pour cela ; cela se fait par l’[API](/fr/docs/api), avec le champ `statementDateOverride` lors de la mise à jour d’une transaction.
+
+## Comptes synchronisés [#synced-accounts]
+
+Quand votre banque indique qu’un compte est une carte, un compte synchronisé est marqué automatiquement comme carte de crédit. Indiquez vous-même les jours de clôture et d’échéance et le plafond, car les banques partagent rarement le cycle.
+
+Sur un compte de carte de crédit, chaque transaction synchronisée porte le jour de l’achat, comme sur le relevé de votre carte, et non le jour où la banque l’a comptabilisée. Si une carte synchronisée montre ses transactions au jour de leur import, activez **Compte de carte de crédit** pour elle. Les synchronisations suivantes corrigent les dates aussi loin que votre banque le permet sans nouvelle autorisation, en général environ 3 mois. Les transactions plus anciennes gardent en général leur date, et des achats identiques que WonderMoney ne peut pas distinguer peuvent la garder aussi. Vos catégories, notes et étiquettes restent, et le solde du compte ne change pas.
+
+## Problèmes courants [#common-issues]
+
+- Le total du relevé paraît inférieur au solde de la carte : un relevé ne compte que sa propre période, alors que le solde porte tout.
+- Un paiement fait après la clôture apparaît dans le relevé suivant.
+- Un remboursement compté comme paiement réduit le solde du relevé.
+- Une carte sans plafond n’affiche pas de crédit disponible.
+
+## Historique des relevés et rappels [#statement-history-and-reminders]
+
+Sur le web, la page du compte d’une carte a un onglet **Relevés** ; sur mobile, les relevés sont listés sous le relevé en cours dans l’écran du compte. Sélectionnez un relevé pour voir ses transactions. Chaque relevé est marqué **En cours** jusqu’à sa clôture, **Clôturé** une fois clôturé avec un solde encore à payer, **Payé** quand les paiements couvrent ce qu’il a débité, ou **En retard** s’il reste impayé après son échéance. Un paiement va au relevé le plus ancien qui a encore un solde, et tout excédent est reporté sur le suivant.
+
+La page **Accueil** a une section **Cartes de crédit** avec toutes les cartes que vous pouvez voir : le solde à ce jour du relevé en cours, ses dates de clôture et d’échéance, les échéances d’achats en plusieurs fois qu’il contient, et ce qui reste dû sur les relevés clôturés, additionné et marqué en retard dès que le plus ancien a dépassé son échéance. Sélectionnez une carte pour ouvrir ses relevés. Avec un filtre par membre, l’accueil liste les cartes dont ce membre détient une part, avec les montants entiers de chaque relevé. Vous pouvez masquer ou déplacer la section avec l’icône de curseurs à côté de **Patrimoine net**.
+
+Un relevé clôturé qui a encore un solde reçoit un e-mail de rappel quelques jours avant son échéance : trois jours par défaut. Si un jour est manqué, le rappel part le jour suivant, jusqu’à l’échéance elle-même. Un relevé payé avant ne reçoit pas de rappel. Le rappel va à la personne à qui appartient la carte, dans la langue de son compte : anglais, portugais, espagnol, italien, français ou allemand.
+
+Les rappels sont actifs par défaut. Désactivez **Rappels de relevé de carte à payer** dans **Réglages → Notifications** pour les arrêter ; **Suspendre tous les e-mails facultatifs** les arrête aussi. Les rappels ne partent que par e-mail.
+
+Sur un serveur auto-hébergé, les rappels ont besoin d’un service d’e-mail (consultez [Configurer votre instance](/fr/docs/self-hosting/configure#email)). Définissez `CREDIT_CARD_DUE_REMINDER_DAYS` sur le worker pour changer le nombre de jours avant l’échéance.
+
+## Achats en plusieurs fois [#installment-purchases]
+
+Au Brésil et au Portugal, un achat par carte se paie souvent en mensualités fixes : la banque affiche `PARC 03/12` ou `3/12` pour la troisième sur douze. Un échéancier enregistre l’achat une seule fois et répartit ses échéances, une par relevé : vous voyez ainsi ce que la carte doit encore débiter.
+
+### Créer un échéancier [#create-a-plan]
+
+1. Ouvrez la page du compte de la carte. La section **Paiements en plusieurs fois** se trouve sous le résumé du relevé.
+2. Choisissez **Nouveau paiement en plusieurs fois** (sur mobile, **Ajouter un échéancier**).
+3. Saisissez une description, la date de l’achat, le total et le nombre d’échéances (de 2 à 120). La catégorie est facultative.
+4. Enregistrez.
+
+Les échéances sont le total divisé par leur nombre, arrondi au centime inférieur (ou à la plus petite unité de la devise de la carte, comme un yen entier) ; la dernière prend le reste, de sorte que leur somme donne toujours exactement le total. 100 en 3 échéances donne 33,33, 33,33 et 33,34. La première échéance se trouve dans le relevé qui contient la date de l’achat, et chacune des autres dans le relevé suivant, aux dates des jours de clôture et d’échéance de la carte. Sur un compte sans cycle de relevés, elles tombent chaque mois au jour de l’achat.
+
+Quand vous changez le jour de clôture ou d’échéance de la carte, les échéances à venir passent aux dates du nouveau cycle. Une échéance payée, ou dont le relevé est déjà clôturé, garde ses dates. Aucun montant ne change. Modifier le montant, le nombre d’échéances ou la date d’achat de l’échéancier ne touche pas non plus ces échéances, montants compris : le reste du total est réparti entre les autres. Une modification qui supprimerait l’une d’elles, ou qui laisserait moins d’un centime (ou que cette plus petite unité) pour chacune des autres, est refusée. Quand toutes les échéances sont payées ou sur un relevé clôturé, ni le total ni la date d’achat ne peuvent changer, sauf si vous ajoutez des échéances.
+
+### Les échéances à venir sont des prévisions [#future-installments-are-projections]
+
+Les échéances à venir sont des prévisions, comme celle du solde. Ce ne sont pas des transactions : elles ne changent ni le solde du compte, ni le patrimoine net, ni les listes de transactions, ni les rapports. Elles apparaissent comme éléments à venir dans l’échéancier, dans le montant **Reste à débiter** de la carte, dans la prévision du solde et dans le calendrier des factures.
+
+Quand la banque comptabilise une échéance, WonderMoney associe la transaction à cette échéance, qui est alors marquée **Payée**. Rien n’est compté deux fois, car la prévision n’a jamais été une transaction. Une transaction est associée quand elle est sur la carte de l’échéancier, que sa description nomme l’échéance (`PARC 03/12` pour un échéancier de 12) et que son montant correspond. Dans la liste, les transactions montrent l’échéance sous la forme `3/12`. Un débit en attente est associé une fois comptabilisé par la banque.
+
+Si un débit associé revient en attente ou expire, l’échéance ne compte plus comme payée. L’association d’origine peut compter à nouveau si le débit est comptabilisé. Un autre débit comptabilisé peut aussi le remplacer, à la main ou par la synchronisation bancaire. Raccourcir un échéancier efface les associations en attente ou expirées des échéances supprimées.
+
+Une échéance passée sans transaction comptabilisée est marquée **Non associée**. Elle ne compte plus dans ce que la carte doit encore débiter. Vous pouvez associer sa transaction à la main.
+
+### Associer une transaction à la main [#link-a-transaction-by-hand]
+
+WonderMoney n’associe de lui-même une transaction comptabilisée que si sa mention, son montant, sa carte et sa date correspondent à un seul échéancier. Quand la banque n’écrit pas de mention, arrondit autrement ou date l’échéance ailleurs, faites-le vous-même :
+
+1. Ouvrez l’échéancier. À côté d’une échéance **Non associée** ou **À venir**, choisissez **Associer une transaction** (sur mobile, le menu **…** de l’échéance).
+2. La liste montre les débits comptabilisés sur la carte de l’échéancier à un mois au plus de la date de l’échéance, pour à peu près son montant, les plus proches d’abord. Un débit qui diffère indique de combien. Choisissez **Afficher les autres montants** pour voir tous les débits de cette période. Si votre banque enregistre les paiements de relevé comme des transactions positives, choisissez **Afficher les paiements positifs** pour les lister aussi.
+3. Choisissez la transaction, puis **Associer**. L’échéance est marquée **Payée**, et le montant **Reste à débiter** de la carte, la prévision et les listes de transactions se mettent à jour.
+
+Vous pouvez aussi partir de la transaction : dans la liste des transactions d’une carte, ouvrez un débit comptabilisé et choisissez **Associer à une échéance** pour désigner l’une des échéances ouvertes des échéanciers de cette carte.
+
+Une transaction ne paie qu’une seule échéance, sur sa propre carte. WonderMoney le signale quand vous choisissez une transaction d’une autre carte, une transaction qui paie déjà une échéance, ou une échéance qu’une autre transaction a payée entre-temps.
+
+Pour annuler une association, choisissez **Dissocier** à côté d’une échéance **Payée** et confirmez. La transaction reste sur la carte comme transaction ordinaire, et l’échéance redevient **Non associée** ou **À venir**. Un débit dissocié le reste : les synchronisations et les imports suivants ne l’associent plus à cet échéancier, mais vous pouvez toujours le faire à la main.
+
+### Budgets [#budgets]
+
+Une échéance comptabilisée compte dans le mois de budget de son propre relevé : celui où l’échéance est prévue. C’est vrai même quand la banque date toutes les échéances du jour de l’achat : un achat en 12 échéances ne tombe donc jamais dans le budget d’un seul mois. Un débit associé qui revient en attente compte à la date de sa transaction jusqu’à ce qu’il soit comptabilisé. Une échéance prévue sans débit reste hors du budget.
+
+### Échéanciers suggérés [#suggested-plans]
+
+Quand des transactions comptabilisées d’une carte portent des mentions d’échéance comme `PARC 01/04` et `PARC 02/04`, la page de la carte les liste sous **Achats possibles en plusieurs fois** (sur mobile, **Échéances détectées**). Choisissez **Créer l’échéancier** pour ouvrir le formulaire rempli à partir de ces transactions, contrôlez-le et enregistrez. L’échéancier n’est créé qu’à l’enregistrement, et ses transactions d’origine sont associées à leurs échéances.
+
+### Modifier ou supprimer un échéancier [#change-or-delete-a-plan]
+
+Ouvrez un échéancier pour voir chaque échéance avec sa date, l’échéance de son relevé, son montant et son état. Vous pouvez changer sa description ou sa catégorie, ou le supprimer. Supprimer un échéancier garde ses transactions comptabilisées ; elles ne lui sont simplement plus associées.
+
+## Liens utiles [#related-links]
+
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Connecter un compte bancaire](/fr/docs/accounts-transactions/connect-bank-account)
+- [Paiements récurrents](/fr/docs/accounts-transactions/recurring-payments)

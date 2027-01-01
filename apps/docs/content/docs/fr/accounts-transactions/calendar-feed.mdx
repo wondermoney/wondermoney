@@ -1,0 +1,54 @@
+---
+title: Flux de calendrier
+description: Abonnez-vous à vos factures à venir dans Google Agenda, Calendrier d’Apple ou toute application iCal.
+---
+
+WonderMoney peut publier vos paiements récurrents confirmés sous la forme d’un flux de calendrier en lecture seule. Abonnez-vous une fois, et vos factures apparaissent comme des événements d’une journée dans l’application de calendrier que vous utilisez déjà.
+
+## Avant de commencer [#before-you-start]
+
+Le flux ne montre que les paiements récurrents confirmés. Confirmez d’abord les séries que vous voulez voir sous **Factures et abonnements** ; une série encore à vérifier n’est pas incluse.
+
+## Créer le lien [#create-the-link]
+
+1. Sur le web, ouvrez **Réglages → Flux de calendrier**. L’application mobile n’a pas ce réglage.
+2. Sélectionnez **Créer un lien**.
+3. Copiez le lien et collez-le dans votre application de calendrier.
+4. Sélectionnez **C’est copié**.
+
+Le lien contient un jeton : traitez-le comme un mot de passe. Il ne s’affiche qu’une fois. Si vous le perdez, sélectionnez **Remplacer le lien** pour en créer un nouveau ; le précédent cesse de fonctionner.
+
+Créer un lien demande une connexion récente. Si vous utilisez l’authentification à deux facteurs, saisissez aussi le code de votre application d’authentification.
+
+## S’abonner [#subscribe]
+
+- **Google Agenda** : **Autres agendas → À partir de l’URL**, collez le lien et ajoutez l’agenda.
+- **Calendrier d’Apple** : **Fichier → Nouvel abonnement à un calendrier**, collez le lien et choisissez la fréquence d’actualisation.
+
+Les autres applications qui acceptent les abonnements iCal ou webcal fonctionnent de la même façon.
+
+## Ce que contient le flux [#what-the-feed-contains]
+
+- Un événement d’une journée pour chaque paiement prévu dans les 90 prochains jours.
+- Le titre de l’événement est le nom de la série suivi de son montant prévu, dans la langue où le lien a été créé.
+- Aucun solde, aucun nom de compte et aucun numéro de compte.
+
+Le flux suit les mêmes règles de confidentialité que l’application : une facture d’un compte privé n’apparaît que dans les flux des personnes qui peuvent voir ce compte.
+
+## Actualiser et révoquer [#refresh-and-revoke]
+
+Le flux annonce une actualisation toutes les 12 heures, mais c’est votre application de calendrier qui décide quand le lire. Une série modifiée apparaît donc à l’actualisation suivante.
+
+Pour arrêter le flux, sélectionnez **Révoquer le lien** dans **Réglages → Flux de calendrier**. Le lien cesse aussitôt de fonctionner ; une application de calendrier déjà abonnée garde les derniers événements lus jusqu’à ce que vous supprimiez l’abonnement.
+
+## Problèmes courants [#common-issues]
+
+- **Aucun événement** : la série n’est peut-être pas encore confirmée, ou le prochain paiement tombe après les 90 jours.
+- **Mauvaise langue** : le lien garde la langue dans laquelle il a été créé. Sélectionnez **Remplacer le lien** après avoir changé de langue.
+- **Le lien ne fonctionne plus** : il a été révoqué ou remplacé. Créez un nouveau lien et abonnez-vous à nouveau.
+
+## Liens utiles [#related-links]
+
+- [Paiements récurrents](/fr/docs/accounts-transactions/recurring-payments)
+- [Jetons d’API](/fr/docs/settings-security-privacy/api-tokens)
+- [Confidentialité des données](/fr/docs/settings-security-privacy/data-privacy)

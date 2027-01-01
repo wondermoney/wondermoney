@@ -20,8 +20,7 @@ const title = t(`learn.banks.titles.${country}`);
 const description = t("learn.banks.description");
 const checked = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(coverage.checked));
 const canonicalUrl = SITE_URL + bankDirectoryPath(country, locale);
-const guideLocale = locale === "fr" ? "en" : locale;
-const guide = `https://docs.wonder.money/${guideLocale}/docs/accounts-transactions/connect-bank-account`;
+const guide = `https://docs.wonder.money/${locale}/docs/accounts-transactions/connect-bank-account`;
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
