@@ -384,6 +384,24 @@ describe('documented responses match the API', () => {
       route: 'POST /v1/budget',
     },
     {
+      call: async (household) => {
+        await fullBudget(household);
+        return budgets.as(household.appuser).get('/v1/budget');
+      },
+      route: 'GET /v1/budget',
+    },
+    {
+      call: async (household) => {
+        await fullBudget(household);
+        return budgets.as(household.appuser).get('/v1/budget/full');
+      },
+      route: 'GET /v1/budget/full',
+    },
+    {
+      call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}`),
+      route: 'GET /v1/budget/:budgetKey',
+    },
+    {
       call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}/${thisYear}/${new Date().getMonth() + 1}`),
       route: 'GET /v1/budget/:budgetKey/:year/:month',
     },

@@ -1446,62 +1446,35 @@
       "Budget": {
         "type": "object",
         "properties": {
-          "budgetKey": {
-            "type": "integer"
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            },
-            "description": "One row per subcategory, and one per parent category, which adds up its subcategories' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`."
-          },
           "countsGoals": {
             "type": "boolean",
-            "description": "Whether the budget counts the household's goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`)."
+            "description": "Whether the budget counts the household's goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never."
           },
           "countsGoalsAutomatically": {
             "type": "boolean",
             "description": "True when it counts them because it is the household's only household budget, so there is nothing to choose."
           },
-          "currencyKey": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code"
+          "budgetKey": {
+            "type": "integer"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "name": {
             "type": "string"
-          },
-          "period": {
-            "type": "object",
-            "properties": {
-              "firstDay": {
-                "type": "string",
-                "description": "The month's first day, `YYYY-MM-DD`."
-              },
-              "lastDay": {
-                "type": "string",
-                "description": "The month's last day, `YYYY-MM-DD`."
-              }
-            },
-            "required": [
-              "firstDay",
-              "lastDay"
-            ],
-            "description": "The days the budget month covers: with start day 25, month 11 runs from 25 October to 24 November."
           },
           "periodStartDay": {
             "type": "integer",
             "minimum": 1,
             "maximum": 28,
             "description": "The day of the month a budget month starts on, 1 to 28. With 1 a budget month is its calendar month; with a later day it is named after the month it ends in."
+          },
+          "rolloverCarriesOverspend": {
+            "type": "boolean",
+            "description": "Whether rollover carries an overspend into the next month as well as a surplus."
           },
           "visibility": {
             "type": "string",
@@ -1513,8 +1486,13 @@
           }
         },
         "required": [
+          "countsGoals",
+          "countsGoalsAutomatically",
           "budgetKey",
+          "description",
           "name",
+          "periodStartDay",
+          "rolloverCarriesOverspend",
           "visibility"
         ],
         "additionalProperties": {}
@@ -1568,6 +1546,138 @@
         "required": [
           "firstBudget",
           "budgetKey"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetCurrentMonth": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccount"
+            }
+          },
+          "budgetKey": {
+            "type": "integer"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "The currency of every amount."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "incomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetTemplateIncome"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "household",
+              "personal"
+            ],
+            "description": "`household`: shared with every member of the household. `personal`: the caller's own budget, which no other member sees, the household's owner and admins included (another member's personal budget is never returned)."
+          },
+          "year": {
+            "type": "integer"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetMonthCategory"
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories'."
+          },
+          "month": {
+            "type": "integer"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "firstDay": {
+                "type": "string",
+                "description": "The month's first day, `YYYY-MM-DD`."
+              },
+              "lastDay": {
+                "type": "string",
+                "description": "The month's last day, `YYYY-MM-DD`."
+              }
+            },
+            "required": [
+              "firstDay",
+              "lastDay"
+            ],
+            "description": "The days the budget month covers: with start day 25, month 11 runs from 25 October to 24 November."
+          },
+          "periodStartDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28,
+            "description": "The day of the month a budget month starts on, 1 to 28. With 1 a budget month is its calendar month; with a later day it is named after the month it ends in."
+          },
+          "rolloverCarriesOverspend": {
+            "type": "boolean",
+            "description": "Whether rollover carries an overspend into the next month as well as a surplus."
+          },
+          "countsGoals": {
+            "type": "boolean",
+            "description": "Whether the budget counts the household's goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never."
+          },
+          "countsGoalsAutomatically": {
+            "type": "boolean",
+            "description": "True when it counts them because it is the household's only household budget, so there is nothing to choose."
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "rolloverComplete": {
+            "type": "boolean",
+            "description": "False when some `category_rolled_over` rests on spending that could not be converted."
+          }
+        },
+        "required": [
+          "accounts",
+          "budgetKey",
+          "currencyCode",
+          "description",
+          "incomes",
+          "name",
+          "visibility",
+          "year",
+          "categories",
+          "month",
+          "period",
+          "periodStartDay",
+          "rolloverCarriesOverspend",
+          "countsGoals",
+          "countsGoalsAutomatically",
+          "completeness",
+          "rolloverComplete"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetCurrentMonthList": {
+        "type": "object",
+        "properties": {
+          "budgets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetCurrentMonth"
+            }
+          }
+        },
+        "required": [
+          "budgets"
         ],
         "additionalProperties": {}
       },
@@ -1869,12 +1979,67 @@
           "budgets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Budget"
+              "$ref": "#/components/schemas/BudgetListItem"
             }
           }
         },
         "required": [
           "budgets"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetListItem": {
+        "type": "object",
+        "properties": {
+          "budgetKey": {
+            "type": "integer"
+          },
+          "budgetTemplates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "budgetTemplateCategoryKey": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "budgetTemplateCategoryKey"
+              ]
+            },
+            "description": "The budget's category rows, one per subcategory and month, by key."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodStartDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28,
+            "description": "The day of the month a budget month starts on, 1 to 28. With 1 a budget month is its calendar month; with a later day it is named after the month it ends in."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "household",
+              "personal"
+            ],
+            "description": "`household`: shared with every member of the household. `personal`: the caller's own budget, which no other member sees, the household's owner and admins included (another member's personal budget is never returned)."
+          }
+        },
+        "required": [
+          "budgetKey",
+          "budgetTemplates",
+          "description",
+          "name",
+          "periodStartDay",
+          "visibility"
         ],
         "additionalProperties": {}
       },
@@ -1927,35 +2092,6 @@
             },
             "description": "One row per subcategory, and one per parent category, which adds up its subcategories'."
           },
-          "goalContributions": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "amount": {
-                "type": "number",
-                "description": "What the active savings goals are planned to receive in the month, in the budget's currency: each one's monthly target or, without one, what its deadline requires, at most what it was missing when the month began."
-              },
-              "unconvertedCurrencies": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "The currencies of the goals left out."
-              },
-              "unconvertedGoals": {
-                "type": "integer",
-                "description": "How many goals are left out of `amount` because no exchange rate reaches the budget's currency."
-              }
-            },
-            "required": [
-              "amount",
-              "unconvertedCurrencies",
-              "unconvertedGoals"
-            ],
-            "description": "What the month's Left to plan takes off for goals: the budget's income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn't count goals."
-          },
           "month": {
             "type": "integer"
           },
@@ -1986,6 +2122,35 @@
           "rolloverCarriesOverspend": {
             "type": "boolean",
             "description": "Whether rollover carries an overspend into the next month as well as a surplus."
+          },
+          "goalContributions": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "What the active savings goals are planned to receive in the month, in the budget's currency: each one's monthly target or, without one, what its deadline requires, at most what it was missing when the month began."
+              },
+              "unconvertedCurrencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The currencies of the goals left out."
+              },
+              "unconvertedGoals": {
+                "type": "integer",
+                "description": "How many goals are left out of `amount` because no exchange rate reaches the budget's currency."
+              }
+            },
+            "required": [
+              "amount",
+              "unconvertedCurrencies",
+              "unconvertedGoals"
+            ],
+            "description": "What the month's Left to plan takes off for goals: the budget's income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn't count goals."
           }
         },
         "required": [
@@ -1998,11 +2163,11 @@
           "visibility",
           "year",
           "categories",
-          "goalContributions",
           "month",
           "period",
           "periodStartDay",
-          "rolloverCarriesOverspend"
+          "rolloverCarriesOverspend",
+          "goalContributions"
         ],
         "additionalProperties": {}
       },
@@ -15909,7 +16074,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BudgetList"
+                  "$ref": "#/components/schemas/BudgetCurrentMonthList"
                 }
               }
             }
