@@ -5676,6 +5676,13 @@
           "goalKey": {
             "type": "integer"
           },
+          "goalTransactionFundingKey": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone."
+          },
           "note": {
             "type": [
               "string",
@@ -5738,6 +5745,7 @@
           "destinationType",
           "goalActivityKey",
           "goalKey",
+          "goalTransactionFundingKey",
           "note",
           "occurredAt",
           "sourceKey",

@@ -126,6 +126,11 @@ export interface GoalActivity {
   destinationType: null | string;
   goalActivityKey: number;
   goalKey: GoalKey;
+  /**
+   * On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone; absent from
+   * older servers.
+   */
+  goalTransactionFundingKey?: null | number;
   note: null | string;
   occurredAt: Date | string;
   sourceKey: null | number;

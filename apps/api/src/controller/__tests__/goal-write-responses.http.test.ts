@@ -166,6 +166,21 @@ describe('goal writes answer the shapes the goal reads answer', () => {
     expect(undone.body).toEqual({ funding: { ...funding, reversedAt: expect.any(String) } });
   });
 
+  it('activity names the funding to undo, and the goal has its money back after it', async () => {
+    const { goalKey, household, partner } = await setUp();
+    const as = goals.as(partner);
+    await as.post(`/v1/goals/${goalKey}/assign`).send({ amount: 100 }).expect(200);
+    const spent = await expense(household);
+    await as.post(`/v1/goals/${goalKey}/fund-transaction`).send({ amount: 10, transactionKey: spent.transactionKey }).expect(200);
+    const newest = async () => ((await as.get(`/v1/goals/${goalKey}/activity`).expect(200)).body as { activities: { goalTransactionFundingKey: null | number; type: string }[] }).activities[0];
+    const paid = await newest();
+    expect(paid).toMatchObject({ goalTransactionFundingKey: expect.any(Number), type: 'spent_from_goal' });
+
+    await as.delete(`/v1/goals/${goalKey}/fund-transaction/${paid?.goalTransactionFundingKey}`).expect(200);
+    expect(await newest()).toMatchObject({ goalTransactionFundingKey: null, type: 'transaction_funding_reversed' });
+    expect(await read(partner, goalKey)).toMatchObject({ summary: { availableAmount: 100 } });
+  });
+
   it('linking an account answers the link by its keys', async () => {
     const { goalKey, household, partner } = await setUp();
     const linked = await goals.as(partner).post(`/v1/goals/${goalKey}/accounts`).send({ accountKey: household.account.accountKey }).expect(201);
