@@ -7,6 +7,7 @@ import {
   decodeTransferDestination,
   encodeTransferDestination,
   transferDestinationName,
+  transferRefusalKey,
 } from "./transaction-transfer";
 
 const payment = {
@@ -116,4 +117,20 @@ test("an account destination with no name shows the unnamed label, never an empt
     ),
     "Holiday",
   );
+});
+
+test("a refused destination has its own message, and any other error none", () => {
+  const refusal = (code?: string) => ({ response: { data: { code } } });
+  for (const [code, key] of [
+    ["transfer_already_linked", "alreadyLinked"],
+    ["transfer_destination_not_manual", "notManual"],
+    ["transfer_destination_not_found", "notFound"],
+    ["transfer_match_review", "ambiguous"],
+    ["not_found", null],
+    ["a_code_from_a_newer_server", null],
+    [undefined, null],
+  ] as const) {
+    assert.equal(transferRefusalKey(refusal(code)), key);
+  }
+  assert.equal(transferRefusalKey(new Error("Network Error")), null);
 });
