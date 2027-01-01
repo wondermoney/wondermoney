@@ -40,6 +40,7 @@ import {
   isDemoReadOnlyError,
 } from "@/lib/api/errors";
 import { sharedGroupOf } from "@/lib/expense-group/expense-group";
+import { useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { TransactionSplitEditor } from "./TransactionSplitEditor";
 import { useSplitCategoryLabel } from "./TransactionSplitLines";
@@ -77,6 +78,8 @@ export interface SplitDraft {
   changed: boolean;
   /** Changed, but the lines cannot be saved yet. */
   blocked: boolean;
+  /** Runs the request that saves the lines, and remembers that they were. */
+  save: <T>(send: () => Promise<T>) => Promise<T>;
   start: () => void;
   cancel: () => void;
 }
@@ -102,7 +105,12 @@ export function useSplitDraft(
     () => summarizeSplit(lines, totalUnits, locale, currency),
     [currency, lines, locale, totalUnits],
   );
-  const changed = editing && (!wasSplit || !sameSplitDraft(lines, initial));
+  const saved = useSavedValue<SplitDraftLine[] | null>(
+    wasSplit ? initial : null,
+  );
+  const changed =
+    editing &&
+    saved.known.some((known) => !known || !sameSplitDraft(lines, known));
 
   return {
     wasSplit,
@@ -114,6 +122,7 @@ export function useSplitDraft(
     totalUnits,
     changed,
     blocked: changed && summary.problem !== null,
+    save: (send) => saved.save(lines, send),
     // Two lines to start: the current category with the whole amount, and an empty one.
     start: () => {
       if (shared) return;

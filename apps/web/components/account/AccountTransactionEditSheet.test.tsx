@@ -46,10 +46,11 @@ vi.mock("./TransactionTransferFields", () => ({
     onDestinationChange: (choice: { type: "account"; key: number }) => void;
     onTransferChange: (mark: boolean) => void;
   }) => (
+    <><button type="button" onClick={() => onTransferChange(false)}>Not a transfer</button>
     <button type="button" onClick={() => {
       onTransferChange(true);
       onDestinationChange({ type: "account", key: 9 });
-    }}>Savings pot</button>
+    }}>Savings pot</button></>
   ),
 }));
 vi.mock("@/components/expense-group/TransactionExpenseGroupField", () => ({ TransactionExpenseGroupField: () => null }));
@@ -82,14 +83,17 @@ const transaction: Transaction = {
   settlementCurrencyKey: { code: "USD" },
 };
 
-function renderEditor(row = transaction, locale = "en") {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+function renderEditor(opened = transaction, locale = "en") {
+  const client = new QueryClient();
+  const editor = (row: Transaction) => (
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider locale={locale} messages={{ ...messages, ...groups, ...rules, ...transactions }}>
         <AccountTransactionEditSheet categories={[]} transaction={row} isOpen onFundGoal={state.fund} onOpenChange={state.close} />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(editor(opened));
+  return { change: (row: Transaction) => rerender(editor(row)) };
 }
 
 test("prefills the incoming amount and saves the edited value with the transfer", async () => {
@@ -790,4 +794,160 @@ test("saves an old purchase's amount and split together, the lines in the curren
   await waitFor(() => expect(state.split).toHaveBeenCalled());
   expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -80, settlementCurrency: "USD" });
   expect(state.split.mock.calls[0]![0].lines.map((line: { amount: string }) => line.amount)).toEqual(["-45", "-27"]);
+});
+
+describe("what a save sends", () => {
+  const lost = () => Object.assign(new Error("Network Error"), { isAxiosError: true });
+  const refused = () => Object.assign(new Error("400"), { isAxiosError: true, response: { status: 400, data: {} } });
+  const row: Transaction = { ...transaction, dateEditable: true };
+  const field = (name: string) => screen.getByRole("textbox", { name });
+  const day = () => screen.getByLabelText<HTMLInputElement>("Date");
+  const retype = async (user: ReturnType<typeof userEvent.setup>, name: string, text: string) => {
+    await user.clear(field(name));
+    await user.type(field(name), text);
+  };
+  /** Saves, and waits until it can be saved again. */
+  const save = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false));
+  };
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    state.edit.mockReset();
+    state.tags.mockReset();
+    state.split.mockReset();
+  });
+
+  test("leaves out what someone else changed meanwhile", async () => {
+    const { change } = renderEditor(row);
+    const user = userEvent.setup();
+    await retype(user, "Notes", "For the trip");
+    change({
+      ...row,
+      editedSettlementAmount: -75,
+      splits: [
+        { transactionSplitKey: 1, position: 0, amount: -50, category: null, notes: null },
+        { transactionSplitKey: 2, position: 1, amount: -25, category: null, notes: null },
+      ],
+      tags: [{ tagKey: 8, name: "Trip", color: "#ef4444" }],
+      transactionDate: "2026-07-10T00:00:00.000Z",
+      transactionTypeKey: { name: "TRANSFER_OUT" },
+      transferDestination: { type: "account", key: 8, name: "Emergency fund" },
+    } as Transaction);
+    await save(user);
+    expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "For the trip" }]]);
+    expect(state.tags).not.toHaveBeenCalled();
+    expect(state.split).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["the connection drops", lost],
+    ["the server fails", () => refusal(503, "", "Service Unavailable")],
+  ])("is the same again when %s", async (_name, error) => {
+    state.preview.mockReturnValue({ kind: "manual", amount: 82, currency: "EUR", differentCurrency: true });
+    state.edit.mockRejectedValueOnce(error());
+    renderEditor(row);
+    const user = userEvent.setup();
+    await retype(user, "Amount", "50");
+    await user.click(screen.getByRole("button", { name: "Savings pot" }));
+    fireEvent.change(day(), { target: { value: "2026-07-10" } });
+    await save(user);
+    await save(user);
+    expect(state.edit).toHaveBeenCalledTimes(2);
+    expect(state.edit.mock.calls[0]).toEqual([{
+      transactionKey: 3, transactionType: "TRANSFER_OUT", transferDestination: { type: "account", key: 9 }, transferIncoming: {},
+      updatedAmount: -50, transactionDate: "2026-07-10",
+    }]);
+    expect(state.edit.mock.calls[1]).toEqual(state.edit.mock.calls[0]);
+  });
+
+  test("puts back what an unanswered save may have changed", async () => {
+    state.edit.mockRejectedValueOnce(lost());
+    renderEditor(row);
+    const user = userEvent.setup();
+    const opened = day().value;
+    await retype(user, "Amount", "50");
+    fireEvent.change(day(), { target: { value: "2026-07-10" } });
+    await save(user);
+    await retype(user, "Amount", "-100");
+    fireEvent.change(day(), { target: { value: opened } });
+    await save(user);
+    expect(state.edit).toHaveBeenLastCalledWith({ transactionKey: 3, updatedAmount: -100, transactionDate: opened });
+  });
+
+  test("takes the transfer back that an unanswered save may have made", async () => {
+    state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "USD", differentCurrency: false });
+    state.edit.mockRejectedValueOnce(lost());
+    renderEditor(row);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Savings pot" }));
+    await save(user);
+    await user.click(screen.getByRole("button", { name: "Not a transfer" }));
+    await save(user);
+    expect(state.edit).toHaveBeenLastCalledWith({ transactionKey: 3, transactionType: "PAYMENT" });
+  });
+
+  test("puts a note and the tags back after an unanswered save of them", async () => {
+    state.tags.mockRejectedValueOnce(lost());
+    renderEditor({ ...row, tags: [{ tagKey: 5, name: "Trip", color: "#ef4444" }, { tagKey: 6, name: "Food", color: "#ef4444" }] } as Transaction);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Pick a tag" }));
+    await save(user);
+    await save(user);
+    expect(state.tags.mock.calls).toEqual([[{ transactionKey: 3, tagKeys: [5] }], [{ transactionKey: 3, tagKeys: [5] }]]);
+
+    cleanup();
+    state.edit.mockRejectedValueOnce(lost());
+    renderEditor(row);
+    await retype(user, "Notes", "For the trip");
+    await save(user);
+    await retype(user, "Notes", "Old note");
+    await save(user);
+    expect(state.edit.mock.calls.map(([request]) => request.notes)).toEqual(["For the trip", "Old note"]);
+  });
+
+  test("leaves out what was put back after a refusal", async () => {
+    state.edit.mockRejectedValueOnce(refused());
+    renderEditor(row);
+    const user = userEvent.setup();
+    await retype(user, "Amount", "50");
+    fireEvent.change(day(), { target: { value: "2026-07-10" } });
+    await save(user);
+    await retype(user, "Amount", "-100");
+    await save(user);
+    expect(state.edit).toHaveBeenLastCalledWith({ transactionKey: 3, transactionDate: "2026-07-10" });
+  });
+
+  test("leaves out the part that was saved when a later one fails", async () => {
+    state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "USD", differentCurrency: false });
+    state.tags.mockRejectedValueOnce(refused());
+    renderEditor(row);
+    const user = userEvent.setup();
+    await retype(user, "Amount", "50");
+    await user.click(screen.getByRole("button", { name: "Savings pot" }));
+    await user.click(screen.getByRole("button", { name: "Pick a tag" }));
+    await save(user);
+    await save(user);
+    expect(state.edit).toHaveBeenCalledOnce();
+    expect(state.tags).toHaveBeenCalledTimes(2);
+  });
+
+  test("saves the split after the amount it was typed for, in the currency that amount was saved in", async () => {
+    state.edit.mockResolvedValueOnce({ data: { transaction: { settlementAmount: -90, settlementCurrencyKey: { code: "USD" } } } });
+    state.split.mockRejectedValueOnce(lost());
+    renderEditor({ ...transaction, settlementCurrencyKey: { code: "EUR" }, fxStatus: "missing" } as Transaction);
+    const user = userEvent.setup();
+    await user.type(field("Amount charged in USD"), "90");
+    await user.click(screen.getByRole("button", { name: "Split" }));
+    const line = (number: number) => field(`Amount for line ${number}`);
+    await user.clear(line(1));
+    await user.type(line(1), "60");
+    await user.type(line(2), "40");
+    await save(user);
+    await save(user);
+    expect(state.edit).toHaveBeenCalledOnce();
+    expect(state.split).toHaveBeenCalledTimes(2);
+    expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-54", "-36"]);
+    expect(state.split.mock.calls[1]).toEqual(state.split.mock.calls[0]);
+  });
 });
