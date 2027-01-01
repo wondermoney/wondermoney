@@ -102,6 +102,8 @@ test("a comma-decimal amount is saved as the number the user meant", async () =>
     budgetKey: 3,
     categoryKey: 7,
     month: 5,
+    // The edit reaches the following months, which may have another recurrence.
+    recurrency: "MONTHLY",
     year: 2026,
   });
 });

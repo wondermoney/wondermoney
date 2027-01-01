@@ -117,6 +117,24 @@ describe('a budget in the next year', () => {
     for (let month = 1; month <= 12; month += 1) expect(amount(2027, month)).toBe(400);
   });
 
+  it('gives the following months the same plan when the amount comes with its recurrence', async () => {
+    const { budget, category, household } = await householdWithBudget();
+    const { budget: theirBudget } = await householdWithBudget();
+    await http.as(household.appuser).get(`/v1/budget/${budget.budgetKey}/2027/1`);
+    const edit = (path: string, body: object) => http.as(household.appuser).patch(`/v1/budget/${budget.budgetKey}/${path}/${category.categoryKey}`).send(body);
+    for (const path of ['2026/12', '2027/2']) await edit(path, { amount: 300, applyToFollowingMonths: false, recurrency: Recurrency.QUARTERLY }).expect(200);
+
+    await edit('2026/11', { amount: 120, applyToFollowingMonths: true, recurrency: Recurrency.MONTHLY }).expect(200);
+
+    const plans = async (budgetKey: number) => (await budgetRows(db.em(), budgetKey)).map(({ amountBudgeted, month, recurrency, year }) => ({ amountBudgeted, month, recurrency, year }));
+    const ours = await plans(budget.budgetKey);
+    const following = ours.filter(({ month, year }) => year === 2027 || month >= 11);
+    expect(following).toHaveLength(14);
+    for (const plan of following) expect(plan).toMatchObject({ amountBudgeted: 120, recurrency: Recurrency.MONTHLY });
+    expect(ours.find(({ month, year }) => year === 2026 && month === 10)).toMatchObject({ amountBudgeted: 250, recurrency: Recurrency.MONTHLY });
+    for (const plan of await plans(theirBudget.budgetKey)) expect(plan).toMatchObject({ amountBudgeted: 250, recurrency: Recurrency.MONTHLY });
+  });
+
   it('still applies an edit to one month only when asked', async () => {
     const { budget, category, household } = await householdWithBudget();
     await http.as(household.appuser).get(`/v1/budget/${budget.budgetKey}/2027/1`);

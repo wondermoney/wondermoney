@@ -57,6 +57,7 @@ import {
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { midPhrase } from "@/lib/utils/midPhrase";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
+import { convertRecurrencyMonthsIntoString } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -68,6 +69,14 @@ const BudgetPieChart = dynamic(
   () => import("@/components/budget/BudgetPieChart"),
   { loading: () => <Spinner /> },
 );
+
+/** Goes with every amount saved here: the following months get both, and may have another recurrence. */
+const recurrencyOf = (rows: BudgetRow[], categoryKey: string | number) =>
+  convertRecurrencyMonthsIntoString(
+    rows
+      .flatMap((row) => row.subRows)
+      .find((subRow) => subRow.key === categoryKey)?.recurrency ?? 12,
+  );
 
 export default function CategoriesPage() {
   const t = useTranslations();
@@ -302,6 +311,7 @@ export default function CategoriesPage() {
           editBudgetCategoryMutation.mutateAsync({
             categoryKey,
             amount,
+            recurrency: recurrencyOf(currentBudgetRows, categoryKey),
             budgetKey,
             year,
             month,
@@ -351,6 +361,7 @@ export default function CategoriesPage() {
         updates.map(({ amount, categoryKey }) =>
           editBudgetCategoryMutation.mutateAsync({
             amount,
+            recurrency: recurrencyOf(currentBudgetRows, categoryKey),
             budgetKey,
             categoryKey,
             month,

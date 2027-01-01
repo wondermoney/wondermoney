@@ -234,12 +234,15 @@ export function BudgetCategoryEditSheet({
       onOpenChange(false);
       return;
     }
-    const amount =
-      values.budgeted !== defaultValues?.budgeted ? values.budgeted : undefined;
+    const amountChanged = values.budgeted !== defaultValues?.budgeted;
+    const recurrencyChanged = values.recurrency !== defaultValues?.recurrency;
+    // A following month may have another recurrence, and an amount alone would then be another
+    // monthly plan. One month takes only what changed.
+    const sendsPlan =
+      applyToFollowingMonths && (amountChanged || recurrencyChanged);
+    const amount = sendsPlan || amountChanged ? values.budgeted : undefined;
     const recurrency =
-      values.recurrency !== defaultValues?.recurrency
-        ? values.recurrency
-        : undefined;
+      sendsPlan || recurrencyChanged ? values.recurrency : undefined;
     const rolloverEnabled =
       values.rolloverEnabled !== defaultValues?.rolloverEnabled
         ? values.rolloverEnabled
