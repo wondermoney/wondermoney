@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
+import { RecurringCadence } from '@service/recurring/recurring-types';
 import { Recurrency } from '@utils/budget';
 import {
   companyInformationResponseSchema,
@@ -750,23 +751,124 @@ const goalContributionsSchema = z.object({
   unconvertedGoals: z.number().int().describe('How many goals are left out of `amount` because no exchange rate reaches the budget\'s currency.'),
 });
 
-export const budgetTemplateSchema = open('BudgetTemplate', {
-  budgetKey: id,
-  categories: budgetCategoryRows,
-  goalContributions: goalContributionsSchema.nullable().optional()
-    .describe('Sent for one month only. What the month\'s Left to plan takes off for goals: the budget\'s income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn\'t count goals.'),
-  month: z.number().int().nullable(),
-  period: budgetPeriod.optional(),
-  periodStartDay: periodStartDay.optional(),
-  visibility: budgetVisibility,
-  year: z.number().int(),
-});
-
 export const budgetIncomeSchema = open('BudgetIncome', {
   amount: money.describe('The income\'s monthly equivalent, which the budget adds up as its monthly income.'),
   budgetTemplateIncomeKey: id,
   name: z.string(),
   recurrency: z.enum(Recurrency).describe('The frequency the income is paid at, kept beside its monthly equivalent.'),
+});
+
+/** An income as a budget read lists it, with the key of its budget. */
+const budgetTemplateIncomeSchema = budgetIncomeSchema.extend({ budgetKey: id }).openapi('BudgetTemplateIncome');
+
+/** `BudgetSpendingCategory` in `services/budget/spending.ts`, less its planned amount, which a month and a year add up differently. */
+const budgetCategoryRowShape = {
+  category_amount: money.describe('What the category spent, net of refunds and never below 0, in the budget\'s currency.'),
+  category_bg_color: z.string(),
+  category_icon: nullableString,
+  category_is_system_category: z.boolean().describe('Whether the category is built in, so its name is a key to translate.'),
+  category_key: id.describe('The subcategory, or on a parent row the parent category.'),
+  category_recurrency: z.enum(Recurrency).nullable().describe('The recurrence `category_budgeted_amount` is entered in; null on a parent row.'),
+  category_text_color: z.string(),
+  child_category_name: nullableString.describe('Null on a parent row.'),
+  parent_category_key: id.nullable().describe('Null on a parent row, whose own key is `category_key`.'),
+  parent_category_name: z.string(),
+};
+
+/** `BudgetCategoryWithRollover` in `services/budget/budget-rollover.service.ts`. */
+const budgetMonthCategorySchema = open('BudgetMonthCategory', {
+  ...budgetCategoryRowShape,
+  category_adjustment: money.describe('The amount set for this month on top of the plan (a starting balance or a correction), negative when it takes out, 0 for none. Part of neither the plan nor `category_rolled_over`.'),
+  category_available: money.describe('What the month may spend: the monthly plan plus `category_rolled_over` and `category_adjustment`.'),
+  category_budgeted_amount: money.describe('The plan as entered, for one `category_recurrency`: 120 with `QUARTERLY` is 40 a month.'),
+  category_rolled_over: money.describe('What rollover carries in from the month before, negative when it overspent; 0 without rollover.'),
+  category_rollover_enabled: z.boolean().describe('Whether the category rolls over; on a parent row, whether any of its subcategories does.'),
+  category_rollover_incomplete: z.boolean().describe('Whether `category_rolled_over` rests on a month with spending that could not be converted, which is left out.'),
+});
+
+const budgetYearCategorySchema = open('BudgetYearCategory', {
+  ...budgetCategoryRowShape,
+  category_budgeted_amount: money.describe('The plans of the months covered, added up as entered: multiply by the times `category_recurrency` falls in a year and divide by 12 for what they plan (1440 with `QUARTERLY` is 480). A subcategory whose recurrence changed between those months has its monthly equivalents added up instead, with `MONTHLY`, and a parent row adds up its subcategories\' monthly equivalents.'),
+});
+
+const categoryRowsOf = 'One row per subcategory, and one per parent category, which adds up its subcategories\'.';
+
+/** What a budget read answers for a month, a year or January to a month. */
+const budgetTemplateShape = {
+  accounts: z.array(budgetAccountSchema),
+  budgetKey: id,
+  currencyCode: z.string().describe('The currency of every amount.'),
+  description: nullableString,
+  incomes: z.array(budgetTemplateIncomeSchema),
+  name: z.string(),
+  visibility: budgetVisibility,
+  year: z.number().int(),
+};
+
+/** What `GET /v1/budget/{budgetKey}/{year}/{month}` answers. */
+export const budgetMonthResponseSchema = open('BudgetMonthResponse', {
+  budget: open('BudgetMonth', {
+    ...budgetTemplateShape,
+    categories: z.array(budgetMonthCategorySchema).describe(categoryRowsOf),
+    goalContributions: goalContributionsSchema.nullable()
+      .describe('What the month\'s Left to plan takes off for goals: the budget\'s income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn\'t count goals.'),
+    month: z.number().int(),
+    period: budgetPeriod,
+    periodStartDay,
+    rolloverCarriesOverspend: z.boolean().describe('Whether rollover carries an overspend into the next month as well as a surplus.'),
+  }),
+  completeness: reportCompletenessSchema,
+  hasNextMonth: z.boolean().describe('Whether the budget has the month after this one.'),
+  hasPreviousMonth: z.boolean().describe('Whether the budget has the month before this one.'),
+  rolloverComplete: z.boolean().describe('False when some `category_rolled_over` rests on spending that could not be converted.'),
+});
+
+/** What `GET /v1/budget/{budgetKey}/{year}` and `GET /v1/budget/{budgetKey}/{year}/until/{month}` answer. */
+export const budgetYearResponseSchema = open('BudgetYearResponse', {
+  budget: open('BudgetYear', {
+    ...budgetTemplateShape,
+    categories: z.array(budgetYearCategorySchema).describe(categoryRowsOf),
+  }),
+  completeness: reportCompletenessSchema,
+});
+
+/** `BudgetForecast` in `services/budget/budget-forecast.service.ts`. */
+export const budgetForecastSchema = open('BudgetForecast', {
+  asOf: date.describe('The day the forecast was made on, `YYYY-MM-DD`: spending is actual up to it, projected after.'),
+  basis: z.object({
+    plannedIncome: z.array(z.object({ amount: money, name: z.string() })).describe('The budget\'s planned income, per month.'),
+    recurringItems: z.array(z.object({
+      amount: money.describe('One payment, in the budget\'s currency.'),
+      cadence: z.enum(RecurringCadence),
+      categoryKey: id,
+      currencyCode: z.string().describe('The currency of `originalAmount`.'),
+      name: z.string(),
+      originalAmount: money,
+      recurringSeriesKey: id,
+    })).describe('The recurring payments projected.'),
+  }).describe('What the projected figures rest on.'),
+  budgetKey: id,
+  completeness: reportCompletenessSchema.extend({
+    unconvertedRecurringItems: z.number().int().describe('How many recurring payments are left out because no exchange rate reaches the budget\'s currency.'),
+  }).openapi('BudgetForecastCompleteness'),
+  currencyCode: z.string(),
+  months: z.array(open('BudgetForecastMonth', {
+    adjustment: money.describe('The adjustments set for the month, added up.'),
+    available: money.describe('`budgeted` plus `carriedIn` plus `adjustment`.'),
+    budgeted: money,
+    carriedIn: money.describe('What rollover carries in. After the current month, what the month before is expected to overspend, when the budget carries an overspend.'),
+    complete: z.boolean().describe('False when something behind the month could not be converted.'),
+    expectedSpend: money.describe('Each category\'s available amount, or what it has spent plus its upcoming recurring payments where that is more, added up.'),
+    goals: money.describe('What the budget counts for goals, 0 when it counts none.'),
+    income: money,
+    kind: z.enum(['current', 'future']),
+    month: z.number().int(),
+    net: money.describe('`income` less `expectedSpend` less `goals`.'),
+    projectedSpend: money.describe('What recurring payments are expected to take in the rest of the month.'),
+    recurring: z.array(z.object({ amount: money, categoryKey: id, date: date.describe('`YYYY-MM-DD`.'), name: z.string(), recurringSeriesKey: id })).describe('The payments behind `projectedSpend`.'),
+    spent: nullableNumber.describe('What the current month has spent so far; null in a future month.'),
+    year: z.number().int(),
+  })).describe('The current month first.'),
 });
 
 const budgetSuggestionSchema = open('BudgetSuggestion', {

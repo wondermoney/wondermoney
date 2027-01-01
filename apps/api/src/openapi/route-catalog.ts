@@ -126,10 +126,12 @@ import {
   balanceSeriesSchema,
   budgetCreatedSchema,
   budgetAccountSchema,
+  budgetForecastSchema,
   budgetIncomeSchema,
+  budgetMonthResponseSchema,
   budgetSchema,
   budgetSuggestionListSchema,
-  budgetTemplateSchema,
+  budgetYearResponseSchema,
   cashflowSchema,
   categorySpendingSchema,
   categoryWithChildrenSchema,
@@ -601,10 +603,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Forecast a budget',
     request: getBudgetForecastRequestSchema,
-    response: z.object({
-      forecast: z.record(z.string(), z.unknown())
-        .describe('In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
-    }).passthrough(),
+    response: budgetForecastSchema,
   },
   'GET /v1/budget/:budgetKey/suggestions': {
     tag: 'Budgets',
@@ -616,19 +615,19 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Get a budget template for a month',
     request: getBudgetTemplateByYearAndMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetMonthResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year': {
     tag: 'Budgets',
     summary: 'Get a budget template for a year',
     request: getBudgetTemplateByYearRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year/until/:month': {
     tag: 'Budgets',
     summary: 'Get a budget template from January to a month',
     request: getBudgetTemplateByYearUntilMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'POST /v1/budget': {
     tag: 'Budgets',
