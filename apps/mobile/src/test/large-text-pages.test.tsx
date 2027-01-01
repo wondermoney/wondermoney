@@ -65,13 +65,15 @@ const budgetMonth = () => (
 /** What the arrows and gaps beside the month take. */
 const ARROWS = 2 * (36 + 4 + 4)
 
+const transactions = () => <TransactionsScreen categories={{ status: 'loaded', categories: [] }} filters={range} onBack={noop} onBulkReview={noop} onFiltersChange={noop} onMarkReviewed={noop} onRefresh={noop} pending={false} state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} />
+
 type Case = readonly [page: string, node: () => React.ReactElement, name: string | RegExp, figure: string | RegExp, variant: keyof typeof themeTokens.typography.scale, inset: number]
 const cases: readonly Case[] = [
   ['the share of a recurring category', recurring, /^1 Zahlung$/, /der Summe$/, 'label', 0],
   ['the month above the calendar', recurring, 'Dezember 2026', 'Heute', 'metaStrong', 0],
   ['the chosen day of the calendar', recurring, 'Donnerstag, 31. Dezember', '889,90\u00a0€', 'metaStrong', 0],
   ['a payment on the chosen day', recurring, 'Hausratversicherung', '850,00\u00a0€', 'meta', 0],
-  ['the date range on Transactions', () => <TransactionsScreen categories={{ status: 'loaded', categories: [] }} filters={range} onBack={noop} onBulkReview={noop} onFiltersChange={noop} onMarkReviewed={noop} onRefresh={noop} pending={false} state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} />, '01.11.2026 – 31.12.2026', 'Filter', 'action', SMALL_BUTTON_INSET],
+  ['the date range on Transactions', transactions, '01.11.2026 – 31.12.2026', 'Filter', 'action', SMALL_BUTTON_INSET],
   ['the date range on portfolio activity', () => <PortfolioActivityToolbar aggregate filters={range} onApply={noop} onRowFiltersChange={noop} rowFilters={NO_ROW_FILTERS} rows={[]} />, '01.11.2026 – 31.12.2026', 'Filter', 'action', SMALL_BUTTON_INSET],
   ['the kinds on Assets', () => <AssetsScreen onCreateAsset={noop} onOpenAsset={noop} onRefresh={noop} state={{ status: 'loaded', data: assetsFixture([{ ...assetFixture, value: 225_000, valueInUserCurrency: 225_000 }, { ...assetFixture, manualAssetKey: 8, name: 'Auto', kind: 'vehicle', value: 18_000, valueInUserCurrency: 18_000 }]) }} />, 'Immobilie', /^225\.000,00/, 'meta', 0],
   ['the title of a notice on Home', () => <InsightsSection fallbackCurrency="EUR" locale="de" onNavigate={noop} state={{ status: 'loaded', data: { fallback: null, insights: [{ id: 'spending-1', period: '2026-12', severity: 'warning', type: 'spending_vs_normal', facts: { categoryKey: 1, categoryName: 'Entertainment', isSystemCategory: true, currency: 'EUR', baselineAmount: '248.72', currentAmount: '315.39', deviationPercent: '27', direction: 'above' } }] } } as never} />, /üblichen Tempo\.$/, 'Einen Blick wert', 'bodyStrong', 0],
@@ -101,6 +103,13 @@ it('leaves the date range room for a whole date in a language that writes it wit
   const view = await render(<I18nextProvider i18n={i18n}><PortfolioActivityToolbar aggregate filters={range} onApply={noop} onRowFiltersChange={noop} rowFilters={NO_ROW_FILTERS} rows={[]} /></I18nextProvider>)
   const box = around(view.getByText('Nov 1, 2026 – Dec 31, 2026'), (style) => typeof style.flexBasis === 'number')!
   expect((StyleSheet.flatten(box.props.style as never) as { flexBasis: number }).flexBasis).toBeGreaterThanOrEqual(longestWordWidth('Dec\u00a031,\u00a02026', 'action', 2.143) + SMALL_BUTTON_INSET)
+})
+
+it('keeps the words of a merchant whole at the normal text size too', async () => {
+  mockWindow.fontScale = 1
+  const i18n = await initMobileI18n('de')
+  const view = await render(<I18nextProvider i18n={i18n}>{transactions()}</I18nextProvider>)
+  expect(around(view.getByText('Corner shop'), (style) => typeof style.flexBasis === 'number')).not.toBeNull()
 })
 
 it.each([

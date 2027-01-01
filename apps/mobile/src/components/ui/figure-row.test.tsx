@@ -50,6 +50,16 @@ describe('a name with its figure', () => {
     expect(view.getByText('Bewertet am 01.01.2026').props.numberOfLines).toBeUndefined()
   })
 
+  it('moves under a merchant whose longest word has no room beside it, at the normal size too', async () => {
+    mockWindow.fontScale = 1
+    const view = await render(<ListRow figure={<RNText>+2.000,00 €</RNText>} title="Acme Consulting" wholeWords />)
+    const { flexBasis } = around(view.getByText('Acme Consulting'), (style) => typeof style.flexBasis === 'number') as { flexBasis: number }
+    // "Consulting" is 70.7 points wide at 14: no wider than that, so a name that fits stays beside its figure.
+    expect(flexBasis).toBeGreaterThanOrEqual(71)
+    expect(flexBasis).toBeLessThanOrEqual(74)
+    expect(around(view.getByText('+2.000,00 €'), (style) => style.flexWrap === 'wrap')).toMatchObject({ flexDirection: 'row' })
+  })
+
   it.each(LARGE)('keeps a section heading whole beside its aside, at %d', async (fontScale) => {
     mockWindow.fontScale = fontScale
     const view = await render(<Section aside="Seit Jahresbeginn" title="Rendite und Risiko">{null}</Section>)
