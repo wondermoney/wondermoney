@@ -1,0 +1,48 @@
+---
+title: Aus YNAB importieren
+description: Übernehmen Sie Ihre Transaktionen aus YNAB in WonderMoney und ordnen Sie jedes Konto und jede Kategorie Ihren eigenen zu.
+---
+
+Der Import aus YNAB liest das Register, das YNAB exportiert, mit allen Konten des Budgets in einer Datei, und importiert die Transaktionen jedes Kontos in eines Ihrer Konten. Der Export aus dem heutigen YNAB (Web und App) funktioniert ebenso wie der aus YNAB 4. Budgetbeträge und Ziele werden nicht importiert.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Exportieren Sie das Register aus YNAB:
+
+- **YNAB**: Öffnen Sie das Menü unter dem Namen Ihres Budgets und exportieren Sie das Budget. YNAB lädt eine ZIP-Datei herunter. Entpacken Sie sie und behalten Sie die Datei, deren Name auf `Register.csv` endet. Die andere Datei (`Plan.csv`) enthält die Budgetbeträge, die nicht importiert werden.
+- **YNAB 4**: Wählen Sie **File** und dann **Export** und behalten Sie die Datei mit dem Register.
+
+Auf einer selbst gehosteten Instanz brauchen Importe außerdem einen [Dateispeicher](/de/docs/self-hosting/configure#file-storage).
+
+## Schritte [#steps]
+
+1. Öffnen Sie ein beliebiges Konto und wählen Sie **Transaktionen importieren** und dann **Aus YNAB importieren**. Konten, die Sie in den nächsten Schritten anlegen, bekommen die Währung des Kontos, in dem Sie beginnen.
+2. Fügen Sie die Datei `Register.csv` hinzu (bis 5 MB) und wählen Sie **Transaktionen prüfen**.
+3. Legen Sie fest, wohin jedes YNAB-Konto gehört. Alle Konten der Datei stehen mit der Anzahl ihrer Zeilen da, und ein gleichnamiges Konto von Ihnen ist schon ausgewählt. Für ein Konto, das Sie noch nicht haben, wählen Sie **Neues manuelles Konto**: WonderMoney erstellt ein manuelles Konto mit dem Namen des YNAB-Kontos und beginnt mit dem Saldo, mit dem die Datei für dieses Konto endet. Wählen Sie **Konten speichern**.
+4. Wählen Sie für jede YNAB-Kategorie eine Kategorie. Eine YNAB-Kategorie, die in Ihrer Sprache so heißt wie eine von Ihren, ist schon ausgefüllt. Großschreibung und Akzente spielen dabei keine Rolle. Die übrigen bleiben ohne Kategorie, außer Sie wählen eine.
+5. Prüfen Sie die Zeilen, wie bei jedem [Import](/de/docs/accounts-transactions/import-transactions-csv): Neue werden aufgenommen, schon vorhandene übersprungen.
+6. Wählen Sie **Importieren**. Der Import läuft im Hintergrund, und die gewählten Kategorien werden mit ihm gespeichert.
+
+In der mobilen App hält der Import eines YNAB-Exports an, bevor etwas importiert wird, weil der Schritt für die Kategorien fehlt: Brechen Sie dort ab und importieren Sie die Datei im Web.
+
+## So werden YNAB-Zeilen importiert [#how-ynab-rows-import]
+
+- **Beträge.** Der Betrag jeder Zeile ist der Zufluss („Inflow“) abzüglich des Abflusses („Outflow“), Ausgänge sind also negativ und Eingänge positiv. Währungssymbol und Tausendertrennzeichen werden im Zahlenformat des Budgets gelesen (`$1,234.56`, `1.234,56 €`, `CHF 1'234.50`). Stehen in der Datei nach jedem Punkt oder Komma genau drei Ziffern (`$45.000`), trennt das Zeichen Tausender. Bei einer Währung mit drei Dezimalstellen wie dem Kuwait-Dinar gilt ein Punkt dort als Dezimaltrennzeichen. Verwenden Sie in der ganzen Datei dasselbe Dezimaltrennzeichen. Meldet WonderMoney gemischte Zahlenformate, exportieren Sie das Register noch einmal mit einem einheitlichen Format.
+- **Datum.** YNAB schreibt das Datum im Format des Budgets. WonderMoney liest alle Daten der Datei, um zu erkennen, ob der Tag oder der Monat zuerst kommt. Lässt sich das nicht erkennen (weil kein Tag und kein Monat über 12 liegt), werden Sie vor dem Import gefragt.
+- **Umbuchungen.** Eine Zeile mit dem Empfänger `Transfer : <Account>` ist eine Seite einer Umbuchung. Beide Seiten werden als Umbuchungen importiert, und wenn beide Konten importiert werden, sind die zwei Zeilen zu einer Umbuchung verknüpft, die in Berichten weder als Einnahme noch als Ausgabe zählt.
+- **Ready to Assign.** Eingänge in „Ready to Assign“ (in älteren Budgets „To be Budgeted“, in YNAB 4 „Income“) werden als Einnahmen ohne Kategorie importiert.
+- **Kategorien.** Eine zugeordnete Kategorie gilt als Ihre eigene Wahl, als hätten Sie sie selbst ausgewählt: Die Zeile ist als geprüft markiert und erscheint nicht unter „Zu prüfen“, WonderMoney merkt sich die Kategorie für den Händler der Zeile, und weder die gelernte Zuordnung noch eine Regel des Haushalts ersetzt sie. Eine passende Regel führt ihre anderen Aktionen trotzdem aus, wie bei jeder neuen Transaktion. Eine Zeile, die Sie ohne Kategorie lassen, übernimmt auch nicht die einer Zeile mit demselben Händler in derselben Datei.
+- **Duplikate.** Der Export aus YNAB enthält keine IDs für Transaktionen. Jede Zeile wird deshalb in ihrem Konto an Datum und Betrag erkannt. Importieren Sie denselben Export noch einmal, sind seine Zeilen schon im Konto und werden übersprungen. Eine Zeile mit demselben Betrag wie eine Transaktion, die schon in ihrem Konto ist und höchstens 3 Tage entfernt liegt (etwa eine von der Bank), ist ein [mögliches Duplikat](/de/docs/accounts-transactions/import-transactions-csv#possible-duplicates): Sie wird übersprungen, außer Sie nehmen sie auf.
+
+## Häufige Probleme [#common-issues]
+
+- Die Datei ist `Plan.csv` aus der ZIP-Datei und nicht `Register.csv`. Nur das Register enthält Transaktionen.
+- Es ist nicht klar, ob im Datum der Tag oder der Monat zuerst kommt, und der Import fragt danach, bevor es weitergeht.
+- Zwei Umbuchungen zwischen denselben Konten am selben Tag mit demselben Betrag werden beide als Umbuchungen importiert, aber nicht miteinander verknüpft: WonderMoney kann nicht erkennen, welche Zeilen zusammengehören.
+
+## Weitere Seiten [#related-links]
+
+- [Transaktionen aus CSV, OFX, QIF oder CAMT.053 importieren](/de/docs/accounts-transactions/import-transactions-csv)
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)
