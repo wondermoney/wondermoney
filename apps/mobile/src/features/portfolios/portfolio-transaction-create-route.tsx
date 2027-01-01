@@ -7,6 +7,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { FailureState } from '@/features/accounts/screen-states'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { useSaveCheck } from '@/lib/api/use-save-check'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateDraftState } from './portfolio-transaction-create-screen'
@@ -31,6 +32,7 @@ export function PortfolioTransactionCreateRoute() {
   const [outcome, setOutcome] = useState<CreatePortfolioTransactionFailure | null>(null)
   const saving = useRef(false)
   const saveCheck = useSaveCheck()
+  const guard = useDiscardGuard({ busy: create.isPending })
 
   const back = () => {
     if (portfolioId === null || metadata.isNotFound) { router.replace('/portfolio' as Href); return }
@@ -71,7 +73,8 @@ export function PortfolioTransactionCreateRoute() {
       saveCheck={saveCheck}
       outcome={outcome}
       palette={palette}
-      onBack={back}
+      onDirtyChange={guard.setDirty}
+      onBack={() => void guard.leave(back)}
       onRetryMetadata={async () => { await Promise.all(failedReads.map((query) => query.refetch())) }}
       onCreate={async (draft: PortfolioTransactionCreateDraftState) => {
         if (saving.current || create.isPending || loading || metadataError) return
@@ -79,6 +82,7 @@ export function PortfolioTransactionCreateRoute() {
         setOutcome(null)
         try {
           await saveCheck.watch(() => create.mutateAsync(draft), () => create.isSaved(draft))
+          guard.release()
           back()
         } catch (error) {
           saving.current = false

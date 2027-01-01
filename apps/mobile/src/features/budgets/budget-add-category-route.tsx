@@ -1,9 +1,10 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCategories } from '@/features/categories/use-categories'
 import { mapCategories } from '@/features/categories/categories-view-model'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { BudgetAddCategoryScreen, type Reconciliation } from './budget-add-category-screen'
 import { availableLeafCategories } from './budget-category-options'
@@ -27,7 +28,7 @@ export function BudgetAddCategoryRoute() {
   const [failure, setFailure] = useState<AddBudgetCategoryFailure | null>(null)
   const [reconciliation, setReconciliation] = useState<Reconciliation>(null)
   const submissionGate = useRef(false)
-  usePreventRemove(mutation.isPending)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
   if (budget.isAccessTransition || categories.isAccessTransition || roots.isAccessTransition) return null
 
   const missing = budgetId === null || budget.isNotFound || (roots.data && !serverPeriod && !roots.isError)
@@ -59,6 +60,7 @@ export function BudgetAddCategoryRoute() {
     setFailure(null)
     try {
       await mutation.mutateAsync({ budgetId, value })
+      guard.release()
       await budget.refetch()
       back()
     } catch (error) {
@@ -70,5 +72,5 @@ export function BudgetAddCategoryRoute() {
       else setReconciliation(present === null ? 'refresh-failed' : present ? 'committed' : 'absent')
     }
   }
-  return <BudgetAddCategoryScreen status={status} categories={leaves} currency={budget.data?.budget.currencyCode ?? 'EUR'} year={year ?? new Date().getFullYear()} pending={mutation.isPending} failure={failure} reconciliation={reconciliation} onBack={back} onRefresh={async () => { await Promise.all([roots.refetch(), categories.refetch(), ...(year === null || month === null ? [] : [budget.refetch()])]) }} onSubmit={submit} onNewAttempt={() => { if (reconciliation !== 'absent') return; submissionGate.current = false; setFailure(null); setReconciliation(null) }} />
+  return <BudgetAddCategoryScreen status={status} categories={leaves} currency={budget.data?.budget.currencyCode ?? 'EUR'} year={year ?? new Date().getFullYear()} pending={mutation.isPending} failure={failure} reconciliation={reconciliation} onDirtyChange={guard.setDirty} onBack={() => void guard.leave(back)} onRefresh={async () => { await Promise.all([roots.refetch(), categories.refetch(), ...(year === null || month === null ? [] : [budget.refetch()])]) }} onSubmit={submit} onNewAttempt={() => { if (reconciliation !== 'absent') return; submissionGate.current = false; setFailure(null); setReconciliation(null) }} />
 }

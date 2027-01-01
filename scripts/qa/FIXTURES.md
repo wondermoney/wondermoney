@@ -79,6 +79,7 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | `budget-goals` | Two household budgets and an active €1,200 savings goal of €100 a month. Everyday plan is the one chosen to count goals: €1,800 of income less €300 of groceries and €100 for goals leaves €1,400 to plan. Holiday plan counts none. Leave the setting unsaved. |
 | `unavailable` | [Account 42](../../.atlas/SETUP.md#unavailable-account) is open but unavailable since December 1, 2026. The owner can review the expired synthetic Example Bank connection. Web starts with amounts hidden. |
 | `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
+| `transfer-edited` | A €200 transfer from the checking account to a second manual account, Savings, made through the local API. The entry added there was then corrected to €195, so a new amount on the payment asks what to do with it. Update saves both sides, so each web profile and an optional device have a separate member. |
 | `candidate` | A grocery budget and three weekly €20 payments for a produce box. The detected bill needs review with a confidence score of 80. Inspect it without confirming or dismissing it. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
 | `calculator` | Owner with a pending web calculator review of a monthly mortgage payment and annual allowances. Stop before saving or discarding. |
@@ -133,7 +134,7 @@ payments in real categories. They never import files or connect to a bank.
 Both reminder fixtures reject `--worker`. Keep push delivery and physical devices
 outside these checks. Use only a dedicated test build for native permissions.
 
-For the three journeys that change progress on web, as for `dividends`, `up` creates
+For the three journeys that change progress on web, as for `dividends` and `transfer-edited`, `up` creates
 independent members for desktop and phone web and for an optional native device. Status
 reports the private phone browser state in `phoneStorage`. The managed capture
 selects it using the configured phone viewport. Reset before repeating actions.

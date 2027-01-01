@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import type { SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -39,11 +40,13 @@ export const ADDRESS_INPUT_PROPS = {
  * like a private key or a recovery phrase is cleared and nothing is sent; the message is fixed and
  * never repeats what was typed.
  */
-export function CryptoWalletCreateScreen({ chains, pending, saveCheck, onBack, onCreate }: Readonly<{
+export function CryptoWalletCreateScreen({ chains, pending, saveCheck, onDirtyChange, onBack, onCreate }: Readonly<{
   /** The chains the server reads (`features.cryptoWalletChains`); empty when it reads none. */
   chains: readonly CryptoChain[]
   pending: boolean
   saveCheck?: SaveCheck
+  /** Something differs from what the form opened with. A wallet that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   /** Resolves with why it failed, or null once created (the route has moved on). */
   onCreate: (value: CryptoWalletCreateWrite) => Promise<CryptoWalletWriteFailure | null>
@@ -57,6 +60,9 @@ export function CryptoWalletCreateScreen({ chains, pending, saveCheck, onBack, o
   const [rows, setRows] = useState<readonly AddressRow[]>(() => [{ id: 0, chain: chains[0] ?? null, address: '', label: '' }])
   const [failure, setFailure] = useState<CryptoWalletWriteFailure | null>(null)
   const [blockedRows, setBlockedRows] = useState<ReadonlySet<number>>(new Set())
+  const first = rows[0]
+  const changed = useChangedSinceOpening([name, isPrivate, notes, rows.length, first?.chain ?? null, first?.address ?? '', first?.label ?? ''])
+  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
 
   if (chains.length === 0) {
     return (

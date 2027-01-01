@@ -1,0 +1,38 @@
+name: transfer-amount-question
+title: Change a transfer whose added entry was corrected by hand
+steps:
+  - on: app
+    open: /accounts/transactions
+    do:
+      - wait: { for: Actions for Monthly savings, timeout: 30000 }
+      - tap: Actions for Monthly savings
+      - tap: Edit transaction
+      - scroll: { to: { id: transaction-edit-amount } }
+      - type: { into: { id: transaction-edit-amount }, text: '150' }
+      - scroll: { to: Save changes }
+      - tap: Save changes
+      - wait: { for: Update the incoming transaction? }
+    screen: transfer-amount-question
+    landmarks: [Update the incoming transaction?, Keep, Update]
+  # Nothing was saved, and the new amount is still in the editor.
+  - on: app
+    do:
+      - tap: Cancel
+      - wait: { ms: 1400 }
+    screen: transfer-amount-draft
+    landmarks: [{ id: transaction-edit-amount }, Save changes]
+    expect:
+      - notVisible: Update the incoming transaction?
+  - on: app
+    do:
+      - tap: Save changes
+      - wait: { for: Update the incoming transaction? }
+      - tap: Update
+      - wait: { ms: 5000 }
+  - on: app
+    open: /accounts/transactions
+    do:
+      - wait: { for: Incoming transfer, timeout: 30000 }
+      - wait: { ms: 1400 }
+    screen: transfer-amount-updated
+    landmarks: [Incoming transfer, Actions for Monthly savings]

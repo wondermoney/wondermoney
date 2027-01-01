@@ -40,7 +40,7 @@ import { TransactionAuditService } from '@service/transaction/transaction-audit.
 import { findDeletedTransactionIds, findImportedTransactionIds, releaseDeletedTransactionId } from '@service/transaction/transaction-dedup.service';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { applyUserCategorization, learnMerchantCategories, type MerchantCategoryChoice } from '@service/transaction/user-categorization.service';
-import { safeErrorReason, scrubDatabaseError } from '@utils/database-error';
+import { isDatabaseError, safeErrorReason, scrubDatabaseError } from '@utils/database-error';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
@@ -1194,7 +1194,7 @@ export class TransactionImportService {
           if (error instanceof DriverException) throw error;
           this.rowFailures.set(row.transactionImportRowKey, importRowFailureClass(error));
           row.status = ROW_STATUS.FAILED;
-          row.error = (error instanceof Error ? error.message : 'import failed').slice(0, 500);
+          row.error = (isDatabaseError(error) ? databaseRefusalSentence(error) : error instanceof Error ? error.message : 'import failed').slice(0, 500);
         }
       }
     }

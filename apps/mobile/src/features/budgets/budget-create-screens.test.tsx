@@ -324,3 +324,21 @@ describe('what the budget form reports as changed', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
 })
+
+it('reports a category form as changed once something is typed, and not while the category may be in the budget', async () => {
+  const i18n = await initMobileI18n('en')
+  const onDirtyChange = jest.fn()
+  const screen = (props: Partial<React.ComponentProps<typeof BudgetAddCategoryScreen>>) => <I18nextProvider i18n={i18n}><BudgetAddCategoryScreen status="ready" categories={[{ id: 12, name: 'Power' }]} currency="EUR" year={2026} pending={false} failure={null} reconciliation={null} onBack={jest.fn()} onDirtyChange={onDirtyChange} onRefresh={jest.fn()} onSubmit={jest.fn()} onNewAttempt={jest.fn()} {...props} /></I18nextProvider>
+  const view = await render(screen({ status: 'loading' }))
+  await view.rerender(screen({}))
+  expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+  await fireEvent.changeText(view.getByLabelText(i18n.t('budgetAddCategory.amount')), '80')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await view.rerender(screen({ failure: 'unknown' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  // Read back and not there: what was typed can still be added.
+  await view.rerender(screen({ failure: 'unknown', reconciliation: 'absent' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await view.rerender(screen({ failure: 'duplicate', reconciliation: 'committed' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+})

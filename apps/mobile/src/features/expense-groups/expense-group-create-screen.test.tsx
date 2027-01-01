@@ -50,3 +50,31 @@ describe('ExpenseGroupCreateScreen', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currencyCode: 'CHF' }))
   })
 })
+
+describe('what the group form reports as changed', () => {
+  it('is a name, a person or another currency, and nothing while the group may already be saved', async () => {
+    const i18n = await initMobileI18n('en')
+    const onDirtyChange = jest.fn()
+    const screen = (props: Partial<React.ComponentProps<typeof ExpenseGroupCreateScreen>>) => (
+      <I18nextProvider i18n={i18n}>
+        <ExpenseGroupCreateScreen candidates={[{ appuserKey: 8, name: 'Sam' }]} currencies={serverCurrencies} defaultCurrency="EUR" error={null} onClose={jest.fn()} onDirtyChange={onDirtyChange} onSubmit={jest.fn()} pending={false} {...props} />
+      </I18nextProvider>
+    )
+    const view = await render(screen({ defaultCurrency: null }))
+    await view.rerender(screen({}))
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent(view.getByRole('switch', { name: 'Sam' }), 'valueChange', true)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent(view.getByRole('switch', { name: 'Sam' }), 'valueChange', false)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Add person' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Remove 1' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: /^USD/ }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await view.rerender(screen({ saveCheck: { status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() } }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+})

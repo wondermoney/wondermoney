@@ -1,6 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
@@ -331,13 +330,12 @@ describe('loan metadata editor', () => {
     expect(rendered.view.getByRole('button', { name: 'Confirm change' }).props.accessibilityState.disabled).toBe(false)
   })
 
-  it('guards discard and locks fields, navigation and actions while pending', async () => {
-    const back = jest.fn()
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
-    const { view } = await renderEditor({ onBack: back })
+  it('reports unsaved changes and locks fields, navigation and actions while pending', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderEditor({ onDirtyChange })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     await fireEvent.changeText(view.getByLabelText('Provider'), 'Unsaved')
-    await fireEvent.press(view.getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(back).toHaveBeenCalled())
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     const pending = await renderEditor({ pending: true })
     expect(pending.view.getByLabelText('Name').props.editable).toBe(false)
     expect(pending.view.getByLabelText('Provider').props.editable).toBe(false)

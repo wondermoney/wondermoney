@@ -6,6 +6,7 @@ import { adminAuth } from '@middleware/auth';
 import { getBearerToken } from '@middleware/auth-helpers';
 import { isApiTokenShaped } from '@service/api-token/api-token.service';
 import { getAuthSession } from '@service/auth/better-auth';
+import { errorText } from '@utils/database-error';
 import { NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -48,7 +49,7 @@ export async function requireInstanceAdmin(req: Request, res: Response, next: Ne
     req.user = appuser;
     next();
   } catch (error) {
-    logger.error(`Instance admin check failed: ${error}`);
+    logger.error(`Instance admin check failed: ${errorText(error)}`);
     next(new NotFoundError());
   }
 }
