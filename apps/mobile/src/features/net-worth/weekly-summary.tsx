@@ -24,7 +24,7 @@ import { Text } from '@/components/ui/text'
 import { useUserPreferences } from '@/features/preferences/use-user-preferences'
 import { WeeklyReminder } from '@/features/notifications/weekly-reminder'
 import { useProfile } from '@/features/self/use-self-resource'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, keepsLastRead } from '@/lib/api/errors'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -145,7 +145,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     </View>
   )
   // A background refresh can revoke access while a cached detail is open.
-  if (linkedRef && ((overview && current?.ref !== linkedRef) || weeks.isError)) return <Redirect href="/" />
+  if (linkedRef && ((overview && current?.ref !== linkedRef) || (weeks.isError && !(overview && keepsLastRead(weeks.error))))) return <Redirect href="/" />
   if (weeks.isError) {
     const status = weeks.error instanceof ApiError && weeks.error.status
     if (status === 404 && !weeks.data) return children
@@ -156,6 +156,9 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
   if (!reports && !linkedRef && !overview.started) return children
   if (!reports && !linkedRef && homeBlocked) return null
   if (!current && (!reports || !history.length)) return null
+  // The numbers stay when only the refresh failed, with the message once beneath them.
+  const refreshFailed = !!active && !hidden && detail.isError
+  const unread = refreshFailed && !(detail.data && keepsLastRead(detail.error))
   const reviewed = detail.data?.entry
   const summary = detail.data?.summary
   const comparison = detail.data?.comparison
@@ -224,7 +227,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
         <>
           {hidden ? (
             <Text>{t('weeklySummary.hidden')}</Text>
-          ) : detail.isError ? (
+          ) : unread ? (
             retry
           ) : detail.isPending ? (
             <Text>…</Text>
@@ -282,12 +285,12 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
           <View style={styles.actions}>
             {summary &&
               !hidden &&
-              !detail.isError &&
+              !unread &&
               current?.ref === active.ref &&
               current.status === 'ready' &&
               reviewed?.status === 'ready' && (
                 <Button
-                  disabled={busy || detail.isFetching || weeks.isError}
+                  disabled={busy || detail.isFetching || detail.isError || weeks.isError}
                   label={t('weeklySummary.finish')}
                   onPress={() => decision.mutate({ entry: reviewed, action: 'finish' })}
                 />
@@ -367,7 +370,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
           )}
         </>
       )}
-      {(weeks.isError || decision.isError) && retry}
+      {(weeks.isError || decision.isError || refreshFailed) && !unread && retry}
     </Card>
   )
 }

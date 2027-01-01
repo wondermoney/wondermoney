@@ -49,7 +49,9 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   const demoLocked = mutation.demoLocked || (localDemoLock.epochId === runtime.epochId && localDemoLock.locked)
   const pending = mutation.isPending || submitting
 
-  const guard = useDiscardGuard({ busy: pending, copy: 'categoryManage' })
+  // After a save without an answer it can't be said that nothing will be saved.
+  const unanswered = reconciliation === 'checking' || reconciliation === 'refresh-failed' || reconciliation === 'create-neutral'
+  const guard = useDiscardGuard({ busy: pending, copy: unanswered ? 'categoryManage.unanswered' : 'categoryManage' })
 
   useEffect(() => {
     demoLock.current = { epochId: runtime.epochId, locked: mutation.demoLocked || (localDemoLock.epochId === runtime.epochId && localDemoLock.locked) }

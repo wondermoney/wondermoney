@@ -13,8 +13,8 @@ import { useGoalCreateUnknownGate } from './use-create-goal'
 
 export function GoalsRoute() {
   // Archived ones too: the page's filters show them without another request.
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
-  const canWrite = roleConfirmed && !readOnly
+  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
+  const canWrite = roleKnown && !readOnly
   const query = useGoals(true)
   const goalMutation = useGoalMutations()
   const unknownGate = useGoalCreateUnknownGate()
@@ -28,6 +28,7 @@ export function GoalsRoute() {
   }, [query, unknownGate])
   // The list shows what each goal holds, so reading it ends the lock after money was moved without an answer.
   const refresh = async () => {
+    void refetchRole()
     const open = (query.data?.goals ?? []).map((goal) => goal.goalKey).filter((goalId) => goalMutation.isGoalUnknown(goalId))
     if (open.length === 0) { await query.refetch(); return }
     try {

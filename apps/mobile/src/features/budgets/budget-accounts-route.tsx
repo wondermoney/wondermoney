@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { keepsLastRead } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { BudgetAccountsScreen } from './budget-accounts-screen'
@@ -18,7 +19,7 @@ export function BudgetAccountsRoute() {
   const linked = useBudgetAccounts(budgetId)
   const detail = useBudgetDetail(budgetId)
   const accounts = useAccounts()
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
+  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
   const mutation = useBudgetAccountsMutation()
   const [failure, setFailure] = useState<BudgetAccountsWriteFailure | null>(null)
   const router = useRouter()
@@ -28,7 +29,8 @@ export function BudgetAccountsRoute() {
   const missing = budgetId === null || linked.isInvalidRoute || linked.isNotFound || detail.isNotFound
   const status = missing ? 'not-found'
     : linked.isLoading || detail.isLoading || accounts.isLoading ? 'loading'
-    : !linked.data || !detail.data || !accounts.data || linked.isError || detail.isError || accounts.isError ? 'error'
+    // A server that can't be reached leaves what was read, so that it doesn't take the form away.
+    : !linked.data || !detail.data || !accounts.data || ![linked, detail, accounts].every((query) => keepsLastRead(query.error)) ? 'error'
     : 'ready'
 
   // A household budget can't link a private account (the API refuses it); a personal one can.
@@ -59,7 +61,7 @@ export function BudgetAccountsRoute() {
     failure={failure}
     onDirtyChange={guard.setDirty}
     onBack={() => void guard.leave(() => router.replace('/budgets'))}
-    onRefresh={async () => { await Promise.all([linked.refetch(), detail.refetch(), accounts.refetch()]) }}
-    onSubmit={roleConfirmed && !readOnly ? submit : undefined}
+    onRefresh={async () => { await Promise.all([linked.refetch(), detail.refetch(), accounts.refetch(), refetchRole()]) }}
+    onSubmit={roleKnown && !readOnly ? submit : undefined}
   />
 }

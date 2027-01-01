@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useCategories } from '@/features/categories/use-categories'
 import { mapCategories } from '@/features/categories/categories-view-model'
+import { keepsLastRead } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { BudgetAddCategoryScreen, type Reconciliation } from './budget-add-category-screen'
@@ -33,9 +34,10 @@ export function BudgetAddCategoryRoute() {
 
   const missing = budgetId === null || budget.isNotFound || (roots.data && !serverPeriod && !roots.isError)
   const status = missing ? 'not-found'
-    : roots.isError || budget.isError || categories.isError ? 'error'
-    : roots.isLoading || budget.isLoading || categories.isLoading ? 'loading'
+    : ![roots, budget, categories].every((query) => keepsLastRead(query.error)) ? 'error'
+    // A server that can't be reached leaves what was read, so that it doesn't take the form away.
     : budget.data && categories.data && year !== null && month !== null ? 'ready'
+    : roots.isLoading || budget.isLoading || categories.isLoading ? 'loading'
     : 'error'
   const openedYear = parseBudgetPeriodPart(params.year)
   const openedMonth = parseBudgetPeriodPart(params.month)

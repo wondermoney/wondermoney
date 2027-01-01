@@ -238,6 +238,13 @@ describe('cancelled category-add reconciliation', () => {
     mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isError: false, isAccessTransition: false, refetch: jest.fn() })
   })
 
+  it.each([[new ApiError('network'), 'ready'], [new ApiError('http', 502), 'ready'], [new ApiError('http', 403), 'error']])('after a refresh that failed with %s the form is %s', async (error, state) => {
+    mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isError: true, error, isAccessTransition: false, refetch: jest.fn() })
+    mockUseBudgetMonth.mockReturnValue({ data: month([11]), isLoading: false, isError: true, error, isNotFound: false, isAccessTransition: false })
+    const view = await render(<BudgetAddCategoryRoute />)
+    expect(view.getByText(`state:${state}`)).toBeOnTheScreen()
+  })
+
   it('offers recovery when reading the budget list fails, even before a month is known', async () => {
     mockUseBudgets.mockReturnValue({ data: undefined, isLoading: false, isError: true, isAccessTransition: false, refetch: jest.fn() })
     mockUseBudgetMonth.mockReturnValue({ data: undefined, isLoading: false, isError: false, isNotFound: false, isAccessTransition: false })

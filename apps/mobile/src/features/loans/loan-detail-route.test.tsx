@@ -50,7 +50,7 @@ const mockWrite = jest.fn(async (_endpoint: unknown, options: { body: { principa
   options.commit(undefined)
 })
 let mockAccess = 'allowed'
-jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 const mockRuntime = { epochId: 7, apiClient: { read: mockRead, write: mockWrite } }
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime, blockAccess: jest.fn() }) }))
 const mockReplace = jest.fn()

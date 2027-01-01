@@ -298,6 +298,9 @@ export function NetWorthRoute() {
   const reviewBlocked = !focused || !!noAccounts || memberChoice !== null || members.readOnly || dashboardLayout.isLoadError ||
     bankAlerts.failed || !!bankAlerts.banner || !!waiting || !visible('latest-transactions') ||
     (reviewReady && (onboarding.data?.onboarding.completed !== true || !canPromoteReview(members.viewerRole, accounts.data?.accounts)))
+  // Once everything was known, a refresh that runs or fails doesn't take the weekly summary off the page.
+  const [weeklyKnown, setWeeklyKnown] = useState(false)
+  if (reviewReady && !weeklyKnown) setWeeklyKnown(true)
   const weeklyReady = linkDismissal.loaded && latest.isSuccess && !latest.isFetching &&
     state.status === 'loaded' && !state.refreshing && (!visible('insights') || (insights.isSuccess && !insights.isFetching))
   const weeklyBlocked = latestState.status !== 'loaded' || !hasRealTransaction(latestState.data.transactions) ||
@@ -316,7 +319,7 @@ export function NetWorthRoute() {
   ))
   const sections: HomeSections = {
     firstAnswer: showAnswer,
-    weeklySummaryBlocked: !reviewReady || reviewBlocked,
+    weeklySummaryBlocked: !(reviewReady || (weeklyKnown && members.roleKnown)) || reviewBlocked,
     catchUp: returning?.offeredAt || (!spendingPreview && returning?.weekly) ? {
       visit: returning.visit,
       role: members.viewerRole,

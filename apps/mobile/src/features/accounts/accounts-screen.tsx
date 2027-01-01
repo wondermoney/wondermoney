@@ -106,7 +106,7 @@ export type AccountsScreenProps = {
   /** Saves this member's account order. Absent, the reorder control is hidden. */
   onReorderAccounts?: (accountIds: number[]) => void | Promise<void>
   /** The household; with more than one member each account row says whose it is (or Shared). */
-  members?: HouseholdMembersModel & { roleConfirmed?: boolean }
+  members?: HouseholdMembersModel & { roleKnown?: boolean }
   /** Whose spending the categories show; the rest of the screen is the household's. */
   memberFilter?: Readonly<{ value: MemberFilter; onChange: (value: MemberFilter) => void }>
   /** The day the current month is drawn against. */
@@ -192,7 +192,7 @@ export function AccountsScreen({
   const hasAccounts = accounts.length > 0
   // Creating an account depends on the household role. Transactions also
   // require an existing account the member can change.
-  const canAddAccount = members.roleConfirmed !== false && !members.readOnly
+  const canAddAccount = members.roleKnown !== false && !members.readOnly
   const hasWritableAccounts = canAddAccount && accounts.some(canWriteAccount)
   // The total is in the currency the accounts response names (the viewer's own); an older API
   // that names none gets the plain figure, never the first account's currency, which may be a

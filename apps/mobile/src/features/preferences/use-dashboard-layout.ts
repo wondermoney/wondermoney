@@ -10,7 +10,7 @@ import { useUpdateUserPreferences, useUserPreferences } from './use-user-prefere
  * document. `layout` is what a screen renders; `storedLayout` is the raw list
  * (empty when nothing is arranged) so an editor can save its own draft.
  *
- * A failed read falls back to the default order: the home still renders, and
+ * A failed first read falls back to the default order: the home still renders, and
  * the editor says it could not load the saved arrangement.
  */
 export function useDashboardLayout() {
@@ -24,7 +24,7 @@ export function useDashboardLayout() {
     storedLayout: query.data?.dashboardLayout,
     isLoading: query.isLoading,
     settled: query.isSuccess && !query.isFetching,
-    isLoadError: query.isError,
+    isLoadError: query.isError && query.data === undefined,
     isSaving: update.isPending,
     saveError: update.isError,
     retryLoad: () => void query.refetch(),

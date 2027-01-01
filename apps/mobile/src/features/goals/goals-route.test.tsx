@@ -3,7 +3,7 @@ import { act, render, waitFor } from '@testing-library/react-native'
 import { GoalsRoute } from './goals-route'
 import { goalFixture } from './test-fixtures'
 
-const mockMembers = { roleConfirmed: true, readOnly: false }
+const mockMembers = { roleKnown: true, refetch: jest.fn(), readOnly: false }
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
 
 const mockUseGoals = jest.fn()

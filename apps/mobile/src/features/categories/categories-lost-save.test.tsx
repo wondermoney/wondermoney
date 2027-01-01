@@ -132,6 +132,20 @@ describe('the list of categories after a save without an answer', () => {
     client.clear()
   })
 
+  it('says that it may have been saved when the form is left', async () => {
+    const { client, create, open } = await setup()
+    const form = await open(<CategoryCreateRoute />)
+    await fireEvent.changeText(form.getByLabelText('Name'), 'Travel')
+    await fireEvent.press(form.getByRole('button', { name: 'Close' }))
+    expect(Alert.alert).toHaveBeenLastCalledWith('Discard category changes?', 'Your reviewed category details will not be saved.', expect.any(Array), expect.any(Object))
+    await act(async () => { (Alert.alert as jest.Mock).mock.calls.at(-1)[2][0].onPress() })
+    await create(form)
+    await waitFor(() => expect(form.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
+    await fireEvent.press(form.getByRole('button', { name: 'Close' }))
+    expect(Alert.alert).toHaveBeenLastCalledWith('Leave this form?', 'These details may already have been saved. Check your categories before you try again.', [expect.any(Object), expect.objectContaining({ text: 'Leave' })], expect.any(Object))
+    client.clear()
+  })
+
   it('does not wait for the connection before a second create', async () => {
     const { client, create, open } = await setup()
     const first = await open(<CategoryCreateRoute />)

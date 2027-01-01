@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { keepsLastRead } from '@/lib/api/errors'
 
 import { bankAlertsEndpoint, type BankAlertDto } from './bank-alerts-contract'
 import {
@@ -19,7 +20,8 @@ const NO_ALERTS: readonly BankAlertDto[] = []
  * The viewer's bank alerts. Every failure, including an older server's 404
  * for this route, a payload that doesn't verify, or an MFA gate the other Home
  * queries already hand to the runtime, reads as "no alerts": the banner is a
- * nudge, never a reason to show an error on Home.
+ * nudge, never a reason to show an error on Home. Only a server that can't be
+ * reached leaves the alerts last read.
  */
 export function useBankAlerts() {
   const { runtime } = useProductRuntime()
@@ -31,10 +33,11 @@ export function useBankAlerts() {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   })
+  const known = keepsLastRead(query.error) ? query.data?.alerts : undefined
   return {
     settled: query.isFetched && !query.isFetching,
-    failed: query.isError,
-    alerts: query.isError ? NO_ALERTS : (query.data?.alerts ?? NO_ALERTS),
+    failed: query.isError && known === undefined,
+    alerts: known ?? NO_ALERTS,
     refetch: query.refetch,
   }
 }

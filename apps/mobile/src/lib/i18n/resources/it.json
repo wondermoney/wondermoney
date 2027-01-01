@@ -2313,6 +2313,11 @@
     "editTitle": "Modifica categoria",
     "editHelper": "Aggiorna questa categoria personale. Le categorie di sistema non si possono modificare.",
     "back": "Torna a Categorie",
+    "unanswered": {
+      "discardTitle": "Uscire da questo modulo?",
+      "discardMessage": "Questi dati potrebbero essere già stati salvati. Controlla le tue categorie prima di riprovare.",
+      "discard": "Esci"
+    },
     "discardTitle": "Scartare le modifiche alla categoria?",
     "discardMessage": "I dettagli della categoria che hai rivisto non verranno salvati.",
     "discard": "Scarta modifiche",

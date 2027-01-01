@@ -13,7 +13,7 @@ export const confirmAlert = ({ title, message, cancel, proceed }: Readonly<{ tit
 })
 
 /** Whose words to ask with: a form without its own shares `newForm`. */
-export type DiscardCopy = 'newForm' | 'accountEdit' | 'budgetEdit' | 'categoryManage' | 'goalDetail.editor' | 'loanEdit'
+export type DiscardCopy = 'newForm' | 'accountEdit' | 'budgetEdit' | 'categoryManage' | 'categoryManage.unanswered' | 'goalDetail.editor' | 'loanEdit'
 
 /** "Discard unsaved changes?" True when the person chose to discard them. */
 export const confirmDiscard = (t: TFunction, copy: DiscardCopy) => confirmAlert({

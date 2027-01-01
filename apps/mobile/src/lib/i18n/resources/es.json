@@ -2308,6 +2308,11 @@
       "wrench": "herramientas",
       "water": "agua"
     },
+    "unanswered": {
+      "discardTitle": "¿Salir de este formulario?",
+      "discardMessage": "Puede que estos datos ya se hayan guardado. Revisa tus categorías antes de volver a intentarlo.",
+      "discard": "Salir"
+    },
     "discardTitle": "¿Descartar los cambios de categoría?",
     "discardMessage": "Los datos revisados de la categoría no se guardarán.",
     "discard": "Descartar cambios",

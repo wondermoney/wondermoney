@@ -131,6 +131,55 @@ test('revoked access hides an open summary on the next refresh', async () => {
   await waitFor(() => expect(view.queryByText('Groceries')).toBeNull())
   expect(view.queryByText('Finish review')).toBeNull()
 })
+const only = (part: string) => ({ predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey.includes(part) })
+
+test('an open week stays when the server cannot be reached, with one message', async () => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValue(new ApiError('network'))
+  await client.invalidateQueries({ predicate: () => true })
+  await waitFor(() => expect(view.getAllByRole('alert')).toHaveLength(1))
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+  expect(view.getAllByRole('button', { name: 'Try again' })).toHaveLength(1)
+  expect(view.getByRole('button', { name: 'Finish review' })).toBeDisabled()
+})
+
+test.each([500, 503])('an open week stays after a %i on its numbers alone', async status => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValueOnce(new ApiError('http', status))
+  await client.invalidateQueries(only('detail'))
+  expect(await view.findByRole('alert')).toBeOnTheScreen()
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+})
+
+test.each([401, 403, 404])('the numbers go after a %i', async status => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client)
+  await fireEvent.press(await view.findByText('Review my week'))
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValueOnce(new ApiError('http', status))
+  await client.invalidateQueries(only('detail'))
+  await waitFor(() => expect(view.queryByText('Groceries')).toBeNull())
+  expect(view.queryByText('Finish review')).toBeNull()
+  expect(view.getAllByRole('alert')).toHaveLength(1)
+})
+
+test('a week opened from a reminder stays when the server cannot be reached', async () => {
+  const client = new QueryClient()
+  const view = await mount(false, false, client, entry.ref)
+  await view.findByText('Groceries')
+  mockRead.mockRejectedValue(new ApiError('network'))
+  await client.invalidateQueries({ predicate: () => true })
+  expect(await view.findByRole('alert')).toBeOnTheScreen()
+  expect(view.queryByText('Returned home')).toBeNull()
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+})
+
 test('Reports keeps a historical completion even after its data is gone', async () => {
   const view = await mount(true)
   await fireEvent.press(await view.findByText(/Dec 29/))

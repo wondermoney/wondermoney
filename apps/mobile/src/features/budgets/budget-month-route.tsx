@@ -31,8 +31,8 @@ export function BudgetMonthRoute() {
   // read the year route makes (shared query key), so switching views reuses it.
   const yearQuery = useBudgetYear(budgetId, year)
   const goals = useGoals()
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
-  const canWrite = roleConfirmed && !readOnly
+  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
+  const canWrite = roleKnown && !readOnly
   const suggestionsQuery = useBudgetSuggestions(budgetId, year, month)
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
@@ -115,7 +115,7 @@ export function BudgetMonthRoute() {
       ) : null}
     onRemoveCategory={!canWrite ? undefined : async (categoryId, scope) => { if (budgetId === null || year === null || month === null) return; await categoryDeleteMutation.mutateAsync({ budgetId, categoryId, scope, year, month }) }}
     onBack={() => void guard.leave(() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') })}
-    onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch(), goals.refetch()]) }}
+    onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch(), goals.refetch(), refetchRole()]) }}
     onPrevious={() => void guard.leave(() => navigate(-1))}
     onNext={() => void guard.leave(() => navigate(1))}
     onAddCategory={!canWrite ? undefined : () => {

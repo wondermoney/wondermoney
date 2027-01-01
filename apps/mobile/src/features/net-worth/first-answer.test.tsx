@@ -4,6 +4,7 @@ import type { AnswerCommand, AnswerReport, HomeProgress } from '@wondermoney/sha
 import { I18nextProvider } from 'react-i18next'
 import { AppState } from 'react-native'
 
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
 
@@ -27,9 +28,8 @@ afterEach(() => {
   jest.clearAllMocks()
 })
 
-async function mount(report?: AnswerReport, settings = false, onShown?: (shown: boolean) => void, failing = false) {
+async function mount(report?: AnswerReport, settings = false, onShown?: (shown: boolean) => void, failing = false, client = new QueryClient()) {
   AppState.currentState = 'active'
-  const client = new QueryClient()
   const i18n = await initMobileI18n('en')
   const summary = {
     total: 42, count: 1, currency: 'EUR', account: 'Everyday', from: '2026-07-01', to: '2026-07-12',
@@ -102,4 +102,18 @@ test('a settings switch that did not load says so inside the margin', async () =
   const view = await mount(undefined, true, undefined, true)
   const message = await view.findByRole('alert')
   expect(message.parent).toHaveStyle({ paddingHorizontal: themeTokens.layout.fieldInset })
+})
+
+test('the card stays when the server cannot be reached, and goes when access ended', async () => {
+  const client = new QueryClient()
+  const view = await mount(undefined, false, undefined, false, client)
+  await fireEvent.press(await view.findByRole('button', { name: 'See my spending' }))
+  await view.findByText('3/3')
+  mockRead.mockRejectedValueOnce(new ApiError('network'))
+  await client.invalidateQueries({ predicate: () => true })
+  expect(await view.findByRole('alert')).toBeOnTheScreen()
+  expect(view.getByText('Groceries')).toBeOnTheScreen()
+  mockRead.mockRejectedValueOnce(new ApiError('http', 403))
+  await client.invalidateQueries({ predicate: () => true })
+  await waitFor(() => expect(view.queryByText('Groceries')).toBeNull())
 })

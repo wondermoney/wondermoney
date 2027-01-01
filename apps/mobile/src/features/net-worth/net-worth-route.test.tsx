@@ -854,6 +854,32 @@ describe('NetWorthRoute', () => {
     },
   )
 
+  it('keeps the weekly summary while a refresh runs or finds no server', async () => {
+    mockWeekly = mockPreview = true
+    mockGoals = ['spending']
+    const member = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    mockHouseholdMembers = member
+    mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
+    const i18n = await initMobileI18n('en')
+    const page = () => <I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>
+    const view = await render(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    const known = mocks.accounts
+    mocks.accounts = Object.assign({}, known, { isFetching: true })
+    await view.rerender(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    mocks.accounts = { ...known!, isSuccess: false, isRefreshFailure: true }
+    mockHouseholdMembers = { ...member, roleConfirmed: false }
+    await view.rerender(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    mockHouseholdMembers = { ...member, roleConfirmed: false, roleKnown: false }
+    await view.rerender(page())
+    expect(view.queryByText('Weekly spending preview')).toBeNull()
+    mockHouseholdMembers = { ...member, readOnly: true, viewerRole: 'viewer' }
+    await view.rerender(page())
+    expect(view.queryByText('Weekly spending preview')).toBeNull()
+  })
+
   it('shows the setup checklist from accounts, real transactions, budgets and portfolios', async () => {
     const view = await renderRoute()
     // An account exists; nothing else does yet.

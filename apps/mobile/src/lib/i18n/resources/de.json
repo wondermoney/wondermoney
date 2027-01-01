@@ -2313,6 +2313,11 @@
     "editTitle": "Kategorie bearbeiten",
     "editHelper": "Bearbeiten Sie diese eigene Kategorie. Systemkategorien lassen sich nicht ändern.",
     "back": "Zurück zu den Kategorien",
+    "unanswered": {
+      "discardTitle": "Formular verlassen?",
+      "discardMessage": "Diese Angaben sind möglicherweise schon gespeichert. Sehen Sie in Ihren Kategorien nach, bevor Sie es erneut versuchen.",
+      "discard": "Verlassen"
+    },
     "discardTitle": "Änderungen an der Kategorie verwerfen?",
     "discardMessage": "Die geprüften Angaben zur Kategorie werden nicht gespeichert.",
     "discard": "Änderungen verwerfen",

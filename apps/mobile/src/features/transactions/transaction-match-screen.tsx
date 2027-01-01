@@ -9,7 +9,7 @@ import { FormBar } from '@/components/ui/form-bar'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, keepsLastRead } from '@/lib/api/errors'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
@@ -131,7 +131,13 @@ function CandidatePicker({ transactionId, locale, onChoose }: Readonly<{ transac
     return () => clearTimeout(timer)
   }, [search, settled])
   const candidates = useMatchCandidates(transactionId, settled, true)
-  const list = candidates.data?.candidates ?? []
+  const list = (keepsLastRead(candidates.error) && candidates.data?.candidates) || []
+  const loadError = candidates.isError ? (
+    <View accessibilityRole="alert" style={styles.inline}>
+      <Text tone="muted" variant="meta">{t('transactions.match.loadError')}</Text>
+      <Button label={t('common.retry')} onPress={() => void candidates.refetch()} size="sm" variant="outline" />
+    </View>
+  ) : null
 
   return (
     <View style={styles.section}>
@@ -147,12 +153,7 @@ function CandidatePicker({ transactionId, locale, onChoose }: Readonly<{ transac
       />
       {candidates.isLoading ? (
         <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
-      ) : candidates.isError ? (
-        <View accessibilityRole="alert" style={styles.inline}>
-          <Text tone="muted" variant="meta">{t('transactions.match.loadError')}</Text>
-          <Button label={t('common.retry')} onPress={() => void candidates.refetch()} size="sm" variant="outline" />
-        </View>
-      ) : list.length === 0 ? (
+      ) : list.length === 0 ? loadError ?? (
         <Text tone="muted" variant="meta">{settled ? t('transactions.match.emptySearch', { search: settled }) : t('transactions.match.empty')}</Text>
       ) : (
         <View style={[styles.group, { borderColor: palette.border }]}>
@@ -178,6 +179,7 @@ function CandidatePicker({ transactionId, locale, onChoose }: Readonly<{ transac
           })}
         </View>
       )}
+      {list.length > 0 && loadError}
     </View>
   )
 }

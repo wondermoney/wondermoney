@@ -42,6 +42,18 @@ describe('useBankAlertBanner', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each([['network', undefined, true], ['http', 503, true], ['http', 403, false]] as const)('after a failed refresh (%s %s) keeps the alerts: %s', async (code, status, kept) => {
+    mockRead.mockResolvedValueOnce({ alerts: [revoked] })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useBankAlertBanner(), { wrapper })
+    await waitFor(() => expect(hook.result.current.banner?.primary.id).toBe('a1'))
+    mockRead.mockRejectedValueOnce(new ApiError(code, status))
+    await act(async () => { await hook.result.current.refetch(); await new Promise((done) => setTimeout(done, 20)) })
+    await waitFor(() => expect(hook.result.current.banner?.primary.id).toBe(kept ? 'a1' : undefined))
+    expect(hook.result.current.failed).toBe(!kept)
+    await hook.unmount(); client.clear()
+  })
+
   it('dismisses every alert the banner covers and remembers them', async () => {
     mockRead.mockResolvedValue({ alerts: [revoked, failing] })
     const { client, wrapper } = setup()
