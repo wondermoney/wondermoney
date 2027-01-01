@@ -40,6 +40,11 @@ const DEFAULT_LOCALE = 'en';
  * links to the page in its own language, and this says which English link that is.
  */
 const TRANSLATED_PATHS = {
+  '/pt/da-folha-de-calculo-para-uma-app': '/en/from-spreadsheet-to-app',
+  '/es/de-la-hoja-de-calculo-a-una-app': '/en/from-spreadsheet-to-app',
+  '/fr/du-tableur-a-une-application': '/en/from-spreadsheet-to-app',
+  '/de/von-der-tabelle-zur-app': '/en/from-spreadsheet-to-app',
+  '/it/dal-foglio-di-calcolo-a-un-app': '/en/from-spreadsheet-to-app',
   '/de/tools/aktien-etf-veraeusserungsgewinn-rechner-portugal': '/en/tools/portugal-shares-etf-capital-gains-calculator',
   '/fr/tools/calculateur-plus-values-actions-etf-portugal': '/en/tools/portugal-shares-etf-capital-gains-calculator',
   '/it/tools/calcolatore-plusvalenze-azioni-etf-portogallo': '/en/tools/portugal-shares-etf-capital-gains-calculator',
