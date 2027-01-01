@@ -294,10 +294,11 @@ const save = (user: ReturnType<typeof userEvent.setup>) =>
 test("a saved layout fills in its fixed currency and direction, and saving sends them back", async () => {
   server.suggestions = [{ columnMapping: savedLayout }];
   const user = await toColumnStep();
-  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+  // Neither is a column of the file, so both are in view without opening the folded fields.
   await waitFor(() =>
     assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/),
   );
+  assert.equal(screen.queryByText(m["portfolio-import-column-quantity"]), null);
   assert.equal(
     picker("portfolio-import-column-transaction-type").textContent,
     m["portfolio-import-column-use-fixed-sell"],
@@ -312,7 +313,7 @@ test("a saved layout fills in its fixed currency and direction, and saving sends
 test("a reopened import starts from the fixed currency and direction it was suggested, and a picked column replaces them", async () => {
   server.suggestion = savedLayout;
   const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
-  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
   assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/);
 
   await user.click(picker("portfolio-import-column-currency"));
@@ -327,6 +328,42 @@ test("a reopened import starts from the fixed currency and direction it was sugg
     fixedValues: { transactionType: "SELL" },
   });
   assert.equal(server.suggestionRequests.length, 0);
+});
+
+test("a refused direction is asked for at once, and trying again does not send it back", async () => {
+  server.suggestion = savedLayout;
+  server.refusals = { "/column-mapping": 400 };
+  const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+  assert.equal(picker("portfolio-import-column-transaction-type").textContent, m["portfolio-import-column-use-fixed-sell"]);
+
+  // The API refuses the remembered direction and takes it out of its suggestion.
+  const click = save(user);
+  server.suggestion = { ...savedLayout, fixedValues: { currency: "USD" }, transformations: {} };
+  await click;
+
+  const retry = await screen.findByRole("button", { name: m["portfolio-import-column-mapping-error-retry"] });
+  await waitFor(() =>
+    assert.equal(picker("portfolio-import-column-transaction-type").textContent, m["portfolio-import-column-not-mapped"]),
+  );
+  assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/);
+
+  server.refusals = {};
+  await waitFor(() => assert.equal((retry as HTMLButtonElement).disabled, false));
+  await user.click(retry);
+  await screen.findByText(m["portfolio-import-column-validation-transaction-type-or-direction"]);
+  assert.equal(server.mapped.length, 0);
+
+  await user.click(picker("portfolio-import-column-transaction-type"));
+  await user.click(await screen.findByRole("option", { name: m["portfolio-import-column-derive-from-signed-quantity"] }));
+  await user.click(retry);
+  await waitFor(() => assert.equal(server.mapped.length, 1));
+  assert.deepEqual(server.mapped[0], {
+    ...savedLayout,
+    derivedValues: { transactionType: "quantitySign" },
+    fixedValues: { currency: "USD" },
+    transformations: {},
+  });
 });
 
 test("a new try that AI could not answer says so and can be repeated", async () => {

@@ -33,6 +33,7 @@ import {
   parsePortfolioImportColumnSourceToken,
   PORTFOLIO_IMPORT_COLUMN_NOT_MAPPED_VALUE,
   PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS,
+  PORTFOLIO_IMPORT_DIRECTION_LABELS,
   type PortfolioImportColumnMappingValidationIssue,
   validatePortfolioImportColumnMapping,
 } from "@/lib/portfolio/import-session-column-mapping";
@@ -57,7 +58,8 @@ interface PortfolioImportColumnMappingStepProps {
   matchNotice?: ReactNode;
   matchAction?: ReactNode;
   onChooseAnotherFile?: () => void;
-  recovery?: ReactNode;
+  /** The notice of a mapping that was not saved; `submit` saves what the pickers hold by then. */
+  recovery?: (submit: () => void) => ReactNode;
   onSubmit: (input: {
     asOfDate?: string;
     columnMapping: PortfolioColumnMapping;
@@ -267,28 +269,18 @@ function buildCurrencyOptions(t: ReturnType<typeof useTranslations>) {
 }
 
 function buildTransactionTypeOptions(t: ReturnType<typeof useTranslations>) {
-  return [
-    {
-      label: t("portfolio-import-column-derive-from-signed-quantity"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.derivedTransactionType("quantitySign"),
-      keywords: ["quantitySign", t("portfolio-import-column-derive-from-signed-quantity")],
-    },
-    {
-      label: t("portfolio-import-column-derive-from-signed-amount"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.derivedTransactionType("totalAmountSign"),
-      keywords: ["totalAmountSign", t("portfolio-import-column-derive-from-signed-amount")],
-    },
-    {
-      label: t("portfolio-import-column-use-fixed-buy"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.fixedTransactionType("BUY"),
-      keywords: ["BUY", t("portfolio-import-column-use-fixed-buy")],
-    },
-    {
-      label: t("portfolio-import-column-use-fixed-sell"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.fixedTransactionType("SELL"),
-      keywords: ["SELL", t("portfolio-import-column-use-fixed-sell")],
-    },
-  ];
+  const { derivedTransactionType, fixedTransactionType } = PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS;
+  return (["quantitySign", "totalAmountSign", "BUY", "SELL"] as const).map((direction) => {
+    const label = t(PORTFOLIO_IMPORT_DIRECTION_LABELS[direction]);
+    return {
+      label,
+      value:
+        direction === "BUY" || direction === "SELL"
+          ? fixedTransactionType(direction)
+          : derivedTransactionType(direction),
+      keywords: [direction, label],
+    };
+  });
 }
 
 function buildFieldOptions(input: {
@@ -551,12 +543,13 @@ export function PortfolioImportColumnMappingStep({
     [importType, initialTransformations, mappingFields, splitWatchedValues],
   );
 
-  const attentionFields = mappingFields.filter((field) =>
-    fieldsNeedingAttention.has(field.fieldKey),
-  );
-  const matchedFields = mappingFields.filter(
-    (field) => !fieldsNeedingAttention.has(field.fieldKey),
-  );
+  // A value the mapping starts with that is in no column of the file, such as a currency remembered
+  // from an earlier one, stays in view: the folded list would hide it.
+  const isInView = ({ fieldKey }: MappingFieldConfig) =>
+    fieldsNeedingAttention.has(fieldKey) ||
+    Boolean(parsePortfolioImportColumnSourceToken(defaultValues.columnMapping[fieldKey]));
+  const fieldsInView = mappingFields.filter(isInView);
+  const foldedFields = mappingFields.filter((field) => !isInView(field));
 
   // A suggestion can arrive while the person is picking columns: it fills in the rest.
   const startedFromRef = useRef(defaultValues);
@@ -629,7 +622,7 @@ export function PortfolioImportColumnMappingStep({
 
   return (
     <section className="flex flex-col gap-3">
-      {recovery}
+      {recovery?.(() => void handleSubmit())}
 
       <div className="space-y-1">
         <h3
@@ -701,7 +694,13 @@ export function PortfolioImportColumnMappingStep({
         </Alert>
       ) : null}
 
-      {attentionFields.length > 0 ? (
+      {fieldsNeedingAttention.size === 0 ? (
+        <p className="text-muted-foreground text-sm leading-6">
+          {t("portfolio-import-column-all-matched")}
+        </p>
+      ) : null}
+
+      {fieldsInView.length > 0 ? (
         <div>
           <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b sm:grid pb-2 text-xs font-medium text-muted-foreground">
             <div>{t("portfolio-import-column-source")}</div>
@@ -710,7 +709,7 @@ export function PortfolioImportColumnMappingStep({
           </div>
 
           <div className="divide-y divide-border/60">
-            {attentionFields.map((fieldConfig) => (
+            {fieldsInView.map((fieldConfig) => (
               <MappingFieldRow
                 key={fieldConfig.fieldKey}
                 availableColumns={Array.from(
@@ -719,23 +718,19 @@ export function PortfolioImportColumnMappingStep({
                 control={form.control}
                 disabled={isSubmitting}
                 fieldConfig={fieldConfig}
-                needsAttention
+                needsAttention={fieldsNeedingAttention.has(fieldConfig.fieldKey)}
               />
             ))}
           </div>
         </div>
-      ) : (
-        <p className="text-muted-foreground text-sm leading-6">
-          {t("portfolio-import-column-all-matched")}
-        </p>
-      )}
+      ) : null}
 
-      {matchedFields.length > 0 ? (
+      {foldedFields.length > 0 ? (
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="matched-fields" className="border-t pt-1">
             <AccordionTrigger className="min-h-11 py-2 text-sm font-medium hover:no-underline">
               {t.rich("portfolio-import-column-more-fields", {
-                count: matchedFields.length,
+                count: foldedFields.length,
                 number: (chunks) => (
                   <span className="font-mono tabular-nums">{chunks}</span>
                 ),
@@ -743,7 +738,7 @@ export function PortfolioImportColumnMappingStep({
             </AccordionTrigger>
             <AccordionContent>
               <div className="divide-y divide-border/60">
-                {matchedFields.map((fieldConfig) => (
+                {foldedFields.map((fieldConfig) => (
                   <MappingFieldRow
                     key={fieldConfig.fieldKey}
                     availableColumns={Array.from(
@@ -752,7 +747,7 @@ export function PortfolioImportColumnMappingStep({
                     control={form.control}
                     disabled={isSubmitting}
                     fieldConfig={fieldConfig}
-                    needsAttention={fieldsNeedingAttention.has(fieldConfig.fieldKey)}
+                    needsAttention={false}
                   />
                 ))}
               </div>

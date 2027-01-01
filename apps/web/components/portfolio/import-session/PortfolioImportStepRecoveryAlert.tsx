@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 
 interface PortfolioImportStepRecoveryAlertProps {
   descriptionKey: string;
+  disabled?: boolean;
   onDiscard?: () => void;
   onRetry: () => void;
   primaryActionKey: string;
@@ -17,6 +18,7 @@ interface PortfolioImportStepRecoveryAlertProps {
 
 export function PortfolioImportStepRecoveryAlert({
   descriptionKey,
+  disabled = false,
   onDiscard,
   onRetry,
   primaryActionKey,
@@ -32,7 +34,7 @@ export function PortfolioImportStepRecoveryAlert({
       <AlertDescription className="flex flex-col gap-3">
         <span>{t(descriptionKey)}</span>
         <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:justify-end">
-          <Button className="h-auto min-h-11 whitespace-normal py-2" type="button" onClick={onRetry}>
+          <Button className="h-auto min-h-11 whitespace-normal py-2" type="button" disabled={disabled} onClick={onRetry}>
             {t(primaryActionKey)}
           </Button>
           {onDiscard && secondaryActionKey ? (

@@ -275,15 +275,17 @@ const PortfolioTransactionImportModal: React.FC<
     useState<number | undefined>();
   const [maxUploadSizeBytes, setMaxUploadSizeBytes] = useState<number | undefined>();
   const [stepRecovery, setStepRecovery] = useState<
-    | {
+    | ({
         descriptionKey: string;
         onDiscard?: () => void;
-        onRetry: () => void;
         primaryActionKey: string;
         secondaryActionKey?: string;
-        step: "upload" | "analyzing" | "columnMapping" | "assetReview" | "confirm";
         titleKey: string;
-      }
+      } & (
+        | { onRetry: () => void; step: "upload" | "analyzing" | "assetReview" | "confirm" }
+        /** Without `onRetry`, trying again saves what the column pickers hold by then. */
+        | { onRetry?: () => void; step: "columnMapping" }
+      ))
     | undefined
   >();
   const [timedOut, setTimedOut] = useState(false);
@@ -771,19 +773,15 @@ const PortfolioTransactionImportModal: React.FC<
     if (!activeImportSessionId) return;
     setStepRecovery(undefined);
     const runToken = activeRunTokenRef.current;
-    const submission = {
-      asOfDate,
-      columnMapping,
-      derivedValues,
-      fixedValues,
-      layout,
-      transformations,
-    };
-
     try {
       await useConfirmPortfolioImportColumnMappingMutation.mutateAsync({
-        ...submission,
+        asOfDate,
+        columnMapping,
+        derivedValues,
+        fixedValues,
         importSessionId: activeImportSessionId,
+        layout,
+        transformations,
       });
       if (runToken !== activeRunTokenRef.current) return;
       funnel?.progressed();
@@ -796,7 +794,6 @@ const PortfolioTransactionImportModal: React.FC<
       setStepRecovery({
         descriptionKey: "portfolio-import-column-mapping-error-description",
         onDiscard: discardImport,
-        onRetry: () => void onSubmitColumnMapping(submission),
         primaryActionKey: "portfolio-import-column-mapping-error-retry",
         secondaryActionKey: "portfolio-import-column-mapping-error-discard",
         step: "columnMapping",
@@ -805,6 +802,9 @@ const PortfolioTransactionImportModal: React.FC<
       toast.error(t("portfolio-import-column-mapping-error-title"), {
         duration: 9000,
       });
+      // A refused direction is out of the suggestion now: read again, its picker is empty, and the
+      // same answer is not sent back as if the person had chosen it.
+      void refetchPreview();
       return;
     }
 
@@ -1038,11 +1038,12 @@ const PortfolioTransactionImportModal: React.FC<
         initialTransformations={initialTransformations}
         isSubmitting={isSubmitting}
         recovery={
-          stepRecovery?.step === "columnMapping" ? (
+          stepRecovery?.step === "columnMapping" ? (submit) => (
             <PortfolioImportStepRecoveryAlert
               descriptionKey={stepRecovery.descriptionKey}
+              disabled={isSubmitting}
               onDiscard={stepRecovery.onDiscard}
-              onRetry={stepRecovery.onRetry}
+              onRetry={stepRecovery.onRetry ?? submit}
               primaryActionKey={stepRecovery.primaryActionKey}
               secondaryActionKey={stepRecovery.secondaryActionKey}
               titleKey={stepRecovery.titleKey}
