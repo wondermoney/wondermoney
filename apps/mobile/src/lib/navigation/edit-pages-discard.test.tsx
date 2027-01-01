@@ -1,8 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Stack, router } from 'expo-router'
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
-import { I18nextProvider } from 'react-i18next'
-import { Alert, BackHandler, Text } from 'react-native'
+import { fireEvent, screen } from 'expo-router/testing-library'
+import { Alert } from 'react-native'
 
 import { BudgetAccountsRoute } from '@/features/budgets/budget-accounts-route'
 import { BudgetIncomeRoute } from '@/features/budgets/budget-income-route'
@@ -10,8 +7,8 @@ import { AssetEditRoute, ValuationRoute } from '@/features/manual-assets/asset-r
 import { PortfolioSettingsRoute } from '@/features/portfolios/portfolio-settings-route'
 import { RecurringRoute } from '@/features/recurring/recurring-route'
 import { ProfileEditRoute } from '@/features/self/profile-edit-route'
-import { initMobileI18n } from '@/lib/i18n'
 import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
+import { androidBack, openRoute, page, swipe } from '@/test/real-router'
 
 /** The edit pages in the real router: each way out asks once when something was changed. */
 
@@ -50,13 +47,6 @@ jest.mock('@/features/recurring/use-recurring-summary', () => ({ useRecurringSum
 jest.mock('@/features/recurring/use-recurring-occurrences', () => ({ useRecurringOccurrences: () => mockRead({ items: [] }) }))
 jest.mock('@/features/recurring/use-recurring-mutations', () => ({ useRecurringMutations: () => mockForm() }))
 
-const listeners: (() => boolean | null | undefined)[] = []
-jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
-  const handler = listener as () => boolean | null | undefined
-  listeners.push(handler)
-  return { remove: () => { listeners.splice(listeners.indexOf(handler), 1) } }
-})
-
 const type = (label: string, text: string) => () => fireEvent.changeText(screen.getByLabelText(label), text)
 const toggleSavings = () => fireEvent.press(screen.getByRole('checkbox', { name: 'Savings' }))
 const openPayment = () => fireEvent.press(screen.getByTestId('recurring-edit'))
@@ -74,12 +64,7 @@ const pages: readonly Page[] = [
 ]
 
 async function open({ url, ready, isOpen }: Page) {
-  const i18n = await initMobileI18n('en')
-  const client = new QueryClient()
-  const page = (name: string) => function Elsewhere() { return <Text>{name}</Text> }
-  await renderRouter({
-    _layout: () => <QueryClientProvider client={client}><I18nextProvider i18n={i18n}><Stack /></I18nextProvider></QueryClientProvider>,
-    index: page('Home'),
+  const i18n = await openRoute({
     'accounts/index': page('Accounts'),
     'accounts/recurring': RecurringRoute,
     'assets/[assetId]/index': page('Asset'),
@@ -91,19 +76,11 @@ async function open({ url, ready, isOpen }: Page) {
     'portfolio/[portfolioId]/index': page('Portfolio'),
     'portfolio/[portfolioId]/settings': PortfolioSettingsRoute,
     'settings/profile/edit': ProfileEditRoute,
-  }, { initialUrl: '/' })
-  await act(async () => router.push(url as '/'))
+  }, url)
   await ready?.()
   expect(isOpen()).toBe(true)
   return i18n
 }
-/** What the swipe back on iOS does: the router removes the page. */
-const swipe = () => act(async () => router.back())
-/** As on Android, the last listener to take the press ends it; without one the router goes back. */
-const androidBack = () => act(async () => {
-  for (const listener of [...listeners].reverse()) if (listener()) return
-  router.back()
-})
 const closeButton = (form: Page) => () => fireEvent.press(screen.getByRole('button', { name: form.closeLabel ?? 'Close' }))
 
 beforeEach(() => { mockSave.mockReset(); mockSaving = false })

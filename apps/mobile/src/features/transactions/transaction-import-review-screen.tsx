@@ -15,6 +15,7 @@ import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -72,13 +73,15 @@ export type TransactionImportReviewScreenProps = Readonly<{
   failure: TransactionImportFailure | null
   /** The order a QIF file's dates were read in, when the file did not say. */
   dateOrder: 'day-first' | 'month-first' | null
-  /** The file's accounts to map, while one has no account. */
+  /** The file's accounts to map, while one has no account; while the file is read again, what they were. */
   mapping: TransactionImportMappingModel | null
   onFilterChange: (filter: ReviewFilter) => void
   onPageChange: (page: number) => void
   onDecideRow: (rowId: number, decision: TransactionImportDecision) => void
   onDecideAll: (decision: TransactionImportDecision) => void
   onSaveMapping: (mapping: Record<string, number>) => void
+  /** Whether accounts are picked and not saved yet. */
+  onMappingDirtyChange?: (dirty: boolean) => void
   onDateOrder: (order: 'day-first' | 'month-first') => void
   onCommit: () => void
   onRetryRead: () => void
@@ -108,6 +111,10 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
   const { stage, locale } = props
   const writesOff = props.busy || props.locked
   const reviewing = stage?.kind === 'review'
+  // Kept here, not in the fieldset: another date order reads the same file again, and takes the fieldset away meanwhile.
+  const [picks, setPicks] = useState<Readonly<Record<string, number>>>({})
+  const { mapping } = props
+  useReportDirty(mapping?.sources.some(({ label }) => (picks[label] ?? mapping.initial[label]) !== mapping.initial[label]) ?? false, props.onMappingDirtyChange)
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -181,7 +188,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
               ) : <Text tone="muted" variant="meta">{t('transactionImport.review.summary')}</Text>}
 
               {props.balanceCheck ? <BalanceCheck {...props.balanceCheck} disabled={writesOff} locale={locale} /> : null}
-              {props.mapping ? <AccountMapping disabled={writesOff} mapping={props.mapping} onSave={props.onSaveMapping} /> : null}
+              {props.mapping ? <AccountMapping disabled={writesOff} mapping={props.mapping} onPick={(label, accountId) => setPicks((current) => ({ ...current, [label]: accountId }))} onSave={props.onSaveMapping} picks={picks} /> : null}
 
               {props.dateOrder ? (
                 <View style={[styles.panel, { backgroundColor: palette.muted }]}>
@@ -372,11 +379,10 @@ function BalanceCheck({ reconciliation, acknowledged, onChange, currencies, disa
 }
 
 /** Web's mapping fieldset: an account for each account in the file, saved together. */
-function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImportMappingModel; disabled: boolean; onSave: (mapping: Record<string, number>) => void }) {
+function AccountMapping({ mapping, picks, disabled, onPick, onSave }: { mapping: TransactionImportMappingModel; picks: Readonly<Record<string, number>>; disabled: boolean; onPick: (label: string, accountId: number) => void; onSave: (mapping: Record<string, number>) => void }) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const [overrides, setOverrides] = useState<Record<string, number>>({})
-  const chosen = { ...mapping.initial, ...overrides }
+  const chosen = { ...mapping.initial, ...picks }
   const options = mapping.accounts.map((account) => ({ value: account.id, label: account.name }))
   const complete = isMappingComplete({ sourceAccounts: [...mapping.sources] }, chosen, mapping.accounts)
   const currentSources = new Set(mapping.sources.map((source) => source.label))
@@ -388,7 +394,7 @@ function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImp
           disabled={disabled}
           key={source.label}
           label={t('transactionImport.review.mappingSource', { label: source.label, count: source.rowCount })}
-          onChange={(accountId) => setOverrides((current) => ({ ...current, [source.label]: accountId }))}
+          onChange={(accountId) => onPick(source.label, accountId)}
           options={options}
           placeholder={t('transactionImport.review.mappingChoose')}
           value={chosen[source.label] ?? null}

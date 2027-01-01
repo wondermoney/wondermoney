@@ -1,12 +1,15 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { I18nextProvider } from 'react-i18next'
+import { Alert, BackHandler } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { FeedbackDialog } from './feedback-dialog'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, usePreventRemove: () => jest.fn() }))
 
 async function renderDialog(overrides: Partial<React.ComponentProps<typeof FeedbackDialog>> = {}) {
   const i18n = await initMobileI18n('en')
@@ -54,6 +57,50 @@ describe('FeedbackDialog', () => {
     expect(await view.findByText('Email address copied')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Copy email address' }))
     expect(await view.findByText('Could not copy the email address. Try again.')).toBeOnTheScreen()
+  })
+
+  describe('leaving it', () => {
+    let androidBack: () => boolean | null | undefined
+    beforeEach(() => {
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+        androidBack = listener as typeof androidBack
+        return { remove: jest.fn() }
+      })
+    })
+    /** The dialog as More shows it: gone once it closes. */
+    async function openDialog(pending = false) {
+      let open = true
+      const { view } = await renderDialog({ pending, onCancel: () => { open = false } })
+      const cancel = () => fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      return { view, cancel, isOpen: () => open }
+    }
+
+    it.each([
+      ['Cancel', (dialog: Awaited<ReturnType<typeof openDialog>>) => dialog.cancel],
+      ['Android Back', () => async () => { expect(androidBack()).toBe(true) }],
+    ])('asks before a message is lost to %s', async (_way, leave) => {
+      const dialog = await openDialog()
+      await fireEvent.changeText(dialog.view.getByLabelText('Your feedback'), 'It would help to')
+      await expectAskedBeforeClosing(leave(dialog), dialog.isOpen)
+    })
+
+    it('closes at once untouched, or once the message is taken back', async () => {
+      const untouched = await openDialog()
+      await expectClosedAtOnce(untouched.cancel, untouched.isOpen)
+      await untouched.view.unmount()
+      const dialog = await openDialog()
+      await fireEvent.changeText(dialog.view.getByLabelText('Your feedback'), 'It')
+      await fireEvent.changeText(dialog.view.getByLabelText('Your feedback'), '')
+      await expectClosedAtOnce(dialog.cancel, dialog.isOpen)
+    })
+
+    it('stays without asking while it is sent', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockReset()
+      const dialog = await openDialog(true)
+      expect(androidBack()).toBe(true)
+      expect(dialog.isOpen()).toBe(true)
+      expect(alert).not.toHaveBeenCalled()
+    })
   })
 
   it('requires a category before submitting', async () => {

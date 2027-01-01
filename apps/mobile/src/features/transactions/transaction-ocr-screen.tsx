@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text'
 import type { AccountSummaryViewModel } from '@/features/accounts/accounts-view-model'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatNumberInput, parseDecimalInput } from '@/lib/formatters/decimal-input'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -42,6 +43,8 @@ export type TransactionOcrScreenProps = Readonly<{
   onBack: () => void
   verificationResend: VerificationResendStatus
   onResendVerification: () => void | Promise<void>
+  /** Whether the person changed anything the scan filled in, or filled in the rest. */
+  onDirtyChange?: (dirty: boolean) => void
 }>
 
 const isoToDateOnly = (value: string): string => {
@@ -63,6 +66,7 @@ export function TransactionOcrScreen({
   onBack,
   verificationResend,
   onResendVerification,
+  onDirtyChange,
 }: TransactionOcrScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -92,6 +96,7 @@ export function TransactionOcrScreen({
               scan={state.scan}
               busy={state.phase === 'confirming'}
               confirmError={state.phase === 'review' ? state.confirmError : undefined}
+              mayBeSaved={state.phase === 'review' && state.mayBeSaved === true}
               accounts={accounts}
               types={types}
               currencies={currencies}
@@ -99,6 +104,7 @@ export function TransactionOcrScreen({
               onRetryMetadata={onRetryMetadata}
               onConfirm={onConfirm}
               onReject={onReject}
+              onDirtyChange={onDirtyChange}
             />
           ) : null}
 
@@ -164,6 +170,7 @@ type ReviewFormProps = Readonly<{
   scan: TransactionOcrScanDto
   busy: boolean
   confirmError?: string
+  mayBeSaved: boolean
   accounts: readonly AccountSummaryViewModel[]
   types: readonly TransactionTypeDto[]
   currencies: readonly SettlementCurrencyDto[]
@@ -171,12 +178,13 @@ type ReviewFormProps = Readonly<{
   onRetryMetadata?: () => void | Promise<void>
   onConfirm: (input: ConfirmTransactionOcrInput) => void | Promise<void>
   onReject: () => void | Promise<void>
+  onDirtyChange?: (dirty: boolean) => void
 }>
 
 /** Keyed by scan.transactionOcrImportId in the parent so every field initializes directly from
  * the scan (no effect-driven prefill, matching this repo's key-remount convention for
  * loaded-data forms, e.g. account-edit-screen.tsx's AccountEditForm). */
-function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, metadataLoading, onRetryMetadata, onConfirm, onReject }: ReviewFormProps) {
+function ReviewForm({ scan, busy, confirmError, mayBeSaved, accounts, types, currencies, metadataLoading, onRetryMetadata, onConfirm, onReject, onDirtyChange }: ReviewFormProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [accountId, setAccountId] = useState<number | null>(null)
@@ -190,6 +198,10 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
   const [unconverted, setUnconverted] = useState<{ accountCurrencyId: number; currencyId: number } | null>(null)
   const [charged, setCharged] = useState('')
   const [shownError, setShownError] = useState<string>()
+  const fields = [accountId, typeId, currencyId, date, amount, merchantName, description, charged]
+  const corrected = useChangedSinceOpening(fields)
+  const unsent = useChangedSinceSent(fields, mayBeSaved)
+  useReportDirty(corrected && unsent, onDirtyChange)
 
   const name = merchantName.trim()
   const existingMerchantId = name === scan.transactionInfo.transactionMerchantName.trim() ? scan.transactionInfo.transactionMerchantId : undefined

@@ -35,6 +35,8 @@ export type TransactionImportColumnsPhase = Readonly<{
   preview: StatementPreviewDto
   /** Absent when the bank's own parser read the file. */
   mapping: StatementMapping | undefined
+  /** The columns as the file was matched: what `mapping` is while the person has changed nothing. */
+  matched: StatementMapping | undefined
   /** `reading` the file again with other columns, `matching` its columns again, or `starting` the import. */
   busy: 'reading' | 'matching' | 'starting' | null
   /** Why the last `read`, `match` or `start` stopped; after a failed read the preview is not of these columns. */
@@ -201,7 +203,7 @@ export function useTransactionImport() {
           // Its columns are fixed, so none can be picked to get a row out of it.
           if (preview.source === 'bank' && !canImportPreview(preview, undefined)) funnel.failed({ reason: preview.invalidRows > 0 ? 'rows_rejected' : 'empty_file' })
           const { aiNotUsedReason: problem, mapping } = preview
-          setState({ phase: 'columns', fileName: file.name, preview, mapping, busy: null, failure: null, unmatched: problem ? { problem, initial: mapping, retried: false } : null })
+          setState({ phase: 'columns', fileName: file.name, preview, mapping, matched: mapping, busy: null, failure: null, unmatched: problem ? { problem, initial: mapping, retried: false } : null })
           return null
         }
         staged = { ...uploaded, format: ownFormat }
@@ -342,12 +344,13 @@ export function useTransactionImport() {
       return
     }
     const mapping = match.mapping && columns.mapping && unmatched.initial ? keepPickedColumns(unmatched.initial, columns.mapping, match.mapping) : match.mapping
+    const matched = match.mapping && unmatched.initial ? keepPickedColumns(unmatched.initial, unmatched.initial, match.mapping) : match.mapping
     if (mapping === match.mapping) {
-      setState({ ...columns, preview: match, mapping, busy: null, failure: null, unmatched: null })
+      setState({ ...columns, preview: match, mapping, matched, busy: null, failure: null, unmatched: null })
       return
     }
     // Read with the person's columns among the match's; without that, nothing of the match is shown as read.
-    await readWith({ ...columns, preview: { ...columns.preview, headers: match.headers }, busy: null, failure: null, unmatched: null }, mapping)
+    await readWith({ ...columns, matched, preview: { ...columns.preview, headers: match.headers }, busy: null, failure: null, unmatched: null }, mapping)
   }, [columns, guardAccess, readPreview, readWith])
 
   /** Stages the statement as previewed. Resolves with the session, or `null` when that failed: the columns stay to try again. */

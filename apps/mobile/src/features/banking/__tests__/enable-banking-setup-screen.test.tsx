@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Alert, type AlertButton, AppState, Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing } from '@/test/discard-question'
 
 import { EnableBankingSetupScreen, type EnableBankingSetupScreenProps } from '../enable-banking-setup-screen'
 import type { EnableBankingSetupFailure } from '../enable-banking-setup-view-model'
@@ -789,7 +790,7 @@ describe('a key Enable Banking made', () => {
     await openOptions(view)
     await press(view, 'I already have a key')
     await press(view, 'Choose the .pem file')
-    await press(view, 'Back')
+    await expectAskedBeforeClosing(() => press(view, 'Back'), () => jest.mocked(own.onClose).mock.calls.length === 0)
     expect(own.onClose).toHaveBeenCalledTimes(1)
     expect(view.getByTestId('enable-banking-setup-create_application')).toBeOnTheScreen()
     await openOptions(view)

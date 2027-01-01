@@ -6,7 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
 
-import { useChangedSinceOpening, useDiscardGuard, useReportDirty } from './discard-guard'
+import { useChangedSinceOpening, useDiscardGuard, useReportDirty, type DiscardCopy } from './discard-guard'
 
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
@@ -141,4 +141,10 @@ describe('a form that asks before it throws away what was typed', () => {
     expect(message).toMatch(/\S.*\.$/)
     expect(buttons?.map((button) => button.text)).toEqual([cancel, discard])
   })
+})
+
+it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('says what is lost in a full sentence on every form in %s', async (language) => {
+  const i18n = await initMobileI18n(language)
+  const forms: readonly DiscardCopy[] = ['newForm', 'accountEdit', 'budgetEdit', 'categoryManage', 'goalDetail.editor', 'loanEdit']
+  for (const form of forms) expect(i18n.t(`${form}.discardMessage`)).toMatch(/\S\.$/)
 })

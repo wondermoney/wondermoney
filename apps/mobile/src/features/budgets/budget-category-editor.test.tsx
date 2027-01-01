@@ -325,6 +325,14 @@ describe('budget child-category editor', () => {
     expect(parseRawBudgetAmount('1.000', 'en')).toBe(1)
   })
 
+  it.each(['0', '', '1.2.3'])('says why it cannot be saved with the amount "%s"', async (amount) => {
+    const { view } = await renderEditor()
+    expect(view.queryByText('Required positive amount')).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), amount)
+    expect(view.getByRole('button', { name: saveButton })).toBeDisabled()
+    expect(view.getByText('Required positive amount')).toBeOnTheScreen()
+  })
+
   it('shows the spending suggestion and applies it to the amount', async () => {
     const { view } = await renderEditor({ suggestion: { average: 100, categoryKey: child.id, categoryName: child.name, hasEnoughData: true, median: 100, monthsWithData: 3, suggested: 105 } })
 

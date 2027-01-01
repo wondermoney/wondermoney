@@ -10,6 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { ColumnMatchNotice } from '@/features/imports/column-match-notice'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -33,12 +34,14 @@ export type PortfolioImportScreenProps = Readonly<{
   resolvingAssetGroups: boolean
   /** Holdings already in the portfolio, offered as mapping targets in the asset review. */
   existingAssets?: readonly PortfolioImportExistingAsset[]
+  /** Whether columns or assets were chosen by hand and not sent yet. */
+  onDirtyChange?: (dirty: boolean) => void
   palette: PortfolioPalette
 }>
 
 const IN_PROGRESS_PHASES: ReadonlySet<PortfolioImportPhase['phase']> = new Set(['uploading', 'parsing', 'mapping', 'confirming'])
 
-export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryPreview, onSubmitColumns, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
+export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryPreview, onSubmitColumns, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], onDirtyChange, palette }: PortfolioImportScreenProps) {
   const { t } = useTranslation()
   // Two consecutive retries can fail with the same message. Announce each answer.
   const failedMatch = (state.phase === 'failed' || state.phase === 'columns') && state.matchProblem === 'match_failed' ? state : null
@@ -76,7 +79,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
           ) : null}
 
           {state.phase === 'columns' ? (
-            <ManualColumns state={state} onSubmit={onSubmitColumns} onRetryMatch={onRetryMatch} onReset={onReset} palette={palette} />
+            <ManualColumns state={state} onSubmit={onSubmitColumns} onRetryMatch={onRetryMatch} onReset={onReset} onDirtyChange={onDirtyChange} palette={palette} />
           ) : null}
 
           {state.phase === 'review' ? (
@@ -92,6 +95,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   palette={palette}
                   busy={resolvingAssetGroups}
                   onSubmit={onResolveAssetGroups}
+                  onDirtyChange={onDirtyChange}
                 />
               ) : !state.preview.summary.canConfirm ? (
                 <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>
@@ -155,12 +159,13 @@ const fields = [
   'isin', 'ticker', 'assetName', 'brokerExchange', 'feeAmount', 'externalTransactionId',
 ] as const
 
-function ManualColumns({ state, onSubmit, onRetryMatch, onReset, palette }: {
+function ManualColumns({ state, onSubmit, onRetryMatch, onReset, onDirtyChange, palette }: {
   state: Extract<PortfolioImportPhase, { phase: 'columns' }>
   onSubmit: PortfolioImportScreenProps['onSubmitColumns']
-} & Pick<PortfolioImportScreenProps, 'onReset' | 'onRetryMatch' | 'palette'>) {
+} & Pick<PortfolioImportScreenProps, 'onReset' | 'onRetryMatch' | 'onDirtyChange' | 'palette'>) {
   const { t } = useTranslation()
   const [values, setValues] = useState<PortfolioImportColumnMappingWrite['columnMapping']>(state.initial?.columnMapping ?? {})
+  useReportDirty(fields.some((key) => values[key] !== state.matched?.[key]), onDirtyChange)
   const selected = new Set(Object.values(values).filter(Boolean))
   const valid = values.transactionDate && values.quantity && values.currency && values.transactionType &&
     (values.unitPrice || values.totalAmount) && (values.isin || values.ticker || values.assetName) &&

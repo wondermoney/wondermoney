@@ -15,7 +15,7 @@ const captured = jest.mocked(captureAnalyticsEvent)
 jest.mock('expo-linking', () => ({ openURL: (destination: string) => mockOpenURL(destination) }))
 const mockOpenBrowser = jest.fn()
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: (destination: string) => mockOpenBrowser(destination) }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, usePreventRemove: () => jest.fn(), useRouter: () => ({ push: mockPush }) }))
 jest.mock('./app-display-info', () => ({
   getRuntimeAppDisplayInfo: () => ({ version: '1.0.0', environment: 'local' }),
   getRuntimeAppVersion: () => ({ version: '1.0.0', buildNumber: null, updateId: null }),

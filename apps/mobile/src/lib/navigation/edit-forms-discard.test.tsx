@@ -3,12 +3,13 @@ import { Stack, router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, BackHandler, Text } from 'react-native'
+import { AccessibilityInfo, Alert, BackHandler, Text } from 'react-native'
 
 import { AccountEditRoute } from '@/features/accounts/account-edit-route'
 import { BudgetEditRoute } from '@/features/budgets/budget-edit-route'
 import { GoalDetailRoute } from '@/features/goals/goal-detail-route'
 import { LoanEditRoute } from '@/features/loans/loan-edit-route'
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 /** The edit forms in the real router: every way out asks once, in the form's own words. */
@@ -36,7 +37,7 @@ jest.mock('@/features/accounts/use-account-delete-mutation', () => ({ useAccount
 jest.mock('@/features/accounts/use-account-shares', () => ({ useAccountShares: () => ({ isUnsupported: true }), useAccountSharesMutation: () => mockWrite() }))
 jest.mock('@/features/accounts/use-credit-card-mutation', () => ({ useCreditCardMutation: () => mockWrite() }))
 jest.mock('@/features/budgets/use-budget-detail', () => ({ useBudgetDetail: () => ({ data: { budget: { budgetKey: 1, name: 'Household plan', description: null } } }) }))
-jest.mock('@/features/budgets/use-budget-metadata-mutation', () => ({ useBudgetMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))
+jest.mock('@/features/budgets/use-budget-metadata-mutation', () => ({ ...jest.requireActual('@/features/budgets/use-budget-metadata-mutation'), useBudgetMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))
 jest.mock('@/features/budgets/use-budget-delete-mutation', () => ({ useBudgetDeleteMutation: () => mockWrite(mockDelete) }))
 jest.mock('@/features/loans/use-loan', () => ({ useLoan: () => ({ data: { loan: jest.requireActual('@/features/loans/test-fixtures').loanFixture } }) }))
 jest.mock('@/features/loans/use-loan-metadata-mutation', () => ({ useLoanMetadataMutation: () => ({ mutateAsync: mockSave, isLoanPending: () => mockSaving, requiresAuthoritativeRefresh: () => false }) }))
@@ -147,6 +148,36 @@ describe.each(forms)('editing $form', ({ url, closesTo, words }) => {
     await androidBack()
     expect(view.getPathname()).toBe(url)
     expect(alert).not.toHaveBeenCalled()
+  })
+})
+
+describe("saving a budget's settings", () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+  const save = async () => {
+    const view = await open('/budgets/1/edit')
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    announce.mockClear()
+    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }))
+    return view
+  }
+
+  it('closes the form without asking, and has a screen reader say it was saved', async () => {
+    const view = await save()
+    expect(mockSave).toHaveBeenCalledWith({ budgetId: 1, value: { name: 'Renamed' } })
+    expect(view.getPathname()).toBe('/budgets')
+    expect(alert).not.toHaveBeenCalled()
+    expect(announce.mock.calls).toEqual([['Budget changes saved.', { queue: true }]])
+  })
+
+  it('keeps a refused one open with the reason, never says it was saved, and still asks before it goes', async () => {
+    mockSave.mockRejectedValue(new ApiError('http', 404))
+    const view = await save()
+    expect(view.getPathname()).toBe('/budgets/1/edit')
+    expect(screen.getByRole('alert')).toHaveTextContent(/no longer exists/)
+    expect(screen.getByLabelText('Name').props.value).toBe('Renamed')
+    expect(announce).not.toHaveBeenCalled()
+    await swipe()
+    expect(alert).toHaveBeenCalledTimes(1)
   })
 })
 

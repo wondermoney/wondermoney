@@ -66,18 +66,26 @@ export function useDiscardGuard({ busy, copy = 'newForm' }: Readonly<{ busy: boo
   return { leave, release, setDirty }
 }
 
+type Discardable = Readonly<{ dirty: boolean; busy?: boolean; copy?: DiscardCopy }>
+
+/** The same question before something on the page takes the form's place, such as another form. */
+export function useDiscardBefore({ dirty, busy = false, copy = 'newForm' }: Discardable) {
+  const ask = useAskToDiscard(copy)
+  return async (proceed: () => void) => {
+    if (busy) return
+    if (!dirty || await ask()) proceed()
+  }
+}
+
 /**
  * The same question for a form in a sheet or a full-screen window, which the router knows nothing
  * of. Give what it returns to every way out: the close button, `Sheet`'s or `Modal`'s own close
  * (the area around a sheet and Android Back) and a Cancel button. While `busy` nothing closes.
  * After a save, call `onClose` itself.
  */
-export function useDiscardOnClose({ dirty, busy = false, copy = 'newForm', onClose }: Readonly<{ dirty: boolean; busy?: boolean; copy?: DiscardCopy; onClose: () => void }>) {
-  const ask = useAskToDiscard(copy)
-  return async () => {
-    if (busy) return
-    if (!dirty || await ask()) onClose()
-  }
+export function useDiscardOnClose({ onClose, ...form }: Discardable & Readonly<{ onClose: () => void }>) {
+  const discardBefore = useDiscardBefore(form)
+  return () => discardBefore(onClose)
 }
 
 /** Tells the route whether the form on screen has changes; a form that goes away has none. */

@@ -2792,6 +2792,7 @@
     "householdMember": "Household",
     "outsideHousehold": "Not in the household",
     "addPerson": "Add person",
+    "personAdded": "{{name}} is now in the group.",
     "create": {
       "title": "New group",
       "save": "Create",
@@ -3693,7 +3694,6 @@
   },
   "budgetEdit": {
     "title": "Edit budget",
-    "helper": "Update the name and description for this budget",
     "back": "Back to Budgets",
     "loading": "Loading budget editor",
     "stale": "Could not refresh. Showing previously loaded budget details.",
@@ -3712,6 +3712,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Save details",
     "saving": "Saving…",
+    "saved": "Budget changes saved.",
     "discardTitle": "Discard unsaved changes?",
     "discardMessage": "Your unsaved budget changes will be lost.",
     "discard": "Discard changes",
@@ -3967,7 +3968,7 @@
       "saving": "Saving",
       "discard": "Discard changes",
       "discardTitle": "Discard goal changes?",
-      "discardMessage": "Your unsaved goal details will be lost"
+      "discardMessage": "Your unsaved goal details will be lost."
     },
     "accounts": {
       "loading": "Loading accounts",
