@@ -222,6 +222,10 @@ export async function handleAnalyticsOutboxJob(
 // and appuser rows stay locked until delivery commits: an objection committed meanwhile waits for
 // the batch instead of racing it. Without the context the query takes another pooled connection
 // and commits its locks away at once.
+//
+// The person's row takes the lightest lock that an objection, the deletion of the account and another
+// batch still wait for or pass over. It leaves out the rows that only point at the person, such as
+// everything they add while PostHog is waited for.
 async function claimEligibleAnalyticsOutboxIds(em: EntityManager): Promise<number[]> {
   const [withAccount, afterDeletion] = [await claimRowsWithLiveAccount(em), await claimRowsAfterDeletion(em)];
   return [...new Set([...withAccount, ...afterDeletion])].sort((a, b) => a - b).slice(0, ANALYTICS_OUTBOX_BATCH_SIZE);
@@ -241,7 +245,8 @@ async function claimRowsWithLiveAccount(em: EntityManager): Promise<number[]> {
         and outbox.distinct_id ~ '${CANONICAL_EXTERNAL_UUID_SQL_PATTERN}'
       order by outbox.analytics_outbox_key asc
       limit ?
-      for update of outbox, appuser skip locked
+      for update of outbox skip locked
+      for no key update of appuser skip locked
     `,
     [ANALYTICS_OUTBOX_BATCH_SIZE],
     'all',

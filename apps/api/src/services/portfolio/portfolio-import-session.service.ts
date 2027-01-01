@@ -182,8 +182,8 @@ class PortfolioImportSessionService {
       await DI.em.transactional(async (em) => {
         // The status alone, and not onto `session`, which has the changes to save.
         const stored = await em.getConnection().execute<{ status: PortfolioImportSessionStatus }>(
-          'select status from portfolio_import_session where portfolio_import_session_key = ? and deleted_at is null for update',
-          [session.portfolioImportSessionKey],
+          'select status from portfolio_import_session where portfolio_import_session_key = ? and tenant_key = ? and appuser_key = ? and deleted_at is null for update',
+          [session.portfolioImportSessionKey, session.tenantKey.tenantKey, session.appuserKey.appuserKey],
           'get',
           em.getTransactionContext(),
         ) as undefined | { status: PortfolioImportSessionStatus };

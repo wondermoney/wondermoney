@@ -83,7 +83,13 @@ class PortfolioImportFinalizeService {
       // One import at a time writes a portfolio, before anything else is read: the next one has to see
       // the trades this one committed, to leave out the same ones and to sell what it bought. Deleting
       // the portfolio waits too. A trade being added by hand does not.
-      await em.getConnection().execute('select 1 from portfolio where portfolio_key = ? for no key update', [session.portfolioKey.portfolioKey], 'all', em.getTransactionContext());
+      const portfolios = await em.getConnection().execute<{ portfolio_key: number }[]>(
+        'select portfolio_key from portfolio where portfolio_key = ? and tenant_key = ? and deleted_at is null for no key update',
+        [session.portfolioKey.portfolioKey, session.tenantKey.tenantKey],
+        'all',
+        em.getTransactionContext(),
+      );
+      if (!portfolios.length) throw new NotFoundError('Portfolio not found');
       // Loaded apart: beside a `lockMode`, `populate` locks the currency too, and every household waits for that.
       await em.populate(session, ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey']);
       if (session.status !== PortfolioImportSessionStatus.IMPORTING) throw new ConflictError('Import session cannot be finalized');

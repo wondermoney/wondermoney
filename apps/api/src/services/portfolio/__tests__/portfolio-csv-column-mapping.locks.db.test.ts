@@ -114,6 +114,18 @@ describe.runIf(TEST_SERVER_URL)('an answer for the columns of an import that has
     expect(await stored()).toMatchObject({ rows: [[1, 'ready'], [2, 'ready']], status: PortfolioImportSessionStatus.READY_TO_IMPORT });
   });
 
+  it('leaves the import alone if it no longer belongs to the same household', async () => {
+    const other = await seedHousehold(db.em());
+    const before = await stored();
+    const answer = confirm({ getObjectText: async () => {
+      await db.em().nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { tenantKey: other.tenant });
+      return CSV;
+    } });
+
+    await expect(answer).rejects.toThrow(ConflictError);
+    expect(await stored()).toEqual(before);
+  });
+
   it('a suggestion and an answer that wait for a confirm both leave it alone', async () => {
     mocked.askModel.mockRejectedValue(new Error('model unavailable'));
     for (const work of [confirm, suggest]) {

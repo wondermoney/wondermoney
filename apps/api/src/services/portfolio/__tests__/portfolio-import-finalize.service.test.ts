@@ -5,7 +5,7 @@ const { em } = vi.hoisted(() => {
   // The fork reads the assets whose stock splits are fetched before the transaction; these tests
   // cover the rows, so it finds none (the splits fetch has its own test against a database).
   const splitAssetLookup = { find: vi.fn(() => Promise.resolve([])) };
-  const em = { find: vi.fn(), findOne: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), fork: () => splitAssetLookup, getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }), getTransactionContext: vi.fn(), persist: vi.fn(function () { return em; }), populate: vi.fn(), transactional: vi.fn(async (callback: (entityManager: typeof em) => Promise<unknown>) => callback(em)) };
+  const em = { find: vi.fn(), findOne: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), fork: () => splitAssetLookup, getConnection: () => ({ execute: vi.fn().mockResolvedValue([{ portfolio_key: 1 }]) }), getTransactionContext: vi.fn(), persist: vi.fn(function () { return em; }), populate: vi.fn(), transactional: vi.fn(async (callback: (entityManager: typeof em) => Promise<unknown>) => callback(em)) };
   return { em };
 });
 const { createPortfolioTransaction } = vi.hoisted(() => ({ createPortfolioTransaction: vi.fn() }));

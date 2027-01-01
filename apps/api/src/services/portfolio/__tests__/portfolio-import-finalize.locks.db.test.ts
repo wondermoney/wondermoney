@@ -109,6 +109,15 @@ describe.runIf(TEST_SERVER_URL)('what an import being written keeps from others'
     expect(seen.mock.calls).toEqual([[true]]);
   });
 
+  it('refuses to write into a portfolio outside the import household', async () => {
+    const importSessionId = await seedImport({ status: PortfolioImportSessionStatus.IMPORTING });
+    await db.em().nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { tenantKey: neighbour.tenant });
+
+    await expect(service.finalizeImportSession({ importSessionId }, { triggerMaintenance: () => Promise.resolve() })).rejects.toThrow('Portfolio not found');
+
+    expect(await db.em().count(FinancialTransaction, {}, { filters: false })).toBe(0);
+  });
+
   it('makes deleting the portfolio wait', async () => {
     const importSessionId = await seedImport({ status: PortfolioImportSessionStatus.IMPORTING });
     const seen = vi.fn();
