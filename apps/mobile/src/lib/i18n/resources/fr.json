@@ -5269,11 +5269,16 @@
         "title": "Votre application Enable Banking n’est pas active",
         "message": "Aucune banque ne peut être connectée, car votre application Enable Banking n’est pas active. Réactivez l’application dans le « Control Panel » d’Enable Banking, ou créez-en une nouvelle et ajoutez sa clé sur le web dans Réglages → Fournisseur de connexion bancaire."
       },
+      "keyRefused": {
+        "title": "Enable Banking a refusé votre clé",
+        "message": "Aucune banque ne peut être connectée avec elle. Vérifiez votre application dans le « Control Panel » d’Enable Banking, ou ajoutez une nouvelle clé sur le web dans Réglages → Fournisseur de connexion bancaire."
+      },
       "startError": {
         "access": "Vous n’avez pas l’accès nécessaire pour connecter une banque.",
         "mfa": "Une vérification supplémentaire est nécessaire avant de connecter une banque.",
         "notFound": "Cette banque n’est plus disponible. Choisissez-en une autre.",
         "applicationInactive": "Votre application Enable Banking n’est pas active. Réactivez l’application dans le « Control Panel » d’Enable Banking, ou ajoutez une nouvelle clé sur le web dans Réglages → Fournisseur de connexion bancaire.",
+        "keyRefused": "Enable Banking a refusé votre clé. Vérifiez votre application dans le « Control Panel » d’Enable Banking, ou ajoutez une nouvelle clé sur le web dans Réglages → Fournisseur de connexion bancaire.",
         "unavailable": "La demande n’a pas abouti. Vérifiez votre connexion internet et réessayez.",
         "general": "Une erreur s’est produite au démarrage de cette connexion. Réessayez."
       },

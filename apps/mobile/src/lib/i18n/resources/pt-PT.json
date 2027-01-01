@@ -5269,11 +5269,16 @@
         "title": "A tua aplicação da Enable Banking não está ativa",
         "message": "A Enable Banking diz que a tua aplicação não está ativa, por isso não é possível ligar nenhum banco com ela. Reativa-a no Painel de Controlo da Enable Banking, ou regista uma nova e adiciona a chave dela na web, em Definições → Fornecedor bancário."
       },
+      "keyRefused": {
+        "title": "A Enable Banking recusou a tua chave",
+        "message": "Não é possível ligar nenhum banco com ela. Verifica a tua aplicação no Painel de Controlo da Enable Banking, ou adiciona uma nova chave na web, em Definições → Fornecedor bancário."
+      },
       "startError": {
         "access": "Não tens acesso para ligar um banco.",
         "mfa": "É necessária verificação adicional antes de poderes ligar um banco.",
         "notFound": "Esse banco já não está disponível. Escolhe outro.",
         "applicationInactive": "A Enable Banking diz que a tua aplicação não está ativa. Reativa-a no Painel de Controlo da Enable Banking, ou adiciona uma nova chave na web, em Definições → Fornecedor bancário.",
+        "keyRefused": "A Enable Banking recusou a tua chave. Verifica a tua aplicação no Painel de Controlo da Enable Banking, ou adiciona uma nova chave na web, em Definições → Fornecedor bancário.",
         "unavailable": "Isso não foi possível concluir. Verifica a tua ligação e tenta novamente.",
         "general": "Algo correu mal ao iniciar essa ligação. Tenta novamente."
       },

@@ -21,7 +21,7 @@ import { createEnableBankingClient } from '@service/enable-banking/enable-bankin
 import { InternalServerError } from '@utils/errors';
 
 import { mapEnableBankingError } from '../enable-banking.provider';
-import { BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderForbiddenError, ProviderTimeoutError, RequestRejectedError, UnavailableError, UserActionRequiredError } from '../errors';
+import { BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderCredentialRefusedError, ProviderForbiddenError, ProviderTimeoutError, RequestRejectedError, UnavailableError, UserActionRequiredError } from '../errors';
 
 function answered(status: number, body: unknown = {}): AxiosError {
   const response = { config: { headers: new AxiosHeaders() }, data: body, headers: new AxiosHeaders(), status, statusText: 'error' } as AxiosResponse;
@@ -101,6 +101,22 @@ describe('an Enable Banking failure, as the provider reports it', () => {
     expect(mapped).toMatchObject({ incidentCode: 'institution_unavailable', providerError: { code: 'ASPSP_ERROR', status } });
     // Not a 400 or 401: a bank failing on every account is not taken for a lost consent.
     expect(isProviderRejection(mapped)).toBe(false);
+  });
+
+  it.each([[401, 'Wrong signature'], [403, 'Application does not exist']])('reports an HTTP %i "%s" as the key being refused, not a lost consent', async (status, message) => {
+    const mapped = await providerErrorFor(answered(status, { code: status, message }));
+
+    expect(mapped).toBeInstanceOf(ProviderCredentialRefusedError);
+    expect(mapped).not.toBeInstanceOf(ConsentExpiredError);
+    expect(mapped).toMatchObject({ incidentCode: 'authentication' });
+    expect(isProviderRejection(mapped)).toBe(false);
+  });
+
+  // Only a call made before there is a session reads these codes as the key being refused.
+  it.each(['UNAUTHORIZED_ACCESS', 'WRONG_CREDENTIALS_PROVIDED'])('keeps a 401 carrying %s on a linked bank a lost consent', async (code) => {
+    const mapped = await providerErrorFor(answered(401, { code: 401, error: code, message: 'Unauthorized access' }));
+
+    expect(mapped).toBeInstanceOf(ConsentExpiredError);
   });
 
   it('keeps a 401 carrying ASPSP_ERROR a lost consent', async () => {

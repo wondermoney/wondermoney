@@ -439,6 +439,12 @@ describe('ConnectBankRoute', () => {
     expect(view.getByTestId('state')).toHaveTextContent('application-inactive')
   })
 
+  it('says the key was refused when the bank list is refused for it', async () => {
+    mockInstitutionsState = { data: undefined, isAccessTransition: false, isInitialFailure: true, error: new ApiError('http', 400, { serverCode: 'enable_banking_credential_refused' }) }
+    const view = await render(<ConnectBankRoute />)
+    expect(view.getByTestId('state')).toHaveTextContent('key-refused')
+  })
+
   it('keeps any other failed bank list a plain error', async () => {
     mockInstitutionsState = { data: undefined, isAccessTransition: false, isInitialFailure: true, error: new ApiError('http', 400) }
     const view = await render(<ConnectBankRoute />)

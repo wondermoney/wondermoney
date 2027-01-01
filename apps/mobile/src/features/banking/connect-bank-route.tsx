@@ -22,7 +22,7 @@ import { mapBankInstitutions } from './institutions-view-model'
 import { useBankInstitutions } from './use-bank-institutions'
 import { useBankKeySetupAnalytics } from './use-bank-key-setup-analytics'
 import { useBankLinkCredential } from './use-bank-link-credential'
-import { ENABLE_BANKING_APPLICATION_NOT_ACTIVATED } from './start-connection-contract'
+import { ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, ENABLE_BANKING_CREDENTIAL_REFUSED } from './start-connection-contract'
 import { classifyStartBankConnectionFailure, type StartBankConnectionFailure, useStartBankConnection } from './use-start-bank-connection'
 
 function resolveViewState(credential: BankLinkCredentialState, query: ReturnType<typeof useBankInstitutions>): ConnectBankScreenState {
@@ -32,6 +32,7 @@ function resolveViewState(credential: BankLinkCredentialState, query: ReturnType
   if (query.isInitialFailure) {
     const error = query.error as { code?: string; serverCode?: string } | null
     if (error?.serverCode === ENABLE_BANKING_APPLICATION_NOT_ACTIVATED) return { status: 'application-inactive' }
+    if (error?.serverCode === ENABLE_BANKING_CREDENTIAL_REFUSED) return { status: 'key-refused' }
     return error?.code === 'invalid-response' ? { status: 'invalid-response' } : { status: 'error' }
   }
   return { status: 'loading' }

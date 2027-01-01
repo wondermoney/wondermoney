@@ -26,7 +26,7 @@ import BankApplicationInactiveNotice from "./BankApplicationInactiveNotice";
 
 const server = vi.hoisted(() => ({
   bankListRequests: 0,
-  startRefusal: false,
+  startRefusal: null as null | string,
   bankListRefusal: null as null | string,
   ownCredential: null as null | { banksLinked?: number; pending?: { expiresAt: string }; status: string },
   household: null as null | object,
@@ -65,9 +65,9 @@ vi.mock("../onboarding/first-run/FirstRunOnboardingRouteShell", () => ({ useFirs
 vi.mock("@/lib/api/banking/useCreateRequisition", () => ({
   default: (_bankId: string, options?: { enabled: boolean }) => ({
     data: undefined,
-    isError: options?.enabled && server.startRefusal,
+    isError: options?.enabled && !!server.startRefusal,
     error: server.startRefusal ? Object.assign(new Error("Refused"), {
-      response: { data: { code: "enable_banking_application_not_activated" }, status: 400 },
+      response: { data: { code: server.startRefusal }, status: 400 },
     }) : null,
     isFetching: false,
     refetch: () => {},
@@ -95,7 +95,7 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   server.bankListRequests = 0;
-  server.startRefusal = false;
+  server.startRefusal = null;
   server.bankListRefusal = null;
   server.ownCredential = null;
   server.household = null;
@@ -471,7 +471,7 @@ function pressLink(name: string) {
 const shown = { action: "shown", nudge: "bank_app_inactive_notice" };
 
 test("a refusal while starting a connection records the visible notice without a bank start", async () => {
-  server.startRefusal = true;
+  server.startRefusal = "enable_banking_application_not_activated";
   const intersect = observeInactive();
   renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "instance", instance: "instance" });
   await pickBank();
@@ -545,4 +545,46 @@ test("first-run onboarding says the Enable Banking application is not active, wi
     ["in_app_nudge_interacted", shown],
     ["in_app_nudge_interacted", { ...shown, action: "clicked", choice: "guide" }],
   ]);
+});
+
+test("the bank picker says Enable Banking refused the key, with the way to the bank provider settings", async () => {
+  server.ownCredential = { status: "active" };
+  server.bankListRefusal = "enable_banking_credential_refused";
+  renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "user", instance: "user" });
+
+  assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.bodyKeyRefused));
+  assert.equal(
+    screen.getByRole("link", { name: enCommon.bankProviderApplicationInactive.settings }).getAttribute("href"),
+    "/settings?tab=bank-provider",
+  );
+  assert.deepEqual(inactiveEvents(), []);
+});
+
+test("starting a connection says the key was refused, not that the bank could not be opened", async () => {
+  server.startRefusal = "enable_banking_credential_refused";
+  renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "instance", instance: "instance" });
+  await pickBank();
+  await userEvent.setup().click(screen.getByRole("button", { name: enCommon["continue-to-bank"] }));
+
+  assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.bodyKeyRefused));
+  assert.equal(screen.queryByText(enCommon["bank-connection-redirect-error"]), null);
+});
+
+test("first-run onboarding says the key was refused, without a settings link it could not open", async () => {
+  server.ownCredential = { status: "active" };
+  server.bankListRefusal = "enable_banking_credential_refused";
+  renderWith(<FirstRunAccountStep />, { household: "user", instance: "user" });
+
+  assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.bodyKeyRefused));
+  assert.equal(screen.queryByRole("link", { name: enCommon.bankProviderApplicationInactive.settings }), null);
+});
+
+test("first-run onboarding says the key was refused when starting the chosen bank is", async () => {
+  server.ownCredential = { status: "active" };
+  server.startRefusal = "enable_banking_credential_refused";
+  renderWith(<FirstRunAccountStep />, { household: "user", instance: "user" });
+  await pickBank();
+
+  assert.ok(await screen.findByText(enCommon.bankProviderApplicationInactive.bodyKeyRefused));
+  assert.equal(screen.queryByText(enOnboarding.onboarding.firstRun.connect.handoffError), null);
 });

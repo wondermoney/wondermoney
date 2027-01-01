@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { isBankKeyRefusedError } from "@/components/account/BankApplicationInactiveNotice";
 import { Table } from "@/components/ui/Table";
 import { ColumnDef, createColumnHelper } from "@/components/ui/Table/features";
 import { Text } from "@/components/ui/Typography";
@@ -106,7 +107,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
     name: string;
   } | null>(null);
 
-  const { data: reconnectBankList, isError: isReconnectBankListError } =
+  const { data: reconnectBankList, error: reconnectBankListError, isError: isReconnectBankListError } =
     useBankList(reconnectTarget?.country ?? "", {
       enabled: !!reconnectTarget,
     });
@@ -127,6 +128,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
 
   const {
     data: reconnectRequisitionData,
+    error: reconnectRequisitionError,
     isError: isReconnectRequisitionError,
   } = useCreateRequisition(reconnectBankId ?? "", {
     enabled: !!reconnectBankId,
@@ -149,7 +151,10 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
       isReconnectRequisitionError ||
       bankListLoadedWithoutMatch
     ) {
-      toast.error(t("reconnect-error"));
+      const keyRefused =
+        isBankKeyRefusedError(reconnectBankListError) ||
+        isBankKeyRefusedError(reconnectRequisitionError);
+      toast.error(keyRefused ? t("bankProviderApplicationInactive.bodyKeyRefused") : t("reconnect-error"));
       // Responds to a failed query: the toast is a side effect, and clearing
       // the target with it keeps the error from being reported twice.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
@@ -160,6 +165,8 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
     isReconnectBankListError,
     isReconnectRequisitionError,
     bankListLoadedWithoutMatch,
+    reconnectBankListError,
+    reconnectRequisitionError,
     t,
   ]);
 

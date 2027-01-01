@@ -5269,11 +5269,16 @@
         "title": "La tua applicazione Enable Banking non è attiva",
         "message": "Enable Banking dice che la tua applicazione non è attiva, quindi non puoi collegare nessuna banca con essa. Riattivala nel Control Panel di Enable Banking, oppure registrane una nuova e aggiungi la sua chiave dal web, in Impostazioni → Provider bancario."
       },
+      "keyRefused": {
+        "title": "Enable Banking ha rifiutato la tua chiave",
+        "message": "Non puoi collegare nessuna banca con essa. Controlla la tua applicazione nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave dal web, in Impostazioni → Provider bancario."
+      },
       "startError": {
         "access": "Non hai l'autorizzazione per collegare una banca.",
         "mfa": "Prima di collegare una banca serve un'ulteriore verifica.",
         "notFound": "Questa banca non è più disponibile. Scegline un'altra.",
         "applicationInactive": "Enable Banking dice che la tua applicazione non è attiva. Riattivala nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave dal web, in Impostazioni → Provider bancario.",
+        "keyRefused": "Enable Banking ha rifiutato la tua chiave. Controlla la tua applicazione nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave dal web, in Impostazioni → Provider bancario.",
         "unavailable": "L'operazione non è andata a buon fine. Controlla la connessione e riprova.",
         "general": "Qualcosa è andato storto nell'avviare il collegamento. Riprova."
       },

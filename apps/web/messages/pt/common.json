@@ -2933,6 +2933,7 @@
   },
   "bankProviderApplicationInactive": {
     "body": "A Enable Banking diz que a tua aplicação não está ativa, por isso não é possível ligar nenhum banco com ela. Reativa-a no Painel de Controlo da Enable Banking, ou regista uma nova e adiciona a chave dela em Definições → Fornecedor bancário.",
+    "bodyKeyRefused": "A Enable Banking recusou a tua chave, por isso não é possível ligar nenhum banco com ela. Verifica a tua aplicação no Painel de Controlo da Enable Banking, ou adiciona uma nova chave em Definições → Fornecedor bancário.",
     "settings": "Definições do fornecedor bancário",
     "guide": "Guia de configuração"
   },

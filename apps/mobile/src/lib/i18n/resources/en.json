@@ -5269,11 +5269,16 @@
         "title": "Your Enable Banking application isn't active",
         "message": "Enable Banking says your application isn't active, so no bank can be connected with it. Reactivate it in Enable Banking's Control Panel, or register a new one and add its key on the web in Settings → Bank Provider."
       },
+      "keyRefused": {
+        "title": "Enable Banking refused your key",
+        "message": "No bank can be connected with it. Check your application in Enable Banking's Control Panel, or add a new key on the web in Settings → Bank Provider."
+      },
       "startError": {
         "access": "You don't have access to connect a bank.",
         "mfa": "Additional verification is required before you can connect a bank.",
         "notFound": "That bank is no longer available. Choose another one.",
         "applicationInactive": "Enable Banking says your application isn't active. Reactivate it in Enable Banking's Control Panel, or add a new key on the web in Settings → Bank Provider.",
+        "keyRefused": "Enable Banking refused your key. Check your application in Enable Banking's Control Panel, or add a new key on the web in Settings → Bank Provider.",
         "unavailable": "That didn't go through. Check your connection and try again.",
         "general": "Something went wrong starting that connection. Please try again."
       },
