@@ -89,6 +89,36 @@ describe('a statement whose ids are small numbers', () => {
   const texts = async () => (await live()).map((row) => row.descriptionDirty);
   const ids = async () => (await live()).map((row) => row.nordigenInternalTransactionId?.split(':')[0]);
 
+  it('finds an earlier import that used the category instead of Beschreibung', async () => {
+    const ctx = setup();
+    const csv = 'Datum;Beschreibung;Kategorie;Betrag\n2026-03-15;Bus;Nahverkehr;-3.75\n2026-03-18;Lohn;Einkommen;2040';
+    await ctx.importAll(csv, { mapping: { ...BY_CONTENT, columns: { amount: 3, date: 0, description: 2 } } });
+    expect(await ctx.statuses(csv)).toEqual(['possible_duplicate', 'possible_duplicate']);
+  });
+
+  it('keeps the previous count when an expense and an equal refund had the same sign', async () => {
+    const ctx = setup();
+    const csv = 'Date;Type;Description;Amount\n2026-03-15;Expense;Bus;3.75\n2026-03-15;Income;Bus;3.75';
+    await ctx.importAll(csv, { mapping: { ...BY_CONTENT, columns: { amount: 3, date: 0, description: 2 } } });
+    expect(await ctx.statuses(csv)).toEqual(['possible_duplicate', 'duplicate']);
+  });
+
+  it('gives an exact match first claim on its transaction before checking the previous sign', async () => {
+    const ctx = setup();
+    const csv = 'Date;Type;Description;Amount\n2026-03-15;Expense;Bus;3.75\n2026-03-15;Income;Bus;3.75';
+    await ctx.importAll(csv);
+    expect(await ctx.statuses(csv)).toEqual(['duplicate', 'duplicate']);
+  });
+
+  it('offers an earlier unsigned import as a possible duplicate and leaves it alone', async () => {
+    const ctx = setup();
+    const csv = 'Date;Type;Description;Amount\n2026-03-15;Expense;Bus;3.75\n2026-03-18;Income;Pay;2040';
+    await ctx.importAll(csv, { mapping: { ...BY_CONTENT, columns: { amount: 3, date: 0, description: 2 } } });
+    expect(await ctx.statuses(csv)).toEqual(['possible_duplicate', 'duplicate']);
+    await ctx.importAll(csv, { autoCommit: true });
+    expect(await texts()).toEqual(['Bus', 'Pay']);
+  });
+
   it.each<[string, (index: number) => number | string]>([
     ['from 1', (index) => index + 1],
     ['as decimals', (index) => `${index + 1}.0`],
