@@ -431,18 +431,23 @@ describe('every other figure', () => {
   });
 
   it('leaves the net worth of an evening, west of UTC, without an entry dated the next day', async () => {
-    const world = await worldWithHistory();
-    const { household } = world;
-    const now = new Date();
-    const firstOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    // Eight in the evening in New York, on the last day of the month before.
-    const evening = new Date(firstOfMonth.getTime() + 3_600_000);
-    await addTransaction(db.em(), household, { account: await db.em().findOneOrFail(Account, { accountKey: world.account.accountKey }, { filters: false }), amount: -10, appuserCurrencyBalance: 640, date: evening, status: 'BOOKED' });
-    const lastMonth = async () => (await new NetWorthService().getNetWorthHistory(household.appuser, { months: 2, timeZone: 'America/New_York' })).points
-      .find((point) => point.date === new Date(firstOfMonth.getTime() - 86_400_000).toISOString().slice(0, 10))?.accountsTotal;
-    expect(await lastMonth()).toBe(640);
-    await world.enter(-30, 0, { transactionDate: firstOfMonth });
-    expect(await lastMonth()).toBe(640);
+    // At midday, New York has the same date. In the first hours of a month it is still the last day of
+    // the one before there, whose point is then today's and shows the live balance.
+    const now = new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00.000Z`);
+    vi.useFakeTimers({ now, toFake: ['Date'] });
+    try {
+      const world = await worldWithHistory();
+      const { household } = world;
+      const firstOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      // Eight in the evening in New York, on the last day of the month before.
+      const evening = new Date(firstOfMonth.getTime() + 3_600_000);
+      await addTransaction(db.em(), household, { account: await db.em().findOneOrFail(Account, { accountKey: world.account.accountKey }, { filters: false }), amount: -10, appuserCurrencyBalance: 640, date: evening, status: 'BOOKED' });
+      const lastMonth = async () => (await new NetWorthService().getNetWorthHistory(household.appuser, { months: 2, timeZone: 'America/New_York' })).points
+        .find((point) => point.date === new Date(firstOfMonth.getTime() - 86_400_000).toISOString().slice(0, 10))?.accountsTotal;
+      expect(await lastMonth()).toBe(640);
+      await world.enter(-30, 0, { transactionDate: firstOfMonth });
+      expect(await lastMonth()).toBe(640);
+    } finally { vi.useRealTimers(); }
   });
 
   it('works out a missing opening balance without them', async () => {
