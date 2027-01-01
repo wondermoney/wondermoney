@@ -131,6 +131,15 @@ describe('the preset safety check', () => {
     }
   });
 
+  it('allows a transfer exclusion only alongside a required merchant match', () => {
+    const exclude = { field: 'description', operator: 'not_contains', source: 'raw', value: 'Wero' };
+    const conditions = [...rule().conditions, exclude];
+    expect(kinds(presetWith(rule({ conditions })))).toEqual([]);
+    expect(kinds(presetWith(rule({ conditions, match: 'any' })))).toContain('payment-rail-to-category');
+    expect(kinds(presetWith(rule({ conditions: [conditions[0], exclude] })))).toContain('payment-rail-to-category');
+    expect(kinds(presetWith(rule({ conditions: [...conditions, { ...exclude, operator: 'contains' }] })))).toContain('payment-rail-to-category');
+  });
+
   it('reads rail names as whole words, not inside merchant names', () => {
     expect(findPaymentRailTerms('PIXEL STORE')).toEqual([]);
     expect(findPaymentRailTerms('Transfer to savings')).toEqual(['transfer']);
