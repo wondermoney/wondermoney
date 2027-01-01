@@ -721,23 +721,6 @@ const periodStartDay = z.number().int().min(1).max(28)
 const budgetVisibility = z.enum(BUDGET_VISIBILITIES)
   .describe('`household`: shared with every member of the household. `personal`: the caller\'s own budget, which no other member sees, the household\'s owner and admins included (another member\'s personal budget is never returned).');
 
-const budgetCategoryRows = z.array(z.record(z.string(), z.unknown()))
-  .describe('One row per subcategory, and one per parent category, which adds up its subcategories\' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`.');
-
-export const budgetSchema = open('Budget', {
-  budgetKey: id,
-  categories: budgetCategoryRows.optional(),
-  countsGoals: z.boolean().optional()
-    .describe('Whether the budget counts the household\'s goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`).'),
-  countsGoalsAutomatically: z.boolean().optional()
-    .describe('True when it counts them because it is the household\'s only household budget, so there is nothing to choose.'),
-  currencyKey: z.object({ code: z.string() }).optional(),
-  name: z.string(),
-  period: budgetPeriod.optional(),
-  periodStartDay: periodStartDay.optional(),
-  visibility: budgetVisibility,
-});
-
 /** An account linked to a budget, by key and name. */
 export const budgetAccountSchema = open('BudgetAccount', {
   accountKey: id,
@@ -805,22 +788,67 @@ const budgetTemplateShape = {
   year: z.number().int(),
 };
 
+const rolloverCarriesOverspend = z.boolean().describe('Whether rollover carries an overspend into the next month as well as a surplus.');
+const rolloverComplete = z.boolean().describe('False when some `category_rolled_over` rests on spending that could not be converted.');
+
+/** What a budget read answers for one month. */
+const budgetMonthShape = {
+  ...budgetTemplateShape,
+  categories: z.array(budgetMonthCategorySchema).describe(categoryRowsOf),
+  month: z.number().int(),
+  period: budgetPeriod,
+  periodStartDay,
+  rolloverCarriesOverspend,
+};
+
+/** `goalCountingOf` in `services/budget/budget-goals.service.ts`. */
+const goalCountingShape = {
+  countsGoals: z.boolean()
+    .describe('Whether the budget counts the household\'s goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never.'),
+  countsGoalsAutomatically: z.boolean()
+    .describe('True when it counts them because it is the household\'s only household budget, so there is nothing to choose.'),
+};
+
+/** A budget as `GET /v1/budget` lists it. */
+export const budgetListItemSchema = open('BudgetListItem', {
+  budgetKey: id,
+  budgetTemplates: z.array(z.object({ budgetTemplateCategoryKey: id })).describe('The budget\'s category rows, one per subcategory and month, by key.'),
+  description: nullableString,
+  name: z.string(),
+  periodStartDay,
+  visibility: budgetVisibility,
+});
+
+/** A budget's settings, as `GET /v1/budget/{budgetKey}` answers them. */
+export const budgetSchema = open('Budget', {
+  ...goalCountingShape,
+  budgetKey: id,
+  description: nullableString,
+  name: z.string(),
+  periodStartDay,
+  rolloverCarriesOverspend,
+  visibility: budgetVisibility,
+});
+
+/** A budget in the month today is in, as `GET /v1/budget/full` lists it. */
+export const budgetCurrentMonthSchema = open('BudgetCurrentMonth', {
+  ...budgetMonthShape,
+  ...goalCountingShape,
+  completeness: reportCompletenessSchema,
+  rolloverComplete,
+});
+
 /** What `GET /v1/budget/{budgetKey}/{year}/{month}` answers. */
 export const budgetMonthResponseSchema = open('BudgetMonthResponse', {
   budget: open('BudgetMonth', {
-    ...budgetTemplateShape,
-    categories: z.array(budgetMonthCategorySchema).describe(categoryRowsOf),
+    ...budgetMonthShape,
     goalContributions: goalContributionsSchema.nullable()
       .describe('What the month\'s Left to plan takes off for goals: the budget\'s income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn\'t count goals.'),
-    month: z.number().int(),
-    period: budgetPeriod,
-    periodStartDay,
-    rolloverCarriesOverspend: z.boolean().describe('Whether rollover carries an overspend into the next month as well as a surplus.'),
   }),
   completeness: reportCompletenessSchema,
   hasNextMonth: z.boolean().describe('Whether the budget has the month after this one.'),
   hasPreviousMonth: z.boolean().describe('Whether the budget has the month before this one.'),
-  rolloverComplete: z.boolean().describe('False when some `category_rolled_over` rests on spending that could not be converted.'),
+  rolloverComplete,
 });
 
 /** What `GET /v1/budget/{budgetKey}/{year}` and `GET /v1/budget/{budgetKey}/{year}/until/{month}` answer. */
