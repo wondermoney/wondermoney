@@ -1,61 +1,103 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { householdQueryKeys } from "@/lib/api/household/queryKeys";
 
 import { WritersOnly } from "./WritersOnly";
 
-const household = vi.hoisted(() => ({
-  query: {} as { data?: object; isError: boolean },
-}));
-vi.mock("@/lib/api/household/useHousehold", () => ({
-  default: () => household.query,
-}));
+const api = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/api/api", () => ({ default: api }));
 
-afterEach(cleanup);
-
-const as = (role: string) => ({
-  viewerAppuserKey: 1,
-  members: [{ appuserKey: 1, role }],
+let client: QueryClient;
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+});
+afterEach(() => {
+  cleanup();
+  client.clear();
+  api.get.mockReset();
 });
 
-function show(query: { data?: object; isError: boolean }) {
-  household.query = query;
+const as = (role: string) => ({
+  data: { viewerAppuserKey: 1, members: [{ appuserKey: 1, role }] },
+});
+const neverAnswers = () => new Promise(() => {});
+
+function show() {
   render(
-    <WritersOnly>
-      <button type="button">Add</button>
-    </WritersOnly>,
+    <QueryClientProvider client={client}>
+      <WritersOnly>
+        <button type="button">Add</button>
+      </WritersOnly>
+    </QueryClientProvider>,
   );
 }
+const readAgain = () =>
+  act(async () => {
+    await client.refetchQueries({ queryKey: householdQueryKeys.all });
+  });
 /** By role: what can be seen, focused and read out. */
 const offered = () => screen.queryByRole("button", { name: "Add" });
 /** By text: whether its place is kept. */
 const inPlace = () => screen.queryByText("Add");
 
-test.each(["owner", "member"])("offers the change to the household's %s", (role) => {
-  show({ data: as(role), isError: false });
-  expect(offered()).toBeTruthy();
+test.each(["owner", "member"])("offers the change to the household's %s", async (role) => {
+  api.get.mockResolvedValue(as(role));
+  show();
+  await waitFor(() => expect(offered()).toBeTruthy());
 });
 
-test("offers a viewer nothing and leaves no gap", () => {
-  show({ data: as("viewer"), isError: false });
-  expect(inPlace()).toBeNull();
+test("offers a viewer nothing and leaves no gap", async () => {
+  api.get.mockResolvedValue(as("viewer"));
+  show();
+  await waitFor(() => expect(inPlace()).toBeNull());
 });
 
 test("keeps the place, and offers nothing, until the household has loaded", () => {
-  show({ isError: false });
+  api.get.mockImplementation(neverAnswers);
+  show();
   expect(offered()).toBeNull();
   expect(inPlace()).toBeTruthy();
 });
 
-test("offers nothing when the household could not be loaded", () => {
-  show({ isError: true });
-  expect(inPlace()).toBeNull();
+test("a household that could not be read takes no change away, also while it is read again", async () => {
+  api.get.mockRejectedValueOnce(new Error("offline"));
+  show();
+  await waitFor(() => expect(offered()).toBeTruthy());
+  const button = offered();
+
+  api.get.mockImplementation(neverAnswers);
+  act(() => {
+    void client.refetchQueries({ queryKey: householdQueryKeys.all });
+  });
+  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+  // The same element: a form around it keeps what was typed.
+  expect(offered()).toBe(button);
 });
 
-test("a failed refresh keeps the last answer", () => {
-  show({ data: as("member"), isError: true });
-  expect(offered()).toBeTruthy();
-  cleanup();
-  show({ data: as("viewer"), isError: true });
-  expect(inPlace()).toBeNull();
+test("it goes away once the household says the person can only view", async () => {
+  api.get.mockRejectedValueOnce(new Error("offline"));
+  show();
+  await waitFor(() => expect(offered()).toBeTruthy());
+
+  api.get.mockResolvedValue(as("viewer"));
+  await readAgain();
+  await waitFor(() => expect(inPlace()).toBeNull());
+});
+
+test.each([
+  ["member", true],
+  ["viewer", false],
+])("a failed refresh keeps the last answer for a %s", async (role, isOffered) => {
+  api.get.mockResolvedValueOnce(as(role));
+  show();
+  await waitFor(() => expect(offered() !== null).toBe(isOffered));
+  await waitFor(() => expect(inPlace() !== null).toBe(isOffered));
+
+  api.get.mockRejectedValue(new Error("offline"));
+  await readAgain();
+  expect(inPlace() !== null).toBe(isOffered);
+  expect(offered() !== null).toBe(isOffered);
 });

@@ -218,7 +218,7 @@ export default function EnableBankingKeySettings() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        {/* A viewer cannot link a bank, so the setup that leads to one is not offered. */}
+        {/* A viewer cannot link a bank, so neither the setup nor a key is offered. */}
         <WritersOnly>
           <Button
             className="h-9 rounded-md px-3 md:h-10 md:px-4 md:py-2"
@@ -226,12 +226,12 @@ export default function EnableBankingKeySettings() {
           >
             {pendingExpiresAt ? t("continueSetup") : t("createKeyCta")}
           </Button>
+          <EnableBankingKeySetupDialog
+            triggerLabel={hasKey ? t("updateKey") : t("haveKeyCta")}
+            isUpdate={hasKey}
+            triggerVariant="outline"
+          />
         </WritersOnly>
-        <EnableBankingKeySetupDialog
-          triggerLabel={hasKey ? t("updateKey") : t("haveKeyCta")}
-          isUpdate={hasKey}
-          triggerVariant="outline"
-        />
         {credential && (
           <Button variant="outline" onClick={() => setConfirmOpen(true)}>
             {t("removeKey")}
