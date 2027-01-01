@@ -169,10 +169,10 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
   const privateToggle = privateOverride ?? shares?.isPrivate ?? false
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
-  // As it was when the editor opened, whatever is read again after a save without an answer.
-  const [openedShares, setOpenedShares] = useState(shares)
-  if (shares && !openedShares) setOpenedShares(shares)
-  const staysPrivate = Boolean(openedShares?.isPrivate && unanswered.has('sharing') && !shareChoicesDiffer(openedShares, initialShareChoices(openedShares), choices))
+  // The sharing as it was before a save without an answer, whatever is read again after it.
+  const [sharesBefore, setSharesBefore] = useState(shares)
+  const knownShares = unanswered.has('sharing') ? sharesBefore : shares
+  const staysPrivate = Boolean(shares && knownShares?.isPrivate && !shareChoicesDiffer(shares, initialShareChoices(knownShares), choices))
   const sharingChanges = shares && sharingEditable && (shareChoicesDiffer(shares, initialChoices, choices) || privateToggle !== shares.isPrivate || unanswered.has('sharing'))
     ? buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate)
     : null
@@ -253,6 +253,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       return
     }
     if (sharingChanges && onSaveSharing) {
+      if (!unanswered.has('sharing')) setSharesBefore(shares)
       try {
         await unanswered.watch(['sharing'], () => onSaveSharing(sharingChanges))
       } catch (error) {
@@ -270,6 +271,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       onChange={(appuserKey: number, choice: ShareChoice) => setShareOverrides((current) => ({ ...current, [appuserKey]: choice }))}
       onPrivateToggle={setPrivateOverride}
       privateToggle={privateToggle}
+      sharedWithHousehold={!buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate).isPrivate}
       shares={shares}
     />
   ) : sharing.status === 'loading' || sharing.status === 'error'

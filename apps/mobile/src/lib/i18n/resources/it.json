@@ -3717,7 +3717,7 @@
       "access": "Non hai più accesso per modificare questo budget.",
       "cancelled": "Il salvataggio è stato annullato perché il tuo contesto di accesso è cambiato. Controlla il modulo attuale prima di riprovare.",
       "not-found": "Questo budget non esiste più. Il modulo non è stato svuotato.",
-      "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+      "network-ambiguous": "Non si sa se le modifiche sono state salvate. Puoi salvare di nuovo senza problemi.",
       "invalid": "Inserisci un nome per il budget e controlla i valori inviati.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },

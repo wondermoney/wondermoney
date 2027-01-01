@@ -90,7 +90,7 @@ export function initialShareChoices(dto: AccountSharesDto): ShareChoices {
  * otherwise it is private with the members who can view or edit (Hidden ones left out). With
  * nobody else in the household the control is a plain private toggle (`privateToggle`, which
  * defaults to the account's current state). `staysPrivate` keeps a private account on the members
- * it names, though each has the most they can get: it opened that way and its sharing was taken back.
+ * it names, though each has the most they can get: it was so already, and nobody chose to share it.
  */
 export function buildAccountSharesWrite(dto: AccountSharesDto, choices: ShareChoices, privateToggle?: boolean, staysPrivate = false): AccountSharesWrite {
   const members = shareableMembers(dto)

@@ -3717,7 +3717,7 @@
       "access": "Vous n’avez plus l’accès nécessaire pour modifier ce budget.",
       "cancelled": "L’enregistrement a été annulé, car votre session a changé. Vérifiez le formulaire avant de réessayer.",
       "not-found": "Ce budget n’existe plus. Votre formulaire n’a pas été effacé.",
-      "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
+      "network-ambiguous": "On ne sait pas si vos modifications ont été enregistrées. Vous pouvez enregistrer à nouveau sans risque.",
       "invalid": "Saisissez un nom de budget et vérifiez les valeurs envoyées.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },

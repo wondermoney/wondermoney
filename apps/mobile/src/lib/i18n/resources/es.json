@@ -3717,7 +3717,7 @@
       "access": "Ya no tienes acceso para cambiar este presupuesto.",
       "cancelled": "El guardado se canceló porque cambió el contexto de sesión. Revisa el formulario antes de volver a intentarlo.",
       "not-found": "Este presupuesto ya no existe. El formulario no se ha borrado.",
-      "network-ambiguous": "Se perdió la conexión durante el guardado. El resultado es desconocido y la aplicación no reintentará automáticamente. Actualiza antes de volver a intentarlo.",
+      "network-ambiguous": "No se sabe si se guardaron los cambios. Puedes volver a guardar sin problema.",
       "invalid": "Introduce un nombre de presupuesto y revisa los valores enviados.",
       "general": "No se pudo guardar el cambio. El formulario no se ha borrado."
     },

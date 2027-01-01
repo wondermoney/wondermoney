@@ -3717,7 +3717,7 @@
       "access": "Já não tens acesso para alterar este orçamento.",
       "cancelled": "A gravação foi cancelada porque o contexto de sessão mudou. Revê o formulário antes de tentares novamente.",
       "not-found": "Este orçamento já não existe. O formulário não foi limpo.",
-      "network-ambiguous": "A ligação perdeu-se durante a gravação. O resultado é desconhecido e a aplicação não repetirá automaticamente. Atualiza antes de tentares novamente.",
+      "network-ambiguous": "Não se sabe se as alterações ficaram guardadas. Podes guardar outra vez sem problema.",
       "invalid": "Introduz um nome de orçamento e verifica os valores enviados.",
       "general": "Não foi possível guardar a alteração. O formulário não foi limpo."
     },

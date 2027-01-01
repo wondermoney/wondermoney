@@ -8,7 +8,6 @@ import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 
 import {
-  buildAccountSharesWrite,
   shareableMembers,
   shareChoicesFor,
   type AccountShareMemberDto,
@@ -27,6 +26,8 @@ type Props = Readonly<{
   choices: ShareChoices
   /** The plain private toggle, for a household with nobody else in it. */
   privateToggle: boolean
+  /** What is chosen opens the account to the whole household, people who join later too. */
+  sharedWithHousehold: boolean
   onChange: (appuserKey: number, choice: ShareChoice) => void
   onPrivateToggle: (value: boolean) => void
   disabled: boolean
@@ -42,13 +43,12 @@ export const memberName = (member: Pick<AccountShareMemberDto, 'firstName' | 'la
  * owner or the household owner can change it (`canManage`); anyone else reads the same list. A
  * household with nobody else keeps the plain private switch.
  */
-export function AccountSharingSection({ shares, choices, privateToggle, onChange, onPrivateToggle, disabled }: Props) {
+export function AccountSharingSection({ shares, choices, privateToggle, sharedWithHousehold, onChange, onPrivateToggle, disabled }: Props) {
   const { t } = useTranslation()
   const others = shareableMembers(shares)
   const owner = shares.members.find((member) => member.isAccountOwner) ?? null
   const choiceLabel = (choice: ShareChoice) => t(`accountEdit.sharing.choices.${choice}`)
   const nameOf = (member: AccountShareMemberDto) => memberName(member) ?? t('accountEdit.sharing.unnamedMember')
-  const sharedWithHousehold = !buildAccountSharesWrite(shares, choices, privateToggle).isPrivate
 
   return (
     <View style={styles.section} testID="account-sharing">

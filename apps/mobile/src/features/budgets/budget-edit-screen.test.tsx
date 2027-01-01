@@ -87,18 +87,19 @@ describe('budget metadata editor', () => {
     expect(view.queryByRole('switch', { name: 'Carry overspending into next month' })).toBeNull()
   })
 
-  it('preserves input and explains ambiguous network failure without retrying it', async () => {
-    const save = jest.fn().mockRejectedValue(new ApiError('network'))
+  it.each([new ApiError('network'), new ApiError('http', 502), new ApiError('invalid-response')])('keeps what was typed after a save without an answer, and says that it may be saved again', async (error) => {
+    const save = jest.fn().mockRejectedValue(error)
     const { view } = await renderEditor({ onSaveMetadata: save })
     await fireEvent.changeText(view.getByLabelText('Description'), 'Still here')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    expect(await view.findByRole('alert')).toHaveTextContent(/result is unknown.*not retry automatically/i)
+    expect(await view.findByRole('alert')).toHaveTextContent("It isn't known whether your changes were saved. You can safely save again.")
     expect(view.getByLabelText('Description').props.value).toBe('Still here')
     expect(classifyBudgetWriteFailure(new ApiError('demo-forbidden'))).toBe('demo')
     expect(classifyBudgetWriteFailure(new ApiError('auth-session'))).toBe('access')
     expect(classifyBudgetWriteFailure(new ApiError('cancelled'))).toBe('cancelled')
     expect(classifyBudgetWriteFailure(new ApiError('http', 404))).toBe('not-found')
-    expect(classifyBudgetWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyBudgetWriteFailure(new ApiError('http', 429))).toBe('general')
+    expect(classifyBudgetWriteFailure(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))).toBe('general')
   })
 
   it('reports unsaved changes and locks the whole metadata form while pending', async () => {

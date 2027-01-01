@@ -303,6 +303,7 @@ describe('after a save without an answer', () => {
     const onSaveSharing = noAnswer()
     const sharedByName = (ruiShare: 'read' | 'write') => loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: ruiShare, access: ruiShare }, { ...eva, share: 'read', access: 'read' }] })
     const { props, view } = await renderEditor({ sharing: sharedByName('write'), onSaveSharing })
+    expect(view.getByTestId('account-sharing-later')).toHaveTextContent(/won't see it until someone shares it/i)
     await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
     await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
     await save(view)
@@ -312,6 +313,31 @@ describe('after a save without an answer', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
     await save(view)
     expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] })
+  })
+
+  const ruiCan = (access: 'read' | 'write') => ({ ...rui, share: access, access })
+  const evaCanView = { ...eva, share: 'read', access: 'read' } as const
+  it.each([
+    ['private, with a member who has left', { isPrivate: true, members: [ana, ruiCan('write'), evaCanView] }, [ana, ruiCan('write')], [ana, ruiCan('read')]],
+    ['shared with the household', { isPrivate: false }, [ana, ruiCan('write'), evaCanView], [ana, ruiCan('read'), evaCanView]],
+    ['private, with less for a member', { isPrivate: true, members: [ana, ruiCan('read'), evaCanView] }, [ana, ruiCan('write'), evaCanView], [ana, ruiCan('read'), evaCanView]],
+    ['the same, and a member leaves after the save', { isPrivate: true, members: [ana, ruiCan('write'), evaCanView] }, [ana, ruiCan('write'), evaCanView], [ana, ruiCan('read')]],
+  ] as [string, Partial<AccountSharesDto>, AccountSharesDto['members'], AccountSharesDto['members']][])('keeps it private when the list first shown was an old one: %s', async (_what, old, now, afterwards) => {
+    const onSaveSharing = noAnswer()
+    const { props, view } = await renderEditor({ sharing: loadedSharing(old), onSaveSharing })
+    const i18n = await initMobileI18n('en')
+    const read = (members: AccountSharesDto['members']) => view.rerender(<I18nextProvider i18n={i18n}><AccountEditScreen {...props} sharing={loadedSharing({ isPrivate: true, members })} /></I18nextProvider>)
+    await read(now)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    await save(view)
+    await read(afterwards)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    expect(view.getByTestId('account-sharing-later')).toHaveTextContent(/won't see it until someone shares it/i)
+    await save(view)
+    expect(onSaveSharing).toHaveBeenCalledTimes(2)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: afterwards.slice(1).map(({ appuserKey, role }) => ({ appuserKey, access: role === 'viewer' ? 'read' : 'write' })) })
   })
 
   it('sends a name that was taken back, though nothing else changed', async () => {
