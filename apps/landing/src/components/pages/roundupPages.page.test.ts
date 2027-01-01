@@ -135,7 +135,7 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
 	})
 
-	it.each(["compareToshl"] as const)("lists %s in the Europe roundup, with its own cells and a link to its comparison", async (routeId) => {
+	it.each(["compareToshl", "compareSpendee"] as const)("lists %s in the Europe roundup, with its own cells and a link to its comparison", async (routeId) => {
 		const t = getTranslations(locale)
 		const roundup = decode(await container.renderToString(BestBudgetingAppsPage, { props: { locale } }))
 		const { ns } = getComparison(routeId)

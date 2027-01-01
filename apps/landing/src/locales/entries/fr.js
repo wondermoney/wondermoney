@@ -11710,6 +11710,10 @@ self.__WM_TRANSLATIONS__.fr = {
         "compareToshl": {
           "bestFor": "L'argent en de nombreuses devises : plus de 200, à des taux actualisés toutes les heures ou à un taux que vous fixez, avec des budgets sur presque n'importe quelle période. Son offre Medici connecte des banques de plus de 30 pays européens sans rien à enregistrer.",
           "skipIf": "Vous voulez plus de deux comptes ou deux budgets, ou la connexion bancaire, sans abonnement, ou un identifiant distinct pour chaque personne : dans Toshl, tout le monde utilise le même."
+        },
+        "compareSpendee": {
+          "bestFor": "Des portefeuilles en plusieurs devises avec un seul total, votre propre taux de change pour un achat, et un budget qui montre ce qu'il vous reste à dépenser chaque jour. Premium connecte des banques de 31 pays européens sans rien à enregistrer au préalable.",
+          "skipIf": "Vous voulez la connexion bancaire, plus d'un portefeuille ou des budgets par catégorie sans abonnement, ou partager un compte bancaire connecté ou un budget : Spendee ne partage que les portefeuilles d'espèces."
         }
       },
       "leftOut": {
@@ -11985,6 +11989,36 @@ self.__WM_TRANSLATIONS__.fr = {
       "chooseUs2": "Vous avez des investissements : WonderMoney valorise chaque jour les positions que vous ajoutez ou importez, et les compte dans votre patrimoine net",
       "chooseUs3": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit",
       "verdict": "Toshl a l'avantage si votre argent est dans de nombreuses devises, ou si vous voulez la connexion bancaire sans rien à enregistrer : il convertit plus de 200 devises à des taux actualisés toutes les heures, connecte des banques en Europe, aux États-Unis et au Canada avec son offre Medici, et vous laisse faire votre budget sur presque n'importe quelle période. Il existe depuis 2010. Son offre gratuite s'arrête à deux comptes et deux budgets, et laisse de côté la connexion bancaire, les opérations répétées, les graphiques de planification et l'export PDF et Excel. WonderMoney fait le budget au mois et convertit 30 devises, et sa connexion aux banques européennes vous demande d'enregistrer une fois une clé Enable Banking gratuite ; les banques des États-Unis et du Canada passent par SimpleFIN sur un serveur que vous gérez. En échange, il est gratuit et open source, avec les investissements, un identifiant pour chaque personne du foyer et des règles que vous écrivez vous-même, et vous pouvez l'installer sur votre propre serveur. Là, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Spendee est une appli de budget qui vend la connexion bancaire dans ses offres payantes ; WonderMoney est gratuit et open source. Prix, banques, partage.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee est une appli de budget d'une entreprise de Prague, qui existe depuis 2013. Son offre gratuite a un portefeuille d'espèces, et la connexion bancaire vient avec l'offre Premium. WonderMoney est gratuit et open source, avec vos investissements à côté du budget, et vous pouvez l'installer sur votre propre serveur. Ce que vous voulez payer, et le fait de partager plus qu'un portefeuille d'espèces, décident de l'essentiel de cette comparaison.",
+      "rows": {
+        "price": "Gratuit pour un portefeuille d'espèces et un budget total. Plus coûte 2,49 USD par mois ou 27,99 USD par an aux États-Unis, et 2,99 € ou 29,99 € dans les pays de la zone euro que nous avons vérifiés ; il ajoute les portefeuilles illimités, les budgets par catégorie et les portefeuilles partagés. Premium coûte 6,99 USD par mois ou 35,99 USD par an, et 6,99 € ou 7,99 € par mois, selon le pays, ou 39,99 € par an ; il ajoute la connexion bancaire et les catégories automatiques. L'appli propose parfois Premium en un seul paiement",
+        "openSource": "Non",
+        "since": "Depuis 2013, par SPENDEE a.s., une entreprise de Prague",
+        "hosting": "Uniquement le service de Spendee, chez Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch et une appli web",
+        "europeanBanks": "Intégrée à Premium, sans rien à enregistrer au préalable, via Salt Edge ou Plaid ; sa liste de banques couvre 31 pays européens. À ceux qui connectent une banque, Spendee demande la nationalité, une pièce ou un numéro d'identité et l'adresse, au titre de la loi contre le blanchiment d'argent",
+        "northAmericanBanks": "Intégrée à Premium, via Salt Edge ou Plaid ; sa liste de banques couvre les États-Unis et le Canada",
+        "budgeting": "Un budget total, par semaine ou par mois à partir du jour de votre choix, avec ce qu'il vous reste à dépenser chaque jour. Plus et Premium le répartissent en budgets par catégorie et ajoutent vos propres budgets pour les catégories, comptes ou étiquettes de votre choix ; aucun report du solde mentionné",
+        "rules": "Premium donne lui-même une catégorie aux paiements bancaires, et apprend quand vous en changez une ; aucune règle à écrire soi-même mentionnée",
+        "reports": "Un aperçu avec des graphiques des revenus et des dépenses, par catégorie et dans le temps, pour une semaine, un mois, une année ou la période de votre choix, filtrés par portefeuille ou catégorie ; aucun rapport à enregistrer mentionné",
+        "investments": "Ni positions ni portefeuilles d'investissement mentionnés ; Premium connecte aussi des portefeuilles de cryptomonnaies, comme Coinbase, et des portefeuilles électroniques",
+        "multiCurrency": "Chaque portefeuille a sa devise, et vous pouvez ajouter une transaction dans n'importe quelle devise à un taux que vous fixez ; les totaux sont dans votre devise principale au taux actuel. L'offre gratuite a un seul portefeuille : en avoir dans plusieurs devises demande Plus ou Premium",
+        "household": "Portefeuilles partagés : chaque personne a son propre identifiant, et seul le propriétaire a besoin de Plus ou Premium. Ils marchent avec des portefeuilles d'espèces remplis à la main ; les comptes bancaires connectés ne peuvent pas encore être partagés, et les budgets sont personnels",
+        "importExport": "Importe des fichiers CSV, Excel, TSV et ODS dans un portefeuille d'espèces, dans l'appli web, avec toutes les offres. Exporte en CSV les 30, 90 ou 365 derniers jours avec l'offre gratuite ; Excel et l'historique complet demandent Plus ou Premium",
+        "api": "Aucune mentionnée"
+      },
+      "chooseThem1": "Vous voulez un budget simple qui vous dit ce que vous pouvez encore dépenser aujourd'hui, et noter à la main vos paiements en espèces et par carte vous convient",
+      "chooseThem2": "Vous voulez la connexion bancaire sans rien enregistrer au préalable, aux États-Unis, au Canada ou dans l'un de 31 pays européens, et Premium en vaut la peine pour vous",
+      "chooseThem3": "Vous voulez ajouter des dépenses depuis une Apple Watch, ou utiliser l'appli dans une de ses 27 langues que WonderMoney n'a pas, comme le polonais, le tchèque ou le néerlandais",
+      "chooseUs1": "Vous préférez ne pas payer pour la connexion bancaire, pour plus d'un portefeuille ou pour des budgets par catégorie : WonderMoney est gratuit sur wonder.money et sur votre propre serveur, sans offre payante",
+      "chooseUs2": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit, comptes bancaires connectés compris, et vous pouvez tenir un budget ensemble",
+      "chooseUs3": "Vous avez des investissements : WonderMoney valorise chaque jour les positions que vous ajoutez ou importez, et les compte dans votre patrimoine net",
+      "verdict": "Spendee a l'avantage si vous voulez la connexion bancaire sans rien à enregistrer, ou votre propre taux de change pour un achat : son offre Premium connecte des banques de 31 pays européens, des États-Unis et du Canada, et l'appli accepte les transactions dans n'importe quelle devise. Il existe depuis 2013, a une appli Apple Watch et se décline en 27 langues. Son offre gratuite s'arrête à un portefeuille d'espèces et un budget total, et laisse de côté la connexion bancaire, les budgets par catégorie, les portefeuilles partagés et l'export de l'historique complet. WonderMoney convertit 30 devises, et sa connexion aux banques européennes vous demande d'enregistrer une fois une clé Enable Banking gratuite ; les banques des États-Unis et du Canada passent par SimpleFIN sur un serveur que vous gérez. En échange, il est gratuit et open source, avec les investissements, des comptes bancaires et des budgets partagés, et des règles que vous écrivez vous-même, et vous pouvez l'installer sur votre propre serveur. Là, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en chiffres, avec leurs sources",

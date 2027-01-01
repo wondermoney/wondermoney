@@ -33,6 +33,7 @@ const LP_PAGES = [
 	"compareGnucash",
 	"compareLunchMoney",
 	"compareMonarch",
+	"compareSpendee",
 	"compareSure",
 	"compareToshl",
 	"compareWalletBudgetbakers",

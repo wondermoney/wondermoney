@@ -11708,6 +11708,10 @@
         "compareToshl": {
           "bestFor": "Money in many currencies: more than 200, at rates updated every hour or one you set yourself, with budgets for almost any period. Its Medici plan connects banks in more than 30 European countries with nothing to register.",
           "skipIf": "You want more than two accounts or two budgets, or bank sync, without a subscription, or a separate login for each person: in Toshl everyone uses the same one."
+        },
+        "compareSpendee": {
+          "bestFor": "Wallets in different currencies with one total, your own exchange rate for a purchase, and a budget that shows what's left to spend each day. Premium connects banks in 31 European countries with nothing to register first.",
+          "skipIf": "You want bank sync, more than one wallet or budgets by category without a subscription, or to share a connected bank account or a budget: Spendee shares only cash wallets."
         }
       },
       "leftOut": {
@@ -11983,6 +11987,36 @@
       "chooseUs2": "You have investments: WonderMoney values the holdings you add or import daily, and counts them in your net worth",
       "chooseUs3": "You share your finances: each person has their own login and shares only the accounts they choose",
       "verdict": "Toshl is ahead if your money is in many currencies, or if you want bank sync with nothing to register: it converts more than 200 currencies at rates updated every hour, connects banks in Europe, the US and Canada on its Medici plan, and lets you budget for almost any period. It has been around since 2010. Its free plan stops at two accounts and two budgets, and leaves out bank sync, repeating entries, planning graphs and exports to PDF and Excel. WonderMoney budgets by the month and converts 30 currencies, and its European bank sync asks you to register a free Enable Banking key once; banks in the US and Canada need SimpleFIN on a server you run. In return it's free and open source, with investments, a login for each person in your household and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Spendee is a budgeting app that sells bank sync and extra wallets in paid plans; WonderMoney is free and open source. Price, banks and sharing compared.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee is a budgeting app from a company in Prague, around since 2013. Its free plan has one cash wallet, and bank sync comes with its Premium plan. WonderMoney is free and open source, with your investments beside your budget, and you can run it on your own server. What you want to pay, and whether you share more than a cash wallet, decide most of this comparison.",
+      "rows": {
+        "price": "Free for one cash wallet and one total budget. Plus costs US$2.49 a month or US$27.99 a year in the US, and €2.99 or €29.99 in the euro countries we checked; it adds unlimited wallets, budgets by category and shared wallets. Premium costs US$6.99 a month or US$35.99 a year, and €6.99 or €7.99 a month, depending on the country, or €39.99 a year; it adds bank sync and automatic categories. The app sometimes offers Premium as a one-off payment",
+        "openSource": "No",
+        "since": "Since 2013, by SPENDEE a.s., a company in Prague",
+        "hosting": "Spendee's own service only, on Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch and a web app",
+        "europeanBanks": "Built into Premium, with nothing to register first, through Salt Edge or Plaid; its bank list covers 31 European countries. Spendee asks people who connect a bank for their nationality, a personal ID and their address, under anti-money-laundering law",
+        "northAmericanBanks": "Built into Premium, through Salt Edge or Plaid; its bank list covers the US and Canada",
+        "budgeting": "One total budget, weekly or monthly from the day you choose, with what's left to spend each day. Plus and Premium split it into category budgets and add budgets of your own for chosen categories, accounts or labels; no rollover listed",
+        "rules": "Premium gives bank payments a category by itself, and learns when you move one; no rules you write yourself listed",
+        "reports": "An overview with charts of income and spending, by category and over time, for a week, month, year or period you choose, filtered by wallet or category; no reports you can save listed",
+        "investments": "No holdings or portfolios listed; Premium also connects crypto wallets, such as Coinbase, and e-wallets",
+        "multiCurrency": "Each wallet has its own currency, and you can add a transaction in any currency at a rate you set yourself; totals are in your main currency at the current rate. The free plan has one wallet, so wallets in several currencies need Plus or Premium",
+        "household": "Shared wallets: each person has their own login, and only the owner needs Plus or Premium. They work for cash wallets you fill in by hand; connected bank accounts can't be shared yet, and budgets are personal",
+        "importExport": "Imports CSV, Excel, TSV and ODS files into a cash wallet, in the web app, on every plan. Exports CSV of the last 30, 90 or 365 days on the free plan; Excel and your full history need Plus or Premium",
+        "api": "None listed"
+      },
+      "chooseThem1": "You want one simple budget that tells you what you can still spend today, and entering your cash and card payments by hand suits you",
+      "chooseThem2": "You want bank sync with nothing to register first, in the US, Canada or one of 31 European countries, and Premium is worth it to you",
+      "chooseThem3": "You want to add expenses from an Apple Watch, or use the app in one of its 27 languages that WonderMoney doesn't have, such as Polish, Czech or Dutch",
+      "chooseUs1": "You'd rather not pay for bank sync, more than one wallet or budgets by category: WonderMoney is free at wonder.money and on your own server, with no paid tier",
+      "chooseUs2": "You share your finances: each person has their own login and shares only the accounts they choose, connected bank accounts included, and you can keep a budget together",
+      "chooseUs3": "You have investments: WonderMoney values the holdings you add or import daily, and counts them in your net worth",
+      "verdict": "Spendee is ahead if you want bank sync with nothing to register, or your own exchange rate for a purchase: its Premium plan connects banks in 31 European countries, the US and Canada, and it takes transactions in any currency. It has been around since 2013, has an Apple Watch app and comes in 27 languages. Its free plan stops at one cash wallet and one total budget, and leaves out bank sync, category budgets, shared wallets and export of your full history. WonderMoney converts 30 currencies, and its European bank sync asks you to register a free Enable Banking key once; banks in the US and Canada need SimpleFIN on a server you run. In return it's free and open source, with investments, shared bank accounts and budgets, and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",

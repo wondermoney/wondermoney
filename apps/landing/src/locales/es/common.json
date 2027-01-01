@@ -11708,6 +11708,10 @@
         "compareToshl": {
           "bestFor": "Dinero en muchas divisas: más de 200, a tipos actualizados cada hora o a uno que fijas tú, con presupuestos para casi cualquier periodo. Su plan Medici conecta bancos de más de 30 países europeos sin nada que registrar.",
           "skipIf": "Quieres más de dos cuentas o dos presupuestos, o conexión bancaria, sin suscripción, o un acceso propio para cada persona: en Toshl todos usan el mismo."
+        },
+        "compareSpendee": {
+          "bestFor": "Carteras en monedas distintas con un solo total, tu propio tipo de cambio en una compra, y un presupuesto que muestra lo que te queda por gastar cada día. Premium conecta bancos de 31 países europeos sin nada que registrar antes.",
+          "skipIf": "Quieres conexión bancaria, más de una cartera o presupuestos por categoría sin suscripción, o compartir una cuenta bancaria conectada o un presupuesto: Spendee solo comparte carteras de efectivo."
         }
       },
       "leftOut": {
@@ -11983,6 +11987,36 @@
       "chooseUs2": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
       "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige",
       "verdict": "Toshl va por delante si tu dinero está en muchas monedas, o si quieres conexión bancaria sin nada que registrar: convierte más de 200 monedas a tipos actualizados cada hora, conecta bancos de Europa, EE. UU. y Canadá en su plan Medici y te deja hacer el presupuesto para casi cualquier periodo. Existe desde 2010. Su plan gratis se queda en dos cuentas y dos presupuestos, y deja fuera la conexión bancaria, los movimientos repetidos, los gráficos de planificación y la exportación a PDF y Excel. WonderMoney hace el presupuesto por mes y convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, un acceso para cada persona de tu hogar y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Spendee es una app de presupuestos que vende la conexión bancaria en planes de pago; WonderMoney es gratis y de código abierto. Precio, bancos y más.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee es una app de presupuestos de una empresa de Praga, que existe desde 2013. Su plan gratis tiene una cartera de efectivo, y la conexión bancaria viene con el plan Premium. WonderMoney es gratis y de código abierto, con tus inversiones junto al presupuesto, y puedes instalarlo en tu propio servidor. Cuánto quieres pagar, y si compartes algo más que una cartera de efectivo, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis para una cartera de efectivo y un presupuesto total. Plus cuesta 2,49 USD al mes o 27,99 USD al año en EE. UU., y 2,99 € o 29,99 € en los países del euro que hemos mirado; añade carteras ilimitadas, presupuestos por categoría y carteras compartidas. Premium cuesta 6,99 USD al mes o 35,99 USD al año, y 6,99 € o 7,99 € al mes, según el país, o 39,99 € al año; añade la conexión bancaria y las categorías automáticas. A veces, la app ofrece Premium en un pago único",
+        "openSource": "No",
+        "since": "Desde 2013, por SPENDEE a.s., una empresa de Praga",
+        "hosting": "Solo en el servicio de Spendee, en Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch y una app web",
+        "europeanBanks": "Incluida en Premium, sin nada que registrar antes, a través de Salt Edge o Plaid; su lista de bancos abarca 31 países europeos. A quien conecta un banco, Spendee le pide la nacionalidad, la identificación personal y la dirección, por la ley contra el blanqueo de capitales",
+        "northAmericanBanks": "Incluida en Premium, a través de Salt Edge o Plaid; su lista de bancos abarca EE. UU. y Canadá",
+        "budgeting": "Un presupuesto total, semanal o mensual desde el día que elijas, con lo que te queda por gastar cada día. Plus y Premium lo dividen en presupuestos por categoría y añaden presupuestos propios para las categorías, cuentas o etiquetas que elijas; no indica traspaso del saldo",
+        "rules": "Premium pone sola una categoría a los pagos del banco, y aprende cuando cambias uno; no indica reglas que escribas tú",
+        "reports": "Un resumen con gráficos de ingresos y gastos, por categoría y a lo largo del tiempo, para una semana, un mes, un año o el periodo que elijas, filtrados por cartera o categoría; no indica informes que puedas guardar",
+        "investments": "No indica posiciones ni carteras de inversión; Premium también conecta monederos de criptomonedas, como Coinbase, y monederos electrónicos",
+        "multiCurrency": "Cada cartera tiene su moneda, y puedes añadir una transacción en cualquier moneda a un tipo que fijas tú; los totales están en tu moneda principal al tipo actual. El plan gratis tiene una sola cartera, así que tener carteras en varias monedas necesita Plus o Premium",
+        "household": "Carteras compartidas: cada persona tiene su propio acceso, y solo el dueño necesita Plus o Premium. Funcionan con carteras de efectivo que rellenas a mano; las cuentas bancarias conectadas aún no se pueden compartir, y los presupuestos son personales",
+        "importExport": "Importa archivos CSV, Excel, TSV y ODS a una cartera de efectivo, en la app web, en todos los planes. Exporta CSV de los últimos 30, 90 o 365 días en el plan gratis; Excel y el historial completo necesitan Plus o Premium",
+        "api": "Ninguna indicada"
+      },
+      "chooseThem1": "Quieres un presupuesto sencillo que te diga cuánto puedes gastar todavía hoy, y te va bien anotar a mano los pagos en efectivo y con tarjeta",
+      "chooseThem2": "Quieres conexión bancaria sin registrar nada antes, en EE. UU., Canadá o uno de 31 países europeos, y Premium te compensa",
+      "chooseThem3": "Quieres añadir gastos desde un Apple Watch, o usar la app en uno de sus 27 idiomas que WonderMoney no tiene, como polaco, checo o neerlandés",
+      "chooseUs1": "Prefieres no pagar por la conexión bancaria, por más de una cartera ni por presupuestos por categoría: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, también las cuentas bancarias conectadas, y podéis llevar un presupuesto en común",
+      "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "verdict": "Spendee va por delante si quieres conexión bancaria sin nada que registrar, o tu propio tipo de cambio en una compra: su plan Premium conecta bancos de 31 países europeos, EE. UU. y Canadá, y la app acepta transacciones en cualquier moneda. Existe desde 2013, tiene una app para Apple Watch y está en 27 idiomas. Su plan gratis se queda en una cartera de efectivo y un presupuesto total, y deja fuera la conexión bancaria, los presupuestos por categoría, las carteras compartidas y la exportación del historial completo. WonderMoney convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, cuentas bancarias y presupuestos compartidos, y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",

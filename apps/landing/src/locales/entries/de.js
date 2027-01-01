@@ -11710,6 +11710,10 @@ self.__WM_TRANSLATIONS__.de = {
         "compareToshl": {
           "bestFor": "Geld in vielen Währungen: mehr als 200, zu stündlich aktualisierten Kursen oder zu einem eigenen Kurs, mit Budgets für fast jeden Zeitraum. Der Tarif Medici verbindet Banken in mehr als 30 europäischen Ländern ohne Registrierung.",
           "skipIf": "Sie möchten mehr als zwei Konten oder zwei Budgets oder die Bankanbindung ohne Abo, oder ein eigenes Login für jede Person: In Toshl nutzen alle dasselbe."
+        },
+        "compareSpendee": {
+          "bestFor": "Wallets in verschiedenen Währungen mit einer Gesamtsumme, ein eigener Wechselkurs für einen Kauf und ein Budget, das zeigt, was pro Tag noch übrig ist. Premium verbindet Banken in 31 europäischen Ländern, ohne dass Sie vorher etwas registrieren.",
+          "skipIf": "Sie möchten Bankanbindung, mehr als ein Wallet oder Budgets je Kategorie ohne Abo, oder ein verbundenes Bankkonto oder ein Budget teilen: Spendee teilt nur Bargeld-Wallets."
         }
       },
       "leftOut": {
@@ -11985,6 +11989,36 @@ self.__WM_TRANSLATIONS__.de = {
       "chooseUs2": "Sie haben Investments: WonderMoney bewertet die Positionen, die Sie hinzufügen oder importieren, täglich und zählt sie zu Ihrem Nettovermögen",
       "chooseUs3": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login und teilt nur die Konten, die sie auswählt",
       "verdict": "Toshl liegt vorn, wenn Ihr Geld in vielen Währungen liegt oder Sie eine Bankanbindung ohne Registrierung möchten: Es rechnet mehr als 200 Währungen zu stündlich aktualisierten Kursen um, verbindet im Tarif Medici Banken in Europa, den USA und Kanada und lässt Sie für fast jeden Zeitraum budgetieren. Es besteht seit 2010. Der Gratis-Tarif endet bei zwei Konten und zwei Budgets; Bankanbindung, wiederkehrende Buchungen, Planungsdiagramme und der Export als PDF und Excel fehlen darin. WonderMoney budgetiert pro Monat und rechnet 30 Währungen um, und für europäische Banken registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel; Banken in den USA und Kanada brauchen SimpleFIN auf einem selbst betriebenen Server. Dafür ist es kostenlos und Open Source, mit Investments, einem Login für jede Person im Haushalt und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs. WonderMoney: was passt — WonderMoney",
+      "metaDescription": "Spendee ist eine Budget-App, die Bankanbindung und weitere Wallets in Bezahltarifen verkauft; WonderMoney ist kostenlos und Open Source. Ein Vergleich.",
+      "heroTitle": "WonderMoney vs. Spendee",
+      "heroSubtitle": "Spendee ist eine Budget-App von einem Unternehmen in Prag, die es seit 2013 gibt. Der Gratis-Tarif hat ein Bargeld-Wallet, und die Bankanbindung gehört zum Premium-Tarif. WonderMoney ist kostenlos und Open Source, mit Ihren Investments neben dem Budget, und Sie können es auf Ihrem eigenen Server betreiben. Was Sie zahlen möchten und ob Sie mehr als ein Bargeld-Wallet teilen, entscheidet den Großteil dieses Vergleichs.",
+      "rows": {
+        "price": "Kostenlos für ein Bargeld-Wallet und ein Gesamtbudget. Plus kostet in den USA 2,49 USD im Monat oder 27,99 USD im Jahr und in den Euroländern, die wir geprüft haben, 2,99 € oder 29,99 €; es ergänzt unbegrenzt viele Wallets, Budgets je Kategorie und geteilte Wallets. Premium kostet 6,99 USD im Monat oder 35,99 USD im Jahr, und je nach Land 6,99 € oder 7,99 € im Monat oder 39,99 € im Jahr; es ergänzt die Bankanbindung und automatische Kategorien. Manchmal bietet die App Premium als Einmalzahlung an",
+        "openSource": "Nein",
+        "since": "Seit 2013, von SPENDEE a.s., einem Unternehmen in Prag",
+        "hosting": "Nur Spendees eigener Dienst, bei Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch und eine Web-App",
+        "europeanBanks": "In Premium enthalten, ohne dass Sie vorher etwas registrieren, über Salt Edge oder Plaid; die Bankenliste umfasst 31 europäische Länder. Wer eine Bank verbindet, wird von Spendee nach Staatsangehörigkeit, Ausweisdaten und Adresse gefragt, wegen des Geldwäschegesetzes",
+        "northAmericanBanks": "In Premium enthalten, über Salt Edge oder Plaid; die Bankenliste umfasst die USA und Kanada",
+        "budgeting": "Ein Gesamtbudget, pro Woche oder Monat ab dem Tag Ihrer Wahl, mit dem Betrag, der pro Tag noch übrig ist. Plus und Premium teilen es in Kategoriebudgets auf und ergänzen eigene Budgets für ausgewählte Kategorien, Konten oder Etiketten; kein Übertrag aufgeführt",
+        "rules": "Premium gibt Bankzahlungen von selbst eine Kategorie und lernt, wenn Sie eine ändern; keine Regeln zum Selbstschreiben aufgeführt",
+        "reports": "Eine Übersicht mit Diagrammen zu Einnahmen und Ausgaben, nach Kategorie und im Zeitverlauf, für eine Woche, einen Monat, ein Jahr oder einen Zeitraum Ihrer Wahl, gefiltert nach Wallet oder Kategorie; keine speicherbaren Berichte aufgeführt",
+        "investments": "Keine Positionen oder Portfolios aufgeführt; Premium verbindet auch Krypto-Wallets wie Coinbase und E-Wallets",
+        "multiCurrency": "Jedes Wallet hat seine eigene Währung, und Sie können eine Buchung in jeder Währung zu einem Kurs erfassen, den Sie selbst festlegen; Summen stehen in Ihrer Hauptwährung zum aktuellen Kurs. Der Gratis-Tarif hat ein einziges Wallet, daher brauchen Wallets in mehreren Währungen Plus oder Premium",
+        "household": "Geteilte Wallets: Jede Person hat ein eigenes Login, und nur der Besitzer braucht Plus oder Premium. Das geht mit Bargeld-Wallets, die Sie von Hand führen; verbundene Bankkonten lassen sich noch nicht teilen, und Budgets sind persönlich",
+        "importExport": "Importiert CSV-, Excel-, TSV- und ODS-Dateien in ein Bargeld-Wallet, in der Web-App und in jedem Tarif. Exportiert im Gratis-Tarif CSV der letzten 30, 90 oder 365 Tage; Excel und der gesamte Verlauf brauchen Plus oder Premium",
+        "api": "Keine aufgeführt"
+      },
+      "chooseThem1": "Sie möchten ein einfaches Budget, das Ihnen sagt, was Sie heute noch ausgeben können, und es passt für Sie, Bar- und Kartenzahlungen von Hand einzutragen",
+      "chooseThem2": "Sie möchten eine Bankanbindung, ohne vorher etwas zu registrieren, in den USA, Kanada oder einem von 31 europäischen Ländern, und Premium ist es Ihnen wert",
+      "chooseThem3": "Sie möchten Ausgaben über eine Apple Watch erfassen oder die App in einer ihrer 27 Sprachen nutzen, die WonderMoney nicht hat, etwa Polnisch, Tschechisch oder Niederländisch",
+      "chooseUs1": "Sie möchten weder für die Bankanbindung noch für mehr als ein Wallet oder Budgets je Kategorie bezahlen: WonderMoney ist auf wonder.money und auf Ihrem eigenen Server kostenlos, ohne Bezahlstufe",
+      "chooseUs2": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login und teilt nur die Konten, die sie auswählt, auch verbundene Bankkonten, und Sie können ein gemeinsames Budget führen",
+      "chooseUs3": "Sie haben Investments: WonderMoney bewertet die Positionen, die Sie hinzufügen oder importieren, täglich und zählt sie zu Ihrem Nettovermögen",
+      "verdict": "Spendee liegt vorn, wenn Sie eine Bankanbindung ohne Registrierung oder einen eigenen Wechselkurs für einen Kauf möchten: Der Premium-Tarif verbindet Banken in 31 europäischen Ländern, den USA und Kanada, und die App nimmt Buchungen in jeder Währung an. Es besteht seit 2013, hat eine App für die Apple Watch und ist in 27 Sprachen verfügbar. Der Gratis-Tarif endet bei einem Bargeld-Wallet und einem Gesamtbudget; Bankanbindung, Kategoriebudgets, geteilte Wallets und der Export des gesamten Verlaufs fehlen darin. WonderMoney rechnet 30 Währungen um, und für europäische Banken registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel; Banken in den USA und Kanada brauchen SimpleFIN auf einem selbst betriebenen Server. Dafür ist es kostenlos und Open Source, mit Investments, geteilten Bankkonten und Budgets und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
     },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",

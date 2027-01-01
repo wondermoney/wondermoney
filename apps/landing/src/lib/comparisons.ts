@@ -578,6 +578,45 @@ export const COMPARISONS = {
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
 	},
+	compareSpendee: {
+		ns: "compareSpendee",
+		competitor: "Spendee",
+		// No offline row: its pages don't say how it behaves without a connection. Bank sync covers the
+		// countries of its bank list, 31 of them European, not the higher count its About page gives.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "multiCurrency"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Spendee: Pricing (United States)", url: "https://www.spendee.com/pricing/" },
+			{ title: "Spendee: Pricing (Germany)", url: "https://www.spendee.com/de/preise/" },
+			{ title: "Spendee: Pricing (Portugal)", url: "https://www.spendee.com/pt/precos/" },
+			{ title: "Spendee Help: Is Spendee free?", url: "https://www.spendee.com/help/is-spendee-free/" },
+			{ title: "Spendee Help: Lifetime Premium", url: "https://www.spendee.com/help/lifetime-premium/" },
+			{ title: "Spendee: About (history)", url: "https://www.spendee.com/about/" },
+			{ title: "Spendee: Terms of use", url: "https://www.spendee.com/terms-of-use/" },
+			{ title: "Spendee Help: Security (hosting)", url: "https://www.spendee.com/help/security/" },
+			{ title: "Spendee on the App Store (platforms and languages)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
+			{ title: "Spendee on Google Play", url: "https://play.google.com/store/apps/details?id=com.cleevio.spendee" },
+			{ title: "Spendee: Banks by country", url: "https://www.spendee.com/banks/" },
+			{ title: "Spendee Help: Anti-money laundering law", url: "https://www.spendee.com/help/anti-money-laundering/" },
+			{ title: "Spendee Help: Budgets", url: "https://www.spendee.com/help/budgets/" },
+			{ title: "Spendee Help: Automatic categorization", url: "https://www.spendee.com/help/automatic-categorization/" },
+			{ title: "Spendee Help: All Wallets Overview", url: "https://www.spendee.com/help/all-wallets-overview/" },
+			{ title: "Spendee Help: Currency and exchange rate", url: "https://www.spendee.com/help/currency-exchange-rate/" },
+			{ title: "Spendee Help: Shared wallets", url: "https://www.spendee.com/help/shared-wallets/" },
+			{ title: "Spendee Help: Import transactions", url: "https://www.spendee.com/help/import-transactions/" },
+			{ title: "Spendee Help: Export data", url: "https://www.spendee.com/help/export-data/" },
+		],
+		// Bank sync for 31 European countries: europeanBanks cell. Listed for currencies: each wallet
+		// has its own, and a transaction can use a rate you set.
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {
