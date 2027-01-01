@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import {
+  findNodeHandle,
   Keyboard,
   LayoutAnimation,
   Modal,
@@ -11,7 +12,6 @@ import {
   useWindowDimensions,
   View,
   type AccessibilityRole,
-  type HostInstance,
   type KeyboardEvent,
   type LayoutChangeEvent,
   type ScrollViewInstance,
@@ -245,8 +245,8 @@ function SheetScrim({
   )
 }
 
-/** The cursor in a focused field, from the field's top, and the field's height when it was last looked at. */
-type Cursor = { field: HostInstance; top: number; bottom: number; fieldHeight?: number }
+/** The cursor in the field with the React tag `target`, from its top, and the field's height when last looked at. */
+type Cursor = { target: number; top: number; bottom: number; fieldHeight?: number }
 
 /**
  * Keeps a sheet's focused field in view when the keyboard shortens the panel:
@@ -265,7 +265,7 @@ function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
   const showField = useCallback((onlyIfResized = false) => {
     const field = TextInput.State.currentlyFocusedInput()
     if (!field) return
-    const at = cursor.current?.field === field ? cursor.current : null
+    const at = cursor.current && cursor.current.target === findNodeHandle(field) ? cursor.current : null
     scrollIntoView({
       measureLayout: (content, done, fail) => field.measureLayout(content, (x, y, width, height) => {
         const resized = at?.fieldHeight !== undefined && at.fieldHeight !== height
@@ -279,18 +279,17 @@ function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
     })
   }, [scrollIntoView, viewport])
 
-  const moveCursor = useCallback((top: number, bottom: number) => {
-    const field = TextInput.State.currentlyFocusedInput()
-    if (!field) return
-    const last = cursor.current?.field === field ? cursor.current : null
-    cursor.current = { field, top, bottom, fieldHeight: last?.fieldHeight }
-    // A field that has just taken focus stays where it was tapped.
-    if (last && last.bottom !== bottom) showField()
+  const moveCursor = useCallback((target: number, top: number, bottom: number) => {
+    const last = cursor.current?.target === target ? cursor.current : null
+    cursor.current = { target, top, bottom, fieldHeight: last?.fieldHeight }
+    // A field that has just taken focus stays where it was tapped. iOS can report its cursor while the
+    // field before it still counts as focused here, and scrolling then would go back to that one.
+    if (last && last.bottom !== bottom && findNodeHandle(TextInput.State.currentlyFocusedInput()) === target) showField()
   }, [showField])
   useFocusedInputHandler({
-    onSelectionChange: ({ selection }) => {
+    onSelectionChange: ({ target, selection }) => {
       'worklet'
-      scheduleOnRN(moveCursor, selection.start.y, selection.end.y)
+      scheduleOnRN(moveCursor, target, selection.start.y, selection.end.y)
     },
   }, [moveCursor])
 

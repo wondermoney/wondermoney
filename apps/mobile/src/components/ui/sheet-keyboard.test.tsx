@@ -56,7 +56,7 @@ const showKeyboard = (height: number) =>
 const IPAD_KEYBOARD = 403
 const SHORTCUT_BAR = 68.5
 
-let focused: { measureLayout: jest.Mock } | null = null
+let focused: { measureLayout: jest.Mock; __nativeTag?: number } | null = null
 
 /** The sheet's scroll view, and the view around it, which the panel lays out. */
 function scrollerOf(panel: string) {
@@ -305,6 +305,12 @@ describe('a bottom sheet and the keyboard', () => {
   })
 
   describe('a message typed in it', () => {
+    /** A field of the sheet, with the React tag that the cursor's events name it by. */
+    const fieldAt = (tag: number, place: { top: number; height: number }) => ({
+      __nativeTag: tag,
+      measureLayout: jest.fn((_relativeTo, onSuccess: (x: number, y: number, w: number, h: number) => void) => onSuccess(0, place.top, 300, place.height)),
+    })
+
     /** A message 100pt down the content of a sheet that shows 200pt of it, and where the sheet scrolled to. */
     const typeMessage = async () => {
       const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, 'scrollTo').mockImplementation(() => {})
@@ -312,16 +318,16 @@ describe('a bottom sheet and the keyboard', () => {
       jest.spyOn(ScrollView.prototype as unknown as { getInnerViewRef: () => object }, 'getInnerViewRef').mockReturnValue({})
       const field = { top: 100, height: 80 }
       await render(<Sheet onClose={() => {}} testID="panel" title="Feedback" visible><Text>Body</Text></Sheet>)
-      focused = { measureLayout: jest.fn((_relativeTo, onSuccess: (x: number, y: number, w: number, h: number) => void) => onSuccess(0, field.top, 300, field.height)) }
+      focused = fieldAt(1, field)
       const { scroller } = scrollerOf('panel')
       const grow = async (height: number) => {
         field.height = height
         await fireEvent(scroller, 'contentSizeChange', 300, field.top + height + 12)
       }
-      const cursorAt = (line: number) => act(async () => {
+      const cursorAt = (line: number, target = 1) => act(async () => {
         const handler = jest.mocked(useFocusedInputHandler).mock.lastCall?.[0]
         const point = (y: number) => ({ x: 0, y, position: line })
-        handler?.onSelectionChange?.({ target: 1, selection: { start: point(line * 24 + 4), end: point(line * 24 + 28) } } as never)
+        handler?.onSelectionChange?.({ target, selection: { start: point(line * 24 + 4), end: point(line * 24 + 28) } } as never)
         jest.runOnlyPendingTimers()
       })
       await fireEvent(scroller, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } })
@@ -358,6 +364,22 @@ describe('a bottom sheet and the keyboard', () => {
       await cursorAt(1)
       await grow(80)
       expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('doesn’t go back to the field before when iOS reports the next one’s cursor first', async () => {
+      const { cursorAt, grow, offset, scrolled, scrollTo } = await typeMessage()
+      // A second field 600pt down, scrolled to and tapped: the first is out of view and still counts as focused.
+      await grow(1000)
+      await scrolled(500)
+      scrollTo.mockClear()
+      await cursorAt(5, 2)
+      await cursorAt(6, 2)
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      // Its position counts from the start: the first new line typed in it is followed at once.
+      focused = fieldAt(2, { top: 600, height: 300 })
+      await cursorAt(7, 2)
+      expect(offset()! + 200).toBeGreaterThanOrEqual(600 + 7 * 24 + 28)
     })
   })
 
