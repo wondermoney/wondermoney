@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { projectContributions, validateContributionSchedule, type ContributionSchedule } from "./accountContributions";
+import { accountFrom, defaultStartMonth, projectContributions, startMonthOptions, validateContributionSchedule, type ContributionSchedule } from "./accountContributions";
+import { ACCOUNT_CAMPAIGNS } from "./data/accountContributionTerms";
 import { REMUNERATED_ACCOUNTS, type RemuneratedAccount } from "./data/remuneratedAccounts";
 
 const account = (id: string) => REMUNERATED_ACCOUNTS.find((row) => row.id === id)!;
@@ -37,6 +38,22 @@ describe("recurring savings comparison", () => {
     const projection = projectContributions(account("advanzia-deposit-account"), 5_000, { ...schedule, contribution: 0 });
     expect(projection?.single).toMatchObject({ ratePct: 1.5, gross: 75 });
     expect(projection?.account).toMatchObject({ tanbMin: 1.5, tanbMax: 1.5 });
+  });
+  it("drops the campaign's rate, term and note once it is over, and only then", () => {
+    const row = account("advanzia-deposit-account");
+    expect(accountFrom(row, "2026-12")).toBe(row);
+    expect(accountFrom(row, "2027-01")).toMatchObject({ tanbMin: 1.5, tanbMax: 1.5, termMonths: null });
+    for (const [id, { note }] of Object.entries(ACCOUNT_CAMPAIGNS)) {
+      expect(account(id).notes).toContain(note);
+      expect(accountFrom(account(id), "2099-01").notes).not.toContain(note);
+    }
+  });
+  it("offers every month from the first to a year after the current one", () => {
+    expect(startMonthOptions("2026-12")).toHaveLength(13);
+    const options = startMonthOptions("2027-02");
+    expect([options[0], options[1], options.at(-1)]).toEqual(["2026-12", "2027-01", "2028-02"]);
+    expect(options).toContain(defaultStartMonth("2027-02"));
+    expect(defaultStartMonth("2026-10")).toBe("2026-12");
   });
   it("starts Advanzia's promotion on the first qualifying deposit, only within the campaign", () => {
     expect(projectContributions(account("advanzia-deposit-account"), 4_900, { ...schedule, startMonth: "2026-12", months: 5 })?.single?.gross).toBe(52.53);
