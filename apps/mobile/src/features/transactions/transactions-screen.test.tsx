@@ -654,6 +654,13 @@ describe('TransactionsScreen', () => {
     }
     const repays = { loanKey: 7, loanKeys: [7], loanName: 'Car', principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
 
+    it('keeps the editor and what was typed when a question about the edit is cancelled', async () => {
+      const view = await refuse('dismissed')
+      expect(view.getByLabelText('Transaction amount')).toHaveDisplayValue('45')
+      expect(view.getByRole('button', { name: 'Save amount' })).toBeEnabled()
+      expect(view.queryByText(/reviewResult|could not be changed|cancelled/)).toBeNull()
+    })
+
     it('names the most an amount can be', async () => {
       const view = await refuse({ max: 42.5, currency: 'EUR' })
       expect(view.getByText('The amount can be €42.50 at most, the original amount.')).toBeOnTheScreen()

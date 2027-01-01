@@ -1204,6 +1204,7 @@
       "message": "Torna a Conti e scegli un conto"
     },
     "reviewResult": {
+      "busy": "È in corso l’abbinamento dei trasferimenti. Riprova tra poco.",
       "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
@@ -1384,6 +1385,7 @@
       "emptySearch": "Nessuna transazione della banca corrisponde a “{{search}}”.",
       "loadError": "Non è stato possibile caricare le transazioni della banca.",
       "links": {
+        "transfer": "un altro trasferimento",
         "loan_repayment": "una rata di un prestito",
         "reimbursement": "un rimborso",
         "expense_group": "un gruppo di spese",
@@ -1428,6 +1430,20 @@
       "pairDescription": "Scegli cosa fare con i movimenti in entrata aggiunti per questi trasferimenti. Quelli che mantieni contano come entrate.",
       "keep": "Mantieni",
       "remove": "Elimina",
+      "changed": {
+        "updateTitle": "Aggiornare il movimento in entrata?",
+        "update": "Aggiorna",
+        "differs": "Il movimento in entrata è di {{entry}}, ma questo pagamento sarà di {{payment}}.",
+        "received": "Il movimento in entrata è di {{entry}} e questo pagamento sarà di {{payment}}. Inserisci l’importo arrivato o mantieni il movimento com’è.",
+        "ends": "Con questo importo il pagamento non è più un trasferimento in uscita. Se mantieni il movimento in entrata di {{entry}}, conta come entrata.",
+        "endsKept": "Con questo importo il pagamento non è più un trasferimento in uscita. Il movimento in entrata di {{entry}} resta sul suo conto.",
+        "staysTitle": "Salvare senza modificare il movimento in entrata?",
+        "linked": "Resta di {{entry}}, perché è collegato a un rimborso, a una rata di un prestito o a un gruppo di spese.",
+        "closed": "Resta di {{entry}}, perché il suo conto è chiuso.",
+        "connected": "Resta di {{entry}}, perché il suo conto è collegato a una banca.",
+        "readOnly": "Resta di {{entry}}, perché puoi solo vedere il suo conto.",
+        "stays": "Resta di {{entry}}."
+      },
       "previewError": "Non è stato possibile verificare la destinazione. Riprova.",
       "continue": "Continua",
       "noDestination": "Non specificata",
@@ -3723,6 +3739,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Le categorie del tuo budget hanno già da parte {{amount}}. Questo denaro è ancora incluso in Disponibile da assegnare.",
+      "moreThanAvailable": "Le categorie del budget hanno già da parte {{amount}}, più di quanto è disponibile da assegnare.",
+      "incomplete": "Non è stato possibile convertire alcune spese, quindi questo importo non è esatto."
+    },
     "contribution": {
       "review": "Rivedi contributo",
       "dismiss": "Nascondi per questo mese",

@@ -1291,6 +1291,27 @@
             "type": "string",
             "description": "The currency `availableToAssign` is in."
           },
+          "heldInBudget": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Above 0, in the currency of `availableToAssign`. It can be more than `availableToAssign`, when goals or an account’s balance took some of the money."
+              },
+              "isComplete": {
+                "type": "boolean",
+                "description": "False when some spending behind the amount could not be converted, so it is not exact."
+              }
+            },
+            "required": [
+              "amount",
+              "isComplete"
+            ],
+            "description": "The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: `availableToAssign` is not lowered by it. Null when no budget counts goals, nothing is held, no exchange rate converts it, or the budget could not be read."
+          },
           "exchangeRateMissing": {
             "type": "boolean",
             "description": "Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned."
@@ -11864,7 +11885,7 @@
     },
     "/v1/account/transaction/{transactionId}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 `transaction_amount_above_original`, with that amount in `details.max` and its currency in `details.currency`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 `transaction_currency_mismatch`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 `transaction_date_not_editable`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 `transaction_linked_in_own_currency`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 `transaction_has_loan_repayment`): change the repayment in the loan first.",
+        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 `transaction_amount_above_original`, with that amount in `details.max` and its currency in `details.currency`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 `transaction_currency_mismatch`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 `transaction_date_not_editable`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 `transaction_linked_in_own_currency`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 `transaction_has_loan_repayment`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (`transferIncoming`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send `asksAboutEntry: true` and can see the entry's account: the answer is a 409 `transfer_decision_required` and nothing is changed. Its `details` are texts: `reason` (`amount_differs`, `currency`, `linked`, `account_closed`, `account_connected`, `read_only` or `transfer_ends`), `answers` (separated by commas: `update`, `keep`, `delete`), `question`, the signed `entryAmount` and `paymentAmount` with `entryCurrency` and `paymentCurrency`, and with `currency` a `suggestedAmount` when there is a rate for the day. Send the same request again with the answer as `pairedEntry` and that `question` as `pairedEntryQuestion`; `update` in another currency also needs the amount received as `pairedEntryAmount`. Leave `pairedEntryAmount` out in the same currency: it is refused. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without `details`: send it again with `pairedEntry` as `keep` or `delete`.",
         "security": [
           {
             "bearerAuth": []
@@ -11941,12 +11962,31 @@
                       }
                     }
                   },
+                  "asksAboutEntry": {
+                    "type": "boolean"
+                  },
                   "pairedEntry": {
                     "type": "string",
                     "enum": [
                       "keep",
-                      "delete"
+                      "delete",
+                      "update"
                     ]
+                  },
+                  "pairedEntryAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                      }
+                    ]
+                  },
+                  "pairedEntryQuestion": {
+                    "type": "string",
+                    "maxLength": 64
                   },
                   "transferDestination": {
                     "type": [

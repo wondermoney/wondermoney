@@ -4,9 +4,9 @@ steps:
   - on: app
     open: /goals
     screen: goal-contribution
-    landmarks: [Review contribution, Hide for this month]
+    landmarks: [Review contribution, Hide for this month, { id: held-in-budget }]
   - on: app
     do:
       - tap: Review contribution
     screen: goal-assignment
-    landmarks: [Assign money to goal, Assign to goal]
+    landmarks: [Assign money to goal, { id: held-in-budget }, Assign to goal]

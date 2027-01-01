@@ -225,6 +225,7 @@
     "activity": "Matched with the bank’s transaction",
     "activity-date": "You had entered {date}",
     "links": {
+      "transfer": "another transfer",
       "loan_repayment": "a loan repayment",
       "reimbursement": "a reimbursement",
       "expense_group": "an expense group",

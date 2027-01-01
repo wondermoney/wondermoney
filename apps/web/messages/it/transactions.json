@@ -225,6 +225,7 @@
     "activity": "Abbinata alla transazione della banca",
     "activity-date": "Avevi inserito {date}",
     "links": {
+      "transfer": "un altro trasferimento",
       "loan_repayment": "una rata di un prestito",
       "reimbursement": "un rimborso",
       "expense_group": "un gruppo di spese",

@@ -432,13 +432,27 @@ describe('TransactionsRoute', () => {
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 409))
     expect(await deleteOne(41)).toBe('bank-synced')
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_matching_busy' }))
-    expect(await deleteOne(41)).toBe('error')
+    expect(await deleteOne(41)).toBe('busy')
     mockDeleteOneAsync.mockRejectedValueOnce(new PairedEntryUndecided())
     expect(await deleteOne(41)).toBe('dismissed')
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 500))
     expect(await deleteOne(41)).toBe('error')
     mockDeleteOneAsync.mockResolvedValueOnce(undefined)
     expect(await deleteOne(41)).toBe('success')
+  })
+
+  it('says a bulk delete has to wait while transfers are being matched', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    mockBulkDeleteAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_matching_busy' }))
+    expect(await (mockCapturedProps.onBulkDelete as (scope: number[]) => Promise<unknown>)([7, 4])).toEqual({ result: 'busy' })
+  })
+
+  it('tells a cancelled question about a new amount apart from a failure', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    mockMutateAmountAsync.mockRejectedValueOnce(new PairedEntryUndecided())
+    expect(await (mockCapturedProps.onEditAmount as (id: number, updatedAmount: string) => Promise<unknown>)(41, '9.99')).toBe('dismissed')
   })
 
   it('forwards an edited description alongside the amount', async () => {

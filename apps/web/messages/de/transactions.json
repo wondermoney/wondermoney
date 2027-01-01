@@ -225,6 +225,7 @@
     "activity": "Mit der Transaktion der Bank abgeglichen",
     "activity-date": "Ihr eingetragenes Datum: {date}",
     "links": {
+      "transfer": "andere Umbuchung",
       "loan_repayment": "Kreditrate",
       "reimbursement": "Erstattung",
       "expense_group": "Ausgabengruppe",

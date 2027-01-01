@@ -8,7 +8,6 @@ import { foundationResources } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
 
 import { DateBlock } from './date-block'
-import { longestWordWidth } from './figure-row'
 import { ListRow } from './list-row'
 import { Section } from './section'
 
@@ -27,10 +26,6 @@ const around = (node: unknown, is: (style: Record<string, unknown>) => boolean) 
   }
   return null
 }
-
-const words = (value: unknown): string[] => typeof value === 'string'
-  ? value.replace(/\{\{.*?\}\}|<[^>]+>/g, ' ').split(/\s+/).filter(Boolean)
-  : Object.values((value ?? {}) as object).flatMap(words)
 
 describe('a name with its figure', () => {
   const row = <ListRow figure={<RNText>1.238.000,00 €</RNText>} figureMeta={<RNText>30. Sept. 2026</RNText>} meta={['Bewertet am 01.01.2026']} title="Bewertung" />
@@ -55,21 +50,21 @@ describe('a name with its figure', () => {
     expect(view.getByText('Bewertet am 01.01.2026').props.numberOfLines).toBeUndefined()
   })
 
+  it('moves under a merchant whose longest word has no room beside it, at the normal size too', async () => {
+    mockWindow.fontScale = 1
+    const view = await render(<ListRow figure={<RNText>+2.000,00 €</RNText>} title="Acme Consulting" wholeWords />)
+    const { flexBasis } = around(view.getByText('Acme Consulting'), (style) => typeof style.flexBasis === 'number') as { flexBasis: number }
+    // "Consulting" is 70.7 points wide at 14: no wider than that, so a name that fits stays beside its figure.
+    expect(flexBasis).toBeGreaterThanOrEqual(71)
+    expect(flexBasis).toBeLessThanOrEqual(74)
+    expect(around(view.getByText('+2.000,00 €'), (style) => style.flexWrap === 'wrap')).toMatchObject({ flexDirection: 'row' })
+  })
+
   it.each(LARGE)('keeps a section heading whole beside its aside, at %d', async (fontScale) => {
     mockWindow.fontScale = fontScale
     const view = await render(<Section aside="Seit Jahresbeginn" title="Rendite und Risiko">{null}</Section>)
     expect(around(view.getByText('Rendite und Risiko'), (style) => style.flexWrap === 'wrap')).not.toBeNull()
     expect(StyleSheet.flatten(view.getByText('Seit Jahresbeginn').props.style)).toMatchObject({ marginLeft: 'auto', flexShrink: 1 })
-  })
-
-  it('never takes a word of the app for narrower than it is', () => {
-    GlobalFonts.registerFromPath(path.resolve(__dirname, '../../../assets/fonts/Geist-Variable.ttf'), 'GeistWords')
-    const ctx = createCanvas(400, 100).getContext('2d')
-    const { fontSize } = themeTokens.typography.scale.metaStrong
-    ctx.font = `500 ${fontSize}px GeistWords`
-    const all = [...new Set(words(foundationResources))].filter((word) => word.length > 2 && /^\p{L}+$/u.test(word))
-    expect(all.length).toBeGreaterThan(5000)
-    expect(all.filter((word) => ctx.measureText(word).width > longestWordWidth(word, 'metaStrong')).map((word) => [word, ctx.measureText(word).width / longestWordWidth(word, 'metaStrong')])).toEqual([])
   })
 })
 

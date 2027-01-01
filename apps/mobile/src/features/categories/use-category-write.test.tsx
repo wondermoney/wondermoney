@@ -52,9 +52,9 @@ describe('guarded category writes', () => {
     const affected = [
       categoriesKey(4), ['account-insights', 4, 'category-spending'], ['account-insights', 4, 'cashflow'],
       ['budgets', 'list', 4], ['budgets', 'month', 4, 1, 2026, 12], ['reports', 4, 'spending-by-category'],
-      ['insights', 4, 'current'], ['transactions', 4, 'aggregate', {}],
+      ['insights', 4, 'current'], ['transactions', 4, 'aggregate', {}], ['goals', 'available-to-assign', 4],
     ]
-    const unaffected = [['accounts', 4], ['net-worth', 4], ['recurring', 4, 'items'], ['reports', 3, 'cashflow']]
+    const unaffected = [['accounts', 4], ['net-worth', 4], ['recurring', 4, 'items'], ['reports', 3, 'cashflow'], ['goals', 4], ['goals', 'available-to-assign', 3]]
     seedQueries(client, [...affected.slice(1), ...unaffected])
     mockWrite.mockImplementation(async (endpoint, options) => {
       expect(endpoint).toMatchObject({ method: 'PATCH' })
