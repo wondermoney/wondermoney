@@ -116,6 +116,7 @@ export const YNAB_ALTERNATIVES: ReadonlyArray<YnabAlternative> = [
 			{ title: "Firefly III docs on GitHub: Importing data", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/tutorials/firefly-iii/importing-data.md" },
 			{ title: "Firefly III docs: Third-party bank data providers", url: "https://docs.firefly-iii.org/how-to/data-importer/import/third-party-providers/" },
 			{ title: "Firefly III docs: Third-party apps", url: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/apps/" },
+			{ title: "Firefly III docs: Third-party hosting", url: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/host/" },
 		],
 	},
 	{

@@ -11870,7 +11870,7 @@
           "chooseIf": "Quieres seguir dando una función a cada euro, o traer tu presupuesto de YNAB entero y no solo sus transacciones. También funciona sin conexión.",
           "skipIf": "Quieres apps móviles ya terminadas, varias monedas en un solo presupuesto o conexión bancaria sin mantener un servidor.",
           "rows": {
-            "free": "Todo. Mantienes tú el servidor o pagas a un proveedor, o usas un solo ordenador o navegador, sin servidor",
+            "free": "Todo. Mantienes tú el servidor o pagas a un proveedor, o usas un solo ordenador, sin servidor",
             "everyEuro": "Sí: solo presupuestas dinero que ya tienes, hasta que el importe por presupuestar queda a cero",
             "rollover": "Sí: lo que sobra se queda en la categoría. Lo que gastas de más sale del dinero del mes siguiente o, si lo prefieres, se queda en la categoría",
             "goals": "Plantillas de objetivos, como un importe para una fecha, en una función que su documentación llama experimental",

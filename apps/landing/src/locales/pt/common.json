@@ -11872,7 +11872,7 @@
           "chooseIf": "Queres continuar a dar uma função a cada euro, ou trazer o teu orçamento do YNAB inteiro e não só as transações. Também funciona offline.",
           "skipIf": "Queres apps de telemóvel já prontas, várias moedas num só orçamento ou ligação ao banco sem teres um servidor.",
           "rows": {
-            "free": "Tudo. Corres tu o servidor ou pagas a um serviço para o correr, ou usas um só computador ou browser, sem servidor",
+            "free": "Tudo. Corres tu o servidor ou pagas a um serviço para o correr, ou usas um só computador, sem servidor",
             "everyEuro": "Sim: só orçamentas dinheiro que já tens, até o valor por orçamentar ficar a zero",
             "rollover": "Sim: o que sobra fica na categoria. O que gastas a mais sai do dinheiro do mês seguinte ou, se preferires, fica na categoria",
             "goals": "Modelos de objetivos, como um valor até uma data, numa funcionalidade que a documentação diz ser experimental",

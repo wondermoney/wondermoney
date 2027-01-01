@@ -11872,7 +11872,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "chooseIf": "Vous voulez continuer à donner un rôle à chaque euro, ou reprendre votre budget YNAB entier et pas seulement ses transactions. Il fonctionne aussi hors ligne.",
           "skipIf": "Vous voulez des applications mobiles abouties, plusieurs devises dans un même budget ou la connexion bancaire sans gérer de serveur.",
           "rows": {
-            "free": "Tout. Vous gérez le serveur vous-même ou payez un hébergeur, ou vous utilisez un seul ordinateur ou navigateur, sans serveur",
+            "free": "Tout. Vous gérez le serveur vous-même ou payez un hébergeur, ou vous utilisez un seul ordinateur, sans serveur",
             "everyEuro": "Oui : vous ne budgétez que l'argent que vous avez déjà, jusqu'à ce que le montant à budgéter soit à zéro",
             "rollover": "Oui : ce qui reste demeure dans la catégorie. Un dépassement est pris sur l'argent du mois suivant ou, si vous préférez, reste dans la catégorie",
             "goals": "Des modèles d'objectifs, comme un montant pour une date, dans une fonction que sa documentation dit expérimentale",

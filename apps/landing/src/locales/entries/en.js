@@ -11872,7 +11872,7 @@ self.__WM_TRANSLATIONS__.en = {
           "chooseIf": "You want to keep giving every euro a job, or to bring your whole YNAB budget and not only its transactions. It also works offline.",
           "skipIf": "You want finished phone apps, several currencies in one budget, or bank sync without running a server.",
           "rows": {
-            "free": "Everything. You run the server yourself or pay a host, or use one computer or browser with no server",
+            "free": "Everything. You run the server yourself or pay a host, or use one computer with no server",
             "everyEuro": "Yes: you budget only money you already have, until the amount left to budget is zero",
             "rollover": "Yes: what's left stays in the category. An overspend comes out of next month's money, or stays in the category if you choose",
             "goals": "Goal templates, such as an amount by a date, in a feature its docs call experimental",

@@ -11870,7 +11870,7 @@
           "chooseIf": "Sie weiter jedem Euro eine Aufgabe geben oder Ihr ganzes YNAB-Budget mitnehmen möchten und nicht nur die Buchungen. Es funktioniert auch offline.",
           "skipIf": "Sie fertige Mobile-Apps, mehrere Währungen in einem Budget oder eine Bankanbindung ohne eigenen Server möchten.",
           "rows": {
-            "free": "Alles. Sie betreiben den Server selbst oder bezahlen einen Anbieter, oder Sie nutzen nur einen Computer oder Browser, ohne Server",
+            "free": "Alles. Sie betreiben den Server selbst oder bezahlen einen Anbieter, oder Sie nutzen nur einen Computer, ohne Server",
             "everyEuro": "Ja: Sie verplanen nur Geld, das Sie schon haben, bis der Betrag zum Verplanen bei null steht",
             "rollover": "Ja: Der Rest bleibt in der Kategorie. Mehrausgaben gehen vom Geld des nächsten Monats ab oder bleiben, wenn Sie das wählen, in der Kategorie",
             "goals": "Zielvorlagen, etwa ein Betrag bis zu einem Datum, in einer Funktion, die die Dokumentation experimentell nennt",

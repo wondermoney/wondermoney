@@ -11872,7 +11872,7 @@ self.__WM_TRANSLATIONS__.it = {
           "chooseIf": "Vuoi continuare a dare un compito a ogni euro, o portare con te l'intero budget di YNAB e non solo le transazioni. Funziona anche offline.",
           "skipIf": "Vuoi app per telefono già finite, più valute in un solo budget o il collegamento bancario senza gestire un server.",
           "rows": {
-            "free": "Tutto. Gestisci tu il server o paghi un servizio che lo faccia, oppure usi un solo computer o browser, senza server",
+            "free": "Tutto. Gestisci tu il server o paghi un servizio che lo faccia, oppure usi un solo computer, senza server",
             "everyEuro": "Sì: metti a budget solo il denaro che hai già, finché l'importo da distribuire arriva a zero",
             "rollover": "Sì: quello che avanza resta nella categoria. Quello che spendi in più viene tolto dal denaro del mese dopo o, se preferisci, resta nella categoria",
             "goals": "Modelli di obiettivo, come un importo entro una data, in una funzione che la documentazione definisce sperimentale",
