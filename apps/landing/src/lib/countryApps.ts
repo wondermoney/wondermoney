@@ -22,6 +22,7 @@
 import coverage from "@/content/bank-coverage.json"
 import { getComparison, type ComparisonRouteId, type ComparisonSource } from "./comparisons"
 import { FRANCE_APPS } from "./franceApps"
+import { GERMANY_APPS } from "./germanyApps"
 import { ITALY_APPS } from "./italyApps"
 import { PORTUGAL_APPS } from "./portugalApps"
 import type { BankCountry, RouteId } from "./routes"
@@ -97,7 +98,7 @@ export type CountryApps = Readonly<{
 }>
 
 /** Every country with a page. */
-export const COUNTRY_APPS: ReadonlyArray<CountryApps> = [PORTUGAL_APPS, SPAIN_APPS, ITALY_APPS, FRANCE_APPS]
+export const COUNTRY_APPS: ReadonlyArray<CountryApps> = [PORTUGAL_APPS, SPAIN_APPS, ITALY_APPS, FRANCE_APPS, GERMANY_APPS]
 
 /** A country's page, when it has one. */
 export function countryAppsOf(country: BankCountry): CountryApps | undefined {

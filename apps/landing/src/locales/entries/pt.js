@@ -12204,7 +12204,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "boonzi": "Nem o Boonzi, que também é português: segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
       },
       "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As sete dizem que mostram contas que tenhas noutros bancos.",
-      "banksNote": "Do Banco CTT, do Banco Montepio, do Bankinter e do Crédito Agrícola lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos.",
+      "banksNote": "Do Banco CTT, do Banco Montepio, do Bankinter e do Crédito Agrícola lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app.",
       "missing": {
         "missingBank": "Não liga o Banco CTT, que não está na lista da Enable Banking para Portugal. A Navefi indica-o; no WonderMoney importas o extrato.",
         "irs": "Não estima as tuas deduções no IRS, como faz a Navefi.",
@@ -12349,7 +12349,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "byHand": "Nem as apps que preenches tu, como a Savi, que tem orçamentos, e a Tally, que lê extratos em Norma 43 mas não tem orçamentos por categoria."
       },
       "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As seis dizem que mostram contas que tenhas noutros bancos.",
-      "banksNote": "Do Abanca, do Bankinter, do Ibercaja, do imagin, do Kutxabank e do Sabadell lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos, por isso confirma na tua app.",
+      "banksNote": "Do Abanca, do Bankinter, do Ibercaja, do imagin, do Kutxabank e do Sabadell lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app.",
       "missing": {
         "missingBank": "Não liga o imagin, que não está na lista da Enable Banking para Espanha. A Spendee, a Tesora e a Toshl indicam-no; no WonderMoney importas o extrato.",
         "homeValue": "Não estima quanto vale a tua casa, como faz a Tesora: és tu que indicas o valor."
@@ -12454,7 +12454,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
       },
       "banksBody": "Estas são as apps dos próprios bancos e, no caso da Intesa Sanpaolo, o homebanking, para os seus clientes. Os sete bancos dizem que podes ver aí contas que tenhas noutros bancos.",
-      "banksNote": "Do BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos, por isso confirma na tua app. As do Fineco e do UniCredit referem orçamentos para a tua própria conta.",
+      "banksNote": "Do BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app. As páginas do Fineco e do UniCredit referem orçamentos para a tua própria conta.",
       "missing": {
         "missingBank": "Não liga a Poste Italiane (BancoPosta e Postepay) nem a HYPE, que não estão na lista da Enable Banking para Itália. A Fast Budget, a Spendee e a Toshl indicam-nas; no WonderMoney importas um ficheiro com os teus movimentos."
       },
@@ -12574,7 +12574,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
       },
       "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As oito dizem que mostram contas que tenhas noutros bancos. Várias organizam os teus gastos; nenhuma das páginas que lemos diz que podes definir um orçamento teu. Do BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! e LCL lemos só as páginas na App Store.",
-      "banksNote": "Do AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos, por isso confirma na tua app. O La Banque Postale diz que a sua app deixou de as mostrar a 31 de julho de 2023.",
+      "banksNote": "Do AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app. O La Banque Postale diz que a sua app deixou de as mostrar a 31 de julho de 2023.",
       "missing": {
         "missingBank": "Não liga o BNP Paribas, o Hello bank!, o BforBank nem a Nickel, que não estão na lista da Enable Banking para França. A Bankin', a Linxo e a Spendee indicam os quatro; no WonderMoney importas um ficheiro com os teus movimentos."
       },
@@ -12582,13 +12582,13 @@ self.__WM_TRANSLATIONS__.pt = {
         "bankin": {
           "answer": "Francesa, com bancos ligados no plano grátis",
           "chooseIf": "Queres os teus bancos franceses ligados sem pagar nem registar uma chave, BNP Paribas incluído, ou cashback no que compras.",
-          "skipIf": "Queres as tuas próprias categorias, as contas-poupança ligadas ou uma exportação sem pagar, ou uma app na web.",
+          "skipIf": "Queres as tuas próprias categorias, as contas-poupança ligadas ou uma exportação sem pagar.",
           "rows": {
             "price": "Grátis, com anúncios. Na App Store francesa, o Plus custa 4,99 € por mês ou 39,99 € por ano e acrescenta contas-poupança e de investimento, as tuas próprias categorias e uma exportação. O Pro, para contas profissionais, custa 19,99 € por mês ou 99,99 € por ano",
             "banks": "No plano grátis. Refere mais de 350 bancos em vários países, entre eles BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
             "language": "Francês, na app e no site",
             "local": "Uma empresa francesa, independente dos bancos. Cashback em marcas como a Fnac e a Franprix",
-            "platforms": "iPhone, iPad e Android",
+            "platforms": "iPhone, iPad e Android. Os termos dizem que também o podes usar no site, sem dizer o que funciona lá",
             "budgeting": "Um orçamento que defines para cada categoria de gastos, uma previsão do saldo no fim do mês e um aviso antes de ficares a descoberto. Os orçamentos passados vêm com o Plus"
           }
         },
@@ -12675,6 +12675,132 @@ self.__WM_TRANSLATIONS__.pt = {
         "societeGenerale": {
           "otherBanks": "Contas bancárias e poupanças noutros bancos, na app",
           "spending": "Gastos organizados por categorias"
+        }
+      }
+    },
+    "germanyApps": {
+      "metaTitle": "As melhores apps de orçamento na Alemanha — WonderMoney",
+      "metaDescription": "Sete apps de orçamento para a Alemanha: que bancos ligam, se estão em alemão, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento na Alemanha",
+      "heroSubtitle": "Sete apps para fazeres o teu orçamento na Alemanha: que bancos alemães liga cada uma, se está em alemão e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Se queres os teus bancos alemães ligados e orçamentos de graça, vê primeiro a finanzblick: a ligação aos bancos, os orçamentos e a versão web não custam nada, e não há chave para registar. A Outbank guarda os teus dados nos teus próprios dispositivos por 39,99 € por ano, e a Finanzguru encontra os teus contratos, com orçamentos teus no plano pago. O WonderMoney também é grátis, mas primeiro registas uma chave gratuita na Enable Banking, e não liga o comdirect, o Postbank nem a Trade Republic. Em troca, cada pessoa do teu agregado tem o seu próprio acesso, os teus investimentos ficam ao lado do orçamento e podes corrê-lo no teu próprio servidor.",
+      "tableTitle": "As sete apps na Alemanha",
+      "rows": {
+        "price": "Preço na Alemanha",
+        "banks": "Bancos alemães",
+        "language": "Em alemão",
+        "local": "Feito para a Alemanha"
+      },
+      "leftOut": {
+        "finary": "A Finary não está na tabela: o plano grátis acompanha os teus investimentos, e o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano sem desconto:",
+        "moneyMoney": "Nem a MoneyMoney, uma app alemã com orçamentos por categoria: só funciona num Mac, a partir de 79,99 € por ano.",
+        "starMoney": "Nem a StarMoney: a página na App Store da sua app para telemóvel refere contas e pagamentos, mas não orçamentos.",
+        "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
+      },
+      "banksBody": "Estas são as apps dos próprios bancos e, no caso das Sparkassen, também o homebanking. As cinco dizem que podes ver aí contas que tenhas noutros bancos. Das páginas que lemos, só as das Sparkassen dizem que podes definir orçamentos por categoria. Do 1822direkt e do C24 Bank lemos só as páginas na App Store.",
+      "banksNote": "Do comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken e Targobank lemos só as páginas na App Store. As do GLS Bank e dos PSD Banken indicam «multibanking» sem dizer mais. As outras não dizem que mostram contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app.",
+      "missing": {
+        "missingBank": "Não liga o comdirect, o Postbank nem a Trade Republic, que não estão na lista da Enable Banking para a Alemanha. O 1822direkt e o Consorsbank também não aparecem com esses nomes, só as empresas por trás deles, a Frankfurter Sparkasse e o BNP Paribas Niederlassung Deutschland, por isso confirma antes de registares uma chave. A Finanzguru, a Outbank e a Spendee indicam o comdirect, o Postbank e a Trade Republic; no WonderMoney importas um ficheiro com os teus movimentos."
+      },
+      "apps": {
+        "finanzblick": {
+          "answer": "Alemã e grátis, com bancos ligados e orçamentos incluídos",
+          "chooseIf": "Queres ligação aos bancos e orçamentos sem pagar nem registar uma chave, transferências a partir da mesma app, ou os movimentos relevantes para os impostos organizados para o WISO Steuer.",
+          "skipIf": "O teu banco é fora da Alemanha, ou não queres abrir uma conta Buhl.",
+          "rows": {
+            "price": "Grátis: sem subscrição nem compras na app. Precisas de uma conta Buhl gratuita",
+            "banks": "Grátis. Refere mais de 4000 bancos na Alemanha, ligados pela norma alemã FinTS (HBCI), entre eles Sparkasse, Volksbank, DKB, Postbank, Deutsche Bank, Commerzbank, N26",
+            "language": "Alemão, na app e no site",
+            "local": "Feita pela Buhl, a empresa do WISO Steuer, com servidores na Alemanha. Deteta os movimentos que contam para a tua declaração de impostos e passa-os para o WISO Steuer",
+            "platforms": "iPhone, iPad, Android e web, com uma app para Apple Watch",
+            "budgeting": "Orçamentos que defines, com um aviso antes de os ultrapassares, e as tuas próprias categorias"
+          }
+        },
+        "finanzguru": {
+          "answer": "Alemã, para encontrar os teus contratos, com orçamentos no plano pago",
+          "chooseIf": "Queres que os teus contratos e seguros sejam encontrados a partir dos pagamentos e cancelados na app ou, com o Plus, ver quanto sobra até ao próximo salário.",
+          "skipIf": "Queres definir os teus próprios orçamentos ou ver mais de três meses para trás sem pagar, ou uma app na web.",
+          "rows": {
+            "price": "Grátis para as tuas contas, gastos e contratos, até três meses para trás. O Plus, com orçamentos teus, previsões e o histórico completo, custa 0,99 € por semana no site",
+            "banks": "No plano grátis. Refere mais de 4000 bancos e fornecedores, entre eles Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
+            "language": "Alemão, na app e no site",
+            "local": "Uma app alemã, supervisionada pela BaFin. Reconhece os teus contratos e seguros e pode cancelá-los. Também oferece aconselhamento de seguros gratuito e faz a mediação de uma conta de reforma com apoio do Estado (Altersvorsorgedepot)",
+            "platforms": "iPhone, iPad, Android e Macs com Apple silicon",
+            "budgeting": "Orçamentos que defines, com o Plus. O plano grátis mostra as tuas receitas, gastos e contratos"
+          }
+        },
+        "outbank": {
+          "answer": "Alemã, com os teus dados só nos teus dispositivos, por subscrição",
+          "chooseIf": "Queres os teus dados financeiros guardados nos teus próprios dispositivos e em mais lado nenhum, o comdirect, o Postbank ou a Trade Republic ligados, ou transferências a partir da app.",
+          "skipIf": "Queres uma app grátis, ou uma app na web.",
+          "rows": {
+            "price": "3,99 € por mês ou 39,99 € por ano depois de 14 dias grátis. O Business, para contas profissionais, custa 9,99 € por mês ou 99,99 € por ano",
+            "banks": "Incluídos. Refere mais de 4500 bancos e fornecedores na Alemanha, Áustria e Suíça, entre eles Sparkasse, Volksbank, ING, comdirect, DKB, Postbank, C24, Trade Republic",
+            "language": "Alemão, na app e no site",
+            "local": "Uma app alemã. Reconhece os teus contratos e os prazos para os cancelar, e acompanha seguros alemães e cartões de pontos como o Payback",
+            "platforms": "iPhone, iPad, Mac, Android e Apple Watch",
+            "budgeting": "Orçamentos e objetivos de poupança que defines, com as tuas próprias categorias e regras"
+          }
+        },
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos alemães no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch, ou o comdirect ou o Postbank ligados sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para a Alemanha, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 1106 nomes para a Alemanha, entre eles Deutsche Bank, Commerzbank, ING, comdirect, Postbank, N26, C24, Trade Republic",
+            "language": "Alemão, na app e no site para a Alemanha"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos alemães no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha, ou o comdirect ligado: os orçamentos do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store alemã, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. Conta 3209 ligações para a Alemanha, e a página indica algumas, como Deutsche Bank, Commerzbank, HypoVereinsbank, ING, comdirect, N26",
+            "language": "Alemão, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store alemã indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os da Alemanha",
+            "language": "Alemão, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos alemães mas sem o comdirect nem o Postbank, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com os teus bancos alemães e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "A tua conta principal é no comdirect, no Postbank ou na Trade Republic, preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para a Alemanha, a maioria Sparkassen, Volksbanken e Raiffeisenbanken, e inclui Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; não inclui comdirect, Postbank nem Trade Republic",
+            "language": "Alemão, na web e nas apps para telemóvel",
+            "local": "Ainda nada: as suas regras de categorias já feitas não abrangem lojas alemãs"
+          }
+        }
+      },
+      "bankApps": {
+        "direkt1822": {
+          "otherBanks": "Contas noutros bancos, que acrescentas na app"
+        },
+        "c24": {
+          "otherBanks": "Contas noutros bancos, que ligas na app",
+          "spending": "Gastos organizados por categorias, com dicas sobre pagamentos regulares e contratos"
+        },
+        "sparda": {
+          "otherBanks": "Contas noutros bancos compatíveis com FinTS (HBCI), com saldos e movimentos, nos Sparda-Banken aderentes"
+        },
+        "sparkasse": {
+          "otherBanks": "Contas e contas de investimento noutros bancos, na app e no homebanking, e, nas Sparkassen aderentes, transferências a partir delas. Escreves os dados de acesso que usas no outro banco",
+          "spending": "Finanzplaner, grátis, que ativas no homebanking: gastos por categoria em todas as contas ligadas, orçamentos que defines e uma previsão para o mês. A app mostra os gráficos e permite planear um orçamento numa conta offline que preenches à mão; algumas funções dependem da tua Sparkasse"
+        },
+        "volksbanken": {
+          "otherBanks": "As contas que escolheres noutros bancos, que acrescentas na app VR Banking",
+          "spending": "Entradas e saídas analisadas num livro de contas digital, nos bancos aderentes"
         }
       }
     }
