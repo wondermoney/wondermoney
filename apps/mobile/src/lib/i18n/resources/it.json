@@ -3392,10 +3392,14 @@
       "network-ambiguous": "La connessione si è interrotta durante il salvataggio. L'esito è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
       "invalid-response": "Il server non ha confermato in modo sicuro la modifica alla categoria. I tuoi valori sono stati conservati.",
       "invalid": "Inserisci un importo positivo e seleziona esplicitamente una ricorrenza.",
+      "adjustment-over-left": "Non puoi togliere più di quanto resta in questa categoria questo mese.",
+      "adjustment-left-unknown": "Non è stato possibile convertire alcune spese, quindi non sappiamo quanto resta da togliere.",
       "general": "Impossibile salvare la modifica alla categoria. I tuoi valori sono stati conservati."
     },
     "scopeForward": "Il mese selezionato e tutti quelli successivi",
-    "confirmMessage": "Applicare questo importo e questa ricorrenza da {{start}} in poi, anche negli anni seguenti? I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno."
+    "confirmMessage": "Applicare questo importo e questa ricorrenza da {{start}} in poi, anche negli anni seguenti? I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno.",
+    "confirmChangesMessage": "Applicare le tue modifiche da {{start}} in poi, anche negli anni seguenti? I mesi precedenti, i saldi dei conti e le transazioni di spesa non cambieranno.",
+    "confirmAdjustmentStays": "Il saldo iniziale o la rettifica resta in questo mese."
   },
   "budgetIncome": {
     "title": "Entrate",
@@ -3616,6 +3620,7 @@
     "chartCaption": "Entrate previste a confronto con le spese attese per mese. Le spese attese sono il piano di ogni categoria, o di più se le spese finora e le voci ricorrenti in arrivo lo superano già.",
     "planned": "Previsto",
     "carried": "Riportato",
+    "adjustments": "Rettifiche",
     "spentSoFar": "Speso finora",
     "recurringProjected": "Ricorrenti (stimati)",
     "expectedSpending": "Spese attese",
@@ -3815,8 +3820,8 @@
     "high": "Alta",
     "currentBalance": "Saldo attuale",
     "annualInterestRatePercent": "Tasso di interesse annuo (%)",
-    "minimumPayment": "Pagamento minimo",
-    "extraPayment": "Pagamento extra",
+    "minimumPayment": "Rata minima mensile",
+    "extraPayment": "Pagamento extra mensile",
     "rateError": "Inserisci un tasso tra 0 e 1000%.",
     "extraError": "Inserisci zero o un importo positivo. L'unità minima è {{amount}}.",
     "checking": "Verifica della disponibilità…",
@@ -3832,7 +3837,6 @@
     "optional": "Facoltativo",
     "moneyHint": "Inserisci un importo positivo con al massimo quattro decimali",
     "dateHint": "Facoltativa. Scegli una data futura",
-    "currencyTitle": "Usa la valuta del tuo profilo",
     "currencyHelper": "Il tuo obiettivo usa la valuta del tuo profilo.",
     "validation": "Controlla tutti i campi obbligatori. Gli importi devono essere positivi con al massimo quattro decimali e la data facoltativa deve essere futura",
     "review": "Rivedi obiettivo",
@@ -7015,6 +7019,22 @@
     "stale": "I dati sono cambiati. Controlla gli importi aggiornati prima di riprovare.",
     "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
     "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
+  },
+  "budgetAdjustment": {
+    "starting": "Saldo iniziale",
+    "startingHelp": "Quello che questa categoria ha già. Si aggiunge solo a questo mese e il tuo piano resta invariato.",
+    "startingThisMonth": "Se vale solo per questo mese, il saldo non passa al mese successivo, a meno che quel mese abbia già il riporto attivo.",
+    "label": "Rettifica di questo mese",
+    "help": "Cambia quanto può spendere questa categoria questo mese. Il tuo piano resta invariato.",
+    "direction": "Aggiungi o togli",
+    "add": "Aggiungi",
+    "takeOut": "Togli",
+    "lineIn": "+{{amount}} di rettifica",
+    "lineOut": "−{{amount}} di rettifica",
+    "invalid": "Inserisci un importo positivo con i decimali della valuta, oppure lascia vuoto.",
+    "removeTitle": "Disattivare il riporto?",
+    "removeBody": "Questa categoria ha un saldo iniziale o una rettifica nei mesi che stai modificando. Disattivando il riporto viene eliminato.",
+    "removeConfirm": "Disattiva ed elimina"
   },
   "budgetReview": {
     "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",

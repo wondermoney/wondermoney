@@ -20,7 +20,7 @@ jest.mock('victory-native', () => ({
 }))
 
 const month = (overrides: Partial<BudgetForecastMonthDto>): BudgetForecastMonthDto => ({
-  budgeted: 300, carriedIn: 0, complete: true, expectedSpend: 300, income: 2000, kind: 'future', month: 1, net: 1700, projectedSpend: 45, spent: null, year: 2027, ...overrides,
+  adjustment: 0, budgeted: 300, carriedIn: 0, complete: true, expectedSpend: 300, income: 2000, kind: 'future', month: 1, net: 1700, projectedSpend: 45, spent: null, year: 2027, ...overrides,
 })
 
 /** A response as the API sends it, with the fields the phone leaves out. */
@@ -30,7 +30,7 @@ const response = (months: BudgetForecastMonthDto[], overrides: Record<string, un
   budgetKey: 3,
   completeness: { currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedRecurringItems: 0, unconvertedTransactions: 0 },
   currencyCode: 'EUR',
-  months: months.map((item) => ({ ...item, available: item.budgeted + item.carriedIn, recurring: [] })),
+  months: months.map((item) => ({ ...item, available: item.budgeted + item.carriedIn + item.adjustment, recurring: [] })),
   ...overrides,
 })
 
@@ -55,6 +55,12 @@ describe('BudgetForecastSection', () => {
     // A later month has no spending and nothing carried: dashes, never zeros.
     expect(view.getByLabelText('January 2027, Projected, Left over: €1,700.00, Planned: €300.00, Carried in: Not available, Spent so far: Not available, Recurring (projected): €45.00, Expected spending: €300.00, Planned income: €2,000.00')).toBeOnTheScreen()
     expect(within(view.getByTestId('budget-forecast-2027-1')).getAllByText('—')).toHaveLength(2)
+  })
+
+  it('says what adjustments add to a month that has one, and nothing in the others', async () => {
+    const { view } = await renderSection(loaded([{ ...december, adjustment: 400 }, month({})]))
+    expect(view.getByLabelText(/^December 2026.*Adjustments: €400\.00/)).toBeOnTheScreen()
+    expect(within(view.getByTestId('budget-forecast-2027-1')).queryByText('Adjustments')).toBeNull()
   })
 
   it('spaces the colon as French does', async () => {

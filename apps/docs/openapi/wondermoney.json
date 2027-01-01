@@ -1433,7 +1433,8 @@
             "items": {
               "type": "object",
               "additionalProperties": {}
-            }
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`."
           },
           "countsGoals": {
             "type": "boolean",
@@ -1742,7 +1743,8 @@
             "items": {
               "type": "object",
               "additionalProperties": {}
-            }
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`."
           },
           "goalContributions": {
             "type": [
@@ -4124,7 +4126,8 @@
               "funded",
               "on_track",
               "paused"
-            ]
+            ],
+            "description": "`behind` when something is missing this month, or when a debt’s monthly payment never pays it off (`debtProjection.paysOff` is false)."
           }
         },
         "required": [
@@ -15857,7 +15860,7 @@
                     "forecast": {
                       "type": "object",
                       "additionalProperties": {},
-                      "description": "In each of its `months`, `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`."
+                      "description": "In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`."
                     }
                   },
                   "required": [
@@ -16686,7 +16689,7 @@
     },
     "/v1/budget/{budgetKey}/{year}/{month}/{categoryKey}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nAnswers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.",
+        "description": "**Required scope:** `write`.\n\nChanges a category's plan, recurrence, rollover or adjustment. The plan, recurrence and rollover also change in the following months unless `applyToFollowingMonths` is false; an adjustment is always this month's only. One that takes out more than the category has left answers 400 with the code `budget_adjustment_over_left`. Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.",
         "security": [
           {
             "bearerAuth": []
@@ -16745,6 +16748,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "adjustment": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -999999999,
+                    "maximum": 999999999,
+                    "description": "An amount added to what this month may spend, on top of the plan and what rollover carries in, in the budget's currency: a starting balance, or a correction. Negative takes out, and cannot take out more than the category has left. `null` or 0 removes it. Needs rollover on. It is set for this month only, whatever `applyToFollowingMonths` says, and what is left of it carries on through rollover."
+                  },
                   "amount": {
                     "anyOf": [
                       {
@@ -16770,6 +16782,11 @@
                       "MONTHLY_14",
                       "QUARTERLY"
                     ]
+                  },
+                  "removeAdjustments": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Send true to turn rollover off for months that have an adjustment, which removes them. Without it, that change answers 409 with the code `budget_adjustment_removal_unconfirmed` and changes nothing."
                   },
                   "rolloverEnabled": {
                     "type": "boolean"

@@ -1,4 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
 import { invalidateAfterPortfolioTransaction } from "./portfolioInvalidation";
@@ -25,7 +27,12 @@ interface CreatePortfolioTransactionRequest {
 const useCreatePortfolioTransaction = () => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [
+      ["portfolio-transactions"],
+      ["portfolios-transactions"],
+      ["portfolio-holdings"],
+    ],
     mutationFn: (params: CreatePortfolioTransactionRequest) => {
       const { portfolioId, ...rest } = params;
       return api.post(`/v1/portfolio/${portfolioId}/transaction`, rest);

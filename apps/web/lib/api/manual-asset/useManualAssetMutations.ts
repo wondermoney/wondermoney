@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
@@ -39,7 +40,8 @@ export function invalidateManualAssets(
 
 export function useCreateManualAsset() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["manual-assets"]],
     mutationFn: async (payload: CreateManualAssetRequest) => {
       const { data } = await api.post<{ asset: ManualAsset }>(
         "/v1/manual-assets",
@@ -144,7 +146,8 @@ export interface ImportManualAssetRequestRow {
 /** Creates every row of a manual-assets file as an asset with its valuation, or none of them. */
 export function useImportManualAssets() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["manual-assets"]],
     mutationFn: async (assets: ImportManualAssetRequestRow[]) => {
       const { data } = await api.post<{
         assets: { manualAssetKey: number; name: string }[];

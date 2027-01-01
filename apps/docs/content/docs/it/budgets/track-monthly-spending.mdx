@@ -36,7 +36,7 @@ Controlla di aver selezionato il mese giusto e che le transazioni recenti abbian
 
 ## Rivedere una categoria oltre il piano [#review-a-category-over-plan]
 
-Quando una categoria ha speso più di quanto ha per il mese in corso, il mese del budget la mostra sopra le categorie. Se sono più di una, è quella che lo supera di più. Vedi di quanto lo supera, quanto è stato speso e quanto era disponibile, riporto compreso.
+Quando una categoria ha speso più di quanto ha per il mese in corso, il mese del budget la mostra sopra le categorie. Se sono più di una, è quella che lo supera di più. Vedi di quanto lo supera, quanto è stato speso e quanto era disponibile, riporto e rettifica compresi.
 
 - **Rivedi il piano** apre il modulo di modifica della categoria con un'**Anteprima di questo mese**: quanto il nuovo importo lascia nella categoria, il totale pianificato e, se il piano supera le tue entrate, di quanto. La modifica vale solo per questo mese, a meno che tu non scelga anche i mesi successivi. Chi ha accesso in sola lettura nella famiglia non vede questo pulsante.
 - **Sposta da un’altra categoria** compare anche nel menu della categoria che ha superato il piano. Scegli una categoria mensile con denaro disponibile. L’importo iniziale è il minore tra quanto manca e quanto può dare la categoria. Puoi cambiarlo fino all’importo disponibile, senza superare quanto previsto per questo mese. Entrambe le categorie devono essere mensili.
@@ -73,9 +73,22 @@ Con il riporto attivo, ogni mese mostra quanto può spendere: il suo budget più
 - Se il mese scorso contiene una transazione in una valuta che non ha ancora un tasso di cambio, le spese note vengono comunque riportate, e l'importo riportato è segnalato come forse troppo alto finché non viene pubblicato un tasso.
 - Le email di avviso sul budget confrontano le spese con lo stesso importo, budget più riporto.
 
+### Partire da quello che hai già [#start-with-what-you-already-have]
+
+Quando attivi il riporto, puoi inserire un **Saldo iniziale**: quello che la categoria ha già. Attivandolo si scelgono anche i mesi successivi, così il saldo passa da un mese all'altro. Con un saldo iniziale di 400 e un piano di 50, il mese ha 450 da spendere e, se non spendi nulla, il mese successivo riceve 450.
+
+In seguito, modifica la categoria in qualsiasi mese con il riporto attivo per impostare una **Rettifica di questo mese**. **Aggiungi** mette denaro e **Togli** lo toglie, fino a quanto resta nella categoria. Cambia l'importo, oppure cancellalo per eliminare la rettifica. Ogni mese ne ha al massimo una, quindi un nuovo importo sostituisce il precedente.
+
+- La rettifica ha una riga tutta sua sotto il budget, come "+400 € di rettifica", separata da quello che arriva dal mese scorso.
+- Vale per il mese in cui la imposti, anche quando applichi il resto della modifica ai mesi successivi. Quei mesi ricevono quello che ne avanza con il riporto.
+- L'importo viene controllato con quello che resta nella categoria quando lo salvi. Se in seguito abbassi un piano o modifichi un mese precedente, un mese può comunque finire sotto zero.
+- Il tuo piano, **Da pianificare**, le spese, i saldi dei conti e il report Budget e consuntivo restano uguali, e non viene registrata alcuna transazione. Speso, rimanente, avvisi sul budget, previsione e assistente ne tengono conto.
+- Se disattivi il riporto in un mese che ne ha una, WonderMoney te lo chiede prima, perché così viene eliminata.
+- Chi ha accesso in sola lettura nella famiglia la vede, ma non può cambiarla.
+
 ## Vedere i prossimi mesi [#see-the-months-ahead]
 
-Sul web e nell'app mobile, la pagina annuale del budget termina con una **Previsione** di questo mese e dei prossimi 3, 6 o 12 mesi. Per ogni mese mostra il piano, l'eventuale importo riportato, quanto hai speso finora (solo per questo mese), quanto dovrebbero costare i pagamenti ricorrenti, le spese attese, le entrate previste e quanto avanza.
+Sul web e nell'app mobile, la pagina annuale del budget termina con una **Previsione** di questo mese e dei prossimi 3, 6 o 12 mesi. Per ogni mese mostra il piano, l'eventuale importo riportato, le eventuali rettifiche, quanto hai speso finora (solo per questo mese), quanto dovrebbero costare i pagamenti ricorrenti, le spese attese, le entrate previste e quanto avanza.
 
 - Solo lo **Speso finora** di questo mese è spesa reale, fino alla data indicata nella previsione. I mesi successivi non ne hanno e mostrano un trattino; tutte le altre cifre sono proiezioni.
 - I pagamenti ricorrenti vengono da **Bollette e abbonamenti**: quelli confermati e quelli rilevati con alta affidabilità, quando la loro categoria è nel budget e vengono pagati da uno dei suoi conti. Ognuno è collocato nelle date previste dalla sua frequenza, da oggi in poi. Un pagamento in un'altra valuta viene convertito all'ultimo tasso di cambio; se non c'è ancora un tasso, resta fuori e il mese è segnalato come incompleto.

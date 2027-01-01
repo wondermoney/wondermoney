@@ -14,6 +14,11 @@ export type BudgetSubRow = {
    * of its subcategories'.
    */
   rolledOver?: number;
+  /**
+   * The amount set for this month on top of the plan (a starting balance or a correction), negative
+   * when it takes out; 0 or absent for none. A parent row holds the sum of its subcategories'.
+   */
+  adjustment?: number;
   /** Rollover is on for the row (a parent row: for any subcategory). */
   rolloverEnabled?: boolean;
   /** The carry rests on spending that could not be converted, so it may be too high. */
@@ -33,5 +38,6 @@ export type BudgetRowLike = {
   bgColor?: string;
   isSystemCategory?: boolean;
   rolledOver?: number;
+  adjustment?: number;
   subRows?: BudgetRowLike[];
 };

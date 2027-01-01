@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/Label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Textarea } from "@/components/ui/textarea";
 import useAccounts from "@/lib/api/account/useAccounts";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import useCreateGoal from "@/lib/api/goals/useCreateGoal";
 import {
   type CalculatorGoalHandoffPayload,
@@ -161,6 +161,7 @@ export function CalculatorGoalHandoffReview({
       await finish("goal", goalKey ? `/goals/${goalKey}` : "/goals");
       toast.success(t("goals.create-success"));
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),

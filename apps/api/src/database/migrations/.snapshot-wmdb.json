@@ -8521,6 +8521,23 @@
       "name": "budget_template_category",
       "schema": "public",
       "columns": {
+        "adjustment": {
+          "name": "adjustment",
+          "type": "numeric(18,4)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 18,
+          "scale": 4,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
+        },
         "amount_budgeted": {
           "name": "amount_budgeted",
           "type": "numeric(18,4)",

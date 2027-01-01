@@ -57,9 +57,9 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
    * The rows of one budget month per budget (`selector`) of every budget of the household the
    * member sees, whoever created it: the household's, and their own personal ones, never another
    * member's personal budget (`budget-visibility.ts`). Each row carries the days that month covers,
-   * and with rollover on `amountAvailable`: its budget plus last month's rollover. Only the rows the
-   * budget page shows: a subcategory with no live subcategories of its own, of this household or a
-   * system one.
+   * and with rollover on `amountAvailable`: its budget plus last month's rollover and the
+   * month's adjustment. Only the rows the budget page shows: a subcategory with no live
+   * subcategories of its own, of this household or a system one.
    */
   async loadBudgetAllocations(appuserKey: number, tenantKey: number, selector: BudgetMonthSelector): Promise<BudgetAllocationRow[]> {
     const budgets = await this.em.getConnection().execute<{ budgetKey: number; periodStartDay: number }[]>(

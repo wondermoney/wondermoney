@@ -606,6 +606,10 @@
   "toast-portfolio-add-transaction-success": "Transaction enregistrée. L’historique des performances est en cours de mise à jour.",
   "toast-add-transaction-error": "La transaction n’a pas pu être ajoutée. Réessayez plus tard.",
   "toast-receipt-already-saved": "Ce reçu était déjà enregistré. Si vous avez changé quelque chose depuis, modifiez la transaction.",
+  "saveUnconfirmed": {
+    "title": "L’enregistrement n’a pas pu être confirmé",
+    "description": "Il a peut-être abouti. Vérifiez si l’élément est déjà là avant d’enregistrer à nouveau."
+  },
   "toast-edit-transaction-success": "Transaction mise à jour.",
   "toast-edit-transaction-error": "La transaction n’a pas pu être mise à jour. Réessayez plus tard.",
   "toast-import-transactions-success": "Transactions importées.",
@@ -2479,7 +2483,7 @@
     "debt-payoff-by": "Fin de remboursement :",
     "debt-payoff-timeline": "Calendrier de remboursement",
     "debt-never-pays-off": "Paiement trop faible",
-    "debt-never-pays-off-hint": "Le paiement mensuel ne couvre pas les intérêts : cette dette ne sera jamais remboursée. Augmentez le paiement minimum ou supplémentaire.",
+    "debt-never-pays-off-hint": "Le paiement mensuel ne couvre pas les intérêts : cette dette ne sera jamais remboursée. Augmentez le paiement mensuel minimum ou supplémentaire.",
     "debt-payoff-plan": "Plan de remboursement",
     "debt-apr": "taux nominal",
     "debt-payoff-date": "Date de fin de remboursement",

@@ -23,6 +23,7 @@ import { Colon } from "@/components/ui/Marks";
 import { Category as CategoryType } from "@/lib/api/category/useCategories";
 import useCreateCategory from "@/lib/api/category/useCreateCategory";
 import useEditCategory from "@/lib/api/category/useEditCategory";
+import { isSaveUnconfirmedError } from "@/lib/api/errors";
 import {
   countsAsSpending as categoryCountsAsSpending,
   getCategoryTranslationKey,
@@ -246,7 +247,8 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
         });
 
         onFormReset?.();
-      } catch {
+      } catch (error) {
+        if (isSaveUnconfirmedError(error)) return;
         setError("root.server", {
           message: t(isEditing ? "toast-update-category-error" : "toast-create-category-error"),
         });

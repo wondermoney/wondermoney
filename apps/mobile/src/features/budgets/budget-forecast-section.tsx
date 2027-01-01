@@ -149,6 +149,8 @@ function ForecastMonth({ month, currency, locale }: { month: BudgetForecastMonth
     [t('budgetForecast.planned'), month.budgeted],
     // Nothing carried is a dash, as on web.
     [t('budgetForecast.carried'), month.carriedIn === 0 ? null : month.carriedIn, month.carriedIn < 0],
+    // Few budgets have one, so only a month that does says so.
+    ...(month.adjustment === 0 ? [] : [[t('budgetForecast.adjustments'), month.adjustment] as const]),
     // Only the current month has spending; a later one shows a dash, never a zero.
     [t('budgetForecast.spentSoFar'), month.spent],
     [t('budgetForecast.recurringProjected'), month.projectedSpend],

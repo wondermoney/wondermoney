@@ -14,6 +14,8 @@ import { addCategory, type Household } from './finance-fixtures';
 
 export interface BudgetLine {
   accounts?: Account[];
+  /** Set on every month of the line. */
+  adjustment?: number;
   amount: number;
   category?: Category;
   /** Months of `year` to store; defaults to all twelve. */
@@ -32,7 +34,7 @@ export async function addBudget(em: EntityManager, household: Household, input: 
     const category = line.category ?? (await addCategory(em, household, line.name ?? `Category ${index}`));
     categories.push(category);
     for (const month of line.months ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
-      const row = em.create(BudgetTemplateCategory, { amountBudgeted: line.amount, budgetKey: budget, categoryKey: category, month, recurrency: line.recurrency, rolloverEnabled: line.rolloverEnabled ?? false, year: line.year }, { partial: true });
+      const row = em.create(BudgetTemplateCategory, { adjustment: line.adjustment ?? null, amountBudgeted: line.amount, budgetKey: budget, categoryKey: category, month, recurrency: line.recurrency, rolloverEnabled: line.rolloverEnabled ?? false, year: line.year }, { partial: true });
       if (line.accounts) row.accounts.add(line.accounts);
     }
   }

@@ -111,6 +111,8 @@ export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
   if (input.paused) status = 'paused';
   else if (remainingToTarget === 0) status = 'funded';
   else if (monthlyShortfall !== null && monthlyShortfall > 0) status = 'behind';
+  // Not a status of its own: released apps would read a new value as unknown.
+  else if (debtProjection?.paysOff === false) status = 'behind';
 
   return {
     assignedThisMonth: input.assignedThisMonth,

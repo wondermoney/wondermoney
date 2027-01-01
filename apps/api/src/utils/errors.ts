@@ -112,6 +112,21 @@ export const ERROR_CODE = {
   /** Applying a proposal that was dismissed or failed, or dismissing one already applied or failed (409). */
   ASSISTANT_PROPOSAL_NOT_PENDING: 'assistant_proposal_not_pending',
   /**
+   * A budget category's negative adjustment would leave the month below zero: it takes out more
+   * than the category has left (400).
+   */
+  BUDGET_ADJUSTMENT_OVER_LEFT: 'budget_adjustment_over_left',
+  /**
+   * A negative adjustment on a category with spending, or a carried amount, that could not be
+   * converted into the budget's currency, so what it has left is not known (409).
+   */
+  BUDGET_ADJUSTMENT_LEFT_UNKNOWN: 'budget_adjustment_left_unknown',
+  /**
+   * Turning rollover off for months that have an adjustment (409): that removes them. Ask first, then
+   * send the same change with `removeAdjustments: true`.
+   */
+  BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED: 'budget_adjustment_removal_unconfirmed',
+  /**
    * The feature needs an integration this server does not have configured (AI, market data,
    * file storage, ...). Self-hosted installs turn these off by leaving the settings unset; hide
    * the feature rather than reporting an outage. `GET /v1/configs` lists what is available.

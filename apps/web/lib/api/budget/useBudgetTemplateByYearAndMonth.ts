@@ -36,7 +36,9 @@ export interface BudgetCategory {
    * off or nothing carries. A parent row sums its subcategories'.
    */
   category_rolled_over?: number;
-  /** `category_budgeted_amount + category_rolled_over`, on the raw (entered) amount. */
+  /** The amount set for this month on top of the plan, negative when it takes out; 0 for none. */
+  category_adjustment?: number;
+  /** `category_budgeted_amount + category_rolled_over + category_adjustment`, on the raw (entered) amount. */
   category_available?: number;
   /** Rollover is on (a parent row: for any of its subcategories). */
   category_rollover_enabled?: boolean;

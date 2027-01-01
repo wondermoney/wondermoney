@@ -3392,10 +3392,14 @@
       "network-ambiguous": "Se perdió la conexión durante el guardado. El resultado es desconocido y la aplicación no reintentará automáticamente. Actualiza antes de volver a intentarlo.",
       "invalid-response": "El servidor no confirmó el cambio de categoría de forma segura. Se conservaron los valores.",
       "invalid": "Introduce un importe positivo y selecciona explícitamente una periodicidad.",
+      "adjustment-over-left": "No puedes retirar más de lo que queda en esta categoría este mes.",
+      "adjustment-left-unknown": "Algunos gastos no se pudieron convertir, así que no sabemos cuánto queda para retirar.",
       "general": "No se pudo guardar el cambio de categoría. Se conservaron los valores."
     },
     "scopeForward": "Mes seleccionado y todos los meses siguientes",
-    "confirmMessage": "¿Aplicar este importe y periodicidad desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán."
+    "confirmMessage": "¿Aplicar este importe y periodicidad desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán.",
+    "confirmChangesMessage": "¿Aplicar tus cambios desde {{start}}, incluidos los años siguientes? Los meses anteriores, saldos de cuentas y transacciones de gastos no cambiarán.",
+    "confirmAdjustmentStays": "El saldo inicial o el ajuste se queda en este mes."
   },
   "budgetIncome": {
     "title": "Ingresos",
@@ -3616,6 +3620,7 @@
     "chartCaption": "Ingresos previstos frente al gasto esperado por mes. El gasto esperado es el plan de cada categoría, o más cuando lo gastado y los pagos recurrentes por venir ya lo superan.",
     "planned": "Planificado",
     "carried": "Arrastrado",
+    "adjustments": "Ajustes",
     "spentSoFar": "Gastado hasta ahora",
     "recurringProjected": "Recurrentes (proyección)",
     "expectedSpending": "Gasto esperado",
@@ -3815,8 +3820,8 @@
     "high": "Alta",
     "currentBalance": "Saldo actual",
     "annualInterestRatePercent": "Interés anual (%)",
-    "minimumPayment": "Pago mínimo",
-    "extraPayment": "Pago extra",
+    "minimumPayment": "Pago mensual mínimo",
+    "extraPayment": "Pago mensual adicional",
     "rateError": "Introduce un tipo entre el 0 y el 1000 %.",
     "extraError": "Introduce cero o un importe positivo. La unidad mínima es {{amount}}.",
     "checking": "Consultando el dinero disponible…",
@@ -3832,7 +3837,6 @@
     "optional": "Opcional",
     "moneyHint": "Introduce un importe positivo con hasta cuatro decimales",
     "dateHint": "Opcional. Elige una fecha futura",
-    "currencyTitle": "Usa la moneda de tu perfil",
     "currencyHelper": "Tu objetivo usa la moneda de tu perfil.",
     "validation": "Comprueba todos los campos obligatorios. Los importes deben ser positivos y tener como máximo cuatro decimales, y la fecha opcional debe ser futura",
     "review": "Revisar objetivo",
@@ -4039,7 +4043,7 @@
     "payoffDate": "Fecha de liquidación",
     "never": "Nunca",
     "monthlyPayment": "Pago mensual",
-    "neverPaysOffHint": "El pago mensual no cubre los intereses, por lo que esta deuda nunca se liquida. Aumenta el pago mínimo o adicional.",
+    "neverPaysOffHint": "El pago mensual no cubre los intereses, por lo que esta deuda nunca se liquida. Aumenta el pago mensual mínimo o adicional.",
     "targetAmount": "Importe objetivo",
     "lessThan": "Menos de {{amount}}"
   },
@@ -7015,6 +7019,22 @@
     "stale": "Las cifras han cambiado. Revisa los nuevos importes antes de volver a intentarlo.",
     "gone": "No se ha movido nada. Las cifras han cambiado y este cambio ya no es posible.",
     "failed": "No se ha podido confirmar el cambio. Revisa el plan de este mes antes de volver a intentarlo."
+  },
+  "budgetAdjustment": {
+    "starting": "Saldo inicial",
+    "startingHelp": "Lo que esta categoría ya tiene. Se suma solo a este mes y tu plan sigue igual.",
+    "startingThisMonth": "Si esto se aplica solo a este mes, el saldo no pasa al mes siguiente, a no ser que ese mes ya tenga el traspaso activo.",
+    "label": "Ajuste de este mes",
+    "help": "Cambia lo que esta categoría puede gastar este mes. Tu plan sigue igual.",
+    "direction": "Sumar o retirar",
+    "add": "Sumar",
+    "takeOut": "Retirar",
+    "lineIn": "+{{amount}} de ajuste",
+    "lineOut": "−{{amount}} de ajuste",
+    "invalid": "Introduce un importe positivo con los decimales de la moneda, o déjalo vacío.",
+    "removeTitle": "¿Desactivar el traspaso?",
+    "removeBody": "Esta categoría tiene un saldo inicial o un ajuste en los meses que estás cambiando. Si desactivas el traspaso, se elimina.",
+    "removeConfirm": "Desactivar y eliminar"
   },
   "budgetReview": {
     "helper": "Introduce el importe por vez. Cambiar el plan mantiene los gastos registrados.",

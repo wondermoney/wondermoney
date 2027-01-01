@@ -175,6 +175,56 @@ describe('buildGoalSummary', () => {
     expect(result.debtProjection?.payoffDate).toBeNull();
   });
 
+  describe('a debt its payment never pays off', () => {
+    // 2% a month on 1000 is 20, more than the 15 paid.
+    const neverPaysOff = {
+      assignedThisMonth: 0,
+      availableAmount: 0,
+      debt: { annualInterestRateBps: 2400, currentBalance: 1000, extraPayment: 0, minimumPayment: 15 },
+      isDebt: true,
+      now: new Date('2026-01-15T00:00:00.000Z'),
+      paused: false,
+      spentAmount: 0,
+      targetAmount: 1000,
+    };
+    const offered = (summary: ReturnType<typeof buildGoalSummary>) =>
+      goalContribution([{ currencyCode: 'EUR', goalKey: 1, name: 'Card', priority: 1, status: 'active', summary, targetAmount: 1000, type: 'debt_paydown' }], { availableToAssign: 1e6, isComplete: true, unconvertedAccounts: 0 }, 'EUR');
+
+    it('is behind, with no shortfall and no contribution to suggest', () => {
+      const summary = buildGoalSummary(neverPaysOff);
+      expect(summary).toMatchObject({ monthlyShortfall: null, requiredMonthlyContribution: null, status: 'behind' });
+      expect(offered(summary)).toBeNull();
+    });
+
+    it('stays behind once the month\u2019s share toward its target date is assigned', () => {
+      const goal = { ...neverPaysOff, currency: 'EUR', targetDate: new Date('2026-10-31T00:00:00.000Z') };
+      const required = buildGoalSummary(goal).requiredMonthlyContribution!;
+      expect(required).toBeGreaterThan(0);
+      const summary = buildGoalSummary({ ...goal, assignedThisMonth: required, availableAmount: required });
+      expect(summary).toMatchObject({ monthlyShortfall: 0, status: 'behind' });
+      expect(offered(summary)).toBeNull();
+    });
+
+    it('is behind with no payment at all, whatever its rate', () => {
+      for (const annualInterestRateBps of [0, 2400]) {
+        const { debtProjection, status } = buildGoalSummary({ ...neverPaysOff, debt: { annualInterestRateBps, currentBalance: 1000 } });
+        expect({ paysOff: debtProjection?.paysOff, status }).toEqual({ paysOff: false, status: 'behind' });
+      }
+    });
+
+    it('keeps the status of a paused goal and of one with nothing left to pay', () => {
+      expect(buildGoalSummary({ ...neverPaysOff, paused: true }).status).toBe('paused');
+      expect(buildGoalSummary({ ...neverPaysOff, debt: { ...neverPaysOff.debt, currentBalance: 0 } }).status).toBe('funded');
+      expect(buildGoalSummary({ ...neverPaysOff, availableAmount: 1000 }).status).toBe('funded');
+    });
+
+    it('is on track as soon as the payment covers more than the interest', () => {
+      expect(buildGoalSummary({ ...neverPaysOff, debt: { ...neverPaysOff.debt, minimumPayment: 20 } }).status).toBe('behind');
+      expect(buildGoalSummary({ ...neverPaysOff, debt: { ...neverPaysOff.debt, extraPayment: 10 } }).status).toBe('on_track');
+      expect(buildGoalSummary({ ...neverPaysOff, debt: { ...neverPaysOff.debt, annualInterestRateBps: 0 } }).status).toBe('on_track');
+    });
+  });
+
   it('omits debt projection for save-up goals', () => {
     const result = buildGoalSummary({
       assignedThisMonth: 0,

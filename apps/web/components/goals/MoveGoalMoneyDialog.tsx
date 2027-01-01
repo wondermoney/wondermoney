@@ -25,7 +25,7 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import { Colon } from "@/components/ui/Marks";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import useMoveGoalMoneyOut from "@/lib/api/goals/useMoveGoalMoneyOut";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { zLocaleNumber } from "@/lib/utils/number";
@@ -89,6 +89,7 @@ export default function MoveGoalMoneyDialog({
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),

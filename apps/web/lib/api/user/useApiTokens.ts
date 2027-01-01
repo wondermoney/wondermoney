@@ -87,7 +87,8 @@ export function useCreateApiToken() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateApiTokenInput) => createApiToken(input),
-    onSuccess: () => {
+    // A token whose answer was lost can never be shown again. The list has it, to be revoked.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: API_TOKENS_KEY });
     },
   });

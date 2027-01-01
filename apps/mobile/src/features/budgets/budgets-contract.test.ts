@@ -43,12 +43,12 @@ describe('budgets contracts', () => {
   })
 
   it('reads each category\'s rollover, and defaults it for a server without rollover', () => {
-    const legacyRow = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith('category_rollover') && key !== 'category_rolled_over' && key !== 'category_available'))
+    const legacyRow = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith('category_rollover') && key !== 'category_adjustment' && key !== 'category_rolled_over' && key !== 'category_available'))
     const { rolloverCarriesOverspend: _carry, ...legacyBudget } = budgetFixture
     const legacy = budgetMonthResponseSchema.parse({ budget: { ...legacyBudget, categories: [legacyRow(parentRow), legacyRow(childRow)] }, hasPreviousMonth: false, hasNextMonth: false })
     expect(legacy.rolloverComplete).toBe(true)
     expect(legacy.budget.rolloverCarriesOverspend).toBe(true)
-    expect(legacy.budget.categories[1]).toMatchObject({ category_rolled_over: 0, category_available: 100, category_rollover_enabled: false, category_rollover_incomplete: false })
+    expect(legacy.budget.categories[1]).toMatchObject({ category_adjustment: 0, category_rolled_over: 0, category_available: 100, category_rollover_enabled: false, category_rollover_incomplete: false })
 
     const current = budgetMonthResponseSchema.parse({
       budget: { ...budgetFixture, rolloverCarriesOverspend: false, categories: [{ ...parentRow, category_rolled_over: -25, category_available: 75, category_rollover_enabled: true, category_rollover_incomplete: true }, { ...childRow, category_rolled_over: -25, category_available: 75, category_rollover_enabled: true, category_rollover_incomplete: true }] },
@@ -111,6 +111,7 @@ describe('budgets contracts', () => {
     expect(endpoint.schema.safeParse(undefined).success).toBe(true)
     expect(endpoint.schema.safeParse({}).success).toBe(false)
     expect(budgetCategoryWriteSchema.parse({ amount: 120.5, recurrency: 'QUARTERLY', applyToFollowingMonths: false })).toEqual({ amount: 120.5, recurrency: 'QUARTERLY', applyToFollowingMonths: false })
+    expect(budgetCategoryWriteSchema.parse({ applyToFollowingMonths: true, rolloverEnabled: true })).toEqual({ applyToFollowingMonths: true, rolloverEnabled: true })
     for (const body of [
       {},
       { amount: 0, recurrency: 'MONTHLY', applyToFollowingMonths: false },

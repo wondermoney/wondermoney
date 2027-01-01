@@ -103,6 +103,8 @@ export function BudgetForecastView({
   // Only the budget that counts goals has them.
   const countsGoals = forecast.months.some((month) => (month.goals ?? 0) > 0);
   const incomplete = forecast.months.some((month) => !month.complete);
+  // Few budgets have one: the table only makes room for the column when a month does.
+  const adjusted = forecast.months.some((month) => month.adjustment);
 
   const chartData = forecast.months.map((month) => ({
     label: monthName(month, "short"),
@@ -171,6 +173,9 @@ export function BudgetForecastView({
               <TableHead>{t("month")}</TableHead>
               <TableHead className="text-right">{t("planned")}</TableHead>
               <TableHead className="text-right">{t("carried")}</TableHead>
+              {adjusted ? (
+                <TableHead className="text-right">{t("adjustments")}</TableHead>
+              ) : null}
               <TableHead className="text-right">{t("spent-so-far")}</TableHead>
               <TableHead className="text-right">
                 {t("recurring-projected")}
@@ -221,6 +226,18 @@ export function BudgetForecastView({
                     tone="threshold"
                   />
                 </TableCell>
+                {adjusted ? (
+                  <TableCell
+                    variant="numeric"
+                    className="text-right"
+                    mobileLabel={t("adjustments")}
+                  >
+                    <Amount
+                      value={month.adjustment || null}
+                      currency={currency}
+                    />
+                  </TableCell>
+                ) : null}
                 <TableCell
                   variant="numeric"
                   className="text-right"

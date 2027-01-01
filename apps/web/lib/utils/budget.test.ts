@@ -280,6 +280,17 @@ test("a row with a carry has the plan plus the carry to spend, and remaining and
   assert.equal(getBudgetRowRemaining(overspend, "EUR"), -5);
 });
 
+test("an adjustment adds to what a row may spend, and never to the planned total", () => {
+  const start = { budgeted: 50, spent: 0, recurrency: 12, adjustment: 400 };
+  assert.equal(getMonthlyAvailableValue(start), 450);
+  const totals = calculatePlannedAndSpentValue([
+    { ...start, rolledOver: 10 },
+    { budgeted: 100, spent: 0, recurrency: 12, adjustment: -20 },
+  ], "EUR");
+  assert.equal(totals.totalPlanned, 150);
+  assert.equal(totals.totalAvailable, 540);
+});
+
 test("without rollover, available is the plan as the Planned column shows it", () => {
   const yearly = { budgeted: 1200, spent: 50, recurrency: 1 };
   assert.equal(getMonthlyAvailableValue(yearly), 100);
@@ -314,8 +325,9 @@ test("the API's rollover fields reach the rows, and a parent keeps its subcatego
       child_category_name: "CAFE_RESTAURANTS_BARS",
       category_recurrency: "MONTHLY",
       category_budgeted_amount: 100,
+      category_adjustment: 5,
       category_rolled_over: -25,
-      category_available: 75,
+      category_available: 80,
       category_rollover_enabled: true,
     }),
   ]);
@@ -328,7 +340,7 @@ test("the API's rollover fields reach the rows, and a parent keeps its subcatego
     parent!.subRows.map((child) => [child.rolledOver, getMonthlyAvailableValue(child)]),
     [
       [40, 240],
-      [-25, 75],
+      [-25, 80],
     ],
   );
   assert.equal(getMonthlyAvailableValue(parent!), 315);
@@ -339,6 +351,7 @@ test("rows from an endpoint without rollover fields carry nothing", () => {
     apiCategory({ category_budgeted_amount: 50 }),
   ]);
   assert.equal(row!.rolledOver, 0);
+  assert.equal(row!.adjustment, 0);
   assert.equal(row!.rolloverEnabled, false);
   assert.equal(row!.rolloverIncomplete, false);
 });
