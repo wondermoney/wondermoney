@@ -157,7 +157,10 @@ manual dispatch and in same-repository PRs changing this pipeline, it checks all
 nine signed-out screens on each platform.
 
 Read **Select native journeys** for scope and each job summary for build reuse,
-verified counts or the failed stage. The advisory checks use a disposable API
+verified counts or the failed stage. **Native QA reliability** in the run
+summary tracks up to 20 device batches and separates unassigned Macs from
+test failures. See [runner recovery](../scripts/qa/DEVICES.md#runner-availability-and-reliability)
+for the conditions for one additional attempt. The advisory checks use a disposable API
 and database. Test evidence is discarded. An issue opens when a journey fails twice in
 a row, as for the web captures ([the failure issue](../scripts/qa/README.md#the-failure-issue)).
 For the private build cache, local reproduction and coverage limits, see [Disposable native devices](../scripts/qa/DEVICES.md#native-ci).

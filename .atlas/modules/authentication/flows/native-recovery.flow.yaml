@@ -3,16 +3,22 @@ title: Check password recovery and alternate server selection
 steps:
 - on: app
   open: /forgot-password
+  do:
+  - wait: { for: Send reset email, timeout: 30000 }
   screen: password-email
   landmarks:
   - Send reset email
 - on: app
   open: /reset-password?token=invalid-local-example
+  do:
+  - wait: { for: Set a new password, timeout: 30000 }
   screen: password-link
   landmarks:
   - Set a new password
 - on: app
   open: /connect-server
+  do:
+  - wait: { for: Connect your server, timeout: 30000 }
   screen: alternate-server
   landmarks:
   - Connect your server
