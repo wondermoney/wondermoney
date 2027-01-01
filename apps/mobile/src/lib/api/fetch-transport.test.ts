@@ -1,4 +1,4 @@
-import type { HttpRequest } from './client'
+import { type HttpRequest, REQUEST_KEY_HEADER } from './client'
 import { createFetchTransport, isPrivateHttpHostname } from './fetch-transport'
 
 const signal = new AbortController().signal
@@ -50,6 +50,17 @@ describe('createFetchTransport', () => {
     const fetchImpl = jest.fn(async () => response('{}'))
     await createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl }).request(request({ headers: {} }))
     expect(Object.keys(requestInit(fetchImpl).headers as object)).toEqual(['Accept'])
+  })
+
+  it("sends a save's key in its header only, and no header it does not know", async () => {
+    const fetchImpl = jest.fn(async () => response('{}'))
+    const key = 'form-opened-once-0001'
+    await createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl })
+      .request(request({ method: 'POST', path: '/v1/loan', body: {}, headers: { [REQUEST_KEY_HEADER]: key, 'X-Else': 'no' } }))
+    const { headers, ...init } = requestInit(fetchImpl)
+    expect(headers).toMatchObject({ 'Idempotency-Key': key })
+    expect(headers).not.toHaveProperty('X-Else')
+    expect(JSON.stringify([(fetchImpl.mock.calls as unknown[][])[0]![0], init])).not.toContain(key)
   })
 
   it('preserves the query and sends the exact safe request init', async () => {

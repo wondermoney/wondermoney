@@ -12,6 +12,10 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   `@wondermoney/shared/decimal`, which reads typed numbers (`src/lib/formatters/decimal-input.ts`),
   and its `amount-expression`, `bank-sync`, `crypto-wallet`, `csv-escape`, `dashboard-layout`,
   `onboarding-goals`, `portfolio-figures`, `realized-gains-csv` and `report-transactions` entries.
+- A request that adds something each time it is sent is a `keyedWriteEndpoint`, sent by
+  `useKeyedWrite` (`src/lib/api/keyed-write.ts`), so that a save repeated after a lost answer is made
+  once. `src/features/request-key-forms.test.tsx` lists every one with its form, and every other
+  `POST` with why it needs no key.
 - Auth is the API's better-auth, at `<EXPO_PUBLIC_API_BASE_URL>/api/auth`. The base URL comes
   from `.env` (`EXPO_PUBLIC_API_BASE_URL`) or the sign-in screen's "Use a different server".
   `EXPO_PUBLIC_*` values ship in the client; no secret goes in them.

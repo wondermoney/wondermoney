@@ -6,6 +6,7 @@ import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { LostCreateArrivedError } from '@/lib/api/lost-create'
 import { useLostCreate } from '@/lib/api/use-lost-create'
 
@@ -65,6 +66,7 @@ export function useCreateGoal() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateGoal requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const inFlight = useRef(false)
   const lost = useLostGoal()
 
@@ -79,7 +81,9 @@ export function useCreateGoal() {
       try {
         await lost.beforeCreate()
         try {
-          const created = await runtime.apiClient.write(createGoalEndpoint, {
+          const created = await keyedWrite(runtime.apiClient, createGoalEndpoint, {
+            lists: [goalsKey(runtime.epochId), archivedGoalsKey(runtime.epochId)],
+            untilSeen: { epochId: runtime.epochId, lookFor: lost.lookFor(payload) },
             body: payload.type === 'debt_paydown' ? { ...payload, timezone: deviceTimeZone() } : payload,
             commit: () => {
               void queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true })

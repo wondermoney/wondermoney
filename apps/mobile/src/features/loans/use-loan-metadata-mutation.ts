@@ -6,11 +6,12 @@ import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite, type LoanRateWrite } from './loan-history-contract'
 import { createLoanWriteEndpoint, loanWriteSchema, type LoanWrite } from './loans-contract'
-import { loanKey, loanProjectionKey, loanOverviewKey, loanRepaymentCandidatesKey, loansKey } from './query-keys'
+import { loanHistoryKey, loanKey, loanProjectionKey, loanOverviewKey, loanRepaymentCandidatesKey, loansKey } from './query-keys'
 
 export type LoanWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid' | 'invalid-response' | 'below-zero' | 'general'
 
@@ -52,6 +53,7 @@ export function useLoanMetadataMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useLoanMetadataMutation requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const loanLocks = useRef(new Map<number, symbol>())
   const refreshRequired = useRef(new Set<number>())
   const [, setGuardVersion] = useState(0)
@@ -85,10 +87,10 @@ export function useLoanMetadataMutation() {
           ])
         }
         if (kind === 'adjustment') {
-          return await runtime.apiClient.write(onDeviceCalendar(loanHistoryEndpoints(loanId).addAdjustment), { body: loanAdjustmentWriteSchema.parse(value), commit })
+          return await keyedWrite(runtime.apiClient, onDeviceCalendar(loanHistoryEndpoints(loanId).addAdjustment), { body: loanAdjustmentWriteSchema.parse(value), commit, lists: [loanHistoryKey(runtime.epochId, loanId)], staysOpen: true })
         }
         if (kind === 'rate') {
-          return await runtime.apiClient.write(onDeviceCalendar(loanHistoryEndpoints(loanId).addRate), { body: loanRateWriteSchema.parse(value), commit })
+          return await keyedWrite(runtime.apiClient, onDeviceCalendar(loanHistoryEndpoints(loanId).addRate), { body: loanRateWriteSchema.parse(value), commit, lists: [loanHistoryKey(runtime.epochId, loanId)], staysOpen: true })
         }
         return await runtime.apiClient.write(onDeviceCalendar(createLoanWriteEndpoint(loanId)), { body: loanWriteSchema.parse(value), commit })
       } catch (error) {

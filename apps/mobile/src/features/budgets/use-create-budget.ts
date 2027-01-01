@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { LostCreateArrivedError } from '@/lib/api/lost-create'
 import { useLostCreate } from '@/lib/api/use-lost-create'
 
@@ -31,6 +32,7 @@ export function useCreateBudget() {
   if (!runtime) throw new Error('useCreateBudget requires an authenticated runtime')
   const queryClient = useQueryClient()
   const { apiClient, epochId } = runtime
+  const keyedWrite = useKeyedWrite()
   const flight = useRef(false)
   useEffect(() => {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'budget-create-unknown' && query.queryKey[1] !== epochId })
@@ -70,8 +72,10 @@ export function useCreateBudget() {
         await lost.beforeCreate()
         const before = (queryClient.getQueryData<BudgetInventoryResponseDto>(budgetInventoryKey(epochId))?.budgets ?? []).map(({ budgetKey }) => budgetKey)
         try {
-          const created = await apiClient.write(createBudgetEndpoint, {
+          const created = await keyedWrite(apiClient, createBudgetEndpoint, {
             body: frozen,
+            lists: [budgetInventoryKey(epochId), budgetsKey(epochId)],
+            untilSeen: { epochId, lookFor: lost.lookFor({ before, draft }) },
             commit: () => { void queryClient.invalidateQueries({ predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, epochId) }) },
           })
           lost.answered(created.budgetKey)

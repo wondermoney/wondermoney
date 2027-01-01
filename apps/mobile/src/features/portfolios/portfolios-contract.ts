@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { ApiError } from '@/lib/api/errors'
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { deviceTimeZone, localCalendarDay, onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
@@ -506,7 +506,7 @@ export const portfoliosEndpoint = readEndpoint({
 export const portfolioCurrenciesEndpoint = readEndpoint({
   method: 'GET', path: '/v1/account/currencies', schema: portfolioCurrenciesResponseSchema,
 })
-export const createPortfolioWriteEndpoint = writeEndpoint({
+export const createPortfolioWriteEndpoint = keyedWriteEndpoint({
   method: 'POST', path: '/v1/portfolio', schema: portfolioCreateResponseSchema, successStatuses: [201],
 })
 // The API sends opt-in dashboard fields only when asked. Older builds shipped strict schemas
@@ -823,7 +823,7 @@ export const createPortfolioTransactionResponseSchema = z.object({
   transaction: z.object({ transactionKey: positiveSafeId }).passthrough(),
 }).transform(({ transaction }) => ({ transactionId: transaction.transactionKey })).optional()
 
-export const createCreatePortfolioTransactionEndpoint = (portfolioId: number) => writeEndpoint({
+export const createCreatePortfolioTransactionEndpoint = (portfolioId: number) => keyedWriteEndpoint({
   method: 'POST' as const, path: portfolioPath(portfolioId, '/transaction'), schema: createPortfolioTransactionResponseSchema, successStatuses: [201],
 })
 

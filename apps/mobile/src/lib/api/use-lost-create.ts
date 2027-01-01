@@ -1,7 +1,7 @@
 import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
-import { checkLostCreate, isWatchingLostCreates, type NamedEntry, noteAnsweredCreate, readAnew, readNow, rememberLostCreate } from './lost-create'
+import { checkLostCreate, type NamedEntry, noteAnsweredCreate, readAnew, readNow, rememberLostCreate } from './lost-create'
 
 /** `id` tells two losses of the same details apart. `reviewed`: the page of the list has shown it since. */
 type Blocked<Payload> = Readonly<{ id: number; payload: Payload; reviewed: boolean }>
@@ -38,8 +38,6 @@ export function useLostCreate<Payload, List>({ blockedKey, entries, listKey, nam
     blocked: data ?? null,
     getBlocked,
     isBlocked: () => getBlocked() !== null,
-    /** A lost create may still arrive, so one that is answered should say which entry it made. */
-    isWatching: () => isWatchingLostCreates(queryClient, lostKey),
     /** The create got no answer. */
     block: (payload: Payload) => { queryClient.setQueryData<Blocked<Payload>>(blockedKey, { id: losses += 1, payload, reviewed: false }) },
     /** For the form: reads the list, to show what became of the create. Rejects when it can't be read. */
@@ -69,5 +67,17 @@ export function useLostCreate<Payload, List>({ blockedKey, entries, listKey, nam
     },
     beforeCreate: () => checkLostCreate(queryClient, lostKey, async () => entries(await readNow(queryClient, list))),
     answered: (id: number) => noteAnsweredCreate(queryClient, lostKey, id),
+    /**
+     * For `untilSeen` of `useKeyedWrite`: whether the list shows the entry since, so that a create sent again
+     * keeps its key until then. Without a list from before, any entry of its name counts.
+     */
+    lookFor: (payload: Payload) => () => {
+      const named = () => {
+        const shown = queryClient.getQueryData<List>(listKey)
+        return shown === undefined ? undefined : entries(shown).filter(({ name }) => name === nameOf(payload)).map(({ id }) => id)
+      }
+      const before = named()
+      return () => named()?.some((id) => !before?.includes(id)) ?? false
+    },
   }
 }
