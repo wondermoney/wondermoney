@@ -115,7 +115,12 @@ export const accountSchema = open('Account', {
   balanceDerivedAt: nullableString.openapi({ description: 'When the balance was last derived from the transactions because the bank sent none; null while it is the bank\u2019s own figure. The bank last confirmed it at `refreshedAt`.' }),
   bankUnavailableSince: nullableString.openapi({ description: 'Since when the bank no longer gives access to this bank-linked account (closed there, or left out of the consent); null while it does. Cleared when the bank sends the account\u2019s transactions again.' }),
   closed: z.boolean().openapi({ description: 'A closed account: it keeps its history and takes no statement imports (409).' }),
-  creditCard: z.record(z.string(), z.unknown()).nullable(),
+  creditCard: z.object({
+    creditLimit: nullableNumber,
+    minimumPaymentPercent: nullableNumber.openapi({ description: 'The part of the statement balance that is the minimum payment, 0 to 100.' }),
+    paymentDueDay: z.number().int().openapi({ description: 'Day of the month.' }),
+    statementCloseDay: z.number().int().openapi({ description: 'Day of the month.' }),
+  }).nullable().openapi({ description: 'The card settings; null for an account that is not a credit card.' }),
   csvImportFormat: z.enum(['bank', 'generic']),
   currencyKey: z.object({ code: z.string() }),
   expectedBalance: z.object({
@@ -210,15 +215,13 @@ export const accountTypeSchema = open('AccountType', {
 export const currencySchema = open('Currency', {
   code: z.string(),
   currencyKey: id,
-  name: z.string().optional(),
-  symbol: z.string().optional(),
+  description: nullableString.openapi({ description: 'The currency\u2019s English name.' }),
 });
 
 export const financialInstitutionSchema = open('FinancialInstitution', {
   accountFinancialInstitutionKey: id,
   displayName: nullableString,
   logoUrl: nullableString,
-  name: z.string(),
 });
 
 /** A category as a split line, and the transaction it belongs to, carry it. */
@@ -388,6 +391,14 @@ const transferDestinationSchema = z
   .object({ key: id, name: z.string().openapi({ description: 'The destination\u2019s name. An account stored with a blank name is named after its bank when it has one, and is otherwise an empty string.' }), type: z.enum(['account', 'portfolio', 'goal']) })
   .nullable()
   .openapi('TransferDestination', { description: 'Where an outgoing transfer went, when the person said so; null otherwise.' });
+
+/** `GET /v1/account/transaction/:transactionId/transfer-preview`. */
+export const transferPreviewSchema = open('TransferPreview', {
+  amount: nullableNumber.optional().openapi({ description: 'With kind `manual`: the amount to suggest as received, in `currency`; null when no rate converts it.' }),
+  currency: z.string().optional().openapi({ description: 'With kind `manual`: the destination\u2019s currency.' }),
+  differentCurrency: z.boolean().optional().openapi({ description: 'With kind `manual`: whether the destination is in another currency than the amount sent.' }),
+  kind: z.enum(['bank', 'manual', 'review', 'unavailable']).openapi({ description: '`manual`: an incoming entry can be added to the destination. `bank`: its bank sends the other side. `review`: the destination has deposits that could be the other side, for a person to look at. `unavailable`: neither.' }),
+});
 
 /** The `fxStatus` of a stored conversion into the owner's currency. */
 const fxStatusSchema = z.enum(['exact', 'missing', 'provisional']);
@@ -632,8 +643,15 @@ export const metricsSchema = open('Metrics', {
 });
 
 export const cashflowSchema = open('Cashflow', {
-  cashflow: z.unknown(),
-  completeness: z.record(z.string(), z.unknown()).nullable(),
+  cashflow: z.array(open('CashflowPoint', {
+    amount: money,
+    date: dateTime.openapi({ description: 'Midnight UTC of the day, or of the month\u2019s first day when grouped by month.' }),
+    expenses: money,
+    income: money,
+    savingsRate: nullableNumber.openapi({ description: '`income` less `expenses` as a part of `income` (0.25 is 25%); null without income.' }),
+  })),
+  completeness: reportCompletenessSchema,
+  groupBy: z.enum(['day', 'month']),
 });
 
 /** A balance chart's line: one point per day, in the reader's currency, and the accounts it had to leave out. */
@@ -653,10 +671,40 @@ export const balanceSeriesSchema = open('BalanceSeries', {
   })),
 });
 
+const forecastPointSchema = open('ForecastPoint', { balance: money, date });
+
+const forecastSeriesSchema = open('ForecastSeries', {
+  complete: z.boolean().openapi({ description: 'False when something expected could not be placed, for want of an amount or in another currency.' }),
+  currency: z.string(),
+  lowPoint: forecastPointSchema.nullable().openapi({ description: 'The day with the lowest balance.' }),
+  openingBalance: nullableNumber.openapi({ description: 'The balance the line starts from; null when it is not known, and then there are no `points`.' }),
+  points: z.array(forecastPointSchema).openapi({ description: 'One per day.' }),
+  projected: z.array(open('ForecastRecurringPayment', {
+    accountKey: nullableNumber.openapi({ description: 'Null for a recurring item with no account, which counts in the totals only.' }),
+    amount: money.openapi({ description: 'The money out, as a positive figure.' }),
+    currency: z.string(),
+    date,
+    name: z.string(),
+    seriesKey: id.openapi({ description: 'The recurring item\u2019s `recurringSeriesKey`.' }),
+  })).openapi({ description: 'The recurring payments the line counts.' }),
+  projectedInstallments: z.array(open('ForecastInstallment', {
+    accountKey: id,
+    amount: money.openapi({ description: 'The money out, as a positive figure.' }),
+    currency: z.string(),
+    date,
+    installmentCount: z.number().int(),
+    installmentNumber: z.number().int(),
+    installmentPlanKey: id,
+    name: z.string(),
+  })).openapi({ description: 'The credit-card installments the line counts.' }),
+});
+
 export const forecastSchema = open('Forecast', {
-  completeness: z.record(z.string(), z.unknown()).nullable(),
-  days: z.array(z.record(z.string(), z.unknown())).optional(),
-  forecast: z.array(z.record(z.string(), z.unknown())).optional(),
+  accounts: z.array(forecastSeriesSchema.extend({ accountKey: id }).openapi('ForecastAccountSeries')),
+  days: z.number().int(),
+  from: date.openapi({ description: 'The first day.' }),
+  total: forecastSeriesSchema.nullable().openapi({ description: 'The one total when everything is in one currency; null otherwise.' }),
+  totals: z.array(forecastSeriesSchema).openapi({ description: 'One per currency, never converted.' }),
 });
 
 const creditCardStatementShape = {
@@ -1426,13 +1474,13 @@ export const spendingVsNormalCompletenessSchema = open('SpendingVsNormalComplete
 });
 
 export const configSchema = open('Config', {
-  brokers: z.array(z.record(z.string(), z.unknown())),
+  brokers: z.array(z.looseObject({ displayName: nullableString, financialBrokerKey: id, name: z.string() })),
   categories: z.array(configCategorySchema),
   currencies: z.array(currencySchema),
   fileStorage: z.boolean(),
   financialInstitutions: z.array(financialInstitutionSchema),
-  financialTransactionTypes: z.array(z.record(z.string(), z.unknown())),
-  transactionTypes: z.array(z.record(z.string(), z.unknown())),
+  financialTransactionTypes: z.array(z.looseObject({ financialTransactionTypeKey: id, name: z.string() })),
+  transactionTypes: z.array(z.looseObject({ name: z.string(), transactionTypeKey: id })),
 });
 
 export const exchangeRateOverrideSchema = open('ExchangeRateOverride', {

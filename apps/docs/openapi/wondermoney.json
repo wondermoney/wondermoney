@@ -253,7 +253,36 @@
               "object",
               "null"
             ],
-            "additionalProperties": {}
+            "properties": {
+              "creditLimit": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "minimumPaymentPercent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The part of the statement balance that is the minimum payment, 0 to 100."
+              },
+              "paymentDueDay": {
+                "type": "integer",
+                "description": "Day of the month."
+              },
+              "statementCloseDay": {
+                "type": "integer",
+                "description": "Day of the month."
+              }
+            },
+            "required": [
+              "creditLimit",
+              "minimumPaymentPercent",
+              "paymentDueDay",
+              "statementCloseDay"
+            ],
+            "description": "The card settings; null for an account that is not a credit card."
           },
           "csvImportFormat": {
             "type": "string",
@@ -2617,17 +2646,60 @@
       "Cashflow": {
         "type": "object",
         "properties": {
-          "cashflow": {},
+          "cashflow": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashflowPoint"
+            }
+          },
           "completeness": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "day",
+              "month"
+            ]
           }
         },
         "required": [
-          "completeness"
+          "cashflow",
+          "completeness",
+          "groupBy"
+        ],
+        "additionalProperties": {}
+      },
+      "CashflowPoint": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string",
+            "description": "Midnight UTC of the day, or of the month’s first day when grouped by month."
+          },
+          "expenses": {
+            "type": "number"
+          },
+          "income": {
+            "type": "number"
+          },
+          "savingsRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`income` less `expenses` as a part of `income` (0.25 is 25%); null without income."
+          }
+        },
+        "required": [
+          "amount",
+          "date",
+          "expenses",
+          "income",
+          "savingsRate"
         ],
         "additionalProperties": {}
       },
@@ -3006,6 +3078,25 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "displayName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "financialBrokerKey": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "displayName",
+                "financialBrokerKey",
+                "name"
+              ],
               "additionalProperties": {}
             }
           },
@@ -3034,6 +3125,18 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "financialTransactionTypeKey": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "financialTransactionTypeKey",
+                "name"
+              ],
               "additionalProperties": {}
             }
           },
@@ -3041,6 +3144,18 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "transactionTypeKey": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "name",
+                "transactionTypeKey"
+              ],
               "additionalProperties": {}
             }
           }
@@ -3635,16 +3750,18 @@
           "currencyKey": {
             "type": "integer"
           },
-          "name": {
-            "type": "string"
-          },
-          "symbol": {
-            "type": "string"
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The currency’s English name."
           }
         },
         "required": [
           "code",
-          "currencyKey"
+          "currencyKey",
+          "description"
         ],
         "additionalProperties": {}
       },
@@ -4082,16 +4199,12 @@
               "string",
               "null"
             ]
-          },
-          "name": {
-            "type": "string"
           }
         },
         "required": [
           "accountFinancialInstitutionKey",
           "displayName",
-          "logoUrl",
-          "name"
+          "logoUrl"
         ],
         "additionalProperties": {}
       },
@@ -4208,30 +4321,218 @@
       "Forecast": {
         "type": "object",
         "properties": {
-          "completeness": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": {}
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastAccountSeries"
+            }
           },
           "days": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+            "type": "integer"
           },
-          "forecast": {
+          "from": {
+            "type": "string",
+            "description": "The first day."
+          },
+          "total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForecastSeries"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The one total when everything is in one currency; null otherwise."
+              }
+            ]
+          },
+          "totals": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+              "$ref": "#/components/schemas/ForecastSeries"
+            },
+            "description": "One per currency, never converted."
           }
         },
         "required": [
-          "completeness"
+          "accounts",
+          "days",
+          "from",
+          "total",
+          "totals"
+        ],
+        "additionalProperties": {}
+      },
+      "ForecastAccountSeries": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ForecastSeries"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "accountKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "accountKey"
+            ],
+            "additionalProperties": {}
+          }
+        ]
+      },
+      "ForecastInstallment": {
+        "type": "object",
+        "properties": {
+          "accountKey": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number",
+            "description": "The money out, as a positive figure."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "installmentCount": {
+            "type": "integer"
+          },
+          "installmentNumber": {
+            "type": "integer"
+          },
+          "installmentPlanKey": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountKey",
+          "amount",
+          "currency",
+          "date",
+          "installmentCount",
+          "installmentNumber",
+          "installmentPlanKey",
+          "name"
+        ],
+        "additionalProperties": {}
+      },
+      "ForecastPoint": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "balance": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "balance",
+          "date"
+        ],
+        "additionalProperties": {},
+        "description": "The day with the lowest balance."
+      },
+      "ForecastRecurringPayment": {
+        "type": "object",
+        "properties": {
+          "accountKey": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Null for a recurring item with no account, which counts in the totals only."
+          },
+          "amount": {
+            "type": "number",
+            "description": "The money out, as a positive figure."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "seriesKey": {
+            "type": "integer",
+            "description": "The recurring item’s `recurringSeriesKey`."
+          }
+        },
+        "required": [
+          "accountKey",
+          "amount",
+          "currency",
+          "date",
+          "name",
+          "seriesKey"
+        ],
+        "additionalProperties": {}
+      },
+      "ForecastSeries": {
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "False when something expected could not be placed, for want of an amount or in another currency."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lowPoint": {
+            "$ref": "#/components/schemas/ForecastPoint"
+          },
+          "openingBalance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The balance the line starts from; null when it is not known, and then there are no `points`."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastPoint"
+            },
+            "description": "One per day."
+          },
+          "projected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastRecurringPayment"
+            },
+            "description": "The recurring payments the line counts."
+          },
+          "projectedInstallments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastInstallment"
+            },
+            "description": "The credit-card installments the line counts."
+          }
+        },
+        "required": [
+          "complete",
+          "currency",
+          "lowPoint",
+          "openingBalance",
+          "points",
+          "projected",
+          "projectedInstallments"
         ],
         "additionalProperties": {}
       },
@@ -9951,6 +10252,40 @@
         ],
         "description": "Where an outgoing transfer went, when the person said so; null otherwise."
       },
+      "TransferPreview": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "With kind `manual`: the amount to suggest as received, in `currency`; null when no rate converts it."
+          },
+          "currency": {
+            "type": "string",
+            "description": "With kind `manual`: the destination’s currency."
+          },
+          "differentCurrency": {
+            "type": "boolean",
+            "description": "With kind `manual`: whether the destination is in another currency than the amount sent."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bank",
+              "manual",
+              "review",
+              "unavailable"
+            ],
+            "description": "`manual`: an incoming entry can be added to the destination. `bank`: its bank sends the other side. `review`: the destination has deposits that could be the other side, for a person to look at. `unavailable`: neither."
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": {}
+      },
       "UpcomingDividend": {
         "type": "object",
         "properties": {
@@ -13924,32 +14259,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "currency": {
-                      "type": "string"
-                    },
-                    "differentCurrency": {
-                      "type": "boolean"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "manual",
-                        "bank",
-                        "unavailable"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "kind"
-                  ]
+                  "$ref": "#/components/schemas/TransferPreview"
                 }
               }
             }

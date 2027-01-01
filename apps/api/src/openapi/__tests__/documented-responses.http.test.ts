@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { z } from 'zod';
+import { describe, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -14,10 +13,13 @@ vi.mock('@service/storage/s3', () => ({
 }));
 
 import { addBudget } from '@app/__tests__/__helpers__/budget-fixtures';
-import { addAccount, addCategory, addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addMerchant, addTransaction, currencyFor, type Household } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { FinancialBroker } from '@entity/FinancialBroker';
+import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Loan } from '@entity/Loan';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Tag } from '@entity/Tag';
@@ -31,70 +33,7 @@ import loanRoutes from '@route/loan';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 
-import { OPERATIONS } from '../route-catalog';
-
-/*
- * The public OpenAPI document against what the routes really send. A client generated from the
- * document reads these shapes, so a documented field the route does not send, or a body it does
- * not answer with, breaks that client. Each case calls the real router on the test database and
- * checks the response against the route's catalog entry: the success status, and either the
- * documented body or no JSON body. The documented body is checked whole: it parses (required
- * fields, types, nullability), and no object in it, however deep, carries a field the document
- * does not name (the catalog's schemas pass unknown keys through, so parsing alone would not
- * notice). A route that answers a body only sometimes (`bodyOnlyWhen`) has a case for each outcome.
- */
-
-interface ZodDef {
-  element?: z.ZodType;
-  getter?: () => z.ZodType;
-  in?: z.ZodType;
-  innerType?: z.ZodType;
-  options?: z.ZodType[];
-  shape?: Record<string, z.ZodType>;
-  type: string;
-  valueType?: z.ZodType;
-}
-
-const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: ZodDef } })._zod.def;
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Every field `value` carries that `schema` does not document, as paths (`transactions[].splits[].notes`). */
-function undocumentedFields(schema: z.ZodType, value: unknown, path = ''): string[] {
-  const def = defOf(schema);
-  switch (def.type) {
-    case 'array': {
-      const element = def.element;
-      return Array.isArray(value) && element ? value.flatMap((item) => undocumentedFields(element, item, `${path}[]`)) : [];
-    }
-    case 'default':
-    case 'optional':
-      return value === undefined || !def.innerType ? [] : undocumentedFields(def.innerType, value, path);
-    case 'lazy':
-      return def.getter ? undocumentedFields(def.getter(), value, path) : [];
-    case 'nullable':
-      return value === null || !def.innerType ? [] : undocumentedFields(def.innerType, value, path);
-    case 'object': {
-      if (!isRecord(value) || !def.shape) return [];
-      const shape = def.shape;
-      const extra = Object.keys(value).filter((key) => !(key in shape)).map((key) => `${path}.${key}`);
-      return [...extra, ...Object.entries(shape).flatMap(([key, field]) => undocumentedFields(field, value[key], `${path}.${key}`))];
-    }
-    case 'pipe':
-      return def.in ? undocumentedFields(def.in, value, path) : [];
-    case 'record': {
-      const valueType = def.valueType;
-      return isRecord(value) && valueType ? Object.entries(value).flatMap(([key, item]) => undocumentedFields(valueType, item, `${path}.${key}`)) : [];
-    }
-    case 'union': {
-      // The option the value parses as; parsing reports a value that matches none.
-      const matching = (def.options ?? []).filter((option) => option.safeParse(value).success);
-      const candidates = matching.map((option) => undocumentedFields(option, value, path));
-      return candidates.sort((a, b) => a.length - b.length)[0] ?? [];
-    }
-    default:
-      return [];
-  }
-}
+import { type DocumentedCase, itAnswersAsDocumented } from './__helpers__/documented-responses';
 
 describe('documented responses match the API', () => {
   const db = useTestDatabase();
@@ -174,11 +113,7 @@ describe('documented responses match the API', () => {
   const debtGoal = (household: Household) =>
     createGoal(household, { annualInterestRatePercent: 19.99, currentBalance: 1200, extraPayment: 25, minimumPayment: 60, name: 'Credit card', type: 'debt_paydown' });
 
-  /**
-   * `outcome` names which documented outcome the call produces, for a route with a body only
-   * sometimes; `variant` names a case when a route has more than one.
-   */
-  const cases: { call: (household: Household) => Promise<{ body: unknown; headers: Record<string, string>; status: number }>; outcome?: 'body' | 'empty'; route: string; variant?: string }[] = [
+  const cases: DocumentedCase[] = [
     // -------------------------------------------------------------------------
     // Accounts
     // -------------------------------------------------------------------------
@@ -532,6 +467,11 @@ describe('documented responses match the API', () => {
         const em = db.em();
         const groceries = await addCategory(em, household, 'Groceries');
         await addCategory(em, household, 'Supermarket', groceries);
+        (await currencyFor(em, 'USD')).isActive = true;
+        em.create(AccountFinancialInstitution, { displayName: 'Example Bank', id: 'example-bank', logoUrl: 'https://logos.example.test/bank.png', name: 'Example Bank' }, { partial: true });
+        em.create(FinancialBroker, { displayName: 'Example Broker', name: 'example-broker' }, { partial: true });
+        em.create(FinancialTransactionType, { name: 'BUY' }, { partial: true });
+        await em.flush();
         return configs.as(household.appuser).get('/v1/configs');
       },
       route: 'GET /v1/configs',
@@ -560,10 +500,12 @@ describe('documented responses match the API', () => {
         await debtGoal(household);
         return goals.as(household.appuser).get('/v1/goals/debt-strategy');
       },
+      emptyLists: ['unconvertedCurrencies'],
       route: 'GET /v1/goals/debt-strategy',
     },
     {
       call: (household) => goals.as(household.appuser).get('/v1/goals/debt-strategy'),
+      emptyLists: ['debts', 'unconvertedCurrencies'],
       route: 'GET /v1/goals/debt-strategy',
       variant: 'no debts',
     },
@@ -654,31 +596,5 @@ describe('documented responses match the API', () => {
     },
   ];
 
-  const titled = cases.map((testCase) => {
-    const qualifier = testCase.outcome ? (testCase.outcome === 'body' ? 'with a body' : 'no body') : testCase.variant;
-    return { ...testCase, title: qualifier ? `${testCase.route} (${qualifier})` : testCase.route };
-  });
-
-  it.each(titled)('$title', async ({ call, outcome, route }) => {
-    const em = db.em();
-    const household = await seedHousehold(em);
-    await addTransaction(em, household, { amount: -12.5, date: new Date(), status: 'BOOKED' });
-    const definition = OPERATIONS[route];
-    expect(definition, `${route} is not in the catalog`).toBeDefined();
-    const sendsBody = outcome ? outcome === 'body' : !definition?.noContent;
-    // Answering without the documented body is right only where the catalog says so.
-    const documentsNoBody = Boolean(definition?.noContent) || definition?.bodyOnlyWhen !== undefined;
-    expect(sendsBody || documentsNoBody, `${route} documents a body on every success`).toBe(true);
-
-    const response = await call(household);
-
-    const schema = sendsBody ? definition?.response : undefined;
-    const sentJson = (response.headers['content-type'] ?? '').includes('application/json');
-    // An error answer comes along, so a failing fixture says why.
-    const error = response.status >= 400 ? response.body : undefined;
-    expect({ error, json: sentJson, status: response.status }).toEqual({ error: undefined, json: schema !== undefined, status: definition?.status ?? 200 });
-    if (!schema) return;
-    expect(schema.safeParse(response.body).error?.issues ?? []).toEqual([]);
-    expect([...new Set(undocumentedFields(schema, response.body))].sort(), 'fields the document does not name').toEqual([]);
-  });
+  itAnswersAsDocumented(db, cases);
 });

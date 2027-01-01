@@ -216,6 +216,7 @@ import {
   matchCandidatesSchema,
   transactionReimbursementsSchema,
   transactionReviewSummarySchema,
+  transferPreviewSchema,
   valuationSchema,
 } from './response-schemas';
 
@@ -496,7 +497,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Transactions',
     summary: 'Check whether an outgoing transfer can add a manual entry and suggest the amount received',
     request: transferPreviewRequestSchema,
-    response: z.object({ amount: z.number().nullable().optional(), currency: z.string().optional(), differentCurrency: z.boolean().optional(), kind: z.enum(['manual', 'bank', 'unavailable']) }),
+    response: transferPreviewSchema,
   },
   'GET /v1/account/transaction/:transactionId/history': {
     tag: 'Transactions',
