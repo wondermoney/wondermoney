@@ -12553,6 +12553,129 @@
           "spending": "Movimentos organizados por categorias, um limite para cada categoria e uma previsão mensal"
         }
       }
+    },
+    "franceApps": {
+      "metaTitle": "As melhores apps de orçamento em França — WonderMoney",
+      "metaDescription": "Seis apps de orçamento para França: que bancos ligam, se estão em francês, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento em França",
+      "heroSubtitle": "Seis apps para fazeres o teu orçamento em França: que bancos franceses liga cada uma, se está em francês e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Se queres os teus bancos franceses ligados de graça e sem registares nada, vê primeiro a Bankin' e a Linxo: são ambas francesas e ligam bancos no plano grátis, BNP Paribas incluído. O WonderMoney também tem ligação aos bancos grátis, mas primeiro registas uma chave gratuita na Enable Banking, e não liga o BNP Paribas nem o Hello bank!. Em troca, as tuas próprias categorias não custam nada, cada pessoa do teu agregado tem o seu próprio acesso e podes corrê-lo no teu próprio servidor. Se só queres ver todas as contas juntas, a app do teu banco pode chegar: oito das que estão abaixo mostram contas noutros bancos.",
+      "tableTitle": "As seis apps em França",
+      "rows": {
+        "price": "Preço em França",
+        "banks": "Bancos franceses",
+        "language": "Em francês",
+        "local": "Feito para França"
+      },
+      "leftOut": {
+        "finary": "A Finary não está na tabela: o plano grátis acompanha os teus investimentos, e o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano sem desconto:",
+        "linxoLab": "Nem a Linxo Lab, a app grátis mais recente da Linxo: as páginas falam em acompanhar os gastos por categoria, não em definir um orçamento.",
+        "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
+      },
+      "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As oito dizem que mostram contas que tenhas noutros bancos. Várias organizam os teus gastos; nenhuma diz que podes definir um orçamento teu.",
+      "banksNote": "Do AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos, por isso confirma na tua app. O La Banque Postale diz que a sua app deixou de as mostrar a 31 de julho de 2023.",
+      "missing": {
+        "missingBank": "Não liga o BNP Paribas, o Hello bank!, o BforBank nem a Nickel, que não estão na lista da Enable Banking para França. A Bankin', a Linxo e a Spendee indicam os quatro; no WonderMoney importas um ficheiro com os teus movimentos."
+      },
+      "apps": {
+        "bankin": {
+          "answer": "Francesa, com bancos ligados no plano grátis",
+          "chooseIf": "Queres os teus bancos franceses ligados sem pagar nem registar uma chave, BNP Paribas incluído, ou cashback no que compras.",
+          "skipIf": "Queres as tuas próprias categorias, as contas-poupança ligadas ou uma exportação sem pagar, ou uma app na web.",
+          "rows": {
+            "price": "Grátis, com anúncios. Na App Store francesa, o Plus custa 4,99 € por mês ou 39,99 € por ano e acrescenta contas-poupança e de investimento, as tuas próprias categorias e uma exportação. O Pro, para contas profissionais, custa 19,99 € por mês ou 99,99 € por ano",
+            "banks": "No plano grátis. Refere mais de 350 bancos em vários países, entre eles BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
+            "language": "Francês, na app e no site",
+            "local": "Uma empresa francesa, independente dos bancos. Cashback em marcas como a Fnac e a Franprix",
+            "platforms": "iPhone, iPad e Android",
+            "budgeting": "Um orçamento que defines para cada categoria de gastos, uma previsão do saldo no fim do mês e um aviso antes de ficares a descoberto. Os orçamentos passados vêm com o Plus"
+          }
+        },
+        "linxo": {
+          "answer": "Francesa, no telemóvel e na web, com bancos ligados no plano grátis",
+          "chooseIf": "Queres os teus bancos franceses ligados sem pagar nem registar uma chave, fazer transferências a partir da app, ou acompanhar um PEA, um PER ou um seguro de vida ao lado das contas.",
+          "skipIf": "Queres as tuas próprias categorias ou uma previsão do saldo sem pagar, ou alguém em casa não lê francês.",
+          "rows": {
+            "price": "Grátis. O Premium custa 5,99 € por mês ou 47,99 € por ano na App Store francesa, e acrescenta as tuas próprias categorias, uma previsão do saldo a 30 dias e pesquisas para lá de seis meses",
+            "banks": "No plano grátis, com atualização diária. Refere perto de 320 bancos e tipos de conta, entre eles BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
+            "language": "Francês: a única língua que a App Store indica",
+            "local": "Uma empresa francesa com o Crédit Agricole como acionista. Acompanha poupanças francesas como o PEA, o PEE, o PER e o seguro de vida",
+            "platforms": "iPhone, iPad, Android e web",
+            "budgeting": "Objetivos de orçamento e categorias automáticas no plano grátis; as tuas próprias categorias e uma previsão do saldo a 30 dias com o Premium"
+          }
+        },
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos franceses no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou o BNP Paribas ligado sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para França, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 114 nomes para França, entre eles BNP Paribas, Société Générale, LCL, Crédit Agricole, La Banque Postale, BoursoBank; não encontrámos lá o Crédit Mutuel nem o Fortuneo",
+            "language": "Francês, na app e no site para França"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos franceses no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha, ou o BNP Paribas ligado: os orçamentos do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store francesa, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. Conta 135 ligações para França, e a página indica algumas, como BNP Paribas, Hello bank!, CIC, LCL, BoursoBank",
+            "language": "Francês, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store francesa indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os de França",
+            "language": "Francês, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos franceses mas sem o BNP Paribas, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com as tuas próprias categorias, os teus bancos franceses e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "A tua conta principal é no BNP Paribas ou no Hello bank!, preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para França, mais de metade bancos regionais do Crédit Agricole, da Banque Populaire e da Caisse d'Epargne, e inclui Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; não inclui BNP Paribas, Hello bank!, BforBank nem Nickel",
+            "language": "Francês, na web e nas apps para telemóvel",
+            "local": "Ainda nada: as suas regras de categorias já feitas não abrangem lojas francesas"
+          }
+        }
+      },
+      "bankApps": {
+        "banquePopulaire": {
+          "otherBanks": "Contas, poupanças e créditos noutros bancos, grátis, na app e no homebanking",
+          "spending": "Gastos organizados por categorias, as tuas principais categorias, e entradas e saídas"
+        },
+        "bnpParibas": {
+          "otherBanks": "As tuas contas bancárias noutros bancos, que acrescentas na app",
+          "spending": "Gastos e receitas organizados por categorias, com um widget «Budget» que mostra o mês"
+        },
+        "boursoBank": {
+          "otherBanks": "As tuas contas à ordem noutros bancos, com algumas poupanças e investimentos; a lista de bancos está na tua área de cliente"
+        },
+        "caisseEpargne": {
+          "otherBanks": "As tuas contas noutros bancos, no mesmo ecrã",
+          "spending": "Gastos organizados por categorias, as tuas principais categorias, e entradas e saídas"
+        },
+        "creditAgricole": {
+          "otherBanks": "Contas noutros bancos, que ligas na app Ma Banque",
+          "spending": "Gastos organizados por categorias, e os teus gastos e receitas num relance"
+        },
+        "helloBank": {
+          "otherBanks": "Contas noutros bancos, que acrescentas na app, com saldos e movimentos"
+        },
+        "lcl": {
+          "otherBanks": "Contas noutros bancos, que acrescentas na app e podes renomear"
+        },
+        "societeGenerale": {
+          "otherBanks": "Contas bancárias e poupanças noutros bancos, na app",
+          "spending": "Gastos organizados por categorias"
+        }
+      }
     }
   },
   "article": {

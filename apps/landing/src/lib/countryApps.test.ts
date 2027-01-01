@@ -19,6 +19,7 @@ import {
 	countryBankCellKey,
 	countryBankCount,
 } from "./countryApps"
+import { FRANCE_APPS } from "./franceApps"
 import { ITALY_APPS } from "./italyApps"
 import { PORTUGAL_APPS } from "./portugalApps"
 import { SUPPORTED_LANGS, getLocalizedSlug, toLocalizedPath, toLocalizedPathname, type Lang } from "./routes"
@@ -115,22 +116,48 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 		local: { names: /\bBCC\b|cooperativ|coperativo|rurale|raiffeisen/iu, share: 0.5 },
 		renewal: {},
 	},
+	{
+		page: FRANCE_APPS,
+		ownPages: {
+			"Bankin'": ["bankin.com/", "apps.apple.com/fr/app/bankin-g%C3%A9rer-son-budget/", "play.google.com/store/apps/details?id=com.bankeen"],
+			Linxo: ["linxo.com/", "apps.apple.com/fr/app/linxo-lapp-n-1-de-budget/"],
+			Spendee: ["www.spendee.com/", "apps.apple.com/fr/app/spendee/"],
+			Toshl: ["toshl.com/", "apps.apple.com/fr/app/toshl-finances-mes-budgets/"],
+			"Wallet by BudgetBakers": ["budgetbakers.com/", "apps.apple.com/fr/app/wallet-finances-argent/"],
+			"Banque Populaire": ["www.banquepopulaire.fr/", "apps.apple.com/fr/app/banque-populaire/"],
+			"BNP Paribas": ["apps.apple.com/fr/app/mes-comptes-bnp-paribas/"],
+			BoursoBank: ["apps.apple.com/fr/app/boursobank/"],
+			"Caisse d'Epargne": ["apps.apple.com/fr/app/banxo-caisse-depargne/"],
+			"Crédit Agricole": ["www.credit-agricole.fr/", "apps.apple.com/fr/app/ma-banque/"],
+			"Hello bank!": ["apps.apple.com/fr/app/hello-bank-par-bnp-paribas/"],
+			LCL: ["apps.apple.com/fr/app/mes-comptes-lcl/"],
+			"Société Générale": ["particuliers.sg.fr/", "apps.apple.com/fr/app/lappli-sg/"],
+			"AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo, La Banque Postale, Monabanq": ["apps.apple.com/fr/app/", "www.labanquepostale.fr/"],
+			Finary: ["finary.com/"],
+			"Linxo Lab": ["linxo.com/", "apps.apple.com/fr/app/linxo-lab-budget-finances/"],
+			YNAB: ["apps.apple.com/fr/app/ynab/"],
+		},
+		banks: ["Société générale", "LCL", "Crédit Mutuel", "La Banque Postale", "Boursorama Banque"],
+		missingBank: /BNP|Hello|Bforbank|Nickel/iu,
+		local: { names: /cr[ée]dit agricole|banque populaire|caisse d'[ée]pargne/iu, share: 0.5 },
+		renewal: {},
+	},
 ]
 
 /** The number words the copy uses, in lower case. */
 const WORDS: Record<Lang, Record<number, string>> = {
-	pt: { 5: "cinco", 6: "seis", 7: "sete" },
-	en: { 5: "five", 6: "six", 7: "seven" },
-	es: { 5: "cinco", 6: "seis", 7: "siete" },
-	fr: { 5: "cinq", 6: "six", 7: "sept" },
-	de: { 5: "fünf", 6: "sechs", 7: "sieben" },
-	it: { 5: "cinque", 6: "sei", 7: "sette" },
+	pt: { 5: "cinco", 6: "seis", 7: "sete", 8: "oito" },
+	en: { 5: "five", 6: "six", 7: "seven", 8: "eight" },
+	es: { 5: "cinco", 6: "seis", 7: "siete", 8: "ocho" },
+	fr: { 5: "cinq", 6: "six", 7: "sept", 8: "huit" },
+	de: { 5: "fünf", 6: "sechs", 7: "sieben", 8: "acht" },
+	it: { 5: "cinque", 6: "sei", 7: "sette", 8: "otto" },
 }
 
 it("expects something of every country with a page", () => {
 	expect(EXPECTED.map(({ page }) => page)).toEqual(COUNTRY_APPS)
 	expect(countryAppsOf("ES")).toBe(SPAIN_APPS)
-	expect(countryAppsOf("FR")).toBeUndefined()
+	expect(countryAppsOf("DE")).toBeUndefined()
 })
 
 describe.each(EXPECTED)("$page.ns", ({ page, ownPages, banks, missingBank, local, renewal }) => {

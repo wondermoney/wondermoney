@@ -12553,6 +12553,129 @@ self.__WM_TRANSLATIONS__.en = {
           "spending": "Transactions sorted by category, a limit for each category and a monthly forecast"
         }
       }
+    },
+    "franceApps": {
+      "metaTitle": "The best budgeting apps in France — WonderMoney",
+      "metaDescription": "Six budgeting apps for France: which French banks they link, their French, their price, and what bank apps do. Written by WonderMoney, one of them.",
+      "heroTitle": "The best budgeting apps in France",
+      "heroSubtitle": "Six apps you can budget with in France: which French banks each one links, whether it is in French and what it costs there. Then what your bank's own app may already do. They are in alphabetical order, not ranked.",
+      "answerBody": "If you want your French banks linked for free with nothing to register, look at Bankin' and Linxo first: both are French, and both link banks on their free plan, BNP Paribas included. WonderMoney has free bank sync too, but you first register a free key with Enable Banking, and it can't link BNP Paribas or Hello bank!. In return, your own categories cost nothing, each person in your household gets their own login and you can run it on your own server. If you only want to see all your accounts together, your bank's app may be enough: eight of the ones below show accounts at other banks.",
+      "tableTitle": "The six apps in France",
+      "rows": {
+        "price": "Price in France",
+        "banks": "French banks",
+        "language": "In French",
+        "local": "Made for France"
+      },
+      "leftOut": {
+        "finary": "Finary isn't in the table: its free plan follows your investments, and its budget comes only with the Plus and Pro plans, from €149.99 a year at full price:",
+        "linxoLab": "Nor is Linxo Lab, Linxo's newer free app: its pages describe following your spending by category, not setting a budget.",
+        "ynab": "Nor is YNAB: it is a paid subscription, and the App Store lists it in English only:"
+      },
+      "banksBody": "These are the banks' apps for their own customers. All eight say they show accounts you have at other banks. Several sort your spending; none of them says you can set a budget of your own.",
+      "banksNote": "For AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo and Monabanq we went by the App Store pages alone. Those pages say nothing about showing accounts at other banks, so look in your app. La Banque Postale says its app stopped showing them on 31 July 2023.",
+      "missing": {
+        "missingBank": "It can't link BNP Paribas, Hello bank!, BforBank or Nickel, which aren't on Enable Banking's list for France. Bankin', Linxo and Spendee name all four; in WonderMoney you import a file of your transactions."
+      },
+      "apps": {
+        "bankin": {
+          "answer": "French, with banks linked on the free plan",
+          "chooseIf": "You want your French banks linked without paying or registering a key, BNP Paribas included, or cashback on what you buy.",
+          "skipIf": "You want your own categories, your savings accounts linked or an export without paying, or an app on the web.",
+          "rows": {
+            "price": "Free, with ads. In the French App Store, Plus costs €4.99 a month or €39.99 a year and adds savings and investment accounts, your own categories and an export. Pro, for business accounts, costs €19.99 a month or €99.99 a year",
+            "banks": "On the free plan. It cites more than 350 banks in several countries, among them BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank and Nickel",
+            "language": "French, in the app and on its site",
+            "local": "A French company, independent of the banks. Cashback at brands such as Fnac and Franprix",
+            "platforms": "iPhone, iPad and Android",
+            "budgeting": "A budget you set for each spending category, a forecast of your balance at the end of the month and a warning before you go overdrawn. Past budgets come with Plus"
+          }
+        },
+        "linxo": {
+          "answer": "French, on your phone and the web, with banks linked on the free plan",
+          "chooseIf": "You want your French banks linked without paying or registering a key, to make transfers from the app, or to follow a PEA, a PER or life insurance next to your accounts.",
+          "skipIf": "You want your own categories or a balance forecast without paying, or someone at home doesn't read French.",
+          "rows": {
+            "price": "Free. Premium costs €5.99 a month or €47.99 a year in the French App Store, and adds your own categories, a 30-day balance forecast and searches further back than six months",
+            "banks": "On the free plan, updated every day. It cites close to 320 banks and types of account, among them BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank and Nickel",
+            "language": "French: the only language the App Store lists",
+            "local": "A French company with Crédit Agricole as a shareholder. It follows French savings such as the PEA, PEE, PER and life insurance",
+            "platforms": "iPhone, iPad, Android and the web",
+            "budgeting": "Budget goals and automatic categories on the free plan; your own categories and a 30-day balance forecast with Premium"
+          }
+        },
+        "spendee": {
+          "answer": "One simple budget, with French banks on the paid plan",
+          "chooseIf": "You want one simple budget, an Apple Watch app, or BNP Paribas linked with nothing to register, and Premium is worth it to you.",
+          "skipIf": "You want more than one budget or wallet, or bank sync, without paying.",
+          "rows": {
+            "price": "Free for one cash wallet and one budget. On its pricing page for France, Plus costs €2.99 a month or €29.99 a year. Premium, with bank sync, costs €7.99 a month, €39.99 a year or €129.99 once",
+            "banks": "In Premium. Its list has 114 names for France, among them BNP Paribas, Société Générale, LCL, Crédit Agricole, La Banque Postale, BoursoBank; we didn't find Crédit Mutuel or Fortuneo on it",
+            "language": "French, in the app and on its site for France"
+          }
+        },
+        "toshl": {
+          "answer": "Budgets for almost any period, with French banks on the dearer plan",
+          "chooseIf": "You want a budget for a day, a week, a year or a period you set, or BNP Paribas linked: WonderMoney's budgets are monthly.",
+          "skipIf": "You want more than two budgets, or bank sync, without a subscription.",
+          "rows": {
+            "price": "Free for two accounts and two budgets. In the French App Store, Pro costs €2.99 a month, and Medici, with bank sync, €4.99 a month",
+            "banks": "In Medici. It counts 135 connections for France, and its page names some of them, such as BNP Paribas, Hello bank!, CIC, LCL, BoursoBank",
+            "language": "French, in the app and on its site"
+          }
+        },
+        "wallet": {
+          "answer": "Budgets on your phone, with bank sync on the paid plan",
+          "chooseIf": "You want an app that also works offline, or to pay once for bank sync rather than every month.",
+          "skipIf": "You want to check your bank is covered before you pay, or to see your budgets in the web app.",
+          "rows": {
+            "price": "Free to track by hand. Premium adds bank sync; the French App Store lists Lifetime Premium at €29.99",
+            "banks": "In Premium. Its page cites more than 15,000 banks and doesn't list the ones in France",
+            "language": "French, in the app and on its site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Free, with French banks but not BNP Paribas, for a whole household",
+          "chooseIf": "You want to budget with your household, each with their own login, with your own categories, your French banks and your investments in one place without paying, and registering a key once is fine.",
+          "skipIf": "Your main account is with BNP Paribas or Hello bank!, you'd rather not register a key, or one of the limits below matters to you.",
+          "rows": {
+            "banks": "Free, read-only, through Enable Banking, with a free key you register once. You approve access again at your bank when it ends, at least every 180 days. Its list has {{count}} names for France, more than half of them regional banks of Crédit Agricole, Banque Populaire and Caisse d'Epargne, and includes Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; not BNP Paribas, Hello bank!, BforBank or Nickel",
+            "language": "French, on the web and in the phone apps",
+            "local": "Nothing yet: its ready-made category rules don't cover French shops"
+          }
+        }
+      },
+      "bankApps": {
+        "banquePopulaire": {
+          "otherBanks": "Accounts, savings and loans at other banks, free, in the app and in its online banking",
+          "spending": "Spending sorted by category, your top categories, and money in and out"
+        },
+        "bnpParibas": {
+          "otherBanks": "Your bank accounts at other banks, which you add in the app",
+          "spending": "Spending and income sorted by category, with a “Budget” widget that shows the month"
+        },
+        "boursoBank": {
+          "otherBanks": "Your current accounts at other banks, with some savings and investments; the list of banks is in your customer area"
+        },
+        "caisseEpargne": {
+          "otherBanks": "Your accounts at other banks, on the same screen",
+          "spending": "Spending sorted by category, your top categories, and money in and out"
+        },
+        "creditAgricole": {
+          "otherBanks": "Accounts at other banks, which you link in the Ma Banque app",
+          "spending": "Spending sorted by category, and your spending and income at a glance"
+        },
+        "helloBank": {
+          "otherBanks": "Accounts at other banks, which you add in the app, with balances and transactions"
+        },
+        "lcl": {
+          "otherBanks": "Accounts at other banks, which you add in the app and can rename"
+        },
+        "societeGenerale": {
+          "otherBanks": "Bank accounts and savings at other banks, in the app",
+          "spending": "Spending sorted by category"
+        }
+      }
     }
   },
   "article": {

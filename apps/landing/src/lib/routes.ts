@@ -986,6 +986,14 @@ const ROUTE_SLUGS = {
 		de: "beste-budget-apps-italien",
 		it: "migliori-app-budget-italia",
 	},
+	pageBestAppsFrance: {
+		pt: "melhores-apps-orcamento-franca",
+		en: "best-budgeting-apps-france",
+		es: "mejores-apps-presupuesto-francia",
+		fr: "meilleures-applis-budget-france",
+		de: "beste-budget-apps-frankreich",
+		it: "migliori-app-budget-francia",
+	},
 	pageYnabAlternatives: {
 		pt: "alternativas-gratis-ynab-europa",
 		en: "free-ynab-alternatives-europe",
@@ -1184,6 +1192,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageBestAppsPortugal",
 	"pageBestAppsSpain",
 	"pageBestAppsItaly",
+	"pageBestAppsFrance",
 	"pageYnabAlternatives",
 ] as const satisfies ReadonlyArray<RouteId>
 

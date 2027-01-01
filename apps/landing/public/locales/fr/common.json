@@ -12551,6 +12551,129 @@
           "spending": "Opérations classées par catégorie, un plafond pour chaque catégorie et une prévision mensuelle"
         }
       }
+    },
+    "franceApps": {
+      "metaTitle": "Les meilleures applis de budget en France — WonderMoney",
+      "metaDescription": "Six applis de budget pour la France : banques françaises reliées, français proposé, prix, et ce que font les applis des banques. Rédigé par WonderMoney.",
+      "heroTitle": "Les meilleures applis de budget en France",
+      "heroSubtitle": "Six applications pour gérer votre budget en France : quelles banques françaises chacune relie, si elle est en français et ce qu'elle coûte ici. Puis ce que fait peut-être déjà l'appli de votre banque. Elles sont classées par ordre alphabétique, sans palmarès.",
+      "answerBody": "Si vous voulez relier vos banques françaises gratuitement et sans rien enregistrer, regardez d'abord Bankin' et Linxo : toutes deux sont françaises et relient les banques dans leur offre gratuite, BNP Paribas comprise. WonderMoney offre aussi la connexion bancaire gratuite, mais vous enregistrez d'abord une clé gratuite chez Enable Banking, et il ne relie ni BNP Paribas ni Hello bank!. En échange, vos propres catégories ne coûtent rien, chaque personne de votre foyer a son propre accès et vous pouvez l'installer sur votre propre serveur. Si vous voulez seulement voir tous vos comptes ensemble, l'appli de votre banque peut suffire : huit de celles ci-dessous montrent des comptes dans d'autres banques.",
+      "tableTitle": "Les six applis en France",
+      "rows": {
+        "price": "Prix en France",
+        "banks": "Banques françaises",
+        "language": "En français",
+        "local": "Fait pour la France"
+      },
+      "leftOut": {
+        "finary": "Finary n'est pas dans le tableau : son offre gratuite suit vos investissements, et son budget n'existe que dans les offres Plus et Pro, à partir de 149,99 € par an hors promotion :",
+        "linxoLab": "Linxo Lab non plus, l'appli gratuite plus récente de Linxo : ses pages parlent de suivre vos dépenses par catégorie, pas de fixer un budget.",
+        "ynab": "YNAB non plus : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :"
+      },
+      "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les huit disent afficher les comptes que vous avez dans d'autres banques. Plusieurs classent vos dépenses ; aucune ne dit que vous pouvez fixer votre propre budget.",
+      "banksNote": "Pour AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo et Monabanq, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques : regardez dans votre appli. La Banque Postale indique que son appli ne les affiche plus depuis le 31 juillet 2023.",
+      "missing": {
+        "missingBank": "Il ne relie pas BNP Paribas, Hello bank!, BforBank ni Nickel, absentes de la liste d'Enable Banking pour la France. Bankin', Linxo et Spendee citent les quatre ; dans WonderMoney, vous importez un fichier de vos opérations."
+      },
+      "apps": {
+        "bankin": {
+          "answer": "Française, avec les banques reliées dans l'offre gratuite",
+          "chooseIf": "Vous voulez relier vos banques françaises sans payer ni enregistrer de clé, BNP Paribas comprise, ou du cashback sur vos achats.",
+          "skipIf": "Vous voulez vos propres catégories, vos comptes d'épargne reliés ou un export sans payer, ou une appli sur le web.",
+          "rows": {
+            "price": "Gratuit, avec des publicités. Sur l'App Store français, Plus coûte 4,99 € par mois ou 39,99 € par an et ajoute les comptes d'épargne et de bourse, vos propres catégories et un export. Pro, pour les comptes professionnels, coûte 19,99 € par mois ou 99,99 € par an",
+            "banks": "Dans l'offre gratuite. Elle cite plus de 350 banques dans plusieurs pays, dont BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank et Nickel",
+            "language": "Français, dans l'appli et sur son site",
+            "local": "Une société française, indépendante des banques. Du cashback chez des marques comme la Fnac et Franprix",
+            "platforms": "iPhone, iPad et Android",
+            "budgeting": "Un budget que vous fixez pour chaque catégorie de dépenses, une prévision du solde de fin de mois et une alerte avant le découvert. Les budgets passés sont dans Plus"
+          }
+        },
+        "linxo": {
+          "answer": "Française, sur téléphone et sur le web, avec les banques reliées dans l'offre gratuite",
+          "chooseIf": "Vous voulez relier vos banques françaises sans payer ni enregistrer de clé, faire des virements depuis l'appli, ou suivre un PEA, un PER ou une assurance-vie à côté de vos comptes.",
+          "skipIf": "Vous voulez vos propres catégories ou une prévision du solde sans payer, ou quelqu'un du foyer ne lit pas le français.",
+          "rows": {
+            "price": "Gratuit. Premium coûte 5,99 € par mois ou 47,99 € par an sur l'App Store français, et ajoute vos propres catégories, une prévision du solde à 30 jours et la recherche au-delà de six mois",
+            "banks": "Dans l'offre gratuite, avec une mise à jour quotidienne. Elle cite près de 320 banques et types de comptes, dont BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank et Nickel",
+            "language": "Français : la seule langue indiquée par l'App Store",
+            "local": "Une société française dont le Crédit Agricole est actionnaire. Elle suit l'épargne française : PEA, PEE, PER et assurance-vie",
+            "platforms": "iPhone, iPad, Android et le web",
+            "budgeting": "Des objectifs budgétaires et des catégories automatiques dans l'offre gratuite ; vos propres catégories et une prévision du solde à 30 jours avec Premium"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget simple, avec des banques françaises dans l'offre payante",
+          "chooseIf": "Vous voulez un seul budget simple, une appli Apple Watch ou relier BNP Paribas sans rien enregistrer, et Premium en vaut la peine pour vous.",
+          "skipIf": "Vous voulez plus d'un budget ou d'un portefeuille, ou la connexion bancaire, sans payer.",
+          "rows": {
+            "price": "Gratuit pour un portefeuille d'espèces et un budget. Sur sa page de tarifs pour la France, Plus coûte 2,99 € par mois ou 29,99 € par an. Premium, avec la connexion bancaire, coûte 7,99 € par mois, 39,99 € par an ou 129,99 € en une fois",
+            "banks": "Avec Premium. Sa liste compte 114 noms pour la France, dont BNP Paribas, Société Générale, LCL, Crédit Agricole, La Banque Postale, BoursoBank ; nous n'y avons trouvé ni Crédit Mutuel ni Fortuneo",
+            "language": "Français, dans l'appli et sur son site pour la France"
+          }
+        },
+        "toshl": {
+          "answer": "Des budgets pour presque toute période, avec des banques françaises dans l'offre la plus chère",
+          "chooseIf": "Vous voulez un budget pour un jour, une semaine, un an ou une période de votre choix, ou relier BNP Paribas : les budgets de WonderMoney sont mensuels.",
+          "skipIf": "Vous voulez plus de deux budgets, ou la connexion bancaire, sans abonnement.",
+          "rows": {
+            "price": "Gratuit pour deux comptes et deux budgets. Sur l'App Store français, Pro coûte 2,99 € par mois et Medici, avec la connexion bancaire, 4,99 € par mois",
+            "banks": "Avec Medici. Il compte 135 connexions pour la France, et sa page en cite quelques-unes, comme BNP Paribas, Hello bank!, CIC, LCL, BoursoBank",
+            "language": "Français, dans l'appli et sur son site"
+          }
+        },
+        "wallet": {
+          "answer": "Des budgets sur le téléphone, avec la connexion bancaire dans l'offre payante",
+          "chooseIf": "Vous voulez une appli qui marche aussi hors ligne, ou payer la connexion bancaire une fois plutôt que chaque mois.",
+          "skipIf": "Vous voulez vérifier que votre banque est prise en charge avant de payer, ou voir vos budgets dans l'appli web.",
+          "rows": {
+            "price": "Gratuit pour la saisie à la main. Premium ajoute la connexion bancaire ; l'App Store français affiche Lifetime Premium à 29,99 €",
+            "banks": "Avec Premium. Sa page cite plus de 15 000 banques et n'énumère pas celles de France",
+            "language": "Français, dans l'appli et sur son site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratuit, avec les banques françaises mais sans BNP Paribas, pour tout le foyer",
+          "chooseIf": "Vous voulez gérer le budget avec votre foyer, chacun avec son propre accès, avec vos propres catégories, vos banques françaises et vos investissements au même endroit sans payer, et enregistrer une clé une fois vous convient.",
+          "skipIf": "Votre compte principal est chez BNP Paribas ou Hello bank!, vous préférez ne pas enregistrer de clé, ou l'une des limites ci-dessous compte pour vous.",
+          "rows": {
+            "banks": "Gratuit, en lecture seule, via Enable Banking, avec une clé gratuite que vous enregistrez une fois. Vous approuvez à nouveau l'accès auprès de votre banque quand il prend fin, au moins tous les 180 jours. Sa liste compte {{count}} noms pour la France, dont plus de la moitié de banques régionales du Crédit Agricole, de la Banque Populaire et de la Caisse d'Epargne, et comprend Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank ; pas BNP Paribas, Hello bank!, BforBank ni Nickel",
+            "language": "Français, sur le web et dans les applis mobiles",
+            "local": "Rien pour l'instant : ses règles de catégories toutes prêtes ne couvrent pas les commerces français"
+          }
+        }
+      },
+      "bankApps": {
+        "banquePopulaire": {
+          "otherBanks": "Comptes, épargne et crédits dans d'autres banques, gratuitement, dans l'appli et dans sa banque en ligne",
+          "spending": "Dépenses classées par catégorie, vos principales catégories, et entrées et sorties d'argent"
+        },
+        "bnpParibas": {
+          "otherBanks": "Vos comptes bancaires dans d'autres banques, que vous ajoutez dans l'appli",
+          "spending": "Dépenses et recettes classées par catégorie, avec un widget « Budget » qui montre le mois"
+        },
+        "boursoBank": {
+          "otherBanks": "Vos comptes à vue dans d'autres banques, avec une partie de l'épargne et des placements ; la liste des banques est dans votre espace client"
+        },
+        "caisseEpargne": {
+          "otherBanks": "Vos comptes dans d'autres banques, sur le même écran",
+          "spending": "Dépenses classées par catégorie, vos principales catégories, et entrées et sorties d'argent"
+        },
+        "creditAgricole": {
+          "otherBanks": "Comptes dans d'autres banques, que vous reliez dans l'appli Ma Banque",
+          "spending": "Dépenses classées par catégorie, et vos dépenses et revenus en un coup d'œil"
+        },
+        "helloBank": {
+          "otherBanks": "Comptes dans d'autres banques, que vous ajoutez dans l'appli, avec soldes et opérations"
+        },
+        "lcl": {
+          "otherBanks": "Comptes dans d'autres banques, que vous ajoutez dans l'appli et pouvez renommer"
+        },
+        "societeGenerale": {
+          "otherBanks": "Comptes bancaires et épargne dans d'autres banques, dans l'appli",
+          "spending": "Dépenses classées par catégorie"
+        }
+      }
     }
   },
   "article": {
