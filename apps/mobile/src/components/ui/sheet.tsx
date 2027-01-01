@@ -32,6 +32,7 @@ import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { ScrollIntoViewContext, useScrollIntoView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
+import { useWholeWords } from '@/components/ui/use-whole-words'
 import { matchesSearch } from '@/lib/formatters/search-text'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -474,7 +475,6 @@ function OptionPanel<T extends string | number>({
   const { t } = useTranslation()
   const palette = usePalette()
   const panel = useSheetPanelStyle()
-  const { fontScale } = useWindowDimensions()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const all: readonly OptionGroup<T>[] = groups ?? [{ options: options ?? [] }]
@@ -537,10 +537,7 @@ function OptionPanel<T extends string | number>({
                 >
                   {option.leading}
                   <View style={styles.optionText}>
-                    {/* Options can differ only at their end, so with larger text they take the lines they need. */}
-                    <Text numberOfLines={fontScale > 1 ? undefined : 1} tone={option.destructive ? 'destructive' : selected ? 'primary' : 'default'} variant={selected ? 'bodyStrong' : 'body'}>
-                      {option.label}
-                    </Text>
+                    <OptionLabel option={option} selected={selected} />
                     {option.meta ? <Text tone="muted" variant="meta">{option.meta}</Text> : null}
                   </View>
                   {selected ? <Icon color={palette.primary} name="check" /> : null}
@@ -553,6 +550,31 @@ function OptionPanel<T extends string | number>({
     </FullScreenSafeAreaView>
   )
 }
+
+/**
+ * Options can differ only at their end, so with larger text they take the lines they need, and a word
+ * wider than the row makes its option smaller rather than break.
+ */
+function OptionLabel({ option, selected }: { option: SheetOption<string | number>; selected: boolean }) {
+  const { fontScale } = useWindowDimensions()
+  const variant = selected ? 'bodyStrong' : 'body'
+  const beside = (option.leading ? themeTokens.mark.sm + OPTION_GAP : 0) + (selected ? themeTokens.size.iconSmall + OPTION_GAP : 0)
+  const whole = useWholeWords(option.label, variant, themeTokens.layout.screenPadding * 2 + beside)
+  return (
+    <Text
+      numberOfLines={fontScale > 1 ? undefined : 1}
+      onTextLayout={whole.onTextLayout}
+      style={whole.style}
+      tone={option.destructive ? 'destructive' : selected ? 'primary' : 'default'}
+      variant={variant}
+    >
+      {option.label}
+    </Text>
+  )
+}
+
+/** Between an option's mark, its label and its check. */
+const OPTION_GAP = themeTokens.spacing[3]
 
 const styles = StyleSheet.create({
   // Fills the modal; the panel rests on its bottom edge, or on the keyboard (`paddingBottom`).
@@ -591,7 +613,7 @@ const styles = StyleSheet.create({
     minHeight: themeTokens.touchTarget.minimum + 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: themeTokens.spacing[3],
+    gap: OPTION_GAP,
     paddingVertical: themeTokens.spacing[3],
   },
   optionText: { flex: 1, gap: 2 },
