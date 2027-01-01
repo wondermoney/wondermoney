@@ -5829,7 +5829,7 @@
           "title": "Data and sources",
           "tariffs": "Regulated tariffs: ERSE (Entidade Reguladora dos Serviços Energéticos), the transitional sales tariffs for low-voltage households up to 20.7 kVA in mainland Portugal, in force since {{from}}, plus the audiovisual contribution, electricity tax and VAT rules from ERSE's own documents. Read on {{checked}}. ERSE can change the energy price every quarter.",
           "eurostat": "Price index: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), band DC (2,500 to 4,999 kWh a year), all taxes and levies included, in euro per kWh, from {{firstPeriod}} to {{lastPeriod}}. Eurostat updated the dataset on {{updated}} and this page's copy was built on {{fetched}}.",
-          "tariffsLink": "ERSE, tariffs and prices for 2026 (Directive 4/2026)",
+          "tariffsLink": "ERSE, tariffs and prices for 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, price simulator manual (bill charges)",
           "vatLink": "ERSE, VAT on the electricity bill",
           "eurostatLink": "Eurostat, table nrg_pc_204",
@@ -6200,6 +6200,7 @@
         },
         "breakdownCaption": "Breakdown of {{offer}}",
         "socialNotApplied": "The social tariff applies up to {{kva}} kVA only, so it is not counted at this power.",
+        "fewerSuppliers": "ERSE's list of {{date}} has fewer suppliers than usual. Yours may not be in it.",
         "countPerSupplier": "{{count}} suppliers · {{kwh}} a year",
         "detailsClose": "Hide details"
       },
@@ -6257,6 +6258,7 @@
       },
       "source": {
         "asOf": "Offers: ERSE, export of {{date}} ({{offers}} offers from {{suppliers}} suppliers and the regulated tariff).",
+        "withheld": "Left out of the comparison: {{offers}}. The power price in ERSE's list is not the one in the supplier's contract sheet.",
         "negotiation": "Prices are the published ones, before any personal negotiation. Confirm the offer with the supplier before you sign.",
         "indexed": "Indexed prices are ERSE's estimates for the coming months, not a fixed price.",
         "indexedMarket": "Indexed offers with a published formula: real cost with OMIE's Portuguese prices from {{period}}, weighted by the E-REDES BTN C consumption profile, with E-REDES and REN network losses and today's access tariffs. It is what they would have cost, not a forecast. The others stay on ERSE's estimate.",
@@ -6755,7 +6757,7 @@
         "scopeBody": "Wear and maintenance, parking, ferries, charging session or charging card fees, and any toll you do not enter: the calculator does not work tolls out for a route. The price stays the same for the whole trip.",
         "sourcesTitle": "Sources",
         "sourceDgeg": "DGEG: daily average price of road fuels (mainland Portugal)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulated electricity prices from {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulated electricity prices from {{erseFrom}}",
         "sourceErseCharges": "ERSE: price simulator manual, with the IEC and the bill's other charges",
         "sourceErseVat": "ERSE: how VAT applies to the electricity bill",
         "sourceTolls": {
@@ -6889,7 +6891,7 @@
         },
         "tariffLink": "Compare electricity tariffs for your whole consumption",
         "sourcesTitle": "Sources",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulated electricity prices from {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulated electricity prices from {{erseFrom}}",
         "sourceErseCharges": "ERSE: price simulator manual, with the IEC",
         "sourceErseVat": "ERSE: how VAT applies to the electricity bill",
         "sourceLabel": "{{appliance}}:",

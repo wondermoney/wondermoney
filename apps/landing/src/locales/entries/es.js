@@ -5831,7 +5831,7 @@ self.__WM_TRANSLATIONS__.es = {
           "title": "Datos y fuentes",
           "tariffs": "Tarifas reguladas: ERSE (Entidade Reguladora dos Serviços Energéticos), tarifas transitorias de venta a clientes finales en baja tensión hasta 20,7 kVA en Portugal continental, en vigor desde {{from}}, y la contribución audiovisual, el impuesto de la electricidad y las reglas del IVA, de los documentos de la propia ERSE. Leídas el {{checked}}. La ERSE puede cambiar el precio de la energía cada trimestre.",
           "eurostat": "Índice de precios: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), banda DC (2500 a 4999 kWh al año), con todos los impuestos y tasas, en euros por kWh, de {{firstPeriod}} a {{lastPeriod}}. Eurostat actualizó el conjunto de datos el {{updated}} y la copia de esta página se generó el {{fetched}}.",
-          "tariffsLink": "ERSE, tarifas y precios para 2026 (Directiva 4/2026)",
+          "tariffsLink": "ERSE, tarifas y precios para 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manual del simulador de precios (cargos de la factura)",
           "vatLink": "ERSE, IVA en la factura de electricidad",
           "eurostatLink": "Eurostat, tabla nrg_pc_204",
@@ -6202,6 +6202,7 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "breakdownCaption": "Desglose de {{offer}}",
         "socialNotApplied": "La tarifa social solo se aplica hasta {{kva}} kVA, así que no se cuenta con esta potencia.",
+        "fewerSuppliers": "La lista de la ERSE del {{date}} tiene menos comercializadoras de lo habitual. Puede que la tuya no esté.",
         "countPerSupplier": "{{count}} comercializadoras · {{kwh}} al año",
         "detailsClose": "Ocultar detalles"
       },
@@ -6259,6 +6260,7 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "source": {
         "asOf": "Ofertas: ERSE, exportación del {{date}} ({{offers}} ofertas de {{suppliers}} comercializadoras y la tarifa regulada).",
+        "withheld": "Fuera de la comparación: {{offers}}. El precio de la potencia en la lista de la ERSE no es el de la ficha de la comercializadora.",
         "negotiation": "Los precios son los publicados, antes de cualquier negociación personal. Confirma la oferta con la comercializadora antes de firmar.",
         "indexed": "Los precios indexados son estimaciones de ERSE para los próximos meses, no un precio fijo.",
         "indexedMarket": "Ofertas indexadas con fórmula publicada: coste real con los precios OMIE de Portugal de {{period}}, ponderados por el perfil de consumo BTN C de E-REDES, con las pérdidas de E-REDES y REN y los peajes de acceso de hoy. Es lo que habrían costado, no una previsión. Las demás siguen con la estimación de la ERSE.",
@@ -6757,7 +6759,7 @@ self.__WM_TRANSLATIONS__.es = {
         "scopeBody": "Desgaste y mantenimiento, aparcamiento, ferris, tarifas por sesión de carga o de tarjeta de carga, y los peajes que no introduzcas: la calculadora no calcula los peajes de un recorrido. El precio es el mismo durante todo el viaje.",
         "sourcesTitle": "Fuentes",
         "sourceDgeg": "DGEG: precio medio diario de los combustibles de automoción (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: precios regulados de la electricidad desde el {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: precios regulados de la electricidad desde el {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual del simulador de precios, con el IEC y los demás conceptos de la factura",
         "sourceErseVat": "ERSE: cómo se aplica el IVA en la factura de la electricidad",
         "sourceTolls": {
@@ -6891,7 +6893,7 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "tariffLink": "Compara tarifas de electricidad para todo tu consumo",
         "sourcesTitle": "Fuentes",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: precios regulados de la electricidad desde el {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: precios regulados de la electricidad desde el {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual del simulador de precios, con el IEC",
         "sourceErseVat": "ERSE: cómo se aplica el IVA en la factura de la luz",
         "sourceLabel": "{{appliance}}:",

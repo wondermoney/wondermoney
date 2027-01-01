@@ -5831,7 +5831,7 @@
           "title": "Dados e fontes",
           "tariffs": "Tarifas reguladas: ERSE (Entidade Reguladora dos Serviços Energéticos), tarifas transitórias de venda a clientes finais em baixa tensão até 20,7 kVA no continente, em vigor desde {{from}}, e a contribuição para o audiovisual, o imposto da eletricidade e as regras do IVA, dos documentos da própria ERSE. Lidas a {{checked}}. A ERSE pode alterar o preço da energia todos os trimestres.",
           "eurostat": "Índice de preços: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), escalão DC (2500 a 4999 kWh por ano), com todos os impostos e taxas, em euros por kWh, de {{firstPeriod}} a {{lastPeriod}}. O Eurostat atualizou o conjunto de dados a {{updated}} e a cópia desta página foi gerada a {{fetched}}.",
-          "tariffsLink": "ERSE, tarifas e preços para 2026 (Diretiva 4/2026)",
+          "tariffsLink": "ERSE, tarifas e preços para 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manual do simulador de preços (encargos da fatura)",
           "vatLink": "ERSE, IVA na fatura de eletricidade",
           "eurostatLink": "Eurostat, tabela nrg_pc_204",
@@ -6202,6 +6202,7 @@
         },
         "breakdownCaption": "Detalhe de {{offer}}",
         "socialNotApplied": "A tarifa social só se aplica até {{kva}} kVA, por isso não é contada nesta potência.",
+        "fewerSuppliers": "A lista da ERSE de {{date}} tem menos comercializadores do que o habitual. O teu pode não estar nela.",
         "countPerSupplier": "{{count}} comercializadores · {{kwh}} por ano",
         "detailsClose": "Fechar detalhes"
       },
@@ -6259,6 +6260,7 @@
       },
       "source": {
         "asOf": "Ofertas: ERSE, exportação de {{date}} ({{offers}} ofertas de {{suppliers}} comercializadores e a tarifa regulada).",
+        "withheld": "Fora da comparação: {{offers}}. O preço da potência na lista da ERSE não é o da ficha do comercializador.",
         "negotiation": "Os preços são os publicados, antes de qualquer negociação pessoal. Confirma a oferta com o comercializador antes de assinares.",
         "indexed": "Os preços indexados são estimativas da ERSE para os próximos meses, não um preço fixo.",
         "indexedMarket": "Ofertas indexadas com fórmula publicada: custo real com os preços OMIE de Portugal de {{period}}, ponderados pelo perfil de consumo BTN C da E-REDES, com as perdas da E-REDES e da REN e as tarifas de acesso de hoje. É o que teriam custado, não uma previsão. As restantes ficam na estimativa da ERSE.",
@@ -6757,7 +6759,7 @@
         "scopeBody": "Desgaste e manutenção, estacionamento, travessias de barco, taxas de carregamento ou de cartão de carregamento, e portagens que não indiques: a calculadora não calcula as portagens de um percurso. O preço fica igual durante a viagem toda.",
         "sourcesTitle": "Fontes",
         "sourceDgeg": "DGEG: preço médio diário dos combustíveis rodoviários (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: preços regulados da eletricidade desde {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: preços regulados da eletricidade desde {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual do simulador de preços, com o IEC e as outras parcelas da fatura",
         "sourceErseVat": "ERSE: aplicação do IVA na fatura de eletricidade",
         "sourceTolls": {
@@ -6891,7 +6893,7 @@
         },
         "tariffLink": "Compara tarifários de eletricidade para todo o teu consumo",
         "sourcesTitle": "Fontes",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: preços regulados da eletricidade desde {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: preços regulados da eletricidade desde {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual do simulador de preços, com o IEC",
         "sourceErseVat": "ERSE: aplicação do IVA na fatura de eletricidade",
         "sourceLabel": "{{appliance}}:",
