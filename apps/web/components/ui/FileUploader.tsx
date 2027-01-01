@@ -273,7 +273,8 @@ export function FileUploader(props: FileUploaderProps) {
               className,
             )}
           >
-            <input {...getInputProps()} />
+            {/* Hidden: its built-in English name would become part of the button's. */}
+            <input {...getInputProps({ "aria-hidden": true })} />
             {isDragActive ? (
               <div className="flex flex-col items-center justify-center gap-3">
                 <div className="bg-muted rounded-full p-3">

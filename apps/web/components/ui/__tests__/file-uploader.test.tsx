@@ -112,7 +112,8 @@ test("in a form, Enter and Space open the file picker as a click does", async ()
   const open = vi.spyOn(input, "click").mockImplementation(() => {});
 
   await user.tab();
-  const picker = screen.getByRole("button", { name: /Drag and drop files here/ });
+  // Its own text and nothing before it: the hidden file input has an English name.
+  const picker = screen.getByRole("button", { name: /^Choose a file/ });
   assert.equal(document.activeElement, picker);
   await user.keyboard("{Enter}");
   assert.equal(open.mock.calls.length, 1);
