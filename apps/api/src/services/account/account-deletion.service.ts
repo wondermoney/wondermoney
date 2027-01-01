@@ -143,8 +143,6 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // The devices it signed in from go with its sign-in record.
     await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
     await txEm.nativeDelete(ImportReminder, { appuserKey: appuser });
-    // What their requests were answered, kept a day for a repeat, in every household.
-    await txEm.nativeDelete(KeyedRequest, { appuserKey: appuser }, { filters: false });
     // Which accounts their imports reached is for their reminders alone, in every household; the rest
     // of an import's summary stays with the household. Its last change stays the import's.
     await txEm.getConnection().execute('update "transaction_import_session" set "reached_accounts" = null where "appuser_key" = ? and "reached_accounts" is not null', [appuser.appuserKey], 'run', txEm.getTransactionContext());
@@ -224,6 +222,9 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // They no longer count among who sees the private accounts they own or have a share in there:
     // each household's transfer pairs are matched again once this commits.
     for (const tenantKey of householdsLeft) await recordTransferMatchingAfterAudienceChange(txEm, { tenantKey });
+    // What their requests were answered, kept for a repeat, in every household. Last: a request of
+    // theirs that is saving its answer may hold rows the deletion needs (`request-key.service.ts`).
+    await txEm.nativeDelete(KeyedRequest, { appuserKey: appuser }, { filters: false });
     return { alreadyDeleted: false, externalUserId, ...(toConfirm ? { confirmation: toConfirm } : {}) };
   });
   if (outcome.alreadyDeleted) return;

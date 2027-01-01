@@ -199,7 +199,9 @@ describe('requests sent with a key', () => {
     it('answers as it does without a key, and a repeat gets that answer and changes nothing', async () => {
       const plain = await newWorld();
       const unkeyed = await prepare(plain);
+      const start = await rowsIn(adds);
       const expected = await plain.send(unkeyed.path, unkeyed.body);
+      const addedWithoutKey = await rowsIn(adds) - start;
       expect([200, 201]).toContain(expected.status);
 
       const world = await newWorld();
@@ -214,7 +216,9 @@ describe('requests sent with a key', () => {
       expect({ status: again.status, text: again.text }).toEqual({ status: first.status, text: first.text });
       expect(await everything()).toEqual(saved);
       expect(enqueue.send.mock.calls.length).toBe(jobs);
-      expect(await rowsIn(adds)).toBeGreaterThanOrEqual(before);
+      // A move between two plans changes rows and adds none.
+      expect(addedWithoutKey > 0).toBe(!path.endsWith('/move'));
+      expect(await rowsIn(adds)).toBe(before + addedWithoutKey);
     });
 
     it('adds one thing for two at once', async () => {

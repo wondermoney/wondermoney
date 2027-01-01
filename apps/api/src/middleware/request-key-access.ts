@@ -3,11 +3,14 @@ import type { Request } from 'express';
 import { DI } from '@app/database/di';
 import { Budget } from '@entity/Budget';
 import { ExpenseGroup } from '@entity/ExpenseGroup';
+import { Goal } from '@entity/Goal';
 import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
+import { Transaction } from '@entity/Transaction';
 import { authedContext } from '@middleware/authed-context';
 import { accountActor, assertAccountWritable, assertTransactionWritable } from '@service/account/account-access';
 import { findSecurableAsset } from '@service/loan/loan-secured-asset';
+import { isExpiredStatusName } from '@service/transaction/transaction-status';
 import { NotFoundError } from '@utils/errors';
 import { recordSettlementRequestSchema } from '@validators/expense-group';
 import { fundGoalTransactionRequestSchema } from '@validators/goal';
@@ -35,14 +38,19 @@ export async function expenseGroupStillThere(req: Request): Promise<void> {
   if (!await DI.em.findOne(ExpenseGroup, { deletedAt: null, expenseGroupKey: pathKey(req, 'groupId'), tenantKey: { tenantKey } })) throw new NotFoundError('Expense group not found');
 }
 
+/** The transaction a goal paid for, and the goal itself. */
 export async function fundedTransactionStillWritable(req: Request): Promise<void> {
+  const { tenantKey } = authedContext(req);
+  if (!await DI.em.findOne(Goal, { deletedAt: undefined, goalKey: pathKey(req, 'goalKey'), tenantKey: { tenantKey } })) throw new NotFoundError('Goal not found');
   const { body } = await zParse(fundGoalTransactionRequestSchema, req);
-  await assertTransactionWritable(DI.em, body.transactionKey, accountActor(req));
+  await namedTransactionStillWritable(req, body.transactionKey);
 }
 
+/** The plan shows the payments it was created with, so they are checked as well as the card. */
 export async function installmentCardStillWritable(req: Request): Promise<void> {
   const { body } = await zParse(createInstallmentPlanRequestSchema, req);
   await assertAccountWritable(DI.em, body.accountKey, accountActor(req));
+  for (const link of body.links ?? []) await namedTransactionStillWritable(req, link.transactionKey);
 }
 
 export async function linkedAccountStillWritable(req: Request): Promise<void> {
@@ -59,7 +67,7 @@ export async function securedAssetStillVisible(req: Request): Promise<void> {
 export async function settlementStillWritable(req: Request): Promise<void> {
   await expenseGroupStillThere(req);
   const { body } = await zParse(recordSettlementRequestSchema, req);
-  if (body.transactionId != null) await assertTransactionWritable(DI.em, body.transactionId, accountActor(req));
+  if (body.transactionId != null) await namedTransactionStillWritable(req, body.transactionId);
 }
 
 /** A loan is its owner's alone. */
@@ -74,4 +82,20 @@ export async function portfolioStillOpen(req: Request): Promise<void> {
   const { tenantKey } = authedContext(req);
   const portfolio = await DI.em.findOne(Portfolio, { closedAt: undefined, deletedAt: undefined, portfolioKey: pathKey(req, 'portfolioId'), tenantKey: { tenantKey } });
   if (!portfolio) throw new NotFoundError('Portfolio not found');
+}
+
+/**
+ * The transaction a request names is live, on an account the person sees and may change.
+ * `assertTransactionWritable` leaves a transaction that is gone to its caller's own 404: here there is
+ * no handler behind the check, only the kept answer. One that expired counts as gone.
+ */
+async function namedTransactionStillWritable(req: Request, transactionKey: number): Promise<void> {
+  const actor = accountActor(req);
+  const transaction = await DI.em.findOne(
+    Transaction,
+    { deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey },
+    { filters: false, populate: ['transactionStatusKey'] },
+  );
+  if (!transaction || isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new NotFoundError('Transaction not found');
+  await assertTransactionWritable(DI.em, transactionKey, actor);
 }

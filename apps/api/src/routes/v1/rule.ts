@@ -3,11 +3,12 @@ import express from 'express';
 import { applyAllRules, applyRule, createRule, deleteRule, dismissRuleSuggestion, exportRules, getRules, importRules, previewRule, reorderRules, updateRule } from '@controller/rule';
 import { getRulePreset, getRulePresets, installRulePreset } from '@controller/rule-preset';
 import { savedOnce } from '@middleware/request-key';
+import { ruleReferencesStillVisible } from '@middleware/request-key-rule-access';
 
 const router = express.Router();
 
 router.get('/', getRules);
-router.post('/', savedOnce(), createRule);
+router.post('/', savedOnce({ stillAllowed: ruleReferencesStillVisible }), createRule);
 router.get('/export', exportRules);
 router.post('/import', importRules);
 router.get('/presets', getRulePresets);

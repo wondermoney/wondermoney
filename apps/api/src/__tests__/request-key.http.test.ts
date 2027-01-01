@@ -7,7 +7,7 @@ const enqueue = vi.hoisted(() => ({ send: vi.fn(() => Promise.resolve('job')), s
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addAccount, addPartner, addShare, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addShare, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
@@ -145,6 +145,39 @@ describe('a request sent with a key', () => {
       expect((await send(household)).status).toBe(201);
       expect(await count(table)).toBe(1);
       expect((await query<{ balance: number }>('select balance from account where account_key = ?', [household.account.accountKey]))[0]?.balance).toBe(table === 'transaction' ? 987.5 : 1000);
+    });
+
+    it.each([
+      ['the merchant\'s category', 'appuser_merchant_category'],
+      ['the AI outcome', 'transaction_enrichment'],
+      ['the audit entry', 'transaction_audit_log'],
+    ])('a hand-typed transaction is saved without %s when that fails, with a key as without', async (_name, table) => {
+      const saved: unknown[] = [];
+      for (const key of [undefined, KEY]) {
+        const household = await seedHousehold(db.em());
+        const category = await addCategory(db.em(), household, 'Groceries');
+        const body = entry(household, { categoryId: String(category.categoryKey) });
+        // Away, so that the statement itself fails, a read or a write.
+        await query(`alter table "${table}" rename to wm_away`);
+        try {
+          const sent = key ? saveEntry(household.appuser, household.account, body, key) : accounts.as(household.appuser).post(`/v1/account/${household.account.accountKey}/transaction`).send(body);
+          expect((await sent).status).toBe(201);
+        } finally {
+          await query(`alter table wm_away rename to "${table}"`);
+        }
+        const mine = `tenant_key = ${household.tenant.tenantKey}`;
+        const appuser = `appuser_key = ${household.appuser.appuserKey}`;
+        saved.push({
+          audited: await count('transaction_audit_log', mine),
+          balance: (await query<{ balance: number }>('select balance from account where account_key = ?', [household.account.accountKey]))[0]?.balance,
+          categorized: await count('appuser_transaction_category', appuser),
+          learned: await count('appuser_merchant_category', appuser),
+          transactions: await count('transaction', mine),
+          votes: await count('transaction_category_stats', appuser),
+        });
+      }
+      const expected = { audited: table === 'transaction_audit_log' ? 0 : 1, balance: 987.5, categorized: 1, learned: table === 'appuser_merchant_category' ? 0 : 1, transactions: 1, votes: 1 };
+      expect(saved).toEqual([expected, expected]);
     });
 
     it('a process that died takes its change with it, and the next one takes the key over once the claim has run out', async () => {

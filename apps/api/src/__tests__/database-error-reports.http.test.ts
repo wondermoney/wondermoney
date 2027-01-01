@@ -1,5 +1,7 @@
 import { buildSentryOptions } from '@service/sentry-options';
 
+import { createHash } from 'node:crypto';
+
 import * as Sentry from '@sentry/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +10,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Onboarding } from '@entity/Onboarding';
 import accountRoutes from '@route/account';
+import goalRoutes from '@route/goal';
 import userRoutes from '@route/user';
 import { scrubConsole } from '@service/scrub-console';
 import { ERROR } from '@utils/constants';
@@ -37,6 +40,7 @@ describe('a write the database refuses', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
   const account = tenantHttp('/v1/account', accountRoutes);
+  const goals = tenantHttp('/v1/goals', goalRoutes);
   const user = tenantHttp('/v1/user', userRoutes);
   let restoreConsole: () => void;
 
@@ -77,6 +81,7 @@ describe('a write the database refuses', () => {
   afterEach(async () => {
     await db.em().execute('alter table "transaction" drop constraint if exists transaction_refused_check');
     await db.em().execute('alter table "appuser_onboarding" drop constraint if exists appuser_onboarding_refused_check');
+    await db.em().execute('drop trigger if exists keyed_request_refused on keyed_request');
   });
 
   async function refusedTransaction() {
@@ -132,6 +137,34 @@ describe('a write the database refuses', () => {
       expect(report).not.toMatch(ROW);
       expect(report).toContain('code 23514, table appuser_onboarding, constraint appuser_onboarding_refused_check');
       expect(report).toContain('completeOnboardingStep');
+    }
+  });
+
+  it.each([
+    ['the key cannot be taken', 'insert', 'goal', 500],
+    ['a goal\'s answer cannot be kept', 'update', 'goal', 500],
+    ['a transaction\'s answer cannot be kept', 'update', 'transaction', 500],
+    ['the key of a refused request cannot be given back', 'delete', 'refused goal', 400],
+  ])('reports a request with a key without the key, the request or its answer: %s', async (_, event, what, status) => {
+    const em = db.em();
+    const { account: { accountKey }, appuser, currency, types } = await seedHousehold(em);
+    // Quotes the whole row, as Postgres does for a check: the hash of the key and, for an update, the answer.
+    await em.execute(`create or replace function keyed_request_refused() returns trigger language plpgsql as $$ begin
+      raise exception 'Failing row: %', case when tg_op = 'DELETE' then old::text else new::text end using errcode = '23514', detail = case when tg_op = 'DELETE' then old::text else new::text end; end $$`);
+    await em.execute(`create trigger keyed_request_refused before ${event} on keyed_request for each row execute function keyed_request_refused()`);
+    const key = 'one-saved-form-key';
+    const sending = what === 'transaction'
+      ? account.as(appuser).post(`/v1/account/${accountKey}/transaction`).set('Idempotency-Key', key)
+        .send({ notes: NOTES, settlementAmount: AMOUNT, settlementCurrencyId: currency.currencyKey, transactionDate: '2026-06-10', transactionMerchantName: MERCHANT, transactionTypeId: types.cardPayment.transactionTypeKey })
+      : goals.as(appuser).post('/v1/goals').set('Idempotency-Key', key).send({ name: NOTES, targetAmount: what === 'goal' ? AMOUNT : undefined });
+
+    expect((await sending).status).toBe(status);
+    const { log, sentry } = await everything();
+    expect(log).toContain('code 23514');
+    for (const report of [log, sentry]) {
+      // Not `ROW`: Sentry quotes our own source around a frame, and with it the query, never its values.
+      expect(report).not.toMatch(/4273|Luigi|payBack|Corner Shop|Failing row/u);
+      for (const secret of [key, createHash('sha256').update(key).digest('hex'), 'possibleDuplicate', 'goalKey']) expect(report).not.toContain(secret);
     }
   });
 

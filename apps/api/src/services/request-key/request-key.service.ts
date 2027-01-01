@@ -119,9 +119,10 @@ export async function claimRequestKey(em: EntityManager, request: KeyedRequestId
 }
 
 /**
- * Saves the answer with the change: the last statement of the transaction `em` is in. The key's row is
- * only ever locked here, when nothing more is locked after it, or by a statement that holds no other
- * lock, so it adds no circle to the lock order (`transaction-lock.ts`).
+ * Saves the answer with the change: the last statement of the transaction `em` is in, so that no other
+ * lock is waited for while the key's row is held (`transaction-lock.ts`). Every other writer of a live
+ * row keeps to that too: claiming, giving back and the daily purge lock nothing else, and an account
+ * deletion, which holds the household's rows by then, deletes the person's keys last.
  */
 export async function saveAnswer(em: AnyEntityManager, claim: RequestClaim, answer: RequestAnswer): Promise<void> {
   let saved: unknown[];

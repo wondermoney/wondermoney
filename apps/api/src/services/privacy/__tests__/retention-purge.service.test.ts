@@ -23,6 +23,7 @@ import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
+import { REQUEST_KEY_HOURS } from '@service/request-key/request-key.service';
 
 import {
   purgeAssistantAuditLog,
@@ -127,6 +128,18 @@ describe('the daily retention purge', () => {
       expect(result.failed).toEqual([]);
       expect(result.steps['requestKeys']).toEqual({ deleted: 2, more: false });
       expect(await remaining('keyed_request', 'keyed_request_key')).toEqual(new Set([young.keyedRequestKey]));
+    });
+
+    it('a key saved just after one day\'s run is gone within two days, as the privacy pages say', async () => {
+      const household = await seedHousehold(db.em());
+      const em = db.em();
+      const savedAt = now.getTime() + 60_000;
+      em.create(KeyedRequest, { answerBody: null, answerStatus: 200, appuserKey: household.appuser, claim: randomUUID(), claimedUntil: now, expiresAt: new Date(savedAt + REQUEST_KEY_HOURS * 3_600_000), keyHash: randomUUID(), tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      await runRetentionPurge({ em: db.em(), now: daysAgo(-1), storage: storage() });
+      expect((await remaining('keyed_request', 'keyed_request_key')).size).toBe(1);
+      await runRetentionPurge({ em: db.em(), now: daysAgo(-2), storage: storage() });
+      expect((await remaining('keyed_request', 'keyed_request_key')).size).toBe(0);
     });
   });
 

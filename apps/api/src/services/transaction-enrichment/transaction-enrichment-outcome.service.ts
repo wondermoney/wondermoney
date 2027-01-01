@@ -1,8 +1,10 @@
 import type { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
 import type { Logger } from 'pino';
 
+import { inSavepoint } from '@app/database/savepoint';
 import { TransactionEnrichment, TransactionEnrichmentOutcome, TransactionEnrichmentStatus } from '@entity/TransactionEnrichment';
 import { errorText } from '@utils/database-error';
+import { writeIsolated } from '@utils/isolated-write';
 import logger from '@utils/logger';
 
 interface StampTransactionEnrichmentOutcomeDeps {
@@ -25,7 +27,7 @@ export async function stampTransactionEnrichmentOutcome(
 ): Promise<void> {
   const log = deps.logger ?? logger;
   try {
-    const enrichment = await em.findOne(
+    const enrichment = await inSavepoint(em, () => em.findOne(
       TransactionEnrichment,
       {
         categorySuggestionKey: { $ne: null },
@@ -34,12 +36,12 @@ export async function stampTransactionEnrichmentOutcome(
         transactionKey,
       } as FilterQuery<TransactionEnrichment>,
       { orderBy: { completedAt: 'desc' } },
-    );
+    ));
     if (!enrichment) return;
 
     const suggestedCategoryKey = (enrichment.categorySuggestionKey as unknown as undefined | { categoryKey?: number })?.categoryKey;
-    enrichment.outcome = suggestedCategoryKey === categoryKey ? TransactionEnrichmentOutcome.ACCEPTED : TransactionEnrichmentOutcome.OVERRIDDEN;
-    await em.flush();
+    const outcome = suggestedCategoryKey === categoryKey ? TransactionEnrichmentOutcome.ACCEPTED : TransactionEnrichmentOutcome.OVERRIDDEN;
+    await writeIsolated(em, enrichment, { outcome }, (write) => inSavepoint(em, () => write(em)));
   } catch (error) {
     log.warn(
       { errorMessage: errorText(error), transactionKey },
