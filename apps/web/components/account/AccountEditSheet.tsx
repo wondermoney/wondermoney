@@ -31,6 +31,7 @@ import {
   initialSharingState,
   sharesRequest,
   sharingChanged,
+  type SharingChoice,
   type SharingState,
 } from "@/lib/account/account-sharing";
 import useAccountOwnership, {
@@ -103,6 +104,12 @@ const dayOfMonth = (value: string): number | null => {
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31 ? parsed : null;
 };
 
+const ACCESS_RANK: Record<SharingChoice, number> = {
+  hidden: 0,
+  read: 1,
+  write: 2,
+};
+
 /** Mount it per use: it keeps the account as it was when the sheet opened. */
 const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   accountName,
@@ -163,8 +170,8 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
         ...edit,
         choices: { ...current.choices, ...edit.choices },
       };
-      if (!sharingStart || sharesBefore) return edits;
-      // Nothing of it was sent: what is back as the list has it is no change, whatever the list says later.
+      if (!sharingStart || unanswered.has("sharing")) return edits;
+      // No save of it is open: what is back as the list has it is no change, whatever the list says later.
       return {
         isPrivate:
           edits.isPrivate === sharingStart.isPrivate
@@ -276,7 +283,11 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       knownShares?.isPrivate &&
       !shares?.members.some(({ appuserKey }) => {
         const choice = sharingEdits.choices?.[appuserKey];
-        return choice && choice !== (choicesBefore?.[appuserKey] ?? "hidden");
+        return (
+          choice &&
+          ACCESS_RANK[choice] >
+            ACCESS_RANK[choicesBefore?.[appuserKey] ?? "hidden"]
+        );
       });
     const sharesBody =
       shares?.canManage &&
@@ -327,7 +338,6 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
           card.minimumPaymentPercent === savedCard.minimumPaymentPercent)
       )
         return;
-      step = "account";
       const cardCycle =
         unanswered.has("card") ||
         card.statementCloseDay !== savedCard?.statementCloseDay ||
@@ -337,10 +347,17 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       );
       setSavedCard(card);
     };
-    // A card whose last save got no answer goes last: if it keeps failing, the rest is still saved.
-    const cardGoesLast = unanswered.has("card");
+    // A card whose last save got no answer may keep failing: the rest is still saved, and it is told
+    // at the end. It goes first all the same, as the sharing can take away the right to change it.
+    const cardMayFail = unanswered.has("card");
+    let cardError: unknown;
     try {
-      if (!cardGoesLast) await saveCard();
+      try {
+        await saveCard();
+      } catch (error) {
+        if (!cardMayFail) throw error;
+        cardError = error;
+      }
       if (nameChanged || jointChanged) {
         const changes = {
           ...(nameChanged ? { accountName: data.accountName } : {}),
@@ -361,14 +378,20 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
         await send(["sharing"], { sharing: true }, () =>
           updateShares.mutateAsync(sharesBody),
         );
+        // Stored, and the list shows it: sent again it would undo what someone else changes next.
+        setSharingEdits({});
       }
       if (ownershipCheck?.ok) {
         step = "ownership";
         await send(["ownership"], { ownership: true }, () =>
           updateOwnership.mutateAsync(ownershipCheck.body),
         );
+        setOwnershipEdit(null);
       }
-      if (cardGoesLast) await saveCard();
+      if (cardError) {
+        step = "account";
+        throw cardError;
+      }
       toast.dismiss(unconfirmedToastId);
       toast.success(t("account-updated"));
       onOpenChange(false);

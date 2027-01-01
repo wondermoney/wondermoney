@@ -1048,6 +1048,16 @@ describe("after a save without an answer", () => {
       [],
       [{ appuserKey: 5, access: "read" }],
     ],
+    [
+      "the member it was about becomes a viewer",
+      [ana, ruiCan("write"), evaCanView],
+      [ana, { ...ruiCan("read"), role: "viewer" }, evaCanView],
+      [],
+      [
+        { appuserKey: 4, access: "read" },
+        { appuserKey: 5, access: "read" },
+      ],
+    ],
   ])(
     "a private account stays private when meanwhile %s",
     async (_what, before, afterwards, undo, sent) => {
@@ -1087,6 +1097,43 @@ describe("after a save without an answer", () => {
     expect(api.updateCard).toHaveBeenCalledTimes(2);
     expect(api.toastSuccess).not.toHaveBeenCalled();
     expect(api.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test("what was answered is not sent again after the card failed, and a split is undone at once", async () => {
+    const user = userEvent.setup();
+    api.ownership = ownership();
+    api.updateCard.mockRejectedValue(answered(500));
+    const view = renderOwnership({ creditCard: card, isOwner: true });
+    fireEvent.change(screen.getByLabelText("Credit limit"), {
+      target: { value: "2000" },
+    });
+    await saveUnanswered();
+    await chooseAccess(user, "Rui", "Can view");
+    const split = screen.getByRole("switch", { name: "Split between members" });
+    fireEvent.click(split);
+    fireEvent.change(shareFor("Ana"), { target: { value: "50" } });
+    fireEvent.change(shareFor("Rui"), { target: { value: "50" } });
+    await saveUnanswered(2);
+    expect(api.updateShares).toHaveBeenCalledTimes(1);
+    expect(api.updateOwnership).toHaveBeenCalledTimes(1);
+    // The card is tried first: the sharing can take away the right to change it.
+    expect(api.updateCard.mock.invocationCallOrder[1]).toBeLessThan(
+      api.updateShares.mock.invocationCallOrder[0]!,
+    );
+
+    // The split is stored, and someone else has hidden the account from Rui since.
+    api.shares = shares({ isPrivate: true, members: [ana, rui, evaCanView] });
+    api.ownership = ownership({
+      isSplit: true,
+      members: [ownedBy(3, "Ana", { percent: 50 }), ownedBy(4, "Rui", { percent: 50 })],
+    });
+    view.rerender(ownershipSheet({ creditCard: card, isOwner: true }));
+    expect(accessFor("Rui").textContent).toBe("Hidden");
+    await saveUnanswered(3);
+    expect(api.updateShares).toHaveBeenCalledTimes(1);
+    expect(api.updateOwnership).toHaveBeenCalledTimes(1);
+    fireEvent.click(split);
+    expect(split.getAttribute("aria-checked")).toBe("false");
   });
 
   test("a split someone else made is shown, and not removed by taking back a change", async () => {
