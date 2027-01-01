@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
 import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { useAndroidBack, useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -21,14 +22,18 @@ const CATEGORIES: readonly FeedbackCategory[] = ['bug', 'feature_request', 'othe
 
 /** A categorized feedback dialog (bug / feature request / other + free text), submitted
  * through the approved support-mail channel — see link-policy's buildFeedbackMailDestination. */
-export function FeedbackDialog({ visible, pending, failed, onCancel, onSubmit }: FeedbackDialogProps) {
+export function FeedbackDialog({ visible, ...form }: FeedbackDialogProps) {
+  return visible ? <FeedbackForm {...form} /> : null
+}
+
+function FeedbackForm({ pending, failed, onCancel, onSubmit }: Omit<FeedbackDialogProps, 'visible'>) {
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const [category, setCategory] = useState<FeedbackCategory | null>(null)
   const [message, setMessage] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
-
-  if (!visible) return null
+  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([category, message]), busy: pending, onClose: onCancel })
+  useAndroidBack(() => void close())
 
   const submit = async () => {
     if (pending) return
@@ -102,7 +107,7 @@ export function FeedbackDialog({ visible, pending, failed, onCancel, onSubmit }:
           ) : null}
 
           <View style={styles.actions}>
-            <DialogButton label={t('common.cancel')} onPress={onCancel} disabled={pending} palette={palette} />
+            <DialogButton label={t('common.cancel')} onPress={() => void close()} disabled={pending} palette={palette} />
             <DialogButton
               label={pending ? t('more.feedback.sending') : t('more.feedback.submit')}
               onPress={() => void submit()}

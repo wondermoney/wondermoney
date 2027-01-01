@@ -14,7 +14,7 @@ const mockMutate = jest.fn()
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   useLocalSearchParams: () => ({ budgetId: '7', year: '2026', month: '7' }),
-  usePreventRemove: jest.fn(),
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }))
 jest.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined }))
