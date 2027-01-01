@@ -1,9 +1,9 @@
 /**
  * A competitor's own cells on a comparison page (`/{locale}/compare/<slug>`): its column of the
  * table (`lp.compare<Name>.rows.<row>`), the reasons to choose it (`lp.compare<Name>.chooseThem<n>`)
- * and the verdict, its column on the self-hosted apps, YNAB alternatives and Portugal pages
- * (`lp.<selfHostedApps|ynabAlternatives|portugalApps>.apps.<app>.rows.<row>`, every app but
- * WonderMoney), a bank app's column on the Portugal page (`lp.portugalApps.bankApps.<bank>.<row>`),
+ * and the verdict, its column on the self-hosted apps, YNAB alternatives and country pages
+ * (`lp.<selfHostedApps|ynabAlternatives|portugalApps|spainApps>.apps.<app>.rows.<row>`, every app but
+ * WonderMoney), a bank app's column on a country page (`lp.<country>Apps.bankApps.<bank>.<row>`),
  * and its shorter price in the Europe roundup's table (`lp.bestBudgetingApps.apps.compare<Name>.price`).
  * They describe another product, as its own pages state it, so the claims and offer checks, which
  * guard what WonderMoney says about itself, let them say what that product does: that it tracks
@@ -12,7 +12,7 @@
  * key keep every rule.
  */
 const competitorCellKey =
-  /^lp\.(?:compare[A-Z]\w*\.(?:rows\.\w+|chooseThem\d+|verdict)|(?:selfHostedApps|ynabAlternatives|portugalApps)\.apps\.(?!wonderMoney\.)\w+\.rows\.\w+|portugalApps\.bankApps\.\w+\.\w+|bestBudgetingApps\.apps\.compare[A-Z]\w*\.price)$/u;
+  /^lp\.(?:compare[A-Z]\w*\.(?:rows\.\w+|chooseThem\d+|verdict)|(?:selfHostedApps|ynabAlternatives|(?:portugal|spain)Apps)\.apps\.(?!wonderMoney\.)\w+\.rows\.\w+|(?:portugal|spain)Apps\.bankApps\.\w+\.\w+|bestBudgetingApps\.apps\.compare[A-Z]\w*\.price)$/u;
 
 /** Whether a catalogue key (`lp.compareFinary.rows.investments`) is a competitor's cell. */
 export function isCompetitorCell(key) {

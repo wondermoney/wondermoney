@@ -1,9 +1,9 @@
 ---
-// "The best budgeting apps in Portugal": a short answer first, then the table of apps with the banks
-// they link here, their Portuguese and their price, what the banks' own apps do with accounts at
-// other banks, who each app suits and who it doesn't, what WonderMoney doesn't do, and the other
+// "The best budgeting apps in <country>": a short answer first, then the table of apps with the
+// banks they link there, their language and their price, what the banks' own apps do with accounts
+// at other banks, who each app suits and who it doesn't, what WonderMoney doesn't do, and the other
 // apps' own pages with the date they were read. Apps are alphabetical, never ranked. The facts and
-// their sources are in src/lib/portugalApps.ts. Server-rendered.
+// their sources are in src/lib/countryApps.ts and each country's own file. Server-rendered.
 import "@/styles/globals.css";
 import Header from "@/components/shared/Header";
 import Footer from "@/components/shared/Footer";
@@ -15,39 +15,42 @@ import RoundupSources from "./roundup/RoundupSources.astro";
 import RoundupTable from "./roundup/RoundupTable.astro";
 import { comparisonCorrectionUrl, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
 import {
-  PORTUGAL_APPS_CITED,
-  PORTUGAL_APPS_LEFT_OUT,
-  PORTUGAL_APPS_MISSING,
-  PORTUGAL_APPS_NS,
-  PORTUGAL_APPS_ROWS,
-  PORTUGAL_BANK_APPS,
-  PORTUGAL_BANK_COUNT,
-  PORTUGAL_BANK_ROWS,
-  portugalAppListings,
-  portugalAppsCellKey,
-  portugalAppsLabelKey,
-  portugalAppsOldestChecked,
-  portugalBankCellKey,
-} from "@/lib/portugalApps";
+  COUNTRY_APPS,
+  COUNTRY_APPS_NS,
+  COUNTRY_APPS_ROWS,
+  COUNTRY_BANK_ROWS,
+  countryAppListings,
+  countryAppsCellKey,
+  countryAppsCited,
+  countryAppsLabelKey,
+  countryAppsMissingKeys,
+  countryAppsOldestChecked,
+  countryBankCellKey,
+  countryBankCount,
+  type CountryApps,
+} from "@/lib/countryApps";
 import { bankDirectoryPath, buildAlternateLinks, toLocalizedPath, type Lang, type RouteId } from "@/lib/routes";
 import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
 import { getTranslations } from "@/lib/translations";
 
 interface Props {
   locale: Lang;
+  page: CountryApps;
 }
 
-const { locale } = Astro.props;
+const { locale, page } = Astro.props;
 const t = getTranslations(locale);
-const k = (key: string) => `lp.${PORTUGAL_APPS_NS}.${key}`;
-const routeId = "pageBestAppsPortugal";
+// The country's own copy, and what every country's page says alike.
+const k = (key: string) => `lp.${page.ns}.${key}`;
+const shared = (key: string) => `lp.${COUNTRY_APPS_NS}.${key}`;
+const { routeId } = page;
 
 const title = t(k("metaTitle"));
 const description = t(k("metaDescription"));
 const url = `${SITE_URL}${toLocalizedPath(routeId, locale)}`;
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-const checked = portugalAppsOldestChecked();
+const checked = countryAppsOldestChecked(page);
 
 const toComparison = (comparison: ComparisonRouteId) => ({
   href: toLocalizedPath(comparison, locale),
@@ -55,7 +58,7 @@ const toComparison = (comparison: ComparisonRouteId) => ({
 });
 const comparisonLink = (comparison: ComparisonRouteId | null | undefined) => (comparison ? toComparison(comparison) : null);
 const related: ReadonlyArray<{ href: string; label: string }> = [
-  { href: bankDirectoryPath("PT", locale), label: t("learn.banks.titles.PT") },
+  { href: bankDirectoryPath(page.country, locale), label: t(`learn.banks.titles.${page.country}`) },
   ...(
     [
       { id: "pageBestBudgetingApps", title: "lp.bestBudgetingApps.heroTitle" },
@@ -63,23 +66,29 @@ const related: ReadonlyArray<{ href: string; label: string }> = [
       { id: "pageSelfHostedApps", title: "lp.selfHostedApps.heroTitle" },
     ] satisfies ReadonlyArray<{ id: RouteId; title: string }>
   ).map(({ id, title: key }) => ({ href: toLocalizedPath(id, locale), label: t(key) })),
+  ...COUNTRY_APPS.filter((other) => other !== page).map((other) => ({
+    href: toLocalizedPath(other.routeId, locale),
+    label: t(`lp.${other.ns}.heroTitle`),
+  })),
 ];
 
-const apps = portugalAppListings();
+const apps = countryAppListings(page);
 
 const notStated = t("lp.bestBudgetingApps.notStated");
+const count = countryBankCount(page);
 const cell = (key: string | null) =>
-  key ? { text: t(key, { count: PORTUGAL_BANK_COUNT }), stated: true } : { text: notStated, stated: false };
-const tableRows = PORTUGAL_APPS_ROWS.map((row) => ({
-  label: t(portugalAppsLabelKey(row)),
-  cells: apps.map((app) => cell(portugalAppsCellKey(app, row))),
+  key ? { text: t(key, { count }), stated: true } : { text: notStated, stated: false };
+const tableRows = COUNTRY_APPS_ROWS.map((row) => ({
+  label: t(countryAppsLabelKey(page, row)),
+  cells: apps.map((app) => cell(countryAppsCellKey(page, app, row))),
 }));
-const bankRows = PORTUGAL_BANK_ROWS.map((row) => ({
-  label: t(k(`bankRows.${row}`)),
-  cells: PORTUGAL_BANK_APPS.map((app) => cell(portugalBankCellKey(app, row))),
+const bankRows = COUNTRY_BANK_ROWS.map((row) => ({
+  label: t(shared(`bankRows.${row}`)),
+  cells: page.bankApps.map((app) => cell(countryBankCellKey(page, app, row))),
 }));
 
-const sources = PORTUGAL_APPS_CITED.map((entry) => ({
+const cited = countryAppsCited(page);
+const sources = cited.map((entry) => ({
   name: entry.name,
   link: comparisonLink(entry.routeId),
   checkedOn: formatDate(entry.checked),
@@ -88,7 +97,7 @@ const sources = PORTUGAL_APPS_CITED.map((entry) => ({
 
 const listFormat = new Intl.ListFormat(inLanguage(locale), { type: "conjunction" });
 const trademarkLines = [
-  t("lp.bestBudgetingApps.trademark", { names: listFormat.format(PORTUGAL_APPS_CITED.flatMap(({ name }) => name.split(", "))) }),
+  t("lp.bestBudgetingApps.trademark", { names: listFormat.format(cited.flatMap(({ name }) => name.split(", "))) }),
 ];
 
 const structuredData = [
@@ -129,7 +138,7 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
         </h1>
         <p class="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{t(k("heroSubtitle"))}</p>
 
-        <h2 id="portugal-answer" class="mt-10 text-2xl font-semibold tracking-tight text-foreground">{t(k("answerTitle"))}</h2>
+        <h2 id="apps-answer" class="mt-10 text-2xl font-semibold tracking-tight text-foreground">{t(shared("answerTitle"))}</h2>
         <p class="mt-4 max-w-3xl text-base leading-7 text-ink-2">{t(k("answerBody"))}</p>
         <dl class="mt-6 divide-y divide-border border-y border-border text-base leading-7">
           {apps.map((app) => (
@@ -141,15 +150,15 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
         </dl>
 
         <p class="mt-8 max-w-3xl rounded-card border border-border bg-paper-2 p-4 text-sm leading-6 text-ink-2">
-          {t(k("disclosure"))}
+          {t(shared("disclosure"))}
         </p>
       </div>
     </section>
 
-    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="portugal-table">
+    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="apps-table">
       <div class="mx-auto max-w-7xl px-6 lg:px-8">
-        <h2 id="portugal-table" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("tableTitle"))}</h2>
-        <p class="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">{t(k("tableSubtitle"), { date: formatDate(checked) })}</p>
+        <h2 id="apps-table" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("tableTitle"))}</h2>
+        <p class="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">{t(shared("tableSubtitle"), { date: formatDate(checked) })}</p>
         <RoundupTable
           caption={t(k("heroTitle"))}
           featureLabel={t("lp.comparison.featureLabel")}
@@ -157,12 +166,12 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
           rows={tableRows}
         />
         <div class="mt-6 max-w-3xl space-y-2 text-sm leading-6 text-ink-2">
-          {PORTUGAL_APPS_LEFT_OUT.map(({ key, routeId: comparison }) => {
-            const page = comparisonLink(comparison);
+          {page.leftOut.map(({ key, routeId: comparison }) => {
+            const compared = comparisonLink(comparison);
             return (
               <p>
                 {t(k(`leftOut.${key}`))}
-                {page && <>{" "}<a href={page.href} class={link}>{page.label}</a></>}
+                {compared && <>{" "}<a href={compared.href} class={link}>{compared.label}</a></>}
               </p>
             );
           })}
@@ -170,30 +179,30 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
       </div>
     </section>
 
-    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="portugal-banks">
+    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="apps-banks">
       <div class="mx-auto max-w-7xl px-6 lg:px-8">
-        <h2 id="portugal-banks" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("banksTitle"))}</h2>
+        <h2 id="apps-banks" class="text-3xl font-semibold tracking-tight text-foreground">{t(shared("banksTitle"))}</h2>
         <p class="mt-3 max-w-3xl text-base leading-7 text-ink-2">{t(k("banksBody"))}</p>
         <RoundupTable
-          caption={t(k("banksTitle"))}
+          caption={t(shared("banksTitle"))}
           featureLabel={t("lp.comparison.featureLabel")}
-          apps={PORTUGAL_BANK_APPS.map((app) => app.name)}
+          apps={page.bankApps.map((app) => app.name)}
           rows={bankRows}
         />
         <p class="mt-6 max-w-3xl text-sm leading-6 text-ink-2">{t(k("banksNote"))}</p>
       </div>
     </section>
 
-    <section class="bg-paper-2 py-16 md:py-20" aria-labelledby="portugal-texts">
+    <section class="bg-paper-2 py-16 md:py-20" aria-labelledby="apps-texts">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
-        <h2 id="portugal-texts" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("textsTitle"))}</h2>
+        <h2 id="apps-texts" class="text-3xl font-semibold tracking-tight text-foreground">{t(shared("textsTitle"))}</h2>
         <div class="mt-8 grid gap-4 md:grid-cols-2">
           {apps.map((app) => (
             <RoundupAppCard
               name={app.name}
               heading="h3"
               points={[
-                { label: t(k(app.competitor ? "chooseOther" : "chooseUs")), text: t(k(`apps.${app.key}.chooseIf`)) },
+                { label: t(shared(app.competitor ? "chooseOther" : "chooseUs")), text: t(k(`apps.${app.key}.chooseIf`)) },
                 { label: t("lp.bestBudgetingApps.skipIfLabel"), text: t(k(`apps.${app.key}.skipIf`)) },
               ]}
               link={comparisonLink(app.competitor?.routeId ?? null)}
@@ -206,9 +215,9 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
     <section class="bg-background py-16 md:py-20">
       <div class="mx-auto grid max-w-5xl gap-12 px-6 md:grid-cols-2 lg:px-8">
         <div>
-          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{t(k("missingTitle"))}</h2>
+          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{t(shared("missingTitle"))}</h2>
           <ul class="mt-4 space-y-2 text-base leading-7 text-ink-2">
-            {PORTUGAL_APPS_MISSING.map((key) => <li class="ml-5 list-disc">{t(key)}</li>)}
+            {countryAppsMissingKeys(page).map((key) => <li class="ml-5 list-disc">{t(key)}</li>)}
           </ul>
         </div>
         <div>
@@ -222,7 +231,7 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
 
     <RoundupSources
       locale={locale}
-      note={t(k("sourcesNote"))}
+      note={t(shared("sourcesNote"))}
       entries={sources}
       correctionUrl={comparisonCorrectionUrl(url)}
       trademarkLines={trademarkLines}
