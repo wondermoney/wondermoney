@@ -4,11 +4,13 @@ import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
 import {
-  MIN_DAILY_CENTS,
   SICK_PAY_EXAMPLE,
   SICK_PAY_LIMITS,
+  SICK_PAY_YEARS,
   computeSickPay,
+  minDailyCents,
   type SickPayInput,
+  type SickPayYear,
 } from "@/lib/calculators/sickPay";
 import type { AllowanceSchedule } from "@/lib/calculators/payroll";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
@@ -56,6 +58,14 @@ function SickPayCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <SelectField
+          id="sick-year"
+          label={t(k("fields.year"))}
+          value={String(input.year)}
+          options={SICK_PAY_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+          onChange={(value) => update("year", Number(value) as SickPayYear)}
+          help={t(k("help.year"))}
+        />
         <CalculatorInput
           id="sick-gross"
           label={t(k("fields.grossMonthly"))}
@@ -165,7 +175,7 @@ function SickPayCalculator() {
             <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p>
-                {t(k(`result.limit.${result.limit}`), { min: money(MIN_DAILY_CENTS) })}
+                {t(k(`result.limit.${result.limit}`), { min: money(minDailyCents(input.year)) })}
                 {result.increaseApplied ? ` ${t(k("result.increaseApplied"))}` : ""}
               </p>
               {result.waitingDays > 0 && <p>{t(k("result.waitingNote"))}</p>}

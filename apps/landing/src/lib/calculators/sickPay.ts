@@ -4,9 +4,7 @@ import {
   computeWithholdingCents,
   type AllowanceSchedule,
 } from "./payroll";
-import { RMMG_2026_CENTS } from "./unemploymentBenefit";
-
-export { REFERENCE_DATE, RMMG_2026_CENTS } from "./unemploymentBenefit";
+import { RMMG_CENTS } from "./data/minimumWage";
 
 /**
  * Subsídio de doença for employees (DL 28/2004 as amended), 2026 values from the Segurança Social
@@ -19,8 +17,12 @@ export const SICK_PAY_SOURCES = {
   law: "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2004-34545075",
 } as const;
 
-/** Daily floor: 30% of the minimum wage (920 EUR), i.e. 9.20 EUR a day. */
-export const MIN_DAILY_CENTS = Math.round((RMMG_2026_CENTS * 30) / 100 / 30);
+/** Years of sick leave covered: the year sets the minimum wage behind the daily floor. */
+export const SICK_PAY_YEARS = [2026, 2027] as const;
+export type SickPayYear = (typeof SICK_PAY_YEARS)[number];
+
+/** Daily floor (art. 19.º, n.º 1): 30% of the daily minimum wage, 9.20 euros in 2026 and 9.70 in 2027. */
+export const minDailyCents = (year: SickPayYear) => Math.round((RMMG_CENTS[year] * 30) / 100 / 30);
 export const WAITING_DAYS = 3;
 export const MAX_SICK_DAYS = 1095;
 /**
@@ -62,6 +64,8 @@ export type SickPayField = "grossMonthly" | "sickDays" | "dependants";
 type FieldError = "required" | "tooSmall" | "tooLarge" | "whole";
 
 export interface SickPayInput {
+  /** Year of the sick leave. */
+  year: SickPayYear;
   /** Gross monthly salary in euros. */
   grossMonthly: number;
   /** `twelfths`: the salary already includes the holiday and Christmas allowances. */
@@ -77,7 +81,7 @@ export interface SickPayInput {
 }
 
 export const SICK_PAY_EXAMPLE: SickPayInput = {
-  grossMonthly: 1500, allowances: "fourteen", sickDays: 45, hospitalisation: false, dependants: 0, disabilityBonus: false,
+  year: 2027, grossMonthly: 1500, allowances: "fourteen", sickDays: 45, hospitalisation: false, dependants: 0, disabilityBonus: false,
 };
 
 export function validateSickPay(input: SickPayInput): Partial<Record<SickPayField, FieldError>> {
@@ -116,7 +120,7 @@ export interface SickPayResult {
   /** Net pay lost on the waiting days: not paid by Segurança Social. */
   waitingNetPayCents: number;
   increaseApplied: boolean;
-  /** True when the minimum of 9.20 a day was applied (or the reference pay is lower and is paid in full). */
+  /** The rule that decided the last band's amount: the daily minimum, the reference pay itself when it is lower, or a cap. */
   limit: "none" | "minimum" | "referencePay" | "netCap" | "floor";
   netMonthlyCents: number;
   /** Net pay lost in the first 30 days: over the days of leave when it is shorter, minus the benefit. */
@@ -135,6 +139,7 @@ export function computeSickPay(input: SickPayInput) {
   // The reference pay excludes the holiday and Christmas allowances: strip them when they sit in the twelfths.
   const baseMonthlyCents = input.allowances === "twelfths" ? Math.round((grossCents * 12) / 14) : grossCents;
   const referenceDailyCents = Math.round(baseMonthlyCents / 30);
+  const minimumCents = minDailyCents(input.year);
 
   // The benefit cannot exceed the net value of the reference pay (guide, section D1).
   const withholding = computeWithholdingCents(baseMonthlyCents, {
@@ -156,7 +161,7 @@ export function computeSickPay(input: SickPayInput) {
   const dailyFor = (percent: number) => {
     const pct = increaseApplied && percent <= 60 ? percent + INCREASE_POINTS : percent;
     let daily = Math.round((referenceDailyCents * pct) / 100);
-    if (referenceDailyCents < MIN_DAILY_CENTS) {
+    if (referenceDailyCents < minimumCents) {
       // Reference pay below the minimum: the benefit is the reference pay itself.
       daily = referenceDailyCents;
       limit = "referencePay";
@@ -167,12 +172,12 @@ export function computeSickPay(input: SickPayInput) {
         daily = floor;
         limit = "floor";
       }
-      if (daily < MIN_DAILY_CENTS) {
-        daily = MIN_DAILY_CENTS;
+      if (daily < minimumCents) {
+        daily = minimumCents;
         limit = "minimum";
       }
     }
-    if (daily > netReferenceDailyCents && netReferenceDailyCents >= MIN_DAILY_CENTS) {
+    if (daily > netReferenceDailyCents && netReferenceDailyCents >= minimumCents) {
       daily = netReferenceDailyCents;
       limit = "netCap";
     }

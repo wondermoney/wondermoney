@@ -13,9 +13,8 @@ import {
 import { IAS_2026_CENTS, IAS_2027_CENTS } from "@/lib/calculators/data/ias";
 import { RMMG_2026_CENTS, RMMG_2027_CENTS } from "@/lib/calculators/data/minimumWage";
 import {
-  MIN_DAILY_CENTS,
-  RMMG_2026_CENTS as SICK_RMMG_CENTS,
   SICK_PAY_EXAMPLE,
+  minDailyCents,
   computeSickPay,
   floorDailyCents,
 } from "@/lib/calculators/sickPay";
@@ -182,8 +181,10 @@ export function buildSickPayGuide(locale: Lang): BenefitGuideContent {
     gap: money(result.averageMonthlyGapCents),
   };
   const limitValues = {
-    min: money(MIN_DAILY_CENTS),
-    rmmg: money(SICK_RMMG_CENTS),
+    min: money(minDailyCents(2027)),
+    rmmg: money(RMMG_2027_CENTS),
+    min2026: money(minDailyCents(2026)),
+    rmmg2026: money(RMMG_2026_CENTS),
     floor55: money(floorDailyCents(55)),
     floor60: money(floorDailyCents(60)),
   };

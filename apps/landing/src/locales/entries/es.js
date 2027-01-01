@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.es = {
       "pageTitle": "Calculadora del abono de familia 2027",
       "pageDescription": "Estima el abono de familia de 2027 con los ingresos del hogar y la edad de los hijos: tramo, importe por hijo y total mensual y anual.",
       "fields": {
-        "year": "Año de la primera solicitud",
+        "year": "Año del abono",
+        "situation": "Tu caso",
         "income": "Ingresos anuales del hogar ({{year}})",
         "singleParent": "Solo un adulto es responsable de los hijos"
       },
+      "situations": {
+        "firstRequest": "Primera solicitud",
+        "receiving": "Ya lo recibía antes de {{year}}"
+      },
       "help": {
-        "income": "La suma de los ingresos anuales brutos de todos los miembros del hogar, antes de impuestos y cotizaciones. En una primera solicitud cuentan los ingresos del año anterior. Si ya recibías el abono antes de {{year}}, cuentan los de {{receivingYear}} y el tramo puede ser otro.",
+        "income": "La suma de los ingresos anuales brutos de todos los miembros del hogar, antes de impuestos y cotizaciones.",
         "singleParent": "Marca si los hijos viven solo contigo o con un único adulto responsable. Cada hijo vale entonces un 50 % más."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "guide": {
         "exampleTitle": "Ejemplo práctico",
-        "example": "Un hogar con {{income}} de ingresos en {{incomeYear}} y {{count}} hijos divide esa cifra por {{divisor}}: la renta de referencia es {{reference}}, que queda en el tramo {{band}}. Los hijos aportan {{monthly}} al mes, es decir {{annual}} al año.",
+        "example": "En una primera solicitud, un hogar con {{income}} de ingresos en {{incomeYear}} y {{count}} hijos divide esa cifra por {{divisor}}: la renta de referencia es {{reference}}, que queda en el tramo {{band}}. Los hijos aportan {{monthly}} al mes, es decir {{annual}} al año.",
         "breakdownCaption": "Lo que aporta cada hijo al mes en el ejemplo y lo que suma al mes y al año.",
         "methodTitle": "Cómo se calcula",
         "formulasLabel": "Fórmulas",
         "terms": {
           "reference": "Renta de referencia",
+          "incomes": "Ingresos que cuentan",
           "bands": "Tramos",
           "amounts": "Importe por hijo",
           "secondChild": "Segundo hijo y siguientes",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "method": {
           "reference": "Se suman los ingresos anuales de todos los miembros del hogar y se dividen por el número de hijos con derecho al abono más uno. Es el paso que describe la Seguridad Social en su guía práctica del abono.",
-          "bands": "El resultado se compara con 0,5, 1, 1,7 y 2,5 veces el IAS por 14. Con el IAS de {{incomeYear}}, de {{ias}}, el tramo 1 llega hasta {{firstLimit}} y el tramo 4 hasta {{fourthLimit}}; por encima, el tramo 5 no da abono.",
+          "incomes": "En una primera solicitud hecha en {{year}} cuentan los ingresos de {{incomeYear}}. Si ya recibías el abono antes de {{year}}, cuentan los de {{receivingYear}}: la prueba anual de ingresos se hace en octubre, sobre el año anterior, y el tramo que resulta se aplica desde el 1 de enero (artículo 40.º del Decreto-Lei n.º 176/2003).",
+          "bands": "El resultado se compara con 0,5, 1, 1,7 y 2,5 veces el IAS por 14. Con el IAS de {{incomeYear}}, de {{ias}}, el tramo 1 llega hasta {{firstLimit}} y el tramo 4 hasta {{fourthLimit}}; por encima, el tramo 5 no da abono. Para un hogar que ya recibía el abono antes de {{year}}, con el IAS de {{receivingYear}}, de {{receivingIas}}, esos límites son {{receivingFirstLimit}} y {{receivingFourthLimit}}.",
           "amounts": "Cada hijo recibe el importe del tramo según su edad: hasta 36 meses, de 37 a 72 meses o más de 72 meses. En el tramo 4 ya no hay abono a partir de los 72 meses.",
           "secondChild": "El segundo hijo y los siguientes, mientras tengan 36 meses o menos, suman la majoración del cuadro de más abajo. El importe depende de que el hogar tenga dos hijos o más de dos, y el hijo mayor es el primer titular, así que no cuenta para esta subida.",
           "singleParent": "En una familia monoparental cada hijo vale un 50 % más: en el tramo 1, hasta los 36 meses, {{singleBase}} pasan a {{singleTotal}}. La subida se aplica también a la majoración del segundo hijo. Desde 2027, un hijo adulto con discapacidad que ya no tiene derecho al abono puede seguir en el hogar sin que se pierda este aumento, en las condiciones del artículo 8.º-A del Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.es = {
         "increaseMore": "Con más de 2 hijos",
         "scopeTitle": "Qué cubre la estimación",
         "scopeSupportedTerm": "Cubre",
-        "scopeSupportedBody": "Un hogar con hijos a cargo en Portugal, con los ingresos del año anterior y el IAS de ese año, los importes de 2026 o de 2027 por tramo y edad, la majoración del segundo hijo y siguientes y la de familia monoparental.",
+        "scopeSupportedBody": "Un hogar con hijos a cargo en Portugal, en una primera solicitud o cuando ya recibía el abono, con los ingresos que cuentan en cada caso y el IAS de ese año, los importes de 2026 o de 2027 por tramo y edad, la majoración del segundo hijo y siguientes y la de familia monoparental.",
         "scopeUnsupportedTerm": "No cubre",
         "scopeUnsupportedBody": "La bonificación por discapacidad, la garantía infantil (con un valor de referencia de {{guarantee}} al año), el abono doble de septiembre, los atrasos y la relación con el ingreso social de inserción, que sigue otras reglas.",
         "scopePrenatalTerm": "Abono prenatal",
         "scopePrenatalBody": "Sigue existiendo en 2027, con los mismos importes de la línea hasta 36 meses y un 35 % más en una familia monoparental, pero se paga a la embarazada desde la semana 13 y no a un hijo, así que no entra en esta estimación.",
         "scopeIncomeTerm": "Ingresos que cambian y patrimonio",
-        "scopeIncomeBody": "Si los ingresos cambian durante el año, el tramo se reevalúa; un hogar que ya recibía el abono antes de {{year}} se evalúa con los ingresos de {{receivingYear}} y el IAS de ese año, de {{receivingIas}}, lo que puede dar otro tramo. Además, el hogar no puede tener más de {{patrimony}} en depósitos, acciones y otros activos financieros.",
+        "scopeIncomeBody": "Si los ingresos cambian durante el año, el tramo puede reevaluarse, lo que no entra en este cálculo. Además, el hogar no puede tener más de {{patrimony}} en depósitos, acciones y otros activos financieros.",
         "sourcesTitle": "Fuentes",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, de 31 de diciembre, que fija los importes de 2027 (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, de 5 de febrero, que fija los importes de 2026 (Diário da República)",
@@ -4432,7 +4439,7 @@ self.__WM_TRANSLATIONS__.es = {
         "total": "Total estimado en todo el periodo",
         "netBefore": "Remuneración de referencia neta estimada al mes",
         "drop": "Caída de ingresos mensual para tu presupuesto",
-        "increaseApplied": "Incluye el aumento del 10% para hogares con hijos.",
+        "increaseApplied": "Incluye el aumento del 10% para hogares con hijos. La ley no dice si los límites también lo abarcan, así que el importe real puede ser menor.",
         "estimate": "Una estimación para planificar, no una decisión. La Seguridad Social calcula el importe real a partir de tus remuneraciones registradas.",
         "limit": {
           "none": "El importe es el 65% de la remuneración de referencia; no se aplicó ningún límite.",
@@ -4459,7 +4466,7 @@ self.__WM_TRANSLATIONS__.es = {
         "methodAmount": "El subsidio diario es el 65% de la RR. La cifra mensual son 30 días.",
         "methodLimits": "El subsidio mensual no puede superar 2,5 veces el IAS ({{max}} en 2027, {{max2026}} en 2026) ni el 75% de la RR neta, ni ser inferior a 1 IAS ({{ias}} en 2027, {{ias2026}} en 2026), salvo que la RR neta sea inferior al IAS. El mínimo de 1 IAS prevalece sobre el límite del 75%, pero el subsidio nunca supera la propia RR neta (art. 29 del Decreto-Lei n.º 220/2006). Cuando las remuneraciones usadas son al menos iguales al salario mínimo ({{rmmg}} en 2027, {{rmmg2026}} en 2026), el mínimo es 1,15 IAS. Un IAS nuevo cuenta desde el día en que surte efecto (art. 35), así que un subsidio que empezó en 2026 tiene los límites de 2027 desde enero de 2027. El total mantiene hasta el final los límites del año que elijas.",
         "methodNet": "La RR neta es la RR menos el 11% de Seguridad Social y el tipo de retención de IRS (art. 29, n.º 4, del Decreto-Lei n.º 220/2006). El tipo sale de las tablas de retención de tu hogar, según la RR neta. La calculadora busca en las tablas de 2026 del continente el valor de la RR menos el 11% y aplica ese tipo a toda la RR, como soltero/a, o como casado/a con dos perceptores si tu pareja está en el hogar. Las tablas de 2027 no estaban publicadas el 1 de enero de 2027, así que las de 2026 sirven para los dos años.",
-        "methodIncrease": "El subsidio sube un 10% cuando ambos miembros de la pareja están en paro e inscritos, o eres el único progenitor, y hay hijos o personas a cargo. Hay que solicitarlo. La calculadora lo aplica al importe ya limitado y nunca por encima de 2,5 IAS.",
+        "methodIncrease": "El subsidio sube un 10% cuando ambos miembros de la pareja están en paro e inscritos, o eres el único progenitor, y hay hijos o personas a cargo. Hay que solicitarlo. La calculadora lo aplica al importe ya limitado y nunca por encima de 2,5 IAS. Si los límites también abarcaran el aumento, el tope del 75% del sueldo neto dejaría pasar como máximo un 2,7%, y nada en la mayoría de los sueldos.",
         "methodDuration": "La duración depende de tu edad y de los meses con remuneración registrada, más días extra por cada 5 años completos con registro en los últimos 20: 30 días hasta los 39 años, 45 días de 40 a 49 y 60 días desde los 50.",
         "methodNoReduction": "No se aplica el antiguo recorte del 10% tras 180 días de cobro: el art. 28 del Decreto-Lei n.º 220/2006, en su texto consolidado, ya no lo prevé.",
         "methodTax": "La guía de la Seguridad Social indica que el subsidio no hay que declararlo en el IRS. Confirma tu caso con la Autoridad Tributaria.",
@@ -4489,21 +4496,22 @@ self.__WM_TRANSLATIONS__.es = {
         "sourceIncrease": "Decreto-Lei n.º 119/2021: aumento del 10% para hogares con hijos y mínimo de 1,15 IAS",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS de 2027, 555,39 euros",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de diciembre (Diário da República): salario mínimo de 970 euros desde el 1 de enero de 2027",
-        "reviewed": "Reglas y valores revisados el 1 de enero de 2027 con el texto consolidado del Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 y 37) en el Diário da República, y el 19 de noviembre de 2026 con la guía de la Seguridad Social (versión de octubre de 2026) y la página del servicio en gov.pt (actualizada el 19 de octubre de 2026). No consultamos la guía de la Seguridad Social para 2027. El orden de los límites sigue el art. 29. El art. 28-A aplica el 10% al importe del art. 28 y no dice cómo actúan después los límites, así que aplicarlo al final es una simplificación nuestra. La página de gov.pt resuelve un ejemplo con un tipo de IRS del 9,4% que no logramos reproducir con las tablas de 2026, por lo que el límite real puede ser menor que el mostrado."
+        "reviewed": "Reglas y valores revisados el 1 de enero de 2027 con el texto consolidado del Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 y 37) en el Diário da República, y el 19 de noviembre de 2026 con la guía de la Seguridad Social (versión de octubre de 2026) y la página del servicio en gov.pt (actualizada el 19 de octubre de 2026). No consultamos la guía de la Seguridad Social para 2027. El orden de los límites sigue el art. 29. El art. 28-A aplica el 10% al importe del art. 28 y no dice cómo actúan después los límites del art. 29, así que aplicarlo al final es una simplificación nuestra. Leyes anteriores sí lo decían, de formas distintas (Lei n.º 5/2010, art. 2, y Lei n.º 83-C/2013, art. 116), y no encontramos ningún ejemplo oficial resuelto. La página de gov.pt resuelve un ejemplo con un tipo de IRS del 9,4% que no logramos reproducir con las tablas de 2026, por lo que el límite real puede ser menor que el mostrado."
       },
       "nextStepHeadline": "Antes de que bajen los ingresos, planifica el colchón",
       "nextStepDescription": "WonderMoney te muestra tu efectivo, tu gasto mensual y cuánto duran tus ahorros con unos ingresos menores.",
       "nextStepCta": "Estima cuánto durará tu colchón de efectivo"
     },
     "sickPay": {
-      "title": "Calculadora de baja médica en Portugal 2026 (subsídio de doença)",
+      "title": "Calculadora de baja médica en Portugal 2027 (subsídio de doença)",
       "shortName": "Baja médica",
       "subtitle": "Estima el subsídio de doença de una baja médica: importe por tramo de duración, días de espera y la pérdida de ingresos.",
       "description": "Estima la prestación por enfermedad en Portugal: importe diario, total, días de espera y diferencia con tu sueldo neto.",
-      "pageTitle": "Calculadora de Baja Médica Portugal 2026: Subsídio de Doença",
-      "pageDescription": "Estima la baja por enfermedad en Portugal: del 55% al 75% de la remuneración de referencia según la duración, 3 días de espera y el mínimo de 9,20 € al día.",
+      "pageTitle": "Calculadora de Baja Médica Portugal 2027: Subsídio de Doença",
+      "pageDescription": "Estima la baja por enfermedad en Portugal: del 55% al 75% de la remuneración de referencia según la duración, 3 días de espera y el mínimo de 9,70 € al día.",
       "fields": {
         "grossMonthly": "Salario bruto mensual",
+        "year": "Año de la baja",
         "allowances": "Pagas extra",
         "sickDays": "Días de baja",
         "dependants": "Hijos hasta 16 años (o 24 con prestación familiar)",
@@ -4520,6 +4528,7 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "help": {
         "gross": "El salario base de los meses considerados, antes de Seguridad Social e IRS. Las pagas de vacaciones y Navidad no forman parte de la remuneración de referencia.",
+        "year": "Determina el mínimo diario. La ley no dice qué mínimo se aplica a una baja que continúa en enero.",
         "allowances": "Prorrateadas, la calculadora quita las dos pagas para obtener el salario base que usa la remuneración de referencia.",
         "sickDays": "Total de días del parte de baja (CIT), contados desde el primer día. Los trabajadores por cuenta ajena pueden cobrar hasta 1095 días.",
         "dependants": "Se usa para el aumento de 5 puntos, que se aplica con 3 o más hijos, con la bonificación por discapacidad, o cuando la remuneración de referencia es de 500 euros al mes o menos.",
@@ -4573,9 +4582,9 @@ self.__WM_TRANSLATIONS__.es = {
         "methodReference": "La remuneración de referencia (RR) es la suma de lo registrado en los 6 meses más antiguos de los 8 anteriores al mes en que empieza la baja, sin pagas de vacaciones ni Navidad, dividida entre 180. La calculadora usa tu salario mensual dividido entre 30.",
         "methodBands": "La prestación diaria es un porcentaje de la RR que crece con la duración de la baja: 55% hasta 30 días, 60% del día 31 al 90, 70% del día 91 al 365 y 75% después, hasta 1095 días para trabajadores por cuenta ajena. Los días cuentan desde el primero de la baja, incluidos los de espera.",
         "methodWaiting": "Los trabajadores por cuenta ajena tienen un período de espera de 3 días que la Seguridad Social no paga. Con ingreso hospitalario o cirugía ambulatoria, tuberculosis, o una enfermedad que empieza durante la prestación parental y va más allá, el pago empieza el día 1.",
-        "methodMinimum": "La prestación diaria no puede ser inferior a {{min}} (30% del salario mínimo de {{rmmg}}). Si la propia RR es menor, la prestación es igual a la RR.",
+        "methodMinimum": "La prestación diaria no puede ser inferior al 30% del salario mínimo diario (art. 19): {{min}} en 2027 (salario mínimo de {{rmmg}}) y {{min2026}} en 2026 ({{rmmg2026}}). Si la propia RR es menor, la prestación es igual a la RR.",
         "methodIncrease": "En los tramos del 55% y el 60%, el porcentaje sube 5 puntos cuando se da cualquiera de estas situaciones (art. 17.1 del Decreto-Ley 28/2004): la RR es de 500 euros al mes como máximo, el hogar tiene 3 o más hijos hasta 16 años (o 24 con prestación familiar), o el hogar tiene hijos que reciben la bonificación por discapacidad de la prestación familiar. Las condiciones son alternativas y los 5 puntos se suman una sola vez aunque se cumpla más de una (art. 17.3). La calculadora pregunta por las tres.",
-        "methodNetCap": "La prestación diaria tampoco puede superar el valor neto de la RR. La calculadora lo estima con un 11% de Seguridad Social y la tasa de retención de IRS de 2026 del continente para un titular soltero.",
+        "methodNetCap": "La prestación diaria tampoco puede superar el valor neto de la RR. La calculadora lo estima con un 11% de Seguridad Social y la tasa de retención de IRS de 2026 del continente para un titular soltero. Las tablas de retención de 2027 no estaban publicadas el 1 de enero de 2027, así que los dos años usan la tasa de 2026.",
         "methodGap": "La pérdida de ingresos compara tu sueldo neto normal (14 o 12 pagos, en promedio de 12 meses) con lo que paga la Seguridad Social. En una baja de menos de 30 días solo cuenta el sueldo de los días de baja. Las pagas de vacaciones y Navidad no se reponen por los días de baja.",
         "methodBudget": "La diferencia es el ingreso que tienes que cubrir con ahorros o recortando gastos mientras estás de baja. Úsala para dimensionar tu colchón.",
         "methodFormulasLabel": "Fórmulas",
@@ -4600,7 +4609,8 @@ self.__WM_TRANSLATIONS__.es = {
         "sourcesTitle": "Fuentes",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Doença (ISS 5001, v4.55, 23 de octubre de 2026), con el salario mínimo de 2026 de 920 euros",
         "sourceLaw": "Decreto-Lei n.º 28/2004, versión consolidada en el Diário da República: el régimen de protección en la enfermedad (art. 17 en la redacción del art. 9 del Decreto-Lei n.º 133/2012, con la condición de la bonificación por discapacidad del art. 17.1.c)",
-        "reviewed": "Reglas y valores de 2026 revisados el 20 de noviembre de 2026 con la guía de la Segurança Social y el texto consolidado del Decreto-Lei n.º 28/2004 en el Diário da República. Las tres condiciones alternativas del incremento de 5 puntos y el suelo por encima de 500 euros proceden del art. 17. El art. 17.4 dice que el valor de 500 euros se actualiza con el IAS, pero no hemos encontrado ninguna norma que publique un valor actualizado, y la guía vigente (ISS 5001 v4.55, 23 de octubre de 2026) sigue indicando 500,00 euros, por eso mantenemos 500. La estimación del salario neto detrás del límite neto es una simplificación nuestra.",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, de 31 de diciembre (Diário da República): salario mínimo de 970 euros desde el 1 de enero de 2027",
+        "reviewed": "Reglas y valores de 2026 revisados el 20 de noviembre de 2026 con la guía de la Segurança Social y el texto consolidado del Decreto-Lei n.º 28/2004 en el Diário da República. Las tres condiciones alternativas del incremento de 5 puntos y el suelo por encima de 500 euros proceden del art. 17. El art. 17.4 dice que el valor de 500 euros se actualiza con el IAS, pero no hemos encontrado ninguna norma que publique un valor actualizado, y la guía vigente (ISS 5001 v4.55, 23 de octubre de 2026) sigue indicando 500,00 euros, por eso mantenemos 500. La estimación del salario neto detrás del límite neto es una simplificación nuestra. El 1 de enero de 2027 volvimos a leer los límites del art. 19 y añadimos el salario mínimo de 2027. No consultamos la guía de la Segurança Social para 2027.",
         "methodFloor": "Por encima de una remuneración de referencia de 500 euros al mes, el subsidio diario al 55% y al 60% no puede ser inferior al subsidio incrementado calculado sobre 500 euros: 60% y 65% de 500 dividido entre 30, es decir, {{floor55}} y {{floor60}} al día (art. 17.2 del Decreto-Ley 28/2004). Solo importa para una remuneración de referencia algo superior a 500 euros, hasta unos 545 euros, cuando no hay incremento. No se aplica a los tramos del 70% y 75%."
       },
       "nextStepHeadline": "Planifica la caída temporal de ingresos",
@@ -8382,7 +8392,7 @@ self.__WM_TRANSLATIONS__.es = {
         "quote": "La cuota mensual que pidió la guardería, antes de cualquier apoyo. Deja fuera los pañales, el transporte y las actividades opcionales.",
         "coverage": "Una guardería incluida es una de la rede solidária con acuerdo de cooperación, o una privada de la bolsa de creches aderentes.",
         "birthDate": "Decide el límite de edad y la prueba de ingresos: un niño nacido a partir del 1 de septiembre de 2021 está cubierto gane lo que gane el hogar.",
-        "startDate": "El primer día de asistencia, en {{year}}. Un inicio a mitad de mes se cobra por los días de asistencia, y los doce meses se cuentan desde el mes en que empieza la guardería.",
+        "startDate": "El primer día de asistencia, en 2026 o 2027. Un inicio a mitad de mes se cobra por los días de asistencia, y los doce meses se cuentan desde el mes en que empieza la guardería.",
         "partMonth": "La ley no fija ninguna regla para un mes incompleto: la guardería cobra los días o el mes entero.",
         "income": "El ingreso del hogar al mes, ya después de los impuestos que lo forman, hasta {{incomeLimit}}.",
         "householdSize": "Las personas que comparten el ingreso, hasta {{people}}: la prueba de ingresos lo divide entre ellas.",
@@ -8402,7 +8412,7 @@ self.__WM_TRANSLATIONS__.es = {
         "tooLarge": "Introduce un importe de hasta {{max}}.",
         "whole": "Introduce un número entero de personas.",
         "invalidDate": "Introduce una fecha válida.",
-        "outOfYear": "Esta estimación cubre {{year}}: indica un inicio en ese año.",
+        "outOfYear": "Esta estimación cubre 2026 y 2027: indica un inicio en uno de esos años.",
         "beforeBirth": "La guardería no puede empezar antes de que nazca el niño.",
         "tooOld": "La guardería admite niños hasta los {{ageLimit}} años, así que el inicio tiene que ser antes del tercer cumpleaños.",
         "summary": "Revisa los campos marcados para ver la estimación."
@@ -8432,7 +8442,7 @@ self.__WM_TRANSLATIONS__.es = {
         "monthsTitle": "Los doce meses de la guardería",
         "monthPartial": "Cobrado por {{days}} de los {{total}} días del mes",
         "assumptions": "La estimación parte de {{income}} al mes, descuenta {{deductible}} de alquiler o hipoteca —nunca más que el ingreso ni que el salario mínimo— y divide el resto entre {{people}} personas: {{rc}} por persona. Aplica después el porcentaje del tramo y termina la guardería en {{ageLimitMonth}}, el mes en que el niño cumple los {{ageLimit}} años. Cada mes se redondea al céntimo.",
-        "coverage": "Estimación para la cuota de la guardería, con las tablas de la comparticipação familiar de 2026 y los {{stateValue}} al mes que el Estado paga por una plaza gratuita. No es asesoramiento fiscal ni jurídico."
+        "coverage": "Estimación para la cuota de la guardería, con las tablas de la comparticipação familiar, el salario mínimo de {{year}} ({{rmmg}}) y los {{stateValue}} al mes que el Estado pagaba por una plaza gratuita en 2026 (no encontramos el valor de 2027). No es asesoramiento fiscal ni jurídico."
       },
       "guide": {
         "exampleTitle": "Ejemplo práctico",
@@ -8450,15 +8460,15 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "method": {
           "perCapita": "El ingreso del hogar menos sus gastos fijos, dividido entre las personas que lo comparten: {{income}} menos {{deductible}}, dividido entre {{people}}, da {{rc}} por persona. Los gastos que la regla descuenta son los impuestos que forman la renta neta, el alquiler o la hipoteca, el transporte y la salud; la estimación parte del ingreso ya neto, descuenta el alquiler que indicas y no descuenta más que el ingreso ni que el salario mínimo ({{rmmg}}).",
-          "band": "El techo de cada tramo es una parte del salario mínimo: hasta el 30 %, 50 %, 70 %, 100 % y 150 % de él, y un sexto tramo abierto por encima. Con {{rc}} por persona, este hogar queda en el {{escalao}}.",
+          "band": "El techo de cada tramo es una parte del salario mínimo: hasta el 30 %, 50 %, 70 %, 100 % y 150 % de él, y un sexto tramo abierto por encima. Con {{rc}} por persona, este hogar queda en el {{escalao}}. Los tramos usan el salario mínimo del año en que entra el niño; la guardería revisa el importe, por regla general, al inicio del curso o del año natural.",
           "familyShare": "El porcentaje de la guardería se aplica a la renta per cápita: {{cf}} al mes en tu tramo. Los porcentajes de la tabla, que el reglamento de cada guardería puede fijar de otra manera, son 15 %, 22,5 %, 27,5 %, 30 %, 32,5 % y 35 %. La estimación nunca cobra más que la cuota de la propia guardería.",
-          "free": "Desde el 1 de septiembre de 2021 el programa cubre a todos los niños nacidos a partir de esa fecha, gane lo que gane el hogar, en las guarderías de la rede solidária y en las privadas que se sumaron a la bolsa de creches aderentes; un niño nacido antes solo está cubierto en los dos primeros tramos. El Estado paga a la guardería {{stateValue}} al mes por una plaza gratuita y la familia no paga nada de la cuota. En la rede solidária, la Portaria n.º 198/2022 deja fuera solo las actividades opcionales y los uniformes; en las guarderías privadas adheridas, la Portaria n.º 305/2022 deja fuera también los pañales, el transporte y una fianza de 25 euros como máximo.",
+          "free": "Desde el 1 de septiembre de 2021 el programa cubre a todos los niños nacidos a partir de esa fecha, gane lo que gane el hogar, en las guarderías de la rede solidária y en las privadas que se sumaron a la bolsa de creches aderentes; un niño nacido antes solo está cubierto en los dos primeros tramos. El Estado pagaba a la guardería {{stateValue}} al mes por una plaza gratuita en 2026 (no encontramos el valor de 2027) y la familia no paga nada de la cuota. En la rede solidária, la Portaria n.º 198/2022 deja fuera solo las actividades opcionales y los uniformes; en las guarderías privadas adheridas, la Portaria n.º 305/2022 deja fuera también los pañales, el transporte y una fianza de 25 euros como máximo. Para 2027, el art. 214 de la Lei n.º 71-D/2026 equipara a las cuidadoras autónomas (amas) a las guarderías privadas, cuando las guarderías sociales de la zona no tienen plazas.",
           "months": "El primer año son los doce meses contados desde el mes en que empieza la guardería, no el año natural: nada antes del primer día, los días de asistencia en un mes incompleto cuando la guardería los cobra, y la cuota entera a partir de ahí. Un mes incompleto divide la cuota entre los días del calendario del mes. El total suma esos doce meses y la media lo divide entre doce.",
           "ageLimit": "La guardería admite niños hasta los 3 años, así que la estimación termina la asistencia en {{ageLimitMonth}} y cuenta ese mes hasta el día anterior al cumpleaños."
         },
         "scopeTitle": "Qué cubre la estimación",
         "scopeSupportedTerm": "Cubierto",
-        "scopeSupportedBody": "Una guardería de la rede solidária con acuerdo de cooperación, o una privada de la bolsa de creches aderentes, para un niño menor de 3 años en 2026, con la cuota que pide la guardería, el ingreso neto del hogar, su tamaño y el alquiler o la hipoteca.",
+        "scopeSupportedBody": "Una guardería de la rede solidária con acuerdo de cooperación, o una privada de la bolsa de creches aderentes, para un niño menor de 3 años en 2026 o 2027, con la cuota que pide la guardería, el ingreso neto del hogar, su tamaño y el alquiler o la hipoteca.",
         "scopeUnsupportedTerm": "Fuera de la estimación",
         "scopeUnsupportedBody": "La deducción en el IRS de los gastos de educación, la reducción por un segundo hijo en la misma guardería, los porcentajes del reglamento de cada guardería, las comidas y los extras que cobra, la fianza, el transporte, los pañales, los regímenes regionales de Azores y Madeira y la lista de espera. No es asesoramiento fiscal ni jurídico.",
         "incomeTestTitle": "La prueba de ingresos",
@@ -8472,8 +8482,9 @@ self.__WM_TRANSLATIONS__.es = {
         "sourceCreche": "Portaria n.º 262/2011: la guardería, sus servicios y el límite de edad",
         "sourceProgramme": "Seguridad Social: Creche Feliz, la red de guarderías gratuitas",
         "sourceMinimumWage": "Portal da Habitação: el salario mínimo de cada año",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, de 31 de diciembre (Diário da República): salario mínimo de 970 euros desde el 1 de enero de 2027",
         "sourceStateValue": "Gobierno: el valor de una plaza gratuita, subido a 551,50 euros en 2026",
-        "reviewed": "Datos revisados el {{reviewed}}."
+        "reviewed": "Datos revisados el {{reviewed}}. El salario mínimo de 2027 se añadió el 1 de enero de 2027."
       },
       "nextStepHeadline": "De la guardería al presupuesto del mes",
       "nextStepDescription": "Lleva el coste neto al presupuesto familiar de WonderMoney y mira lo que queda después de todos los gastos.",
@@ -8625,12 +8636,13 @@ self.__WM_TRANSLATIONS__.es = {
       "title": "Simulador del Porta 65 Jovem",
       "shortName": "Porta 65 Jovem",
       "description": "Comprueba qué condiciones del Porta 65 Jovem cumple tu hogar, cuánta ayuda mensual puedes recibir y cuánto te queda del alquiler por pagar.",
-      "pageTitle": "Simulador del Porta 65 Jovem 2026",
+      "pageTitle": "Simulador del Porta 65 Jovem 2027",
       "pageDescription": "Calcula la ayuda del Porta 65 Jovem: las condiciones del programa, la tasa de esfuerzo, la renta de referencia del municipio y el alquiler que te queda.",
       "subtitle": "Indica tu edad, el hogar, los ingresos, el municipio y el alquiler que piensas pagar. Mira condición por condición lo que cumples, la ayuda indicativa y lo que te queda.",
       "years": "años",
       "fields": {
         "applicantAge": "Tu edad",
+        "year": "Año de la solicitud",
         "monthlyIncome": "Ingresos brutos mensuales del hogar",
         "municipality": "Municipio",
         "referenceRent": "Renta de referencia del municipio",
@@ -8639,9 +8651,10 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "help": {
         "applicantAge": "La edad el primer día del mes en que te presentas (artículo 7.º, n.º 6, de la Portaria n.º 277-A/2010).",
+        "year": "Determina el salario mínimo y las rentas de referencia.",
         "household": "Solo cuentan los jóvenes solicitantes (de 18 a 35 años, y en una pareja uno hasta los 37) y sus dependientes: hijos, hijastros y hermanos sin ingresos. No incluyas a otras personas que vivan contigo.",
         "monthlyIncome": "La suma de los ingresos brutos de las categorías A y B de todos los miembros, al mes. En los recibos verdes de servicios cuenta el 70 % de ese valor.",
-        "municipality": "El municipio de la vivienda que quieres alquilar. La tabla oficial de {{year}} ({{act}}) cubre los 308 municipios, por tipología.",
+        "municipality": "El municipio de la vivienda que quieres alquilar. La tabla oficial ({{act}}) cubre los 308 municipios, por tipología.",
         "referenceRent": "La renta de referencia de tu tipología en tu municipio. Si la solicitud se resolvió con la tabla anterior a septiembre de 2026, introduce ese valor.",
         "typology": "La T de la vivienda. Un hogar de este tamaño admite hasta la {{maxTypology}}.",
         "rent": "El alquiler que piensas pagar, sin gastos ni comunidad."
@@ -8738,9 +8751,10 @@ self.__WM_TRANSLATIONS__.es = {
         "score": "Puntuación estimada",
         "band": "Tramo y porcentaje",
         "tableNote": "Renta de referencia de {{municipality}} ({{typology}}): {{referenceRent}}. Es el límite máximo de la {{act}} para {{year}}, leído el {{date}}.",
+        "tableNoteUpdated": "Renta de referencia de {{municipality}} ({{typology}}) en {{year}}: {{referenceRent}}. Es el límite máximo de la {{act}} con la subida del {{update}} del coeficiente de actualización de alquileres (artículo 3). El valor oficial puede tener otro redondeo.",
         "manualNote": "Renta de referencia que has introducido: {{referenceRent}}. No viene de la tabla oficial, que cubre los 308 municipios por tipología.",
         "periodNote": "{{percentage}} es el porcentaje del {{band}} en los primeros {{monthsPerApplication}} meses de ayuda; el programa paga hasta {{maxMonths}} meses, con el porcentaje bajando cada 12.",
-        "coverage": "Estimación indicativa. La renta de referencia es el límite máximo que la {{act}} fija para cada municipio y tipología en {{year}}; desde septiembre de 2026 sustituyó a la tabla anterior del Programa de Apoio ao Arrendamento, que el Portal da Habitação sigue publicando con valores más bajos y que puedes introducir a mano. El IHRU decide la solicitud, la puntuación y la concesión, por orden de ingresos y hogar y hasta el presupuesto del año. No cubre las listas de espera, las condiciones del arrendador, las majoraciones de áreas históricas, del interior o de familias monoparentales, el 0,25 por persona con discapacidad en la escala de equivalencia ni la renovación anual. No es una garantía de ayuda."
+        "coverage": "Estimación indicativa. La renta de referencia es el límite máximo que la {{act}} fija para cada municipio y tipología, actualizado cada enero; desde septiembre de 2026 sustituyó a la tabla anterior del Programa de Apoio ao Arrendamento, que el Portal da Habitação sigue publicando con valores más bajos y que puedes introducir a mano. El IHRU decide la solicitud, la puntuación y la concesión, por orden de ingresos y hogar y hasta el presupuesto del año. No cubre las listas de espera, las condiciones del arrendador, las majoraciones de áreas históricas, del interior o de familias monoparentales, el 0,25 por persona con discapacidad en la escala de equivalencia ni la renovación anual. No es una garantía de ayuda."
       },
       "guide": {
         "exampleTitle": "Ejemplo práctico",
@@ -8761,7 +8775,7 @@ self.__WM_TRANSLATIONS__.es = {
           "typology": "Tipología"
         },
         "method": {
-          "base": "El programa aplica el porcentaje a la menor de las dos rentas: la que vas a pagar y la renta máxima de referencia del municipio para la tipología. Si tu alquiler es más alto, la ayuda no crece con él.",
+          "base": "El programa aplica el porcentaje a la menor de las dos rentas: la que vas a pagar y la renta máxima de referencia del municipio para la tipología. Si tu alquiler es más alto, la ayuda no crece con él. Para 2027 subimos la tabla de la portaria un {{update}}, el coeficiente de actualización de alquileres: su artículo 3 lo aplica desde el 1 de enero cuando no se publica una revisión, y no encontramos ninguna. El artículo no fija redondeo y no encontramos una lista del IHRU para 2027, así que el valor oficial puede diferir en céntimos o redondearse al euro.",
           "percentage": "El porcentaje viene del Quadro I de la Portaria n.º 277-A/2010: 50 %, 40 % o 30 % en los primeros 12 meses, según el tramo en que quede la puntuación de la solicitud.",
           "band": "La puntuación del Quadro V suma cuatro criterios, hasta 240 puntos: el hogar (hasta 90), la tasa de esfuerzo (hasta 90), los ingresos (hasta 30) y el alquiler (hasta 30). De 120 puntos en adelante es el 1.er tramo, de 90 a 120 el 2.º y por debajo de 90 el 3.º.",
           "household": "La suma del hogar es 1 por el primer joven solicitante, 0,7 por cada otro solicitante y 0,25 por cada dependiente, más 0,25 cuando es monoparental. Cada punto vale 30 puntos de puntuación, hasta 90. En el ejemplo, {{members}} personas dan {{householdPoints}} puntos.",
@@ -8797,11 +8811,13 @@ self.__WM_TRANSLATIONS__.es = {
         "sourcePortaria": "Portaria n.º 277-A/2010, consolidada: Quadros I, III y V",
         "sourcePortariaPdf": "Portaria n.º 277-A/2010, en el Portal da Habitação: el mapa de puntuación",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: el RSAA y el nuevo referente de los límites de renta (artículo 14.º)",
-        "sourceReferenceRents": "Portaria n.º 454/2026/1, de 13 de octubre: la renta máxima por municipio y tipología de {{year}}",
-        "sourceReferenceRentsEarlier": "Portal da Habitação: la tabla de {{year}} del régimen anterior, vigente hasta octubre de 2026",
-        "sourceRmmg": "Portal da Habitação: salario mínimo de {{year}}",
+        "sourceReferenceRents": "Portaria n.º 454/2026/1, de 13 de octubre: la renta máxima por municipio y tipología, en 2026",
+        "sourceRentUpdate": "Portal da Habitação: coeficientes de actualización de alquileres (1,0256 para 2027)",
+        "sourceReferenceRentsEarlier": "Portal da Habitação: la tabla de 2026 del régimen anterior, vigente hasta octubre de 2026",
+        "sourceRmmg": "Portal da Habitação: el salario mínimo de cada año",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, de 31 de diciembre (Diário da República): salario mínimo de 970 euros desde el 1 de enero de 2027",
         "sourceProgramme": "Portal da Habitação: preguntas frecuentes del Porta 65 Jovem",
-        "reviewed": "Reglas, tabla y límites revisados el {{reviewed}}."
+        "reviewed": "Reglas, tabla y límites revisados el {{reviewed}}. El salario mínimo y la actualización de las rentas de 2027 se añadieron el 1 de enero de 2027."
       },
       "nextStepHeadline": "De la ayuda al presupuesto del mes",
       "nextStepDescription": "Lleva el alquiler que te queda al presupuesto familiar de WonderMoney y mira lo que sobra después de todo.",
@@ -9031,8 +9047,8 @@ self.__WM_TRANSLATIONS__.es = {
       "shortName": "Exención de IVA (art. 53)",
       "description": "Comprueba si tienes derecho a la exención de IVA del artículo 53 en Portugal y cuándo tu facturación obliga a cobrar IVA.",
       "subtitle": "Introduce la facturación en Portugal del año pasado y de este año. Mira si facturas sin IVA, cuánto margen te queda y las fechas para presentar la declaración.",
-      "pageTitle": "Simulador de exención de IVA en Portugal (artículo 53) 2026",
-      "pageDescription": "Comprueba la exención de IVA del artículo 53 en Portugal: 15 000 € el año anterior, 18 750 € este año, exportaciones, reinicios y plazos.",
+      "pageTitle": "Simulador de exención de IVA en Portugal (artículo 53) 2027",
+      "pageDescription": "Comprueba la exención de IVA del artículo 53 en Portugal en 2027: 15 000 € en 2026, 18 750 € en 2027, exportaciones, reinicios y plazos.",
       "nextStepHeadline": "Prepara el IVA y los impuestos en tu presupuesto",
       "nextStepDescription": "Usa el resultado para planificar una reserva para impuestos en WonderMoney junto a los demás gastos del hogar.",
       "nextStepCta": "Planificar el presupuesto en la app",
@@ -9050,6 +9066,10 @@ self.__WM_TRANSLATIONS__.es = {
         "exempt": "Exento (art. 53)",
         "normal": "Cobro IVA",
         "starting": "Voy a empezar"
+      },
+      "januarySwitch": {
+        "text": "Para volver a la exención este mes de enero cuenta tu facturación de {{previous}}. La declaración de cambios vence el {{deadline}}.",
+        "action": "Comprobar {{previous}}"
       },
       "circumstances": {
         "title": "Tus circunstancias",

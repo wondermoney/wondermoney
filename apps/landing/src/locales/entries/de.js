@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.de = {
       "pageTitle": "Portugiesisches Kindergeld berechnen 2027",
       "pageDescription": "Schätzen Sie das Abono de Família 2027 aus dem Haushaltseinkommen und dem Alter der Kinder: Stufe, Betrag je Kind und Summe pro Monat und Jahr.",
       "fields": {
-        "year": "Jahr des ersten Antrags",
+        "year": "Jahr des Kindergelds",
+        "situation": "Ihr Fall",
         "income": "Jahreseinkommen des Haushalts ({{year}})",
         "singleParent": "Nur ein Erwachsener ist für die Kinder verantwortlich"
       },
+      "situations": {
+        "firstRequest": "Erster Antrag",
+        "receiving": "Schon vor {{year}} bezogen"
+      },
       "help": {
-        "income": "Die Summe der Bruttojahreseinkommen aller Haushaltsmitglieder, vor Steuern und Beiträgen. Bei einem ersten Antrag zählen die Einkommen des Vorjahres. Haben Sie das Kindergeld schon vor {{year}} erhalten, zählen die von {{receivingYear}}, und die Stufe kann eine andere sein.",
+        "income": "Die Summe der Bruttojahreseinkommen aller Haushaltsmitglieder, vor Steuern und Beiträgen.",
         "singleParent": "Ankreuzen, wenn die Kinder nur bei Ihnen oder bei einem einzigen verantwortlichen Erwachsenen leben. Jedes Kind zählt dann 50 % mehr."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "guide": {
         "exampleTitle": "Rechenbeispiel",
-        "example": "Ein Haushalt mit {{income}} Einkommen im Jahr {{incomeYear}} und {{count}} Kindern teilt diesen Betrag durch {{divisor}}: das Referenzeinkommen ist {{reference}}, was Stufe {{band}} ergibt. Die Kinder bringen {{monthly}} im Monat, also {{annual}} im Jahr.",
+        "example": "Bei einem ersten Antrag teilt ein Haushalt mit {{income}} Einkommen im Jahr {{incomeYear}} und {{count}} Kindern diesen Betrag durch {{divisor}}: das Referenzeinkommen ist {{reference}}, was Stufe {{band}} ergibt. Die Kinder bringen {{monthly}} im Monat, also {{annual}} im Jahr.",
         "breakdownCaption": "Was jedes Kind im Beispiel im Monat bringt und was das im Monat und im Jahr summiert.",
         "methodTitle": "So wird gerechnet",
         "formulasLabel": "Formeln",
         "terms": {
           "reference": "Referenzeinkommen",
+          "incomes": "Welches Einkommen zählt",
           "bands": "Stufen",
           "amounts": "Betrag je Kind",
           "secondChild": "Zweites und weitere Kinder",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "method": {
           "reference": "Die Jahreseinkommen aller Haushaltsmitglieder werden addiert und durch die Zahl der anspruchsberechtigten Kinder plus eins geteilt. Das ist der Schritt, den die Sozialversicherung in ihrem Praxisleitfaden beschreibt.",
-          "bands": "Das Ergebnis wird mit 0,5, 1, 1,7 und 2,5 mal dem IAS mal 14 verglichen. Mit dem IAS von {{incomeYear}}, {{ias}}, reicht Stufe 1 bis {{firstLimit}} und Stufe 4 bis {{fourthLimit}}; darüber gibt Stufe 5 nichts.",
+          "incomes": "Bei einem ersten Antrag im Jahr {{year}} zählt das Einkommen von {{incomeYear}}. Haben Sie das Kindergeld schon vor {{year}} erhalten, zählt das von {{receivingYear}}: Der jährliche Einkommensnachweis erfolgt im Oktober für das Vorjahr, und die daraus folgende Stufe gilt ab dem 1. Januar (Artikel 40.º des Decreto-Lei n.º 176/2003).",
+          "bands": "Das Ergebnis wird mit 0,5, 1, 1,7 und 2,5 mal dem IAS mal 14 verglichen. Mit dem IAS von {{incomeYear}}, {{ias}}, reicht Stufe 1 bis {{firstLimit}} und Stufe 4 bis {{fourthLimit}}; darüber gibt Stufe 5 nichts. Für einen Haushalt, der das Kindergeld schon vor {{year}} erhielt, liegen diese Grenzen mit dem IAS von {{receivingYear}}, {{receivingIas}}, bei {{receivingFirstLimit}} und {{receivingFourthLimit}}.",
           "amounts": "Jedes Kind erhält den Betrag seiner Stufe nach Alter: bis 36 Monate, 37 bis 72 Monate oder über 72 Monate. In Stufe 4 gibt es ab 72 Monaten nichts mehr.",
           "secondChild": "Das zweite und jedes weitere Kind fügt, solange es 36 Monate oder jünger ist, den Zuschlag aus der Tabelle weiter unten hinzu. Der Betrag hängt davon ab, ob der Haushalt zwei oder mehr als zwei Kinder hat; das älteste Kind ist der erste Anspruchsberechtigte und zählt dafür nicht.",
           "singleParent": "Bei Alleinerziehenden zählt jedes Kind 50 % mehr: in Stufe 1 werden bis 36 Monate aus {{singleBase}} dann {{singleTotal}}. Der Zuschlag gilt auch für den Zuschlag des zweiten Kindes. Seit 2027 kann ein erwachsenes Kind mit Behinderung, das kein Kindergeld mehr erhält, im Haushalt bleiben, ohne dass dieser Zuschlag wegfällt, unter den Bedingungen von Artikel 8.º-A des Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.de = {
         "increaseMore": "Mit mehr als 2 Kindern",
         "scopeTitle": "Was die Schätzung abdeckt",
         "scopeSupportedTerm": "Sie deckt ab",
-        "scopeSupportedBody": "Einen Haushalt mit Kindern in Portugal, mit den Einkommen des Vorjahres und dem IAS jenes Jahres, die Beträge von 2026 oder 2027 nach Stufe und Alter, den Zuschlag für das zweite und weitere Kinder und den für Alleinerziehende.",
+        "scopeSupportedBody": "Einen Haushalt mit Kindern in Portugal, bei einem ersten Antrag oder bei schon laufendem Bezug, mit dem jeweils zählenden Einkommen und dem IAS jenes Jahres, die Beträge von 2026 oder 2027 nach Stufe und Alter, den Zuschlag für das zweite und weitere Kinder und den für Alleinerziehende.",
         "scopeUnsupportedTerm": "Sie lässt aus",
         "scopeUnsupportedBody": "Den Behindertenzuschlag, die Garantie für Kinder (mit einem Referenzwert von {{guarantee}} im Jahr), die doppelte Zahlung im September, Nachzahlungen und das Zusammenspiel mit dem Eingliederungseinkommen, das anderen Regeln folgt.",
         "scopePrenatalTerm": "Vorgeburtliches Kindergeld",
         "scopePrenatalBody": "Es gibt es 2027 weiterhin, mit denselben Beträgen wie die Zeile bis 36 Monate und 35 % mehr bei Alleinerziehenden, aber es wird ab der 13. Schwangerschaftswoche an die Schwangere gezahlt und nicht an ein Kind, deshalb ist es nicht Teil dieser Schätzung.",
         "scopeIncomeTerm": "Ändernde Einkommen und Vermögen",
-        "scopeIncomeBody": "Ändern sich die Einkommen im Jahr, wird die Stufe neu bewertet; ein Haushalt, der das Kindergeld schon vor {{year}} erhielt, wird nach den Einkommen von {{receivingYear}} und dem IAS jenes Jahres von {{receivingIas}} bewertet, was eine andere Stufe ergeben kann. Außerdem darf der Haushalt nicht mehr als {{patrimony}} in Einlagen, Aktien und anderen Finanzanlagen halten.",
+        "scopeIncomeBody": "Ändern sich die Einkommen im Jahr, kann die Stufe neu bewertet werden; das rechnet diese Schätzung nicht mit. Außerdem darf der Haushalt nicht mehr als {{patrimony}} in Einlagen, Aktien und anderen Finanzanlagen halten.",
         "sourcesTitle": "Quellen",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1 vom 31. Dezember, die die Beträge für 2027 festlegt (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1 vom 5. Februar, die die Beträge für 2026 festlegt (Diário da República)",
@@ -4432,7 +4439,7 @@ self.__WM_TRANSLATIONS__.de = {
         "total": "Geschätzte Gesamtsumme über den ganzen Zeitraum",
         "netBefore": "Geschätztes Netto-Referenzentgelt pro Monat",
         "drop": "Monatlicher Einkommensrückgang für Ihr Budget",
-        "increaseApplied": "Der Zuschlag von 10 % für Haushalte mit Kindern ist enthalten.",
+        "increaseApplied": "Der Zuschlag von 10 % für Haushalte mit Kindern ist enthalten. Das Gesetz sagt nicht, ob die Grenzen auch ihn erfassen; der tatsächliche Betrag kann daher niedriger sein.",
         "estimate": "Eine Schätzung zur Planung, keine Entscheidung. Die Segurança Social berechnet den tatsächlichen Betrag aus Ihrem gemeldeten Entgelt.",
         "limit": {
           "none": "Der Betrag ist 65 % des Referenzentgelts; es wurde keine Grenze angewendet.",
@@ -4459,7 +4466,7 @@ self.__WM_TRANSLATIONS__.de = {
         "methodAmount": "Der Tagessatz beträgt 65 % der RR. Der Monatsbetrag entspricht 30 Tagen davon.",
         "methodLimits": "Das monatliche Arbeitslosengeld darf 2,5 IAS (2027: {{max}}, 2026: {{max2026}}) und 75 % der Netto-RR nicht überschreiten und nicht unter 1 IAS (2027: {{ias}}, 2026: {{ias2026}}) liegen, außer die Netto-RR liegt unter dem IAS. Das Minimum von 1 IAS hat Vorrang vor der 75-%-Grenze, doch das Arbeitslosengeld übersteigt nie die Netto-RR selbst (Art. 29 des Decreto-Lei n.º 220/2006). Entspricht das zugrunde liegende Entgelt mindestens dem Mindestlohn (2027: {{rmmg}}, 2026: {{rmmg2026}}), liegt das Minimum bei 1,15 IAS. Ein neuer IAS zählt ab dem Tag, an dem er wirksam wird (Art. 35). Für eine Leistung, die 2026 begann, gelten daher ab Januar 2027 die Grenzen von 2027. Die Gesamtsumme behält bis zum Ende die Grenzen des gewählten Jahres.",
         "methodNet": "Die Netto-RR ist die RR abzüglich 11 % Sozialversicherung und des IRS-Quellensteuersatzes (Art. 29 Abs. 4 des Decreto-Lei n.º 220/2006). Der Satz stammt aus den Quellensteuertabellen für Ihren Haushalt, nach der Netto-RR. Der Rechner sucht in den Tabellen 2026 für das Festland den Wert der RR abzüglich 11 % und wendet diesen Satz auf die gesamte RR an, als Alleinstehender oder als Verheirateter mit zwei Einkommen, wenn Ihr Partner im Haushalt lebt. Die Tabellen für 2027 waren am 1. Januar 2027 nicht veröffentlicht, daher gelten die Tabellen 2026 hier für beide Jahre.",
-        "methodIncrease": "Das Arbeitslosengeld steigt um 10 %, wenn beide Partner arbeitslos und gemeldet sind oder Sie der einzige Elternteil sind und Kinder oder Unterhaltsberechtigte vorhanden sind. Der Zuschlag muss beantragt werden. Der Rechner wendet ihn auf den bereits begrenzten Betrag an, nie über 2,5 IAS.",
+        "methodIncrease": "Das Arbeitslosengeld steigt um 10 %, wenn beide Partner arbeitslos und gemeldet sind oder Sie der einzige Elternteil sind und Kinder oder Unterhaltsberechtigte vorhanden sind. Der Zuschlag muss beantragt werden. Der Rechner wendet ihn auf den bereits begrenzten Betrag an, nie über 2,5 IAS. Würden die Grenzen auch den Zuschlag erfassen, ließe die Obergrenze von 75 % des Nettolohns höchstens 2,7 % davon zu und bei den meisten Gehältern nichts.",
         "methodDuration": "Die Dauer hängt von Ihrem Alter und den Monaten mit gemeldetem Entgelt ab, plus Zusatztage für je 5 volle Jahre mit gemeldetem Entgelt in den letzten 20: 30 Tage bis 39 Jahre, 45 Tage von 40 bis 49 und 60 Tage ab 50.",
         "methodNoReduction": "Die frühere Kürzung um 10 % nach 180 Bezugstagen wird nicht angewendet: Art. 28 des Decreto-Lei n.º 220/2006 enthält sie in der konsolidierten Fassung nicht mehr.",
         "methodTax": "Laut Leitfaden der Segurança Social muss die Leistung nicht in der IRS-Erklärung angegeben werden. Klären Sie Ihren Fall mit der Steuerbehörde.",
@@ -4489,21 +4496,22 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceIncrease": "Decreto-Lei n.º 119/2021: Zuschlag von 10 % für Haushalte mit Kindern und Minimum von 1,15 IAS",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS 2027 von 555,39 Euro",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
-        "reviewed": "Regeln und Werte am 1. Januar 2027 mit der konsolidierten Fassung des Decreto-Lei n.º 220/2006 (Art. 28, 28-A, 29, 35 und 37) im Diário da República abgeglichen, am 19. November 2026 mit dem Leitfaden der Segurança Social (Fassung Oktober 2026) und der gov.pt-Seite zur Leistung (aktualisiert am 19. Oktober 2026). Den Leitfaden der Segurança Social für 2027 haben wir nicht eingesehen. Die Reihenfolge der Grenzen folgt Art. 29. Art. 28-A wendet die 10 % auf den Betrag nach Art. 28 an und sagt nicht, wie die Grenzen danach wirken; sie zuletzt anzuwenden ist daher unsere Vereinfachung. Die gov.pt-Seite rechnet ein Beispiel mit einem IRS-Satz von 9,4 %, den wir mit den Tabellen 2026 nicht nachvollziehen können; die tatsächliche Grenze kann daher niedriger sein als angezeigt."
+        "reviewed": "Regeln und Werte am 1. Januar 2027 mit der konsolidierten Fassung des Decreto-Lei n.º 220/2006 (Art. 28, 28-A, 29, 35 und 37) im Diário da República abgeglichen, am 19. November 2026 mit dem Leitfaden der Segurança Social (Fassung Oktober 2026) und der gov.pt-Seite zur Leistung (aktualisiert am 19. Oktober 2026). Den Leitfaden der Segurança Social für 2027 haben wir nicht eingesehen. Die Reihenfolge der Grenzen folgt Art. 29. Art. 28-A wendet die 10 % auf den Betrag nach Art. 28 an und sagt nicht, wie die Grenzen danach wirken; sie zuletzt anzuwenden ist daher unsere Vereinfachung. Frühere Gesetze regelten es ausdrücklich, aber unterschiedlich (Lei n.º 5/2010, Art. 2, und Lei n.º 83-C/2013, Art. 116), und ein amtliches Rechenbeispiel haben wir nicht gefunden. Die gov.pt-Seite rechnet ein Beispiel mit einem IRS-Satz von 9,4 %, den wir mit den Tabellen 2026 nicht nachvollziehen können; die tatsächliche Grenze kann daher niedriger sein als angezeigt."
       },
       "nextStepHeadline": "Planen Sie das Polster, bevor das Einkommen sinkt",
       "nextStepDescription": "WonderMoney zeigt Ihr Bargeld, Ihre monatlichen Ausgaben und wie lange Ihre Ersparnisse bei geringerem Einkommen reichen.",
       "nextStepCta": "Schätzen Sie, wie lange Ihr Bargeldpolster reicht"
     },
     "sickPay": {
-      "title": "Krankengeld-Rechner Portugal 2026 (subsídio de doença)",
+      "title": "Krankengeld-Rechner Portugal 2027 (subsídio de doença)",
       "shortName": "Krankengeld",
       "subtitle": "Schätzen Sie das Krankengeld (subsídio de doença) bei einer Krankschreibung: Betrag je Dauerstufe, Karenztage und Einkommenslücke.",
       "description": "Krankengeld in Portugal schätzen: Tagessatz, Gesamtbetrag, Karenztage und Lücke zum Nettogehalt.",
-      "pageTitle": "Krankengeld-Rechner Portugal 2026: Subsídio de Doença",
-      "pageDescription": "Schätzen Sie das Krankengeld in Portugal: 55 % bis 75 % des Referenzentgelts je nach Dauer, 3 Karenztage, mindestens 9,20 € am Tag und die Einkommenslücke.",
+      "pageTitle": "Krankengeld-Rechner Portugal 2027: Subsídio de Doença",
+      "pageDescription": "Schätzen Sie das Krankengeld in Portugal: 55 % bis 75 % des Referenzentgelts je nach Dauer, 3 Karenztage, mindestens 9,70 € am Tag und die Einkommenslücke.",
       "fields": {
         "grossMonthly": "Monatsbruttogehalt",
+        "year": "Jahr der Krankschreibung",
         "allowances": "Urlaubs- und Weihnachtsgeld",
         "sickDays": "Tage der Krankschreibung",
         "dependants": "Kinder bis 16 Jahre (oder 24 mit Kindergeld)",
@@ -4520,6 +4528,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "help": {
         "gross": "Das Grundgehalt der berücksichtigten Monate, vor Sozialversicherung und IRS. Urlaubs- und Weihnachtsgeld zählen nicht zum Referenzentgelt.",
+        "year": "Davon hängt das Tagesminimum ab. Das Gesetz sagt nicht, welches Minimum bei einer Krankschreibung über den Jahreswechsel gilt.",
         "allowances": "Bei Zahlung in Zwölfteln zieht der Rechner die beiden Sonderzahlungen ab, um das Grundgehalt für das Referenzentgelt zu erhalten.",
         "sickDays": "Gesamtzahl der Tage laut Krankschreibung (CIT), ab dem ersten Tag gezählt. Arbeitnehmer erhalten bis zu 1095 Tage.",
         "dependants": "Wird für die Erhöhung um 5 Punkte verwendet, die bei 3 oder mehr Kindern, beim Behinderungszuschlag oder bei einem Referenzentgelt von höchstens 500 Euro im Monat gilt.",
@@ -4573,9 +4582,9 @@ self.__WM_TRANSLATIONS__.de = {
         "methodReference": "Das Referenzentgelt (RR) ist die Summe der gemeldeten Entgelte in den 6 ältesten der 8 Monate vor dem Monat des Krankheitsbeginns, ohne Urlaubs- und Weihnachtsgeld, geteilt durch 180. Der Rechner nutzt Ihr Monatsgehalt geteilt durch 30.",
         "methodBands": "Der Tagessatz ist ein Prozentsatz der RR, der mit der Dauer steigt: 55 % bis 30 Tage, 60 % von Tag 31 bis 90, 70 % von Tag 91 bis 365 und danach 75 %, für Arbeitnehmer bis 1095 Tage. Die Tage zählen ab dem ersten Tag, Karenztage eingeschlossen.",
         "methodWaiting": "Arbeitnehmer haben 3 Karenztage, die die Segurança Social nicht zahlt. Bei Krankenhausaufenthalt oder ambulanter Operation, Tuberkulose oder einer Krankheit, die während des Elterngelds beginnt und darüber hinausgeht, beginnt die Zahlung am ersten Tag.",
-        "methodMinimum": "Der Tagessatz darf nicht unter {{min}} liegen (30 % des Mindestlohns von {{rmmg}}). Liegt die RR selbst darunter, entspricht das Krankengeld der RR.",
+        "methodMinimum": "Der Tagessatz darf nicht unter 30 % des täglichen Mindestlohns liegen (Art. 19): {{min}} für 2027 (Mindestlohn {{rmmg}}) und {{min2026}} für 2026 ({{rmmg2026}}). Liegt die RR selbst darunter, entspricht das Krankengeld der RR.",
         "methodIncrease": "In den Stufen 55 % und 60 % steigt der Prozentsatz um 5 Punkte, wenn eine dieser Bedingungen erfüllt ist (Art. 17 Abs. 1 des Decreto-Lei 28/2004): Die RR beträgt höchstens 500 Euro im Monat, der Haushalt hat 3 oder mehr Kinder bis 16 Jahre (oder 24 mit Kindergeld) oder der Haushalt hat Kinder, die den Behinderungszuschlag zum Kindergeld erhalten. Die Bedingungen gelten alternativ, und die 5 Punkte kommen nur einmal hinzu, auch wenn mehrere erfüllt sind (Art. 17 Abs. 3). Der Rechner fragt alle drei ab.",
-        "methodNetCap": "Der Tagessatz darf auch den Nettowert der RR nicht übersteigen. Der Rechner schätzt ihn mit 11 % Sozialversicherung und dem IRS-Quellensteuersatz 2026 des Festlands für einen Alleinstehenden.",
+        "methodNetCap": "Der Tagessatz darf auch den Nettowert der RR nicht übersteigen. Der Rechner schätzt ihn mit 11 % Sozialversicherung und dem IRS-Quellensteuersatz 2026 des Festlands für einen Alleinstehenden. Die Quellensteuertabellen 2027 waren am 1. Januar 2027 nicht veröffentlicht, daher gilt hier für beide Jahre der Satz von 2026.",
         "methodGap": "Die Einkommenslücke vergleicht Ihr normales Nettogehalt (14 oder 12 Zahlungen, über 12 Monate gemittelt) mit dem, was die Segurança Social zahlt. Bei einer Krankschreibung unter 30 Tagen zählt nur das Gehalt für die Krankheitstage. Urlaubs- und Weihnachtsgeld werden für die Krankheitstage nicht ersetzt.",
         "methodBudget": "Die Lücke ist das Einkommen, das Sie während der Krankschreibung aus Ersparnissen oder durch weniger Ausgaben decken müssen. Nutzen Sie sie, um Ihr Polster zu bemessen.",
         "methodFormulasLabel": "Formeln",
@@ -4600,7 +4609,8 @@ self.__WM_TRANSLATIONS__.de = {
         "sourcesTitle": "Quellen",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Doença (ISS 5001, v4.55, 23. Oktober 2026), mit dem Mindestlohn 2026 von 920 Euro",
         "sourceLaw": "Decreto-Lei n.º 28/2004, konsolidierte Fassung im Diário da República: Regelung des Schutzes bei Krankheit (Art. 17 in der Fassung von Art. 9 des Decreto-Lei n.º 133/2012, mit der Bedingung des Behinderungszuschlags in Art. 17 Abs. 1 Buchst. c)",
-        "reviewed": "Regeln und Werte 2026 am 20. November 2026 geprüft anhand des Leitfadens der Segurança Social und des konsolidierten Textes des Decreto-Lei n.º 28/2004 im Diário da República. Die drei alternativen Bedingungen für die Erhöhung um 5 Punkte und die Untergrenze über 500 Euro stammen aus Art. 17. Art. 17 Abs. 4 sagt, dass der Betrag von 500 Euro mit dem IAS angepasst wird, doch wir haben keinen Rechtsakt gefunden, der einen angepassten Betrag veröffentlicht, und der geltende Leitfaden (ISS 5001 v4.55, 23. Oktober 2026) nennt weiterhin 500,00 Euro, deshalb bleiben wir bei 500. Die Schätzung des Nettogehalts hinter der Netto-Obergrenze ist unsere Vereinfachung.",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
+        "reviewed": "Regeln und Werte 2026 am 20. November 2026 geprüft anhand des Leitfadens der Segurança Social und des konsolidierten Textes des Decreto-Lei n.º 28/2004 im Diário da República. Die drei alternativen Bedingungen für die Erhöhung um 5 Punkte und die Untergrenze über 500 Euro stammen aus Art. 17. Art. 17 Abs. 4 sagt, dass der Betrag von 500 Euro mit dem IAS angepasst wird, doch wir haben keinen Rechtsakt gefunden, der einen angepassten Betrag veröffentlicht, und der geltende Leitfaden (ISS 5001 v4.55, 23. Oktober 2026) nennt weiterhin 500,00 Euro, deshalb bleiben wir bei 500. Die Schätzung des Nettogehalts hinter der Netto-Obergrenze ist unsere Vereinfachung. Am 1. Januar 2027 haben wir die Grenzen von Art. 19 erneut gelesen und den Mindestlohn 2027 ergänzt. Den Leitfaden der Segurança Social für 2027 haben wir nicht eingesehen.",
         "methodFloor": "Über einem Referenzentgelt von 500 Euro im Monat darf der Tagessatz bei 55 % und 60 % nicht unter dem erhöhten Krankengeld liegen, das auf 500 Euro berechnet wird: 60 % und 65 % von 500 geteilt durch 30, also {{floor55}} und {{floor60}} pro Tag (Art. 17 Abs. 2 des Decreto-Lei 28/2004). Das spielt nur bei einem Referenzentgelt knapp über 500 Euro eine Rolle, bis etwa 545 Euro, wenn keine Erhöhung gilt. Für die Stufen 70 % und 75 % gilt es nicht."
       },
       "nextStepHeadline": "Planen Sie die vorübergehende Einkommenslücke",
@@ -8382,7 +8392,7 @@ self.__WM_TRANSLATIONS__.de = {
         "quote": "Der Monatsbeitrag, den die Kita genannt hat, vor jeder Förderung. Lassen Sie Windeln, Transport und freiwillige Angebote weg.",
         "coverage": "Eine geförderte Kita gehört zur rede solidária mit Kooperationsvereinbarung oder ist eine private Kita aus der bolsa de creches aderentes.",
         "birthDate": "Sie entscheidet über die Altersgrenze und über die Einkommensprüfung: Ein Kind, das am oder nach dem 1. September 2021 geboren ist, ist unabhängig vom Einkommen anspruchsberechtigt.",
-        "startDate": "Der erste Tag der Betreuung, im Jahr {{year}}. Ein Beginn mitten im Monat wird nach den Betreuungstagen berechnet, und die zwölf Monate zählen ab dem Monat, in dem die Kita beginnt.",
+        "startDate": "Der erste Tag der Betreuung, 2026 oder 2027. Ein Beginn mitten im Monat wird nach den Betreuungstagen berechnet, und die zwölf Monate zählen ab dem Monat, in dem die Kita beginnt.",
         "partMonth": "Das Gesetz regelt einen angebrochenen Monat nicht: Die Kita berechnet entweder die Tage oder den ganzen Monat.",
         "income": "Das Einkommen des Haushalts pro Monat, bereits nach den Steuern, die es bilden, bis {{incomeLimit}}.",
         "householdSize": "Die Personen, die das Einkommen teilen, bis {{people}}: Die Einkommensprüfung teilt es durch sie.",
@@ -8402,7 +8412,7 @@ self.__WM_TRANSLATIONS__.de = {
         "tooLarge": "Geben Sie einen Betrag bis {{max}} ein.",
         "whole": "Geben Sie eine ganze Zahl von Personen ein.",
         "invalidDate": "Geben Sie ein gültiges Datum ein.",
-        "outOfYear": "Diese Schätzung gilt für {{year}}: Geben Sie einen Beginn in diesem Jahr ein.",
+        "outOfYear": "Diese Schätzung gilt für 2026 und 2027: Geben Sie einen Beginn in einem dieser Jahre ein.",
         "beforeBirth": "Die Kita kann nicht vor der Geburt des Kindes beginnen.",
         "tooOld": "Eine Kita nimmt Kinder bis {{ageLimit}} Jahre auf, der Beginn muss also vor dem dritten Geburtstag liegen.",
         "summary": "Prüfen Sie die markierten Felder, um die Schätzung zu sehen."
@@ -8432,7 +8442,7 @@ self.__WM_TRANSLATIONS__.de = {
         "monthsTitle": "Die zwölf Monate der Kita",
         "monthPartial": "Berechnet für {{days}} der {{total}} Tage des Monats",
         "assumptions": "Die Schätzung geht von {{income}} pro Monat aus, zieht {{deductible}} für Miete oder Kreditrate ab — nie mehr als das Einkommen und nie mehr als der Mindestlohn — und teilt den Rest durch {{people}} Personen: {{rc}} pro Person. Dann wendet sie den Prozentsatz der Stufe an und beendet die Kita im {{ageLimitMonth}}, dem Monat, in dem das Kind {{ageLimit}} Jahre alt wird. Jeder Monat wird auf den Cent gerundet.",
-        "coverage": "Schätzung für den Monatsbeitrag der Kita, mit den Tabellen der comparticipação familiar für 2026 und den {{stateValue}} pro Monat, die der Staat für einen kostenlosen Platz zahlt. Keine Steuer- oder Rechtsberatung."
+        "coverage": "Schätzung für den Monatsbeitrag der Kita, mit den Tabellen der comparticipação familiar, dem Mindestlohn {{year}} ({{rmmg}}) und den {{stateValue}} pro Monat, die der Staat 2026 für einen kostenlosen Platz zahlte (einen Wert für 2027 haben wir nicht gefunden). Keine Steuer- oder Rechtsberatung."
       },
       "guide": {
         "exampleTitle": "Rechenbeispiel",
@@ -8450,15 +8460,15 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "method": {
           "perCapita": "Das Einkommen des Haushalts minus seine festen Ausgaben, geteilt durch die Personen, die es teilen: {{income}} minus {{deductible}}, geteilt durch {{people}}, ergibt {{rc}} pro Person. Abgezogen werden die Steuern, die das Nettoeinkommen bilden, die Miete oder Kreditrate, der Transport und die Gesundheit; die Schätzung geht vom bereits netto angegebenen Einkommen aus, zieht die angegebene Miete ab und zieht nie mehr ab als das Einkommen und nie mehr als der Mindestlohn ({{rmmg}}).",
-          "band": "Die Obergrenze jeder Stufe ist ein Anteil des Mindestlohns: bis 30 %, 50 %, 70 %, 100 % und 150 % davon und eine offene sechste Stufe darüber. Mit {{rc}} pro Person liegt dieser Haushalt in {{escalao}}.",
+          "band": "Die Obergrenze jeder Stufe ist ein Anteil des Mindestlohns: bis 30 %, 50 %, 70 %, 100 % und 150 % davon und eine offene sechste Stufe darüber. Mit {{rc}} pro Person liegt dieser Haushalt in {{escalao}}. Die Stufen nutzen den Mindestlohn des Jahres, in dem das Kind beginnt; die Kita überprüft den Betrag in der Regel zu Beginn des Schul- oder Kalenderjahres.",
           "familyShare": "Der Prozentsatz der Kita gilt für das Einkommen pro Person: {{cf}} pro Monat in Ihrer Stufe. Die Prozentsätze der Tabelle, die die Satzung jeder Kita anders festlegen kann, sind 15 %, 22,5 %, 27,5 %, 30 %, 32,5 % und 35 %. Die Schätzung berechnet nie mehr als den Beitrag der Kita selbst.",
-          "free": "Seit dem 1. September 2021 deckt das Programm jedes danach geborene Kind, unabhängig vom Einkommen des Haushalts, in den Kitas der rede solidária und in den privaten, die der bolsa de creches aderentes beigetreten sind; ein davor geborenes Kind ist nur in den beiden unteren Stufen abgedeckt. Der Staat zahlt der Kita {{stateValue}} pro Monat für einen kostenlosen Platz, und die Familie zahlt nichts vom Beitrag. In der rede solidária lässt die Portaria n.º 198/2022 nur die freiwilligen Angebote und die Uniformen aus; in den beigetretenen privaten Kitas lässt die Portaria n.º 305/2022 auch Windeln, Transport und eine Kaution von höchstens 25 Euro aus.",
+          "free": "Seit dem 1. September 2021 deckt das Programm jedes danach geborene Kind, unabhängig vom Einkommen des Haushalts, in den Kitas der rede solidária und in den privaten, die der bolsa de creches aderentes beigetreten sind; ein davor geborenes Kind ist nur in den beiden unteren Stufen abgedeckt. Der Staat zahlte der Kita 2026 {{stateValue}} pro Monat für einen kostenlosen Platz (einen Wert für 2027 haben wir nicht gefunden), und die Familie zahlt nichts vom Beitrag. In der rede solidária lässt die Portaria n.º 198/2022 nur die freiwilligen Angebote und die Uniformen aus; in den beigetretenen privaten Kitas lässt die Portaria n.º 305/2022 auch Windeln, Transport und eine Kaution von höchstens 25 Euro aus. Für 2027 stellt Art. 214 der Lei n.º 71-D/2026 selbstständige Tagesmütter (amas) den privaten Kitas gleich, wenn die sozialen Kitas der Umgebung keinen freien Platz haben.",
           "months": "Das erste Jahr sind die zwölf Monate ab dem Monat, in dem die Kita beginnt, nicht das Kalenderjahr: nichts vor dem ersten Tag, die Betreuungstage eines angebrochenen Monats, wenn die Kita sie berechnet, und danach der ganze Beitrag. Ein angebrochener Monat teilt den Beitrag durch die Kalendertage des Monats. Die Summe addiert diese zwölf Monate, der Durchschnitt teilt sie durch zwölf.",
           "ageLimit": "Eine Kita nimmt Kinder bis 3 Jahre auf: Die Schätzung beendet die Betreuung daher im {{ageLimitMonth}} und zählt diesen Monat bis zum Tag vor dem Geburtstag."
         },
         "scopeTitle": "Was die Schätzung abdeckt",
         "scopeSupportedTerm": "Abgedeckt",
-        "scopeSupportedBody": "Eine Kita der rede solidária mit Kooperationsvereinbarung oder eine private Kita aus der bolsa de creches aderentes, für ein Kind unter 3 Jahren im Jahr 2026, mit dem Beitrag der Kita, dem Nettoeinkommen des Haushalts, seiner Größe und der Miete oder Kreditrate.",
+        "scopeSupportedBody": "Eine Kita der rede solidária mit Kooperationsvereinbarung oder eine private Kita aus der bolsa de creches aderentes, für ein Kind unter 3 Jahren 2026 oder 2027, mit dem Beitrag der Kita, dem Nettoeinkommen des Haushalts, seiner Größe und der Miete oder Kreditrate.",
         "scopeUnsupportedTerm": "Nicht abgedeckt",
         "scopeUnsupportedBody": "Der IRS-Abzug für Bildungsausgaben, der Nachlass für ein zweites Kind in derselben Kita, abweichende Prozentsätze der Satzung einer Kita, Mahlzeiten und Zusatzleistungen, die Kaution, der Transport, die Windeln, die regionalen Regelungen der Azoren und Madeiras und die Warteliste. Keine Steuer- oder Rechtsberatung.",
         "incomeTestTitle": "Die Einkommensprüfung",
@@ -8472,8 +8482,9 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceCreche": "Portaria n.º 262/2011: die Kita, ihre Leistungen und die Altersgrenze",
         "sourceProgramme": "Segurança Social: Creche Feliz, das Netz der kostenlosen Kitas",
         "sourceMinimumWage": "Portal da Habitação: der Mindestlohn jedes Jahres",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
         "sourceStateValue": "Regierung: der Wert eines kostenlosen Platzes, 2026 auf 551,50 Euro erhöht",
-        "reviewed": "Zahlen geprüft am {{reviewed}}."
+        "reviewed": "Zahlen geprüft am {{reviewed}}. Der Mindestlohn 2027 wurde am 1. Januar 2027 ergänzt."
       },
       "nextStepHeadline": "Von der Kita ins Monatsbudget",
       "nextStepDescription": "Übertragen Sie die Nettokosten in das Haushaltsbudget von WonderMoney und sehen Sie, was nach allen Ausgaben bleibt.",
@@ -8625,12 +8636,13 @@ self.__WM_TRANSLATIONS__.de = {
       "title": "Porta-65-Jovem-Rechner",
       "shortName": "Porta 65 Jovem",
       "description": "Prüfen Sie, welche Bedingungen des Porta 65 Jovem Ihr Haushalt erfüllt, wie viel monatliche Unterstützung möglich ist und was von der Miete für Sie bleibt.",
-      "pageTitle": "Porta-65-Jovem-Rechner 2026",
+      "pageTitle": "Porta-65-Jovem-Rechner 2027",
       "pageDescription": "Schätzen Sie die Mietunterstützung des Porta 65 Jovem: die Bedingungen, Ihre Mietbelastung, die Referenzmiete der Gemeinde und die Miete, die für Sie bleibt.",
       "subtitle": "Geben Sie Ihr Alter, den Haushalt, das Einkommen, die Gemeinde und die erwartete Miete ein. Sehen Sie Bedingung für Bedingung, was erfüllt ist, die indikative Unterstützung und was von der Miete bleibt.",
       "years": "Jahre",
       "fields": {
         "applicantAge": "Ihr Alter",
+        "year": "Jahr des Antrags",
         "monthlyIncome": "Bruttomonatseinkommen des Haushalts",
         "municipality": "Gemeinde",
         "referenceRent": "Referenzmiete der Gemeinde",
@@ -8639,9 +8651,10 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "help": {
         "applicantAge": "Ihr Alter am ersten Tag des Monats, in dem Sie sich bewerben (Artikel 7, Absatz 6 der Portaria n.º 277-A/2010).",
+        "year": "Davon hängen Mindestlohn und Referenzmieten ab.",
         "household": "Es zählen nur die jungen Antragsteller (18 bis 35 Jahre, bei einem Paar einer bis 37) und ihre Angehörigen : Kinder, Stiefkinder und Geschwister ohne Einkommen. Lassen Sie andere Personen, die bei Ihnen wohnen, weg.",
         "monthlyIncome": "Die Summe der Bruttoeinkünfte der Kategorien A und B aller Mitglieder, pro Monat. Bei Dienstleistungen auf Rechnung zählen 70 % dieses Betrags.",
-        "municipality": "Die Gemeinde der Wohnung, die Sie mieten möchten. Die offizielle Tabelle von {{year}} ({{act}}) umfasst alle 308 Gemeinden, nach Typologie.",
+        "municipality": "Die Gemeinde der Wohnung, die Sie mieten möchten. Die offizielle Tabelle ({{act}}) umfasst alle 308 Gemeinden, nach Typologie.",
         "referenceRent": "Die Referenzmiete Ihrer Typologie in Ihrer Gemeinde. Wurde der Antrag mit der Tabelle vor September 2026 entschieden, geben Sie diesen Wert ein.",
         "typology": "Das T der Wohnung. Ein Haushalt dieser Größe darf bis {{maxTypology}} mieten.",
         "rent": "Die Miete, die Sie zahlen möchten, ohne Nebenkosten und ohne Hausgeld."
@@ -8738,9 +8751,10 @@ self.__WM_TRANSLATIONS__.de = {
         "score": "Geschätzte Punktzahl",
         "band": "Stufe und Satz",
         "tableNote": "Referenzmiete von {{municipality}} ({{typology}}): {{referenceRent}}. Das ist die Obergrenze der {{act}} für {{year}}, gelesen am {{date}}.",
+        "tableNoteUpdated": "Referenzmiete von {{municipality}} ({{typology}}) für {{year}}: {{referenceRent}}. Das ist die Obergrenze der {{act}}, erhöht um {{update}}, den Koeffizienten der Mietanpassung (Artikel 3). Der amtliche Wert kann anders gerundet sein.",
         "manualNote": "Die von Ihnen eingegebene Referenzmiete : {{referenceRent}}. Sie stammt nicht aus der offiziellen Tabelle, die alle 308 Gemeinden nach Typologie abdeckt.",
         "periodNote": "{{percentage}} ist der Satz der {{band}} für die ersten {{monthsPerApplication}} Monate ; das Programm zahlt bis zu {{maxMonths}} Monate, mit einem niedrigeren Satz alle 12 Monate.",
-        "coverage": "Eine indikative Schätzung. Die Referenzmiete ist die Obergrenze, die die {{act}} für jede Gemeinde und Typologie in {{year}} festlegt; seit September 2026 ersetzt sie die frühere Tabelle des Programa de Apoio ao Arrendamento, die das Portal da Habitação weiterhin mit niedrigeren Werten veröffentlicht und die Sie von Hand eingeben können. Das IHRU entscheidet über Antrag, Punktzahl und Zuteilung, nach Einkommen und Haushalt und innerhalb des Jahresbudgets. Nicht abgedeckt sind Wartelisten, die Bedingungen des Vermieters, die Zuschläge für historische Gebiete, das Landesinnere oder Alleinerziehende, die 0,25 je Person mit Behinderung in der Äquivalenzskala und die jährliche Verlängerung. Es ist keine Garantie auf Unterstützung."
+        "coverage": "Eine indikative Schätzung. Die Referenzmiete ist die Obergrenze, die die {{act}} für jede Gemeinde und Typologie festlegt und die jeden Januar angepasst wird; seit September 2026 ersetzt sie die frühere Tabelle des Programa de Apoio ao Arrendamento, die das Portal da Habitação weiterhin mit niedrigeren Werten veröffentlicht und die Sie von Hand eingeben können. Das IHRU entscheidet über Antrag, Punktzahl und Zuteilung, nach Einkommen und Haushalt und innerhalb des Jahresbudgets. Nicht abgedeckt sind Wartelisten, die Bedingungen des Vermieters, die Zuschläge für historische Gebiete, das Landesinnere oder Alleinerziehende, die 0,25 je Person mit Behinderung in der Äquivalenzskala und die jährliche Verlängerung. Es ist keine Garantie auf Unterstützung."
       },
       "guide": {
         "exampleTitle": "Rechenbeispiel",
@@ -8761,7 +8775,7 @@ self.__WM_TRANSLATIONS__.de = {
           "typology": "Typologie"
         },
         "method": {
-          "base": "Das Programm wendet den Satz auf die niedrigere der beiden Mieten an : auf die Miete, die Sie zahlen werden, und auf die höchste Referenzmiete der Gemeinde für die Typologie. Ist Ihre Miete höher, wächst die Unterstützung nicht mit.",
+          "base": "Das Programm wendet den Satz auf die niedrigere der beiden Mieten an : auf die Miete, die Sie zahlen werden, und auf die höchste Referenzmiete der Gemeinde für die Typologie. Ist Ihre Miete höher, wächst die Unterstützung nicht mit. Für 2027 erhöhen wir die Tabelle der Portaria um {{update}}, den Koeffizienten der Mietanpassung: Artikel 3 wendet ihn zum 1. Januar an, wenn keine Überarbeitung veröffentlicht wird, und wir haben keine gefunden. Der Artikel regelt keine Rundung, und eine Liste des IHRU für 2027 haben wir nicht gefunden; der amtliche Wert kann daher um Cent abweichen oder auf Euro gerundet sein.",
           "percentage": "Der Satz stammt aus Quadro I der Portaria n.º 277-A/2010 : 50 %, 40 % oder 30 % für die ersten 12 Monate, je nach Stufe der Punktzahl des Antrags.",
           "band": "Die Punktzahl in Quadro V addiert vier Kriterien, bis 240 Punkte : den Haushalt (bis 90), die Mietbelastung (bis 90), das Einkommen (bis 30) und die Miete (bis 30). Ab 120 Punkten ist es die 1. Stufe, von 90 bis 120 die 2. und unter 90 die 3.",
           "household": "Die Summe des Haushalts beträgt 1 für den ersten jungen Antragsteller, 0,7 für jeden weiteren Antragsteller und 0,25 für jeden Angehörigen, plus 0,25 für einen alleinerziehenden Haushalt. Jeder Punkt zählt 30 Punkte der Punktzahl, bis 90. Im Beispiel ergeben {{members}} Personen {{householdPoints}} Punkte.",
@@ -8797,11 +8811,13 @@ self.__WM_TRANSLATIONS__.de = {
         "sourcePortaria": "Portaria n.º 277-A/2010, konsolidiert : Quadros I, III und V",
         "sourcePortariaPdf": "Portaria n.º 277-A/2010 auf dem Portal da Habitação : die Punktetabelle",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: das RSAA und die neue Bezugsgröße der Mietobergrenzen (Artikel 14)",
-        "sourceReferenceRents": "Portaria n.º 454/2026/1 vom 13. Oktober: die höchste Miete je Gemeinde und Typologie für {{year}}",
-        "sourceReferenceRentsEarlier": "Portal da Habitação: die Tabelle {{year}} des früheren Regimes, gültig bis Oktober 2026",
-        "sourceRmmg": "Portal da Habitação : Mindestlohn {{year}}",
+        "sourceReferenceRents": "Portaria n.º 454/2026/1 vom 13. Oktober: die höchste Miete je Gemeinde und Typologie, für 2026",
+        "sourceRentUpdate": "Portal da Habitação: Koeffizienten der Mietanpassung (1,0256 für 2027)",
+        "sourceReferenceRentsEarlier": "Portal da Habitação: die Tabelle 2026 des früheren Regimes, gültig bis Oktober 2026",
+        "sourceRmmg": "Portal da Habitação: der Mindestlohn jedes Jahres",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
         "sourceProgramme": "Portal da Habitação : häufige Fragen zum Porta 65 Jovem",
-        "reviewed": "Regeln, Tabelle und Grenzen überprüft am {{reviewed}}."
+        "reviewed": "Regeln, Tabelle und Grenzen überprüft am {{reviewed}}. Der Mindestlohn und die Mietanpassung 2027 wurden am 1. Januar 2027 ergänzt."
       },
       "nextStepHeadline": "Von der Unterstützung zum Monatsbudget",
       "nextStepDescription": "Übertragen Sie die Miete, die für Sie bleibt, in das Haushaltsbudget von WonderMoney und sehen Sie, was nach allem anderen übrig bleibt.",
@@ -9031,8 +9047,8 @@ self.__WM_TRANSLATIONS__.de = {
       "shortName": "MwSt.-Befreiung (Art. 53)",
       "description": "Prüfen Sie, ob Sie die Mehrwertsteuerbefreiung nach Artikel 53 in Portugal nutzen können und ab wann Ihr Umsatz Mehrwertsteuer verlangt.",
       "subtitle": "Geben Sie den Umsatz in Portugal im Vorjahr und im laufenden Jahr ein. Sie sehen, ob Sie ohne Mehrwertsteuer abrechnen, wie viel Spielraum bleibt und welche Fristen gelten.",
-      "pageTitle": "Mehrwertsteuerbefreiung Portugal (Artikel 53) prüfen 2026",
-      "pageDescription": "Mehrwertsteuerbefreiung nach Artikel 53 in Portugal prüfen: 15.000 € im Vorjahr, 18.750 € im laufenden Jahr, Ausfuhren und Fristen.",
+      "pageTitle": "Mehrwertsteuerbefreiung Portugal (Artikel 53) prüfen 2027",
+      "pageDescription": "Mehrwertsteuerbefreiung nach Artikel 53 in Portugal für 2027 prüfen: 15.000 € in 2026, 18.750 € in 2027, Ausfuhren und Fristen.",
       "nextStepHeadline": "Mehrwertsteuer und Steuern im Budget einplanen",
       "nextStepDescription": "Nutzen Sie das Ergebnis, um in WonderMoney eine Steuerrücklage neben Ihren übrigen Haushaltsausgaben zu planen.",
       "nextStepCta": "Budget in der App planen",
@@ -9050,6 +9066,10 @@ self.__WM_TRANSLATIONS__.de = {
         "exempt": "Befreit (Art. 53)",
         "normal": "Mit MwSt.",
         "starting": "Ich starte"
+      },
+      "januarySwitch": {
+        "text": "Für die Rückkehr zur Befreiung in diesem Januar zählt Ihr Umsatz {{previous}}. Die Änderungserklärung ist bis {{deadline}} fällig.",
+        "action": "{{previous}} prüfen"
       },
       "circumstances": {
         "title": "Ihre Umstände",

@@ -57,11 +57,11 @@ describe("childcare guide content", () => {
 		const first = result.months[0];
 		const last = result.months[11];
 
-		expect(first).toMatchObject({ year: 2026, month: 2 });
-		expect(last).toMatchObject({ year: 2027, month: 1 });
-		// February 2026 to January 2027: the twelve months from the start, in the label and the note.
-		expect(guide.values.from).toBe("Feb 2026");
-		expect(guide.values.to).toBe("Jan 2027");
+		expect(first).toMatchObject({ year: 2027, month: 2 });
+		expect(last).toMatchObject({ year: 2028, month: 1 });
+		// February 2027 to January 2028: the twelve months from the start, in the label and the note.
+		expect(guide.values.from).toBe("Feb 2027");
+		expect(guide.values.to).toBe("Jan 2028");
 		expect(guide.flow[2].label).toContain(guide.values.from);
 		expect(guide.flow[2].label).toContain(guide.values.to);
 	});
@@ -81,7 +81,7 @@ describe("childcare guide content", () => {
 		const guide = buildChildcareGuide("en");
 
 		expect(guide.values.stateValue).toBe(formatMoney("en", CHILDCARE_2026.stateValueCents / 100, { decimals: 2 }));
-		expect(guide.values.rmmg).toBe(formatMoney("en", CHILDCARE_2026.rmmgCents / 100, { decimals: 0 }));
+		expect(guide.values.rmmg).toBe("€970");
 		expect(guide.values.ageLimit).toBe(String(CHILDCARE_2026.ageLimitYears));
 		expect(guide.values.escalao).toBe(
 			getTranslations("en")(`tools.childcare.result.escaloes.${result.escalao}`),

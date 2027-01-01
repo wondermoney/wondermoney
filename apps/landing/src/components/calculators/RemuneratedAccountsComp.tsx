@@ -30,8 +30,9 @@ import { toLocalizedPath } from "@/lib/routes";
 import { AsOfBanner, BankNotices, OriginalNotes, YesMark } from "./BankAccountsCommon";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
-import { DEFAULT_CONTRIBUTION_SCHEDULE, projectContributions, validateContributionSchedule, type ContributionProjection as RowProjection, type ContributionSchedule } from "@/lib/calculators/accountContributions";
+import { accountFrom, DEFAULT_CONTRIBUTION_SCHEDULE, defaultStartMonth, projectContributions, startMonthOptions, validateContributionSchedule, type ContributionProjection as RowProjection, type ContributionSchedule } from "@/lib/calculators/accountContributions";
 import { ACCOUNT_CONTRIBUTION_REVIEWED, ACCOUNT_CONTRIBUTION_SOURCES } from "@/lib/calculators/data/accountContributionTerms";
+import { useLisbonMonth } from "@/lib/useLisbonMonth";
 
 const k = (key: string) => `tools.remuneratedAccounts.${key}`;
 const TYPES: readonly RemuneratedAccountType[] = ["ordem", "poupancaComIban", "poupancaSemIban", "dividaPublica", "seguro"];
@@ -39,18 +40,24 @@ const IBAN_OPTIONS: readonly IbanFilter[] = ["any", "withIban", "withoutIban"];
 const TAX_OPTIONS: readonly TaxFilter[] = ["any", "withheld", "foreign"];
 const SORTS: readonly SortKey[] = ["tanbDesc", "tanbAsc", "netDesc"];
 
-export default function RemuneratedAccountsComp({ locale }: { locale: Lang }) {
+/** `builtIn` is the month the page was built in, "YYYY-MM": the prerendered page opens on it, and the browser on the visit's. */
+export default function RemuneratedAccountsComp({ locale, builtIn }: { locale: Lang; builtIn: string }) {
   return (
     <ReactTranslationsProvider locale={locale}>
-      <RemuneratedAccounts />
+      <RemuneratedAccounts builtIn={builtIn} />
     </ReactTranslationsProvider>
   );
 }
 
-function RemuneratedAccounts() {
+function RemuneratedAccounts({ builtIn }: { builtIn: string }) {
   const { t, locale } = useTranslations();
   const [amount, setAmount] = useState<number>(BANK_INTEREST_EXAMPLE_AMOUNT);
-  const [schedule, setSchedule] = useState<ContributionSchedule>({ ...DEFAULT_CONTRIBUTION_SCHEDULE });
+  const currentMonth = useLisbonMonth(builtIn);
+  const [edited, setEdited] = useState<Partial<ContributionSchedule>>({});
+  const schedule = useMemo<ContributionSchedule>(
+    () => ({ ...DEFAULT_CONTRIBUTION_SCHEDULE, startMonth: defaultStartMonth(currentMonth), ...edited }),
+    [currentMonth, edited],
+  );
   const [filters, setFilters] = useState<RemuneratedFilters>({ ...DEFAULT_REMUNERATED_FILTERS });
   const [sort, setSort] = useState<SortKey>("tanbDesc");
   const [touched, setTouched] = useState(false);
@@ -77,7 +84,7 @@ function RemuneratedAccounts() {
     const filtered = filterRemuneratedAccounts(REMUNERATED_ACCOUNTS, filters);
     const projections: RowProjection[] = [];
     for (const account of filtered) {
-      const projection = invalid ? { account, single: null, plans: [], netLow: null, netHigh: null } : projectContributions(account, amount, schedule);
+      const projection = invalid ? { account: accountFrom(account, schedule.startMonth), single: null, plans: [], netLow: null, netHigh: null } : projectContributions(account, amount, schedule);
       if (projection) projections.push(projection);
     }
     // Without a valid amount there is no net figure to sort by; fall back to the rate.
@@ -87,7 +94,7 @@ function RemuneratedAccounts() {
   const touch = () => setTouched(true);
   const setScheduleField = <K extends keyof ContributionSchedule>(key: K, value: ContributionSchedule[K]) => {
     touch();
-    setSchedule((current) => ({ ...current, [key]: value }));
+    setEdited((current) => ({ ...current, [key]: value }));
   };
   const setFilter = <K extends keyof RemuneratedFilters>(key: K, value: RemuneratedFilters[K]) => {
     touch();
@@ -139,11 +146,9 @@ function RemuneratedAccounts() {
         </Field>
         <Field id="remunerated-start" label={t(k("fields.startMonth"))}>
           <Select id="remunerated-start" value={schedule.startMonth} onChange={(event) => setScheduleField("startMonth", event.currentTarget.value)}>
-            {Array.from({ length: 13 }, (_, index) => {
-              const date = new Date(Date.UTC(2026, 11 + index));
-              const value = date.toISOString().slice(0, 7);
-              return <option key={value} value={value}>{new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(date)}</option>;
-            })}
+            {startMonthOptions(currentMonth).map((value) => (
+              <option key={value} value={value}>{new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}-01T00:00:00Z`))}</option>
+            ))}
           </Select>
         </Field>
         <Field id="remunerated-type" label={t(k("filters.type"))}>
