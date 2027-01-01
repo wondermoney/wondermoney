@@ -26,7 +26,7 @@ between stacks. Keep passwords, cookies, device sessions and evidence outside Gi
 |---|---|
 | `anon` | Signed out on an initialized instance. |
 | `mfa` | A new user with authenticator verification enabled. Startup confirms a password alone cannot open a session. No browser storage is created. [Open the challenge on the leased device](DEVICES.md#two-factor-verification) before capture. |
-| `owner` | Default writable reviewer household with the sample data, setup complete and tips dismissed. Startup verifies the owner's ActivoBank current account at key 7. See the [fixture guide](../../.atlas/fixtures/README.md) for other keys and client prerequisites. |
+| `owner` | Default writable reviewer household with the sample data, setup complete and tips dismissed. Startup verifies the owner's ActivoBank current account at key 7 and saves one category of its own, Pet care, at key 40. See the [fixture guide](../../.atlas/fixtures/README.md) for other keys and client prerequisites. |
 | `viewer` | Accepted viewer membership in the reviewer household. The shared ActivoBank current account at key 7 has read access. |
 | `member`, `manager` | Accepted member or household admin membership respectively. Both have write access to shared current account 11. |
 | `admin` | A new instance administrator. Run `instance-admin` first for the healthy report. The health check and two browser profiles use all five requests allowed per 15 minutes. Warmup runs signed out. `instance-admin-retry` intentionally reaches the limit and can run immediately afterward. Start a fresh stack or wait for the window to reset for another healthy report. |

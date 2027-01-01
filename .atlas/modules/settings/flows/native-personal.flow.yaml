@@ -12,7 +12,7 @@ steps:
   landmarks:
   - Create a category
 - on: app
-  open: /settings/categories/36/edit
+  open: /settings/categories/40/edit
   screen: edit-category
   landmarks:
   - Edit category

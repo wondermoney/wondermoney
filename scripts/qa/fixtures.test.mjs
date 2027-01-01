@@ -261,6 +261,43 @@ test('reserved keys match the actual web deep links, including both first-save s
   ])
 })
 
+const ownCategory = {
+  categoryKey: fixtures.owner.categoryKey,
+  name: 'Pet care',
+  isSystemCategory: false,
+}
+
+test('the owner gets one category of its own, at the key the category flow opens', async () => {
+  const accounts = [
+    { accountKey: fixtures.owner.accountKey, accountName: 'ActivoBank Current Account', myAccess: 'owner' },
+  ]
+  const categories = [{ categoryKey: 1, name: 'Housing', isSystemCategory: true }]
+  let key = fixtures.owner.categoryKey
+  let writes = 0
+  const signIn = () =>
+    fixtureStorage('owner', {
+      cookies: [],
+      read: async (path) => (path === '/v1/category' ? { categories } : { accounts }),
+      write: async (method, path, { name }) => {
+        assert.equal(method + ' ' + path, 'POST /v1/category')
+        writes += 1
+        categories.push({ categoryKey: key, name, isSystemCategory: false })
+      },
+    })
+  await signIn()
+  await signIn()
+  assert.equal(writes, 1)
+
+  const url = new URL('../../.atlas/modules/settings/flows/native-personal.flow.yaml', import.meta.url)
+  const { steps } = parse(readFileSync(url, 'utf8'))
+  const edit = steps.find(({ screen }) => screen === 'edit-category')
+  assert.equal(edit.open, '/settings/categories/' + key + '/edit')
+
+  categories.pop()
+  key += 1
+  await assert.rejects(signIn(), /own category at key/)
+})
+
 test('cash accounts uses the verified owner account for both native and web deep links', async () => {
   const key = fixtures.owner.accountKey
   const current = { accountKey: key, accountName: 'ActivoBank Current Account', myAccess: 'owner' }
@@ -268,6 +305,7 @@ test('cash accounts uses the verified owner account for both native and web deep
     fixtureStorage(name, {
       cookies: [],
       read: async (path) => {
+        if (path === '/v1/category') return { categories: [ownCategory] }
         assert.equal(path, '/v1/account')
         return { accounts: [row] }
       },
@@ -645,7 +683,7 @@ test('only calculator receives a pending budget review in the owner browser', as
   assert.equal(account.fixture, 'calculator')
   assert.deepEqual(h.actions, [{ review: true }])
   const accounts = [{ accountKey: 7, accountName: 'ActivoBank Current Account', myAccess: 'owner' }]
-  const setup = { cookies: [], read: async () => ({ accounts }) }
+  const setup = { cookies: [], read: async () => ({ accounts, categories: [ownCategory] }) }
   const { cookies } = await fixtureStorage(account.fixture, setup)
   const handoff = cookies.find((cookie) => cookie.name === 'wm_calc_handoff')
   assert.equal(handoff.httpOnly, true)

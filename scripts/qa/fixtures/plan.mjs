@@ -4,7 +4,7 @@ import { spendingPlan } from './spending.mjs'
 // Numeric keys here are the paths used by Atlas. Check the reviewer seed's
 // existing keys, and reserve new ones only on the fresh private template.
 export const fixtures = {
-  owner: { accountKey: 7 },
+  owner: { accountKey: 7, categoryKey: 40 },
   imports: { accountKey: 7 },
   calculator: { accountKey: 7 },
   sales: { accountKey: 7, sales: true },
