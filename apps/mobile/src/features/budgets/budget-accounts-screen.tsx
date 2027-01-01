@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { pageColumn } from '@/components/ui/content-column'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { List, ListRow } from '@/components/ui/list-row'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -90,7 +91,7 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
         saving={pending}
         title={t('budgetAccounts.title')}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <UiText tone="muted" variant="meta">{t('budgetAccounts.helper')}</UiText>
           {privateAccountsHidden ? <UiText tone="muted" variant="meta">{t('budgetAccounts.privateHidden')}</UiText> : null}
@@ -112,7 +113,7 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
             </View>
           )}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

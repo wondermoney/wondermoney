@@ -8,10 +8,12 @@ import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
+import { FormNotice } from '@/features/transactions/form-field'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { PlanningViewport, planningViewport } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
@@ -181,7 +183,7 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
   const palette = usePalette()
   const move = useBudgetMove(child.id)
   const [removing, setRemoving] = useState(false)
-  const [removeFailure, setRemoveFailure] = useState<BudgetCategoryDeleteFailure | null>(null)
+  const [removeFailure, setRemoveFailure, turn] = useRefusal<BudgetCategoryDeleteFailure>()
 
   const confirmRemoval = () => new Promise<BudgetCategoryRemovalScope | null>((resolve) => {
     Alert.alert(
@@ -250,7 +252,7 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
       view="month"
     >
       {removing ? <Text tone="muted" variant="label">{t('budgetMonth.removeCategory.removing')}</Text> : null}
-      {removeFailure ? <Text accessibilityRole="alert" style={[styles.removeFailure, { borderColor: palette.destructive }]} variant="meta">{t(`budgetMonth.removeCategory.failures.${removeFailure}`)}</Text> : null}
+      {removeFailure ? <FormNotice key={turn} tone="destructive">{t(`budgetMonth.removeCategory.failures.${removeFailure}`)}</FormNotice> : null}
       {editing && onSave ? <BudgetCategoryEditor child={child} currency={currency} year={year} month={month} locale={locale} pending={pending} palette={palette} suggestion={suggestion} onSave={onSave} onCancel={onCancel} /> : null}
     </BudgetLine>
   )
@@ -264,5 +266,4 @@ const styles = StyleSheet.create({
   empty: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },
   more: { width: 32, height: 32, marginTop: -4, alignItems: 'center', justifyContent: 'center', borderRadius: themeTokens.radius.md },
   disabled: { opacity: 0.5 },
-  removeFailure: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3] },
 })

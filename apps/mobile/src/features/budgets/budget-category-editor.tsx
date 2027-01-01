@@ -6,8 +6,11 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { budgetCategoryWriteSchema, type BudgetCategoryWrite, type BudgetRecurrence, type BudgetSuggestionDto } from './budgets-contract'
 import { normalizePlannedMonthly, occurrencesPerYear, type BudgetCategoryChildViewModel } from './budgets-view-model'
 import { classifyBudgetCategoryWriteFailure, removesAdjustments, type BudgetCategoryWriteFailure } from './use-budget-category-mutation'
+import { Button } from '@/components/ui/button'
 import { FormSwitchRow } from '@/components/ui/form-row'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { useReadingNote } from '@/components/ui/use-reading-note'
+import { FormNotice } from '@/features/transactions/form-field'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
@@ -60,7 +63,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   // covers the following months until the person picks a scope.
   const scope = pickedScope ?? (starting && rolloverEnabled ? 'following-months' : 'month')
   const adjustment = readAdjustment(adjustmentInput, takeOut, locale, currency)
-  const [failure, setFailure] = useState<BudgetCategoryWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<BudgetCategoryWriteFailure>()
   const amount = parseRawBudgetAmount(amountInput, locale)
   const plan = amount === null || recurrence === null ? null : { amount, recurrence }
   const forward = scope === 'following-months'
@@ -139,7 +142,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   return <View accessibilityLabel={t('budgetCategory.editorLabel', { name: child.name })} style={[styles.editor, { borderColor: palette.border, backgroundColor: palette.muted }]}>
     <Text accessibilityRole="header" style={[styles.title, { color: palette.foreground }]}>{t('budgetCategory.title', { name: child.name })}</Text>
     <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t(review ? 'budgetReview.helper' : 'budgetCategory.rawHelper')}</Text>
-    {failure ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.foreground, borderColor: palette.destructive }]}>{t(`budgetCategory.failures.${failure}`)}</Text> : null}
+    {failure ? <FormNotice key={turn} tone="destructive">{t(`budgetCategory.failures.${failure}`)}</FormNotice> : null}
     <Text style={[styles.label, { color: palette.foreground }]}>{t('budgetCategory.amount')}</Text>
     <TextInput accessibilityLabel={t('budgetCategory.amount')} accessibilityHint={t('budgetCategory.amountHint')} editable={!pending} keyboardType="decimal-pad" value={amountInput} onChangeText={setAmountInput} style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]} />
     {readingNote ? <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{readingNote}</Text> : null}
@@ -163,7 +166,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     {suggested !== null ? (
       <View style={[styles.suggestion, { borderColor: palette.border, backgroundColor: palette.background }]}>
         <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionLabel', { amount: suggestionText(suggested) })}</Text>
-        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} busy={false} onPress={() => { if (suggestedAmount !== null) setAmountInput(plainNumber(suggestedAmount)) }} palette={palette} />
+        <Button label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} onPress={() => { if (suggestedAmount !== null) setAmountInput(plainNumber(suggestedAmount)) }} variant="secondary" />
       </View>
     ) : suggestion ? (
       <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionNotEnoughData')}</Text>
@@ -204,8 +207,8 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     </View>
     <Text style={[styles.scopeNote, { color: palette.mutedForeground }]}>{t('budgetCategory.scopeNote')}</Text>
     <View style={styles.actions}>
-      <EditorButton label={pending ? t('budgetCategory.saving') : t('budgetCategory.save')} disabled={!valid || pending} busy={pending} onPress={save} primary palette={palette} />
-      <EditorButton label={t('common.cancel')} disabled={pending} busy={false} onPress={onCancel} palette={palette} />
+      <Button accessibilityLabel={t('budgetCategory.save')} label={t('common.save')} disabled={!valid} loading={pending} onPress={save} />
+      <Button label={t('common.cancel')} disabled={pending} onPress={onCancel} variant="secondary" />
     </View>
   </View>
 }
@@ -224,13 +227,9 @@ function Choice({ label, selected, disabled, onPress, palette }: { label: string
   return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.choice, { borderColor: selected ? palette.primary : palette.border, backgroundColor: selected ? palette.primarySoft : palette.background }]}><View style={[styles.radio, { borderColor: selected ? palette.primary : palette.mutedForeground }]}>{selected ? <View style={[styles.radioDot, { backgroundColor: palette.primary }]} /> : null}</View><Text style={[styles.choiceLabel, { color: palette.foreground }]}>{label}</Text></Pressable>
 }
 
-function EditorButton({ label, disabled, busy, onPress, primary = false, palette }: { label: string; disabled: boolean; busy: boolean; onPress: () => void | Promise<void>; primary?: boolean; palette: Palette }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy }} disabled={disabled} onPress={() => void onPress()} style={[styles.button, { borderColor: primary ? 'transparent' : palette.input, backgroundColor: primary ? palette.primary : 'transparent' }, disabled && styles.disabled]}><Text style={[styles.buttonText, { color: primary ? palette.primaryForeground : palette.foreground }]}>{label}</Text></Pressable>
-}
-
 const styles = StyleSheet.create({
   preview: { gap: themeTokens.spacing[1] },
   adjustment: { gap: themeTokens.spacing[2] },
   figure: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[2] },
-  editor: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] }, title: { ...textStyles.section, fontWeight: '700' as const }, helper: { ...textStyles.meta }, label: { ...textStyles.bodyStrong, fontWeight: '700' as const, marginTop: themeTokens.spacing[1] }, input: { ...textStyles.amountBase, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] }, choices: { gap: themeTokens.spacing[2] }, choice: { minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] }, radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, radioDot: { width: 10, height: 10, borderRadius: 5 }, choiceLabel: { ...textStyles.body, flex: 1 }, legacy: { ...textStyles.meta }, scopeNote: { ...textStyles.label }, switch: { borderWidth: 1, borderRadius: themeTokens.radius.md, overflow: 'hidden' }, suggestion: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] }, button: { minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, justifyContent: 'center', alignItems: 'center', paddingHorizontal: themeTokens.spacing[4] }, buttonText: { ...textStyles.bodyStrong, fontWeight: '700' as const }, disabled: { opacity: 0.45 }, alert: { ...textStyles.meta, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3] },
+  editor: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] }, title: { ...textStyles.section, fontWeight: '700' as const }, helper: { ...textStyles.meta }, label: { ...textStyles.bodyStrong, fontWeight: '700' as const, marginTop: themeTokens.spacing[1] }, input: { ...textStyles.amountBase, minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] }, choices: { gap: themeTokens.spacing[2] }, choice: { minHeight: themeTokens.touchTarget.minimum, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] }, radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, radioDot: { width: 10, height: 10, borderRadius: 5 }, choiceLabel: { ...textStyles.body, flex: 1 }, legacy: { ...textStyles.meta }, scopeNote: { ...textStyles.label }, switch: { borderWidth: 1, borderRadius: themeTokens.radius.md, overflow: 'hidden' }, suggestion: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
 })

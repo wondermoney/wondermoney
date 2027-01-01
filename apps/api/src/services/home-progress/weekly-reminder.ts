@@ -22,6 +22,7 @@ import { listWeeks } from './weekly-reviews';
 
 type Command = { action: 'claim' | 'disable' | 'dismiss' } | { action: 'enable'; token: string };
 interface Registration {
+  appVersion: null | string;
   key: number;
   session: string;
 }
@@ -69,7 +70,7 @@ async function canEnroll(em: EntityManager, member: AppuserTenant) {
 async function registration(em: EntityManager, actor: Actor, now: Date, device?: number, token?: string) {
   const [row] = await em.execute<Registration[]>(
     `
-    select d.push_device_key as key, d.session_id as session
+    select d.push_device_key as key, d.session_id as session, d.app_version as "appVersion"
     from push_device d join better_auth."session" s on d.session_id=s.id
     where d.appuser_key=? and d.disabled_at is null and d.deleted_at is null
       and s."userId"=? and s."expiresAt">? and ${token ? 'd.token=? for update of d' : 'd.push_device_key=?'}`,
@@ -88,6 +89,12 @@ export async function weeklyRegistration(em: EntityManager, appuserKey: number, 
   );
   return !!row;
 }
+
+/**
+ * The first app that opens this week's review from a reminder while reviews are off on Home. Older ones only
+ * find it through Home, so there the notification leads nowhere.
+ */
+const OPENS_REVIEW_WITH_HOME_OFF = [1, 0, 31];
 
 async function candidate(em: EntityManager, membershipKey: number, now: Date) {
   const member = await em.findOne(
@@ -109,8 +116,9 @@ async function candidate(em: EntityManager, membershipKey: number, now: Date) {
   if (!preferences.previewFeatures) return;
   const actor = { tenant, user };
   const pushDeviceKey = member.weeklyDevice.pushDeviceKey;
-  if (!(await registration(em, actor, now, pushDeviceKey))) return;
-  // Whether reviews show on Home does not decide the reminder.
+  const phone = await registration(em, actor, now, pushDeviceKey);
+  if (!phone) return;
+  if (member.homeProgress?.disabled && !opensReviewWithHomeOff(phone.appVersion)) return;
   const { current } = reportsOverview(await listWeeks(actor, now));
   // A reopened skip may be ready for voluntary review. It never prompts again.
   if (
@@ -124,6 +132,16 @@ async function candidate(em: EntityManager, membershipKey: number, now: Date) {
 
 function monday(now: Date) {
   return formatInTimeZone(now, LISBON_TIME_ZONE, 'i') === '1' && Number(formatInTimeZone(now, LISBON_TIME_ZONE, 'HH')) >= 9;
+}
+
+/** Registering a phone doesn't require its version, and one that sent none counts as old. */
+function opensReviewWithHomeOff(appVersion: null | string): boolean {
+  const parts = (appVersion ?? '').split('.').map(Number);
+  for (const [index, needed] of OPENS_REVIEW_WITH_HOME_OFF.entries()) {
+    const part = parts[index] ?? 0;
+    if (part !== needed) return part > needed;
+  }
+  return true;
 }
 
 const batch = 50;

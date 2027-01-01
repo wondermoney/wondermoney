@@ -263,10 +263,10 @@ export const ERROR_CODE = {
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
   /**
-   * Undoing, redirecting or deleting a transfer whose other side was added with it (409). Ask whether to
-   * keep or delete that entry, and send the request again with `pairedEntry`. Also a new amount of the
-   * payment that the entry can't take over by itself, for a client that sends `asksAboutEntry`; then
-   * `details` say why and what may be answered (`paired-entry.service.ts`). Nothing changed.
+   * Undoing, redirecting or deleting a transfer whose other side was added with it (409, or 400 when deleting
+   * one transaction). Ask whether to keep or delete that entry, and send the request again with `pairedEntry`.
+   * Also a new amount of the payment that the entry can't take over by itself, for a client that sends
+   * `asksAboutEntry`; then `details` say why and what may be answered (`paired-entry.service.ts`). Nothing changed.
    */
   TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
   /** Adding the other side of a transfer: the account has several transactions, or a hidden one, that could be it (409). Nothing changed. */
@@ -280,7 +280,10 @@ export const ERROR_CODE = {
    * the answer never says which. Nothing changed.
    */
   TRANSFER_DESTINATION_NOT_FOUND: 'transfer_destination_not_found',
-  /** Changing a pair a person made while the household's transfers are being matched (409). Nothing changed; try again in a moment. */
+  /**
+   * Changing a pair a person made while the household's transfers are being matched (409, or 400 when deleting
+   * one transaction). Nothing changed; try again in a moment.
+   */
   TRANSFER_MATCHING_BUSY: 'transfer_matching_busy',
   /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
   TRANSACTION_DATE_TOO_FAR: 'transaction_date_too_far',
