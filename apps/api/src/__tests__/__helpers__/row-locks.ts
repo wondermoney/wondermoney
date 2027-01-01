@@ -33,3 +33,23 @@ export async function untilSomeoneWaits(em: EntityManager): Promise<void> {
     expect(waiting).toHaveLength(1);
   }, { interval: 20, timeout: 5000 });
 }
+
+/**
+ * Runs `operation` and, while it is stopped with its transaction open, `meanwhile`. What stops it is
+ * `hold`, run in a transaction of its own: a lock on something the operation writes near its end.
+ */
+export async function whileHeldOpen<T>(db: { em: () => EntityManager }, hold: string, operation: () => Promise<T>, meanwhile: () => Promise<void>): Promise<T> {
+  const holder = db.em();
+  await holder.begin();
+  await holder.getConnection().execute(hold, [], 'run', holder.getTransactionContext());
+  const operating = operation();
+  // Awaited below, once it can go on: until then a failure of `meanwhile` is the one to report.
+  operating.catch(() => undefined);
+  try {
+    await untilSomeoneWaits(db.em());
+    await meanwhile();
+  } finally {
+    await holder.rollback();
+  }
+  return operating;
+}

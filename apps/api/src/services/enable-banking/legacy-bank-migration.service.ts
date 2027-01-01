@@ -188,6 +188,7 @@ function connectionScope(scope: MigrationScope) {
 async function findConnection(em: EntityManager, scope: MigrationScope, key: number, lock = false) {
   const connection = await em.findOne(EnableBankingConnection, { ...connectionScope(scope), enableBankingConnectionKey: key }, {
     ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true } : {}),
+    // eslint-disable-next-line no-restricted-syntax -- Locked on purpose: the two rows are one link, changed together here, and only its own accounts and syncs point at them.
     populate: ['bankConnectionKey'],
     strategy: 'select-in',
   });

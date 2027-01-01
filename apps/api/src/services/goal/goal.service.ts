@@ -386,7 +386,10 @@ export class GoalService {
     return this.em.transactional(async (em) => {
       const goal = await this.lockGoal(em, input, []);
       this.assertGoalIsMutable(goal);
-      const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['currencyKey'], strategy: 'select-in' });
+      // Read without a lock of its own, which would take the goal and the transaction it joins `for update`
+      // (`transaction-lock.ts`). Whoever spends from the goal or returns its money holds the goal, as this
+      // does; matching a payment with the bank's moves only a funding already reversed.
+      const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, populate: ['currencyKey'], refresh: true });
       if (!funding) throw new NotFoundError('Goal transaction funding not found');
       if (funding.reversedAt) throw new BadRequestError('Goal transaction funding already reversed');
       reverseFunding(em, input, funding, new Date());

@@ -20,6 +20,7 @@ import { resolveReconnectTarget } from '@service/enable-banking/enable-banking-r
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
 import { createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { stageLegacyBankMigration } from '@service/enable-banking/legacy-bank-migration.service';
+import { lockTenant } from '@service/household/household-membership.service';
 import { householdCan } from '@service/household/household-permissions';
 import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
@@ -89,7 +90,12 @@ export class EnableBankingProvider implements BankProvider {
 
   private async exchangeConsent(em: EntityManager, input: BankCompleteConnectionInput): Promise<ConsentExchangeOutcome> {
     const repository = em.getRepository(EnableBankingConnection);
-    const connection = await repository.findByState(input.state, true);
+    // The household before the connection, as everyone who ends or completes a bank link takes them.
+    // Leaving the household ends the links it finds, so it waits until this one is saved, or finds it
+    // gone. Both stay locked while the bank answers: the code it exchanges works only once.
+    const pending = await repository.findByState(input.state);
+    if (pending?.tenantKey) await lockTenant(em, pending.tenantKey.tenantKey);
+    const connection = pending && await repository.lockByState(input.state);
     if (!connection) throw new NotFoundError('Enable Banking connection not found');
     const result = { accountsCreated: 0, bankConnectionKey: bankConnectionKeyOf(connection), returnTo: connection.returnTo ?? null };
     if (connection.status === EnableBankingConnectionStatus.LINKED) return { result };

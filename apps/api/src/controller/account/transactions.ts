@@ -749,11 +749,13 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
   }, {
     filters: { [HIDDEN_FILTER]: false },
     lockMode: LockMode.PESSIMISTIC_WRITE,
-    populate: UPDATE_TRANSACTION_POPULATE,
     refresh: true,
-    strategy: LoadStrategy.SELECT_IN,
   });
   if (!lockedTransaction) throw new NotFoundError('Transaction not found');
+  // Loaded apart: beside the lock, the currencies and the type would be locked too, and every household's
+  // new transactions with them. What the edit relies on is held already: its loans, its accounts and its
+  // row, which whoever changes the row's category locks first.
+  await em.populate(lockedTransaction, UPDATE_TRANSACTION_POPULATE, { filters: { [HIDDEN_FILTER]: false }, refresh: true, strategy: LoadStrategy.SELECT_IN });
   if (entry) await lockTransactionRows(em, tenant.tenantKey, [entry.transactionKey]);
   // One linked while this waited cannot be locked now: its own routes lock the loan, then the row.
   if (await repaysUnlockedLoan(em, tenant.tenantKey, transaction.transactionKey, loans)) throw new LinkedMeanwhileError();
