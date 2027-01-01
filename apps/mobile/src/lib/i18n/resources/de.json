@@ -2185,6 +2185,12 @@
       "local": "Lokal",
       "staging": "Staging"
     },
+    "supportEmail": {
+      "address": "Sie erreichen uns unter {{address}}.",
+      "copy": "E-Mail-Adresse kopieren",
+      "copied": "E-Mail-Adresse kopiert",
+      "copyFailed": "Die E-Mail-Adresse konnte nicht kopiert werden. Versuchen Sie es erneut."
+    },
     "goals": "Ziele",
     "help": "Hilfe (auf Englisch)",
     "whatsNew": "Neuigkeiten",

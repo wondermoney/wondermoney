@@ -47,6 +47,14 @@ const envSchema = z.discriminatedUnion('EXPO_PUBLIC_APP_ENV', [
   }),
 ])
 
+/** The environments a build can have. Anything that depends on the environment takes them from here, so none is left out. */
+export const APP_ENVIRONMENTS = envSchema.options.map((option) => option.shape.EXPO_PUBLIC_APP_ENV.value)
+export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number]
+
+export function isAppEnvironment(value: unknown): value is AppEnvironment {
+  return (APP_ENVIRONMENTS as readonly unknown[]).includes(value)
+}
+
 export function parseEnv(input: Record<string, unknown>) {
   const env = envSchema.parse(input)
 

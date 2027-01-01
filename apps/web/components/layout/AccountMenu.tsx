@@ -26,15 +26,13 @@ import { Separator } from "@/components/ui/separator";
 import useProfile from "@/lib/api/user/useProfile";
 import { useUser } from "@/lib/auth/user-context";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { docsHomeUrl } from "@/lib/docs-links";
+import { docsHomeUrl, getDocsLink } from "@/lib/docs-links";
 import { instanceConfig } from "@/lib/instance";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import { openCommandPalette } from "./command-palette-store";
 import Feedback from "./Feedback";
 import VersionInfo from "./VersionInfo";
-
-const CHANGELOG_URL = "https://wondermoney.canny.io/changelog";
 
 export const menuRowClass =
   "text-foreground hover:bg-foreground/5 flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none";
@@ -208,7 +206,7 @@ export default function AccountMenu({
             </li>
           )}
           <li>
-            <Link href={CHANGELOG_URL} className={menuRowClass}>
+            <Link href={getDocsLink("whatsNew", locale)} className={menuRowClass}>
               <Lightbulb className="icon-control" aria-hidden="true" />
               {t("whats-new")}
             </Link>

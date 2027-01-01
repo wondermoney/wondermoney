@@ -5,7 +5,7 @@ import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
-import { externalDestinations, selfHostingDocs } from './link-policy'
+import { externalDestinations, selfHostingDocs, whatsNewDocs } from './link-policy'
 import { openApprovedExternal, openApprovedExternalOrAlert, openExportDownloadOrAlert } from './open-external'
 
 jest.mock('expo-linking', () => ({ openURL: jest.fn() }))
@@ -22,7 +22,7 @@ const pages = [
   ['privacy policy', externalDestinations.privacy],
   ['terms', externalDestinations.terms],
   ['help', 'https://docs.wonder.money/en'],
-  ["what's new", externalDestinations.whatsNew],
+  ["what's new", whatsNewDocs.en],
 ] as const
 
 describe('openApprovedExternal', () => {

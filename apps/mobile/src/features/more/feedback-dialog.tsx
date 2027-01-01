@@ -7,6 +7,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 import type { FeedbackCategory } from './link-policy'
+import { SupportEmail } from './support-email'
 
 export type FeedbackDialogProps = Readonly<{
   visible: boolean
@@ -100,6 +101,7 @@ export function FeedbackDialog({ visible, pending, failed, onCancel, onSubmit }:
               {t('more.feedback.submitError')}
             </Text>
           ) : null}
+          {failed ? <SupportEmail /> : null}
 
           <View style={styles.actions}>
             <DialogButton label={t('common.cancel')} onPress={onCancel} disabled={pending} palette={palette} />

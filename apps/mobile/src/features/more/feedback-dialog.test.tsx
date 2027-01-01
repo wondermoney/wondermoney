@@ -1,9 +1,12 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import * as Clipboard from 'expo-clipboard'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
 
 import { FeedbackDialog } from './feedback-dialog'
+
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }))
 
 async function renderDialog(overrides: Partial<React.ComponentProps<typeof FeedbackDialog>> = {}) {
   const i18n = await initMobileI18n('en')
@@ -34,6 +37,23 @@ describe('FeedbackDialog', () => {
     expect(view.getByRole('radio', { name: 'Bug' })).toBeOnTheScreen()
     expect(view.getByRole('radio', { name: 'Feature request' })).toBeOnTheScreen()
     expect(view.getByRole('radio', { name: 'Other' })).toBeOnTheScreen()
+  })
+
+  it('keeps the message and offers the address to copy when no mail app opens', async () => {
+    jest.mocked(Clipboard.setStringAsync).mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('Denied'))
+    const { view, props } = await renderDialog()
+    expect(view.queryByRole('button', { name: 'Copy email address' })).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Your feedback'), 'The chart is slow')
+    const i18n = await initMobileI18n('en')
+    await view.rerender(<I18nextProvider i18n={i18n}><FeedbackDialog {...props} failed /></I18nextProvider>)
+    expect(view.getByText('You can email us at support@wonder.money.')).toBeOnTheScreen()
+    expect(view.getByLabelText('Your feedback')).toHaveDisplayValue('The chart is slow')
+
+    await fireEvent.press(view.getByRole('button', { name: 'Copy email address' }))
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('support@wonder.money')
+    expect(await view.findByText('Email address copied')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Copy email address' }))
+    expect(await view.findByText('Could not copy the email address. Try again.')).toBeOnTheScreen()
   })
 
   it('requires a category before submitting', async () => {
