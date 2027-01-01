@@ -53,6 +53,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
+import { canFundFromGoal } from '@/features/goals/fundable-amounts'
 import { formatNumber } from '@/lib/formatters/number-format'
 import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
 
@@ -207,6 +208,8 @@ type Props = Readonly<{
   onAnswerBankWait?: (transactionId: number, included: boolean) => Promise<ReviewResult>
   /** Open "Mark as reimbursement" for an incoming row. Omitted, the action is not offered. */
   onMarkReimbursement?: (transaction: TransactionViewModel) => void
+  /** Open "Fund from goal" for an expense. Omitted (a household viewer), the action is not offered. */
+  onFundFromGoal?: (transaction: TransactionViewModel) => void
   /**
    * Open "Split with group" (or, for a row already shared in a group, its shares). Omitted (a
    * household viewer), the action is not offered; a shared row still shows its shares.
@@ -377,6 +380,7 @@ function TransactionsContent({
   onMatchBank,
   onAnswerBankWait,
   onMarkReimbursement,
+  onFundFromGoal,
   onSplitWithGroup,
   onUnlinkReimbursement,
   onOpenTransaction,
@@ -943,6 +947,7 @@ function TransactionsContent({
       onMatchBank={onMatchBank}
       onAnswerBankWait={onAnswerBankWait ? answerBankWait : undefined}
       onMarkReimbursement={onMarkReimbursement}
+      onFundFromGoal={onFundFromGoal}
       onSplitWithGroup={onSplitWithGroup}
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
       onOpenLinked={openLinked}
@@ -1485,6 +1490,8 @@ type TransactionRowProps = Readonly<{
   onAnswerBankWait?: (id: number, included: boolean) => void
   /** Opens "Mark as reimbursement"; offered only on ordinary money in. */
   onMarkReimbursement?: (item: TransactionViewModel) => void
+  /** Opens "Fund from goal"; offered on money out. */
+  onFundFromGoal?: (item: TransactionViewModel) => void
   /** Opens "Split with group", or a shared row's shares. */
   onSplitWithGroup?: (item: TransactionViewModel) => void
   /** Asks to remove one link (the screen confirms first). Omitted, links show without Unlink. */
@@ -1545,6 +1552,7 @@ const TransactionRow = memo(function TransactionRow({
   onMatchBank,
   onAnswerBankWait,
   onMarkReimbursement,
+  onFundFromGoal,
   onSplitWithGroup,
   onUnlinkReimbursement,
   onOpenLinked,
@@ -1908,6 +1916,9 @@ const TransactionRow = memo(function TransactionRow({
               ) : null}
               {editable && onMarkReimbursement && !groupShare && canMarkAsReimbursement(item) ? (
                 <UiButton disabled={mutationPending} icon="link" label={t('transactions.reimbursement.action')} onPress={() => onMarkReimbursement(item)} size="sm" variant="secondary" />
+              ) : null}
+              {editable && onFundFromGoal && canFundFromGoal(item) ? (
+                <UiButton disabled={mutationPending} icon="target" label={t('goals.fundTransaction.action')} onPress={() => onFundFromGoal(item)} size="sm" variant="secondary" />
               ) : null}
               {editable && onSplitWithGroup && (groupShare || canSplitWithGroup(item)) ? (
                 <UiButton disabled={mutationPending} icon="users" label={groupShare ? t('expenseGroups.split.editShares') : t('expenseGroups.split.action')} onPress={() => onSplitWithGroup(item)} size="sm" variant="secondary" />

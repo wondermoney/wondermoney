@@ -41,7 +41,7 @@ Key files:
 - `useAssignGoalMoney.ts`
 - `useMoveGoalMoneyOut.ts`
 - `useFundGoalTransaction.ts`
-- `useDeleteGoalFundTransaction.ts`
+- `useUndoGoalFunding.ts`
 - `useAssignGoalAccount.ts`
 - `useRemoveGoalAccount.ts`
 
@@ -67,6 +67,7 @@ Goal components live in `components/goals`.
 | `AssignMoneyDialog`             | Assign money to a goal, in the goal's currency.                    |
 | `MoveGoalMoneyDialog`           | Move money out of a goal, in the goal's currency.                  |
 | `FundTransactionFromGoalDialog` | Fund an expense transaction from a goal.                           |
+| `UndoGoalFundingDialog`         | Confirm giving a goal back what it paid toward a transaction.      |
 | `GoalsBudgetSection`            | Monthly budget page Goals & Reserves section.                      |
 
 Dashboard component:
@@ -140,6 +141,10 @@ Integrated into `components/account/AccountTransactionEditSheet.tsx` for expense
 The button is disabled, with the reason, for money in and for an expense with no amount goals can pay yet.
 
 If there are no goals, the dialog shows a recovery state linking to `/goals`.
+
+### Undo a payment from a goal
+
+An entry of the goal's activity with a `goalTransactionFundingKey` is a payment still standing that the person can undo: the API leaves the key out for someone who can't change the payment's account. Who can change the goal gets **Undo funding** on it, in an active or paused goal; the API refuses it in a completed or archived one. After an error the activity is read again, since the payment may be undone.
 
 ## Budget and dashboard integration
 

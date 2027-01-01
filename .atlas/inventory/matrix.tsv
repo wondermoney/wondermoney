@@ -245,6 +245,8 @@ goals	allocations	desktop	owner		.atlas/modules/goals/flows/allocations.flow.yam
 goals	allocations	phone	owner		.atlas/modules/goals/flows/allocations.flow.yaml	goal-assignment-entry, goal-assignment, shared-expense-entry, shared-expense, loan-match-entry, loan-match
 goals	goal-tools	ios	owner	A writable Emergency fund goal with visible amounts. Leave without saving.	.atlas/modules/goals/flows/goal-tools.flow.yaml	goal-assignment-entry, goal-assignment, goal-edit, goal-debt
 goals	goal-tools	android	owner	A writable Emergency fund goal with visible amounts. Leave without saving.	.atlas/modules/goals/flows/goal-tools.flow.yaml	goal-assignment-entry, goal-assignment, goal-edit, goal-debt
+goals	goal-payment	ios	owner	A writable expense and an active goal with money in its currency. Leave without saving.	.atlas/modules/goals/flows/goal-payment.flow.yaml	goal-payment
+goals	goal-payment	android	owner	A writable expense and an active goal with money in its currency. Leave without saving.	.atlas/modules/goals/flows/goal-payment.flow.yaml	goal-payment
 loans	—	—	—	—	—	—
 loans	debt	desktop	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create
 loans	debt	phone	owner		.atlas/modules/loans/flows/debt-web.flow.yaml	loans, loan-detail, loan-entry, loan-create

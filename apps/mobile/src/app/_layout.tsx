@@ -26,6 +26,7 @@ import {
   type LiveAppDependenciesResult,
 } from '@/lib/runtime/live-app-dependencies'
 import { forgetRatingProgress } from '@/lib/rating/rating-record'
+import { guardAlertsWhileLocked } from '@/lib/security/guard-alerts'
 import { readSavedServerUrl, saveServerUrl } from '@/lib/server/server-connection'
 import { initAnalytics, resetAnalytics } from '@/lib/telemetry/analytics'
 import { initErrorReporting, resetErrorReporting } from '@/lib/telemetry/error-reporting'
@@ -38,6 +39,9 @@ import { textStyles } from '@/theme/typography'
 
 SplashScreen.preventAutoHideAsync()
 SplashScreen.setOptions({ duration: 200, fade: true })
+
+// Before any alert can be asked for.
+guardAlertsWhileLocked()
 
 const appStatePort = {
   get currentState() {

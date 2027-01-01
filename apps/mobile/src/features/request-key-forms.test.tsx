@@ -27,7 +27,9 @@ import { ExpenseGroupDetailScreen } from './expense-groups/expense-group-detail-
 import { ExpenseGroupCreateRoute } from './expense-groups/expense-groups-routes'
 import { RecordSettlementScreen } from './expense-groups/record-settlement-screen'
 import { groupFixture } from './expense-groups/test-fixtures'
+import { FundFromGoalScreen } from './goals/fund-from-goal-screen'
 import { goalActivityKey } from './goals/query-keys'
+import { goalFixture } from './goals/test-fixtures'
 import { useCreateGoal } from './goals/use-create-goal'
 import { useGoalMutations } from './goals/use-goal-mutations'
 import { InstallmentPlanCreateRoute } from './installments/installment-plan-create-route'
@@ -40,6 +42,8 @@ import { PortfolioTransactionCreateRoute } from './portfolios/portfolio-transact
 import { useCreatePortfolio } from './portfolios/use-create-portfolio'
 import { RuleEditorSheet } from './rules/rule-editor-sheet'
 import { seedRuleFromTransaction } from './rules/rules-view-model'
+import { transactionFixture } from './transactions/test-fixtures'
+import { mapTransactions } from './transactions/transactions-view-model'
 import { useCreateManualTransaction } from './transactions/use-create-manual-transaction'
 
 /*
@@ -97,6 +101,8 @@ const READS: Record<string, unknown> = {
   '/v1/expense-groups': { groups: [] },
   '/v1/expense-groups/4': { group: groupFixture },
   '/v1/expense-groups/4/settlements': { settlements: [] },
+  '/v1/goals': { goals: [goalFixture] },
+  '/v1/goals/3/activity': { activities: [], limit: 25, offset: 0, total: 0 },
   '/v1/loan': { loans: [] },
   '/v1/manual-assets': { assets: [], summary: { currencyCode: 'EUR', isComplete: true, totalValue: 0, unconvertedAssets: 0, unconvertedCurrencies: [] } },
   '/v1/portfolio/5/transactions': { total: 0, transactions: [] },
@@ -268,6 +274,12 @@ const FORMS: Record<string, FormCase> = {
     fill: async () => undefined,
     submit: /^(Save|Record)/,
     path: '/v1/expense-groups/4/settlements',
+  },
+  'a payment from a goal': {
+    form: () => <FundFromGoalScreen locale="en" onClose={noop} onOpenGoals={noop} transaction={mapTransactions({ transactions: [{ ...transactionFixture, settlementAmount: -50, appuserSettlementAmount: -50 }] })[0]!} />,
+    fill: async () => { await screen.findByLabelText('Amount'); await type('Amount', '20') },
+    submit: 'Fund transaction',
+    path: '/v1/goals/3/fund-transaction',
   },
   'a rule': {
     form: () => <RuleEditorSheet onClose={noop} onSaved={noop} rule={null} seed={seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 })} visible />,
@@ -484,7 +496,7 @@ describe('the requests that add something each time', () => {
   })
 })
 
-/** The API's keyed routes that the app calls. It never calls manual-assets/import and goals/:id/fund-transaction. */
+/** The API's keyed routes that the app calls. It never calls manual-assets/import. */
 const KEYED = [
   '/v1/account/:id/transaction',
   '/v1/account/offline',
@@ -497,6 +509,7 @@ const KEYED = [
   '/v1/expense-groups/:id/settlements',
   '/v1/goals',
   '/v1/goals/:id/assign',
+  '/v1/goals/:id/fund-transaction',
   '/v1/goals/:id/move-out',
   '/v1/installment-plans',
   '/v1/loan',

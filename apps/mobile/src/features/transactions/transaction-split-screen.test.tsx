@@ -64,8 +64,8 @@ describe('split editor', () => {
         </UnderTopBarProvider>
       </I18nextProvider>,
     )
-    const [safeArea] = view.getByTestId('native-split-modal').children as unknown as { props: { edges: object } }[]
-    expect(safeArea!.props.edges).toMatchObject({ top: 'additive' })
+    const [safeArea] = view.getByTestId('native-split-modal').queryAll((element) => element.type === 'RNCSafeAreaView')
+    expect(safeArea.props.edges).toMatchObject({ top: 'additive' })
   })
 
   it('starts a new split with the row’s category and the whole amount, and saves only when the lines balance', async () => {

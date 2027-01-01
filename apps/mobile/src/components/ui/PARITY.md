@@ -398,8 +398,8 @@ Nothing renders without a valid time. The words come from `formatRelativeTime` i
 `Sheet({ visible, title, closeLabel?, onClose, footer?, children })`: a bottom sheet with title,
 close and scrolling content. `OptionSheet({ visible, title, options | groups, value?, mode?,
 dismissLabel?, onSelect, onClose })`: `choice` (radio rows, current value violet with a check) or
-`menu` (menu items). With larger text an option takes the lines it needs; at the normal size it
-stays on one. Choosing closes the sheet, then calls `onSelect`. On a wide screen the panel
+`menu` (menu items). With larger text an option takes the lines it needs and keeps its words
+whole (`useWholeWords`); at the normal size it stays on one line. Choosing closes the sheet, then calls `onSelect`. On a wide screen the panel
 is no wider than the content column and sits under it, right of the tab rail on a tab screen
 (`useSheetPanelStyle`); the scrim still covers the whole window, and a tap anywhere outside the
 panel closes it. The panel rests on the bottom edge and rises onto a docked keyboard only while a

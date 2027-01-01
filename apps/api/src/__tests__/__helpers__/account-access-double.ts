@@ -22,5 +22,6 @@ export function allAccountsWritable(actual: typeof AccountAccess): typeof Accoun
     loadAccountAccess: async () => new Map(),
     loadSharedAccountKeys: async () => new Set(),
     onlyWritableTransactions: async (_em, transactions) => [...transactions],
+    writableTransactionKeys: async (_em, transactionKeys) => new Set(transactionKeys),
   };
 }

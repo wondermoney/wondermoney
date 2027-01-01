@@ -181,6 +181,39 @@ test("saving without a transaction type is refused with a field error", async ()
   assert.equal(mutateAsync.mock.calls.length, 0);
 });
 
+test("saving an untouched trade names what is missing in the app's own words", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(screen.getByRole("button", { name: "Add transaction" }));
+  assert.ok(await screen.findByText(messages["invalid-ticker"]));
+  assert.ok(screen.getAllByText(messages["invalid-amount"]).length >= 2);
+  assert.equal(screen.queryByText(/invalid input/i), null);
+  assert.equal(mutateAsync.mock.calls.length, 0);
+});
+
+test("a ticker the server cannot look up is explained under the field", async () => {
+  mutateAsync.mockImplementationOnce((async (
+    _payload: unknown,
+    callbacks: { onError: (error: unknown) => void },
+  ) => {
+    const error = Object.assign(new Error("501"), {
+      response: { data: { code: "feature_disabled" }, status: 501 },
+    });
+    callbacks.onError(error);
+    throw error;
+  }) as unknown as typeof mutateAsync);
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(await screen.findByRole("option", { name: messages["financial-transaction-type-BUY"] }));
+  await user.click(screen.getByRole("button", { name: "Select ABC" }));
+  await user.type(screen.getByLabelText(/Quantity/), "10");
+  await user.type(screen.getByLabelText(/Unit price/), "2");
+  await user.click(screen.getByRole("button", { name: messages["add-transaction"] }));
+
+  assert.ok(await screen.findByText(messages["ticker-unknown-without-market-data"]));
+});
+
 test("requires an asset selection before sending an otherwise complete trade", async () => {
   const user = userEvent.setup();
   renderModal();

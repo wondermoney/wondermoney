@@ -4,11 +4,13 @@ import { Text } from 'react-native'
 
 import type { AppStatePort } from '@/lib/auth/session-lifecycle'
 import { getAppLockPreference, setAppLockPreference } from '@/lib/security/app-lock-preference'
+import { showPageInAppSwitcher } from '@/lib/security/app-switcher-picture'
 import { authenticateWithDeviceAsync, checkLocalAuthCapability } from '@/lib/security/local-authentication-adapter'
 
 import { AppLockProvider, type AppLockContextValue, useAppLock } from './app-lock-provider'
 
 jest.mock('@/lib/security/app-lock-preference')
+jest.mock('@/lib/security/app-switcher-picture', () => ({ showPageInAppSwitcher: jest.fn() }))
 jest.mock('@/lib/security/local-authentication-adapter')
 
 function createAppState(): { appState: AppStatePort; emit: (state: string) => void } {
@@ -90,6 +92,40 @@ describe('AppLockProvider', () => {
     expect(current()?.enabled).toBe(false)
     await act(async () => { emit('inactive') })
     expect(current()?.locked).toBe(false)
+    await view.unmount()
+  })
+
+  it('keeps the page out of the app switcher while it is on, also after a restart, and however often it locks', async () => {
+    jest.mocked(checkLocalAuthCapability).mockResolvedValue('available')
+    jest.mocked(authenticateWithDeviceAsync).mockResolvedValue(true)
+    const told = () => jest.mocked(showPageInAppSwitcher).mock.calls.map(([shown]) => shown)
+    const preference = Promise.withResolvers<boolean>()
+    jest.mocked(getAppLockPreference).mockReturnValue(preference.promise)
+    const { appState, emit } = createAppState()
+    let lock: AppLockContextValue | null = null
+    const view = await render(<AppLockProvider appState={appState}><Probe capture={(value) => { lock = value }} /></AppLockProvider>)
+    const current = () => lock!
+    expect(told()).toEqual([])
+    await act(async () => { preference.resolve(true) })
+    expect(told()).toEqual([false])
+
+    await act(async () => { await current().unlock('Unlock') })
+    await act(async () => { emit('background') })
+    expect(told()).toEqual([false])
+    await act(async () => { await current().setEnabled(false, 'Confirm') })
+    expect(told()).toEqual([false, true])
+    await act(async () => { await current().setEnabled(true, 'Confirm') })
+    expect(told()).toEqual([false, true, false])
+    await view.unmount()
+  })
+
+  it('leaves the picture in the app switcher while it is off, also when turning it on is refused', async () => {
+    jest.mocked(getAppLockPreference).mockResolvedValue(false)
+    jest.mocked(checkLocalAuthCapability).mockResolvedValue('available')
+    jest.mocked(authenticateWithDeviceAsync).mockResolvedValue(false)
+    const { current, view } = await renderProvider(createAppState().appState)
+    await act(async () => { await current().setEnabled(true, 'Confirm') })
+    expect(jest.mocked(showPageInAppSwitcher).mock.calls).toEqual([[true]])
     await view.unmount()
   })
 

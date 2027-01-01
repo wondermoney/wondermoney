@@ -679,7 +679,7 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([second.appuser.appuserKey]);
   });
 
-  it.each(['rate_limit_exceeded', 'econnection', 'etimedout', 'etls', 'smtp_550_mail_from'])('stops at %s, and sends to the same accounts on the next run', async (errorCode) => {
+  it.each(['rate_limit_exceeded', 'econnection', 'etimedout', 'etls', 'smtp_550_mail_from', 'smtp_password_missing'])('stops at %s, and sends to the same accounts on the next run', async (errorCode) => {
     const em = db.em();
     const first = await newcomer(em, 3);
     const second = await newcomer(em, 2.5);

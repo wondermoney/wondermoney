@@ -31,6 +31,7 @@ const concurrentMutations = [
   { label: 'unlink', value: { kind: 'unlink', goalId: 3, accountId: 42 } as const },
   { label: 'assign', value: { kind: 'assign', goalId: 3, amount: 10.25 } as const },
   { label: 'move-out', value: { kind: 'move-out', goalId: 3, amount: 10.25 } as const },
+  { label: 'undo-funding', value: { kind: 'undo-funding', goalId: 3, fundingId: 31 } as const },
   { label: 'archive', value: { kind: 'archive', goalId: 3 } as const },
   { label: 'restore', value: { kind: 'restore', goalId: 3 } as const },
 ]
@@ -85,6 +86,7 @@ describe('goal guarded writes', () => {
     [{ kind: 'unlink', goalId: 3, accountId: 42 }, 'DELETE', '/v1/goals/3/accounts/42', undefined],
     [{ kind: 'assign', goalId: 3, amount: 10.25 }, 'POST', '/v1/goals/3/assign', { amount: 10.25 }],
     [{ kind: 'move-out', goalId: 3, amount: 10.25 }, 'POST', '/v1/goals/3/move-out', { amount: 10.25 }],
+    [{ kind: 'undo-funding', goalId: 3, fundingId: 31 }, 'DELETE', '/v1/goals/3/fund-transaction/31', undefined],
     [{ kind: 'archive', goalId: 3 }, 'DELETE', '/v1/goals/3', undefined],
     [{ kind: 'restore', goalId: 3 }, 'POST', '/v1/goals/3/restore', undefined],
   ] as const)('uses the exact one-shot contract and only invalidates current goal and budget reads after commit', async (mutation, method, path, body) => {
@@ -162,6 +164,17 @@ describe('goal guarded writes', () => {
     mockWrite.mockRejectedValue(new ApiError('http', status))
     const hook = await renderHook(() => useGoalMutations(), { wrapper })
     await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'assign', goalId: 3, amount: 10 })).rejects.toMatchObject({ status }) })
+    expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
+  it('reads the activity again after an undo was refused, as it may have been undone elsewhere', async () => {
+    const { client, wrapper } = setup()
+    client.setQueryData(goalActivityKey(8, 3), {})
+    mockWrite.mockRejectedValue(new ApiError('http', 400))
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'undo-funding', goalId: 3, fundingId: 31 })).rejects.toMatchObject({ status: 400 }) })
+    expect(client.getQueryState(goalActivityKey(8, 3))?.isInvalidated).toBe(true)
     expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
     await hook.unmount(); client.clear()
   })

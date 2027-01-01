@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/Form";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import {
+  API_ERROR_CODE,
+  getApiErrorCode,
   getApiErrorMessage,
   isDemoReadOnlyError,
   isSaveUnconfirmedError,
@@ -73,11 +75,15 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
   z
     .object({
       portfolioId: z.string().min(1, t("invalid-portfolio")),
-      transactionDate: z.date(),
+      transactionDate: z.date(t("invalid-date")),
       financialTransactionTypeId: z.string().min(1, t("invalid-type")),
       brokerId: z.string().optional(),
       assetKind: z.enum(["ticker", "certificado-aforro"]).default("ticker"),
-      assetSymbol: z.string().trim().min(1, t("invalid-ticker")),
+      // Undefined until a ticker is picked, which `min` never sees.
+      assetSymbol: z
+        .string(t("invalid-ticker"))
+        .trim()
+        .min(1, t("invalid-ticker")),
       taxExempt: z.boolean().optional(),
       quantity: zLocaleNumber(locale, t("invalid-amount")),
       unitPrice: zLocaleNumber(locale, t("invalid-amount")),
@@ -160,6 +166,7 @@ const PortfolioTransactionAddModal: React.FC<
     handleSubmit,
     getValues,
     reset,
+    setError,
     setValue,
     formState: { isSubmitting },
   } = methods;
@@ -350,6 +357,13 @@ const PortfolioTransactionAddModal: React.FC<
             return;
           }
 
+          // Only a ticker it does not know yet makes the API look one up.
+          if (getApiErrorCode(error) === API_ERROR_CODE.FEATURE_DISABLED) {
+            setError("assetSymbol", {
+              message: t("ticker-unknown-without-market-data"),
+            });
+            return;
+          }
           toast.error(
             getApiErrorMessage(error) ?? t("toast-add-transaction-error"),
             {
@@ -616,6 +630,7 @@ const PortfolioTransactionAddModal: React.FC<
                     <FormLabel required>{t("ticker")}</FormLabel>
                     <FormControl>
                       <TickerAutoComplete
+                        acceptsTypedTicker
                         selectedTicker={value}
                         onTickerSelected={onChange}
                         variant="compact"

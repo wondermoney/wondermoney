@@ -10,6 +10,8 @@ export type GoalActivityViewModel = Readonly<{
   note: string | null
   /** The funded transaction was dropped by the bank, but this goal still pays for it. */
   transactionExpired: boolean
+  /** A payment still standing, which can be undone. */
+  fundingId: number | null
 }>
 
 export type GoalDetailViewModel = Readonly<{
@@ -118,5 +120,6 @@ export function mapGoalActivities(
     occurredAt: activity.occurredAt,
     note: activity.note ?? null,
     transactionExpired: activity.transactionExpired === true,
+    fundingId: activity.goalTransactionFundingKey ?? null,
   }))
 }

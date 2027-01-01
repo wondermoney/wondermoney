@@ -46,7 +46,8 @@ const IN_PROGRESS_PHASES: ReadonlySet<PortfolioImportPhase['phase']> = new Set([
 export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryPreview, onSubmitColumns, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], onDirtyChange, palette }: PortfolioImportScreenProps) {
   const { t } = useTranslation()
   // Two consecutive retries can fail with the same message. Announce each answer.
-  const failedMatch = (state.phase === 'failed' || state.phase === 'columns') && state.matchProblem === 'match_failed' ? state : null
+  // Columns that come back after a save that failed have that to say instead.
+  const failedMatch = (state.phase === 'failed' || (state.phase === 'columns' && !state.invalid && !state.unsent)) && state.matchProblem === 'match_failed' ? state : null
   useEffect(() => {
     if (failedMatch) AccessibilityInfo.announceForAccessibility(t('columnMatch.failed'))
   }, [failedMatch, t])
@@ -90,8 +91,9 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
               <NotTradeRows reasons={state.preview.summary.skippedRowReasons ?? []} palette={palette} />
               {reviewGroups.length > 0 ? (
                 <PortfolioImportAssetReviewStep
-                  // A new set of open groups (a refetched preview) starts from fresh choices.
-                  key={reviewGroups.map((group) => group.id).join(',')}
+                  // A new set of open groups (a refetched preview) starts from fresh choices, but for
+                  // what is left of a save that stopped halfway.
+                  key={groupsNeedingReview((state.chosenFor ?? state.preview).assetGroups).map((group) => group.id).join(',')}
                   groups={reviewGroups}
                   existingAssets={existingAssets}
                   palette={palette}
@@ -104,7 +106,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   {t(state.preview.summary.needsAssetReviewRows > 0 ? 'portfolioImport.needsAssetReview' : 'portfolioImport.nothingToImport')}
                 </Text>
               ) : null}
-              {state.confirmUnsent ? (
+              {state.unsent ? (
                 <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>{t('portfolioImport.failures.network')}</Text>
               ) : null}
               <View style={styles.actions}>
@@ -195,6 +197,7 @@ function ManualColumns({ state, onSubmit, onRetryMatch, onReset, onDirtyChange, 
         </>
       ) : null}
       {state.invalid ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>{t('portfolioImport.mapping-error-description')}</Text> : null}
+      {state.unsent ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>{t('portfolioImport.failures.network')}</Text> : null}
       {state.columns.length ? (
         <>
           <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioImport.manualHint')}</Text>

@@ -29,11 +29,18 @@ export interface BudgetIncomeInput {
  */
 const incomeDecimals = (budget: Budget) => displayScale(budget.currencyKey.code);
 
-/** A one-off income has no frequency of its own and is stored as a monthly one. */
-function setIncomeAmount(income: BudgetTemplateIncome, budget: Budget, input: BudgetIncomeInput) {
-  // Half away from zero, as the database rounded it when the column held two decimals.
-  income.amount = Number(big(input.amount).round(incomeDecimals(budget), Big.roundHalfUp));
-  income.recurrency = input.isRecurrent && input.recurrency ? input.recurrency : Recurrency.MONTHLY;
+/**
+ * Sets the amount and the frequency, each only when sent. A one-off income has no frequency of its
+ * own and is stored as a monthly one.
+ */
+function setIncomeAmount(income: BudgetTemplateIncome, budget: Budget, input: Partial<BudgetIncomeInput>) {
+  if (input.amount !== undefined) {
+    // Half away from zero, as the database rounded it when the column held two decimals.
+    income.amount = Number(big(input.amount).round(incomeDecimals(budget), Big.roundHalfUp));
+  }
+  if (input.isRecurrent !== undefined || input.recurrency !== undefined) {
+    income.recurrency = input.isRecurrent !== false && input.recurrency ? input.recurrency : Recurrency.MONTHLY;
+  }
 }
 
 /** A new income row of `budget`, whose currency is loaded (see `BudgetIncomeInput`). */
@@ -87,18 +94,19 @@ export async function addIncomesToBudget(
 }
 
 /**
- * Changes one income of a budget the caller can see: its name, amount and frequency. Answers and
- * locks as `addIncomesToBudget` does; an income that is not one of this budget's is not found (404),
- * whoever's it is.
+ * Changes one income of a budget the caller can see: its name, amount and frequency, each only when
+ * sent, so that it keeps what someone else changed about the rest. Answers and locks as
+ * `addIncomesToBudget` does; an income that is not one of this budget's is not found (404), whoever's
+ * it is.
  */
 export async function updateBudgetIncome(
   em: EntityManager,
-  input: { budgetKey: number; income: BudgetIncomeInput; incomeKey: number; tenant: Tenant },
+  input: { budgetKey: number; income: Partial<BudgetIncomeInput>; incomeKey: number; tenant: Tenant },
 ): Promise<BudgetTemplateIncome[] | null> {
   return withLockedBudget(em, input, async (tx, budget) => {
     assertKeptDecimals(budget, [input.income]);
     const income = await budgetIncomeOrThrow(tx, budget, input.incomeKey);
-    income.name = input.income.name;
+    if (input.income.name !== undefined) income.name = input.income.name;
     setIncomeAmount(income, budget, input.income);
   });
 }
@@ -113,9 +121,9 @@ export async function deleteBudgetIncome(
   });
 }
 
-function assertKeptDecimals(budget: Budget, incomes: readonly BudgetIncomeInput[]) {
+function assertKeptDecimals(budget: Budget, incomes: readonly Partial<BudgetIncomeInput>[]) {
   const decimals = incomeDecimals(budget);
-  if (incomes.some(({ amount }) => toNumber(amount, decimals) !== toNumber(amount))) {
+  if (incomes.some(({ amount }) => amount !== undefined && toNumber(amount, decimals) !== toNumber(amount))) {
     throw new BadRequestError(`Amount must have at most ${decimals} decimals`);
   }
 }

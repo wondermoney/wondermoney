@@ -158,6 +158,9 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   A form asks before it throws away what was typed, on every way out, and an unchanged one closes
   at once: `useDiscardGuard` on a page, `useDiscardOnClose` in a sheet or full-screen window
   (`src/lib/navigation/discard-guard.ts`).
+- **App lock.** A locked app keeps the open page mounted and covers it (`AppLockGate`). Every sheet,
+  menu and full-screen window uses `Modal` from `components/ui/modal.tsx`, never React Native's, so
+  the lock covers it too. Something new that draws in a window of its own needs a cover as well.
 - **Saves without an answer.** A save that ends without an answer may have arrived. A form that
   would add the same thing twice keeps what was typed, holds its save button and shows
   `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or
@@ -182,8 +185,8 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
   The five bottom tabs, and the labels of a segmented control, share the size their longest
   label fits in (`useSharedLabelSize`). A header title shrinks until its words are whole, down to
-  its normal size (`useTitleFit`). So do form labels, section headings and buttons
-  (`useWholeWords`), where a form label takes the whole line first. From a font scale of 2, a
+  its normal size (`useTitleFit`). So do form labels, section headings, buttons and
+  the options of a menu or list (`useWholeWords`), where a form label takes the whole line first. From a font scale of 2, a
   `Sheet`'s title and footer scroll with its content, so a field stays in view above the keyboard.
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and

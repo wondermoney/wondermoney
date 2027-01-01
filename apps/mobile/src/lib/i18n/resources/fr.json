@@ -3780,6 +3780,23 @@
     }
   },
   "goals": {
+    "fundTransaction": {
+      "action": "Financer avec un objectif",
+      "title": "Financer la transaction avec un objectif",
+      "submit": "Financer la transaction",
+      "description": "Financez cette dépense avec l’argent réservé d’un objectif, sans changer sa catégorie.",
+      "goal": "Objectif",
+      "chooseGoal": "Choisissez un objectif",
+      "max": "Disponible pour financer : {{amount}}",
+      "currencies": "Seuls les objectifs en {{currencies}} peuvent financer cette transaction.",
+      "noGoals": "Créez un objectif avant de financer cette transaction.",
+      "noAmount": "Cette dépense ne peut pas encore être financée, car elle n’a pas de montant dans la devise du compte.",
+      "amountPositive": "Le montant doit être supérieur à 0.",
+      "amountMax": "Le montant ne peut pas dépasser {{amount}}.",
+      "wrongCurrency": "Cette transaction n’a pas de montant en {{currency}}, cet objectif ne peut donc pas la financer.",
+      "exceeds": "C’est plus que ce qui reste à financer. Cet objectif peut payer jusqu’à {{amount}}.",
+      "nothingLeft": "Il ne reste rien de cette transaction à financer avec cet objectif."
+    },
     "heldInBudget": {
       "line": "Les catégories de votre budget contiennent déjà {{amount}}. Cet argent est toujours compris dans « Disponible à affecter ».",
       "moreThanAvailable": "Les catégories de budget contiennent déjà {{amount}}, plus que le montant disponible à affecter.",
@@ -4112,6 +4129,12 @@
       "unknown": "Autre activité"
     },
     "transactionExpired": "Transaction expirée : retirée par la banque. Cet objectif la finance toujours.",
+    "undoFunding": {
+      "action": "Annuler le financement",
+      "named": "Annuler le financement de {{amount}}",
+      "title": "Annuler ce financement ?",
+      "message": "L’objectif récupère {{amount}}. La transaction ne change pas"
+    },
     "assignMoney": "Affecter de l’argent",
     "moveMoneyOut": "Retirer de l’argent",
     "manage": "Gérer l’objectif",

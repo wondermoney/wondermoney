@@ -71,6 +71,16 @@ export function isEmailConfigured(env: Env = process.env): boolean {
   return resolveEmailDriver(env) !== 'log';
 }
 
+/** `SMTP_USER` without `SMTP_PASSWORD`. Only a server that asks for no login takes email then. */
+const isSmtpPasswordMissing = (env: Env) => resolveEmailDriver(env) === 'smtp' && Boolean(read(env, 'SMTP_USER')) && !env['SMTP_PASSWORD'];
+
+/** Warns at start-up, in the API and the worker, about email settings that don't add up. Names settings, never their values. */
+export function logEmailSettings(env: Env = process.env, log: { warn: (message: string) => void } = logger): void {
+  if (isSmtpPasswordMissing(env)) {
+    log.warn('SMTP_USER is set but SMTP_PASSWORD is not, so no email goes out through a mail server that asks for a login. Set SMTP_PASSWORD, or clear SMTP_USER if the server needs no login.');
+  }
+}
+
 /**
  * The product's sender: `EMAIL_FROM`/`EMAIL_FROM_NAME`. The name defaults to the instance's own
  * (`INSTANCE_NAME`), so a self-hosted instance's mail does not arrive from "WonderMoney".
@@ -165,7 +175,7 @@ async function sendViaSmtp(message: OutgoingEmail, options: { signal?: AbortSign
     });
     return { providerMessageIds: [info.messageId], type: 'accepted' };
   } catch (error) {
-    return classifySmtpError(error as SmtpError, mayBeDelivered);
+    return classifySmtpError(error as SmtpError, mayBeDelivered, isSmtpPasswordMissing(env));
   }
 }
 
@@ -176,9 +186,10 @@ const SMTP_CONNECTION_CODES = new Set(['ECONNECTION', 'EDNS', 'ESOCKET', 'ETIMED
  * worth retrying, 5xx a permanent one. A connection that failed before the whole message was handed
  * over delivered nothing, so it is retryable too. Once it was, the server may have taken it without
  * our hearing so, and a retry could send the person a second copy: the outcome is unknown. So it is
- * for any other error.
+ * for any other error, except a login given up for want of a password: that is the server's setup,
+ * and nodemailer reports it without a reply code.
  */
-function classifySmtpError(error: SmtpError, mayBeDelivered: boolean): EmailOutcome {
+function classifySmtpError(error: SmtpError, mayBeDelivered: boolean, passwordMissing: boolean): EmailOutcome {
   const { code, command, responseCode } = error;
   if (responseCode !== undefined && responseCode >= 400) {
     const retryable = responseCode < 500;
@@ -186,6 +197,7 @@ function classifySmtpError(error: SmtpError, mayBeDelivered: boolean): EmailOutc
     const errorCode = `smtp_${responseCode}${command === 'MAIL FROM' ? '_mail_from' : ''}`;
     return { errorCode, ...(isRefusedRecipient(error) ? { recipient: true } : {}), retryable, type: 'rejected' };
   }
+  if (code === 'EAUTH' && passwordMissing) return { errorCode: 'smtp_password_missing', retryable: false, type: 'rejected' };
   if (!mayBeDelivered && code && SMTP_CONNECTION_CODES.has(code)) return { errorCode: code.toLowerCase(), retryable: true, type: 'rejected' };
   return { type: 'unknown' };
 }

@@ -134,7 +134,8 @@ export function RecurringCategoryImpact({
     const baseKey = item.category?.categoryKey
       ? String(item.category.categoryKey)
       : (item.category?.name ?? "uncategorized");
-    const key = `${baseKey}::${itemCurrencyCode ?? "unknown"}`;
+    // Amounts without a currency may be in different ones: never add them up.
+    const key = `${baseKey}::${itemCurrencyCode ?? `unknown-${item.recurringSeriesKey}`}`;
     const label =
       labels.categoryLabel?.(item) ??
       item.category?.name ??
@@ -171,6 +172,10 @@ export function RecurringCategoryImpact({
     },
     {},
   );
+
+  const comparable = (group: CategoryGroup) =>
+    group.currencyCode !== undefined ||
+    grouped.filter((other) => other.currencyCode === undefined).length === 1;
 
   if (grouped.length === 0) {
     return labels.emptyState ? <>{labels.emptyState}</> : null;
@@ -211,23 +216,27 @@ export function RecurringCategoryImpact({
                   </span>
                 </span>
               </div>
-              <div
-                className="bg-border mt-2 h-1.5 overflow-hidden rounded-full"
-                aria-hidden="true"
-              >
+              {comparable(group) ? (
                 <div
-                  className="bg-chart-1 h-full rounded-full"
-                  style={{ width: `${share}%` }}
-                />
-              </div>
+                  className="bg-border mt-2 h-1.5 overflow-hidden rounded-full"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="bg-chart-1 h-full rounded-full"
+                    style={{ width: `${share}%` }}
+                  />
+                </div>
+              ) : null}
               <p className="text-muted-foreground mt-1.5 flex justify-between gap-4 text-xs">
                 <span>
                   {labels.paymentCount?.(group.count) ??
                     new Intl.NumberFormat(locale).format(group.count)}
                 </span>
-                <span>
-                  {labels.shareLabel?.(roundedShare) ?? `${roundedShare}%`}
-                </span>
+                {comparable(group) ? (
+                  <span>
+                    {labels.shareLabel?.(roundedShare) ?? `${roundedShare}%`}
+                  </span>
+                ) : null}
               </p>
             </div>
           </li>

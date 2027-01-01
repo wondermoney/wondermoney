@@ -9,6 +9,7 @@ import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { PushOffer } from '@/features/notifications/push-offer'
 import { noteFailure } from '@/lib/rating/run-failures'
+import { untilUnlocked } from '@/lib/security/app-cover'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -132,6 +133,7 @@ export function ConnectionsRoute() {
           onSuccess: async ({ redirectUrl }) => {
             try {
               captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
+              if (!(await untilUnlocked())) return
               const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
               if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
               router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
