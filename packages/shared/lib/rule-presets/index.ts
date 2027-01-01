@@ -180,13 +180,10 @@ export interface RulePresetSignals {
 /**
  * The preset to offer someone, or `undefined` when none fits.
  *
- * Countries decide first, strongest first: bank connections, the locale's own country, the
- * device region, then a currency that names one country. The first country a preset covers
- * wins; when two presets cover it, the one in the person's language does. Only when no country
- * is known does the language alone choose (Portuguese → Portugal, Spanish → Spain, Italian →
- * Italy, French → France, German → Germany, English → the UK/US list). A known country no preset
- * covers (Spanish in Mexico, German in Austria) offers nothing: a list of another country's shops
- * would only add noise.
+ * Try each bank country, then the locale country, device region and currency. Skip countries
+ * without a set. A bank in Austria and a German browser region can therefore suggest shops in
+ * Germany. If several presets cover a country, prefer the person's language. Language alone
+ * chooses only when there are no country signals at all.
  */
 export function matchRulePreset(signals: RulePresetSignals, presets: readonly RulePreset[] = RULE_PRESETS): RulePreset | undefined {
   const [languagePart, localeRegion] = (signals.language ?? '').trim().replace('_', '-').split('-');

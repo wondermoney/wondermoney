@@ -13,7 +13,7 @@ On the web, go to **Settings → Rules**. The list shows every rule in the order
 - **Reorder** by dragging a rule, or with its up and down arrows. Clear the search and filter first: the order always covers the whole list.
 - **Edit** or **delete** a rule from its row. Deleting a rule does not undo what it already changed.
 
-In the mobile app, from version 1.0.31, **Settings → Rules** shows the same list and works the same way: create, edit and search rules, turn them on or off, and apply them to the transactions you already have. To change the order, open a rule's menu and choose **Move up** or **Move down**; clear the search first. A rule the app marks **Edit on web** uses something your version of the app doesn't know yet: update the app, or edit the rule on the web. The filter by category, export, import and the full list of presets are on the web. Earlier versions create a rule only from a transaction, with **Create rule**, edit only simple rules and can't change the order.
+In the mobile app, from version 1.0.31, **Settings → Rules** shows the same list and works the same way: create, edit and search rules, turn them on or off, and apply them to the transactions you already have. To change the order, open a rule's menu and choose **Move up** or **Move down**; clear the search first. A rule the app marks **Edit on web** uses something your version of the app doesn't know yet: update the app, or edit the rule on the web. You can filter by category and import or export rules on the web. Earlier versions create a rule only from a transaction, with **Create rule**, edit only simple rules and can't change the order.
 
 ## Create a rule
 
@@ -72,7 +72,9 @@ To run every active rule over the transactions you already have (for example aft
 
 ## Order
 
-Rules run from top to bottom. Each rule looks at the transaction as it arrived, not as earlier rules left it. When two rules set the same field, the lower one wins; tags from several rules add up. Turn on **Stop after this rule** to keep the rules below from running on what it matched.
+Rules run from top to bottom. Each rule checks the transaction as it arrived. When two of your rules set the same field, the lower one wins. Tags from several rules add up. Turn on **Stop after this rule** to skip the rules below it when it matches.
+
+Your own rules take priority over presets for categories, in either order. A preset fills in a category only if the transaction has none and none of your rules assigns one. This also applies when you run rules on past transactions. If you change a preset rule’s conditions or actions, it counts as your own rule.
 
 ## Export and import rules
 
@@ -123,7 +125,7 @@ A file that is not a WonderMoney rules export, is over 1 MB, or holds more than 
 
 WonderMoney comes with short lists of rules for well-known shops and utilities in Portugal, Spain, Italy, France, Germany, Brazil, and the UK and US, so common merchants get a category from day one.
 
-- **Where they are offered.** At the end of onboarding and at the top of **Settings → Rules**, WonderMoney offers the preset that matches you. It looks at the countries of your bank connections first, then your language and your browser or device region, then your currency. On the web, **Presets** at the top of **Settings → Rules** shows every preset. The mobile app offers the matching preset on its Rules screen.
+- **Where they are offered.** At the end of onboarding and at the top of **Settings → Rules**, WonderMoney offers the preset that matches you. It looks at the countries of your bank connections first, then your language and your browser or device region, then your currency. The offer names the country whose shops it covers and appears while more than half the rules are missing. Open **Presets** in **Settings → Rules** on the web or your phone to see every set, even after dismissing the offer.
 - **Nothing is added on its own.** The offer opens a preview of every rule in the preset and what it sets. Rules are added only when you choose **Add N rules**, after your own rules. **Not now** hides the offer.
 - **Adding twice adds nothing.** A preset rule is skipped when you already have a rule with the same name, so adding a preset again, or after deleting some of its rules, adds only what is missing.
 - **What a preset may do.** A preset rule only sets a category, a merchant or a description. A rule that sets a spending category only matches money going out, and one that sets an income category, such as the salary rule in the Italian, French and German presets, only money coming in. A preset never marks a transaction as a transfer, never hides one, never gives income a spending category, and never decides a category from a payment method such as MB WAY, PIX, Bizum, SEPA or a transfer, because money moves both ways on them. A test checks every preset for this before it ships.

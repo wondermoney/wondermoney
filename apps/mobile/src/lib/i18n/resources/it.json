@@ -7161,6 +7161,8 @@
     }
   },
   "rulePresets": {
+    "browse": "Predefinite",
+    "choose": "Paese",
     "names": {
       "pt-PT": "Portogallo",
       "es-ES": "Spagna",
@@ -7179,7 +7181,7 @@
     },
     "dialog": {
       "title": "Regole predefinite: {{name}}",
-      "description": "Ogni regola riconosce un commerciante o uno stipendio nella descrizione bancaria, poi ne imposta la categoria o il commerciante. Le regole di spesa valgono solo per le uscite e quelle sullo stipendio solo per le entrate, quindi a un'entrata non viene mai assegnata una categoria di spesa. Trasferimenti e tutto ciò che hai impostato a mano non vengono mai modificati. Le regole vengono aggiunte dopo le tue e puoi modificarle o eliminarle in seguito.",
+      "description": "Ogni regola riconosce un commerciante o uno stipendio nella descrizione bancaria, poi ne imposta la categoria o il commerciante. Le regole di spesa valgono solo per le uscite e quelle sullo stipendio solo per le entrate, quindi a un'entrata non viene mai assegnata una categoria di spesa. Trasferimenti e tutto ciò che hai impostato a mano non vengono mai modificati. Le tue regole hanno la precedenza per la categoria. Queste regole assegnano solo le categorie mancanti. Puoi modificarle o eliminarle in seguito.",
       "loading": "Caricamento delle regole…",
       "error": "Impossibile caricare le regole.",
       "matches": "La descrizione contiene “{{values}}”",

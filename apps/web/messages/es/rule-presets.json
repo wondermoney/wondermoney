@@ -19,7 +19,7 @@
     "browse-hint": "Reglas listas para comercios conocidos de un país",
     "dialog": {
       "title": "Reglas para {name}",
-      "description": "Cada regla reconoce un comercio o una nómina en la descripción del banco y fija su categoría o su comercio. Las reglas de gasto solo se aplican al dinero que sale y las de nómina solo al que entra, así que un ingreso nunca recibe una categoría de gasto. Las transferencias y lo que hayas fijado a mano nunca cambian. Las reglas se añaden después de las tuyas y puedes editarlas o eliminarlas después.",
+      "description": "Cada regla reconoce un comercio o una nómina en la descripción del banco y fija su categoría o su comercio. Las reglas de gasto solo se aplican al dinero que sale y las de nómina solo al que entra, así que un ingreso nunca recibe una categoría de gasto. Las transferencias y lo que hayas fijado a mano nunca cambian. Tus reglas tienen prioridad al asignar la categoría. Estas reglas solo asignan categorías cuando faltan. Puedes editarlas o eliminarlas después.",
       "choose": "País",
       "list-label": "Reglas para {name}",
       "loading": "Cargando las reglas…",

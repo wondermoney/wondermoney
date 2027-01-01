@@ -216,7 +216,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `integrations`<br>Review integrations without creating credentials | `bank-provider` → `api-tokens` → `calendar` → `assistant` → `tags` | [Desktop + Phone web](modules/settings/flows/integrations.flow.yaml) |
 | `native-tags`<br>Rename and delete household tags | `settings-tags` → `tag-edit` | [iOS + Android](modules/settings/flows/native-tags.flow.yaml) |
 | `native-rules`<br>Create, find, order and apply rules | `rule-new` → `rule-apply` → `rule-order` → `rule-search` | [iOS + Android](modules/settings/flows/native-rules.flow.yaml) |
-| `rule-library`<br>Preview automation rules without applying them | `rule-starters` → `rule-preview` | [Desktop + Phone web](modules/settings/flows/rule-library.flow.yaml) |
+| `rule-library`<br>Preview automation rules without applying them | `rule-starters` → `rule-preview` | [Desktop + Phone web](modules/settings/flows/rule-library-web.flow.yaml) · [iOS + Android](modules/settings/flows/rule-library.flow.yaml) |
 | `classify`<br>Create categories and rules without applying changes | `organize-categories` → `category-create` → `organize-rules` → `rule-create` | [Desktop + Phone web](modules/settings/flows/classify.flow.yaml) |
 | `native-personal`<br>Manage display name and categories | `profile-edit` → `new-category` → `edit-category` → `invalid-join` | [iOS + Android](modules/settings/flows/native-personal.flow.yaml) |
 | `weekly-reminder`<br>Manage weekly reminders for a chosen phone | `reminder-on` → `reminder-off` | [Desktop + Phone web](modules/settings/flows/weekly-reminder-web.flow.yaml) · [iOS + Android](modules/settings/flows/weekly-reminder.flow.yaml) |

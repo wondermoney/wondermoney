@@ -214,8 +214,16 @@ test("offers nothing to add when every rule is already there", async () => {
   );
 });
 
-test("stays quiet once any of the preset is in the household's rules", async () => {
+test("still names the country and offers the missing rules after one name matches", async () => {
   list.presets = [summary("pt-PT", 3, 1)];
+  renderWithProviders(<RulePresetOffer />, "en");
+
+  assert.ok(await screen.findByText(offerTitle));
+  assert.ok(screen.getByText(/^2 rules recognize/));
+});
+
+test.each([2, 4])("stays quiet when %i out of four names match", async (count) => {
+  list.presets = [summary("pt-PT", 4, count)];
   renderWithProviders(<RulePresetOffer />);
 
   await waitFor(() => assert.equal(api.get.mock.calls.length, 1));

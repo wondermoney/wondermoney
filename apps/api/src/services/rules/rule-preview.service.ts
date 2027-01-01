@@ -13,6 +13,7 @@ import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 import { toTransactionFacts, TRANSACTION_FACTS_POPULATE } from './rule-application.service';
 import { type EvaluableRule, evaluateRules, type PlannedChanges } from './rule-engine';
+import { presetRuleKeys } from './rule-preset-matching';
 import { namesAMerchant, type RuleAction, type RuleCondition, type RuleMatch } from './rule-schema';
 import { type Actor, assertReferencesVisible, findKeptMerchantKeysOfDraft, merchantKeysOf } from './rule.service';
 
@@ -87,6 +88,7 @@ export async function previewRule(em: EntityManager, actor: Actor, draft: RuleDr
   await assertReferencesVisible(em, actor, draft.conditions, draft.actions, keptMerchantKeys);
   const limit = options.limit ?? DEFAULT_PREVIEW_LIMIT;
   const rule: EvaluableRule = { ...draft, active: true, ownerAppuserKey: actor.appuserKey, position: 0, ruleKey: 0, stopProcessing: false, tenantKey: actor.tenantKey };
+  rule.preset = (await presetRuleKeys(em, [rule], actor.tenantKey)).has(rule.ruleKey);
   const merchantName = await targetMerchantName(em, actor, draft.actions);
 
   const reader = em.fork();

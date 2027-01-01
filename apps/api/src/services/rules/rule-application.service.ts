@@ -27,6 +27,7 @@ import logger from '@utils/logger';
 import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 import { type EvaluableRule, evaluateRules, hasChanges, type PlannedChanges, type RuleEvaluation, type TransactionFacts } from './rule-engine';
+import { presetRuleKeys } from './rule-preset-matching';
 import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from './rule-schema';
 import { RULE_AUDIT_SOURCE } from './rule-written-fields';
 
@@ -57,7 +58,7 @@ export const TRANSACTION_FACTS_POPULATE = ['accountKey', 'accountKey.shares', 'a
  */
 export async function loadRuleSet(em: EntityManager, tenantKey: number): Promise<EvaluableRule[]> {
   const rules = await em.find(Rule, { active: true, deletedAt: null, tenantKey: getRef(em, Tenant, tenantKey) }, { orderBy: { position: 'asc', ruleKey: 'asc' } });
-  return toEvaluableRules(rules, tenantKey);
+  return toEvaluableRules(em, rules, tenantKey);
 }
 
 /**
@@ -68,12 +69,12 @@ export async function loadRuleSet(em: EntityManager, tenantKey: number): Promise
 export async function loadSingleRule(em: EntityManager, tenantKey: number, ruleKey: number): Promise<EvaluableRule | null> {
   const rule = await em.findOne(Rule, { deletedAt: null, ruleKey, tenantKey: getRef(em, Tenant, tenantKey) });
   if (!rule) return null;
-  const [evaluable] = toEvaluableRules([rule], tenantKey);
+  const [evaluable] = await toEvaluableRules(em, [rule], tenantKey);
   return evaluable ? { ...evaluable, active: true } : null;
 }
 
-function toEvaluableRules(rules: Rule[], tenantKey: number): EvaluableRule[] {
-  return rules.flatMap((rule) => {
+async function toEvaluableRules(em: EntityManager, rules: Rule[], tenantKey: number): Promise<EvaluableRule[]> {
+  const valid = rules.flatMap((rule) => {
     const conditions = ruleConditionsSchema.safeParse(rule.conditions);
     const actions = ruleActionsSchema.safeParse(rule.actions);
     const match = ruleMatchSchema.safeParse(rule.match);
@@ -93,6 +94,8 @@ function toEvaluableRules(rules: Rule[], tenantKey: number): EvaluableRule[] {
       tenantKey,
     }];
   });
+  const presetKeys = await presetRuleKeys(em, valid, tenantKey);
+  return valid.map((rule) => ({ ...rule, preset: presetKeys.has(rule.ruleKey) }));
 }
 
 /** The members a private account is shared with for `write`, when its shares are loaded. */
