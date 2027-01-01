@@ -29,18 +29,11 @@ export class LostCreateArrivedError extends Error {
  */
 export async function readAnew<T>(queryClient: QueryClient, query: Readonly<{ queryKey: QueryKey; queryFn: () => Promise<T> }>): Promise<T> {
   await queryClient.cancelQueries({ queryKey: query.queryKey, exact: true })
-  let answered = false
-  const data = await queryClient.fetchQuery({
-    queryKey: query.queryKey,
-    queryFn: async () => {
-      const answer = await query.queryFn()
-      answered = true
-      return answer
-    },
-    retry: false,
-    staleTime: 0,
-  })
-  if (!answered) throw new CancelledError()
+  // Counted on the query, not in `queryFn`: while the read waits for a connection, the page may render and give the query its own.
+  const answers = () => queryClient.getQueryState(query.queryKey)?.dataUpdateCount ?? 0
+  const before = answers()
+  const data = await queryClient.fetchQuery({ ...query, retry: false, staleTime: 0 })
+  if (answers() === before) throw new CancelledError()
   return data
 }
 
