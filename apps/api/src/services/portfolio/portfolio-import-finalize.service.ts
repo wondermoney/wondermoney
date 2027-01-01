@@ -88,6 +88,8 @@ class PortfolioImportFinalizeService {
       await em.populate(session, ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey']);
       if (session.status !== PortfolioImportSessionStatus.IMPORTING) throw new ConflictError('Import session cannot be finalized');
 
+      // The check for existing trades below is to see one that is being saved by hand right now.
+      if (isPositionsSession(session)) await portfolioTransactionService.waitForTradesByHand(em, session.portfolioKey.portfolioKey);
       const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey.financialAssetTypeKey', 'importedFinancialTransactionKey'] });
       await settleOrderRowIds(em, session, rows);
       const heldBackRows = await holdBackRowsTradedSince(em, session, rows);

@@ -12,7 +12,7 @@
  * row is skipped (`EXISTING_TRADES_SKIP_REASON`) until the person includes it. The rule runs
  * whenever a row's asset is (re)assigned: after asset resolution, after an asset-review decision,
  * and when a row is included or skipped again. It runs once more when the import is written
- * (`holdBackRowsTradedSince`), for trades another import has added since.
+ * (`holdBackRowsTradedSince`), for trades added since, by another import or by hand.
  */
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 
@@ -140,8 +140,9 @@ export async function applyExistingTradesRule(em: EntityManager, session: Pick<P
 
 /**
  * Holds back the rows about to be written whose asset got trades since the preview, and returns how
- * many. The caller holds the portfolio, so no other import adds one now. Rows already skipped stay so,
- * and a trade stored under a row's own id is that row's, which finds it itself. Mutates the rows.
+ * many. The caller holds the portfolio, so no other import adds one now, and has waited for the trades
+ * being saved by hand (`waitForTradesByHand`). Rows already skipped stay so, and a trade stored under
+ * a row's own id is that row's, which finds it itself. Mutates the rows.
  */
 export async function holdBackRowsTradedSince(em: EntityManager, session: Pick<PortfolioImportSession, 'importType' | 'portfolioKey'>, rows: PortfolioImportRow[]): Promise<number> {
   const ready = rows.filter((row) => row.status === PortfolioImportRowStatus.READY);

@@ -8,6 +8,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { type PortfolioSetup, seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import { isLocked, TEST_SERVER_URL, untilSomeoneWaits, withoutWaiting } from '@app/__tests__/__helpers__/row-locks';
 import { useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { Appuser } from '@entity/Appuser';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialBroker } from '@entity/FinancialBroker';
@@ -234,6 +235,95 @@ describe.runIf(TEST_SERVER_URL)('what an import being written keeps from others'
       // A file of trades adds to what is held, as it does when the position was there from the start.
       expect(second).toMatchObject({ failedRows: 0, importedRows: 2, status: PortfolioImportSessionStatus.SUCCEEDED });
       expect(await stored()).toBe(3);
+    });
+
+    describe('and a trade saved by hand', () => {
+      const byHand = (type: 'BUY' | 'SELL', quantity: number, beforeItCommits?: () => Promise<void>) => inRequest(async () => portfolioTransactionService.createPortfolioTransaction(
+        await db.em().findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }),
+        {
+          assetSymbol: 'AAPL',
+          financialAsset: await db.em().findOneOrFail(FinancialAsset, { financialAssetKey: setup.asset.financialAssetKey }),
+          financialTransactionTypeId: FINANCIAL_TRANSACTION_TYPES[type],
+          portfolioId: setup.portfolio.portfolioKey,
+          quantity,
+          settlementCurrencyId: setup.usd.currencyKey,
+          skipMaintenance: true,
+          tenantId: household.tenant.tenantKey,
+          transactionDate: new Date('2026-11-20'),
+          unitPrice: 10,
+        },
+        undefined,
+        { enqueue: { send: () => Promise.resolve(null), sendAfter: () => Promise.resolve(null) }, saveAnswer: beforeItCommits },
+      ));
+      const write = (importSessionId: number, deps: Parameters<typeof service.finalizeImportSession>[1] = {}) => inRequest(() => service.finalizeImportSession({ importSessionId }, { triggerMaintenance: () => Promise.resolve(), ...deps }));
+
+      /** Stops what runs `reached` there, until `letGo`. The others start outside of it: inside, `DI.em` joins its transaction. */
+      function stop() {
+        const hold = Promise.withResolvers<void>();
+        const reach = Promise.withResolvers<void>();
+        return { isReached: reach.promise, letGo: hold.resolve, reached: () => { reach.resolve(); return hold.promise; } };
+      }
+
+      it('holds a position back for a trade that is being saved', async () => {
+        const position = await confirmedPosition(5);
+        const written = stop();
+        const saving = byHand('BUY', 5, written.reached);
+        await written.isReached;
+
+        const writing = write(position);
+        await Promise.race([untilSomeoneWaits(db.em()), writing]);
+        written.letGo();
+
+        await saving;
+        expect(await writing).toMatchObject({ importedRows: 0, skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL });
+        expect(await stored()).toBe(1);
+      });
+
+      it('doesn\'t make a trade wait for an import that is being written', async () => {
+        const position = await confirmedPosition(5);
+        const checked = stop();
+        const writing = write(position, {
+          createPortfolioTransaction: async (...trade) => {
+            await portfolioTransactionService.createPortfolioTransaction(...trade);
+            await checked.reached();
+          },
+        });
+        await checked.isReached;
+
+        // It comes after the import, like one that is added the next day: both are kept.
+        await byHand('BUY', 1);
+        expect(await stored()).toBe(1);
+        checked.letGo();
+
+        expect(await writing).toMatchObject({ failedRows: 0, importedRows: 1, status: PortfolioImportSessionStatus.SUCCEEDED });
+        expect(await stored()).toBe(2);
+      });
+
+      it.each(['the import of trades', 'the sale'])('lets a sale, a trades import and a positions import all through, %s first', async (first) => {
+        const trades = await confirmed(['BUY 5', 'SELL 2'], { numbered: true });
+        const position = await confirmedPosition(5);
+        await byHand('BUY', 10);
+        // Both hold the portfolio's trades when they stop, the import having its first row written.
+        const stopped = stop();
+        const writeTrades = (reached?: () => Promise<void>) => write(trades, {
+          createPortfolioTransaction: async (...trade) => {
+            await portfolioTransactionService.createPortfolioTransaction(...trade);
+            await reached?.();
+          },
+        });
+        const importFirst = first === 'the import of trades';
+        const running = importFirst ? [writeTrades(stopped.reached)] : [byHand('SELL', 3, stopped.reached)];
+        await stopped.isReached;
+        const waiting = [importFirst ? byHand('SELL', 3) : writeTrades(), write(position)];
+        await untilSomeoneWaits(db.em(), 2);
+        stopped.letGo();
+
+        const [one, two, positions] = await Promise.all([...running, ...waiting]);
+
+        expect(importFirst ? one : two).toMatchObject({ failedRows: 0, importedRows: 2 });
+        expect(positions).toMatchObject({ failedRows: 0, importedRows: 0, skippedRows: 1 });
+        expect(await stored()).toBe(4);
+      });
     });
   });
 });
