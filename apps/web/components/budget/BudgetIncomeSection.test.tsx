@@ -261,6 +261,30 @@ test("deletes an income only once confirmed", async () => {
   );
 });
 
+test("an income being typed stays when the person can only view now, and no other opens", async () => {
+  const client = new QueryClient();
+  const page = () => (
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="en" messages={{ ...commonMessages, ...budgetMessages }}>
+        <BudgetIncomeSection budgetKey={9} incomes={[salary]} planned={1500} currency="EUR" />
+      </NextIntlClientProvider>
+    </QueryClientProvider>
+  );
+  const view = render(page());
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Edit.*Salary/ }));
+  await user.clear(amountField());
+  await user.type(amountField(), "2100");
+
+  mocks.canWrite = false;
+  view.rerender(page());
+  assert.equal((amountField() as HTMLInputElement).value, "2100");
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.equal(screen.queryByRole("button", { name: /Edit.*Salary/ }), null);
+});
+
 test("leaves the actions out for a viewer", () => {
   mocks.canWrite = false;
   renderIncome([salary]);

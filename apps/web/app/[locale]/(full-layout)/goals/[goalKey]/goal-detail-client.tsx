@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import useGoal from "@/lib/api/goals/useGoal";
 import useGoalActivity from "@/lib/api/goals/useGoalActivity";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 
 import DebtPayoffPanel from "./DebtPayoffPanel";
 import GoalAccountContext from "./GoalAccountContext";
@@ -31,6 +32,9 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
     goalTransactionFundingKey: number;
   } | null>(null);
   const { canWrite } = useHouseholdWriteAccess();
+  const staysOpen = useWriterForm(
+    assignOpen || archiveOpen || editOpen || moveOpen || undoing !== null,
+  );
   const goalQuery = useGoal(goalKey);
   const activity = useGoalActivity(goalKey);
 
@@ -96,7 +100,7 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
         </div>
         <GoalAccountContext goal={goal} editable={editable} />
       </div>
-      {editable && (
+      {(editable || staysOpen) && (
         <>
           <AssignMoneyDialog
             currencyCode={currencyCode}

@@ -37,6 +37,7 @@ import type {
 import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
@@ -117,6 +118,8 @@ export function BudgetIncomeSection({
     income?: BudgetIncome;
   }>({ open: false, session: 0 });
   const [deleting, setDeleting] = useState<BudgetIncome | null>(null);
+  const showDialog = useWriterForm(dialog.open);
+  const showDelete = useWriterForm(deleting !== null);
 
   const saved = useSavedValue<SavedIncome | null>(null);
 
@@ -317,7 +320,7 @@ export function BudgetIncomeSection({
       <IncomeNewEditDialog
         key={dialog.session}
         currency={currency}
-        open={canWrite && dialog.open}
+        open={showDialog}
         setOpen={(open) => setDialog((current) => ({ ...current, open }))}
         income={dialog.income && editableIncome(dialog.income, currency)}
         defaultRecurrency="MONTHLY"
@@ -326,7 +329,7 @@ export function BudgetIncomeSection({
         onIncomeEdited={save}
       />
       <AlertDialog
-        open={canWrite && deleting !== null}
+        open={showDelete}
         onOpenChange={(open) => {
           if (!open && !deleteIncome.isPending) setDeleting(null);
         }}

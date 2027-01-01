@@ -50,7 +50,6 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { useRouter } from "@/i18n/navigation";
-import { writableAccounts } from "@/lib/account/account-access";
 import { getAggregateFreshness } from "@/lib/account/accounts-freshness";
 import { aggregateMetrics } from "@/lib/account/accounts-metrics";
 import { getAccountsCashflowFromDate } from "@/lib/account/accounts-overview-state";
@@ -58,6 +57,7 @@ import { hasRealTransaction } from "@/lib/account/real-transactions";
 import { useAccountCreationAccess } from "@/lib/account/useAccountCreationAccess";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
+import { useTransactionFormAccounts } from "@/lib/account/useTransactionFormAccounts";
 import type {
   Account,
   GetAccountsResponse,
@@ -70,6 +70,7 @@ import useTransactions from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { useUser } from "@/lib/auth/user-context";
+import { useStaysOpen } from "@/lib/household/useStaysOpen";
 import {
   cancelFirstRunHandoff,
   completeFirstRunHandoff,
@@ -211,6 +212,21 @@ export default function AccountsClient({
   const [isAddManualTransactionModalOpen, setIsAddManualTransactionOpen] =
     useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const accountFormStaysOpen = useStaysOpen(
+    accountAddModalIsOpen ||
+      accountAddSyncModalIsOpen ||
+      accountAddOfflineModalIsOpen,
+    canAddAccount,
+  );
+  // The household role controls account creation. A member can add a new
+  // account even when every existing account is shared with them to view.
+  const { editableAccounts, formAccounts } = useTransactionFormAccounts(
+    isAddManualTransactionModalOpen || isImportModalOpen,
+    accountsData?.accounts ?? [],
+    canAddAccount,
+  );
+  const hasEditableAccounts = editableAccounts.length > 0;
+
   const importAction = useImportTransactionsAction(() =>
     setIsImportModalOpen(true),
   );
@@ -343,11 +359,6 @@ export default function AccountsClient({
     !isLoadingAccountsData &&
     accountsData?.accounts &&
     accountsData.accounts.length > 0;
-  // The household role controls account creation. A member can add a new
-  // account even when every existing account is shared with them to view.
-  const editableAccounts = writableAccounts(accountsData?.accounts ?? []);
-  const hasEditableAccounts = canAddAccount && editableAccounts.length > 0;
-
   const recoveryBanner =
     bankConnection === "error" && canAddAccount ? (
       <BankAccountSyncStatusBanner
@@ -371,7 +382,7 @@ export default function AccountsClient({
   }
 
   // Links and bank recovery can open these dialogs without the toolbar.
-  const accountDialogs = canAddAccount ? (
+  const accountDialogs = canAddAccount || accountFormStaysOpen ? (
     <>
       <AccountAddSyncModal
         isOpen={accountAddSyncModalIsOpen}
@@ -497,7 +508,7 @@ export default function AccountsClient({
                   onChange: setTimeframe,
                 }}
               />
-              {canAddAccount ? (
+              {canAddAccount || accountFormStaysOpen ? (
                 <AccountAddModal
                   isOpen={accountAddModalIsOpen}
                   setOpen={setAccountAddModalIsOpen}
@@ -514,19 +525,19 @@ export default function AccountsClient({
             </>
           }
         />
-        {hasEditableAccounts ? (
+        {formAccounts.length > 0 ? (
           <>
             <AccountTransactionImportModal
               isOpen={isImportModalOpen}
               setOpen={setRecoveryImportModalOpen}
-              accounts={editableAccounts}
+              accounts={formAccounts}
               onImportSuccess={handleCsvImportSuccess}
               trigger={null}
             />
             <AccountTransactionAddModal
               isOpen={isAddManualTransactionModalOpen}
               setOpen={setIsAddManualTransactionOpen}
-              accounts={editableAccounts}
+              accounts={formAccounts}
               trigger={null}
             />
           </>

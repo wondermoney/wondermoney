@@ -9,13 +9,18 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { BudgetRow } from "@/lib/budget/rows";
 
+import enBudget from "../../messages/en/budget.json";
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import { BudgetCategoryActionsMenu } from "./BudgetCategoryActionsMenu";
+import BudgetTable from "./BudgetTable";
 
 const mutateAsync = vi.fn(async (_request: { amount?: number }) => ({}));
 
+vi.mock("@/lib/api/budget/useBudgetSuggestions", () => ({
+  default: () => ({}),
+}));
 vi.mock("@/lib/api/budget/useEditBudgetCategory", () => ({
   default: () => ({ mutateAsync }),
 }));
@@ -52,6 +57,45 @@ const category: BudgetRow = {
   spent: 0,
   subRows: [],
 };
+
+for (const layout of ["desktop", "phone"]) {
+  test(`an open category keeps its amount when access changes on ${layout}`, async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    const budget = [{ ...category, key: 1, name: "Food", subRows: [category] }];
+    const messages = { ...enMessages, ...enBudget };
+    const table = (noActions: boolean) => (
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="en" messages={messages}>
+          <BudgetTable
+            budget={budget}
+            budgetKey={7}
+            year={2026}
+            month={10}
+            currency="EUR"
+            noActions={noActions}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>
+    );
+    const view = render(table(false));
+    // The phone list is always expanded. Opening the desktop group adds its menu first.
+    if (layout === "desktop")
+      await user.click(screen.getByRole("button", { name: "Expand Food" }));
+    await user.click(screen.getAllByRole("button", { name: messages.actions })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: messages.edit }));
+    const amount = await screen.findByRole("textbox", { name: messages.amount });
+    await user.clear(amount);
+    await user.type(amount, "75");
+
+    view.rerender(table(true));
+    assert.equal(screen.getByDisplayValue("75"), amount);
+    await user.keyboard("{Escape}");
+    await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+    assert.equal(screen.queryByRole("button", { name: messages.actions }), null);
+    assert.equal(mutateAsync.mock.calls.length, 0);
+  });
+}
 
 const locales = [
   { locale: "en", messages: enMessages, typed: "1250.5" },

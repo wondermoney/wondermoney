@@ -107,20 +107,21 @@ export function BudgetMoveProvider({
         adjustment: row.adjustment ?? 0,
       })),
   );
+  // Someone made a viewer keeps the form they have open: the refused save says why.
   const editable =
-    review?.canEdit && review.expiresAt !== expired ? review : null;
+    review && (review.canEdit || target) && review.expiresAt !== expired
+      ? review
+      : null;
   const options = (key: number) =>
     editable ? budgetMoveOptions(lines, key, data.budget.currencyCode) : [];
-  // Losing the right to see or change this plan closes the form. Changed figures never do:
-  // the form says what happened.
-  if (
-    target &&
-    (concealed || (review && (!review.canEdit || review.key !== target.scope)))
-  )
+  // Losing the right to see this plan closes the form. Changed figures never do: the form says
+  // what happened.
+  if (target && (concealed || (review && review.key !== target.scope)))
     setTarget(null);
   const action: MoveAction = (key) => {
     const name = options(key)[0]?.target.name;
-    if (!enabled || !settled || !editable || name === undefined) return;
+    if (!enabled || !settled || !editable?.canEdit || name === undefined)
+      return;
     return () => setTarget({ key, name, scope: editable.key });
   };
   return (

@@ -25,15 +25,14 @@ const as = (role: string) => ({
 });
 const neverAnswers = () => new Promise(() => {});
 
-function show() {
-  render(
-    <QueryClientProvider client={client}>
-      <WritersOnly>
-        <button type="button">Add</button>
-      </WritersOnly>
-    </QueryClientProvider>,
-  );
-}
+const page = (formOpen: boolean) => (
+  <QueryClientProvider client={client}>
+    <WritersOnly formOpen={formOpen}>
+      <button type="button">Add</button>
+    </WritersOnly>
+  </QueryClientProvider>
+);
+const show = (formOpen = false) => render(page(formOpen));
 const readAgain = () =>
   act(async () => {
     await client.refetchQueries({ queryKey: householdQueryKeys.all });
@@ -84,6 +83,30 @@ test("it goes away once the household says the person can only view", async () =
 
   api.get.mockResolvedValue(as("viewer"));
   await readAgain();
+  await waitFor(() => expect(inPlace()).toBeNull());
+});
+
+test("an open form stays when the person can only view now, and goes once it closes", async () => {
+  api.get.mockResolvedValueOnce(as("member"));
+  const view = show(true);
+  await waitFor(() => expect(offered()).toBeTruthy());
+  const form = offered();
+
+  api.get.mockResolvedValue(as("viewer"));
+  await readAgain();
+  // The same element, so what was typed is still there.
+  expect(offered()).toBe(form);
+
+  view.rerender(page(false));
+  expect(inPlace()).toBeNull();
+  // And no new one opens.
+  view.rerender(page(true));
+  expect(inPlace()).toBeNull();
+});
+
+test("a form a link asks for does not open for a viewer", async () => {
+  api.get.mockResolvedValue(as("viewer"));
+  show(true);
   await waitFor(() => expect(inPlace()).toBeNull());
 });
 

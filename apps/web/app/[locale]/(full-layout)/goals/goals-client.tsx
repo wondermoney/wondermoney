@@ -30,6 +30,7 @@ import useGoals from "@/lib/api/goals/useGoals";
 import useRestoreGoal from "@/lib/api/goals/useRestoreGoal";
 import { goalsForView } from "@/lib/goals/view";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 
 import GoalsSkeleton from "./loading";
 
@@ -92,6 +93,7 @@ export function GoalsClient() {
 
   const { data, error, isError, isLoading, refetch } = query;
   const openCreateGoal = () => setCreateGoalOpen(true);
+  const showCreateGoal = useWriterForm(createGoalOpen);
 
   if (isLoading) return <GoalsSkeleton />;
 
@@ -107,8 +109,8 @@ export function GoalsClient() {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      {canWrite && (
-        <GoalCreateDialog isOpen={createGoalOpen} setOpen={setCreateGoalOpen} />
+      {(canWrite || showCreateGoal) && (
+        <GoalCreateDialog isOpen={showCreateGoal} setOpen={setCreateGoalOpen} />
       )}
 
       <div className="flex flex-col gap-4 sm:gap-6">

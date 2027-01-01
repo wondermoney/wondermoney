@@ -175,7 +175,11 @@ export default function PortfolioTransactionsClient({
               : undefined
         }
         actions={
-          <WritersOnly>
+          <WritersOnly
+            formOpen={
+              isAddManualTransactionModalOpen || isImportTransactionModalOpen
+            }
+          >
             {showEmptyPage ? null : (
               <ImportTransactionsMenu
                 onImport={() => setImportTransactionModalOpen(true)}
