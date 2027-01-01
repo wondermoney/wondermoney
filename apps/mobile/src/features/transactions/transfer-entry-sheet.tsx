@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
 
-import { TextField } from './form-field'
+import { FormNotice, TextField } from './form-field'
 import type { TransferEditDraft, TransferPreview } from './transactions-contract'
 
 /** Why no incoming transaction is offered. */
@@ -20,10 +20,12 @@ const NOTES = {
   unavailable: 'transactions.transfer.noteOnly',
 } as const
 
-export function TransferEntrySheet({ draft, preview, pending, onClose, onSubmit }: {
+export function TransferEntrySheet({ draft, preview, pending, refusal, onClose, onSubmit }: {
   draft: TransferEditDraft
   preview: TransferPreview | { kind: 'note' }
   pending: boolean
+  /** Why the destination was refused when it was saved. */
+  refusal?: string | null
   onClose: () => void
   onSubmit: (draft: TransferEditDraft) => void
 }) {
@@ -35,7 +37,7 @@ export function TransferEntrySheet({ draft, preview, pending, onClose, onSubmit 
   const amount = needsAmount ? Number(parseAmountInput(received, i18n.language, preview.currency)) : undefined
   const invalid = needsAmount && !(amount && amount > 0)
   return (
-    <Sheet visible closeLabel={t('transactions.close')} title={t('transactions.transfer.destinationTitle')} onClose={onClose}>
+    <Sheet visible testID="transfer-entry-sheet" closeLabel={t('transactions.close')} title={t('transactions.transfer.destinationTitle')} onClose={onClose}>
       <View style={{ gap: themeTokens.spacing[4] }}>
         {manual ? (
           <FormSwitchRow label={t('transactions.transfer.addIncoming')} value={add} onValueChange={setAdd} disabled={pending} />
@@ -52,6 +54,7 @@ export function TransferEntrySheet({ draft, preview, pending, onClose, onSubmit 
             onChangeText={setReceived}
           />
         ) : null}
+        {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
         <Button
           block
           label={t('transactions.transfer.continue')}
