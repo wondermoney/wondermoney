@@ -472,10 +472,13 @@ function findTypeColumn(grid: StatementGrid, headerRowIndex: number, columns: Pa
 
 /** A manual choice can leave out a recognised type column. Warn if that would turn spending into income. */
 export function isDirectionUnclear(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, manualSeparator?: ',' | '.'): boolean {
-  const type = findTypeColumn(grid, headerRowIndex, columns);
-  if (type === 'unclear') return true;
   const { amount, date } = columns;
-  if (type === undefined || amount === undefined || manualSeparator === undefined) return false;
+  if (amount === undefined) return false;
+  // Even a column of only D markers can have signed every row before the person cleared it.
+  const marker = manualSeparator === undefined ? undefined : markerColumn(profileColumns(grid, headerRowIndex), new Set(Object.values(columns)));
+  const type = findTypeColumn(grid, headerRowIndex, columns, marker);
+  if (type === 'unclear') return true;
+  if (type === undefined || manualSeparator === undefined) return false;
   return transactionRows(grid, headerRowIndex, date, amount).some((row) => {
     if (typeDirection(cellText(row[type])) !== -1) return false;
     const reading = readAmountCell(row[amount] ?? '', manualSeparator);
@@ -616,8 +619,10 @@ function balanceSteps(amounts: (number | undefined)[], balances: (number | undef
   return Math.max(oldestFirst, newestFirst);
 }
 
-/** Whether a column holds only debit and credit markers ("D"/"C"). */
-const isMarkerColumn = (profile: StatementColumnProfile | undefined) => profile?.distinctValues?.every((value) => directionOf(value) !== undefined) ?? false;
+/** The first unused column whose sample holds only debit and credit markers ("D"/"C"). */
+function markerColumn(profiles: StatementColumnProfile[], taken: ReadonlySet<number>): number | undefined {
+  return profiles.find(({ distinctValues, index }) => !taken.has(index) && distinctValues?.every((value) => directionOf(value) !== undefined))?.index;
+}
 
 /** The only one of the debit and credit columns, when the other is missing. */
 function loneMoneyColumn({ credit, debit }: Partial<StatementColumns>): number | undefined {
@@ -699,8 +704,7 @@ export function matchStatementColumns(grid: StatementGrid, headerRowIndex: numbe
     delete columns.debit;
   }
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
-  const marker = profiles.find((profile) => !taken.has(profile.index) && isMarkerColumn(profile));
-  const direction = placeTypeColumn(grid, headerRowIndex, columns, taken, marker?.index);
+  const direction = placeTypeColumn(grid, headerRowIndex, columns, taken, markerColumn(profiles, taken));
   fillDescriptionByValues(grid, headerRowIndex, profiles, columns, taken);
   placeSignedLoneColumn(grid, headerRowIndex, columns, language);
   // An incomplete mapping opens the column pickers and prevents importing unsigned amounts as income.
