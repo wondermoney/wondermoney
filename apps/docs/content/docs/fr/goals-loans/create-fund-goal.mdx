@@ -1,0 +1,153 @@
+---
+title: Créer un objectif
+description: Préparez un objectif pour épargner ou pour rembourser une dette.
+---
+
+Créez un objectif pour mettre de l’argent de côté dans un but précis, comme une réserve d’urgence, un voyage, des impôts ou un achat futur, ou pour préparer le remboursement d’une dette.
+
+<DocsImage
+  src="/images/docs/goals-loans/create-fund-goal-dialog.png"
+  alt="Fenêtre de création d’un objectif avec Épargner sélectionné, un choix de priorité et des champs pour le nom, le montant visé et la date visée."
+  caption="La fenêtre de création commence par un objectif d’épargne : nom, montant visé et date facultative."
+  width={1440}
+  height={900}
+/>
+
+## Choisir un type d’objectif [#choose-a-goal-type]
+
+À la création d’un objectif, choisissez d’abord son type :
+
+- **Épargner** réserve de l’argent pour atteindre un montant, comme une réserve d’urgence ou un achat futur.
+- **Rembourser une dette** crée un objectif de remboursement, qui suit une seule dette, comme un prêt ou une carte.
+
+Le type fait partie de la création : il ne peut pas changer une fois l’objectif créé. Tout le reste, montant visé compris, peut changer plus tard quand vous modifiez l’objectif.
+
+<DocsImage
+  src="/images/docs/goals-loans/create-fund-goal-debt-paydown.png"
+  alt="Fenêtre de création d’un objectif avec Rembourser une dette sélectionné et des champs pour le solde actuel et le taux."
+  caption="Avec Rembourser une dette, le formulaire demande le solde, le taux et les paiements."
+  width={1440}
+  height={900}
+/>
+
+## Objectifs d’épargne [#save-up-goals]
+
+Pour un objectif d’épargne, indiquez :
+
+- Le nom de l’objectif
+- Le montant visé
+- La date visée, si vous en avez une
+- La contribution mensuelle visée, si vous en voulez une
+
+## Objectifs de remboursement de dette [#debt-pay-down-goals]
+
+Un objectif de remboursement suit une seule dette. Indiquez :
+
+- Le nom de l’objectif
+- Le solde actuel
+- Le taux nominal annuel : le taux par an, sans les frais
+- Le paiement mensuel minimum
+- Le paiement mensuel supplémentaire, si vous payez plus que le minimum
+- La date de fin de remboursement visée, si vous en avez une
+
+Si la dette est l’un de vos prêts de la page Prêts, choisissez-le sous **Associer un compte de dette (facultatif)** pour remplir le solde, le taux et le paiement à partir du prêt. Le nom proposé est « Remboursement de la dette », pas celui du prêt, et vous pouvez le changer : vos prêts ne sont visibles que par vous, mais tout votre foyer voit l’objectif, avec son nom, son solde, son taux et ses paiements.
+
+L’objectif montre ensuite son plan de remboursement : la date de fin, la durée, le total des intérêts et un calendrier du solde. Quand le paiement mensuel ne couvre pas les intérêts, l’objectif indique que le paiement est trop faible au lieu de montrer une date.
+
+Ce que vous devez encore est le solde actuel que vous avez saisi, moins ce que l’objectif a payé et que ce solde n’inclut pas, moins l’argent encore réservé dans l’objectif. Payer la dette avec l’argent réservé conserve donc votre progression. Si vous avez saisi le solde avant la mise à jour de décembre 2026, cela vaut dès que vous le saisissez à nouveau. Le solde indiqué à la création comprend les paiements jusqu’à la veille : un paiement fait ce même jour compte donc comme nouveau. Quand vous changez le solde plus tard, saisissez ce que vous devez après les paiements du jour : ce que l’objectif a déjà payé, et les paiements datés de ce jour ou d’avant, sont considérés comme déjà inclus, même si vous les importez plus tard. Un paiement que vous supprimez ne compte plus.
+
+Avec au moins deux objectifs de remboursement, la page des objectifs montre **Stratégie de remboursement des dettes**. Elle compare deux ordres de remboursement, pour le même budget mensuel total :
+
+- **Avalanche** : classe les dettes par taux d’intérêt, du plus haut au plus bas. C’est en général ce qui réduit le plus le total des intérêts.
+- **Boule de neige** : classe les dettes par solde, du plus petit au plus grand. C’est en général ce qui solde le plus vite les petites dettes.
+
+Pour chaque ordre, vous voyez la durée du remboursement et le total des intérêts, ainsi que les intérêts que l’avalanche économise par rapport à la boule de neige. Ce n’est qu’une comparaison : vous ne choisissez pas de stratégie, et rien n’est enregistré dans les objectifs.
+
+Vous pouvez créer et modifier les deux types d’objectifs sur le web et dans l’application mobile, et voir la comparaison des stratégies dans les deux. Dans l’application, créer et modifier des objectifs de remboursement fonctionne à partir de la version 1.0.31. Remplir une dette à partir de l’un de vos prêts n’est possible que sur le web.
+
+## Priorité [#priority]
+
+Fixez la priorité dans le formulaire de création ou de modification. Les objectifs de priorité plus haute apparaissent en premier dans les listes. Vous pouvez la changer plus tard. Consultez [Priorité des objectifs](/fr/docs/goals-loans/goal-priority) pour les détails.
+
+## Affecter de l’argent [#assigning-money]
+
+L’objectif garde un montant visé et suit la progression à travers son activité. Il ne déplace pas d’argent entre vos comptes bancaires. Vous pouvez lui affecter de l’argent à la main, puis vous en servir pour payer une dépense si besoin.
+
+Quand vous affectez de l’argent, vous ne pouvez pas dépasser **Disponible à affecter** : le solde de vos comptes ouverts moins l’argent déjà affecté à des objectifs. Un message confirme l’affectation. **Retirer de l’argent** en reprend à un objectif. Si vous supprimez une dépense que l’objectif avait payée, l’argent lui revient.
+
+Quand vous affectez ou retirez de l’argent, **Ajouter une note** permet de dire à quoi il sert, en 200 caractères au plus. La note apparaît dans l’activité de l’objectif, et toutes les personnes de votre foyer qui voient l’objectif peuvent la lire. Elle ne peut plus être changée ensuite. Dans l’application mobile, les notes fonctionnent à partir de la version 1.0.31.
+
+Avec une date visée et sans contribution mensuelle visée, le montant nécessaire chaque mois est ce qui manquait au début du mois, divisé par le nombre de mois restants. Il est arrondi à la plus petite unité supérieure de la devise. Ce que vous affectez pendant le mois compte dans ce montant.
+
+La contribution mensuelle visée, ou ce montant, est aussi déduite de **Reste à prévoir** dans l’un des budgets de votre foyer. Consultez [Les objectifs dans le reste à prévoir](/fr/docs/budgets/envelope-method#goals-in-left-to-plan).
+
+La page de l’objectif, sur le web et dans l’application mobile, indique où il en est : **En retard** quand vous avez affecté ce mois-ci moins que ce que le mois demande, **En bonne voie** dans le cas contraire, et **Financé** dès qu’il a son montant visé.
+
+### Ce que contiennent déjà les catégories du budget [#what-budget-categories-already-hold]
+
+L’argent que les catégories de votre budget ont gardé des mois précédents fait toujours partie de ce que vous pouvez affecter. Si le budget qui [compte vos objectifs](/fr/docs/budgets/envelope-method#goals-in-left-to-plan) a des catégories avec [report](/fr/docs/budgets/track-monthly-spending#roll-over-what-is-left), une ligne près de **Disponible à affecter** indique combien elles contiennent. L’application mobile montre cette ligne à partir de la version 1.0.31.
+
+- Une catégorie contient ce qu’elle a reçu, avec son ajustement de ce mois, et qui n’est pas encore dépensé. Le montant prévu de ce mois est utilisé en premier : avec 300 reportés et un montant prévu de 50, elle contient 300, puis 250 une fois que vous avez dépensé 100. Une catégorie dépassée compte pour zéro et ne retire rien aux autres.
+- C’est seulement une information. L’argent est toujours inclus dans **Disponible à affecter**, et vous pouvez l’affecter en entier. Si les catégories contiennent plus que ce qui est disponible, parce que d’autres objectifs ou un solde plus bas ont pris l’argent, la ligne l’indique à la place.
+- Le montant est converti dans la devise de l’objectif au dernier taux de change, et il n’y a pas de ligne sans taux. Si certaines dépenses n’ont pas pu être converties, la ligne indique que le montant n’est pas exact.
+- Il n’y a pas de ligne non plus quand les catégories ne contiennent rien, ou quand aucun budget ne compte vos objectifs.
+
+### Objectifs dans une autre devise [#goals-in-another-currency]
+
+Un objectif garde la devise dans laquelle il a été créé. Quand un autre membre de votre foyer a une autre devise principale, il affecte et retire aussi l’argent dans la devise de l’objectif, et peut le vider et l’archiver comme tout autre.
+
+Ce que vous pouvez affecter est votre argent converti dans la devise de l’objectif au dernier taux de change. Aucun argent n’est changé. Tant qu’il est dans l’objectif, sa valeur dans votre devise principale suit le taux, comme pour un compte dans une autre devise. Quand vous retirez l’argent, l’objectif ne compte plus : ce qui est disponible redevient le solde de vos comptes, moins ce que contiennent vos autres objectifs.
+
+S’il manque un taux de change depuis ou vers la devise de l’objectif, une partie ou la totalité de votre argent ne peut pas lui être affectée, et l’application l’indique. Vous pouvez toujours retirer de l’argent et archiver l’objectif.
+
+### Payer une dépense [#paying-for-an-expense]
+
+Sur le web, modifiez la dépense et choisissez **Financer avec un objectif**. Dans l’application mobile, ouvrez le détail de la dépense et choisissez-le au même endroit. Choisissez l’objectif et saisissez combien il paie : au plus ce que l’objectif a de disponible et ce qui reste de la dépense. La dépense garde sa catégorie.
+
+Le paiement apparaît dans l’activité de l’objectif sous **Dépensé avec l’objectif**. Pour l’annuler, choisissez **Annuler le financement** sur cette ligne, sur le web ou dans l’application mobile. L’objectif récupère son argent, dans sa propre devise, et la dépense elle-même ne change pas. Cela fonctionne tant que l’objectif est en cours ou en pause.
+
+Dans l’application mobile, payer et annuler fonctionnent à partir de la version 1.0.31. Les lecteurs du foyer ne peuvent faire ni l’un ni l’autre, pas plus qu’une personne qui a l’accès **Peut voir** au compte de la dépense.
+
+### Payer une dépense dans une autre devise [#paying-for-an-expense-in-another-currency]
+
+Un objectif paie dans sa propre devise. Il peut payer une dépense quand cette devise est celle du compte qui a payé la dépense, ou votre devise principale, dans laquelle la dépense est convertie. Par exemple, un objectif en dollars peut payer une dépense d’un compte en dollars quand votre devise principale est l’euro. Les autres objectifs ne sont pas proposés pour cette dépense.
+
+Des objectifs dans les deux devises peuvent payer la même dépense. Chacun en paie une part, et ensemble ils ne peuvent pas payer plus que le total : si un objectif en dollars en paie la moitié, un objectif en euros peut payer l’autre moitié. Les parts utilisent les deux montants enregistrés avec la dépense, et aucun autre taux de change.
+
+Si la dépense n’a pas encore de montant dans votre devise principale, parce qu’un taux de change manque, seul un objectif dans la devise du compte peut la payer. Si le montant de la dépense change plus tard, quand la banque la comptabilise par exemple, l’argent déjà pris à un objectif reste le même.
+
+### Contribution suggérée [#suggested-contribution]
+
+Quand un objectif d’épargne a encore besoin d’argent ce mois-ci, la page **Objectifs** suggère un montant, sur le web et dans l’application mobile. L’objectif doit avoir une date visée ou une contribution mensuelle visée, et être dans votre devise principale. Si plusieurs conviennent, la suggestion porte sur celui qui a la [priorité](/fr/docs/goals-loans/goal-priority) la plus haute.
+
+Le montant est le plus bas de trois chiffres, que la page affiche : **Reste ce mois-ci**, **Restant à atteindre** et **Disponible à affecter**. Il n’y a pas de suggestion quand rien n’est disponible à affecter, quand le solde d’un compte ne peut pas être converti, ou tant que les montants sont masqués.
+
+Si des catégories du budget [contiennent déjà](#what-budget-categories-already-hold) une partie de cet argent, la page l’indique. La suggestion reste la même.
+
+- **Vérifier la contribution** ouvre le formulaire d’affectation avec le montant rempli. Vous pouvez le baisser. Rien n’est affecté avant votre confirmation, et aucun virement bancaire n’est fait.
+- **Masquer ce mois-ci** retire la suggestion jusqu’au mois suivant, sur l’appareil que vous utilisez. Affecter l’argent depuis la suggestion a le même effet.
+
+Les lecteurs du foyer ne reçoivent pas de suggestions.
+
+## De bons noms d’objectifs [#good-goal-names]
+
+- Réserve d’urgence
+- Impôts annuels
+- Nouvel ordinateur
+- Vacances 2026
+
+## Erreurs courantes [#common-mistakes]
+
+- Fixer un montant qui ne correspond pas au vrai usage de l’argent.
+- Créer trop de petits objectifs, difficiles à gérer.
+- Attendre de l’objectif qu’il réserve tout seul de l’argent sur un compte bancaire.
+- Choisir une stratégie de remboursement sans comparer d’abord les calendriers.
+
+## Pages liées [#related-pages]
+
+- [Objectifs et prêts](/fr/docs/goals-loans)
+- [Priorité des objectifs](/fr/docs/goals-loans/goal-priority)
+- [Objectifs archivés et restauration](/fr/docs/goals-loans/archived-and-restore)
+- [Ajouter un prêt ou un crédit](/fr/docs/goals-loans/add-loan-credit-facility)
+- [Associer des comptes aux objectifs](/fr/docs/goals-loans/link-accounts-goals)
+- [Suivre les remboursements](/fr/docs/goals-loans/track-repayments)
