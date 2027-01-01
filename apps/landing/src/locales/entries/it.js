@@ -7963,7 +7963,7 @@ self.__WM_TRANSLATIONS__.it = {
       "title": "Calcolatore di aggiornamento dell'affitto",
       "shortName": "Aggiornamento affitto",
       "description": "Applica il coefficiente ufficiale dell'anno al tuo affitto e vedi l'affitto nuovo, l'aumento, cosa pesa sul budget e cosa resta dopo la ritenuta.",
-      "pageTitle": "Calcolatore aggiornamento affitto 2026",
+      "pageTitle": "Calcolatore aggiornamento affitto 2027",
       "pageDescription": "Calcola l'affitto nuovo con il coefficiente dell'anno o i coefficienti accumulati, l'aumento mensile e annuo, la ritenuta e i limiti del NRAU.",
       "subtitle": "Indica l'affitto, ogni quanto si paga e l'anno dell'aggiornamento. Vedi il coefficiente ufficiale, l'affitto nuovo e quanto costa nell'anno.",
       "fields": {
@@ -8005,7 +8005,7 @@ self.__WM_TRANSLATIONS__.it = {
       "tenantOptions": {
         "individual": "Privato, senza ritenuta",
         "company": "Società con contabilità organizzata, ritenuta del 25%",
-        "companyModerate": "Società, affitto moderato, ritenuta del 10%"
+        "companyModerate": "Società, affitto moderato (10% solo fino al 2026)"
       },
       "capsSection": {
         "title": "Affitto anteriore al 1990 (facoltativo)",
@@ -8035,6 +8035,8 @@ self.__WM_TRANSLATIONS__.it = {
         "yearsTitle": "I coefficienti che stai applicando",
         "overThreeYears": "Sono passati più di tre anni dal primo aggiornamento possibile. Il Codice civile permette di applicare solo tre anni di coefficienti (articolo 1077, n.º 2, lettera d)), quindi controlla quali valgono ancora.",
         "moderateAboveLimit": "L'affitto mensile supera i {{limit}} di un affitto moderato, quindi la ritenuta del 10% non si applica e resta l'aliquota generale del {{rate}} (Estatuto dos Benefícios Fiscais, articolo 45.º-C).",
+        "moderateRevoked": "La ritenuta è del 25% sugli affitti pagati dal 1° gennaio 2027: l'articolo 106.º, n.º 1, della Lei n.º 71-D/2026 ha abrogato l'aliquota del 10% degli affitti moderati. Le pagine dell'autorità fiscale portoghese possono mostrare ancora il testo precedente.",
+        "moderateUntil2026": "Il 10% vale solo per gli affitti pagati fino al 31 dicembre 2026. Su quelli pagati dal 1° gennaio 2027 la ritenuta è del 25%, perché l'articolo 106.º, n.º 1, della Lei n.º 71-D/2026 ha abrogato quell'aliquota. Le pagine dell'autorità fiscale portoghese possono mostrare ancora il testo precedente.",
         "rounding": "L'affitto è arrotondato al centesimo successivo, per eccesso, una sola volta alla fine del calcolo, come impone l'articolo 25.º del NRAU; la ritenuta IRS è arrotondata al centesimo più vicino. Tutto in euro.",
         "coverage": "Stima per contratti abitativi a canone libero con il coefficiente del {{year}}. Non è consulenza legale né fiscale.",
         "oldRentReference": "In un affitto anteriore al 1990 fuori dal NRAU, 1/15 del VPT dà {{reference}} al mese (articoli 3.º e 5.º del Decreto-Lei n.º 132/2023).",
@@ -8062,7 +8064,7 @@ self.__WM_TRANSLATIONS__.it = {
           "accumulated": "Se l'affitto non è salito per anni, i coefficienti di quegli anni si moltiplicano e il prodotto si applica una volta. Il Codice civile permette di recuperare i coefficienti di tre anni, contati dalla data del primo aggiornamento possibile (articolo 1077, n.º 2, lettera d)).",
           "rounding": "L'affitto che risulta dall'aggiornamento è arrotondato al centesimo successivo, per eccesso (articolo 25 del NRAU). Il calcolatore fa lo stesso, quindi non ti dà mai un affitto sotto quello che la legge consente.",
           "periodicity": "Il coefficiente è annuale. Con un affitto trimestrale, semestrale o annuale il calcolatore lo applica all'importo di ogni periodo, mostra l'equivalente mensile e conta i pagamenti dell'anno per il costo annuo.",
-          "withholding": "Una società con contabilità organizzata opera una ritenuta IRS sull'affitto: 25 % di regola (articolo 101.º, n.º 1, alinea e), del Código do IRS) e 10 % quando il contratto è solo per abitazione e l'affitto mensile non supera {{limit}} (alinea f) e articolo 45.º-C dell'Estatuto dos Benefícios Fiscais, fino al 31 dicembre 2029). Nulla è trattenuto quando la ritenuta di ogni pagamento scende sotto {{threshold}} (articolo 101.º-B, n.º 1, alinea d)). Nell'esempio, con una società come inquilino, la ritenuta è {{withheld}} e arrivano {{net}} al locatore.",
+          "withholding": "Una società con contabilità organizzata trattiene il 25% di IRS quando paga l'affitto (articolo 101.º, n.º 1, alinea e), del Código do IRS). Fino al 31 dicembre 2026 l'aliquota era del 10% quando il contratto era solo per abitazione e l'affitto mensile non superava {{limit}} (alinea f) e articolo 45.º-C dell'Estatuto dos Benefícios Fiscais). L'articolo 106.º, n.º 1, della Lei n.º 71-D/2026 ha abrogato quell'aliquota dal 1° gennaio 2027; le pagine dell'autorità fiscale portoghese possono mostrare ancora il testo precedente. Nulla è trattenuto quando la ritenuta di ogni pagamento scende sotto {{threshold}} (articolo 101.º-B, n.º 1, alinea d)). Nell'esempio, con una società come inquilino, la ritenuta è {{withheld}} e arrivano {{net}} al locatore.",
           "annual": "L'impatto sul budget è l'aumento di un periodo per i pagamenti dell'anno e il costo annuo è l'affitto nuovo per quegli pagamenti. Le altre spese dell'anno restano fuori."
         },
         "oldRentTitle": "Affitti anteriori al 1990",
@@ -8079,7 +8081,8 @@ self.__WM_TRANSLATIONS__.it = {
         "sourceNrau": "Lei n.º 6/2006 (NRAU): coefficiente, arrotondamento e affitti vecchi",
         "sourceCivilCode": "Código Civil, articolo 1077: l'aggiornamento annuale e i coefficienti mancanti",
         "sourceWithholding": "Código do IRS, articolo 101: la ritenuta sugli affitti",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, articolo 45.º-C e Decreto-Lei n.º 97/2026: l'aliquota del 10% e il limite dell'affitto moderato",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, articolo 45.º-C e Decreto-Lei n.º 97/2026: l'aliquota del 10% e il limite dell'affitto moderato, fino al 31 dicembre 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, articolo 106.º, n.º 1: fine dell'aliquota del 10% il 1° gennaio 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: indennizzo ai proprietari e limiti dell'affitto",
         "nextCoefficient": "I coefficienti di questa tabella vanno dal {{firstYear}} al {{lastYear}}. Quello del {{lastYear}}, {{lastCoefficient}}, è stato pubblicato con l'{{lastAct}}; quello del {{nextYear}} esce entro il 30 ottobre {{lastYear}} (articolo 24.º, n.º 2, del NRAU).",
         "reviewed": "Coefficienti e limiti verificati il {{reviewed}}.",

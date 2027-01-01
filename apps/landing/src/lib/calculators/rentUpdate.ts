@@ -13,7 +13,7 @@
  *
  * Tables: the "Habitação renda livre" column of the Portal da Habitação page "Coeficientes de
  * atualização de rendas", https://www.portaldahabitacao.pt/coeficientes-de-atualizacao-de-rendas,
- * read on 2026-12-01. The page publishes the coefficients since 1982; 1985 to 1982 carry no free
+ * read on 2027-01-01. The page publishes the coefficients since 1982; 1985 to 1982 carry no free
  * housing figure (only renda condicionada), so the series starts at 1986. Each row quotes the act
  * the page attributes the figure to, and the (a) column of the years that have several.
  *
@@ -26,8 +26,11 @@
  * The tenant withholds IRS on the rent when it keeps (or should keep) organised accounting: CIRS
  * art. 101.º n.º 1, alínea e) sets 25% on category F income, and alínea f) 10% on the income that
  * Estatuto dos Benefícios Fiscais art. 45.º-C n.º 1 covers (a lease for housing only, at a monthly
- * rent within Decreto-Lei n.º 97/2026 art. 2.º n.º 2, that is 2,5 times the 2026 minimum wage, for
- * income up to 31 December 2029). CIRS art. 101.º-B n.º 1, alínea d), in the wording of Decreto-Lei
+ * rent within Decreto-Lei n.º 97/2026 art. 2.º n.º 2, that is 2,5 times the 2026 minimum wage).
+ * Lei n.º 71-D/2026 (the 2027 State budget) art. 106.º n.º 1 revokes both alínea f) and art. 45.º-C,
+ * and is in force from 1 January 2027 (art. 386.º), so the 10% ends with the rent paid in 2026: the
+ * tax is withheld when the rent is paid (CIRS art. 101.º n.º 8). An update of 2027 or later takes
+ * 25% here, and an earlier one keeps the 10% with a note on the date it stopped. CIRS art. 101.º-B n.º 1, alínea d), in the wording of Decreto-Lei
  * n.º 49/2025, dispenses the withholding when each retention would come to less than 25 euros, and
  * this module withholds nothing then.
  *
@@ -115,8 +118,10 @@ export const RENT_UPDATE_LIMITS_2026 = {
 	months: 12,
 	/** CIRS art. 101.º n.º 1, alínea e): the withholding on category F income. */
 	generalWithholdingBp: 2500,
-	/** CIRS art. 101.º n.º 1, alínea f) and EBF art. 45.º-C n.º 1: the moderate-rent withholding, to 31 December 2029. */
+	/** CIRS art. 101.º n.º 1, alínea f) and EBF art. 45.º-C n.º 1: the moderate-rent withholding. */
 	moderateWithholdingBp: 1000,
+	/** Lei n.º 71-D/2026, arts. 106.º n.º 1 and 386.º: both provisions are revoked from 1 January 2027. */
+	moderateWithholdingLastYear: 2026,
 	/** Decreto-Lei n.º 97/2026, art. 2.º n.º 2, alínea a): 2,5 times the 2026 minimum wage. */
 	moderateRentLimitCents: 230_000,
 	/** CIRS art. 101.º-B n.º 1, alínea d): below 25 euros of retention per payment nothing is withheld. */
@@ -138,10 +143,12 @@ export const RENT_UPDATE_LIMITS_2026 = {
 	/** EBF art. 45.º-C, added by Decreto-Lei n.º 97/2026, on the Portal das Finanças. */
 	moderateRateSourceUrl:
 		"https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/bf_rep/Pages/ebf45c.aspx",
+	/** Lei n.º 71-D/2026, de 31 de dezembro, whose art. 106.º n.º 1 revokes the 10% rate. */
+	moderateRevocationSourceUrl: "https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855",
 	/** Decreto-Lei n.º 97/2026, de 20 de maio, in the Diário da República. */
 	moderateLimitSourceUrl:
 		"https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/diplomas_legislativos/Documents/decreto-lei-97-2026.pdf",
-	reviewed: "2026-12-01",
+	reviewed: "2027-01-01",
 } as const;
 
 /** The years the year field offers, newest first. */
@@ -217,9 +224,9 @@ export interface RentUpdateInput {
 export const RENT_UPDATE_EXAMPLE: RentUpdateInput = {
 	rent: 800,
 	periodicity: "monthly",
-	year: 2026,
+	year: 2027,
 	mode: "single",
-	lastUpdateYear: 2025,
+	lastUpdateYear: 2026,
 	tenant: "individual",
 	pre1990: true,
 	vpt: 150_000,
@@ -245,10 +252,12 @@ export interface RentUpdateOldRentCap {
 export interface RentUpdateWithholding {
 	/** The rate the tenant applies, in basis points. */
 	readonly rateBp: number;
-	/** The rate the choice implies, before the moderate-rent ceiling is checked. */
+	/** The rate the choice implies in the year of the update, before the moderate-rent ceiling is checked. */
 	readonly chosenRateBp: number;
 	/** The 10% rate was chosen but the rent is above the moderate ceiling, so the general rate applies. */
 	readonly aboveModerateLimit: boolean;
+	/** The moderate rent was chosen for a year when its 10% rate is already revoked: the general rate applies. */
+	readonly moderateRateRevoked: boolean;
 	/** The new rent a month, which the ceiling is compared with, and the ceiling itself (2,5 x the 2026 wage). */
 	readonly monthlyRentCents: number;
 	readonly moderateLimitCents: number;
@@ -343,8 +352,15 @@ export function computeRentUpdate(
 	const chosen = findRentUpdateCoefficient(input.year);
 	if (!chosen) return { ok: false, errors: { year: "unknownYear" } };
 
-	const { vptDivisor, months, generalWithholdingBp, moderateWithholdingBp, moderateRentLimitCents, withholdingDispensationUnderCents } =
-		RENT_UPDATE_LIMITS_2026;
+	const {
+		vptDivisor,
+		months,
+		generalWithholdingBp,
+		moderateWithholdingBp,
+		moderateWithholdingLastYear,
+		moderateRentLimitCents,
+		withholdingDispensationUnderCents,
+	} = RENT_UPDATE_LIMITS_2026;
 
 	const applied = input.mode === "accumulated" ? accumulatedYears(input.year, input.lastUpdateYear) : [chosen];
 	if (applied.length === 0) return { ok: false, errors: { lastUpdateYear: "notBefore" } };
@@ -368,12 +384,13 @@ export function computeRentUpdate(
 	const changeBp =
 		applied.length === 1 ? applied[0].rateBp : Math.round((newRentCents / rentCents - 1) * 10_000);
 
+	const moderateRateRevoked = input.tenant === "companyModerate" && input.year > moderateWithholdingLastYear;
 	const chosenRateBp =
-		input.tenant === "company"
-			? generalWithholdingBp
-			: input.tenant === "companyModerate"
+		input.tenant === "individual"
+			? 0
+			: input.tenant === "companyModerate" && !moderateRateRevoked
 				? moderateWithholdingBp
-				: 0;
+				: generalWithholdingBp;
 	// Compared in whole cents over a year, the rent's twelfths against the ceiling's, so rounding
 	// the monthly figure cannot grant the 10% rate to a rent above it, or take it from one below.
 	const aboveModerateLimit =
@@ -389,6 +406,7 @@ export function computeRentUpdate(
 					rateBp,
 					chosenRateBp,
 					aboveModerateLimit,
+					moderateRateRevoked,
 					monthlyRentCents,
 					moderateLimitCents: moderateRentLimitCents,
 					dispensed,

@@ -103,7 +103,7 @@ describe("rounding to the cent", () => {
 
 describe("annual rent update", () => {
 	it("works the 2026 example out in cents", () => {
-		const calculation = computeRentUpdate(RENT_UPDATE_EXAMPLE);
+		const calculation = computeRentUpdate({ ...RENT_UPDATE_EXAMPLE, year: 2026 });
 		if (!calculation.ok) throw new Error("The example must be valid");
 
 		const result = calculation.result;
@@ -119,6 +119,22 @@ describe("annual rent update", () => {
 		expect(result.annualCostCents).toBe(981_504);
 		expect(result.withholding).toBeNull();
 		expect(result.accumulation).toBeNull();
+	});
+
+	it("starts from 2027 and works that example out in cents", () => {
+		const calculation = computeRentUpdate(RENT_UPDATE_EXAMPLE);
+		if (!calculation.ok) throw new Error("The example must be valid");
+
+		// 800 × 1,0256 (Aviso n.º 24199/2026/2).
+		expect(calculation.result).toMatchObject({
+			year: 2027,
+			changeBp: 256,
+			newRentCents: 82_048,
+			increaseCents: 2_048,
+			annualIncreaseCents: 24_576,
+			annualCostCents: 984_576,
+		});
+		expect(calculation.result.applied.map((entry) => entry.act)).toEqual(["Aviso n.º 24199/2026/2"]);
 	});
 
 	it.each(RENT_UPDATE_COEFFICIENTS)("applies the $year coefficient to the rent", ({ year, rateBp }) => {
@@ -331,6 +347,7 @@ describe("the tenant's withholding", () => {
 			rateBp: 2_500,
 			chosenRateBp: 2_500,
 			aboveModerateLimit: false,
+			moderateRateRevoked: false,
 			monthlyRentCents: 81_792,
 			moderateLimitCents: 230_000,
 			dispensed: false,
@@ -354,6 +371,27 @@ describe("the tenant's withholding", () => {
 		expect(above.result.withholding?.rateBp).toBe(2_500);
 		expect(above.result.withholding?.aboveModerateLimit).toBe(true);
 		expect(above.result.withholding?.amountCents).toBe(75_000);
+	});
+
+	it("drops the 10% rate from 2027, when Lei n.º 71-D/2026 art. 106.º n.º 1 revokes it", () => {
+		const last = computeRentUpdate({ ...base, rent: 800, year: 2026, tenant: "companyModerate" });
+		const first = computeRentUpdate({ ...base, rent: 800, year: 2027, tenant: "companyModerate" });
+		const general = computeRentUpdate({ ...base, rent: 800, year: 2027, tenant: "company" });
+		const high = computeRentUpdate({ ...base, rent: 3_000, year: 2027, tenant: "companyModerate" });
+		if (!last.ok || !first.ok || !general.ok || !high.ok) throw new Error("All must be valid");
+
+		expect(last.result.withholding).toMatchObject({ rateBp: 1_000, moderateRateRevoked: false });
+		// 25% of 820,48.
+		expect(first.result.withholding).toMatchObject({
+			rateBp: 2_500,
+			moderateRateRevoked: true,
+			aboveModerateLimit: false,
+			amountCents: 20_512,
+			netCents: 61_536,
+		});
+		expect(general.result.withholding).toEqual({ ...first.result.withholding, moderateRateRevoked: false });
+		// There is no 10% left to lose, so the ceiling is not what sets the rate.
+		expect(high.result.withholding).toMatchObject({ rateBp: 2_500, moderateRateRevoked: true, aboveModerateLimit: false });
 	});
 
 	it("compares the ceiling with the monthly rent, whatever the periodicity", () => {

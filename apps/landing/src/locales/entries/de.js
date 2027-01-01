@@ -7963,7 +7963,7 @@ self.__WM_TRANSLATIONS__.de = {
       "title": "Rechner für die Mietanpassung",
       "shortName": "Mietanpassung",
       "description": "Wenden Sie den offiziellen Koeffizienten des Jahres auf Ihre Miete an und sehen Sie die neue Miete, die Erhöhung, die Wirkung auf das Jahresbudget und was nach der einbehaltenen Steuer bleibt.",
-      "pageTitle": "Mietanpassung Portugal: Rechner 2026",
+      "pageTitle": "Mietanpassung Portugal: Rechner 2027",
       "pageDescription": "Berechnen Sie die neue Miete mit dem Koeffizienten des Jahres oder den aufgelaufenen Koeffizienten, die Erhöhung, die einbehaltene Steuer und die NRAU-Grenzen.",
       "subtitle": "Geben Sie die Miete, ihre Zahlungsweise und das Jahr der Anpassung ein. Sie sehen den offiziellen Koeffizienten, die neue Miete und die Kosten über das Jahr.",
       "fields": {
@@ -8005,7 +8005,7 @@ self.__WM_TRANSLATIONS__.de = {
       "tenantOptions": {
         "individual": "Privatperson, kein Einbehalt",
         "company": "Gesellschaft mit organisierter Buchführung, 25 % Einbehalt",
-        "companyModerate": "Gesellschaft, moderate Miete, 10 % Einbehalt"
+        "companyModerate": "Gesellschaft, moderate Miete (10 % nur bis 2026)"
       },
       "capsSection": {
         "title": "Miete aus der Zeit vor 1990 (optional)",
@@ -8035,6 +8035,8 @@ self.__WM_TRANSLATIONS__.de = {
         "yearsTitle": "Die Koeffizienten, die Sie anwenden",
         "overThreeYears": "Seit der ersten möglichen Anpassung sind mehr als drei Jahre vergangen. Das Zivilgesetzbuch erlaubt nur die Koeffizienten von drei Jahren (Artikel 1077, Nr. 2, Buchstabe d)), prüfen Sie also, welche noch gelten.",
         "moderateAboveLimit": "Die Monatsmiete liegt über den {{limit}} einer moderaten Miete, daher gilt der Satz von 10 % nicht und es bleibt der allgemeine Satz von {{rate}} (Estatuto dos Benefícios Fiscais, Artikel 45.º-C).",
+        "moderateRevoked": "Auf Mieten, die seit dem 1. Januar 2027 gezahlt werden, beträgt der Einbehalt 25 %: Artikel 106.º Nr. 1 der Lei n.º 71-D/2026 hat den Satz von 10 % für moderate Mieten aufgehoben. Die Seiten der portugiesischen Steuerbehörde können noch den alten Text zeigen.",
+        "moderateUntil2026": "Die 10 % gelten nur für Mieten, die bis zum 31. Dezember 2026 gezahlt wurden. Auf seit dem 1. Januar 2027 gezahlte Mieten beträgt der Einbehalt 25 %, weil Artikel 106.º Nr. 1 der Lei n.º 71-D/2026 diesen Satz aufgehoben hat. Die Seiten der portugiesischen Steuerbehörde können noch den alten Text zeigen.",
         "rounding": "Die Miete wird einmal am Ende der Berechnung auf den nächsten Cent aufgerundet, wie es Artikel 25.º des NRAU verlangt; der Steuereinbehalt wird auf den nächsten Cent gerundet. Alles in Euro.",
         "coverage": "Schätzung für Wohnraummiete zu freien Mieten mit dem Koeffizienten {{year}}. Keine Rechts- oder Steuerberatung.",
         "oldRentReference": "Bei einer Miete aus der Zeit vor 1990 außerhalb des NRAU ergibt 1/15 des VPT {{reference}} pro Monat (Artikel 3.º und 5.º des Decreto-Lei n.º 132/2023).",
@@ -8062,7 +8064,7 @@ self.__WM_TRANSLATIONS__.de = {
           "accumulated": "Ist die Miete jahrelang nicht gestiegen, werden die Koeffizienten dieser Jahre multipliziert und das Produkt einmal angewendet. Das Zivilgesetzbuch erlaubt, die Koeffizienten von drei Jahren nachzuholen, gerechnet ab dem Zeitpunkt der ersten möglichen Anpassung (Artikel 1077, Nr. 2, Buchstabe d)).",
           "rounding": "Die Miete aus der Anpassung wird auf den nächsten ganzen Cent aufgerundet (Artikel 25 des NRAU). Der Rechner macht es genauso und nennt daher nie eine Miete unter dem gesetzlich zulässigen Betrag.",
           "periodicity": "Der Koeffizient gilt für ein Jahr. Bei einer vierteljährlichen, halbjährlichen oder jährlichen Miete wendet der Rechner ihn auf den Betrag jeder Periode an, zeigt den monatlichen Gegenwert und zählt die Zahlungen des Jahres für die Jahreskosten.",
-          "withholding": "Eine Gesellschaft mit organisierter Buchführung behält Steuer von der Miete ein: 25 % in der Regel (Artikel 101.º Nr. 1 Buchstabe e) des Código do IRS) und 10 %, wenn der Vertrag ausschließlich Wohnen betrifft und die Monatsmiete {{limit}} nicht übersteigt (Buchstabe f) und Artikel 45.º-C des Estatuto dos Benefícios Fiscais, bis 31. Dezember 2029). Nichts wird einbehalten, wenn der Einbehalt jeder Zahlung unter {{threshold}} bleibt (Artikel 101.º-B Nr. 1 Buchstabe d)). Im Beispiel mit einer Gesellschaft als Mieter werden {{withheld}} einbehalten und {{net}} erreichen den Vermieter.",
+          "withholding": "Eine Gesellschaft mit organisierter Buchführung behält bei der Zahlung der Miete 25 % Steuer ein (Artikel 101.º Nr. 1 Buchstabe e) des Código do IRS). Bis zum 31. Dezember 2026 betrug der Satz 10 %, wenn der Vertrag ausschließlich Wohnen betraf und die Monatsmiete {{limit}} nicht überstieg (Buchstabe f) und Artikel 45.º-C des Estatuto dos Benefícios Fiscais). Artikel 106.º Nr. 1 der Lei n.º 71-D/2026 hat diesen Satz zum 1. Januar 2027 aufgehoben; die Seiten der portugiesischen Steuerbehörde können noch den alten Text zeigen. Nichts wird einbehalten, wenn der Einbehalt jeder Zahlung unter {{threshold}} bleibt (Artikel 101.º-B Nr. 1 Buchstabe d)). Im Beispiel mit einer Gesellschaft als Mieter werden {{withheld}} einbehalten und {{net}} erreichen den Vermieter.",
           "annual": "Die Wirkung auf das Budget ist die Erhöhung einer Periode mal den Zahlungen des Jahres, die jährlichen Kosten sind die neue Miete mal diesen Zahlungen. Weitere Kosten des Jahres bleiben außen vor."
         },
         "oldRentTitle": "Mieten von vor 1990",
@@ -8079,7 +8081,8 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceNrau": "Lei n.º 6/2006 (NRAU): Koeffizient, Rundung und alte Mieten",
         "sourceCivilCode": "Código Civil, Artikel 1077: die jährliche Anpassung und die fehlenden Koeffizienten",
         "sourceWithholding": "Código do IRS, Artikel 101: der Einbehalt auf Mieten",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, Artikel 45.º-C und Decreto-Lei n.º 97/2026: der Satz von 10 % und die Grenze der moderaten Miete",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, Artikel 45.º-C und Decreto-Lei n.º 97/2026: der Satz von 10 % und die Grenze der moderaten Miete, bis 31. Dezember 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, Artikel 106.º Nr. 1: Ende des Satzes von 10 % am 1. Januar 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: Ausgleich für Vermieter und Grenzen der Miete",
         "nextCoefficient": "Die Koeffizienten dieser Tabelle reichen von {{firstYear}} bis {{lastYear}}. Der für {{lastYear}}, {{lastCoefficient}}, wurde mit dem {{lastAct}} veröffentlicht; der für {{nextYear}} erscheint bis zum 30. Oktober {{lastYear}} (Artikel 24.º Nr. 2 des NRAU).",
         "reviewed": "Koeffizienten und Grenzen geprüft am {{reviewed}}.",
