@@ -43,6 +43,12 @@ describe("benefit guides' figures", () => {
 			`−${euros(lang, result.monthlyDropCents)}`,
 		])
 		expect(result.netReferenceMonthlyCents - result.monthlyCents).toBe(result.monthlyDropCents)
+		// The example's text says the 75% cap decides the amount.
+		expect(result.limit).toBe("netCap")
+		expect(buildUnemploymentGuide(lang).values).toMatchObject({
+			calculated: euros(lang, result.calculatedMonthlyCents),
+			monthly: euros(lang, result.monthlyCents),
+		})
 	})
 
 	it.each(SUPPORTED_LANGS)("take the sick pay bands and their total from the calculator in %s", (lang) => {

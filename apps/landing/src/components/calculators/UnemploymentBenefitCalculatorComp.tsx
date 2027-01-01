@@ -5,12 +5,16 @@ import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
 import {
   HOUSEHOLDS,
-  IAS_2026_CENTS,
+  MAX_IAS_HUNDREDTHS,
+  MIN_IAS_HUNDREDTHS,
   UNEMPLOYMENT_EXAMPLE,
   UNEMPLOYMENT_LIMITS,
+  UNEMPLOYMENT_YEARS,
   computeUnemploymentBenefit,
+  iasLimitCents,
   type Household,
   type UnemploymentBenefitInput,
+  type UnemploymentYear,
 } from "@/lib/calculators/unemploymentBenefit";
 import type { AllowanceSchedule } from "@/lib/calculators/payroll";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
@@ -56,6 +60,14 @@ function UnemploymentBenefitCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <SelectField
+          id="unemployment-year"
+          label={t(k("fields.year"))}
+          value={String(input.year)}
+          options={UNEMPLOYMENT_YEARS.map((year) => ({ value: String(year), label: String(year) }))}
+          onChange={(value) => update("year", Number(value) as UnemploymentYear)}
+          help={t(k("help.year"))}
+        />
         <CalculatorInput
           id="unemployment-gross"
           label={t(k("fields.grossMonthly"))}
@@ -161,8 +173,9 @@ function UnemploymentBenefitCalculator() {
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p>
                 {t(k(`result.limit.${result.limit}`), {
-                  ias: money(IAS_2026_CENTS),
-                  max: money(Math.round(IAS_2026_CENTS * 2.5)),
+                  ias: money(iasLimitCents(input.year, MIN_IAS_HUNDREDTHS)),
+                  max: money(iasLimitCents(input.year, MAX_IAS_HUNDREDTHS)),
+                  year: String(input.year),
                 })}
                 {result.childrenIncrease ? ` ${t(k("result.increaseApplied"))}` : ""}
               </p>

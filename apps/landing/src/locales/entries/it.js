@@ -4360,13 +4360,14 @@ self.__WM_TRANSLATIONS__.it = {
       "nextStepCta": "Usa la stima netta in un piano mensile"
     },
     "unemploymentBenefit": {
-      "title": "Calcolatore del sussidio di disoccupazione in Portogallo 2026",
+      "title": "Calcolatore del sussidio di disoccupazione in Portogallo 2027",
       "shortName": "Sussidio di disoccupazione",
-      "subtitle": "Stima il sussidio di disoccupazione mensile (subsídio de desemprego), quanto dura e il totale, con i limiti del 2026.",
+      "subtitle": "Stima il sussidio di disoccupazione mensile (subsídio de desemprego), quanto dura e il totale, con i limiti del 2026 e del 2027.",
       "description": "Stima il tuo sussidio di disoccupazione in Portogallo: importo mensile, durata e totale.",
-      "pageTitle": "Sussidio di disoccupazione in Portogallo 2026: importo",
-      "pageDescription": "Stima il sussidio di disoccupazione in Portogallo: 65% della retribuzione di riferimento, i limiti dello IAS 2026 e la durata per età e contributi.",
+      "pageTitle": "Sussidio di disoccupazione in Portogallo 2027: importo",
+      "pageDescription": "Stima il sussidio di disoccupazione in Portogallo: 65% della retribuzione di riferimento, i limiti dell'IAS 2026 e 2027 e la durata per età e contributi.",
       "fields": {
+        "year": "Anno in cui ricevi il sussidio",
         "grossMonthly": "Stipendio lordo mensile",
         "allowances": "Tredicesima e quattordicesima",
         "age": "Età al momento della disoccupazione",
@@ -4386,6 +4387,7 @@ self.__WM_TRANSLATIONS__.it = {
         "singleParent": "Sono l'unico genitore del nucleo"
       },
       "help": {
+        "year": "I limiti seguono l'IAS dell'anno in cui ogni mese è pagato, anche se il sussidio è iniziato l'anno prima.",
         "gross": "Lo stipendio base degli ultimi mesi, prima dei contributi previdenziali e dell'IRS. I 12 mesi conteggiati includono l'indennità di ferie e la tredicesima.",
         "allowances": "Con 14 pagamenti il calcolatore conta 14 volte lo stipendio; in dodicesimi ne conta 12, perché le mensilità aggiuntive sono già incluse.",
         "age": "La tua età il giorno in cui sei diventato disoccupato.",
@@ -4415,10 +4417,10 @@ self.__WM_TRANSLATIONS__.it = {
         "estimate": "Una stima per pianificare, non una decisione. La Segurança Social calcola l'importo reale dalle tue retribuzioni registrate.",
         "limit": {
           "none": "L'importo è il 65% della retribuzione di riferimento; nessun limite applicato.",
-          "max": "L'importo ha raggiunto il massimo di 2,5 volte l'IAS ({{max}} al mese).",
+          "max": "L'importo ha raggiunto il massimo di 2,5 volte l'IAS del {{year}} ({{max}} al mese).",
           "netCap": "L'importo è stato limitato al 75% della retribuzione di riferimento netta stimata.",
-          "minimum": "L'importo è stato portato al minimo, 1 IAS ({{ias}} al mese).",
-          "minimumWage": "L'importo è stato portato a 1,15 volte l'IAS, il minimo quando le retribuzioni usate raggiungono il salario minimo."
+          "minimum": "L'importo è stato portato al minimo, 1 IAS ({{ias}} al mese nel {{year}}).",
+          "minimumWage": "L'importo è stato portato a 1,15 volte l'IAS del {{year}}, il minimo quando le retribuzioni usate raggiungono il salario minimo."
         }
       },
       "checklist": {
@@ -4432,15 +4434,15 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "guide": {
         "exampleTitle": "Esempio",
-        "example": "Una persona di {{age}} anni, con {{gross}} al mese in 14 pagamenti, con {{months}} mesi e {{years}} anni di retribuzione registrata negli ultimi 20, che vive da sola. La retribuzione di riferimento è {{reference}} al giorno, quindi il 65% per 30 giorni dà {{monthly}} al mese ({{daily}} al giorno). Il periodo è di {{base}} giorni più {{extra}} giorni aggiuntivi, {{days}} giorni in totale, cioè circa {{total}} nell'intero periodo. Rispetto a una retribuzione netta stimata di {{net}} al mese, il calo di reddito è di {{drop}} al mese.",
+        "example": "Una persona di {{age}} anni, con {{gross}} al mese in 14 pagamenti, con {{months}} mesi e {{years}} anni di retribuzione registrata negli ultimi 20, che vive da sola. La retribuzione di riferimento è {{reference}} al giorno, quindi il 65% per 30 giorni dà {{calculated}}. Supera il limite del 75% della retribuzione di riferimento netta, quindi il sussidio è di {{monthly}} al mese ({{daily}} al giorno). Il periodo è di {{base}} giorni più {{extra}} giorni aggiuntivi, {{days}} giorni in totale, cioè circa {{total}} nell'intero periodo. Rispetto a una retribuzione netta stimata di {{net}} al mese, il calo di reddito è di {{drop}} al mese.",
         "methodTitle": "Come funziona la stima",
         "methodReference": "La retribuzione di riferimento (RR) è il totale delle retribuzioni registrate nei 12 mesi più vecchi dei 14 precedenti il mese della disoccupazione, comprese l'indennità di ferie e la tredicesima, diviso 360. Il calcolatore usa 14 o 12 volte lo stipendio mensile.",
         "methodAmount": "Il sussidio giornaliero è il 65% della RR. L'importo mensile corrisponde a 30 giorni.",
-        "methodLimits": "Il sussidio mensile non può superare 2,5 volte l'IAS ({{max}} nel 2026) né il 75% della RR netta, e non può essere inferiore a 1 IAS ({{ias}}), salvo che la RR netta sia inferiore all'IAS. Il minimo di 1 IAS prevale sul limite del 75%, ma il sussidio non supera mai la RR netta stessa (art. 29 del Decreto-Lei n.º 220/2006). Quando le retribuzioni usate sono almeno pari al salario minimo ({{rmmg}}), il minimo è 1,15 IAS.",
-        "methodNet": "La RR netta è la RR meno l'11% di contributi previdenziali e l'aliquota di ritenuta IRS (art. 29, n.º 4, del Decreto-Lei n.º 220/2006). L'aliquota viene dalle tabelle di ritenuta per il tuo nucleo, in base alla RR netta. Il calcolatore cerca nelle tabelle 2026 del continente il valore della RR meno l'11% e applica quell'aliquota a tutta la RR, come single, o come sposato con due redditi se il partner è nel nucleo.",
+        "methodLimits": "Il sussidio mensile non può superare 2,5 volte l'IAS ({{max}} nel 2027, {{max2026}} nel 2026) né il 75% della RR netta, e non può essere inferiore a 1 IAS ({{ias}} nel 2027, {{ias2026}} nel 2026), salvo che la RR netta sia inferiore all'IAS. Il minimo di 1 IAS prevale sul limite del 75%, ma il sussidio non supera mai la RR netta stessa (art. 29 del Decreto-Lei n.º 220/2006). Quando le retribuzioni usate sono almeno pari al salario minimo ({{rmmg}} nel 2027, {{rmmg2026}} nel 2026), il minimo è 1,15 IAS. Un nuovo IAS vale dal giorno in cui ha effetto (art. 35), quindi un sussidio iniziato nel 2026 ha i limiti del 2027 da gennaio 2027. Il totale mantiene fino alla fine i limiti dell'anno che scegli.",
+        "methodNet": "La RR netta è la RR meno l'11% di contributi previdenziali e l'aliquota di ritenuta IRS (art. 29, n.º 4, del Decreto-Lei n.º 220/2006). L'aliquota viene dalle tabelle di ritenuta per il tuo nucleo, in base alla RR netta. Il calcolatore cerca nelle tabelle 2026 del continente il valore della RR meno l'11% e applica quell'aliquota a tutta la RR, come single, o come sposato con due redditi se il partner è nel nucleo. Le tabelle 2027 non erano pubblicate il 1° gennaio 2027, quindi quelle del 2026 valgono per entrambi gli anni.",
         "methodIncrease": "Il sussidio aumenta del 10% quando entrambi i partner sono disoccupati e iscritti, o sei l'unico genitore, e ci sono figli o persone a carico. Va richiesto. Il calcolatore lo applica all'importo già limitato e mai oltre 2,5 IAS.",
         "methodDuration": "La durata dipende dall'età e dai mesi con retribuzione registrata, più giorni extra per ogni 5 anni completi con retribuzione negli ultimi 20: 30 giorni fino a 39 anni, 45 giorni da 40 a 49 e 60 giorni dai 50.",
-        "methodNoReduction": "La vecchia riduzione del 10% dopo 180 giorni di pagamento non è applicata: la guida della Segurança Social del 2026 non la menziona.",
+        "methodNoReduction": "La vecchia riduzione del 10% dopo 180 giorni di pagamento non è applicata: l'art. 28 del Decreto-Lei n.º 220/2006, nel testo consolidato, non la prevede più.",
         "methodTax": "La guida della Segurança Social dice che il sussidio non va dichiarato ai fini IRS. Verifica il tuo caso con l'Autorità Tributaria.",
         "methodBudget": "Il sussidio mensile è il reddito con cui pianificare. Confrontalo con lo stipendio netto per vedere il calo e poi guarda quanto a lungo i risparmi coprono la differenza.",
         "methodFormulasLabel": "Formule",
@@ -4459,14 +4461,16 @@ self.__WM_TRANSLATIONS__.it = {
         "methodBudgetTerm": "Budget",
         "unsupportedTitle": "Non supportato",
         "unsupportedTransitional": "La tabella transitoria per chi soddisfaceva già il requisito contributivo al 31 marzo 2012 e non è stato disoccupato da allora. Il calcolatore usa solo la tabella generale.",
-        "unsupportedSocial": "Il sussidio sociale di disoccupazione (subsídio social de desemprego), che secondo la guida può essere richiesto solo fino al 30 dicembre 2026.",
+        "unsupportedSocial": "Il sussidio sociale di disoccupazione (subsídio social de desemprego): il Decreto-Lei n.º 166/2026 ne ha abrogato gli importi con effetto dal 31 dicembre 2026 e ha creato la prestação social única.",
         "unsupportedSelfEmployed": "Lavoratori autonomi, amministratori e gerenti, sussidio di disoccupazione parziale, insegnanti con regole proprie ed ex pensionati di invalidità.",
         "unsupportedOther": "Stipendi molto variabili nei 12 mesi conteggiati, periodi senza retribuzione registrata al loro interno, altri redditi e il pagamento unico per avviare un'attività.",
         "sourcesTitle": "Fonti",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16 ottobre 2026), che riporta anche l'IAS 2026 di 537,13 euro (Portaria n.º 480-A/2025/1) e il salario minimo di 920 euro (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, nel testo vigente: regime di protezione in caso di disoccupazione",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, testo consolidato: regime di protezione in caso di disoccupazione",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: maggiorazione del 10% per i nuclei con figli e minimo di 1,15 IAS",
-        "reviewed": "Regole e valori 2026 verificati il 19 novembre 2026 sulla guida della Segurança Social (versione di ottobre 2026), sulla pagina del servizio su gov.pt (aggiornata il 19 ottobre 2026) e sul testo dell'art. 29 del Decreto-Lei n.º 220/2006 (letto in una copia secondaria, non nella versione consolidata ufficiale). L'ordine dei limiti segue quell'articolo; l'ordine della maggiorazione del 10% rispetto ai limiti non risulta dalle fonti lette, quindi è una nostra semplificazione. La pagina gov.pt presenta un esempio calcolato con un'aliquota IRS del 9,4% che non riusciamo a riprodurre con le tabelle 2026, quindi il limite reale può essere più basso di quello mostrato. La fine della riduzione del 10% dopo 180 giorni deriva dalla guida e dalla stampa, non dalla legge consolidata."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS 2027 di 555,39 euro",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027",
+        "reviewed": "Regole e valori verificati il 1° gennaio 2027 sul testo consolidato del Decreto-Lei n.º 220/2006 (artt. 28, 28-A, 29, 35 e 37) nel Diário da República, e il 19 novembre 2026 sulla guida della Segurança Social (versione di ottobre 2026) e sulla pagina del servizio su gov.pt (aggiornata il 19 ottobre 2026). Non abbiamo consultato la guida della Segurança Social per il 2027. L'ordine dei limiti segue l'art. 29. L'art. 28-A applica il 10% all'importo dell'art. 28 e non dice come agiscono poi i limiti, quindi applicarlo alla fine è una nostra semplificazione. La pagina gov.pt presenta un esempio calcolato con un'aliquota IRS del 9,4% che non riusciamo a riprodurre con le tabelle 2026, quindi il limite reale può essere più basso di quello mostrato."
       },
       "nextStepHeadline": "Prima che il reddito scenda, pianifica il cuscinetto",
       "nextStepDescription": "WonderMoney mostra la tua liquidità, le spese mensili e quanto durano i risparmi con un reddito più basso.",
