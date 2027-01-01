@@ -12,8 +12,6 @@ investments:
     web: investments-web
   sources:
     - apps/web/components/portfolio
-    - apps/web/lib/api/portfolio/portfolioInvalidation.ts
-    - apps/web/lib/api/portfolio/useHoldingPriceOverrides.ts
     - apps/mobile/src/features/portfolios
     - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
     - apps/mobile/src/app/(app)/(tabs)/portfolio.tsx
