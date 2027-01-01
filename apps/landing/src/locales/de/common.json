@@ -12330,7 +12330,7 @@
       "metaDescription": "Fünf Budget-Apps für Spanien: welche spanischen Banken sie anbinden, ob es sie auf Spanisch gibt, ihr Preis und was Bank-Apps können. Von WonderMoney.",
       "heroTitle": "Die besten Budget-Apps in Spanien",
       "heroSubtitle": "Fünf Apps, mit denen Sie in Spanien budgetieren können: welche spanischen Banken jede anbindet, ob es sie auf Spanisch gibt und was sie dort kostet. Danach, was die App Ihrer Bank vielleicht schon kann. Die Reihenfolge ist alphabetisch, keine Rangliste.",
-      "answerBody": "Sehen Sie zuerst in die App Ihrer Bank: Die von ING legt Budgets an, und sechs Banken auf dieser Seite zeigen Ihre Konten bei anderen Banken. Von den anderen Apps kommt Tesora aus Spanien: Sie ist kostenlos, bindet Banken und Broker ohne Registrierung an und setzt für jede Kategorie ein Limit. WonderMoney ist samt Bankanbindung ebenfalls kostenlos, aber Sie registrieren zuerst einen kostenlosen Schlüssel bei Enable Banking. Dafür hat jede Person in Ihrem Haushalt einen eigenen Zugang, Sie können je Unterkategorie budgetieren und die App auf Ihrem eigenen Server betreiben.",
+      "answerBody": "Sehen Sie zuerst in die App Ihrer Bank: Die von ING legt Budgets an, und sechs Banken auf dieser Seite zeigen Ihre Konten bei anderen Banken. Von den anderen Apps kommt Tesora aus Spanien: Sie ist kostenlos, bindet Banken und einige Broker ohne Registrierung an und setzt für jede Kategorie ein Limit. WonderMoney ist samt Bankanbindung ebenfalls kostenlos, aber Sie registrieren zuerst einen kostenlosen Schlüssel bei Enable Banking. Dafür hat jede Person in Ihrem Haushalt einen eigenen Zugang, Sie können je Unterkategorie budgetieren und die App auf Ihrem eigenen Server betreiben.",
       "tableTitle": "Die fünf Apps in Spanien",
       "rows": {
         "price": "Preis in Spanien",
@@ -12362,12 +12362,12 @@
           }
         },
         "tesora": {
-          "answer": "Aus Spanien und kostenlos, mit Banken und Brokern",
-          "chooseIf": "Sie eine kostenlose Bankanbindung ohne Registrierung möchten, auch Ihre Broker synchronisieren oder imagin anbinden möchten.",
+          "answer": "Aus Spanien und kostenlos, mit Banken und einigen Brokern",
+          "chooseIf": "Sie eine kostenlose Bankanbindung ohne Registrierung möchten, auch Broker wie MyInvestor und Trade Republic synchronisieren oder imagin anbinden möchten.",
           "skipIf": "Sie mehr als fünf Institute anbinden, ein Budget für eine Unterkategorie, eine App in einer anderen Sprache als Spanisch oder eine für Ihren eigenen Server möchten.",
           "rows": {
             "price": "Kostenlos: keine Bezahltarife und keine Abos",
-            "banks": "Kostenlos, nur lesend, bis zu 5 Institute gleichzeitig. Die Liste nennt 29 Banken und Broker, darunter BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja und imagin. Sie bestätigen den Zugriff bei Ihrer Bank, nach etwa 90 Tagen erneut, oder geben Ihre Online-Banking-Daten auf der Seite des Anbieters der Anbindung ein",
+            "banks": "Kostenlos, nur lesend, bis zu 5 Institute gleichzeitig. Die Liste nennt 29 Banken und Broker, darunter BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja und imagin. Sie bestätigen den Zugriff bei Ihrer Bank, nach etwa 90 Tagen erneut, oder geben Ihre Online-Banking-Daten auf der Seite des Anbieters der Anbindung ein; dieser Zugriff läuft nicht ab. DEGIRO, Interactive Brokers, Trading 212 und XTB kommen per PDF-Auszug dazu",
             "language": "Nur Spanisch, auch beim Support",
             "local": "Spanische Broker und Robo-Advisor wie MyInvestor und Indexa Capital sowie eine Schätzung Ihres Immobilienwerts nach dem Index des spanischen Wohnungsministeriums",
             "platforms": "Web, iPhone und Android",
@@ -12408,7 +12408,7 @@
       "bankApps": {
         "bbva": {
           "otherBanks": "Die Banken, die Sie verknüpfen, mit Konten, Karten und Krediten auf einem Bildschirm",
-          "spending": "Auswertung von Einnahmen und Ausgaben, mit Sparplan, erkannten Abos und Verlauf Monat für Monat; keine Budgets aufgeführt"
+          "spending": "Auswertung von Einnahmen und Ausgaben, mit persönlichem Plan, erkannten Abos und Verlauf Monat für Monat; keine Budgets aufgeführt"
         },
         "caixaBank": {
           "otherBanks": "Informationen zu Ihren Konten bei anderen Banken, auf der Website und in der App",
@@ -12416,10 +12416,10 @@
         },
         "ing": {
           "otherBanks": "Konten bei den wichtigsten Banken. Den Zugriff erneuern Sie mindestens alle 180 Tage, Überweisungen davon sind noch nicht möglich",
-          "spending": "Budgets und Kategorien. Die Ausgabenberichte enthalten Konten bei anderen Banken noch nicht"
+          "spending": "Budgets und Kategorien. Wenn Sie es erlauben, ordnet die App auch Umsätze bei anderen Banken nach Kategorien; die Ausgabenberichte enthalten sie noch nicht"
         },
         "openbank": {
-          "otherBanks": "Die Banken, die Sie hinzufügen, mit Salden und Umsätzen, auf der Website und in der App",
+          "otherBanks": "Die Banken, die Sie hinzufügen, mit Salden und Umsätzen, auf der Website und in der App. Sie geben dort Benutzername und Passwort der anderen Bank an",
           "spending": "Umsätze nach Kategorien, auch die bei anderen Banken; Ausgaben im Vergleich zu früheren Monaten und Jahren; keine Limits aufgeführt"
         },
         "santander": {

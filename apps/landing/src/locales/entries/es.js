@@ -12332,7 +12332,7 @@ self.__WM_TRANSLATIONS__.es = {
       "metaDescription": "Cinco apps de presupuesto para España: qué bancos conectan, si están en español, cuánto cuestan y qué hacen las apps de los bancos. Escrito por WonderMoney.",
       "heroTitle": "Las mejores apps de presupuesto en España",
       "heroSubtitle": "Cinco apps para hacer tu presupuesto en España: qué bancos españoles conecta cada una, si está en español y cuánto cuesta aquí. Después, lo que quizá ya hace la app de tu banco. Están en orden alfabético, sin ranking.",
-      "answerBody": "Mira primero la app de tu banco: la de ING crea presupuestos, y seis bancos de esta página muestran tus cuentas en otros bancos. De las demás apps, Tesora es la que está hecha en España: es gratis, conecta bancos y brókeres sin registrar nada y pone un límite a cada categoría. WonderMoney también es gratis con conexión bancaria, pero antes registras una clave gratuita en Enable Banking. A cambio, cada persona de tu hogar tiene su propio acceso, puedes hacer presupuestos por subcategoría y puedes ejecutarlo en tu propio servidor.",
+      "answerBody": "Mira primero la app de tu banco: la de ING crea presupuestos, y seis bancos de esta página muestran tus cuentas en otros bancos. De las demás apps, Tesora es la que está hecha en España: es gratis, conecta bancos y algunos brókeres sin registrar nada y pone un límite a cada categoría. WonderMoney también es gratis con conexión bancaria, pero antes registras una clave gratuita en Enable Banking. A cambio, cada persona de tu hogar tiene su propio acceso, puedes hacer presupuestos por subcategoría y puedes ejecutarlo en tu propio servidor.",
       "tableTitle": "Las cinco apps en España",
       "rows": {
         "price": "Precio en España",
@@ -12364,12 +12364,12 @@ self.__WM_TRANSLATIONS__.es = {
           }
         },
         "tesora": {
-          "answer": "Hecha en España y gratis, con bancos y brókeres",
-          "chooseIf": "Quieres conexión bancaria gratis sin registrar nada, sincronizar también tus brókeres, o conectar imagin.",
+          "answer": "Hecha en España y gratis, con bancos y algunos brókeres",
+          "chooseIf": "Quieres conexión bancaria gratis sin registrar nada, sincronizar también brókeres como MyInvestor y Trade Republic, o conectar imagin.",
           "skipIf": "Quieres conectar más de cinco entidades, un presupuesto para una subcategoría, una app en un idioma que no sea el español, o una que puedas ejecutar en tu propio servidor.",
           "rows": {
             "price": "Gratis: sin planes de pago ni suscripciones",
-            "banks": "Gratis, de solo lectura, hasta 5 entidades a la vez. Enumera 29 bancos y brókeres, entre ellos BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Apruebas el acceso en tu banco, otra vez al cabo de unos 90 días, o escribes tus claves de la banca online en la pantalla de su proveedor",
+            "banks": "Gratis, de solo lectura, hasta 5 entidades a la vez. Enumera 29 bancos y brókeres, entre ellos BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Apruebas el acceso en tu banco, otra vez al cabo de unos 90 días, o escribes tus claves de la banca online en la pantalla de su proveedor, que no caducan. DEGIRO, Interactive Brokers, Trading 212 y XTB entran con su extracto en PDF",
             "language": "Solo español, también en la asistencia",
             "local": "Brókeres y gestores automatizados españoles, como MyInvestor e Indexa Capital, y una estimación del valor de tu vivienda con el índice del Ministerio de Vivienda",
             "platforms": "Web, iPhone y Android",
@@ -12410,7 +12410,7 @@ self.__WM_TRANSLATIONS__.es = {
       "bankApps": {
         "bbva": {
           "otherBanks": "Los bancos que conectes, con sus cuentas, tarjetas y préstamos en una sola pantalla",
-          "spending": "Análisis de ingresos y gastos, con un plan de ahorro, suscripciones detectadas y evolución mes a mes; no menciona presupuestos"
+          "spending": "Análisis de ingresos y gastos, con un plan personalizado, suscripciones detectadas y evolución mes a mes; no menciona presupuestos"
         },
         "caixaBank": {
           "otherBanks": "Información de tus cuentas en otros bancos, en su web y en su app",
@@ -12418,10 +12418,10 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "ing": {
           "otherBanks": "Cuentas en los bancos principales. Renuevas el acceso al menos cada 180 días y todavía no puedes hacer transferencias desde ellas",
-          "spending": "Presupuestos y categorías. Sus informes de gastos aún no incluyen las cuentas en otros bancos"
+          "spending": "Presupuestos y categorías. Si lo autorizas, también ordena por categorías los movimientos de otros bancos, pero sus informes de gastos aún no los incluyen"
         },
         "openbank": {
-          "otherBanks": "Los bancos que añadas, con saldos y movimientos, en su web y en la app",
+          "otherBanks": "Los bancos que añadas, con saldos y movimientos, en su web y en la app. Le das tu usuario y tus claves de consulta del otro banco",
           "spending": "Movimientos ordenados por categorías, incluidos los de otros bancos; gastos comparados con meses y años anteriores; no menciona límites"
         },
         "santander": {

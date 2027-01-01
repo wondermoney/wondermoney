@@ -12332,7 +12332,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "metaDescription": "Cinq applis de budget pour l'Espagne : banques espagnoles reliées, espagnol proposé, prix, et ce que font les applis des banques. Rédigé par WonderMoney.",
       "heroTitle": "Les meilleures applis de budget en Espagne",
       "heroSubtitle": "Cinq applications pour gérer votre budget en Espagne : quelles banques espagnoles chacune relie, si elle est en espagnol et ce qu'elle coûte sur place. Puis ce que fait peut-être déjà l'appli de votre banque. Elles sont classées par ordre alphabétique, sans palmarès.",
-      "answerBody": "Regardez d'abord l'appli de votre banque : celle d'ING crée des budgets, et six banques de cette page montrent vos comptes dans d'autres banques. Parmi les autres applis, Tesora est celle qui est faite en Espagne : elle est gratuite, relie banques et courtiers sans rien enregistrer et fixe une limite par catégorie. WonderMoney est lui aussi gratuit, connexion bancaire comprise, mais vous enregistrez d'abord une clé gratuite chez Enable Banking. En échange, chaque personne de votre foyer a son propre accès, vous pouvez faire un budget par sous-catégorie et l'installer sur votre propre serveur.",
+      "answerBody": "Regardez d'abord l'appli de votre banque : celle d'ING crée des budgets, et six banques de cette page montrent vos comptes dans d'autres banques. Parmi les autres applis, Tesora est celle qui est faite en Espagne : elle est gratuite, relie des banques et certains courtiers sans rien enregistrer et fixe une limite par catégorie. WonderMoney est lui aussi gratuit, connexion bancaire comprise, mais vous enregistrez d'abord une clé gratuite chez Enable Banking. En échange, chaque personne de votre foyer a son propre accès, vous pouvez faire un budget par sous-catégorie et l'installer sur votre propre serveur.",
       "tableTitle": "Les cinq applis en Espagne",
       "rows": {
         "price": "Prix en Espagne",
@@ -12364,12 +12364,12 @@ self.__WM_TRANSLATIONS__.fr = {
           }
         },
         "tesora": {
-          "answer": "Faite en Espagne et gratuite, avec banques et courtiers",
-          "chooseIf": "Vous voulez la connexion bancaire gratuite sans rien enregistrer, synchroniser aussi vos courtiers, ou relier imagin.",
+          "answer": "Faite en Espagne et gratuite, avec des banques et certains courtiers",
+          "chooseIf": "Vous voulez la connexion bancaire gratuite sans rien enregistrer, synchroniser aussi des courtiers comme MyInvestor et Trade Republic, ou relier imagin.",
           "skipIf": "Vous voulez relier plus de cinq établissements, un budget pour une sous-catégorie, une appli dans une autre langue que l'espagnol, ou une appli à installer sur votre propre serveur.",
           "rows": {
             "price": "Gratuit : ni offre payante ni abonnement",
-            "banks": "Gratuit, en lecture seule, jusqu'à 5 établissements à la fois. Elle cite 29 banques et courtiers, dont BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja et imagin. Vous approuvez l'accès auprès de votre banque, à nouveau au bout d'environ 90 jours, ou saisissez vos identifiants de banque en ligne sur l'écran de son prestataire",
+            "banks": "Gratuit, en lecture seule, jusqu'à 5 établissements à la fois. Elle cite 29 banques et courtiers, dont BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja et imagin. Vous approuvez l'accès auprès de votre banque, à nouveau au bout d'environ 90 jours, ou saisissez vos identifiants de banque en ligne sur l'écran de son prestataire, sans expiration. DEGIRO, Interactive Brokers, Trading 212 et XTB s'ajoutent par relevé PDF",
             "language": "Espagnol seulement, assistance comprise",
             "local": "Courtiers et gestions automatisées espagnols, comme MyInvestor et Indexa Capital, et une estimation de la valeur de votre logement d'après l'indice du ministère espagnol du Logement",
             "platforms": "Web, iPhone et Android",
@@ -12410,7 +12410,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "bankApps": {
         "bbva": {
           "otherBanks": "Les banques que vous reliez, avec leurs comptes, cartes et prêts sur un seul écran",
-          "spending": "Analyse des revenus et dépenses, avec un plan d'épargne, les abonnements repérés et un suivi mois par mois ; aucun budget mentionné"
+          "spending": "Analyse des revenus et dépenses, avec un plan personnalisé, les abonnements repérés et un suivi mois par mois ; aucun budget mentionné"
         },
         "caixaBank": {
           "otherBanks": "Des informations sur vos comptes dans d'autres banques, sur son site et dans son appli",
@@ -12418,10 +12418,10 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "ing": {
           "otherBanks": "Les comptes dans les principales banques. Vous renouvelez l'accès au moins tous les 180 jours et ne pouvez pas encore faire de virement depuis ceux-ci",
-          "spending": "Budgets et catégories. Ses rapports de dépenses n'incluent pas encore les comptes dans d'autres banques"
+          "spending": "Budgets et catégories. Si vous l'autorisez, l'appli classe aussi par catégorie les opérations d'autres banques, mais ses rapports de dépenses ne les incluent pas encore"
         },
         "openbank": {
-          "otherBanks": "Les banques que vous ajoutez, avec soldes et opérations, sur son site et dans l'appli",
+          "otherBanks": "Les banques que vous ajoutez, avec soldes et opérations, sur son site et dans l'appli. Vous lui donnez votre identifiant et votre mot de passe de l'autre banque",
           "spending": "Opérations classées par catégorie, y compris celles d'autres banques ; dépenses comparées aux mois et années précédents ; aucune limite mentionnée"
         },
         "santander": {
