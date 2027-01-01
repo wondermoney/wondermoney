@@ -3688,7 +3688,6 @@
   },
   "budgetEdit": {
     "title": "Budget bearbeiten",
-    "helper": "Name und Beschreibung dieses Budgets ändern",
     "back": "Zurück zu den Budgets",
     "loading": "Budget wird zum Bearbeiten geladen",
     "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Budgetdetails.",
@@ -3707,6 +3706,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Details speichern",
     "saving": "Wird gespeichert…",
+    "saved": "Änderungen am Budget gespeichert.",
     "discardTitle": "Nicht gespeicherte Änderungen verwerfen?",
     "discardMessage": "Ihre nicht gespeicherten Änderungen am Budget gehen verloren.",
     "discard": "Änderungen verwerfen",

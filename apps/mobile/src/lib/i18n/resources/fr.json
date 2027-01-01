@@ -3688,7 +3688,6 @@
   },
   "budgetEdit": {
     "title": "Modifier le budget",
-    "helper": "Modifiez le nom et la description de ce budget",
     "back": "Retour aux budgets",
     "loading": "Chargement de l’éditeur du budget",
     "stale": "L’actualisation a échoué. Vous voyez les détails du budget déjà chargés.",
@@ -3707,6 +3706,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Enregistrer les détails",
     "saving": "Enregistrement…",
+    "saved": "Modifications du budget enregistrées.",
     "discardTitle": "Abandonner les modifications ?",
     "discardMessage": "Les modifications non enregistrées de ce budget seront perdues.",
     "discard": "Abandonner les modifications",
