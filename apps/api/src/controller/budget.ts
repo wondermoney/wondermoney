@@ -224,9 +224,9 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
   // Serialize creates by this member, so even concurrent saves have just one first budget.
   // A deleted budget still counts. A shared budget somebody else created does not.
   const firstBudget = await DI.em.transactional(async (tx) => {
-    // Before the member's row: households are locked before any person's (`lockTenant`).
-    if (budgetVisibilityOf(budget) === 'household') await keepGoalCounting(tx, budget.tenantKey.tenantKey);
     await tx.lock(user, LockMode.PESSIMISTIC_WRITE);
+    // After the member's row, which the same member's running restore holds until it ends.
+    if (budgetVisibilityOf(budget) === 'household') await keepGoalCounting(tx, budget.tenantKey.tenantKey);
     const previous = await tx.findOne(Budget, { appuserKey: user, tenantKey: budget.tenantKey }, { fields: ['budgetKey'] });
     await tx.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
     return !previous;

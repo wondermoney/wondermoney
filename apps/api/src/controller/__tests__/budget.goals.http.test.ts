@@ -257,7 +257,7 @@ describe('goals in a budget', () => {
       try {
         await vi.waitFor(async () => {
           const [row] = await db.em().getConnection().execute<{ waiting: boolean }[]>(
-            `select exists (select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query like '%from tenant%') as waiting`,
+            `select exists (select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query like '%pg_advisory_xact_lock%') as waiting`,
           );
           expect(row?.waiting).toBe(true);
         });

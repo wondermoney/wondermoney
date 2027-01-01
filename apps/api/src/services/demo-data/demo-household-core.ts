@@ -116,7 +116,7 @@ export async function upsertDemoHouseholdCore(em: EntityManager, appuser: Appuse
   const existingBudget = await em.findOne(Budget, sampleBudget);
   if (!existingBudget || existingBudget.deletedAt) {
     // It comes beside whatever budgets the household made itself: the one counting goals goes on doing so.
-    await em.flush();
+    await em.flush(); // A household created just now has no key before this.
     await keepGoalCounting(em, tenant.tenantKey);
     if (existingBudget) existingBudget.countsGoals = false;
   }
