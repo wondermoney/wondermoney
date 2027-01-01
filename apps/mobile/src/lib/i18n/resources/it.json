@@ -1211,6 +1211,9 @@
     "reviewResult": {
       "busy": "È in corso l’abbinamento dei trasferimenti. Riprova tra poco.",
       "ambiguous": "Un accredito su quel conto potrebbe essere l’altro lato, ma è nascosto, in una categoria di Entrate, collegato come rimborso, oppure ce n’è più di uno. Modificalo lì o aggiungi tu il movimento in entrata.",
+      "transfer-linked": "Questo trasferimento è già collegato a un movimento in entrata, quindi non è possibile aggiungerne un altro. Salva senza aggiungerlo.",
+      "destination-not-manual": "Questo conto è chiuso o collegato a una banca, quindi non è possibile aggiungere un movimento in entrata. Scegli un altro conto o salva senza aggiungerlo.",
+      "destination-not-found": "Questa destinazione non è più disponibile. Scegline un’altra.",
       "demo": "I profili demo sono in sola lettura. Le transazioni selezionate non sono state modificate",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

@@ -208,8 +208,9 @@ export async function onlyWritableTransactions<T extends { accountKey?: null | P
 }
 
 /**
- * Refuse a write to the transaction unless the actor may change its account. A transaction the
- * actor cannot see, or with no account, is left to the caller (its own 404, or no account rule).
+ * Refuse a write to the transaction unless the actor may change its account. One that doesn't exist, or
+ * with no account, is left to the caller (its own 404, or no account rule). One on an account they
+ * cannot see is answered as one that doesn't exist, without naming the account.
  */
 export async function assertTransactionWritable(em: EntityManager, transactionKey: number, actor: AccountActor): Promise<void> {
   const rows = (await em.getConnection().execute(
@@ -220,5 +221,7 @@ export async function assertTransactionWritable(em: EntityManager, transactionKe
   )) as { account_key: null | number }[];
   const accountKey = rows[0]?.account_key;
   if (accountKey == null) return;
-  await assertAccountWritable(em, accountKey, actor);
+  const access = await accountAccessOf(em, accountKey, actor);
+  if (!access) throw new NotFoundError('Transaction not found');
+  if (!canWrite(access)) throw new ForbiddenError(ACCOUNT_READ_ONLY_MESSAGE, ERROR_CODE.ACCOUNT_READ_ONLY);
 }

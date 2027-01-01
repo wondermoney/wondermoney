@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { dataFiles, emptyHousehold, exportBytes } from '@app/__tests__/__helpers__/restore-fixtures';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
@@ -609,6 +609,72 @@ describe('what is still owed on a debt goal', () => {
       await expect(standing(goal)).resolves.toMatchObject({ owed: 600 });
       await db.em().nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { appuserSettlementAmount: -180, settlementAmount: -200 });
       await expect(standing(goal)).resolves.toMatchObject({ owed: 800 });
+    });
+  });
+
+  describe('a payment goals in both of its currencies pay', () => {
+    /** A dollar and a euro debt of 1000, each half paid by one payment of 400 dollars, 360 euros to its owner, on a private account. */
+    async function paidByBoth() {
+      const household = await seedHousehold(db.em());
+      const partner = await addPartner(db.em(), household);
+      const euros = await debtGoal(household);
+      const em = db.em();
+      const usd = await currencyFor(em, 'USD');
+      const account = await addAccount(em, household, { currency: usd, isPrivate: true });
+      const { goalKey } = await service().createGoal({ ...euros.context, currencyKey: usd.currencyKey, currentBalance: 1000, minimumPayment: 100, name: 'Dollar card', targetAmount: 1000, type: GoalType.DEBT_PAYDOWN });
+      em.create(GoalActivity, { amount: 200, appuserKey: household.appuser, currencyKey: usd, goalKey: await em.findOneOrFail(Goal, { goalKey }), tenantKey: household.tenant, type: GoalActivityType.ASSIGNED }, { partial: true });
+      setDay(3);
+      await euros.assign(180);
+      await em.flush();
+      const payment = await addTransaction(db.em(), household, { account, amount: -400, currency: usd, date: dateOf(3), status: 'BOOKED' });
+      const restate = (settled: number, inEuros: number) => db.em().nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { appuserCurrencyKey: household.currency, appuserSettlementAmount: -inEuros, settlementAmount: -settled });
+      await restate(400, 360);
+      vi.setSystemTime(Date.now() + 1000);
+      await service().fundTransactionFromGoal({ ...euros.context, amount: 200, goalKey, transactionKey: payment.transactionKey });
+      await euros.link(payment, 180);
+      const members = [euros.context, { appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey }];
+      const owedIn = async (context: { appuserKey: number; tenantKey: number }) => {
+        const em = db.em();
+        setTenantContext(em, context);
+        return Object.fromEntries<number>((await new GoalService(em).listGoals(context)).map(({ currencyCode, summary }) => [String(currencyCode), summary.remainingToTarget] as const));
+      };
+      return { account, context: euros.context, household, members, owedIn, payment, restate };
+    }
+
+    it('counts for each goal in its own currency, and by its share once the bank books less', async () => {
+      const { context, owedIn, restate } = await paidByBoth();
+      await expect(owedIn(context)).resolves.toEqual({ EUR: 820, USD: 800 });
+      // Half of it: each goal paid half, so each counts half of what it gave.
+      await restate(200, 180);
+      await expect(owedIn(context)).resolves.toEqual({ EUR: 910, USD: 900 });
+      // The euro's rate alone moved: 180 of 300 euros and half of the dollars are more than all of it.
+      await restate(400, 300);
+      await expect(owedIn(context)).resolves.toEqual({ EUR: 836.3636, USD: 818.1818 });
+      await restate(400, 450);
+      await expect(owedIn(context)).resolves.toEqual({ EUR: 820, USD: 800 });
+    });
+
+    it('owes the refunded part again, by the share each goal paid', async () => {
+      const { account, context, household, owedIn, payment } = await paidByBoth();
+      const refund = await addTransaction(db.em(), household, { account, amount: 100, currency: account.currencyKey, date: dateOf(4), status: 'BOOKED' });
+      await linkReimbursement(db.em(), context, refund.transactionKey, { amount: 100, expenseTransactionKey: payment.transactionKey });
+      await expect(owedIn(context)).resolves.toEqual({ EUR: 865, USD: 850 });
+    });
+
+    it('reads the same for both members, and after either exports and restores it', async () => {
+      const { context, members, owedIn, restate } = await paidByBoth();
+      await restate(200, 180);
+      for (const member of members) {
+        await expect(owedIn(member)).resolves.toEqual({ EUR: 910, USD: 900 });
+        const bytes = await exportBytes(db.em(), member);
+        const fundings = dataFiles(bytes)['goal-transaction-fundings'] ?? [];
+        // The other member cannot see the payment, so their file says only what it still counts.
+        expect(fundings.map(({ amount, currency }) => [amount, currency])).toEqual(member === context ? [['200', 'USD'], ['180', 'EUR']] : []);
+        const target = await emptyHousehold(db.em());
+        const restored = { appuserKey: target.appuser.appuserKey, tenantKey: target.tenant.tenantKey };
+        await restoreHousehold(db.em(), restored, await readRestoreArchive(bytes, {}), { dryRun: false });
+        await expect(owedIn(restored)).resolves.toEqual({ EUR: 910, USD: 900 });
+      }
     });
   });
 

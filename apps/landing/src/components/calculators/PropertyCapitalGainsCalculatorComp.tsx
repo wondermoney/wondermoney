@@ -7,6 +7,8 @@ import ResultSaveCard from "./ResultSaveCard";
 import {
   CAPITAL_GAINS_EXAMPLE,
   CAPITAL_GAINS_LIMITS,
+  CAPITAL_GAINS_RELIEF,
+  CAPITAL_GAINS_SALE_YEARS,
   CAPITAL_GAINS_TABLES,
   computeCapitalGains,
   type CapitalGainsField,
@@ -16,12 +18,18 @@ import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber, formatPercent, numberFormatter } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
+import { RadioGroup } from "@/components/ui/radioGroup";
 import { Select } from "@/components/ui/select";
 import { FieldMessage } from "@/components/ui/fieldMessage";
 
 const k = (key: string) => `tools.propertyCapitalGains.${key}`;
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const CHECKLIST = ["domicile", "reinvest", "declare", "occupy", "register"] as const;
+/** The conditions of each 2027 rule, listed under the result. The calculator doesn't check them. */
+const RELIEF_CONDITIONS = {
+  homeUse: ["conditionUse", "conditionRent", "conditionPayer"],
+  loan: ["conditionDeadline", "conditionLoan"],
+} as const;
 
 export default function PropertyCapitalGainsCalculatorComp({ locale }: { locale: Lang }) {
   return (
@@ -56,7 +64,7 @@ function PropertyCapitalGainsCalculator() {
       ? t(k(`errors.${code}`), {
           max: numberFormatter(locale).format(CAPITAL_GAINS_LIMITS.amount),
           year: String(CAPITAL_GAINS_TABLES.firstYear),
-          saleYear: String(CAPITAL_GAINS_TABLES.saleYear),
+          saleYear: String(input.saleYear),
         })
       : undefined;
   };
@@ -77,7 +85,7 @@ function PropertyCapitalGainsCalculator() {
   const monthSelect = (field: "purchaseMonth" | "saleMonth") => (
     <div className="space-y-1.5">
       <label htmlFor={`capitalGains-${field}`} className="block text-sm font-medium text-foreground">
-        {t(k(`fields.${field}`), { saleYear: String(CAPITAL_GAINS_TABLES.saleYear) })}
+        {t(k(`fields.${field}`))}
       </label>
       <Select
         id={`capitalGains-${field}`}
@@ -96,6 +104,22 @@ function PropertyCapitalGainsCalculator() {
     </div>
   );
 
+  // The rules of 2027 are for sales from that year, of a property that isn't the own permanent home.
+  const reliefOffered = input.saleYear >= 2027 && !input.ownPermanentHome;
+  const reliefKind = input.relief === "loanAll" || input.relief === "loanPart" ? "loan" : input.relief;
+  const limit = (value: number) => formatMoney(locale, value, { decimals: 0 });
+  const reliefNote = () => {
+    if (!result || result.reliefOutcome === "none") return undefined;
+    const { homeUse, loan } = CAPITAL_GAINS_RELIEF;
+    return t(k(`relief.${result.reliefOutcome}`), {
+      limit: limit(reliefKind === "loan" ? loan.upTo : homeUse.reducedUpTo),
+      excludedLimit: limit(homeUse.excludedUpTo),
+      excluded: money(result.excludedGain),
+      maxExcluded: limit(loan.maxExcludedGain),
+      percent: formatPercent(locale, result.inclusionPercent, { decimals: 0 }),
+    });
+  };
+
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
@@ -112,13 +136,27 @@ function PropertyCapitalGainsCalculator() {
               onChange={(value) => setInput((current) => ({ ...current, purchaseYear: value }))}
               min={CAPITAL_GAINS_TABLES.firstYear}
               kind="whole"
-              max={CAPITAL_GAINS_TABLES.saleYear}
+              max={input.saleYear}
               error={err("purchaseYear")}
             />
             {monthSelect("purchaseMonth")}
           </div>
-          {monthSelect("saleMonth")}
-          <p className="text-xs text-muted-foreground">{t(k("help.dates"), { saleYear: String(CAPITAL_GAINS_TABLES.saleYear) })}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <RadioGroup
+              name="capitalGains-saleYear"
+              legend={t(k("fields.saleYear"))}
+              value={String(input.saleYear)}
+              options={CAPITAL_GAINS_SALE_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+              onChange={(value) =>
+                setInput((current) => ({
+                  ...current,
+                  saleYear: CAPITAL_GAINS_SALE_YEARS.find((year) => String(year) === value) ?? current.saleYear,
+                }))
+              }
+            />
+            {monthSelect("saleMonth")}
+          </div>
+          <p className="text-xs text-muted-foreground">{t(k("help.dates"))}</p>
         </fieldset>
         <div className="border-t border-border pt-5">
           <fieldset className="space-y-4">
@@ -164,6 +202,41 @@ function PropertyCapitalGainsCalculator() {
             )}
           </fieldset>
         </div>
+        {reliefOffered && (
+          <div className="space-y-4 border-t border-border pt-5">
+            <RadioGroup
+              name="capitalGains-relief"
+              legend={t(k("relief.title"))}
+              legendClassName="text-lg font-semibold"
+              variant="cards"
+              columns={1}
+              value={reliefKind}
+              options={[
+                { value: "none", label: t(k("relief.none")) },
+                { value: "homeUse", label: t(k("relief.homeUse")) },
+                { value: "loan", label: t(k("relief.loan")) },
+              ]}
+              onChange={(value) =>
+                setInput((current) => ({ ...current, relief: value === "loan" ? "loanAll" : value }))
+              }
+              help={t(k("relief.help"))}
+            />
+            {reliefKind === "loan" && (
+              <RadioGroup
+                name="capitalGains-reliefLoan"
+                legend={t(k("relief.loanAmount"))}
+                variant="cards"
+                columns={1}
+                value={input.relief}
+                options={[
+                  { value: "loanAll", label: t(k("relief.loanAll")) },
+                  { value: "loanPart", label: t(k("relief.loanPart")) },
+                ]}
+                onChange={(relief) => setInput((current) => ({ ...current, relief }))}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div className="space-y-5 rounded-card border border-border bg-background p-6 lg:sticky lg:top-24">
         {!result && <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>}
@@ -172,6 +245,24 @@ function PropertyCapitalGainsCalculator() {
             <CalculatorResult
               items={[
                 { label: t(k("result.extraTax")), value: money(result.extraTax), highlight: true, id: "capitalGains-extraTax" },
+              ]}
+            />
+            {(result.reliefOutcome !== "none" || result.coefficientFromEarlierYear) && (
+              <div className="space-y-2 text-sm text-foreground">
+                {result.reliefOutcome !== "none" && <p id="capitalGains-reliefNote">{reliefNote()}</p>}
+                {result.coefficientFromEarlierYear && (
+                  <p id="capitalGains-coefficientNote">
+                    {t(k("result.coefficientNote"), {
+                      saleYear: String(input.saleYear),
+                      coefficientsYear: String(CAPITAL_GAINS_TABLES.coefficientsYear),
+                      portaria: CAPITAL_GAINS_TABLES.portaria,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+            <CalculatorResult
+              items={[
                 { label: t(k("result.cashAfter")), value: money(result.cashAfter) },
                 ...(result.taxValueApplied
                   ? [{ label: t(k("result.realizationValue")), value: money(result.realizationValue) }]
@@ -191,8 +282,16 @@ function PropertyCapitalGainsCalculator() {
                 ...(input.ownPermanentHome
                   ? [{ label: t(k("result.exemptPercent")), value: formatPercent(locale, result.exemptPercent, { decimals: 2 }) }]
                   : []),
+                ...(result.excludedGain > 0
+                  ? [{ label: t(k("result.excludedGain")), value: money(result.excludedGain) }]
+                  : []),
                 { label: t(k("result.taxableGain")), value: money(result.taxableGain) },
-                { label: t(k("result.includedIncome")), value: money(result.includedIncome) },
+                {
+                  label: t(k("result.includedIncome"), {
+                    percent: formatPercent(locale, result.inclusionPercent, { decimals: 0 }),
+                  }),
+                  value: money(result.includedIncome),
+                },
               ]}
             />
             <div className="space-y-2 text-sm">
@@ -202,6 +301,17 @@ function PropertyCapitalGainsCalculator() {
               {result.taxValueApplied && <p className="text-foreground">{t(k("result.taxValueApplied"))}</p>}
             </div>
             <ResultSaveCard />
+            {reliefOffered && reliefKind !== "none" && (
+              <div className="space-y-2 text-sm">
+                <p className="font-medium text-foreground">{t(k("relief.conditionsTitle"))}</p>
+                <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                  {RELIEF_CONDITIONS[reliefKind].map((item) => (
+                    <li key={item}>{t(k(`relief.${item}`))}</li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground">{t(k("checklist.note"))}</p>
+              </div>
+            )}
             {input.ownPermanentHome && (
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-foreground">{t(k("checklist.title"))}</p>

@@ -2504,9 +2504,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           />
           {fundGoalTransaction && (
             <FundTransactionFromGoalDialog
-              currencyCode={fundGoalTransaction.currencyCode}
+              amounts={fundGoalTransaction.amounts}
               isOpen
-              maxAmount={fundGoalTransaction.maxAmount}
               onOpenChange={(open) => {
                 if (!open) setFundGoalTransaction(null);
               }}

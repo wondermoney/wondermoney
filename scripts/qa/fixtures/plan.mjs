@@ -139,20 +139,17 @@ export function moneyPlan(fixture, now) {
   if (fixture === 'budget-adjustment' || fixture === 'budget-starting-balance') {
     // One category, so its menu is the only one on the page. Rollover is what the starting one turns on.
     const adjusted = fixture === 'budget-adjustment'
+    const plan = { amountBudgeted: 50, recurrency: 'MONTHLY', rolloverEnabled: adjusted }
+    const next = prior(-1, 1)
     return {
       entries,
       bills,
       opened: day(0),
       budget: { name: 'Rolling plan', periodStartDay: 1 },
       lines: [
-        {
-          year,
-          month: month + 1,
-          amountBudgeted: 50,
-          recurrency: 'MONTHLY',
-          rolloverEnabled: adjusted,
-          adjustment: adjusted ? 400 : null,
-        },
+        { ...plan, year, month: month + 1, adjustment: adjusted ? 400 : null },
+        // The month that what is left carries into.
+        { ...plan, year: next.getUTCFullYear(), month: next.getUTCMonth() + 1 },
       ],
     }
   }

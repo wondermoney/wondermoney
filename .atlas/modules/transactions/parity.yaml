@@ -306,6 +306,7 @@ manual-transfer-choice:
     - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.
     - When a deposit there is hidden, income, a reimbursement or one of several, both show the same note instead of the switch. The owner fixture has no such deposit, so component tests cover it.
     - Once saved, both list the added entry as "Incoming transfer", since it has no description. An outgoing transfer without one is "Transfer to" its destination, or "Outgoing transfer" when the reader can't see that account.
+    - A refused destination (gone, closed, connected to a bank or already linked) says why and what to do. Web says it in a toast, native in the sheet, and both keep the amount typed. A destination that is gone when it is chosen shows the reason in the web editor and in a native alert. No flow captures a refusal.
 manual-transfer-decision:
   checks:
     - label: Keep

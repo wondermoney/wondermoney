@@ -13,20 +13,32 @@
  * excluded when the realisation value, net of the loan repaid, is reinvested in another one (art.
  * 10(5)(a)), in proportion to the amount reinvested (art. 10(12)). Not supported: non-residents,
  * properties acquired before 1989, companies, inheritances and gifts, proof of a lower price under
- * art. 44(5)-(6), solidarity surcharge and deductions from tax.
+ * art. 44(5)-(6), the reinvestment in homes for affordable letting (art. 10(7)), solidarity surcharge
+ * and deductions from tax.
+ *
+ * Sales in 2027 (Lei n.º 71-D/2026, art. 92.º, read on 2027-01-01 in the Diário da República) use the
+ * 2027 brackets and can use three new rules, all for a property that isn't the seller's own permanent
+ * home (art. 10(32), (33) and (37)). The 2027 coefficients aren't published yet, so the 2026 ones
+ * apply and the page says so next to the result. A sale in 2026 keeps the 2026 rules.
  *
  * Money is handled in integer cents internally and returned in euros.
  */
-import { annualBracketTaxCents } from "./payroll";
+import { ANNUAL_IRS_BRACKETS_2026, ANNUAL_IRS_BRACKETS_2027, annualBracketTaxCents } from "./payroll";
 
 /** Hundredths of the coefficient for each acquisition year (sales in 2026), Portaria n.º 457/2026/1. */
 function byYears(hundredths: number, from: number, to = from): Array<[number, number]> {
   return Array.from({ length: to - from + 1 }, (_, index) => [from + index, hundredths]);
 }
 
+export const CAPITAL_GAINS_SALE_YEARS = [2026, 2027] as const;
+export type CapitalGainsSaleYear = (typeof CAPITAL_GAINS_SALE_YEARS)[number];
+
+const BRACKETS = { 2026: ANNUAL_IRS_BRACKETS_2026, 2027: ANNUAL_IRS_BRACKETS_2027 } as const;
+
 export const CAPITAL_GAINS_TABLES = {
-  saleYear: 2026,
-  reviewed: "2026-11-20",
+  /** Sale year the coefficients below were published for. Later sales use them until the next portaria. */
+  coefficientsYear: 2026,
+  reviewed: "2027-01-01",
   portaria: "Portaria n.º 457/2026/1, de 15 de outubro",
   /** Properties acquired before 1 January 1989 have their own regime and are not supported. */
   firstYear: 1989,
@@ -45,6 +57,24 @@ export const CAPITAL_GAINS_TABLES = {
     ...byYears(223, 1992), ...byYears(243, 1991), ...byYears(275, 1990), ...byYears(307, 1989),
   ]) as Record<number, number>,
 } as const;
+
+/**
+ * The rules for sales from 1 January 2027 of a property that isn't the seller's own permanent home,
+ * CIRS art. 10(32), (33) and (37) in the wording of Lei n.º 71-D/2026, art. 92.º. The limits are on
+ * the realisation value, in euros.
+ */
+export const CAPITAL_GAINS_RELIEF = {
+  /** The sale becomes the buyer's permanent home, or a tenant's within the affordable rent limits. */
+  homeUse: { excludedUpTo: 300_000, reducedUpTo: 500_000, reducedInclusionBp: 2500 },
+  /** The value of the sale, net of the loan on the property sold, repays a home loan. */
+  loan: { upTo: 300_000, maxExcludedGain: 50_000 },
+} as const;
+
+/** What the seller says will happen to the property or to the money. `loanPart` is not calculated (art. 10(38)). */
+export type CapitalGainsRelief = "none" | "homeUse" | "loanAll" | "loanPart";
+/** What the rule did to the result. */
+export type CapitalGainsReliefOutcome =
+  | "none" | "excluded" | "reduced" | "loanExcluded" | "loanPartNotCalculated" | "aboveLimit";
 
 export const CAPITAL_GAINS_LIMITS = { amount: 100_000_000 } as const;
 
@@ -67,7 +97,7 @@ export interface CapitalGainsInput {
   purchaseValue: number;
   purchaseYear: number;
   purchaseMonth: number;
-  /** Month of the sale, in the sale year. */
+  saleYear: CapitalGainsSaleYear;
   saleMonth: number;
   /** IMT and Imposto do Selo paid at the purchase, plus other acquisition costs. */
   purchaseExpenses: number;
@@ -79,6 +109,8 @@ export interface CapitalGainsInput {
   otherIncome: number;
   joint: boolean;
   ownPermanentHome: boolean;
+  /** One of the rules for sales from 2027. Ignored for a 2026 sale and for the own permanent home. */
+  relief: CapitalGainsRelief;
   /** Amount reinvested in another own permanent home. */
   reinvested: number;
   /** Loan capital repaid with the proceeds of the sale. */
@@ -86,9 +118,9 @@ export interface CapitalGainsInput {
 }
 
 export const CAPITAL_GAINS_EXAMPLE: CapitalGainsInput = {
-  saleValue: 300_000, purchaseValue: 150_000, purchaseYear: 2012, purchaseMonth: 5, saleMonth: 6,
+  saleValue: 300_000, purchaseValue: 150_000, purchaseYear: 2012, purchaseMonth: 5, saleYear: 2027, saleMonth: 6,
   purchaseExpenses: 6_000, worksExpenses: 10_000, saleExpenses: 9_000, otherIncome: 30_000,
-  joint: false, ownPermanentHome: false, reinvested: 0, loanRepaid: 0,
+  joint: false, ownPermanentHome: false, relief: "none", reinvested: 0, loanRepaid: 0,
 };
 
 const cents = (euros: number) => Math.round(euros * 100);
@@ -102,12 +134,32 @@ function checkAmount(value: number, { allowZero }: { allowZero: boolean }): Fiel
 }
 
 /** Extra IRS caused by adding `addedCents` to `otherCents`, with simple splitting for a couple. */
-function extraIrsCents(otherCents: number, addedCents: number, joint: boolean): number {
+function extraIrsCents(otherCents: number, addedCents: number, joint: boolean, saleYear: CapitalGainsSaleYear): number {
+  const tax = (value: number) => annualBracketTaxCents(value, BRACKETS[saleYear]);
   if (joint) {
-    const half = (value: number) => annualBracketTaxCents(Math.round(value / 2));
+    const half = (value: number) => tax(Math.round(value / 2));
     return 2 * (half(otherCents + addedCents) - half(otherCents));
   }
-  return annualBracketTaxCents(otherCents + addedCents) - annualBracketTaxCents(otherCents);
+  return tax(otherCents + addedCents) - tax(otherCents);
+}
+
+/** Gain excluded and share of the rest that counts, by the rules for sales from 2027. */
+function applyRelief(relief: CapitalGainsRelief, realizationCents: number, gainCents: number): {
+  outcome: CapitalGainsReliefOutcome; excludedCents: number; inclusionBp: number;
+} {
+  const general = { excludedCents: 0, inclusionBp: CAPITAL_GAINS_TABLES.inclusionBp };
+  const { homeUse, loan } = CAPITAL_GAINS_RELIEF;
+  if (relief === "none" || gainCents <= 0) return { outcome: "none", ...general };
+  if (relief === "homeUse") {
+    if (realizationCents <= cents(homeUse.excludedUpTo)) return { ...general, outcome: "excluded", excludedCents: gainCents };
+    if (realizationCents <= cents(homeUse.reducedUpTo)) {
+      return { ...general, outcome: "reduced", inclusionBp: homeUse.reducedInclusionBp };
+    }
+    return { outcome: "aboveLimit", ...general };
+  }
+  if (realizationCents > cents(loan.upTo)) return { outcome: "aboveLimit", ...general };
+  if (relief === "loanPart") return { outcome: "loanPartNotCalculated", ...general };
+  return { ...general, outcome: "loanExcluded", excludedCents: Math.min(gainCents, cents(loan.maxExcludedGain)) };
 }
 
 export function computeCapitalGains(input: CapitalGainsInput) {
@@ -127,7 +179,8 @@ export function computeCapitalGains(input: CapitalGainsInput) {
     set("loanRepaid", checkAmount(input.loanRepaid, { allowZero: true }));
     if (!errors.loanRepaid && input.loanRepaid > input.saleValue) errors.loanRepaid = "loanTooLarge";
   }
-  const { saleYear, firstYear } = CAPITAL_GAINS_TABLES;
+  const { saleYear } = input;
+  const { firstYear } = CAPITAL_GAINS_TABLES;
   if (!Number.isInteger(input.purchaseYear)) errors.purchaseYear = "required";
   else if (input.purchaseYear < firstYear) errors.purchaseYear = "yearTooOld";
   else if (input.purchaseYear > saleYear) errors.purchaseYear = "yearTooNew";
@@ -163,9 +216,12 @@ export function computeCapitalGains(input: CapitalGainsInput) {
       ? 10_000
       : Math.min(10_000, Math.round((cents(input.reinvested) * 10_000) / reinvestableCents));
   }
-  const taxableGainCents = gainCents > 0 ? Math.round((gainCents * (10_000 - exemptBp)) / 10_000) : 0;
-  const includedCents = Math.round((taxableGainCents * CAPITAL_GAINS_TABLES.inclusionBp) / 10_000);
-  const extraTaxCents = extraIrsCents(cents(input.otherIncome), includedCents, input.joint);
+  const relief = applyRelief(saleYear >= 2027 && !input.ownPermanentHome ? input.relief : "none", realizationCents, gainCents);
+  const taxableGainCents = gainCents > 0
+    ? Math.round(((gainCents - relief.excludedCents) * (10_000 - exemptBp)) / 10_000)
+    : 0;
+  const includedCents = Math.round((taxableGainCents * relief.inclusionBp) / 10_000);
+  const extraTaxCents = extraIrsCents(cents(input.otherIncome), includedCents, input.joint, saleYear);
   const cashAfterCents = saleCents - cents(input.saleExpenses) - loanCents - extraTaxCents;
 
   return {
@@ -176,12 +232,17 @@ export function computeCapitalGains(input: CapitalGainsInput) {
       taxValueApplied,
       coefficientApplied,
       coefficient: coefficientHundredths / 100,
+      /** The coefficient is the one published for an earlier sale year: the sale year's isn't out yet. */
+      coefficientFromEarlierYear: coefficientApplied && saleYear > CAPITAL_GAINS_TABLES.coefficientsYear,
       adjustedPurchase: euros(adjustedPurchaseCents),
       expenses: euros(expensesCents),
       gain: euros(gainCents),
       isLoss: gainCents < 0,
       exemptPercent: exemptBp / 100,
+      reliefOutcome: relief.outcome,
+      excludedGain: euros(relief.excludedCents),
       taxableGain: euros(taxableGainCents),
+      inclusionPercent: relief.inclusionBp / 100,
       includedIncome: euros(includedCents),
       extraTax: euros(extraTaxCents),
       cashAfter: euros(cashAfterCents),

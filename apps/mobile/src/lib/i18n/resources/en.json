@@ -1211,6 +1211,9 @@
     "reviewResult": {
       "busy": "Transfers are being matched right now. Try again in a moment.",
       "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
+      "transfer-linked": "This transfer is already linked to an incoming transaction, so another can’t be added. Save without adding one.",
+      "destination-not-manual": "This account is closed or connected to a bank, so an incoming transaction can’t be added to it. Choose another account, or save without adding one.",
+      "destination-not-found": "This destination is no longer available. Choose another one.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
