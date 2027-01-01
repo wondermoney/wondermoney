@@ -5994,6 +5994,34 @@
       "currency": "Choisissez la devise de règlement."
     }
   },
+  "holdingPrice": {
+    "title": "Historique du cours",
+    "set": "Définir le cours",
+    "setTitle": "Définir un cours",
+    "editTitle": "Modifier le cours manuel",
+    "description": "Un cours manuel est en {{currency}} et ne vaut que pour votre foyer. Un cours de marché plus récent le remplace.",
+    "date": "Date",
+    "price": "Cours ({{currency}})",
+    "note": "Note (facultatif)",
+    "save": "Enregistrer le cours",
+    "remove": "Supprimer le cours manuel",
+    "removeTitle": "Supprimer le cours manuel du {{date}} ?",
+    "removeDescription": "Le cours de marché s’applique à nouveau, et l’historique du portefeuille est recalculé à partir de cette date.",
+    "removeConfirm": "Supprimer",
+    "loadError": "L’historique du cours n’a pas pu être chargé.",
+    "empty": "Pas encore d’historique du cours pour cette position.",
+    "noCurrency": "Ce titre n’a pas de devise : aucun cours ne peut être défini.",
+    "manual": "Manuel",
+    "manualLegend": "Les cours manuels sont signalés par un point évidé.",
+    "inheritedManual": "Le cours à cette date vient d’un cours manuel antérieur.",
+    "marketSources": "Cours de marché fournis par {{providers}}.",
+    "failures": {
+      "demo": "Ce compte de démonstration est en lecture seule. Les cours manuels ne peuvent pas être modifiés.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Le cours n’a pas pu être enregistré. Réessayez.",
+      "remove": "Le cours manuel n’a pas pu être supprimé. Réessayez."
+    }
+  },
   "holdingDetail": {
     "back": "Retour au portefeuille",
     "loading": "Chargement des détails de la position",

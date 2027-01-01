@@ -180,6 +180,7 @@ holding-detail:
         - Current value
   notes:
     - Each trade's row menu has Edit and Delete, as in Transactions. Deleting the only trade goes back to the portfolio.
+    - Price history has the same chart, sources and manual prices on every client. People who can change the household set, change or remove a price for a day. Cash and savings certificates have no such section.
 portfolio-settings:
   checks:
     - label: Portfolio settings

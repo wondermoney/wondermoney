@@ -62,6 +62,13 @@ export const isRealizedGainsQuery = (queryKey: readonly unknown[], epochId: numb
 export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const
 )
+/** Under `portfolio-analytics`, so a manual price, which changes what a trade does, refreshes it with the rest. */
+export const holdingPriceHistoryKey = (epochId: number, financialAssetKey: number) => (
+  ['portfolio-analytics', epochId, 'holding-prices', financialAssetKey] as const
+)
+export const holdingPriceOnDayKey = (epochId: number, financialAssetKey: number, date: string) => (
+  [...holdingPriceHistoryKey(epochId, financialAssetKey), date] as const
+)
 /** Under `portfolio-analytics`, so a trade write asks for it again. */
 export const redemptionEstimateKey = (epochId: number, request: unknown) => (
   ['portfolio-analytics', epochId, 'redemption-estimate', request] as const

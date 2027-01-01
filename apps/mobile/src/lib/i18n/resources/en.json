@@ -5994,6 +5994,34 @@
       "currency": "Choose a settlement currency."
     }
   },
+  "holdingPrice": {
+    "title": "Price history",
+    "set": "Set price",
+    "setTitle": "Set a price",
+    "editTitle": "Edit manual price",
+    "description": "A manual price is in {{currency}} and applies to your household only. A newer market price takes over from it.",
+    "date": "Date",
+    "price": "Price ({{currency}})",
+    "note": "Note (optional)",
+    "save": "Save price",
+    "remove": "Remove manual price",
+    "removeTitle": "Remove the manual price for {{date}}?",
+    "removeDescription": "The market price applies again, and the portfolio history is recalculated from that date.",
+    "removeConfirm": "Remove",
+    "loadError": "Price history could not be loaded.",
+    "empty": "There is no price history for this holding yet.",
+    "noCurrency": "This security has no currency, so a price cannot be set for it.",
+    "manual": "Manual",
+    "manualLegend": "Manual prices are marked with an outlined dot.",
+    "inheritedManual": "The price on this date comes from an earlier manual price.",
+    "marketSources": "Market prices from {{providers}}.",
+    "failures": {
+      "demo": "This demo account is read-only. Manual prices cannot be changed.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Could not save the price. Try again.",
+      "remove": "Could not remove the manual price. Try again."
+    }
+  },
   "holdingDetail": {
     "back": "Back to portfolio",
     "loading": "Loading holding details",
