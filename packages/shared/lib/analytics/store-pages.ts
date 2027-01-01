@@ -1,13 +1,13 @@
-/** Exact page IDs the website puts in Play links. Checked against the live route list by storeLinks.test.ts. */
+/** Exact page IDs the website puts in Play links. Checked against every page of the site by storeLinks.test.ts. */
 export const STORE_PAGE_IDS = [
   'adFragmentation', 'adNetWorth', 'adOpenBanking', 'alternativaExcel', 'appFinancasPortugal', 'compareActualBudget',
   'compareFinary', 'compareFireflyIii', 'compareGhostfolio', 'compareGnucash', 'compareLunchMoney', 'compareMonarch',
   'compareSure', 'compareWalletBudgetbakers', 'compareYnab', 'controloGastos', 'featureAccounts', 'featureAssistant', 'featureBudgeting', 'featureCategorization',
   'featureCredits', 'featureFinancialMarkets', 'featureGoals', 'featureHousehold', 'featureImports', 'featureMultiCurrency',
   'featureNetWorth', 'featurePortfolio', 'featurePrivacy', 'featureRecurring', 'featureReports', 'featureSelfHosting',
-  'gestaoFinanceira', 'pageAbout', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
+  'gestaoFinanceira', 'guideMoneyCheckin', 'pageAbout', 'pageBestBudgetingApps', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
   'pageHome', 'pageHowToCalculateNetWorth', 'pageLearn', 'pageNetWorthTracker', 'pageOpenBankingApp', 'pagePersonalFinanceApp',
-  'pagePortfolioTracker', 'pageSupportUs', 'pageToolsHub', 'resourceBooks', 'resourceCourses', 'resourceEvents',
+  'pagePortfolioTracker', 'pageResources', 'pageSavingsGuide', 'pageSelfHostedApps', 'pageSupportUs', 'pageToolsHub', 'resourceBooks', 'resourceCourses', 'resourceEvents',
   'resourceForums', 'resourceNewsletters', 'resourcePodcasts', 'resourceYoutube', 'toolApplianceCost', 'toolBorrowingCapacity',
   'toolBrokerFees', 'toolBuyVsRent', 'toolCarLoan', 'toolCategoryBRegime', 'toolChildcare', 'toolChristmasAllowance',
   'toolCompoundInterest', 'toolCryptoTax', 'toolDebtToIncome', 'toolDepositRateIndex', 'toolDismissalCompensation',

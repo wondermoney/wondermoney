@@ -1322,6 +1322,12 @@ const SECTION_PAGE_IDS = {
 
 export type PageId = RouteId | (typeof SECTION_PAGE_IDS)[keyof typeof SECTION_PAGE_IDS]
 
+/** Every id `pageIdForPathname` can give, and so every id a store link can carry. */
+export const PAGE_IDS: ReadonlyArray<PageId> = [
+	...(Object.keys(ROUTE_SLUGS) as RouteId[]),
+	...Object.values(SECTION_PAGE_IDS),
+]
+
 let pageIdByPath: Map<string, PageId> | undefined
 
 /**
