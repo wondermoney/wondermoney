@@ -1,0 +1,67 @@
+---
+title: Mobile App mit Ihrem Server verwenden
+description: Die WonderMoney-App für iOS und Android mit dem eigenen Server verbinden.
+---
+
+Die WonderMoney-App funktioniert mit jedem WonderMoney-Server, nicht nur mit wonder.money.
+
+## App mit einem QR-Code verbinden [#connect-the-app-with-a-qr-code]
+
+Am schnellsten verbinden Sie die App, indem Sie einen Code aus der Web-App Ihres Servers scannen. So müssen Sie auf der Tastatur des Smartphones nichts eintippen.
+
+1. Öffnen Sie in der Web-App **Einstellungen → Sicherheit**.
+2. Wählen Sie unter **Mobile App verbinden** die Schaltfläche **QR-Code anzeigen**.
+3. Gehen Sie in der App zur Anmeldung (**Ich bin schon registriert** auf dem ersten Bildschirm), tippen Sie unter **Selbst gehostet?** auf **Mit eigenem Server verbinden** und dann auf **Kopplungscode scannen**, und richten Sie die Kamera auf den Code.
+
+Der Code funktioniert einmal und läuft nach zwei Minuten ab; lassen Sie sich danach einen neuen anzeigen. Ist für Ihr WonderMoney-Konto die Zwei-Faktor-Authentifizierung eingeschaltet, geben Sie den Code Ihrer Authentifizierungs-App im Web ein, bevor der QR-Code erscheint. Das Smartphone fragt nicht danach, weil die Anmeldung im Web diese Prüfung schon bestanden hat.
+
+Sie können den Code auch mit der Kamera-App des Smartphones scannen: Er ist ein Link mit `wondermoney://`, der die App öffnet. Bevor die App das Smartphone anmeldet, zeigt sie die Adresse des Servers aus dem Code und wartet auf Ihre Bestätigung. Einen Code aus einer anderen App oder von einem Server, der kein WonderMoney-Server ist, lehnt sie ab.
+
+## App von Hand verbinden [#connect-the-app-by-hand]
+
+1. Öffnen Sie die App, und gehen Sie zur Anmeldung (**Ich bin schon registriert** auf dem ersten Bildschirm).
+2. Tippen Sie unter **Selbst gehostet?** auf **Mit eigenem Server verbinden**.
+3. Geben Sie die Adresse Ihres Servers ein, also die `API_URL` aus Ihrer `.env`. Mit einem Hostnamen ist das dieselbe Adresse wie die der Web-App, zum Beispiel `money.example.com`.
+4. Tippen Sie auf **Verbinden**, und melden Sie sich dann mit Ihrem WonderMoney-Konto auf diesem Server an.
+
+Die App prüft die Adresse, bevor sie sie speichert. Ist der Server nicht erreichbar, kein WonderMoney-Server oder verlangt er eine neuere Version der App, sagt Ihnen die App das und behält den vorherigen Server.
+
+## Gekoppelte Geräte [#paired-devices]
+
+**Einstellungen → Sicherheit → Geräte** listet die Smartphones auf, die mit Ihrem WonderMoney-Konto verbunden sind, und wann jedes zuletzt aktiv war. **Widerrufen** meldet das Smartphone sofort ab; um es wieder zu verbinden, müssen Sie einen neuen Code scannen.
+
+## Push-Benachrichtigungen [#push-notifications]
+
+Die App kann Budgetwarnungen, Erinnerungen an Kartenabrechnungen und Warnungen zu Bankanbindungen als Push-Benachrichtigungen zeigen. Ihr Server braucht dafür keine Einstellung (siehe [Konfigurieren](/de/docs/self-hosting/configure#push-notifications)). Öffnen Sie in der App **Einstellungen → Benachrichtigungen**: Jede Push-Kategorie ist aus, bis Sie sie einschalten, und beim ersten Mal fragt das Smartphone nach der Berechtigung. Nachdem eine Bank verbunden wurde, bietet die App einmal auch Warnungen zu Bankanbindungen an. Die Erinnerung an den Wochencheck ist davon getrennt und steht unter [Experimentelle Funktionen](/de/docs/settings-security-privacy/preview-features#weekly-review). **Testbenachrichtigung senden** prüft den ganzen Weg. Wenn Sie auf eine Benachrichtigung tippen, öffnet sich der passende Bildschirm. Beim Abmelden wird das Smartphone entfernt, ebenso wenn Sie es unter **Geräte** widerrufen.
+
+### Welche App-Builds Ihr Server erreicht [#which-app-builds-your-server-can-reach]
+
+Benachrichtigungen laufen über den Push-Dienst von Expo. Das Push-Token eines Smartphones gehört zu dem Expo-Projekt, aus dem die App gebaut wurde, und dieses Projekt hält die Push-Zugangsdaten von Apple und Google. Bei der veröffentlichten WonderMoney-App ist das das Projekt des WonderMoney-Teams, nicht Ihres.
+
+Standardmäßig nimmt Expo eine Push-Anfrage für ein Token an, ohne zu prüfen, wer sie sendet. Wem das Projekt gehört, kann die erweiterte Sicherheit für Push-Benachrichtigungen einschalten, und von da an lehnt Expo Push-Anfragen ohne gültiges Zugriffstoken für dieses Projekt ab. Ihr Server erreicht Smartphones mit der veröffentlichten App also nur, solange dieses Projekt die erweiterte Sicherheit ausgeschaltet lässt oder wenn Sie von dort ein Zugriffstoken bekommen, das Sie als `EXPO_ACCESS_TOKEN` setzen. Beides kann sich ohne Ankündigung ändern.
+
+Um davon unabhängig zu sein, bauen Sie die App aus dem Quellcode mit Ihrem eigenen Expo-Projekt und Ihren eigenen Push-Zugangsdaten von Apple und Firebase (`apps/mobile/README.md`, „EAS configuration“). Ihr Server sendet dann an Ihren eigenen Build; setzen Sie `EXPO_ACCESS_TOKEN`, wenn Sie in Ihrem Expo-Konto die erweiterte Sicherheit einschalten.
+
+## Passkeys [#passkeys]
+
+Ein Passkey gehört zum Hostnamen Ihrer Web-App (dem Host aus `APP_URL`), und ein Smartphone bietet ihn einer App nur an, wenn dieser Hostname für die App bürgt und die App so gebaut wurde, dass sie danach fragt. Die veröffentlichte WonderMoney-App ist nur für wonder.money gebaut. Auf Ihrem Server blendet sie **Mit Passkey anmelden** und **Passkey hinzufügen** aus, und die Anmeldung läuft stattdessen mit Passwort, Google, Apple oder Single Sign-on. In Ihrer Web-App funktionieren Passkeys weiter, und die App listet sie auf und kann sie löschen.
+
+Um Passkeys in der App mit Ihrem eigenen Server zu verwenden, bauen Sie die App aus dem Quellcode (`apps/mobile/README.md`, „Passkeys“), und setzen Sie:
+
+| Wo | Variable | Wert |
+| --- | --- | --- |
+| App-Build | `WONDERMONEY_PASSKEY_DOMAINS` | Der Hostname Ihrer Web-App, zum Beispiel `money.example.com`. Unter iOS braucht die App ID die Capability „Associated Domains“. |
+| Web-App | `IOS_APP_TEAM_ID`, `IOS_APP_BUNDLE_ID` | Die ID Ihres Teams bei Apple Developer und die Bundle ID der App. Die Web-App liefert sie unter `/.well-known/apple-app-site-association` aus. |
+| Web-App | `ANDROID_APP_PACKAGE`, `ANDROID_APP_CERT_SHA256` | Der Paketname der App und die SHA-256-Fingerabdrücke ihrer Signaturzertifikate, durch Kommas getrennt (`AB:CD:…`, wie `keytool` oder die Play Console sie ausgeben). Die Web-App liefert sie unter `/.well-known/assetlinks.json` aus. |
+| API | `ANDROID_APP_CERT_SHA256` | Dieselben Fingerabdrücke. Android meldet als Herkunft eines Passkeys aus einer App `android:apk-key-hash:` und den Hash des Zertifikats, nicht Ihre Webadresse. Die API akzeptiert diese Herkunft daher nur für diese Zertifikate. |
+
+Bei Docker Compose kommen alle in `.env`. Beim Helm-Chart kommen die der Web-App in `webExtraEnv` und die der API in `extraEnv`. Solange sie nicht gesetzt sind, antworten beide `/.well-known`-Adressen mit 404, und nichts ändert sich. Lassen Sie `APP_URL` auf dem Standardport für HTTPS: iOS meldet als Herkunft der Passkeys aus der App `https://` und den Hostnamen, ohne Port.
+
+## Voraussetzungen [#requirements]
+
+- Das Smartphone muss die API erreichen können. In der Praxis heißt das HTTPS unter einem öffentlichen Hostnamen; siehe [HTTPS und Domains](/de/docs/self-hosting/https-and-domains).
+- Funktionen, die auf Ihrem Server nicht konfiguriert sind, zum Beispiel Belege scannen oder Marktdaten, sind auch in der App ausgeblendet.
+
+## Zurück zu wonder.money [#go-back-to-wondermoney]
+
+Tippen Sie auf dem Bildschirm für die Anmeldung unter **Selbst gehostet?** auf **Mit eigenem Server verbinden** und dann auf **Standardserver verwenden**.

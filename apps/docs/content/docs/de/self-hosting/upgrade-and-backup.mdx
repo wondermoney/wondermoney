@@ -1,0 +1,181 @@
+---
+title: Updates und Backups
+description: Den eigenen Server aktuell halten, die Daten sichern und wiederherstellen.
+---
+
+## Aktualisieren [#update]
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Die API wendet Änderungen an der Datenbank beim Start an. Um bei einem bestimmten Release statt beim neuesten zu bleiben, setzen Sie `WM_VERSION` in `.env`, zum Beispiel `WM_VERSION=1.4`. Die Images kommen von `ghcr.io/wondermoney`; um sie von anderswo zu laden, zum Beispiel aus einem Mirror oder einer Registry mit Ihren eigenen Builds, setzen Sie `WM_IMAGE_REGISTRY` darauf. Die Namen der Images bleiben `wondermoney-api`, `wondermoney-worker` und `wondermoney-web`.
+
+Eine Installation mit dem Installationsskript ist schon auf ein Release festgelegt: Das Skript setzt `WM_VERSION` auf das installierte Release, und `docker compose pull` bleibt dabei. Um auf das neueste Release zu wechseln, führen Sie im Installationsordner `./install.sh --dir .` aus (das Skript legt dort die `install.sh` des Releases ab und ändert in `.env` nur die Zeile `WM_VERSION`), oder setzen Sie `WM_VERSION` selbst.
+
+Um zu sehen, welche Version auf einem Server läuft, öffnen Sie das Kontomenü in der Web-App (oder **Mehr** in der mobilen App): Dort stehen die Version der Web-App und die des Servers, jeweils mit dem Commit, aus dem sie gebaut wurden. `GET /v1/instance` meldet `version` und `commit` auch.
+
+### Postgres 16 und 18 [#postgres-16-and-18]
+
+Bestehende Installationen behalten Postgres 16, das bis November 2028 unterstützt wird. Der Umstieg auf Postgres 18 ist optional. `docker-compose.yml` verwendet 16, außer `.env` wählt mit diesen zwei Zeilen 18:
+
+```sh
+POSTGRES_IMAGE_TAG=18-alpine
+POSTGRES_DATA_PATH=/var/lib/postgresql
+```
+
+Neue Installationen bekommen beide Zeilen aus `.env.example` und starten deshalb mit 18. Ein Update fügt sie nie in eine bestehende `.env` ein, weil Postgres 18 eine Datenbank nicht öffnen kann, die von 16 angelegt wurde: Setzen Sie sie nur, wenn Sie die Daten umziehen, wie unten beschrieben. Eine Installation, die aus dem Entwicklungszweig schon mit 18 läuft, braucht ebenfalls beide Zeilen. Das Installationsskript prüft, ob `.env` und die Datenbank zusammenpassen, und bricht ab, bevor es etwas ändert, wenn sie das nicht tun.
+
+### Auf Postgres 18 umziehen [#move-to-postgres-18]
+
+Aktualisieren Sie zuerst wie gewohnt (es bleibt bei 16), und dann:
+
+```sh
+# 1. Stop the app (the database keeps running), dump the database, and check the dump
+docker compose stop web worker api
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+docker compose exec -T postgres pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "DUMP FAILED: stop here"
+```
+
+Machen Sie nur weiter, wenn `dump ok` erschienen ist:
+
+```sh
+# 2. Stop everything and remove the old database volume: its name ends in _postgres-data
+docker compose down
+docker volume ls --filter name=postgres-data
+docker volume rm <name>_postgres-data
+
+# 3. Select Postgres 18 in .env
+printf '\nPOSTGRES_IMAGE_TAG=18-alpine\nPOSTGRES_DATA_PATH=/var/lib/postgresql\n' >> .env
+
+# 4. Start the new database, load the dump, then start the rest
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+docker compose up -d
+```
+
+Verwenden Sie Ihre eigenen Werte für `POSTGRES_USER` und `POSTGRES_DB`, wenn Sie sie in `.env` geändert haben. Weil die App zuerst gestoppt wird, kann nach dem Dump nichts mehr geschrieben werden, und die Prüfung liest den ganzen Dump noch einmal. Schritt 2 löscht das alte Volume endgültig. Behalten Sie den Dump also, bis die App Ihre Daten zeigt. Sind geplante Backups eingeschaltet, erledigen `docker compose run --rm backup now` anstelle der Zeilen für Dump und Prüfung (der Befehl prüft seinen Dump selbst und startet die App nicht wieder) und `docker compose run --rm backup restore latest --yes` anstelle der Zeile mit `pg_restore` dasselbe, samt Dateien.
+
+### Die Datenbank startet nach einem Versionswechsel nicht [#the-database-doesnt-start-after-changing-versions]
+
+Wenn der Postgres-Container mit einem Fehler über Daten einer anderen Version stehen bleibt (`docker compose logs postgres`), passen `.env` und das Datenbank-Volume nicht zusammen. Die Daten sind unverändert. Führen Sie das Installationsskript erneut aus, dann sagt es, welcher Fall vorliegt:
+
+- `.env` enthält die zwei Zeilen, und das Volume enthält noch die Datenbank von Postgres 16: Entfernen Sie die Zeilen, führen Sie `docker compose up -d` aus, und die Installation läuft wieder mit 16. Ziehen Sie die Daten dann wie oben um.
+- Das Volume enthält eine Datenbank von Postgres 18, und in `.env` fehlen die Zeilen: Fügen Sie sie hinzu, und führen Sie `docker compose up -d` aus.
+
+### Vor dem Update auf 1.33 [#before-upgrading-to-133]
+
+WonderMoney 1.33 verlangt, dass jeder Händler zu einem Haushalt gehört. Führen Sie vorher unter 1.31 oder 1.32 den Befehl `split-shared-merchants` aus, wie unter „Jedem Haushalt eigene Händler geben“ in [Status der Synchronisierung](/de/docs/self-hosting/bank-sync-health) beschrieben. Bis er gelaufen ist, startet die API von 1.33 nicht und ändert nichts an Ihren Daten; gehen Sie auf 1.32 zurück, führen Sie ihn aus, und aktualisieren Sie erneut.
+
+## Budgetwarnungen wieder einschalten [#turn-budget-alerts-back-on]
+
+Frühere Versionen von WonderMoney haben die Monate einer Kategorie, die zu einem Budget hinzugefügt wurde, ohne die Konten des Budgets gespeichert. Von da an hat dieses Budget keine Budgetwarnungen und E-Mails mehr gesendet, bis jemand die Konten neu gewählt hat. Jetzt bleiben die Konten beim Hinzufügen einer Kategorie erhalten. Der Befehl `repair-budget-account-links` im API-Container repariert die früher geänderten Budgets: Jeder Monat einer so hinzugefügten Kategorie bekommt die Konten, die die anderen Kategorien des Budgets in diesem Monat verwenden. Was Budgets und der Bericht „Budget und Ausgaben“ zeigen, ändert sich nicht.
+
+1. Führen Sie den Befehl ohne Optionen aus. Das ist ein Probelauf: Er ändert nichts und gibt für jeden Haushalt aus, wie viele Budgets und Budgetzeilen er reparieren würde.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js
+   ```
+
+   Um die Zeilen eines Haushalts nach Nummer zu sehen, ergänzen Sie `--tenant=` mit der Nummer des Haushalts aus dieser Liste.
+2. Führen Sie ihn mit `--apply` erneut aus:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js --apply
+   ```
+
+Auf Kubernetes führen Sie dieselben Befehle mit `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-budget-account-links.js` aus. Jeder Haushalt wird in einem Schritt repariert: Scheitert einer, nennt der Befehl ihn und endet mit einem Fehler. Dieser Haushalt bleibt, wie er war, die anderen werden repariert, und Sie können den Befehl erneut ausführen. Ein weiterer Lauf repariert nichts mehr. Ein Monat, in dem keine Kategorie des Budgets ein Konto verwendet, bleibt, wie er ist.
+
+## Backup erstellen [#back-up]
+
+Alles Wichtige liegt in der Postgres-Datenbank und, wenn Sie den mitgelieferten Speicher verwenden, im Volume `storage-data`.
+
+Bewahren Sie eine Kopie von `.env` außerhalb des Servers auf, zum Beispiel in einem Passwort-Manager. `CREDENTIAL_ENCRYPTION_KEY_V1` verschlüsselt die gespeicherten Bankzugangsdaten, und eine wiederhergestellte Datenbank kann sie ohne diesen Schlüssel nicht verwenden. Die Backups unten enthalten `.env` nie.
+
+### Geplante Backups [#scheduled-backups]
+
+Ergänzen Sie `backup` in `COMPOSE_PROFILES` in `.env` (zum Beispiel `COMPOSE_PROFILES=proxy,backup`), und führen Sie `docker compose up -d` aus. Jeden Tag um 02:00 Uhr schreibt der Dienst `backup` einen Ordner nach `./backups`:
+
+```text
+backups/2026-11-12T020000Z/
+  wondermoney.dump    pg_dump -Fc of the database
+  storage.tar.gz      the storage-data volume (empty unless you use the bundled storage)
+  SHA256SUMS
+```
+
+Nach jedem erfolgreichen Backup werden Ordner gelöscht, die älter als sieben Tage sind. Ein Backup wird in einen versteckten Ordner mit `.tmp-` geschrieben und erst umbenannt, wenn es vollständig ist. Ein abgebrochener Lauf hinterlässt also nie einen Ordner, der fertig aussieht; der nächste Lauf räumt die Reste auf.
+
+| Einstellung | Standard | |
+|---|---|---|
+| `BACKUP_DIR` | `./backups` | Wo die Ordner auf dem Server liegen |
+| `BACKUP_SCHEDULE` | `0 2 * * *` | Ein Cron-Ausdruck: Minute, Stunde, Tag, Monat, Wochentag |
+| `BACKUP_KEEP_DAYS` | `7` | Wie viele Tage Backups bleiben; `0` behält alle |
+| `BACKUP_TZ` | `UTC` | Zeitzone der Zeitpläne, zum Beispiel `Europe/Lisbon` (die Ordnernamen bleiben in UTC) |
+
+Derselbe Dienst führt auch einzelne Befehle aus, mit oder ohne das Profil:
+
+```sh
+docker compose run --rm backup now     # take a backup now
+docker compose run --rm backup list    # the backups in BACKUP_DIR
+docker compose logs backup             # what the scheduled runs did
+```
+
+Dateien in einem externen S3-Dienst (R2, B2, AWS) gehören nicht zu diesen Backups: Verwenden Sie dafür die Versionierung oder Replikation des Anbieters für den Bucket.
+
+### Kopien an einem anderen Ort [#off-site-copies]
+
+Ein Backup auf derselben Festplatte überlebt deren Ausfall nicht. Der Dienst `backup-offsite` kopiert die fertigen Backup-Ordner jeden Tag um 02:30 Uhr auf ein beliebiges [rclone](https://rclone.org/overview/)-Ziel (S3, Backblaze B2, SFTP, Google Drive und viele andere). Richten Sie zuerst das Ziel ein; es wird in `./rclone/rclone.conf` gespeichert:
+
+```sh
+docker compose run --rm backup-offsite config
+```
+
+Setzen Sie dann das Profil und das Ziel in `.env`, und führen Sie `docker compose up -d` aus:
+
+```text
+COMPOSE_PROFILES=backup,backup-offsite
+BACKUP_DESTINATION=b2:my-bucket/wondermoney
+```
+
+`docker compose run --rm backup-offsite now` kopiert sofort, und `list` zeigt, was am Ziel liegt. Der Dienst kopiert nur und überträgt nie Löschungen. Ein auf dem Server gelöschtes Backup bleibt also am anderen Ort, bis es älter als `BACKUP_OFFSITE_KEEP_DAYS` ist (standardmäßig 30 Tage, `0` behält alles). `BACKUP_OFFSITE_SCHEDULE` (`30 2 * * *`) legt fest, wann er läuft. Kopiert werden nur die Ordner mit Zeitstempel: nichts anderes aus `BACKUP_DIR` und nie `.env`, auf die der Dienst keinen Zugriff hat.
+
+## Wiederherstellen [#restore]
+
+Das Wiederherstellen bricht ab, wenn die API, der Worker oder der mitgelieferte Speicher läuft. Stoppen Sie sie also zuerst:
+
+```sh
+docker compose stop proxy web worker api storage
+docker compose run --rm backup restore 2026-11-12T020000Z    # or: restore latest
+docker compose up -d
+```
+
+Der Befehl prüft die Dateien anhand von `SHA256SUMS`, fragt nach einer Bestätigung (`--yes` überspringt die Frage), lädt den Dump in eine neue Datenbank und tauscht sie erst ein, wenn sie vollständig geladen ist. Danach ersetzt er den Inhalt von `storage-data` durch `storage.tar.gz`. Verwenden Sie zum Wiederherstellen dasselbe oder ein neueres Release: Die API wendet neuere Änderungen an der Datenbank beim Start an, kann sie aber nicht rückgängig machen.
+
+Das Wiederherstellen ersetzt alles, was jetzt in der Datenbank ist. Wenn Sie das vielleicht noch brauchen, führen Sie zuerst `docker compose run --rm backup now` aus, und stellen Sie den Ordner dann über seinen Namen statt mit `latest` wieder her.
+
+Um die Kopie von einem anderen Ort wiederherzustellen, zum Beispiel auf einem neuen Server, legen Sie `.env` und `./rclone/rclone.conf` wieder an ihren Platz und holen zuerst den Ordner nach `BACKUP_DIR`:
+
+```sh
+docker compose run --rm backup-offsite fetch latest    # or a folder name from list
+```
+
+Das stellt den ganzen Server wieder her. Um die Daten einer einzelnen Person umzuziehen (zum Beispiel vom gehosteten Dienst auf Ihren eigenen Server), exportiert die Person diese Daten und stellt sie in einem neuen, leeren Haushalt wieder her: Siehe [Aus einem Export wiederherstellen](/de/docs/settings-security-privacy/data-privacy#restore-from-an-export). Dafür braucht der Zielserver einen Dateispeicher.
+
+## Von Hand sichern und wiederherstellen [#back-up-and-restore-by-hand]
+
+Ohne das Profil `backup` erledigen `pg_dump` und `pg_restore` im Postgres-Container dasselbe für die Datenbank:
+
+```sh
+# Back up
+docker compose exec -T postgres pg_dump -U wondermoney -Fc wondermoney > wondermoney-$(date +%F).dump
+
+# Restore: stop the app, recreate the database, load the dump, start again
+docker compose stop api worker web
+docker compose exec -T postgres dropdb -U wondermoney wondermoney
+docker compose exec -T postgres createdb -U wondermoney wondermoney
+docker compose exec -T postgres pg_restore -U wondermoney -d wondermoney < wondermoney-2026-10-01.dump
+docker compose up -d
+```
+
+Wenn Sie `POSTGRES_USER` oder `POSTGRES_DB` in `.env` geändert haben, verwenden Sie diese Werte statt `wondermoney`.

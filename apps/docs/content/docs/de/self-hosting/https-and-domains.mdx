@@ -1,0 +1,106 @@
+---
+title: HTTPS und Domains
+description: Den eigenen Server über HTTPS unter einem Hostnamen erreichbar machen oder Web-App und API je eine eigene Domain geben.
+---
+
+Bevor Sie Ihren Server außerhalb Ihres eigenen Netzwerks nutzen, machen Sie ihn über HTTPS erreichbar. Ein Hostname genügt: Der mitgelieferte Proxy liefert Web-App und API unter derselben Adresse aus.
+
+## Ein Hostname [#one-hostname]
+
+Ergänzen Sie `proxy` in `COMPOSE_PROFILES` in `.env`, und setzen Sie beide Adressen auf denselben Hostnamen:
+
+```sh
+APP_URL=https://money.example.com
+API_URL=https://money.example.com
+COMPOSE_PROFILES=proxy
+TRUST_PROXY=1
+BIND_ADDRESS=127.0.0.1
+```
+
+Führen Sie dann `docker compose up -d` aus, und lassen Sie das DNS des Hostnamens auf den Rechner zeigen. Der Proxy ist [Caddy](https://caddyserver.com): Er holt und erneuert das Zertifikat selbst, schickt `/v1/*` und `/api/auth/*` an die API und alles andere an die Web-App.
+
+Die Ports 80 und 443 müssen aus dem Internet erreichbar sein, weil Caddy die Zertifikatsprüfung auf Port 80 beantwortet. `PROXY_HTTP_PORT` und `PROXY_HTTPS_PORT` ändern die veröffentlichten Ports.
+
+Eine Cookie-Domain ist nicht nötig: Das Cookie für die Anmeldung gehört zu diesem einen Hostnamen. Lassen Sie `AUTH_COOKIE_DOMAIN` und `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` leer.
+
+`BIND_ADDRESS=127.0.0.1` hält die Ports mit einfachem HTTP (die Web-App, die API und den optionalen Speicher und Mailpit) auf dem Rechner, sodass von außen nur der Proxy erreichbar ist.
+
+Zum Ausprobieren auf dem eigenen Rechner setzen Sie `APP_URL=http://localhost` und `API_URL=http://localhost`: Der Proxy arbeitet dann mit einfachem HTTP auf Port 80.
+
+## Ein anderer Reverse Proxy [#another-reverse-proxy]
+
+Jeder andere Reverse Proxy funktioniert auch: Geben Sie ihm einen Hostnamen, und leiten Sie dieselben Pfade an die API weiter (`/.well-known/oauth-*` ist nur mit `MCP_OAUTH_ENABLED` wichtig und `/.well-known/openai-apps-challenge` nur mit `OPENAI_APPS_CHALLENGE`). Mit Caddy auf dem Host:
+
+```
+money.example.com {
+  handle /v1/* {
+    reverse_proxy localhost:3001
+  }
+  handle /api/auth/* {
+    reverse_proxy localhost:3001
+  }
+  handle /.well-known/oauth-* {
+    reverse_proxy localhost:3001
+  }
+  handle /.well-known/openai-apps-challenge {
+    reverse_proxy localhost:3001
+  }
+  handle {
+    reverse_proxy localhost:3000
+  }
+}
+```
+
+## Zwei Hostnamen [#two-hostnames]
+
+Je ein eigener Hostname funktioniert weiterhin. Geben Sie der Web-App und der API einen eigenen Namen:
+
+```
+money.example.com {
+  reverse_proxy localhost:3000
+}
+
+api.money.example.com {
+  reverse_proxy localhost:3001
+}
+```
+
+Dann in `.env`:
+
+```sh
+APP_URL=https://money.example.com
+API_URL=https://api.money.example.com
+AUTH_COOKIE_DOMAIN=.example.com
+NEXT_PUBLIC_AUTH_COOKIE_DOMAIN=.example.com
+TRUST_PROXY=1
+```
+
+Durch die Cookie-Domain kann die Web-App die Anmeldung lesen, die die API setzt, denn beide liegen auf verschiedenen Subdomains derselben Domain. Das mitgelieferte Profil `proxy` bedient nur einen Hostnamen. Lassen Sie es hier weg.
+
+## Der API den Proxy bekannt geben [#tell-the-api-about-the-proxy]
+
+Die API begrenzt, wie oft jemand die Anmeldung versuchen kann, und unterscheidet Besuche anhand der IP-Adresse. Hinter einem Proxy kommt jede Anfrage von der Adresse des Proxys, und die eigentliche Adresse steht im Header `X-Forwarded-For`. `TRUST_PROXY` sagt der API, wie vielen Proxys sie glauben kann:
+
+| Aufbau | `TRUST_PROXY` |
+|---|---|
+| Kein Proxy: Browser verbinden sich direkt mit dem Port der API | leer lassen |
+| Ein Reverse Proxy (das mitgelieferte Profil `proxy`, Caddy, nginx, Traefik, ein Cloudflare Tunnel) | `1` |
+| Der Proxy von Cloudflare vor Ihrem eigenen Reverse Proxy | `2` |
+
+Statt einer Anzahl können Sie auch die Adressen der Proxys angeben, als Liste von IP-Adressen oder Bereichen, durch Kommas getrennt (zum Beispiel `172.16.0.0/12`).
+
+Lassen Sie den Wert leer, wenn es keinen Proxy gibt: Sonst kann jede Person selbst ein `X-Forwarded-For` schreiben und die Begrenzung umgehen. Setzen Sie ihn, wenn es einen gibt: Sonst teilen sich alle die Adresse des Proxys, und eine Person, die mehrmals ein falsches Passwort eingibt, kann alle anderen eine Zeit lang von der Anmeldung aussperren.
+
+## Ports nicht nach außen öffnen [#keep-the-ports-private]
+
+Wenn der Proxy auf demselben Rechner läuft, setzen Sie `BIND_ADDRESS=127.0.0.1` in `.env`, und führen Sie `docker compose up -d` aus. Die veröffentlichten Ports (die Web-App, die API und der optionale Speicher und Mailpit) lauschen dann nur auf localhost und sind nur über den Proxy erreichbar. `WEB_PORT`, `API_PORT`, `S3_PORT` und `MAILPIT_PORT` ändern diese Ports auf dem Rechner (standardmäßig `3000`, `3001`, `9000` und `8025`).
+
+## Sicherheits-Header [#security-headers]
+
+Die Web-App sendet eigene Sicherheits-Header, egal welcher Proxy davor steht: eine Content-Security-Policy mit einer neuen Nonce auf jeder Seite, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` und `Permissions-Policy`. Am Proxy müssen Sie dafür keine Header einstellen.
+
+Fügen Sie im Proxy keine `Content-Security-Policy` hinzu. Ein Browser setzt jede Richtlinie durch, die er erhält, und eine im Proxy geschriebene kann die Nonce der Seite nicht enthalten. Eine Regel für Skripte würde dort also die Skripte der App blockieren.
+
+Schalten Sie für den Hostnamen der App Funktionen von Proxy und CDN aus, die eigene Skripte in Seiten einfügen, zum Beispiel Cloudflare Rocket Loader oder das Verschleiern von E-Mail-Adressen: Die Richtlinie blockiert diese Skripte.
+
+`Strict-Transport-Security` gilt nur für den Hostnamen der App, nicht für die Subdomains darunter. Browser ignorieren den Header über einfaches HTTP, ein Server unter `http://` ist also nicht betroffen. Hat ein Browser ihn einmal über HTTPS gesehen, lehnt er einfaches HTTP für diesen Hostnamen zwei Jahre lang ab. Derselbe Hostname lässt sich dort also nicht wieder auf `http://` umstellen.

@@ -1,0 +1,70 @@
+---
+title: SimpleFIN für Banken in den USA und Kanada
+description: Konten bei Banken in den USA und Kanada über SimpleFIN Bridge synchronisieren, und was der Server dabei speichert und aufruft.
+---
+
+Enable Banking verbindet Banken in Europa. Für Banken in den USA und Kanada kann ein selbst gehosteter Server zusätzlich [SimpleFIN Bridge](https://bridge.simplefin.org/) anbieten, einen kostenpflichtigen Aggregator mit reinem Lesezugriff, den jede Person selbst abonniert. WonderMoney steht in keiner Verbindung zu SimpleFIN.
+
+SimpleFIN ist aus, bis die Person, die den Server betreibt, es einschaltet. Der gehostete Dienst von WonderMoney bietet es nicht an.
+
+<Callout type="info" title="Eine neue Integration">
+  Die Integration folgt dem öffentlichen [SimpleFIN-Protokoll](https://www.simplefin.org/protocol.html) und ist mit aufgezeichneten Antworten getestet, noch nicht mit einem echten SimpleFIN-Konto. Wenn eine Synchronisierung falsch aussieht, [eröffnen Sie ein Issue](https://github.com/wondermoney/wondermoney/issues).
+</Callout>
+
+## Einschalten [#turn-it-on]
+
+Ergänzen Sie `simplefin` in `BANK_PROVIDERS` in `.env`, und lassen Sie `enable_banking` in der Liste, wenn auf Ihrem Server auch europäische Banken verbunden werden:
+
+```sh
+BANK_PROVIDERS=enable_banking,simplefin
+```
+
+Führen Sie dann `docker compose up -d` aus. API und Worker lesen die Einstellung beide; auf Kubernetes setzen Sie `config.BANK_PROVIDERS` in Ihren Values. `GET /v1/instance` führt `simplefin` dann in `features.bankSyncProviders` auf, und Web-App und mobile App zeigen **Mit SimpleFIN verbinden**. Die Einstellung selbst ist unter [Banksynchronisierung](/de/docs/self-hosting/configure#bank-sync) beschrieben.
+
+SimpleFIN braucht außerdem `CREDENTIAL_ENCRYPTION_KEY_V1`, den die Installation erzeugt. Ohne ihn wird das Verbinden abgelehnt, bevor das Einrichtungs-Token verwendet wird, denn ein Token funktioniert nur einmal.
+
+| Einstellung | Was sie tut |
+|---|---|
+| `SIMPLEFIN_BRIDGE_HOSTS` | Die Hosts, die der Server für SimpleFIN aufrufen darf, durch Kommas getrennt. Leer bedeutet SimpleFIN Bridge, `bridge.simplefin.org` und `beta-bridge.simplefin.org`. Setzen Sie den Wert nur für einen anderen Server, der das SimpleFIN-Protokoll spricht: Er ersetzt die Standardliste. Nehmen Sie also auch die Hosts von SimpleFIN Bridge auf, wenn Sie sie weiter brauchen. Setzen Sie ihn auf API und Worker |
+| `BANK_SYNC_MIN_INTERVAL_HOURS` | Wie viele Stunden mindestens zwischen zwei automatischen Synchronisierungen einer Verbindung liegen, standardmäßig 20. SimpleFIN Bridge erwartet höchstens etwa 24 Anfragen am Tag für jedes Token, und der Standard hält eine Verbindung bei einer oder zwei. Senken Sie den Wert nicht stark |
+
+## Banken verbinden [#connect-your-banks]
+
+1. Registrieren Sie sich bei [SimpleFIN Bridge](https://bridge.simplefin.org/), verbinden Sie Ihre Banken, und erstellen Sie ein Einrichtungs-Token.
+2. Wählen Sie in WonderMoney **Mit SimpleFIN verbinden**, im Web in den Einstellungen oder in der mobilen App bei den Bankanbindungen, und fügen Sie das Token ein.
+3. WonderMoney löst das Token bei SimpleFIN ein und erhält eine private Zugriffsadresse, die es verschlüsselt speichert. Ihre Konten und Transaktionen erscheinen nach der ersten Synchronisierung.
+
+Ein Einrichtungs-Token funktioniert einmal. Wenn WonderMoney meldet, dass das Token schon verwendet wurde, und Sie das nicht selbst waren, hat es vielleicht jemand anderes: Deaktivieren Sie es in SimpleFIN Bridge, und erstellen Sie ein neues.
+
+Eine Verbindung gehört dem Mitglied, das sie eingerichtet hat. Nur dieses Mitglied kann den Verlauf der Synchronisierung sehen oder sie trennen.
+
+## So läuft die Synchronisierung [#how-syncing-works]
+
+- **Eine Anfrage pro Synchronisierung.** SimpleFIN liefert alle Konten, Salden und Transaktionen einer Verbindung in einer Antwort, jede Synchronisierung stellt also eine Anfrage.
+- **Zeitraum.** Die erste Synchronisierung ruft die letzten 89 Tage ab, weil SimpleFIN Bridge höchstens 90 Tage pro Anfrage liefert. Spätere beginnen eine Woche vor der letzten erfolgreichen Synchronisierung, damit spät gebuchte Transaktionen nicht fehlen.
+- **Zeitplan.** Der Worker synchronisiert jede Verbindung automatisch, höchstens einmal alle `BANK_SYNC_MIN_INTERVAL_HOURS` Stunden.
+- **Vorgemerkte Transaktionen** kommen als vorgemerkt an und werden gebucht, sobald die Bank sie bucht, ohne Duplikat.
+- **Salden** sind der gebuchte und der verfügbare Saldo, die SimpleFIN meldet, mit dem Zeitpunkt, den SimpleFIN dafür angibt.
+- **Probleme, die SimpleFIN meldet**, zum Beispiel wenn eine Bank in SimpleFIN Bridge eine neue Anmeldung verlangt, stehen als verständliche Meldung im Verlauf der Synchronisierung. Beheben Sie sie in SimpleFIN Bridge, dann ist die Bank bei der nächsten Synchronisierung wieder dabei.
+
+## Widerrufen oder trennen [#revoke-or-disconnect]
+
+- **In SimpleFIN Bridge deaktiviert.** SimpleFIN lehnt die nächste Synchronisierung ab, und die Verbindung erscheint als widerrufen und wird nicht mehr synchronisiert. Um sie fortzusetzen, erstellen Sie ein neues Einrichtungs-Token und verbinden sich damit.
+- **In WonderMoney getrennt.** Der gespeicherte Zugriff wird sofort vernichtet, nichts kann die Verbindung also noch synchronisieren. WonderMoney kann das Token nicht für Sie deaktivieren: Deaktivieren Sie es auch in SimpleFIN Bridge.
+
+## Datenschutz und Sicherheit [#privacy-and-security]
+
+- **Was gespeichert wird.** Die Zugriffsadresse, die SimpleFIN zurückgibt und die die Zugangsdaten zu Ihren SimpleFIN-Daten enthält, wird mit AES-256-GCM und `CREDENTIAL_ENCRYPTION_KEY_V1` verschlüsselt, zusammen mit dem Namen des Servers, auf den sie zeigt. Sie wird nie wieder angezeigt oder in ein Log geschrieben, und das Einrichtungs-Token selbst wird nicht behalten. Die Konten, Salden und Transaktionen, die sie liefert, werden wie alle anderen Bankdaten gespeichert.
+- **Nur Lesezugriff.** SimpleFIN gibt nur Lesezugriff: Es kann kein Geld bewegen und keine Zahlungen ausführen.
+- **Wer SimpleFIN aufruft.** Die API, um das Token einzulösen, wenn sich jemand verbindet, und der Worker, der die Synchronisierungen ausführt. Jede Synchronisierung sendet die Zugangsdaten der Verbindung und fragt nach deren Konten und Transaktionen; über die anderen Personen auf Ihrem Server wird nichts gesendet. Siehe [Was Ihre Instanz sendet](/de/docs/self-hosting/configure#what-your-instance-sends).
+- **Schutz vor präparierten Tokens.** Ein Einrichtungs-Token ist eine kodierte Adresse, die bestimmt, wer es erstellt hat. Vor jeder Anfrage prüft der Server deshalb die Adresse: Sie muss `https` auf Port 443 sein, ihr Host muss in `SIMPLEFIN_BRIDGE_HOSTS` stehen (oder zu SimpleFIN Bridge gehören, wenn das leer ist), sie darf keine IP-Adresse sein, und jede Adresse, auf die der Host auflöst, muss öffentlich sein, nie Loopback, privat, Link-Local oder geteilter Adressraum von Netzbetreibern (CGNAT). Weiterleitungen werden nicht verfolgt. Ein Token, das irgendwo anders hinzeigt, wird abgelehnt und kann Ihren Server also nicht dazu bringen, in sein eigenes Netzwerk zu greifen.
+
+Wenn Sie SimpleFIN anbieten, schreiben Sie das in Ihre Datenschutzerklärung: Die Bankdaten der Personen auf Ihrem Server kommen über SimpleFIN Bridge, zu den Bedingungen von SimpleFIN.
+
+## Grenzen [#limits]
+
+- SimpleFIN Bridge deckt Banken in den USA und Kanada ab und ist ein kostenpflichtiges Abo, das jede Person selbst bei SimpleFIN abschließt.
+- Die erste Synchronisierung reicht 89 Tage zurück. Ältere Daten werden nicht abgerufen.
+- Konten in einer eigenen Währung (ohne Code nach ISO 4217, zum Beispiel Bonuspunkte) werden ausgelassen, und im Verlauf der Synchronisierung steht, dass ein Konto wegen seiner Währung ausgelassen wurde.
+- Positionen aus Depots werden noch nicht importiert ([Issue #22](https://github.com/wondermoney/wondermoney/issues/22)).
+- Der gehostete Dienst von WonderMoney bietet SimpleFIN nicht an.
