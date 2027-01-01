@@ -101,6 +101,14 @@ describe('scheduled bank sync producer contract worker', () => {
     expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['startAttempt', 'finalizeAttempt'] as const)('fails with the reason of a refused %s, never the row it quotes', async (step) => {
+    const h = harness();
+    h.bankSyncIncidentService[step].mockRejectedValueOnce(Object.assign(new Error('Failing row contains (Corner Shop)'), { code: '23514', constraint: 'attempt_check', severity: 'ERROR' }));
+    const failure: unknown = await handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]).catch((error: unknown) => error);
+    expect(String(failure)).toContain('code 23514, constraint attempt_check');
+    expect(String(failure)).not.toContain('Corner Shop');
+  });
+
   it('passes the stable queue job id as scheduleRunId on every scan retry', async () => {
     const h = harness();
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue({ enqueued: 1, failed: 0, skipped: 0 }) };

@@ -7,6 +7,7 @@ vi.mock('@sentry/node', () => ({
   consoleLoggingIntegration: vi.fn(),
   expressIntegration: vi.fn(),
   init: initMock,
+  onUncaughtExceptionIntegration: vi.fn(),
   onUnhandledRejectionIntegration: vi.fn(),
   pinoIntegration: vi.fn(),
   postgresIntegration: vi.fn(),

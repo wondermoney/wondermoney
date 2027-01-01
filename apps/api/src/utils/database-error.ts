@@ -1,7 +1,25 @@
-import { DriverException } from '@mikro-orm/core';
+import { DriverException, MetadataError, ValidationError } from '@mikro-orm/core';
 
 /** A Postgres SQLSTATE: five digits or capital letters. */
 const SQLSTATE_PATTERN = /^[0-9A-Z]{5}$/;
+
+/** What is said of an error that can't be read, for one whose fields throw. */
+const UNREADABLE = 'An error that could not be described';
+
+/** A field of any value; a getter that throws counts as missing. */
+function read(holder: unknown, key: string): unknown {
+  if (!holder || typeof holder !== 'object') return undefined;
+  try {
+    return (holder as Record<string, unknown>)[key];
+  } catch { // no-excuse-ok: catch -- reporting an error must never fail on one of its fields
+    return undefined;
+  }
+}
+
+function readText(holder: unknown, key: string): string | undefined {
+  const value = read(holder, key);
+  return typeof value === 'string' ? value : undefined;
+}
 
 /** Whether the database refused something: an error that {@link quotesRow}, or the scrubbed one a service threw in its place. */
 export function isDatabaseError(error: unknown): boolean {
@@ -9,142 +27,211 @@ export function isDatabaseError(error: unknown): boolean {
 }
 
 /**
- * Whether an error is the database's own: a MikroORM `DriverException` (the wrapper every query
- * and flush throws, `ConnectionException` included), or node-postgres' own error when one arrives
- * unwrapped. Their message, `detail` and the query they carry can quote a row's values (amounts,
- * merchants).
+ * Whether an error can quote a row (amounts, merchants), in its message, its `detail` or the entity it
+ * carries: a MikroORM `DriverException` (the wrapper every query and flush throws, `ConnectionException`
+ * included), node-postgres' own error when one arrives unwrapped, or a `ValidationError`, which MikroORM
+ * throws for an entity it refuses to write and for one it can't find. A plain copy of the fields counts
+ * too: that is what pg-boss emits. A `MetadataError` is about our own entity classes.
  */
-function quotesRow(error: unknown): boolean {
-  if (error instanceof DriverException) return true;
-  if (!error || typeof error !== 'object') return false;
-  const { code, severity } = error as { code?: unknown; severity?: unknown };
-  return typeof severity === 'string' && typeof code === 'string' && SQLSTATE_PATTERN.test(code);
+function quotesRow(error: unknown): error is object {
+  if (error instanceof DriverException || (error instanceof ValidationError && !(error instanceof MetadataError))) return true;
+  return readText(error, 'severity') !== undefined && SQLSTATE_PATTERN.test(readText(error, 'code') ?? '');
+}
+
+/**
+ * The words a `ValidationError` starts with, up to the first value, quotation mark or other sign: "Value
+ * for Transaction.settlementAmount is required". The entity and its field are all it says about the cause.
+ */
+function wordsOf(error: unknown): string {
+  return error instanceof ValidationError ? /^[a-z_$. ]*/iu.exec(readText(error, 'message') ?? '')?.[0].trim() ?? '' : '';
 }
 
 /**
  * What may be said of a failure without quoting a row: the error's name, its SQLSTATE, and the
- * constraint and column it names. Never its message or `detail`.
+ * table, constraint and column it names. Never its message or `detail`.
  */
 export function safeErrorReason(error: unknown): string {
-  const safe = error && typeof error === 'object' ? error as { code?: unknown; column?: unknown; constraint?: unknown; name?: unknown } : {};
-  return [
-    typeof safe.name === 'string' ? safe.name : 'error',
-    typeof safe.code === 'string' ? `code ${safe.code}` : '',
-    typeof safe.constraint === 'string' ? `constraint ${safe.constraint}` : '',
-    typeof safe.column === 'string' ? `column ${safe.column}` : '',
-  ].filter(Boolean).join(', ');
+  const named = (['code', 'table', 'constraint', 'column'] as const).map((key) => {
+    const value = readText(error, key);
+    return value ? `${key} ${value}` : '';
+  });
+  return [readText(error, 'name') ?? 'error', wordsOf(error), ...named].filter(Boolean).join(', ');
 }
 
 /** A V8 stack frame: `    at fn (file:line:col)` or `    at file:line:col`, nothing else. */
 const V8_FRAME = /^ {4}at (?:[^\n]+ \()?[^\s()]+:\d+:\d+\)?$/;
 
-/**
- * Every text the error carries that could quote a row: its message, `detail`, `hint`, `where`,
- * the query, and the same fields on its driver error (`previous`, `cause`).
- */
-function quotedTextsOf(error: unknown): string[] {
-  const texts: string[] = [];
-  const seen = new Set<unknown>();
-  let current: unknown = error;
-  while (current && typeof current === 'object' && !seen.has(current)) {
-    seen.add(current);
-    for (const [key, value] of Object.entries(current as Record<string, unknown>)) if (key !== 'stack' && typeof value === 'string') texts.push(value);
-    const { message } = current as { message?: unknown };
-    if (typeof message === 'string') texts.push(message);
-    const next = current as { cause?: unknown; previous?: unknown };
-    current = next.previous ?? next.cause;
-  }
-  return texts;
-}
+/** The fields of a database error that never hold a value: names of things in the schema, places in Postgres' own code, and where its server is. */
+const SAFE_FIELDS = new Set(['address', 'code', 'column', 'constraint', 'dataType', 'file', 'hostname', 'internalPosition', 'length', 'line', 'name', 'position', 'routine', 'schema', 'severity', 'stack', 'syscall', 'table']);
 
 /**
- * An error's stack frames, for locating it. A stack also repeats the message, and MikroORM's adds the
- * driver's `detail`, both of which can quote a row over several lines; a quoted value with a line
- * break and "at …" would pass for a frame. So only lines shaped exactly like a V8 frame are kept,
- * and none that appears in any text the error carries.
+ * Every text a database error carries that could quote a row: its message, `detail`, `hint`, `where` and
+ * the query, and the same of the error it holds. MikroORM adds the `detail` and `hint` to the driver's
+ * message; the driver's part is a text of its own, for an error that repeats only that.
  */
-function stackFramesOf(error: unknown): string {
-  const stack = error && typeof error === 'object' ? (error as { stack?: unknown }).stack : undefined;
-  if (typeof stack !== 'string') return '';
-  const quoted = quotedTextsOf(error);
-  return stack.split('\n').filter((line) => V8_FRAME.test(line) && !quoted.some((text) => text.includes(line.trim()))).join('\n');
+function quotedTextsOf(databaseErrors: readonly object[]): string[] {
+  return databaseErrors.flatMap((error) => {
+    const message = readText(error, 'message') ?? '';
+    return [message, driverMessageOf(message), ...Object.keys(error).filter((key) => !SAFE_FIELDS.has(key)).map((key) => readText(error, key))];
+  }).filter((text): text is string => Boolean(text?.trim()));
+}
+
+/** What Postgres itself said, without the `detail` and `hint` that MikroORM adds to it. */
+export function driverMessageOf(message: string): string {
+  return message.replace(/\n - (?:detail|hint): .*$/su, '');
+}
+
+const repeats = (text: string | undefined, quoted: readonly string[]) => text !== undefined && quoted.some((part) => text.includes(part));
+
+/**
+ * The frames of a stack, for locating an error. A stack also repeats the message, which can quote a row
+ * over several lines; a quoted value with a line break and "at …" would pass for a frame. So only lines
+ * shaped exactly like a V8 frame are kept, and none that appears in any of the `quoted` texts.
+ */
+function stackFramesOf(stack: string | undefined, quoted: readonly string[]): string {
+  return (stack ?? '').split('\n').filter((line) => V8_FRAME.test(line) && !quoted.some((text) => text.includes(line.trim()))).join('\n');
 }
 
 /**
  * A database error described by {@link safeErrorReason} only, for Sentry and the logs. It has the
- * stack frames of the error it stands for, so Sentry still groups and locates it by where the write
+ * stack frames of the error it stands for, so Sentry still locates it by where the write
  * failed, not by where it was scrubbed; they hold code locations, not values. Its message and
  * `detail` are never kept, nor the error itself, not even as a `cause`: Sentry would send it along.
  */
 export class ScrubbedDatabaseError extends Error {
+  /** The SQLSTATE and the constraint, for a caller that tells one refusal from another. Absent when the error names none. */
+  declare readonly code?: string;
+  declare readonly constraint?: string;
   /** Its message again, in a field that is written wherever an error is written by its fields alone. */
   readonly reason: string;
   constructor(error: unknown, label = 'Database error') {
     super(`${label}: ${safeErrorReason(error)}`);
     this.name = new.target.name;
     this.reason = safeErrorReason(error);
+    for (const key of ['code', 'constraint'] as const) {
+      const value = readText(error, key);
+      if (value !== undefined) Object.assign(this, { [key]: value });
+    }
     Error.captureStackTrace(this, new.target);
-    const frames = stackFramesOf(error);
+    const frames = stackFramesOf(readText(error, 'stack'), quotedTextsOf(databaseErrorsIn(error)));
     if (frames) this.stack = `${this.name}: ${this.message}\n${frames}`;
   }
 }
 
-/** `error` and the errors it holds, however deep: its `cause` and, for an `AggregateError`, its `errors`. */
-export function errorsIn(error: unknown, seen = new Set<unknown>()): Error[] {
-  if (!(error instanceof Error) || seen.has(error)) return [];
+/** What an error holds: its `cause`, an `AggregateError`'s `errors`, and any error kept in a field of its own. */
+function heldBy(error: object): unknown[] {
+  const errors = read(error, 'errors');
+  return [read(error, 'cause'), ...(Array.isArray(errors) ? errors : []), ...Object.keys(error).map((key) => read(error, key))];
+}
+
+/** `error` and the errors it holds, however deep. A plain copy of a database error counts as one. */
+export function errorsIn(error: unknown, seen = new Set<unknown>()): object[] {
+  if (!(error instanceof Error || quotesRow(error)) || seen.has(error)) return [];
   seen.add(error);
-  const { cause, errors } = error as { cause?: unknown; errors?: unknown };
-  return [error, ...[cause, ...(Array.isArray(errors) ? errors : [])].flatMap((held) => errorsIn(held, seen))];
+  return [error, ...heldBy(error).flatMap((held) => errorsIn(held, seen))];
 }
 
 /** The errors in `error` that can quote a row. */
-export function databaseErrorsIn(error: unknown): Error[] {
+export function databaseErrorsIn(error: unknown): object[] {
   return errorsIn(error).filter(quotesRow);
 }
 
-/** `text` with the text of each of `databaseErrors` replaced by its reason, for an error that repeats one in its own message. */
-function withoutDatabaseText(text: string, databaseErrors: readonly Error[]): string {
-  return databaseErrors
-    .flatMap((error) => [error.message, (error as { detail?: unknown }).detail].map((quoted) => ({ quoted, reason: safeErrorReason(error) })))
-    .reduce((safe, { quoted, reason }) => (typeof quoted === 'string' && quoted ? safe.replaceAll(quoted, reason) : safe), text);
+/** What may be reported of an error, and of each error it holds that had to change. */
+export interface ReportableError {
+  /** The error itself as it may be reported. */
+  error: unknown;
+  /** One of the errors it holds as it may be reported. */
+  of: (held: unknown) => unknown;
+}
+
+/**
+ * {@link scrubDatabaseError} with an answer for every error that `error` holds. Each is judged by what the
+ * whole of it quotes: an error beside or around a database error often repeats it in its own words.
+ */
+export function reportable(error: unknown): ReportableError {
+  const databaseErrors = databaseErrorsIn(error);
+  if (databaseErrors.length === 0) return { error, of: (held) => held };
+  const texts = databaseErrors.map((databaseError) => ({ quoted: quotedTextsOf([databaseError]), reason: safeErrorReason(databaseError) }));
+  const quoted = texts.flatMap((text) => text.quoted);
+  // Its own text is kept only when it repeats nothing; else the reason of what it repeats says enough.
+  const safeText = (text: string) => texts.find((candidate) => repeats(text, candidate.quoted))?.reason ?? text;
+  const isClean = (held: object) => !quotesRow(held) && !repeats(readText(held, 'message'), quoted) && !repeats(readText(held, 'stack'), quoted) && !Object.keys(held).some((key) => repeats(readText(held, key), quoted));
+
+  // Two errors can hold each other: the second time round, the copy already made is the answer.
+  const copies = new Map();
+  const scrub = (held: unknown): unknown => {
+    if (!(held instanceof Error || quotesRow(held))) return typeof held === 'string' ? safeText(held) : held;
+    if (copies.has(held)) return copies.get(held);
+    if (quotesRow(held)) {
+      const scrubbed = new ScrubbedDatabaseError(held);
+      copies.set(held, scrubbed);
+      return scrubbed;
+    }
+    if (errorsIn(held).every(isClean)) return held;
+    const message = safeText(readText(held, 'message') ?? '');
+    const stack = readText(held, 'stack') ?? '';
+    // Every field is redefined, so a frozen error is copied like any other.
+    const fields = Object.fromEntries(Object.entries<PropertyDescriptor>(Object.getOwnPropertyDescriptors(held)).map(([key, { enumerable }]) => [key, { configurable: true, enumerable, value: read(held, key), writable: true }]));
+    const copy = Object.create(Object.getPrototypeOf(held) as object, fields) as Record<string, unknown>;
+    copies.set(held, copy);
+    for (const key of Object.keys(fields)) copy[key] = key === 'errors' && Array.isArray(copy[key]) ? copy[key].map(scrub) : scrub(copy[key]);
+    const own = (value: string) => ({ configurable: true, enumerable: false, value, writable: true });
+    return Object.defineProperties(copy, {
+      message: own(message),
+      stack: own(repeats(stack, quoted) ? `${readText(held, 'name') ?? 'Error'}: ${message}\n${stackFramesOf(stack, quoted)}` : stack),
+    });
+  };
+  return { error: scrub(error), of: scrub };
+}
+
+/** What `scrub` answers, or an error with a fixed text: a report must never fail on what it reports, nor let it through. */
+function orUnreadable<T>(scrub: () => T): Error | T {
+  try {
+    return scrub();
+  } catch { // no-excuse-ok: catch -- see above
+    return new Error(UNREADABLE);
+  }
 }
 
 /**
  * `error` as it may be reported: a database error as a {@link ScrubbedDatabaseError}, an error that
- * holds one as a copy that holds the scrubbed one, anything else as it is.
+ * holds one as a copy that holds the scrubbed one, anything else as it is. It never throws.
  */
-export function scrubDatabaseError(error: unknown, copies = new Map()): unknown {
-  if (quotesRow(error)) return new ScrubbedDatabaseError(error);
-  // Two errors can hold each other: the second time round, the copy already made is the answer.
-  if (copies.has(error)) return copies.get(error);
-  const databaseErrors = databaseErrorsIn(error);
-  if (databaseErrors.length === 0) return error;
-  const holder = error as Error & { errors?: unknown };
-  const own = (value: unknown) => ({ configurable: true, enumerable: false, value, writable: true });
-  const copy = Object.create(Object.getPrototypeOf(holder) as object, {
-    ...Object.getOwnPropertyDescriptors(holder),
-    message: own(withoutDatabaseText(holder.message, databaseErrors)),
-    stack: own(withoutDatabaseText(holder.stack ?? '', databaseErrors)),
-  }) as object;
-  copies.set(error, copy);
-  const scrubHeld = (held: unknown) => scrubDatabaseError(held, copies);
-  Object.defineProperty(copy, 'cause', own(scrubHeld(holder.cause)));
-  if (Array.isArray(holder.errors)) Object.defineProperty(copy, 'errors', own(holder.errors.map(scrubHeld)));
-  return copy;
+export function scrubDatabaseError(error: unknown): unknown {
+  return orUnreadable(() => reportable(error).error);
 }
 
 /** An error in words, for a log line or another error's message: never what a database error quotes. */
 export function errorText(error: unknown): string {
-  const reportable = scrubDatabaseError(error);
-  return reportable instanceof Error ? reportable.message : String(reportable);
+  const text = orUnreadable(() => {
+    const scrubbed = reportable(error).error;
+    return scrubbed instanceof Error ? scrubbed.message : String(scrubbed);
+  });
+  return text instanceof Error ? text.message : text;
+}
+
+/** How far below an argument of a log call an error is looked for: `{ results: [{ reason: error }] }`. */
+const LOG_LEVELS = 3;
+
+/** Only what is written field by field is searched: an object of a class (a request, a socket) is not, except as the argument itself. */
+const isPlain = (value: object) => Array.isArray(value) || [null, Object.prototype].includes(Object.getPrototypeOf(value) as null | object);
+
+function scrubFields(value: unknown, levels: number): unknown {
+  if (!value || typeof value !== 'object') return value;
+  if (value instanceof Error || quotesRow(value)) return reportable(value).error;
+  if (levels === 0 || (levels < LOG_LEVELS && !isPlain(value))) return value;
+  const fields = Object.keys(value).map((key) => {
+    const was = read(value, key);
+    return { key, now: scrubFields(was, levels - 1), was };
+  });
+  if (fields.every(({ now, was }) => Object.is(now, was))) return value;
+  return Array.isArray(value) ? fields.map(({ now }) => now) : Object.fromEntries(fields.map(({ key, now }) => [key, now]));
 }
 
 /**
  * One argument of a log call as it may be written: an error scrubbed, and so is each error among the
- * fields of an object (`{ error }`, `{ shutdownCause }`).
+ * fields of an object (`{ error }`, `{ shutdownCause }`), one it holds or a list. It never throws.
  */
 export function scrubLogArgument(argument: unknown): unknown {
-  if (argument instanceof Error) return scrubDatabaseError(argument);
-  if (!argument || typeof argument !== 'object' || !Object.values(argument).some((value) => databaseErrorsIn(value).length > 0)) return argument;
-  return Object.fromEntries(Object.entries(argument).map(([key, value]) => [key, scrubDatabaseError(value)]));
+  return orUnreadable(() => scrubFields(argument, LOG_LEVELS));
 }

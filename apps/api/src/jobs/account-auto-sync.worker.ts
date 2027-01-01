@@ -143,7 +143,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
   } catch (error) {
     if (error instanceof AccountAutoSyncOutcomeError || error instanceof JobLeaseError) throw error;
     await releaseClaim();
-    throw new AccountAutoSyncPersistenceError(String(error));
+    throw new AccountAutoSyncPersistenceError(errorText(error));
   }
   const finalize = async (result: 'failed' | 'full_success' | 'partial', errorCode?: string, nonRetryable = false, accountResult?: { accountsTotal?: number; institutionIds?: string[] }, retryAfterSeconds?: number) => {
     let final = result === 'full_success' || nonRetryable || job.retryCount >= job.retryLimit;
@@ -168,7 +168,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
     } catch (error) {
       if (error instanceof JobLeaseError) throw error;
       await releaseClaim();
-      throw new AccountAutoSyncPersistenceError(String(error));
+      throw new AccountAutoSyncPersistenceError(errorText(error));
     }
     return final;
   };

@@ -1,11 +1,15 @@
 import { inspect } from 'node:util';
 
-import { CheckConstraintViolationException, ConnectionException, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { CheckConstraintViolationException, ConnectionException, MetadataError, UniqueConstraintViolationException, ValidationError } from '@mikro-orm/core';
 import { describe, expect, it } from 'vitest';
 
 import { reportableSyncError } from '@service/bank-sync-run/database-error';
 
-import { errorText, isDatabaseError, ScrubbedDatabaseError, scrubDatabaseError } from '../database-error';
+import { errorText, isDatabaseError, ScrubbedDatabaseError, scrubDatabaseError, scrubLogArgument } from '../database-error';
+
+const ROW = /Corner Shop|12\.50/;
+/** Everything of an error that a log or Sentry could write. */
+const allOf = (error: unknown) => inspect(error, { depth: 9, showHidden: true });
 
 /** What MikroORM throws on a duplicate: its message and the driver's `detail` quote the row. */
 function quotingDuplicate() {
@@ -73,11 +77,102 @@ describe('a database error as it may be reported', () => {
 
     expect(scrubbed).toBeInstanceOf(RangeError);
     expect(scrubbed.status).toBe(503);
-    expect(scrubbed.message).toBe('Could not save: UniqueConstraintViolationException, code 23505, constraint transaction_external_id_unique, column external_id');
+    // A text that repeats the row is not kept in part: the reason says enough.
+    expect(scrubbed.message).toBe('UniqueConstraintViolationException, code 23505, constraint transaction_external_id_unique, column external_id');
     expect((scrubbed.cause as AggregateError).errors[0]).toBeInstanceOf(ScrubbedDatabaseError);
     expect(inspect(scrubbed, { depth: 9 })).not.toMatch(/Corner Shop|12\.50/);
     // What was thrown is left alone.
     expect(holder.message).toContain('Corner Shop');
+  });
+
+  it('keeps the SQLSTATE and the constraint in fields, for a caller that tells refusals apart', () => {
+    expect(scrubDatabaseError(quotingDuplicate())).toMatchObject({ code: '23505', constraint: 'transaction_external_id_unique' });
+    expect(Object.keys(scrubDatabaseError(new ValidationError('Nothing')) as object)).not.toContain('code');
+  });
+
+  it('scrubs a plain copy of a database error, as pg-boss emits one', () => {
+    const error = Object.assign(quotingDuplicate(), { where: 'JSON data, line 1: Corner Shop' });
+    const emitted = { ...(error as object), message: error.message, queue: 'account-initial-sync', stack: error.stack, worker: 'a' };
+    expect(JSON.stringify(emitted)).toMatch(ROW);
+
+    for (const scrubbed of [scrubDatabaseError(emitted), (scrubLogArgument({ error: emitted }) as { error: unknown }).error]) {
+      expect(scrubbed).toBeInstanceOf(ScrubbedDatabaseError);
+      expect(allOf(scrubbed)).not.toMatch(ROW);
+      expect((scrubbed as Error).stack).toContain('persistSyncedRow (sync.js:2:2)');
+    }
+  });
+
+  it('scrubs an entity the ORM refuses to write, naming the entity and the field', () => {
+    class Transaction { description = 'Corner Shop'; settlementAmount = 12.5; }
+    const refused = new ValidationError("Value for Transaction.currency is required, 'undefined' found\nentity: Transaction { description: 'Corner Shop', settlementAmount: 12.50 }", new Transaction());
+    const scrubbed = scrubDatabaseError(refused) as Error;
+
+    expect(scrubbed.message).toBe('Database error: ValidationError, Value for Transaction.currency is required');
+    expect(allOf(scrubbed)).not.toMatch(ROW);
+    // About our own classes, and it says what is wrong with them.
+    const metadata = new MetadataError("Transaction.currency is missing 'entity' option");
+    expect(scrubDatabaseError(metadata)).toBe(metadata);
+  });
+
+  it('keeps the text of an error around or beside a database error only when it repeats nothing of it', () => {
+    const duplicate = quotingDuplicate();
+    duplicate.message += '\n - detail: Key (external_id)=(Corner Shop 12.50) already exists.';
+    const reason = 'UniqueConstraintViolationException, code 23505, constraint transaction_external_id_unique, column external_id';
+    // Only what Postgres said, without what the ORM added to it.
+    const wrapper = new Error(`Could not save: ${duplicate.message.split('\n - detail: ')[0]}`, { cause: duplicate });
+    const sibling = new Error(duplicate.message);
+    const other = new Error('The bank answered 503');
+    const scrubbed = scrubDatabaseError(new AggregateError([wrapper, sibling, other], 'Several failed')) as AggregateError;
+
+    expect(scrubbed.message).toBe('Several failed');
+    expect((scrubbed.errors as Error[]).map(({ message }) => message)).toEqual([reason, reason, 'The bank answered 503']);
+    expect(scrubbed.errors[2]).toBe(other);
+    expect(allOf(scrubbed)).not.toMatch(ROW);
+  });
+
+  it('scrubs a database error and a text that an error keeps in a field of its own', () => {
+    const duplicate = quotingDuplicate();
+    const scrubbed = scrubDatabaseError(Object.assign(new Error('Could not save'), { original: duplicate, text: duplicate.message }));
+
+    expect((scrubbed as Error).message).toBe('Could not save');
+    expect(allOf(scrubbed)).not.toMatch(ROW);
+  });
+
+  it.each<[string, () => unknown]>([
+    ['a frozen error', () => Object.freeze(new Error('Could not save', { cause: quotingDuplicate() }))],
+    ['a cause that cannot be redefined', () => Object.defineProperty(new Error('Could not save'), 'cause', { value: quotingDuplicate() })],
+    ['a field that cannot be read', () => Object.defineProperty(new Error('Could not save', { cause: quotingDuplicate() }), 'broken', { enumerable: true, get() { throw new Error('No'); } })],
+  ])('scrubs %s', (_, make) => {
+    const scrubbed = scrubDatabaseError(make());
+
+    expect((scrubbed as Error).message).toBe('Could not save');
+    expect((scrubbed as Error).cause).toBeInstanceOf(ScrubbedDatabaseError);
+    expect(allOf(scrubbed)).not.toMatch(ROW);
+  });
+
+  it('says so in fixed words when an error cannot be read at all', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    for (const scrub of [scrubDatabaseError, scrubLogArgument]) expect((scrub(proxy) as Error).message).toBe('An error that could not be described');
+    expect(errorText(proxy)).toBe('An error that could not be described');
+  });
+
+  it.each<[string, (error: Error) => unknown]>([
+    ['an object in a field', (error) => ({ ctx: { error } })],
+    ['a list', (error) => [new Error('first'), error]],
+    ['settled results in a field', (error) => ({ results: [{ status: 'fulfilled', value: 1 }, { reason: error, status: 'rejected' }] })],
+  ])('scrubs an error in %s of a log call', (_, hold) => {
+    const scrubbed = scrubLogArgument(hold(quotingDuplicate()));
+
+    expect(allOf(scrubbed)).not.toMatch(ROW);
+    expect(allOf(scrubbed)).toContain('code 23505');
+  });
+
+  it('leaves an argument of a log call without a database error as it is', () => {
+    const argument = { amount: Number.NaN, get broken(): string { throw new Error('No'); }, ctx: { error: new Error('The bank answered 503') }, list: [1, 2] };
+
+    expect(scrubLogArgument(argument)).toBe(argument);
   });
 
   it('puts any error in words that quote no row', () => {

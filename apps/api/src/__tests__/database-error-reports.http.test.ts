@@ -105,7 +105,7 @@ describe('a write the database refuses', () => {
     const { log, sentry } = await everything();
     for (const report of [log, sentry]) {
       expect(report).not.toMatch(ROW);
-      expect(report).toContain('code 23514, constraint transaction_refused_check');
+      expect(report).toContain('code 23514, table transaction, constraint transaction_refused_check');
       // V8 keeps ten frames, which for a refused flush are all the ORM's; the route says the rest.
       expect(report).toContain('ChangeSetPersister.persistNewEntity');
       expect(report).toMatch(/\/v1\/account\/\d+\/transaction/u);
@@ -130,9 +130,21 @@ describe('a write the database refuses', () => {
     const { log, sentry } = await everything();
     for (const report of [log, sentry]) {
       expect(report).not.toMatch(ROW);
-      expect(report).toContain('code 23514, constraint appuser_onboarding_refused_check');
+      expect(report).toContain('code 23514, table appuser_onboarding, constraint appuser_onboarding_refused_check');
       expect(report).toContain('completeOnboardingStep');
     }
+  });
+
+  it('sends the span of a refused query without the words of the database', async () => {
+    const refused = await refusedWrite();
+    // As the query instrumentations do. Words of Sentry's own stay.
+    Sentry.startSpan({ name: 'query' }, (span) => { span.setStatus({ code: 2, message: refused.message }); });
+    Sentry.startSpan({ name: 'request' }, (span) => { span.setStatus({ code: 2, message: 'not_found' }); });
+
+    const { sentry } = await everything();
+    expect(sentry).not.toMatch(ROW);
+    expect(sentry).toContain('internal_error');
+    expect(sentry).toContain('not_found');
   });
 
   describe('reported another way', () => {
@@ -141,6 +153,8 @@ describe('a write the database refuses', () => {
       ['captured as the cause of another error', (error) => { Sentry.captureException(new Error(`Could not save: ${error.message}`, { cause: error })); }],
       ['captured among several', (error) => { Sentry.captureException(new AggregateError([new Error('first'), error], 'Several failed')); }],
       ['printed by a library', (error) => { console.error('# SERVER_ERROR: ', error); }],
+      ['captured as a plain object', (error) => { Sentry.captureException({ ...(error as object), message: error.message, queue: 'sync', stack: error.stack }); }],
+      ['attached to another event', (error) => { Sentry.captureException(error, { extra: { error, job: { error } } }); }],
     ])('%s, reaches Sentry without the row', async (_, report) => {
       report(await refusedWrite());
 
@@ -149,12 +163,17 @@ describe('a write the database refuses', () => {
       expect(sentry).toContain('code 23502');
       expect(sentry).toContain('refusedWrite');
       expect(events()).toHaveLength(1);
+      // Failures that share the ORM's frames are told apart by their reason.
+      expect(events()[0]?.fingerprint).toEqual(['{{ default }}', expect.stringContaining('code 23502, table appuser')]);
     });
 
     it.each<[string, (error: Error) => void]>([
       ['under `error`', (error) => { logger.error({ error }, 'Failed'); }],
       ['under another key', (error) => { logger.warn({ shutdownCause: error }, 'Failed'); }],
       ['on its own', (error) => { logger.error(error); }],
+      // pg-boss emits this shape, and both of its listeners log it under `error`.
+      ['as the plain copy pg-boss emits', (error) => { logger.error({ error: { ...(error as object), message: error.message, queue: 'sync', stack: error.stack, worker: 'a' } }, 'pg-boss worker error'); }],
+      ['below another field', (error) => { logger.error({ ctx: { error } }, 'Failed'); }],
       ['as the cause of another error', (error) => { logger.error({ err: new Error(`Could not save: ${error.message}`, { cause: error }) }, 'Failed'); }],
     ])('logged %s, is written without the row', async (_, write) => {
       write(await refusedWrite());
