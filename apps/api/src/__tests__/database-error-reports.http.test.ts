@@ -23,8 +23,8 @@ const envelopes: { payload: unknown; type: unknown }[] = [];
 const AMOUNT = 4273.91;
 const NOTES = "Dinner at Luigi's\n    at payBack (ledger.js:12:3)";
 const MERCHANT = 'Corner Shop';
-/** Any value of the row, and the query that carried them. */
-const ROW = /4273|Luigi|payBack|Corner Shop|Failing row|insert into/u;
+/** Any value of the row, and the query that carried them. The amount is whole: a timestamp can hold some of its digits. */
+const ROW = /(?<!\d)4273\.91|Luigi|payBack|Corner Shop|Failing row|insert into/u;
 
 const sent = (type: string) => envelopes.filter((envelope) => envelope.type === type).map(({ payload }) => payload);
 const events = () => sent('event') as Sentry.ErrorEvent[];
