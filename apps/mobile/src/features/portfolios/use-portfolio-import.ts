@@ -13,6 +13,7 @@ import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { decisionBatches, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
+import type { PortfolioImportColumnsWrite } from './portfolio-import-columns'
 import {
   columnMappingWriteFromSuggestion,
   createConfirmPortfolioImportAssetMappingsEndpoint,
@@ -366,17 +367,17 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     }
   }, [fail, match, state])
 
-  const submitColumns = useCallback(async (columnMapping: PortfolioImportColumnMappingWrite['columnMapping']) => {
+  const submitColumns = useCallback(async (columns: PortfolioImportColumnsWrite) => {
     const id = sessionIdRef.current
     const run = funnelRef.current
     if (!id || !run || pending.current || state.phase !== 'columns') return
     pending.current = run
     setState({ phase: 'mapping' })
-    // A fixed currency or direction would override a manually selected column.
-    // Keep only the layout and formatting rules for a manual match.
+    // What was chosen replaces the suggestion's columns, fixed values and directions. Only its layout
+    // and formatting rules stay: a sign rule in them is the model's guess, which nobody was shown.
     const { layout, transformations } = state.initial ?? {}
     const body = {
-      columnMapping,
+      ...columns,
       layout,
       transformations: transformations && {
         dateFormat: transformations.dateFormat,

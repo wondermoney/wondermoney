@@ -5705,6 +5705,14 @@
     "mapping-title": "Associa le colonne ai campi del portafoglio",
     "mapping-save": "Salva mappatura",
     "not-mapped": "Non mappata",
+    "direction-missing": "Mappa un tipo di transazione o scegli una regola per la direzione.",
+    "directions": {
+      "quantitySign": "Ricava dal segno della quantità",
+      "totalAmountSign": "Ricava dal segno dell'importo",
+      "allBuys": "Usa BUY per tutte le righe",
+      "allSales": "Usa SELL per tutte le righe"
+    },
+    "fixed-currency": "Usa {{currency}} per tutte le righe",
     "mapping-error-description": "Controlla la mappatura e riprova.",
     "columns": {
       "transactionDate": "Data della transazione",
