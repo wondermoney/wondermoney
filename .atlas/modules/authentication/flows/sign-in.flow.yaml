@@ -2,6 +2,8 @@ name: sign-in
 steps:
   - on: app
     open: /sign-in
+    do:
+      - wait: { for: Continue, timeout: 30000 }
     screen: sign-in
     landmarks: [Continue]
 title: Sign in with email

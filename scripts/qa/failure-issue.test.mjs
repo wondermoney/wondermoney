@@ -95,6 +95,21 @@ test('a run that fails without naming a journey counts against the setup', () =>
   assert.deepEqual(Object.keys(broken(undefined, 1, mixed.toReversed()).failures), ['setup/web'])
 })
 
+test('a missing Mac neither creates nor clears a setup incident and still counts Android results', () => {
+  const native = { suite: 'native', known: new Set(['sign-in/android']) }
+  const first = advance(undefined, {
+    ...native,
+    run: 1,
+    results: [fail('setup/native'), fail('sign-in/android')],
+  })
+  const batch = { ...native, run: 2, results: [pass('sign-in/android')], batch: 'unassigned' }
+  for (const failed of [false, true]) {
+    const state = advance(first, { ...batch, failed })
+    assert.deepEqual(state.failures, { 'setup/native': first.failures['setup/native'] })
+    assert.deepEqual(advance(undefined, { ...batch, failed }).failures, {})
+  }
+})
+
 test('forgets a journey the catalog no longer has, and never learns one it did not have', () => {
   const state = advance(undefined, {
     suite,

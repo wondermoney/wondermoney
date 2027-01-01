@@ -1,10 +1,11 @@
 // Keep one open GitHub issue per capture suite while a journey keeps failing on develop.
 // Called by .github/workflows/_failure-issue.yml. The README explains when it opens and closes.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { jobsForRun, nativeBatch, summary } from './native-runners.mjs'
 
 const usage = 'node scripts/qa/failure-issue.mjs web|native --results DIR --state FILE [--failed] [--dry-run]'
 const bot = 'github-actions[bot]'
@@ -48,7 +49,7 @@ export function catalogKeys(matrix) {
 }
 
 /** Add what one run captured to what is known. A journey it did not capture stays as it was. */
-export function advance(state, { suite, run, results, failed, known }) {
+export function advance(state, { suite, run, results, failed, known, batch }) {
   const before = state ?? { run: 0, failures: {} }
   // Somebody ran an older one again.
   if (before.run > run) return before
@@ -60,8 +61,11 @@ export function advance(state, { suite, run, results, failed, known }) {
     if (ok !== true || !seen.has(key)) seen.set(key, ok === true ? undefined : clean(error) || 'failed')
   }
   const failing = [...seen.values()].some((error) => error !== undefined)
-  if (failed && !failing) seen.set(own, 'the run failed without naming a journey')
-  else if (seen.size && !seen.has(own)) seen.set(own, undefined)
+  // An unallocated Mac says nothing about setup. Keep the sibling's real results.
+  if (batch !== 'unassigned') {
+    if (failed && !failing) seen.set(own, 'the run failed without naming a journey')
+    else if (seen.size && !seen.has(own)) seen.set(own, undefined)
+  }
 
   const allowed = (key) => key === own || known.has(key)
   const failures = new Map(Object.entries(before.failures).filter(([key]) => allowed(key)))
@@ -78,7 +82,14 @@ export function advance(state, { suite, run, results, failed, known }) {
         error,
       })
   }
-  return { run, failures: Object.fromEntries([...failures].sort(([a], [b]) => (a < b ? -1 : 1))) }
+  const next = { run, failures: Object.fromEntries([...failures].sort(([a], [b]) => (a < b ? -1 : 1))) }
+  if (suite === 'native') {
+    const batches = before.batches ?? []
+    next.batches = batch
+      ? [...batches.filter((b) => b.run !== run), { run, status: batch }].slice(-20)
+      : batches
+  }
+  return next
 }
 
 const marker = (suite) => '<!-- wondermoney-failures:' + suite + ' '
@@ -197,15 +208,19 @@ function main() {
     throw Error('Set GITHUB_REPOSITORY and GITHUB_RUN_ID')
 
   const earlier = loadState(repo, suite)
+  const reportNative = suite === 'native' && repo === 'wondermoney/wondermoney'
   const state = advance(earlier, {
     suite,
     run: Number(GITHUB_RUN_ID),
+    batch: reportNative ? nativeBatch(jobsForRun(Number(GITHUB_RUN_ID))) : undefined,
     results: readResults(values.results),
     failed: values.failed,
     known: catalogKeys(readFileSync('.atlas/inventory/matrix.tsv', 'utf8')),
   })
   // First, so the next run knows about this one even if GitHub refuses the issue.
   writeFileSync(values.state, JSON.stringify(state))
+  if (reportNative && process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary(state) + '\n')
   const issues = JSON.parse(
     gh(['api', `repos/${repo}/issues?state=open&creator=${encodeURIComponent(bot)}&per_page=100`]),
   )
