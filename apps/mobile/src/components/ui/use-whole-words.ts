@@ -30,8 +30,9 @@ export function useWholeWords(text: string, variant: TextRole, inset: number, cr
 
 /**
  * The text scale to draw a text at, starting from the one it should fit in. If a word breaks all the
- * same, the phone says so (`onTextLayout`) and the text shrinks to the line it broke on. It gets a step
- * smaller at least, as the phone can draw letters wider than estimated ("Bold text" on Android).
+ * same, the phone says so (`onTextLayout`) and the text shrinks to the widest line: Android can break a
+ * word well before the end of its line. It gets a step smaller at least, as the phone can draw letters
+ * wider than estimated ("Bold text" on Android).
  *
  * @param fitted May change, as when the room is measured; the text stays as small as a broken word made it.
  * @param situation What the text is shown in. When it changes, the text starts from `fitted` again.
@@ -43,21 +44,22 @@ export function useUnbroken(text: string, variant: TextRole, fitted: number, sit
   return {
     scale,
     onTextLayout: ({ nativeEvent: { lines } }) => {
-      const room = scale > 1 ? brokenAt(text, lines) : null
-      if (room !== null) setShrunk({ key, scale: Math.max(1, Math.min(scaleThatFits(text, variant, room, scale), scale - STEP)) })
+      if (scale <= 1 || !breaksAWord(text, lines)) return
+      const room = Math.max(...lines.map((line) => line.width))
+      setShrunk({ key, scale: Math.max(1, Math.min(scaleThatFits(text, variant, room, scale), scale - STEP)) })
     },
   }
 }
 
-/** The width of the first line that ends inside a word, or null when every word is whole. */
-function brokenAt(text: string, lines: readonly { text: string; width: number }[]): number | null {
+/** Whether a line ends inside a word. */
+function breaksAWord(text: string, lines: readonly { text: string }[]): boolean {
   let end = 0
   for (const line of lines) {
     const words = line.text.trim()
     const start = text.indexOf(words, end)
-    if (start < 0) return null
+    if (start < 0) return false
     end = start + words.length
-    if (/[\p{L}\p{N}]$/u.test(words) && /^[\p{L}\p{M}\p{N}]/u.test(text.slice(end))) return line.width
+    if (/[\p{L}\p{N}]$/u.test(words) && /^[\p{L}\p{M}\p{N}]/u.test(text.slice(end))) return true
   }
-  return null
+  return false
 }

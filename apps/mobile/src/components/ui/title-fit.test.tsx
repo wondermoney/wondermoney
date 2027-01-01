@@ -24,7 +24,7 @@ const measuredAround = (title: Instance) => {
   while (!group.props.onLayout) group = group.parent!
   return group
 }
-const line = (text: string) => ({ text, width: 400, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
+const line = (text: string, width = 400) => ({ text, width, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
 
 const sizeOf = (node: { props: { style?: unknown } }) => Number(StyleSheet.flatten(node.props.style as never)['fontSize'])
 const bar = (title: string) => <FormBar closeLabel="Close" onClose={jest.fn()} onSave={jest.fn()} title={title} />
@@ -85,6 +85,17 @@ describe('a header title', () => {
       measuredAround(shown).props.onLayout(layout(width))
     })
     expect(sizeOf(again.getByRole('header'))).toBeLessThan(fitted)
+  })
+
+  // Android can break a word well before the end of the line, so the broken line says little about the room.
+  it('gets no smaller than the widest line asks for when a word breaks early', async () => {
+    mockFontScale = 2
+    const view = await render(bar('Transaktion hinzufügen'))
+    const title = () => view.getByRole('header')
+    const before = sizeOf(title()) * 2
+    await fireEvent(title(), 'textLayout', { nativeEvent: { lines: [line('Trans', 92), line('aktion ', 104), line('hinzufügen', 170)] } })
+    expect(sizeOf(title()) * 2).toBeLessThan(before)
+    expect(sizeOf(title()) * 2).toBeGreaterThan(before * 0.9)
   })
 
   it('keeps the size the person chose when its words fit', async () => {
