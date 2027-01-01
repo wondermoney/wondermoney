@@ -248,9 +248,9 @@ class PortfolioImportFinalizeService {
       const summary = summarizeRows(rows);
       const rowFailureReason = getFirstRowFailureReason(rows);
       const remainingBlocking = summary.failedRows + summary.duplicateRows + summary.invalidRows + summary.skippedRows + summary.readyRows;
-      // Nothing was written because of trades added since the preview: that is the person's to decide, as
-      // it is in the preview, so the import goes back to its review.
-      const backToReview = heldBackRows > 0 && summary.importedRows === 0 && summary.failedRows === 0;
+      // Nothing was written and rows wait because of trades added since the preview: those are the person's
+      // to decide on, as in the preview, so the import goes back to its review, also when another row failed.
+      const backToReview = heldBackRows > 0 && summary.importedRows === 0;
       const nextStatus = summary.importedRows > 0 && remainingBlocking === 0 ? PortfolioImportSessionStatus.SUCCEEDED : summary.importedRows > 0 || backToReview ? PortfolioImportSessionStatus.PARTIAL : PortfolioImportSessionStatus.FAILED;
       // `duplicate_only` carries information the status alone loses, so it is kept
       // as an explicit case; every other terminal kind comes from the shared mapper.

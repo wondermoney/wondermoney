@@ -4,19 +4,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
+import { addBudget, budgetRows } from '@app/__tests__/__helpers__/budget-fixtures';
 import { addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { isLocked, TEST_SERVER_URL, whileHeldOpen, withoutWaiting } from '@app/__tests__/__helpers__/row-locks';
+import { isLocked, TEST_SERVER_URL, untilSomeoneWaits, whileHeldOpen, withoutWaiting } from '@app/__tests__/__helpers__/row-locks';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { Category } from '@entity/Category';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Goal } from '@entity/Goal';
+import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 import type { TransactionMerchant } from '@entity/TransactionMerchant';
 import accountRoutes from '@route/account';
+import budgetRoutes from '@route/budget';
 import goalRoutes from '@route/goal';
 import loanRoutes from '@route/loan';
 import { giveBankConnection } from '@service/bank-providers/__tests__/helpers';
@@ -38,6 +43,7 @@ describe.runIf(TEST_SERVER_URL)('a write locks its own row and lets others add t
   const db = useTestDatabase({ postgresUrl: TEST_SERVER_URL });
   useRequestContextEm(db);
   const accounts = tenantHttp('/v1/account', accountRoutes);
+  const budgets = tenantHttp('/v1/budget', budgetRoutes);
   const goalRoute = tenantHttp('/v1/goals', goalRoutes);
   const loans = tenantHttp('/v1/loan', loanRoutes);
   let household: Household;
@@ -130,6 +136,59 @@ describe.runIf(TEST_SERVER_URL)('a write locks its own row and lets others add t
     expect(statuses.filter((status) => status < 300)).toHaveLength(1);
     expect(statuses).toContain(400);
     expect((await goals().getGoal({ ...context, goalKey })).summary.availableAmount).toBe(100);
+  });
+
+  it.each(['the payment undone', 'the expense deleted'] as const)('a goal payment undone as its expense is deleted gives the money back once, %s first', async (first) => {
+    const context = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+    const goals = () => new GoalService(db.em());
+    const { goalKey } = await goals().createGoal({ ...context, currencyKey: household.currency.currencyKey, name: 'Holiday', targetAmount: 1000 });
+    await goals().assignMoneyToGoal({ ...context, amount: 100, goalKey });
+    const { goalTransactionFundingKey } = await goals().fundTransactionFromGoal({ ...context, amount: 40, goalKey, transactionKey: payment.transactionKey });
+    const undo = async () => (await goalRoute.as(household.appuser).delete(`/v1/goals/${goalKey}/fund-transaction/${goalTransactionFundingKey}`)).status;
+    const remove = async () => (await accounts.as(household.appuser).delete(`/v1/account/transaction/${payment.transactionKey}`)).status;
+    const [winner, loser] = first === 'the payment undone' ? [undo, remove] : [remove, undo];
+
+    // The first is stopped with the goal locked and its money not written yet; the second then waits for it.
+    let second: Promise<number> | undefined;
+    const firstStatus = await whileHeldOpen(db, 'lock table goal_activity in share mode', winner, async () => {
+      second = loser();
+      second.catch(() => undefined);
+      await untilSomeoneWaits(db.em(), 2);
+    });
+    const secondStatus = await second;
+
+    expect(firstStatus).toBeLessThan(300);
+    // Undone first, the expense is still there to delete; deleted first, nothing is left to undo.
+    expect(secondStatus).toBe(first === 'the payment undone' ? 204 : 400);
+    expect(await db.em().count(Transaction, { deletedAt: null, transactionKey: payment.transactionKey }, { filters: false })).toBe(0);
+    expect(await db.em().count(GoalActivity, { goalKey: { goalKey }, type: GoalActivityType.TRANSACTION_FUNDING_REVERSED }, { filters: false })).toBe(1);
+    expect((await goals().getGoal({ ...context, goalKey })).summary.availableAmount).toBe(100);
+  });
+
+  it('money moved between two lines of a budget', async () => {
+    const em = db.em();
+    const category = (name: string, parentCategory?: Category) => em.create(Category, { bgColor: '#000', isSystemCategory: true, name, parentCategory, textColor: '#fff' }, { partial: true });
+    const food = category('Food');
+    const groceries = category('Groceries', food);
+    const dining = category('Dining', food);
+    await em.flush();
+    const line = { accounts: [household.account], months: [7], year: 2026 };
+    const { budget } = await addBudget(em, household, { lines: [{ ...line, amount: 60, category: groceries }, { ...line, amount: 100, category: dining }] });
+    await addTransaction(em, household, { amount: -130, category: dining, date: new Date('2026-07-10'), status: 'BOOKED' });
+    const side = (row: Category, planned: number, spent: number) => ({ categoryKey: row.categoryKey, planned, rolledOver: 0, spent });
+
+    const response = await whileHeldOpen(db, 'lock table budget_template_category in share mode',
+      async () => budgets.as(household.appuser).post(`/v1/budget/${budget.budgetKey}/2026/7/move`).send({ amount: 30, currencyCode: household.currency.code, periodStartDay: 1, source: side(groceries, 60, 0), target: side(dining, 100, 130) }),
+      async () => {
+        // Built-in categories are every household's.
+        for (const shared of [groceries, dining]) await withoutWaiting(db.em(), (tx) => addTransaction(tx, neighbour, { amount: -12, category: shared, date: new Date('2026-12-01'), status: 'BOOKED' }));
+        const [lockedLine] = await budgetRows(db.em(), budget.budgetKey);
+        if (!lockedLine) throw new Error('Expected a budget line');
+        expect(await isLocked(db.em(), BudgetTemplateCategory, { budgetTemplateCategoryKey: lockedLine.budgetTemplateCategoryKey })).toBe(true);
+      });
+
+    expect(response.status).toBe(200);
+    expect((await budgetRows(db.em(), budget.budgetKey)).map((row) => Number(row.amountBudgeted)).sort((a, b) => a - b)).toEqual([30, 130]);
   });
 
   it('an installment whose payment is replaced', async () => {

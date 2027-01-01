@@ -379,6 +379,28 @@ describe('positions import', () => {
       await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 6 });
     });
 
+    it('goes back to review when another row fails and nothing is written, and then writes the row held back', async () => {
+      const create = vi.spyOn(portfolioTransactionService, 'createPortfolioTransaction');
+      const { importSessionId, result } = await importAfter(async () => {
+        await buy(msft, '2023-07-01', 1, 100);
+        // Only the included AAPL row fails. MSFT already has a trade.
+        create.mockRejectedValueOnce(new Error('Invalid quantity'));
+      }, { include: true }).finally(() => { create.mockRestore(); });
+
+      expect(result).toMatchObject({ failedRows: 1, importedRows: 0, skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL });
+      expect(result.terminalKind).toBeUndefined();
+      const preview = await previewOf(importSessionId);
+      expect(preview.summary).toMatchObject({ canConfirm: false, existingTradeSkippedRows: 1, failedRows: 1 });
+      expect(preview.summary.terminalKind).toBeUndefined();
+
+      const msftRow = preview.rows.existingTrades.find((row) => row.status === PortfolioImportRowStatus.SKIPPED);
+      if (!msftRow) throw new Error('Expected a skipped position');
+      const included = await updatePositionRowInclusion({ appuser: setup.appuser, importSessionId, rows: [{ include: true, rowId: msftRow.id }], tenant: tenant() });
+      expect(included.summary.canConfirm).toBe(true);
+      await expect(finalize(importSessionId)).resolves.toMatchObject({ failedRows: 1, importedRows: 1, status: PortfolioImportSessionStatus.PARTIAL, terminalKind: 'partial_success' });
+      await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 6 });
+    });
+
     it('leaves a row skipped in the preview skipped, though its asset has no trades any more', async () => {
       const { result } = await importAfter(() => DI.em.nativeUpdate(FinancialTransaction, { financialAssetKey: aapl }, { deletedAt: new Date() }));
 

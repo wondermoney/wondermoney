@@ -329,6 +329,11 @@ test("keeps a positions file whose rows are all held back for existing trades on
     resolvePortfolioImportVisibleStep({ hasObservedImporting: true, isFinalizing: true, status: "partial", summary: heldBack }),
     "confirm",
   );
+  // Nor does another row that failed end it, as long as nothing was written.
+  assert.equal(
+    resolvePortfolioImportVisibleStep({ hasObservedImporting: true, isFinalizing: true, status: "partial", summary: { ...heldBack, existingTradeSkippedRows: 1, failedRows: 1, skippedRows: 1 } }),
+    "confirm",
+  );
   assert.equal(
     resolvePortfolioImportVisibleStep({ status: "partial", summary: { ...heldBack, terminalKind: "partial_success", importedRows: 1 } }),
     "terminal",
