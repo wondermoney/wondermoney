@@ -2766,6 +2766,96 @@
         ],
         "additionalProperties": {}
       },
+      "CashflowReport": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashflowReportRow"
+            }
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ReportFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CashflowReportTotals"
+          }
+        },
+        "required": [
+          "completeness",
+          "data",
+          "filters",
+          "generatedAt",
+          "totals"
+        ],
+        "additionalProperties": {}
+      },
+      "CashflowReportRow": {
+        "type": "object",
+        "properties": {
+          "expenses": {
+            "type": "number"
+          },
+          "income": {
+            "type": "number"
+          },
+          "net": {
+            "type": "number"
+          },
+          "exactNet": {
+            "type": "number",
+            "description": "`net` before rounding, to work out an average from."
+          },
+          "month": {
+            "type": "string",
+            "description": "The first day of the month, at 00:00 UTC."
+          },
+          "savingsRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The share of income not spent, as a fraction; null without income."
+          }
+        },
+        "required": [
+          "expenses",
+          "income",
+          "net",
+          "exactNet",
+          "month",
+          "savingsRate"
+        ],
+        "additionalProperties": {}
+      },
+      "CashflowReportTotals": {
+        "type": "object",
+        "properties": {
+          "expenses": {
+            "type": "number"
+          },
+          "income": {
+            "type": "number"
+          },
+          "net": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "expenses",
+          "income",
+          "net"
+        ],
+        "additionalProperties": {},
+        "description": "Added up before rounding, so the rows can add up to slightly more or less."
+      },
       "Category": {
         "type": "object",
         "properties": {
@@ -9363,6 +9453,200 @@
         ],
         "additionalProperties": {}
       },
+      "MonthComparisonCategory": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "type": "number"
+          },
+          "categoryKey": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "compare": {
+            "type": "number"
+          },
+          "delta": {
+            "type": "number",
+            "description": "`base` minus `compare`."
+          },
+          "deltaPct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`delta` as a percentage of `compare`; null when that is zero."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "base",
+          "categoryKey",
+          "color",
+          "compare",
+          "delta",
+          "deltaPct",
+          "name"
+        ],
+        "additionalProperties": {}
+      },
+      "MonthComparisonFilters": {
+        "type": "object",
+        "properties": {
+          "accountKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currencyKey": {
+            "type": "string"
+          },
+          "fromDate": {
+            "type": "string"
+          },
+          "includePending": {
+            "type": "boolean"
+          },
+          "includeTransfers": {
+            "type": "boolean"
+          },
+          "memberKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "merchantKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tagKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "toDate": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "compare": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          }
+        },
+        "required": [
+          "includePending",
+          "includeTransfers",
+          "timezone",
+          "base",
+          "compare"
+        ],
+        "additionalProperties": {}
+      },
+      "MonthComparisonReport": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "base": {
+                "$ref": "#/components/schemas/MonthComparisonTotals"
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthComparisonCategory"
+                }
+              },
+              "compare": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MonthComparisonTotals"
+                  },
+                  {
+                    "description": "The month it is compared against."
+                  }
+                ]
+              }
+            },
+            "required": [
+              "base",
+              "categories",
+              "compare"
+            ]
+          },
+          "filters": {
+            "$ref": "#/components/schemas/MonthComparisonFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "completeness",
+          "data",
+          "filters",
+          "generatedAt"
+        ],
+        "additionalProperties": {}
+      },
+      "MonthComparisonTotals": {
+        "type": "object",
+        "properties": {
+          "expenses": {
+            "type": "number"
+          },
+          "income": {
+            "type": "number"
+          },
+          "net": {
+            "type": "number"
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "savingsRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The share of income not spent, as a fraction; null without income."
+          }
+        },
+        "required": [
+          "expenses",
+          "income",
+          "net",
+          "month",
+          "savingsRate"
+        ],
+        "additionalProperties": {},
+        "description": "The month examined."
+      },
       "NetWorth": {
         "type": "object",
         "properties": {
@@ -9560,6 +9844,81 @@
           "portfoliosTotal",
           "totalNetWorth",
           "uncounted"
+        ],
+        "additionalProperties": {}
+      },
+      "NetWorthHistoryReport": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetWorthHistoryReportRow"
+            }
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ReportFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currencyCode",
+          "data",
+          "filters",
+          "generatedAt"
+        ],
+        "additionalProperties": {}
+      },
+      "NetWorthHistoryReportRow": {
+        "type": "object",
+        "properties": {
+          "breakdown": {
+            "type": "object",
+            "properties": {
+              "assets": {
+                "type": "number"
+              },
+              "liabilities": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "assets",
+              "liabilities"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "The first day of the month, at 00:00 UTC."
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "netWorth": {
+            "type": "number"
+          },
+          "unknownTotals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "assets",
+                "liabilities"
+              ]
+            }
+          }
+        },
+        "required": [
+          "breakdown",
+          "date",
+          "isComplete",
+          "netWorth",
+          "unknownTotals"
         ],
         "additionalProperties": {}
       },
@@ -9987,6 +10346,198 @@
           "performance"
         ],
         "additionalProperties": {}
+      },
+      "PortfolioPerformanceReport": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "The currency of every amount."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioPerformanceReportRow"
+            }
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ReportFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PortfolioPerformanceReportTotals"
+          }
+        },
+        "required": [
+          "currencyCode",
+          "data",
+          "filters",
+          "generatedAt",
+          "totals"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioPerformanceReportRow": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`endValue` minus `startValue` and `netContributions`: what the market did."
+          },
+          "changePercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`change` as a percentage of `startValue` plus `netContributions`."
+          },
+          "dividends": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Paid in the period; not part of `change`."
+          },
+          "endValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when `endValue` leaves out a holding with no current price."
+          },
+          "netContributions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Money put in minus money taken out."
+          },
+          "startValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "missingSnapshotDates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Days with no recorded value, whose last known one is used."
+          },
+          "moneyWeightedReturn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The investor’s return, as a percentage."
+          },
+          "moneyWeightedReturnAnnualized": {
+            "type": "boolean",
+            "description": "Whether `moneyWeightedReturn` is per year, as for a period of a year or more."
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolioKey": {
+            "type": "string"
+          },
+          "timeWeightedReturn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The investments’ return, as a percentage: money put in or taken out doesn’t move it."
+          }
+        },
+        "required": [
+          "change",
+          "changePercent",
+          "dividends",
+          "endValue",
+          "isComplete",
+          "netContributions",
+          "startValue",
+          "currency",
+          "missingSnapshotDates",
+          "moneyWeightedReturn",
+          "moneyWeightedReturnAnnualized",
+          "name",
+          "portfolioKey",
+          "timeWeightedReturn"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioPerformanceReportTotals": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`endValue` minus `startValue` and `netContributions`: what the market did."
+          },
+          "changePercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`change` as a percentage of `startValue` plus `netContributions`."
+          },
+          "dividends": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Paid in the period; not part of `change`."
+          },
+          "endValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when `endValue` leaves out a holding with no current price."
+          },
+          "netContributions": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Money put in minus money taken out."
+          },
+          "startValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "change",
+          "changePercent",
+          "dividends",
+          "endValue",
+          "isComplete",
+          "netContributions",
+          "startValue"
+        ],
+        "additionalProperties": {},
+        "description": "Every portfolio as one. An amount that is unknown for one portfolio is null here."
       },
       "PortfolioResponse": {
         "type": "object",
@@ -11231,6 +11782,66 @@
         ],
         "additionalProperties": {}
       },
+      "ReportFilters": {
+        "type": "object",
+        "properties": {
+          "accountKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currencyKey": {
+            "type": "string"
+          },
+          "fromDate": {
+            "type": "string"
+          },
+          "includePending": {
+            "type": "boolean"
+          },
+          "includeTransfers": {
+            "type": "boolean"
+          },
+          "memberKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "merchantKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tagKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "toDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "includePending",
+          "includeTransfers",
+          "timezone"
+        ],
+        "additionalProperties": {},
+        "description": "The filters the report was worked out with, defaults included."
+      },
       "Rule": {
         "type": "object",
         "properties": {
@@ -11966,6 +12577,121 @@
         ],
         "additionalProperties": {}
       },
+      "SankeyLink": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "The `id` of the node the money comes from."
+          },
+          "target": {
+            "type": "string",
+            "description": "The `id` of the node it goes to."
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "value"
+        ],
+        "additionalProperties": {}
+      },
+      "SankeyNode": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isSystemCategory": {
+            "type": "boolean",
+            "description": "On a category’s node: whether it is a built-in category, whose label is a key to translate."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "expense",
+              "income"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "additionalProperties": {}
+      },
+      "SankeyReport": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "links": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SankeyLink"
+                }
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SankeyNode"
+                }
+              }
+            },
+            "required": [
+              "links",
+              "nodes"
+            ]
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ReportFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "expenses": {
+                "type": "number"
+              },
+              "income": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "expenses",
+              "income"
+            ]
+          }
+        },
+        "required": [
+          "completeness",
+          "data",
+          "filters",
+          "generatedAt",
+          "totals"
+        ],
+        "additionalProperties": {}
+      },
       "SavedCategory": {
         "type": "object",
         "properties": {
@@ -12043,30 +12769,90 @@
         ],
         "additionalProperties": {}
       },
-      "SpendingVsNormalCompleteness": {
+      "SpendingByCategoryReport": {
         "type": "object",
         "properties": {
-          "currencyCode": {
-            "type": "string"
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
           },
-          "isComplete": {
-            "type": "boolean"
-          },
-          "unconvertedCurrencies": {
+          "data": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/SpendingByCategoryRow"
             }
           },
-          "unconvertedTransactions": {
+          "filters": {
+            "$ref": "#/components/schemas/ReportFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "totalAmount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalAmount"
+            ],
+            "description": "Added up before rounding, so the rows can add up to slightly more or less."
+          }
+        },
+        "required": [
+          "completeness",
+          "data",
+          "filters",
+          "generatedAt",
+          "totals"
+        ],
+        "additionalProperties": {}
+      },
+      "SpendingByCategoryRow": {
+        "type": "object",
+        "properties": {
+          "categoryKey": {
+            "type": "string",
+            "description": "`-1` for spending with no category."
+          },
+          "color": {
+            "type": "string"
+          },
+          "exactAmount": {
+            "type": "number",
+            "description": "`totalAmount` before rounding, to add categories up from."
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percentOfTotal": {
+            "type": "number",
+            "description": "From 0 to 100."
+          },
+          "totalAmount": {
+            "type": "number",
+            "description": "Without its subcategories, which have rows of their own."
+          },
+          "transactionCount": {
             "type": "integer"
           }
         },
         "required": [
-          "currencyCode",
-          "isComplete",
-          "unconvertedCurrencies",
-          "unconvertedTransactions"
+          "categoryKey",
+          "color",
+          "exactAmount",
+          "name",
+          "parentKey",
+          "percentOfTotal",
+          "totalAmount",
+          "transactionCount"
         ],
         "additionalProperties": {}
       },
@@ -12074,7 +12860,8 @@
         "type": "object",
         "properties": {
           "month": {
-            "type": "string"
+            "type": "string",
+            "description": "`YYYY-MM`."
           },
           "rows": {
             "type": "array",
@@ -12086,6 +12873,94 @@
         "required": [
           "month",
           "rows"
+        ],
+        "additionalProperties": {}
+      },
+      "SpendingVsNormalFilters": {
+        "type": "object",
+        "properties": {
+          "accountKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currencyKey": {
+            "type": "string"
+          },
+          "fromDate": {
+            "type": "string"
+          },
+          "includePending": {
+            "type": "boolean"
+          },
+          "includeTransfers": {
+            "type": "boolean"
+          },
+          "memberKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "merchantKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tagKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "toDate": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          }
+        },
+        "required": [
+          "includePending",
+          "includeTransfers",
+          "timezone",
+          "month"
+        ],
+        "additionalProperties": {}
+      },
+      "SpendingVsNormalReport": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SpendingVsNormalData"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SpendingVsNormalFilters"
+          },
+          "generatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "completeness",
+          "data",
+          "filters",
+          "generatedAt"
         ],
         "additionalProperties": {}
       },
@@ -12102,7 +12977,8 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "The average of the same days of the three months before; null when there is nothing to compare with."
           },
           "parentKey": {
             "type": [
@@ -12114,10 +12990,12 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "`total` divided by `normal`."
           },
           "total": {
-            "type": "number"
+            "type": "number",
+            "description": "A category’s row includes its subcategories, which have rows of their own too."
           }
         },
         "required": [
@@ -30461,7 +31339,7 @@
     },
     "/v1/reports/budget-vs-actual.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nColumns: `categoryKey`, `name`, `color`, `budgeted`, `actual`, `variance`, `percentUsed`.",
         "security": [
           {
             "bearerAuth": []
@@ -30891,7 +31769,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/CashflowReport"
                 }
               }
             }
@@ -30941,7 +31819,7 @@
     },
     "/v1/reports/cashflow.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nColumns: `month`, `income`, `expenses`, `net`.",
         "security": [
           {
             "bearerAuth": []
@@ -31389,7 +32267,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/MonthComparisonReport"
                 }
               }
             }
@@ -31439,7 +32317,7 @@
     },
     "/v1/reports/month-comparison.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nTwo tables in one file. After the line `# totals`, columns: `month`, `income`, `expenses`, `net`, `savingsRate`. After the line `# categories`, columns: `categoryKey`, `name`, `color`, `base`, `compare`, `delta`, `deltaPct`.",
         "security": [
           {
             "bearerAuth": []
@@ -31909,7 +32787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/NetWorthHistoryReport"
                 }
               }
             }
@@ -31959,7 +32837,7 @@
     },
     "/v1/reports/net-worth-history.csv": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nOne row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.",
+        "description": "**Required scope:** `read`.\n\nColumns: `date`, `netWorth`, `assets`, `liabilities`, `currency`, `isComplete`. One row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.",
         "security": [
           {
             "bearerAuth": []
@@ -32389,7 +33267,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/PortfolioPerformanceReport"
                 }
               }
             }
@@ -32439,7 +33317,7 @@
     },
     "/v1/reports/portfolio-performance.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nColumns: `portfolioKey`, `name`, `currency`, `startValue`, `netContributions`, `change`, `changePercent`, `dividends`, `endValue`, `timeWeightedReturn`, `moneyWeightedReturn`, `moneyWeightedReturnAnnualized`, `missingSnapshotDays`, `isComplete`.",
         "security": [
           {
             "bearerAuth": []
@@ -32869,7 +33747,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/SankeyReport"
                 }
               }
             }
@@ -32919,7 +33797,7 @@
     },
     "/v1/reports/sankey.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nTwo tables in one file. After the line `# nodes`, columns: `id`, `label`, `kind`, `color`, `value`. After the line `# links`, columns: `source`, `target`, `value`.",
         "security": [
           {
             "bearerAuth": []
@@ -33349,7 +34227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/SpendingByCategoryReport"
                 }
               }
             }
@@ -33399,7 +34277,7 @@
     },
     "/v1/reports/spending-by-category.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nColumns: `categoryKey`, `parentKey`, `name`, `color`, `totalAmount`, `transactionCount`, `percentOfTotal`.",
         "security": [
           {
             "bearerAuth": []
@@ -33838,150 +34716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "completeness": {
-                      "$ref": "#/components/schemas/SpendingVsNormalCompleteness"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/SpendingVsNormalData"
-                    },
-                    "filters": {
-                      "type": "object",
-                      "properties": {
-                        "accountKeys": {
-                          "anyOf": [
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "categoryKeys": {
-                          "anyOf": [
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "currencyKey": {
-                          "type": "string"
-                        },
-                        "fromDate": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "includePending": {
-                          "anyOf": [
-                            {
-                              "type": "boolean"
-                            },
-                            {
-                              "type": "string",
-                              "enum": [
-                                "0",
-                                "1",
-                                "true",
-                                "false"
-                              ]
-                            }
-                          ],
-                          "default": false
-                        },
-                        "includeTransfers": {
-                          "anyOf": [
-                            {
-                              "type": "boolean"
-                            },
-                            {
-                              "type": "string",
-                              "enum": [
-                                "0",
-                                "1",
-                                "true",
-                                "false"
-                              ]
-                            }
-                          ],
-                          "default": false
-                        },
-                        "memberKeys": {
-                          "anyOf": [
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "merchantKeys": {
-                          "anyOf": [
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "tagKeys": {
-                          "anyOf": [
-                            {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "timezone": {
-                          "type": "string",
-                          "default": "Europe/Lisbon"
-                        },
-                        "toDate": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "month": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
-                        }
-                      },
-                      "required": [
-                        "month"
-                      ]
-                    },
-                    "generatedAt": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "completeness",
-                    "data",
-                    "filters",
-                    "generatedAt"
-                  ]
+                  "$ref": "#/components/schemas/SpendingVsNormalReport"
                 }
               }
             }

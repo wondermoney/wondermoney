@@ -1700,25 +1700,162 @@ export const reportSchema = open('Report', {
   totals: z.record(z.string(), z.union([z.number(), z.boolean()]).nullable()).optional().openapi({ description: 'The period\'s totals, sent by the cash flow (`income`, `expenses`, `net`), spending by category (`totalAmount`), Sankey (`income`, `expenses`) and portfolio performance (every portfolio as one: `startValue`, `netContributions`, `change`, `changePercent`, `dividends`, `endValue`, each null when it is unknown, and `isComplete`) reports. Each is worked out from the amounts before rounding, so the rounded rows of `data` can add up to slightly more or less.' }),
 });
 
-export const spendingVsNormalRowSchema = open('SpendingVsNormalRow', {
-  categoryKey: z.string(),
-  name: z.string(),
-  normal: nullableNumber,
-  parentKey: nullableString,
-  ratio: nullableNumber,
-  total: money,
+const keyList = z.array(z.string()).optional();
+const reportFiltersShape = {
+  accountKeys: keyList,
+  categoryKeys: keyList,
+  currencyKey: z.string().optional(),
+  fromDate: dateTime.optional(),
+  includePending: z.boolean(),
+  includeTransfers: z.boolean(),
+  memberKeys: keyList,
+  merchantKeys: keyList,
+  tagKeys: keyList,
+  timezone: z.string(),
+  toDate: dateTime.optional(),
+};
+const reportFilters = open('ReportFilters', reportFiltersShape).openapi({ description: 'The filters the report was worked out with, defaults included.' });
+const month = z.string().openapi({ description: '`YYYY-MM`.' });
+const savingsRate = nullableNumber.openapi({ description: 'The share of income not spent, as a fraction; null without income.' });
+
+const cashflowRowShape = { expenses: money, income: money, net: money };
+const cashflowTotals = open('CashflowReportTotals', cashflowRowShape);
+
+/** `GET /v1/reports/cashflow`. */
+export const cashflowReportSchema = open('CashflowReport', {
+  completeness: reportCompletenessSchema,
+  data: z.array(open('CashflowReportRow', {
+    ...cashflowRowShape,
+    exactNet: money.openapi({ description: '`net` before rounding, to work out an average from.' }),
+    month: dateTime.openapi({ description: 'The first day of the month, at 00:00 UTC.' }),
+    savingsRate,
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: cashflowTotals.openapi({ description: 'Added up before rounding, so the rows can add up to slightly more or less.' }),
 });
 
-export const spendingVsNormalDataSchema = open('SpendingVsNormalData', {
-  month: z.string(),
-  rows: z.array(spendingVsNormalRowSchema),
+/** `GET /v1/reports/spending-by-category`. */
+export const spendingByCategoryReportSchema = open('SpendingByCategoryReport', {
+  completeness: reportCompletenessSchema,
+  data: z.array(open('SpendingByCategoryRow', {
+    categoryKey: z.string().openapi({ description: '`-1` for spending with no category.' }),
+    color: z.string(),
+    exactAmount: money.openapi({ description: '`totalAmount` before rounding, to add categories up from.' }),
+    name: z.string(),
+    parentKey: nullableString,
+    percentOfTotal: z.number().openapi({ description: 'From 0 to 100.' }),
+    totalAmount: money.openapi({ description: 'Without its subcategories, which have rows of their own.' }),
+    transactionCount: z.number().int(),
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: z.object({ totalAmount: money }).openapi({ description: 'Added up before rounding, so the rows can add up to slightly more or less.' }),
 });
 
-export const spendingVsNormalCompletenessSchema = open('SpendingVsNormalCompleteness', {
+const monthTotals = open('MonthComparisonTotals', { ...cashflowRowShape, month, savingsRate });
+
+/** `GET /v1/reports/month-comparison`. */
+export const monthComparisonReportSchema = open('MonthComparisonReport', {
+  completeness: reportCompletenessSchema,
+  data: z.object({
+    base: monthTotals.openapi({ description: 'The month examined.' }),
+    categories: z.array(open('MonthComparisonCategory', {
+      base: money,
+      categoryKey: z.string(),
+      color: z.string(),
+      compare: money,
+      delta: money.openapi({ description: '`base` minus `compare`.' }),
+      deltaPct: nullableNumber.openapi({ description: '`delta` as a percentage of `compare`; null when that is zero.' }),
+      name: z.string(),
+    })),
+    compare: monthTotals.openapi({ description: 'The month it is compared against.' }),
+  }),
+  filters: open('MonthComparisonFilters', { ...reportFiltersShape, base: month, compare: month }),
+  generatedAt: dateTime,
+});
+
+/** `GET /v1/reports/sankey`. */
+export const sankeyReportSchema = open('SankeyReport', {
+  completeness: reportCompletenessSchema,
+  data: z.object({
+    links: z.array(open('SankeyLink', {
+      source: z.string().openapi({ description: 'The `id` of the node the money comes from.' }),
+      target: z.string().openapi({ description: 'The `id` of the node it goes to.' }),
+      value: money,
+    })),
+    nodes: z.array(open('SankeyNode', {
+      color: z.string().optional(),
+      id: z.string(),
+      isSystemCategory: z.boolean().optional().openapi({ description: 'On a category\u2019s node: whether it is a built-in category, whose label is a key to translate.' }),
+      kind: z.enum(['account', 'expense', 'income']),
+      label: z.string(),
+      value: money.optional(),
+    })),
+  }),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: z.object({ expenses: money, income: money }),
+});
+
+/** `GET /v1/reports/net-worth-history`. */
+export const netWorthHistoryReportSchema = open('NetWorthHistoryReport', {
   currencyCode: z.string(),
-  isComplete: z.boolean(),
-  unconvertedCurrencies: z.array(z.string()),
-  unconvertedTransactions: z.number().int(),
+  data: z.array(open('NetWorthHistoryReportRow', {
+    breakdown: z.object({ assets: money, liabilities: money }),
+    date: dateTime.openapi({ description: 'The first day of the month, at 00:00 UTC.' }),
+    isComplete: z.boolean(),
+    netWorth: money,
+    unknownTotals: z.array(z.enum(['assets', 'liabilities'])),
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+});
+
+const portfolioPeriodShape = {
+  change: nullableNumber.openapi({ description: '`endValue` minus `startValue` and `netContributions`: what the market did.' }),
+  changePercent: nullableNumber.openapi({ description: '`change` as a percentage of `startValue` plus `netContributions`.' }),
+  dividends: nullableNumber.openapi({ description: 'Paid in the period; not part of `change`.' }),
+  endValue: nullableNumber,
+  isComplete: z.boolean().openapi({ description: 'False when `endValue` leaves out a holding with no current price.' }),
+  netContributions: nullableNumber.openapi({ description: 'Money put in minus money taken out.' }),
+  startValue: nullableNumber,
+};
+
+/** `GET /v1/reports/portfolio-performance`. */
+export const portfolioPerformanceReportSchema = open('PortfolioPerformanceReport', {
+  currencyCode: z.string().openapi({ description: 'The currency of every amount.' }),
+  data: z.array(open('PortfolioPerformanceReportRow', {
+    ...portfolioPeriodShape,
+    currency: z.string(),
+    missingSnapshotDates: z.array(date).openapi({ description: 'Days with no recorded value, whose last known one is used.' }),
+    moneyWeightedReturn: nullableNumber.openapi({ description: 'The investor\u2019s return, as a percentage.' }),
+    moneyWeightedReturnAnnualized: z.boolean().openapi({ description: 'Whether `moneyWeightedReturn` is per year, as for a period of a year or more.' }),
+    name: z.string(),
+    portfolioKey: z.string(),
+    timeWeightedReturn: nullableNumber.openapi({ description: 'The investments\u2019 return, as a percentage: money put in or taken out doesn\u2019t move it.' }),
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: open('PortfolioPerformanceReportTotals', portfolioPeriodShape).openapi({ description: 'Every portfolio as one. An amount that is unknown for one portfolio is null here.' }),
+});
+
+/** `GET /v1/reports/spending-vs-normal`. */
+export const spendingVsNormalReportSchema = open('SpendingVsNormalReport', {
+  completeness: reportCompletenessSchema,
+  data: open('SpendingVsNormalData', {
+    month,
+    rows: z.array(open('SpendingVsNormalRow', {
+      categoryKey: z.string(),
+      name: z.string(),
+      normal: nullableNumber.openapi({ description: 'The average of the same days of the three months before; null when there is nothing to compare with.' }),
+      parentKey: nullableString,
+      ratio: nullableNumber.openapi({ description: '`total` divided by `normal`.' }),
+      total: money.openapi({ description: 'A category\u2019s row includes its subcategories, which have rows of their own too.' }),
+    })),
+  }),
+  filters: open('SpendingVsNormalFilters', { ...reportFiltersShape, month }),
+  generatedAt: dateTime,
 });
 
 export const configSchema = open('Config', {
