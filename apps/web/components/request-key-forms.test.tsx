@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  type QueryKey,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -11,12 +16,16 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
 import IncomePage from "@/app/[locale]/(no-layout)/budgets/wizard/income/page";
 import { useBudgetWizardStore } from "@/app/[locale]/(no-layout)/budgets/wizard/store";
+import { goalsQueryKey } from "@/lib/api/goals/keys";
+import { loanKeys } from "@/lib/api/loan/keys";
+import type { KeyedRequestConfig } from "@/lib/api/request-key";
 import { ruleToForm } from "@/lib/rules/rule-draft";
+import { transactionListKeys } from "@/lib/utils/queryInvalidation";
 
 import assets from "../messages/en/assets.json";
 import budget from "../messages/en/budget.json";
@@ -41,8 +50,8 @@ import { GroupMembersSection } from "./expense-group/GroupMembersSection";
 import { RecordSettlementForm } from "./expense-group/RecordSettlementForm";
 import AssignMoneyDialog from "./goals/AssignMoneyDialog";
 import { CalculatorGoalHandoffReview } from "./goals/CalculatorGoalHandoffReview";
-import CreateGoalForm from "./goals/CreateGoalForm";
 import FundTransactionFromGoalDialog from "./goals/FundTransactionFromGoalDialog";
+import GoalCreateDialog from "./goals/GoalCreateDialog";
 import MoveGoalMoneyDialog from "./goals/MoveGoalMoneyDialog";
 import InstallmentPlanFormDialog from "./installments/InstallmentPlanFormDialog";
 import LoanAdjustmentDialog from "./loan/LoanAdjustmentDialog";
@@ -56,6 +65,7 @@ import PortfolioCreateDialog from "./portfolio/PortfolioCreateDialog";
 import PortfolioTransactionAddModal from "./portfolio/PortfolioTransactionAddModal";
 import { RuleEditorDialog } from "./rules/RuleEditorDialog";
 import CategoryForm from "./settings/CategoryForm";
+import { DrawerDialog } from "./ui/dialog-responsive";
 
 /*
  * Every form that adds something, each with its own hook and only the network faked: its answer is
@@ -107,20 +117,6 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
 }));
 vi.mock("@/lib/calculator-handoff/client", () => ({
   clearCalculatorHandoffCookie: async () => undefined,
-}));
-vi.mock("./ui/dialog-responsive", () => ({
-  DrawerDialog: ({
-    children,
-    footer,
-  }: {
-    children: ReactNode;
-    footer?: ReactNode;
-  }) => (
-    <div>
-      {children}
-      {footer}
-    </div>
-  ),
 }));
 vi.mock("./ui/DatePicker", () => ({
   default: ({ onSelect }: { onSelect: (date: Date) => void }) => (
@@ -281,7 +277,15 @@ const pick = async (trigger: HTMLElement, option: RegExp | string) => {
 const noop = () => {};
 
 interface FormCase {
-  form: ReactElement;
+  /** As the app renders it: what `unmounts` is inside a dialog's content, or only there while open. */
+  form: (dialog: {
+    open: boolean;
+    setOpen: (open: boolean) => void;
+  }) => ReactNode;
+  /** What closing does to the form's hook, and with it the key; `page`: there is nothing to close. */
+  closed: "page" | "stays" | "unmounts";
+  /** Kept open against Escape while it saves. */
+  staysOpenWhileSaving?: true;
   /** Everything up to the button. */
   fill: () => Promise<unknown> | void;
   path: string;
@@ -290,29 +294,31 @@ interface FormCase {
 
 const FORMS: Record<string, FormCase> = {
   "a manual account": {
-    form: <AccountCreateOfflineModal isOpen closeModal={noop} />,
+    form: ({ open, setOpen }) => <AccountCreateOfflineModal isOpen={open} closeModal={() => setOpen(false)} />,
     fill: async () => {
       await type(/^Name/, "Savings");
       typeIn("currentBalance", "100");
     },
+    closed: "stays",
     path: "/v1/account/offline",
     submit: common["add-account"],
   },
   "a manual account of the first run": {
-    form: <FirstRunAccountStep />,
+    form: () => <FirstRunAccountStep />,
     fill: async () => {
       await press(/manual/i);
       await type(onboarding.onboarding.firstRun.connect.manualNameLabel, "Cash");
     },
+    closed: "page",
     path: "/v1/account/offline",
     submit: onboarding.onboarding.firstRun.connect.manualSubmit,
   },
   "a transaction": {
-    form: (
+    form: ({ open, setOpen }) => (
       <AccountTransactionAddModal
         accounts={[h.account] as never}
-        isOpen
-        setOpen={noop}
+        isOpen={open}
+        setOpen={setOpen}
         trigger={null}
       />
     ),
@@ -326,44 +332,50 @@ const FORMS: Record<string, FormCase> = {
       );
       fireEvent.click(await screen.findByRole("option", { name: "Bakery" }));
     },
+    closed: "stays",
     path: "/v1/account/9/transaction",
     submit: common["add-transaction"],
+    staysOpenWhileSaving: true,
   },
   "a loan": {
-    form: <LoanFormDrawer open onOpenChange={noop} />,
+    form: ({ open, setOpen }) => <LoanFormDrawer open={open} onOpenChange={setOpen} />,
     fill: async () => {
       await type(loans.loans.fields.name, "Home loan");
       typeIn("openingPrincipalBalance", "1000");
     },
+    closed: "stays",
     path: "/v1/loan",
     submit: loans.loans.actions.add,
   },
   "a loan's adjustment": {
-    form: <LoanAdjustmentDialog open onOpenChange={noop} loan={loan as never} />,
+    form: ({ open, setOpen }) => <LoanAdjustmentDialog open={open} onOpenChange={setOpen} loan={loan as never} />,
     fill: () => type(/Balance on this date/, "900"),
+    closed: "stays",
     path: "/v1/loan/5/adjustments",
     submit: "Add adjustment",
   },
   "a loan's rate": {
-    form: <LoanRateHistory loan={loan as never} />,
+    form: () => <LoanRateHistory loan={loan as never} />,
     fill: async () => {
       await press("pick 1 June");
       await type(/Annual interest rate/, "3.75");
     },
+    closed: "page",
     path: "/v1/loan/5/rate-periods",
     submit: "Add rate change",
   },
   "a goal": {
-    form: <CreateGoalForm />,
+    form: ({ open, setOpen }) => <GoalCreateDialog isOpen={open} setOpen={setOpen} />,
     fill: () => {
       typeIn("name", "Trip");
       typeIn("targetAmount", "900");
     },
+    closed: "unmounts",
     path: "/v1/goals",
     submit: common.goals.create,
   },
   "a goal from a calculator": {
-    form: (
+    form: () => (
       <CalculatorGoalHandoffReview
         handoff={{
           currency: "EUR",
@@ -380,60 +392,66 @@ const FORMS: Record<string, FormCase> = {
       />
     ),
     fill: noop,
+    closed: "page",
     path: "/v1/goals",
     submit: /^(Save|Create)/,
   },
   "money for a goal": {
-    form: (
+    form: ({ open, setOpen }) => (
       <AssignMoneyDialog
         currencyCode="EUR"
         goalKey={2}
-        isOpen
-        onOpenChange={noop}
+        isOpen={open}
+        onOpenChange={setOpen}
       />
     ),
     fill: async () => {
       await screen.findByText(/500\.00/);
       typeIn("amount", "50");
     },
+    closed: "stays",
     path: "/v1/goals/2/assign",
     submit: common.submit,
   },
   "money out of a goal": {
-    form: (
+    form: ({ open, setOpen }) => (
       <MoveGoalMoneyDialog
         availableAmount={300}
         currencyCode="EUR"
         goalKey={2}
-        isOpen
-        onOpenChange={noop}
+        isOpen={open}
+        onOpenChange={setOpen}
       />
     ),
     fill: () => typeIn("amount", "50"),
+    closed: "stays",
     path: "/v1/goals/2/move-out",
     submit: common.submit,
   },
   "a payment from a goal": {
-    form: (
+    form: ({ open, setOpen }) =>
+      open && (
       <FundTransactionFromGoalDialog
         amounts={[{ currencyCode: "EUR", maxAmount: 90 }]}
         isOpen
-        onOpenChange={noop}
+        onOpenChange={setOpen}
         transactionKey={3}
       />
     ),
     fill: () => type(/^Amount/, "20"),
+    closed: "unmounts",
     path: "/v1/goals/2/fund-transaction",
     submit: common.goals["fund-transaction-submit"],
   },
   "a budget": {
-    form: <IncomePage />,
+    form: () => <IncomePage />,
     fill: noop,
+    closed: "page",
     path: "/v1/budget",
     submit: common.continue,
   },
   "a budget from a calculator": {
-    form: (
+    form: () => (
       <CalculatorBudgetHandoffReview
         budgets={[]}
         handoff={{
@@ -448,11 +466,12 @@ const FORMS: Record<string, FormCase> = {
       />
     ),
     fill: noop,
+    closed: "page",
     path: "/v1/budget",
     submit: "Create budget",
   },
   "a budget's income from a calculator": {
-    form: (
+    form: () => (
       <CalculatorBudgetHandoffReview
         budgets={[
           {
@@ -479,11 +498,12 @@ const FORMS: Record<string, FormCase> = {
       />
     ),
     fill: noop,
+    closed: "page",
     path: "/v1/budget/8/incomes",
     submit: "Save selected items",
   },
   "a budget's income": {
-    form: (
+    form: () => (
       <BudgetIncomeSection
         budgetKey={9}
         currency="EUR"
@@ -497,25 +517,28 @@ const FORMS: Record<string, FormCase> = {
       await type(/^Name/, "Rent");
       await type(/^Amount/, "300");
     },
+    closed: "stays",
     path: "/v1/budget/9/incomes",
     submit: "Add Income",
   },
   "a portfolio": {
-    form: <PortfolioCreateDialog isOpen setOpen={noop} showTrigger={false} />,
+    form: ({ open, setOpen }) => <PortfolioCreateDialog isOpen={open} setOpen={setOpen} showTrigger={false} />,
     fill: async () => {
       fireEvent.change((await screen.findAllByRole("textbox"))[0]!, {
         target: { value: "Broker" },
       });
     },
+    closed: "stays",
     path: "/v1/portfolio/",
     submit: /^(Create|Add|Submit|Save)/,
   },
   "a trade": {
-    form: (
+    form: ({ open, setOpen }) => (
       <PortfolioTransactionAddModal
         defaultPortfolioId="5"
-        isOpen
-        setOpen={noop}
+        isOpen={open}
+        setOpen={setOpen}
+        trigger={null}
       />
     ),
     fill: async () => {
@@ -528,22 +551,28 @@ const FORMS: Record<string, FormCase> = {
       await type(/Quantity/, "10");
       await type(/Dividend per share/, "0.25");
     },
+    closed: "stays",
     path: "/v1/portfolio/5/transaction",
     submit: common["add-transaction"],
   },
   "an asset": {
-    form: (
-      <ManualAssetFormDrawer open onOpenChange={noop} userCurrency="EUR" />
+    form: ({ open, setOpen }) => (
+      <ManualAssetFormDrawer open={open} onOpenChange={setOpen} userCurrency="EUR" />
     ),
     fill: async () => {
       await type(new RegExp(assets.assets.fields.name), "Flat");
       await type(new RegExp(assets.assets.fields.value), "250000");
     },
+    closed: "stays",
     path: "/v1/manual-assets",
     submit: assets.assets.actions.add,
   },
   "a file of assets": {
-    form: <ManualAssetImportFlow onClose={noop} />,
+    form: ({ open, setOpen }) => (
+      <DrawerDialog open={open} onOpenChange={setOpen}>
+        <ManualAssetImportFlow onClose={() => setOpen(false)} />
+      </DrawerDialog>
+    ),
     fill: async () => {
       fireEvent.change(document.querySelector('input[type="file"]')!, {
         target: {
@@ -558,12 +587,13 @@ const FORMS: Record<string, FormCase> = {
       });
       await screen.findByText("Flat");
     },
+    closed: "unmounts",
     path: "/v1/manual-assets/import",
     submit: "Import 1 asset",
   },
   "a crypto wallet": {
-    form: (
-      <CryptoWalletFormDrawer chains={["ethereum"]} open onOpenChange={noop} />
+    form: ({ open, setOpen }) => (
+      <CryptoWalletFormDrawer chains={["ethereum"]} open={open} onOpenChange={setOpen} />
     ),
     fill: async () => {
       const { fields, wallet } = assets.assets;
@@ -573,21 +603,23 @@ const FORMS: Record<string, FormCase> = {
         "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
       );
     },
+    closed: "stays",
     path: "/v1/manual-assets/crypto-wallets",
     submit: assets.assets.wallet.actions.add,
   },
   "an expense group": {
-    form: <CreateExpenseGroupDialog open onOpenChange={noop} />,
+    form: ({ open, setOpen }) => <CreateExpenseGroupDialog open={open} onOpenChange={setOpen} />,
     fill: async () => {
       fireEvent.change(screen.getByPlaceholderText("Lisbon trip"), {
         target: { value: "Trip" },
       });
     },
+    closed: "stays",
     path: "/v1/expense-groups",
     submit: "Create group",
   },
   "a person in a group": {
-    form: <GroupMembersSection group={group} readOnly={false} />,
+    form: () => <GroupMembersSection group={group} readOnly={false} />,
     fill: async () => {
       await press("Add person");
       fireEvent.change(
@@ -597,12 +629,14 @@ const FORMS: Record<string, FormCase> = {
         { target: { value: "Rui" } },
       );
     },
+    closed: "unmounts",
     path: "/v1/expense-groups/4/members",
     submit: "Add person",
   },
   "a settlement": {
-    form: (
-      <RecordSettlementForm
+    form: ({ open, setOpen }) => (
+      <DrawerDialog open={open} onOpenChange={setOpen}>
+        <RecordSettlementForm
         group={group}
         prefill={{
           amount: 20,
@@ -610,16 +644,18 @@ const FORMS: Record<string, FormCase> = {
           fromMemberKey: 3,
           toMemberKey: 1,
         }}
-        onCancel={noop}
-        onDone={noop}
+        onCancel={() => setOpen(false)}
+        onDone={() => setOpen(false)}
       />
+      </DrawerDialog>
     ),
     fill: noop,
+    closed: "unmounts",
     path: "/v1/expense-groups/4/settlements",
     submit: /^Record/,
   },
   "an installment plan": {
-    form: (
+    form: ({ open, setOpen }) => (
       <InstallmentPlanFormDialog
         categories={[]}
         mode={{
@@ -628,16 +664,18 @@ const FORMS: Record<string, FormCase> = {
           draft: { description: "Phone", installmentCount: 3, totalAmount: 300 },
           kind: "create",
         }}
-        open
-        onOpenChange={noop}
+        open={open}
+        onOpenChange={setOpen}
       />
     ),
     fill: noop,
+    closed: "stays",
     path: "/v1/installment-plans",
     submit: "Create plan",
   },
   "a rule": {
-    form: (
+    form: ({ open, setOpen }) =>
+      open && (
       <RuleEditorDialog
         initialForm={ruleToForm(
           {
@@ -657,21 +695,27 @@ const FORMS: Record<string, FormCase> = {
           "en",
         )}
         open
-        onOpenChange={noop}
+        onOpenChange={setOpen}
       />
     ),
     fill: noop,
+    closed: "unmounts",
     path: "/v1/rule",
     submit: /^(Create|Save) rule/,
   },
   "a category": {
-    form: <CategoryForm categories={[]} />,
+    form: ({ open, setOpen }) => (
+      <DrawerDialog open={open} onOpenChange={setOpen}>
+        <CategoryForm categories={[]} />
+      </DrawerDialog>
+    ),
     fill: () => type(/Name/, "Ferries"),
+    closed: "unmounts",
     path: "/v1/category",
     submit: "Create",
   },
   "a category of the budget wizard": {
-    form: <WizardAddCategoryForm budgetId="3" />,
+    form: () => <WizardAddCategoryForm budgetId="3" />,
     fill: async () => {
       await press(common["budget-show-advanced-category-options"]);
       fireEvent.change(
@@ -679,66 +723,242 @@ const FORMS: Record<string, FormCase> = {
         { target: { value: "Rent" } },
       );
     },
+    closed: "page",
     path: "/v1/category",
     submit: common["create-category"],
   },
 };
 
+const messages = {
+  ...common,
+  ...categories,
+  ...navigation,
+  ...home,
+  ...onboarding,
+  ...reports,
+  ...transactions,
+  ...assets,
+  ...budget,
+  ...calculatorHandoff,
+  ...expenseGroups,
+  ...loans,
+  ...rules,
+};
+
+function Page({ form }: Pick<FormCase, "form">) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      {form({ open, setOpen })}
+      <button type="button" onClick={() => setOpen(true)}>
+        open again
+      </button>
+    </>
+  );
+}
+
+/** What is read on opening and after a lost answer is done. */
+const settle = () =>
+  act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+async function show({ form, path, submit }: FormCase, beside?: ReactNode) {
+  useBudgetWizardStore.getState().setHousehold({ householdSize: 2 });
+  useBudgetWizardStore.getState().setDependents({ dependentsNum: 0 });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <NextIntlClientProvider
+        locale="en"
+        messages={messages}
+        timeZone="UTC"
+        onError={() => {}}
+      >
+        <Page form={form} />
+        {beside}
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  await settle();
+
+  const sent = () => h.api.post.mock.calls.filter(([url]) => url === path);
+  const button = () =>
+    screen
+      .getAllByRole<HTMLButtonElement>("button", { name: submit })
+      .at(-1)!;
+  const press = async () => {
+    await waitFor(() => assert.equal(button().disabled, false));
+    fireEvent.click(button());
+  };
+  const save = async (times: number) => {
+    await press();
+    await waitFor(() => assert.equal(sent().length, times));
+    await settle();
+  };
+  const isShown = () => document.querySelector('[role="dialog"], form') !== null;
+  const close = async () => {
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    const cancel = screen.queryByRole("button", { name: "Cancel" });
+    if (isShown() && cancel) fireEvent.click(cancel);
+    await settle();
+  };
+  const reopen = async () => {
+    fireEvent.click(screen.getByText("open again"));
+    await settle();
+  };
+  return { button, close, isShown, press, reopen, save, sent };
+}
+
+const keyOf = (call: unknown[] | undefined) =>
+  (call?.[2] as KeyedRequestConfig).headers["Idempotency-Key"];
+const networkError = () => new Error("Network Error");
+
 test.each(Object.entries(FORMS))(
   "%s: saving again after a lost answer sends the same request with the same key",
-  async (_name, { fill, form, path, submit }) => {
-    useBudgetWizardStore.getState().setHousehold({ householdSize: 2 });
-    useBudgetWizardStore.getState().setDependents({ dependentsNum: 0 });
-    h.api.post.mockRejectedValue(new Error("Network Error"));
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <NextIntlClientProvider
-          locale="en"
-          messages={{
-            ...common,
-            ...categories,
-            ...navigation,
-            ...home,
-            ...onboarding,
-            ...reports,
-            ...transactions,
-            ...assets,
-            ...budget,
-            ...calculatorHandoff,
-            ...expenseGroups,
-            ...loans,
-            ...rules,
-          }}
-          timeZone="UTC"
-          onError={() => {}}
-        >
-          {form}
-        </NextIntlClientProvider>
-      </QueryClientProvider>,
-    );
-    // What is read on opening fills in defaults, such as the currency.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    await fill();
-
-    const sent = () => h.api.post.mock.calls.filter(([url]) => url === path);
-    const save = async (times: number) => {
-      const buttons = await screen.findAllByRole("button", { name: submit });
-      const button = buttons.at(-1) as HTMLButtonElement;
-      await waitFor(() => assert.equal(button.disabled, false));
-      fireEvent.click(button);
-      await waitFor(() => assert.equal(sent().length, times));
-      // The lists are read again behind the form.
-      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    };
+  async (_name, form) => {
+    h.api.post.mockRejectedValue(networkError());
+    const { save, sent } = await show(form);
+    await form.fill();
     await save(1);
     await save(2);
 
     const [first, second] = sent();
-    assert.match(first![2].headers["Idempotency-Key"], /^[\w-]{16,100}$/);
+    assert.match(keyOf(first), /^[\w-]{16,100}$/);
     assert.deepEqual(second, first);
+  },
+);
+
+const DIALOGS = Object.entries(FORMS).filter(
+  ([, { closed }]) => closed !== "page",
+);
+
+test.each(DIALOGS)(
+  "%s: closed after a lost answer and opened again, the same entry has a key of its own",
+  async (_name, form) => {
+    h.api.post.mockRejectedValue(networkError());
+    const { close, isShown, reopen, save, sent } = await show(form);
+    await form.fill();
+    await save(1);
+    await close();
+    assert.equal(isShown(), false);
+
+    await reopen();
+    await form.fill();
+    await save(2);
+    const [first, second] = sent();
+    assert.notEqual(keyOf(second), keyOf(first));
+  },
+);
+
+function ListOnPage({
+  queryKey,
+  read,
+}: {
+  queryKey: QueryKey;
+  read: () => Promise<string>;
+}) {
+  useQuery({ queryFn: read, queryKey });
+  return null;
+}
+
+test.each([
+  ["a transaction", transactionListKeys[0]!],
+  ["a trade", ["portfolio-transactions"]],
+  ["a loan's adjustment", loanKeys.detail(5)],
+  ["money for a goal", goalsQueryKey],
+])(
+  "%s: opened again while the list behind it cannot be read, nothing is sent until it is",
+  async (name, queryKey) => {
+    const form = FORMS[name]!;
+    const read = vi.fn<() => Promise<string>>().mockResolvedValue("list");
+    h.api.post.mockRejectedValue(networkError());
+    const { close, press, reopen, save, sent } = await show(
+      form,
+      <ListOnPage queryKey={queryKey} read={read} />,
+    );
+    await form.fill();
+    read.mockRejectedValue(networkError());
+    await save(1);
+    await close();
+    await reopen();
+    await form.fill();
+    await press();
+    await settle();
+    assert.equal(sent().length, 1);
+
+    // This press reads the list, and the next one saves.
+    read.mockResolvedValue("list");
+    await press();
+    await settle();
+    assert.equal(sent().length, 1);
+    await save(2);
+    assert.notEqual(keyOf(sent()[1]), keyOf(sent()[0]));
+  },
+);
+
+test("a form stays busy while the API still works on an earlier request", async () => {
+  const form = FORMS["a loan"]!;
+  h.api.post.mockRejectedValueOnce(
+    Object.assign(new Error("409"), {
+      response: { data: { code: "request_key_in_progress" }, status: 409 },
+    }),
+  );
+  h.api.post.mockReturnValue(new Promise(() => {}));
+  const { button, press, sent } = await show(form);
+  await form.fill();
+  await press();
+  await settle();
+  // Between the two requests, and during the second.
+  assert.equal(sent().length, 1);
+  assert.equal(button().getAttribute("aria-busy"), "true");
+  await waitFor(() => assert.equal(sent().length, 2), { timeout: 3_000 });
+  assert.equal(button().getAttribute("aria-busy"), "true");
+});
+
+test("a form that stays after it saved gives the next entry a key of its own", async () => {
+  const form = FORMS["a loan's rate"]!;
+  h.api.post
+    .mockRejectedValueOnce(networkError())
+    .mockResolvedValue({ data: {} });
+  const { save, sent } = await show(form);
+  await form.fill();
+  await save(1);
+  await save(2);
+  await form.fill();
+  await save(3);
+  const [first, repeat, next] = sent().map(keyOf);
+  assert.equal(repeat, first);
+  assert.notEqual(next, first);
+});
+
+test.each(Object.entries(FORMS))(
+  "%s: shows that it is saving for as long as it takes",
+  async (_name, form) => {
+    let lose!: (error: Error) => void;
+    h.api.post.mockImplementation(
+      () => new Promise((_resolve, reject) => (lose = reject)),
+    );
+    const { button, close, isShown, press, reopen, save, sent } =
+      await show(form);
+    await form.fill();
+    await press();
+    await waitFor(() => assert.equal(sent().length, 1));
+    assert.equal(button().disabled, true);
+    assert.equal(button().getAttribute("aria-busy"), "true");
+    if (form.closed === "page") return;
+
+    await close();
+    assert.equal(isShown(), form.staysOpenWhileSaving ?? false);
+    if (form.staysOpenWhileSaving) return;
+    // The answer is lost after the person left, and what they enter next is not a repeat.
+    await act(async () => lose(networkError()));
+    await settle();
+    h.api.post.mockRejectedValue(networkError());
+    await reopen();
+    await form.fill();
+    await save(2);
+    assert.notEqual(keyOf(sent()[1]), keyOf(sent()[0]));
   },
 );

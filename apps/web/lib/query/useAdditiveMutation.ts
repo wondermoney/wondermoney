@@ -20,11 +20,28 @@ import {
   newRequestKey,
   sendWithRequestKey,
 } from "@/lib/api/request-key";
+import {
+  currentOpening,
+  isStillOpen,
+  type Opening,
+} from "@/lib/hooks/use-opening";
 
 /** A 5xx that says nothing was tried, unlike the rest: the server does not have the feature. */
 const isLost = (error: unknown) =>
   isAnswerLost(error) &&
   getApiErrorCode(error) !== API_ERROR_CODE.FEATURE_DISABLED;
+
+/** A save whose answer was lost. */
+interface Unconfirmed {
+  /** What was last sent with the key. */
+  content: string;
+  /** Undefined once the API said that it had saved something else with it. */
+  key?: string;
+  /** The dialog it was sent from; undefined for a form on the page itself. */
+  opening?: Opening;
+  /** Whether the lists still have to be read since. */
+  isUnread: boolean;
+}
 
 /**
  * `useMutation` for a request that adds something each time it is sent: a transaction, a goal, a
@@ -39,12 +56,15 @@ const isLost = (error: unknown) =>
  *   them. Then it is sent with the kept key too. The API saves it only if the first one never
  *   arrived, and refuses it if it did. That is unconfirmed again, for the person to look, and only
  *   the save after it gets a key of its own.
- * - The same request made twice at once (a double click) is sent once.
+ * - The key belongs to one opening of the form. Closed (`useOpening`) and opened again, the same
+ *   content is a new entry, with a key of its own once the lists have been read.
+ * - The same request made twice at once (a double click) is sent once. From another opening of the
+ *   form it is unconfirmed while the first is on its way: it may be a new entry or a repeat.
  * - Offline it fails at once: a paused request would be sent later, after the form is gone.
  *
- * The key lives as long as the component: a form that is closed and unmounted after a lost answer
- * starts over. An update that sets a value, or that the API refuses the second time, needs none of
- * this.
+ * What `lists` names (a goal, a loan, a group) has its own key. All of them end with the component:
+ * a form that unmounts after a lost answer starts over. An update that sets a value, or that the
+ * API refuses the second time, needs none of this.
  */
 export function useAdditiveMutation<TData, TVariables>({
   lists,
@@ -63,21 +83,21 @@ export function useAdditiveMutation<TData, TVariables>({
   ) => Promise<TData>;
 }) {
   const queryClient = useQueryClient();
-  /** The save whose answer was lost: its key, and what was last sent with it. */
-  const unanswered = useRef<{ content: string; key: string } | null>(null);
-  /** Whether the lists still have to be read since. */
-  const isUnread = useRef(false);
-  const sending = useRef(new Map<string, Promise<TData>>());
+  /** By the lists, which name what the request's path does: the goal, the loan, the group. */
+  const unconfirmed = useRef(new Map<string, Unconfirmed>());
+  const sending = useRef(
+    new Map<string, { opening?: Opening; request: Promise<TData> }>(),
+  );
+  const parent = hashKey(lists);
 
-  const readLists = async () => {
+  const readLists = async (save?: Unconfirmed) => {
     await Promise.all(
       lists.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
-    // Confirmed while the lists were being read.
-    if (!isUnread.current) return;
+    if (!save) return;
     // A read that failed, or waits for a connection, leaves its query invalidated. One the server
     // refuses (a loan with no schedule) would never succeed, so it holds nothing back.
-    isUnread.current = lists.some((queryKey) =>
+    save.isUnread = lists.some((queryKey) =>
       queryClient
         .getQueryCache()
         .findAll({ queryKey, type: "active" })
@@ -89,36 +109,39 @@ export function useAdditiveMutation<TData, TVariables>({
     );
   };
 
-  const send = async (variables: TVariables, content: string) => {
-    const earlier = unanswered.current;
-    if (isUnread.current && earlier?.content !== content) {
-      await readLists();
+  const send = async (
+    variables: TVariables,
+    content: string,
+    opening?: Opening,
+  ) => {
+    const saves = unconfirmed.current;
+    const last = saves.get(parent);
+    const isReopened = !!last?.opening && !isStillOpen(last.opening);
+    if (last?.isUnread && (isReopened || !last.key || last.content !== content)) {
+      await readLists(last);
       throw new SaveUnconfirmedError();
     }
-    const key = earlier?.key ?? newRequestKey();
+    const keptKey = isReopened ? undefined : last?.key;
+    if (!keptKey) saves.delete(parent);
+    const key = keptKey ?? newRequestKey();
     const wasOnline = onlineManager.isOnline();
     try {
       const data = await sendWithRequestKey(key, (keyed) =>
         mutationFn(variables, keyed),
       );
-      if (unanswered.current?.key === key) {
-        unanswered.current = null;
-        isUnread.current = false;
-      }
+      if (saves.get(parent)?.key === key) saves.delete(parent);
       return data;
     } catch (error) {
-      if (isRequestKeyReusedError(error)) {
-        // The earlier save had arrived, so its key is spent.
-        unanswered.current = null;
-      } else if (isLost(error) && (wasOnline || earlier)) {
-        unanswered.current = { content, key };
-      } else {
+      const save: Unconfirmed = { content, isUnread: true, opening };
+      // Reused: the earlier save had arrived, so its key is spent.
+      if (!isRequestKeyReusedError(error)) {
         // A refusal of a repeat (a rate limit, say) does not tell what became of the first one, so
-        // `unanswered` stays.
-        throw error;
+        // the first one stays unconfirmed.
+        if (!isLost(error) || !(wasOnline || keptKey)) throw error;
+        save.key = key;
       }
-      isUnread.current = true;
-      void readLists();
+      saves.set(parent, save);
+      void readLists(save);
       throw new SaveUnconfirmedError(error);
     }
   };
@@ -126,14 +149,18 @@ export function useAdditiveMutation<TData, TVariables>({
   return useMutation({
     ...options,
     mutationFn: (variables) => {
-      // With the lists, which name what the request's path does: the goal, the loan, the group.
       const content = hashKey([lists, variables]);
+      const opening = currentOpening();
       const current = sending.current.get(content);
-      if (current) return current;
-      const request = send(variables, content).finally(() =>
+      if (current) {
+        if (current.opening === opening) return current.request;
+        void readLists();
+        throw new SaveUnconfirmedError();
+      }
+      const request = send(variables, content, opening).finally(() =>
         sending.current.delete(content),
       );
-      sending.current.set(content, request);
+      sending.current.set(content, { opening, request });
       return request;
     },
     networkMode: "always",

@@ -13,6 +13,7 @@ import { afterEach, test, vi } from "vitest";
 
 import { SaveUnconfirmedError } from "@/lib/api/errors";
 import type { KeyedRequestConfig } from "@/lib/api/request-key";
+import { useOpening } from "@/lib/hooks/use-opening";
 
 import { useAdditiveMutation } from "./useAdditiveMutation";
 
@@ -40,12 +41,16 @@ function setup() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const { result } = renderHook(
-    () => {
+  const { rerender, result } = renderHook(
+    ({ open, parent }: { open?: boolean; parent?: string }) => {
+      useOpening({ open });
       useQuery({ queryKey: listKey, queryFn: readList });
-      return useAdditiveMutation({ lists: [listKey], mutationFn: send });
+      return useAdditiveMutation({
+        lists: [parent ? [...listKey, parent] : listKey],
+        mutationFn: send,
+      });
     },
-    { wrapper },
+    { initialProps: {}, wrapper },
   );
   const save = async (name = "rent") => {
     let outcome: unknown;
@@ -59,7 +64,7 @@ function setup() {
   /** The key of each request, in the order they were sent. */
   const keys = () =>
     send.mock.calls.map(([, { headers }]) => headers["Idempotency-Key"]);
-  return { client, keys, readList, result, save, send };
+  return { client, keys, readList, rerender, result, save, send };
 }
 
 const listIsRead = (client: QueryClient) =>
@@ -261,4 +266,100 @@ test("the same save pressed twice at once is sent once; another one is sent too,
     await result.current.mutateAsync("rent");
   });
   assert.equal(new Set(keys()).size, 3);
+});
+
+test("closed and opened again, the same save is a new entry, once the list has been read", async () => {
+  const { client, keys, readList, rerender, save, send } = setup();
+  await listIsRead(client);
+  rerender({ open: true });
+  send.mockRejectedValueOnce(networkError()).mockResolvedValue("saved");
+  await save();
+  await waitFor(() => assert.equal(readList.mock.calls.length, 2));
+  await listIsRead(client);
+  rerender({ open: false });
+  rerender({ open: true });
+
+  assert.equal(await save(), "saved");
+  assert.equal(keys().length, 2);
+  assert.notEqual(keys()[1], keys()[0]);
+});
+
+test("opened again while the list cannot be read, nothing is sent until it is", async () => {
+  const { client, keys, readList, rerender, save, send } = setup();
+  await listIsRead(client);
+  rerender({ open: true });
+  send.mockRejectedValueOnce(networkError()).mockResolvedValue("saved");
+  readList.mockRejectedValue(networkError());
+  await save();
+  rerender({ open: false });
+  rerender({ open: true });
+
+  assert.ok((await save()) instanceof SaveUnconfirmedError);
+  assert.ok((await save()) instanceof SaveUnconfirmedError);
+  readList.mockResolvedValue(["rent"]);
+  // This press shows the list, and the next one saves.
+  assert.ok((await save()) instanceof SaveUnconfirmedError);
+  assert.equal(send.mock.calls.length, 1);
+
+  assert.equal(await save(), "saved");
+  assert.equal(keys().length, 2);
+  assert.notEqual(keys()[1], keys()[0]);
+});
+
+test("opened again while the first save is still on its way, the same one is neither sent nor called saved", async () => {
+  const { client, keys, rerender, result, save, send } = setup();
+  await listIsRead(client);
+  rerender({ open: true });
+  let answer!: (value: string) => void;
+  send.mockImplementationOnce(
+    () => new Promise((resolve) => (answer = resolve)),
+  );
+  send.mockResolvedValue("saved");
+  let first!: Promise<string>;
+  act(() => {
+    first = result.current.mutateAsync("rent");
+  });
+  await vi.waitFor(() => assert.equal(send.mock.calls.length, 1));
+  rerender({ open: false });
+  rerender({ open: true });
+
+  assert.ok((await save()) instanceof SaveUnconfirmedError);
+  assert.equal(send.mock.calls.length, 1);
+  await act(async () => {
+    answer("saved");
+    assert.equal(await first, "saved");
+  });
+  assert.equal(await save(), "saved");
+  assert.notEqual(keys()[1], keys()[0]);
+});
+
+test("a dialog opened and closed over the form does not end its key", async () => {
+  const { client, keys, rerender, save, send } = setup();
+  await listIsRead(client);
+  rerender({ open: true });
+  send.mockRejectedValueOnce(networkError()).mockResolvedValue("saved");
+  await save();
+  const picker = renderHook(() => useOpening({ open: true }));
+  picker.unmount();
+  assert.equal(await save(), "saved");
+  assert.equal(keys()[1], keys()[0]);
+});
+
+test("another loan or goal on the same page has a key of its own, and the first one keeps its", async () => {
+  const { client, keys, rerender, save, send } = setup();
+  rerender({ parent: "loan 1" });
+  await listIsRead(client);
+  send
+    .mockRejectedValueOnce(networkError())
+    .mockResolvedValueOnce("other")
+    .mockResolvedValue("saved");
+
+  await save();
+  rerender({ parent: "loan 2" });
+  assert.equal(await save(), "other");
+  rerender({ parent: "loan 1" });
+  assert.equal(await save(), "saved");
+  const [first, other, repeat] = keys();
+  assert.notEqual(other, first);
+  assert.equal(repeat, first);
 });
