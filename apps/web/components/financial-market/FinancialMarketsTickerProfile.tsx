@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/Typography";
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
 import { useFormatNumber } from "@/lib/utils/useFormatNumber";
 
-/** What the company does. Shown only when the server has something to say about it. */
+/** Plain facts about the company. Shown only when the server has any. */
 const FinancialMarketsTickerProfile: React.FC<{ ticker: string }> = ({
   ticker,
 }) => {
@@ -22,47 +22,38 @@ const FinancialMarketsTickerProfile: React.FC<{ ticker: string }> = ({
     { label: t("industry"), value: company.industry },
     {
       label: t("employees"),
-      value: company.employees == null ? null : formatNumber(company.employees),
+      // In full: the formatter shortens to "21K" by default.
+      value:
+        company.employees == null
+          ? null
+          : formatNumber(company.employees, { notation: "standard" }),
     },
     {
       label: t("company-website"),
       value: company.website?.replace(/^https?:\/\/(www\.)?|\/$/g, ""),
     },
   ].filter(({ value }) => value);
-  if (!company.description && facts.length === 0) return null;
+  if (facts.length === 0) return null;
 
   return (
     <MarketPanel title={t("about-the-company")}>
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-12">
-        {company.description ? (
-          // The provider writes it in English, whatever the app's language.
-          <p
-            lang="en"
-            className="text-foreground max-w-prose text-sm leading-relaxed text-pretty lg:col-span-2"
+      <dl className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-12">
+        {facts.map(({ label, value }) => (
+          <div
+            key={label}
+            className="border-border flex items-baseline justify-between gap-4 border-b py-3"
           >
-            {company.description}
-          </p>
-        ) : null}
-        {facts.length > 0 ? (
-          <dl className="flex flex-col">
-            {facts.map(({ label, value }) => (
-              <div
-                key={label}
-                className="border-border flex items-baseline justify-between gap-4 border-b py-3"
-              >
-                <dt>
-                  <Text variant="smallText" className="text-muted-foreground">
-                    {label}
-                  </Text>
-                </dt>
-                <dd className="text-foreground min-w-0 text-right text-sm break-words">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </div>
+            <dt>
+              <Text variant="smallText" className="text-muted-foreground">
+                {label}
+              </Text>
+            </dt>
+            <dd className="text-foreground min-w-0 text-right text-sm break-words">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </MarketPanel>
   );
 };

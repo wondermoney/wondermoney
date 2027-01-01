@@ -58,8 +58,8 @@ export async function getCompanyInformation(req: Request, res: Response) {
     // `getQuote` uses below, so Explorer's header and the Watchlist row show
     // the same "current price" concept from one source of truth instead of one
     // live and one derived from EOD history (which can disagree, sometimes by a
-    // lot, mid-session). What the company does comes from the saved report the
-    // other panels read. No provider gives its CEO or logo.
+    // lot, mid-session). The facts about the company come from the saved report
+    // the other panels read. Its description, CEO and logo stay null.
     const [{ changePercentage, price }, report] = await Promise.all([fetchQuoteSnapshot(ticker), companyReportSoon(ticker)])
     // Without the report the answer is incomplete: don't keep it for the next hour.
     if (report === undefined) res.set('Cache-Control', 'no-store')
@@ -69,7 +69,7 @@ export async function getCompanyInformation(req: Request, res: Response) {
       changePercentage,
       country: stringValue(profile.Country),
       currency: upperCurrency(profile.Currency),
-      description: report?.profile?.description ?? null,
+      description: null,
       employees: report?.profile?.employees ?? null,
       exchange: stringValue(profile.Exchange),
       image: null,

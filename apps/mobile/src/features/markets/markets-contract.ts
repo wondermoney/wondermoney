@@ -68,8 +68,8 @@ export function createQuoteEndpoint(symbol: string) {
  * `/quote`'s `name` is permanently null server-side (EODHD's needs the Fundamentals tier the API
  * doesn't have); its `currency` is the listing's from the provider's search, null when unknown or
  * ambiguous (see getQuote in the API's financial-markets controller). `/info` takes the name, currency,
- * country and exchange from that search, and what the company does (description, sector, industry,
- * employees, website) from the provider of company reports: null without one, or on an older server.
+ * country and exchange from that search, and the sector, industry, employees and website from
+ * the provider of company reports: null without one, or on an older server. `description` is always null.
  */
 export const companyInformationSchema = z.object({
   beta: z.number().nullable(),

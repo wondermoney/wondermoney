@@ -25255,7 +25255,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/info": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nThe name, listing and price of a symbol. The beta, description, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer.",
+        "description": "**Required scope:** `read`.\n\nThe name, listing and price of a symbol. The beta, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer. The `ceo`, `description` and `image` are always `null`.",
         "security": [
           {
             "bearerAuth": []

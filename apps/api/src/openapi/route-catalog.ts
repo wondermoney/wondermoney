@@ -1403,7 +1403,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/financial-markets/ticker/:ticker/info': {
     tag: 'Financial markets',
     summary: 'Get company information',
-    description: 'The name, listing and price of a symbol. The beta, description, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer.',
+    description: 'The name, listing and price of a symbol. The beta, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer. The `ceo`, `description` and `image` are always `null`.',
     request: getCompanyInfoRequestSchema,
     response: marketSchemas.companyInformation,
   },

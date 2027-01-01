@@ -58,7 +58,7 @@ export type AssetDetailScreenProps = {
   fundamentals: TickerFundamentalsState
   financials: TickerFinancialsState
   earnings: TickerEarningsState
-  /** What the company does, once known. */
+  /** The facts about the company, once known. */
   company?: CompanyInformationDto | null
   /** Stands in for the price when the market-data source has no live quote. */
   lastClose?: LastClose | null

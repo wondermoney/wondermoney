@@ -404,8 +404,8 @@ describe('AssetDetailRoute', () => {
       expect(capturedFinancials).toEqual({ status: 'not-covered' })
     })
 
-    it('passes on what the company does', async () => {
-      const companyInformation = { currency: 'USD', description: 'Example Inc makes examples.', name: 'Example Inc' }
+    it('passes on the facts about the company', async () => {
+      const companyInformation = { currency: 'USD', name: 'Example Inc', sector: 'Technology' }
       mockCompanyInfoState = { data: { companyInformation } }
       await render(<AssetDetailRoute />)
       expect(capturedCompany).toBe(companyInformation)

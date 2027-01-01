@@ -13,8 +13,7 @@ export interface CompanyInformation {
   industry: string;
   image: string;
   beta: number | null;
-  /** What the company does, in the provider's English. Null without a provider for it, like the three after it. */
-  description: string | null;
+  /** Null without a provider for it, like the two after it. */
   employees: number | null;
   sector: string | null;
   website: string | null;
@@ -37,7 +36,6 @@ interface CompanyInfoDto {
   industry: string | null;
   image: string | null;
   beta: number | null;
-  description: string | null;
   employees: number | null;
   sector: string | null;
   website: string | null;
@@ -74,7 +72,6 @@ async function getCompanyInfo(
           industry: info.industry ?? "",
           image: info.image ?? FALLBACK_LOGO,
           beta: info.beta,
-          description: info.description,
           employees: info.employees,
           sector: info.sector,
           website: info.website,

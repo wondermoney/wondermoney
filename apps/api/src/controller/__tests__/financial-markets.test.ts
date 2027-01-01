@@ -282,7 +282,7 @@ describe('financial-markets controller (stable DTOs)', () => {
           source: { asOf: expect.any(String), provider: 'yahoo' }, symbol: 'ACME',
         });
         expect(info.json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({
-          beta: 2.413, ceo: null, description: 'Example plc sells groceries.', employees: 21_000, image: null,
+          beta: 2.413, ceo: null, description: null, employees: 21_000, image: null,
           industry: 'Grocery Stores', name: 'Acme Inc', sector: 'Consumer Defensive', website: 'https://example.test',
         }) });
         expect(info.set).not.toHaveBeenCalled();
@@ -300,7 +300,7 @@ describe('financial-markets controller (stable DTOs)', () => {
 
       it('leave out a figure in an unknown form without losing the others or the charts', async () => {
         quoteSummary.mockResolvedValueOnce(summary({
-          assetProfile: { industry: 7, longBusinessSummary: 'Example plc', website: 'javascript:alert(1)' },
+          assetProfile: { industry: 7, sector: 'Consumer Defensive', website: 'javascript:alert(1)' },
           calendarEvents: { earnings: { earningsDate: 'soon' } },
           earnings: { financialCurrency: 'EUR', financialsChart: { yearly: [{ date: 2025, revenue: 10 }] } },
           summaryDetail: { beta: {}, marketCap: 5 },
@@ -313,7 +313,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         const info = fakeRes();
         eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
         await getCompanyInformation(at('ACME'), info.res);
-        expect(info.json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({ description: 'Example plc', industry: null, website: null }) });
+        expect(info.json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({ industry: null, sector: 'Consumer Defensive', website: null }) });
       });
 
       it('never call an earnings day that has passed the next one', async () => {
@@ -340,7 +340,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         quoteSummary.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
         const { json, res, set } = fakeRes();
         await getCompanyInformation(at('ACME'), res);
-        expect(json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({ description: null, name: 'Acme Inc' }) });
+        expect(json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({ employees: null, name: 'Acme Inc' }) });
         expect(set).toHaveBeenCalledWith('Cache-Control', 'no-store');
       });
 

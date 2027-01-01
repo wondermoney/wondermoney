@@ -18,9 +18,8 @@ export interface CompanyFigures {
   peRatio: null | number;
 }
 
-/** What the company does, in the provider's words (English). */
+/** Plain facts about the company. Its description is the provider's own prose, whose redistribution is restricted: leave it out. */
 export interface CompanyProfile {
-  description: null | string;
   employees: null | number;
   industry: null | string;
   sector: null | string;

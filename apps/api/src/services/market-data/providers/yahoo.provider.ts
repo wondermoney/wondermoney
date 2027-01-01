@@ -33,7 +33,7 @@ const figure = z.number().nullish().catch(null);
 const words = z.string().trim().min(1).nullish().catch(null);
 const summarySchema = z.object({
   assetProfile: z.object({
-    fullTimeEmployees: figure, industry: words, longBusinessSummary: words, sector: words, website: words,
+    fullTimeEmployees: figure, industry: words, sector: words, website: words,
   }).nullish().catch(null),
   calendarEvents: z.object({ earnings: z.object({ earningsDate: z.array(timestamp) }) }).nullish().catch(null),
   defaultKeyStatistics: z.object({ trailingEps: figure }).nullish().catch(null),
@@ -161,7 +161,6 @@ function readFigures({ calendarEvents, defaultKeyStatistics, summaryDetail }: Su
 function readProfile({ assetProfile }: Summary): CompanyProfile | null {
   const website = assetProfile?.website ?? null;
   const profile: CompanyProfile = {
-    description: assetProfile?.longBusinessSummary ?? null,
     employees: assetProfile?.fullTimeEmployees ?? null,
     industry: assetProfile?.industry ?? null,
     sector: assetProfile?.sector ?? null,
