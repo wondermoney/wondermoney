@@ -16,6 +16,7 @@ import {
   createGoalMetadataEndpoint,
   createGoalMoveOutEndpoint,
   createGoalRestoreEndpoint,
+  createGoalUndoFundingEndpoint,
   goalMetadataWriteSchema,
   goalReserveWriteSchema,
   type GoalActivityDto,
@@ -87,6 +88,7 @@ type GoalMutation =
   | { kind: 'link'; goalId: number; accountId: number }
   | { kind: 'unlink'; goalId: number; accountId: number }
   | { kind: 'assign' | 'move-out'; goalId: number; amount: number; currency?: string; note?: string }
+  | { kind: 'undo-funding'; goalId: number; fundingId: number }
   | { kind: 'archive' | 'restore'; goalId: number }
 
 export function useGoalMutations() {
@@ -140,6 +142,9 @@ export function useGoalMutations() {
         if (mutation.kind === 'unlink') {
           return await runtime.apiClient.write(createGoalAccountUnlinkEndpoint(mutation.goalId, mutation.accountId), { commit })
         }
+        if (mutation.kind === 'undo-funding') {
+          return await runtime.apiClient.write(createGoalUndoFundingEndpoint(mutation.goalId, mutation.fundingId), { commit })
+        }
         if (mutation.kind === 'archive') {
           return await runtime.apiClient.write(createGoalArchiveEndpoint(mutation.goalId), { commit })
         }
@@ -169,6 +174,8 @@ export function useGoalMutations() {
           unknownGoals.current.add(mutation.goalId)
           setLockVersion((version) => version + 1)
         }
+        // Refused, it was most likely undone already: the activity says so.
+        if (mutation.kind === 'undo-funding') commit()
         throw error
       } finally {
         if (goalLocks.current.get(mutation.goalId) === lock) {

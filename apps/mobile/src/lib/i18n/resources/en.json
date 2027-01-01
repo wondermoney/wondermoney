@@ -4112,6 +4112,12 @@
       "unknown": "Other activity"
     },
     "transactionExpired": "Transaction expired — dropped by the bank. This goal still covers it.",
+    "undoFunding": {
+      "action": "Undo funding",
+      "named": "Undo funding of {{amount}}",
+      "title": "Undo this funding?",
+      "message": "The goal gets {{amount}} back. The transaction itself doesn't change"
+    },
     "assignMoney": "Assign money",
     "moveMoneyOut": "Move money out",
     "manage": "Manage goal",

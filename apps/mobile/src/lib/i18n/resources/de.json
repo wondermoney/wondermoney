@@ -4112,6 +4112,12 @@
       "unknown": "Andere Aktivität"
     },
     "transactionExpired": "Transaktion verfallen: Die Bank hat sie zurückgezogen. Dieses Ziel deckt sie noch ab.",
+    "undoFunding": {
+      "action": "Zahlung zurücknehmen",
+      "named": "Zahlung über {{amount}} zurücknehmen",
+      "title": "Diese Zahlung aus dem Ziel zurücknehmen?",
+      "message": "Das Ziel bekommt {{amount}} zurück. Die Transaktion selbst ändert sich nicht"
+    },
     "assignMoney": "Geld zuweisen",
     "moveMoneyOut": "Geld entnehmen",
     "manage": "Ziel verwalten",

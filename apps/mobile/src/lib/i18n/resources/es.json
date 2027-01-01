@@ -4112,6 +4112,12 @@
       "unknown": "Otra actividad"
     },
     "transactionExpired": "Transacción caducada — descartada por el banco. Este objetivo sigue cubriéndola.",
+    "undoFunding": {
+      "action": "Revertir financiación",
+      "named": "Revertir financiación de {{amount}}",
+      "title": "¿Revertir esta financiación?",
+      "message": "El objetivo recupera {{amount}}. La transacción no cambia"
+    },
     "assignMoney": "Asignar dinero",
     "moveMoneyOut": "Mover dinero fuera",
     "manage": "Gestionar objetivo",

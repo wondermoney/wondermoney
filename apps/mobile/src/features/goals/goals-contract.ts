@@ -116,6 +116,9 @@ export const goalActivitySchema = z.object({
   // Set on a spent_from_goal entry whose transaction the bank has since dropped while this goal
   // still pays for it. Optional: older servers never send it.
   transactionExpired: z.boolean().optional(),
+  // On a spent_from_goal entry: the payment, for undoing it. Null once it is undone, and never sent
+  // by older servers.
+  goalTransactionFundingKey: z.number().int().positive().nullable().optional(),
 }).transform(({ currencyCode, currencyKey, ...activity }) => ({
   ...activity,
   currencyCode: currencyCode ?? (typeof currencyKey === 'object' && currencyKey !== null ? currencyKey.code : undefined),
@@ -316,6 +319,20 @@ export function createGoalMoveOutEndpoint(goalId: number) {
     method: 'POST',
     path: `/v1/goals/${goalId}/move-out`,
     schema: rawGoalReserveResponseSchema.refine(({ goal }) => goal.goalKey === goalId),
+  })
+}
+
+const fundingResponseSchema = z.object({
+  funding: z.object({ goalKey: z.number().int().positive(), goalTransactionFundingKey: z.number().int().positive() }).passthrough(),
+})
+
+/** Gives the goal back what it paid toward a transaction. The API refuses a second time. */
+export function createGoalUndoFundingEndpoint(goalId: number, fundingId: number) {
+  if (!isValidGoalId(goalId) || !isValidGoalId(fundingId)) throw new Error('A positive safe goal id and payment id are required.')
+  return writeEndpoint({
+    method: 'DELETE',
+    path: `/v1/goals/${goalId}/fund-transaction/${fundingId}`,
+    schema: fundingResponseSchema.refine(({ funding }) => funding.goalKey === goalId && funding.goalTransactionFundingKey === fundingId),
   })
 }
 

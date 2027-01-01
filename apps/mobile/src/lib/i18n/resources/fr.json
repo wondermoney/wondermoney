@@ -4112,6 +4112,12 @@
       "unknown": "Autre activité"
     },
     "transactionExpired": "Transaction expirée : retirée par la banque. Cet objectif la finance toujours.",
+    "undoFunding": {
+      "action": "Annuler le financement",
+      "named": "Annuler le financement de {{amount}}",
+      "title": "Annuler ce financement ?",
+      "message": "L’objectif récupère {{amount}}. La transaction ne change pas"
+    },
     "assignMoney": "Affecter de l’argent",
     "moveMoneyOut": "Retirer de l’argent",
     "manage": "Gérer l’objectif",

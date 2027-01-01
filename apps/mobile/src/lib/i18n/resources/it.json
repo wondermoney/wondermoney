@@ -4112,6 +4112,12 @@
       "unknown": "Altra attività"
     },
     "transactionExpired": "Transazione scaduta, eliminata dalla banca. Questo obiettivo la copre ancora.",
+    "undoFunding": {
+      "action": "Annulla finanziamento",
+      "named": "Annulla finanziamento di {{amount}}",
+      "title": "Annullare questo finanziamento?",
+      "message": "L'obiettivo recupera {{amount}}. La transazione non cambia"
+    },
     "assignMoney": "Assegna denaro",
     "moveMoneyOut": "Sposta denaro fuori",
     "manage": "Gestisci obiettivo",
