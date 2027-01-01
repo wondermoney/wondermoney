@@ -292,6 +292,7 @@ describe('goals contract', () => {
         appuserKey: 2,
         createdByAppuserKey: 2,
         goalKey: 3,
+        goalTransactionFundingKey: null,
         transactionKey: null,
       }],
       limit: 25,
@@ -305,6 +306,8 @@ describe('goals contract', () => {
       occurredAt: '2026-07-19T10:00:00.000Z',
       note: null,
       currencyCode: 'EUR',
+      goalTransactionFundingKey: null,
+      transactionKey: null,
     })
   })
 

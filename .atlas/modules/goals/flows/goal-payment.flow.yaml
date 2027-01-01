@@ -1,0 +1,15 @@
+name: goal-payment
+title: Pay for an expense from a goal on mobile
+steps:
+  - on: app
+    # The current account, where the newest mortgage payment is near the top on any day.
+    open: /accounts/7/transactions
+    do:
+      - wait: { for: Actions for Pag Empréstimo Hipoteca, timeout: 30000 }
+      - tap: Actions for Pag Empréstimo Hipoteca
+      - tap: Show details
+      - scroll: { to: Fund from goal }
+      - tap: Fund from goal
+      - wait: { for: Fund transaction from goal, timeout: 30000 }
+    screen: goal-payment
+    landmarks: [Fund transaction from goal, Amount]
