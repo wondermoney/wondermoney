@@ -188,6 +188,19 @@ const throwTrustedAuthError = async (
   throw new ApiError(result.status === 'mfa-required' ? 'mfa-required' : 'auth-session', 401)
 }
 
+/**
+ * A write for which there was no token to send it with. An ended session and a missing second factor
+ * say so; anything else is a check that got no answer, usually because the server can't be reached.
+ * That write never left the phone, and it is no loss of access, which is how `auth-session` reads.
+ */
+const throwUnsentWriteError = async (authRecovery: AuthRecoveryCoordinatorPort): Promise<never> => {
+  const result = await authRecovery.recoverTrustedUnauthorized().catch(() => null)
+  if (result && result.status !== 'auth-session') {
+    throw new ApiError(result.status === 'mfa-required' ? 'mfa-required' : 'auth-session', 401)
+  }
+  throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
+}
+
 const responseBodyForSchema = (
   method: ReadMethod | WriteMethod,
   response: HttpResponse,
@@ -442,10 +455,10 @@ export const createApiClient = ({
           try {
             initial = await authRecovery.getTokenSnapshot()
           } catch {
-            throw new ApiError('auth-session')
+            initial = { status: 'unavailable' }
           }
           if (signal.aborted) throw new SessionOperationCancelledError()
-          if (initial.status === 'unavailable') return throwTrustedAuthError(authRecovery)
+          if (initial.status === 'unavailable') return throwUnsentWriteError(authRecovery)
           if (canSend && !canSend(initial.snapshot.accessToken)) throw new SessionOperationCancelledError()
 
           let response: HttpResponse

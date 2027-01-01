@@ -132,7 +132,7 @@ export const isPostDispatchCancellation = (error: unknown): error is ApiError & 
 )
 
 /**
- * A save whose time ran out before it left the phone, while the session was being checked. Its
+ * A save that never left the phone: the session check before it got no answer, or not in time. Its
  * code is `network` like any other save without an answer, but nothing can have been saved.
  */
 export const isUnsentWrite = (error: unknown): boolean => (
