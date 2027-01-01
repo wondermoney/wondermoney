@@ -13,6 +13,7 @@
     "invalid": "Inserisci un importo positivo entro il limite, con i decimali della valuta.",
     "stale": "I dati sono cambiati. Controlla gli importi aggiornati prima di riprovare.",
     "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
+    "notMoved": "Il denaro non è stato spostato. Puoi riprovare.",
     "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
   },
   "budgetAdjustment": {
