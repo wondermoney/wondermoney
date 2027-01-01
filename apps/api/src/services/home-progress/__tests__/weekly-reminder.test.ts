@@ -129,14 +129,40 @@ describe('weekly spending reminders', () => {
     expect(JSON.stringify(send.mock.calls)).toContain(entry.ref);
     expect((await readWeek(actor, entry.ref, monday)).entry.status).toBe('ready');
   });
-  it('still sends the opted-in reminder while reviews are hidden on Home', async () => {
-    const { a, actor, enable, finish, jobs, run, send, sweep } = await setup();
+  // An older app can't open the review from the notification while reviews are off on Home.
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['unknown', false],
+    ['1.0.9', false],
+    ['1.0.30', false],
+    ['1.0.31', true],
+    ['1.0.100', true],
+    ['1.1', true],
+    ['2.0.0', true],
+  ])('with reviews hidden on Home, a phone with app %s gets the opted-in reminder: %s', async (appVersion, reminded) => {
+    const { a, actor, devices, enable, finish, jobs, run, send, sweep, user } = await setup();
     await finish(first);
     await enable();
+    const register = (version?: string) =>
+      devices.register(user, a.session, { appVersion: version, platform: PushDevicePlatform.IOS, token: a.token }, first);
+    await register(appVersion);
     await actOnProgress(actor, { action: 'disable', revision: (await readProgress(actor, monday)).revision }, monday);
     expect((await readReminder(actor, a.session, monday)).enabled).toBe(true);
     await sweep();
-    expect(jobs).toHaveLength(1);
+    expect(jobs).toHaveLength(reminded ? 1 : 0);
+    // One queued before the phone went back to this version is checked again before it is sent.
+    await register('1.0.31');
+    await sweep();
+    await register(appVersion);
+    await run(jobs.at(-1));
+    expect(send).toHaveBeenCalledTimes(reminded ? 1 : 0);
+  });
+  it('sends to an app of any version while reviews show on Home', async () => {
+    const { enable, finish, jobs, run, send, sweep } = await setup();
+    await finish(first);
+    await enable();
+    await sweep();
     await run(jobs[0]);
     expect(send).toHaveBeenCalledTimes(1);
   });

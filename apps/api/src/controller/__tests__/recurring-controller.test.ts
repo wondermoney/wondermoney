@@ -8,6 +8,7 @@ const mocked = vi.hoisted(() => ({
   find: vi.fn(),
   findOne: vi.fn(),
   flush: vi.fn(),
+  populate: vi.fn(),
 }));
 
 vi.mock('@validators/parser', () => ({
