@@ -18,9 +18,13 @@ export function classifyBudgetIncomeFailure(error: unknown): BudgetIncomeFailure
   return failure === 'cancelled' || failure === 'network-ambiguous' || failure === 'invalid-response' ? 'unknown' : failure
 }
 
-/** Adds an income (no `incomeId`), changes one, or removes it (no `income`). */
+/**
+ * Adds an income (no `incomeId`), changes one, or removes it (no `income`). A change sends only
+ * `changes`; `income` is all of it, for an older server.
+ */
 export type BudgetIncomeChange = Readonly<{ budgetId: number }> & (
-  | Readonly<{ incomeId: number | null; income: BudgetIncomeWrite }>
+  | Readonly<{ incomeId: null; income: BudgetIncomeWrite }>
+  | Readonly<{ incomeId: number; income: BudgetIncomeWrite; changes: Partial<BudgetIncomeWrite> }>
   | Readonly<{ incomeId: number; income: null }>
 )
 
@@ -43,8 +47,18 @@ export function useBudgetIncomeMutation() {
         return
       }
       const income = budgetIncomeWriteSchema.parse(change.income)
-      if (change.incomeId === null) await runtime.apiClient.write(createAddBudgetIncomeEndpoint(change.budgetId), { body: { incomes: [income] }, commit: refresh })
-      else await runtime.apiClient.write(createBudgetIncomeEndpoint('PATCH', change.budgetId, change.incomeId), { body: income, commit: refresh })
+      if (change.incomeId === null) {
+        await runtime.apiClient.write(createAddBudgetIncomeEndpoint(change.budgetId), { body: { incomes: [income] }, commit: refresh })
+        return
+      }
+      const endpoint = createBudgetIncomeEndpoint('PATCH', change.budgetId, change.incomeId)
+      try {
+        await runtime.apiClient.write(endpoint, { body: change.changes, commit: refresh })
+      } catch (error) {
+        // An older server refuses a part of an income, having changed nothing.
+        if (!(error instanceof ApiError) || error.code !== 'http' || error.status !== 400) throw error
+        await runtime.apiClient.write(endpoint, { body: income, commit: refresh })
+      }
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')

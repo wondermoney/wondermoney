@@ -54,7 +54,7 @@ export const deleteBudgetRequestSchema = z.object({
   }),
 });
 
-const recurringIncomeNeedsRecurrency = (data: { isRecurrent: boolean; recurrency?: Recurrency }) => !data.isRecurrent || data.recurrency !== undefined;
+const recurringIncomeNeedsRecurrency = (data: { isRecurrent?: boolean; recurrency?: Recurrency }) => !data.isRecurrent || data.recurrency !== undefined;
 const recurringIncomeNeedsRecurrencyError = { error: 'A recurring income needs its recurrency', path: ['recurrency'] };
 
 /**
@@ -271,9 +271,14 @@ const budgetIncomeParams = z.object({
   incomeKey: z.coerce.number().int().positive(),
 });
 
-/** `PATCH /v1/budget/:budgetKey/incomes/:incomeKey`: the income as it should be, every field. */
+/**
+ * `PATCH /v1/budget/:budgetKey/incomes/:incomeKey`: the fields to change. Older clients
+ * send every field.
+ */
 export const updateBudgetIncomeRequestSchema = z.object({
-  body: existingBudgetIncomeFields.refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError),
+  body: existingBudgetIncomeFields.partial()
+    .refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError)
+    .refine((income) => Object.keys(income).length > 0, { error: 'Nothing to update' }),
   params: budgetIncomeParams,
 });
 

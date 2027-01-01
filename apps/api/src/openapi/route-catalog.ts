@@ -671,7 +671,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/budget/:budgetKey/incomes/:incomeKey': {
     tag: 'Budgets',
     summary: 'Change a budget\'s income',
-    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send every field, with `amount` as the income\'s monthly equivalent, as when adding one. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
+    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send only the fields to change; the others stay as they are. `amount` is the income\'s monthly equivalent, as when adding one: a new `recurrency` does not change it, so send both when one payment stays the same and how often it comes changes. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
     request: updateBudgetIncomeRequestSchema,
     response: listResponse('BudgetIncomeList', 'incomes', budgetIncomeSchema),
   },
