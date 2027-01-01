@@ -8,7 +8,7 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { PortfolioCreateRoute } from './portfolio-create-route'
 import { PortfoliosRoute } from './portfolios-route'
-import { portfoliosKey } from './query-keys'
+import { portfolioCreateUnknownKey, portfoliosKey } from './query-keys'
 
 const portfolio = (portfolioKey: number, name: string) => ({ portfolioKey, name, balance: 0, currencyKey: { code: 'EUR' }, appuserCurrencyCode: 'EUR' })
 const before = { portfolios: [portfolio(3, 'Broker')] }
@@ -90,6 +90,21 @@ describe('creating a portfolio after one without an answer', () => {
     mockList = before
     mockHold = null
     mockWrite.mockReset().mockResolvedValue({ portfolioId: 9 })
+  })
+
+  it('shows the one without an answer when another is confirmed before the page has heard of it', async () => {
+    const { client, show } = await setup()
+    const form = await show('form')
+    await fireEvent.changeText(form.getByLabelText('Portfolio name'), 'Crypto')
+    await fireEvent.press(form.getByRole('button', { name: 'Review portfolio' }))
+    const confirm = form.getByRole('button', { name: 'Create portfolio' })
+    // The page is told of this a moment later.
+    client.setQueryData(portfolioCreateUnknownKey(3), { id: -1, payload: { name: 'Pension', currencyId: 1 }, reviewed: false })
+    await fireEvent.press(confirm)
+    await waitFor(() => expect(form.getByText('Pension')).toBeOnTheScreen())
+    expect(form.getByText(MAY_EXIST)).toBeOnTheScreen()
+    expect(mockWrite).not.toHaveBeenCalled()
+    client.clear()
   })
 
   it('shows the one without an answer when that is only known after the form was opened again, and keeps the second one', async () => {

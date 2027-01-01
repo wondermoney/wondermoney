@@ -13,7 +13,7 @@ const metadata: { portfolio: PortfolioResponseDto['portfolio'] } = { portfolio: 
 const mockRead = jest.fn(); const mockReplace = jest.fn(); const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn()); const mockBlockAccess = jest.fn(); const mockSignOut = jest.fn()
 const mockWrite = jest.fn().mockResolvedValue(undefined)
 const mockMembers = { readOnly: false }
-const mockCreate = { isPending: false, mutateAsync: jest.fn(), unknownOutcome: null as null | { payload: typeof createPayload }, checkPortfolios: jest.fn(async () => undefined) }
+const mockCreate = { isPending: false, mutateAsync: jest.fn(), unknownOutcome: null as null | { payload: typeof createPayload }, getUnknown: () => null, checkPortfolios: jest.fn(async () => undefined) }
 const mockCurrencies = { data: { currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro' }] }, isPending: false, isAccessTransition: false, isInvalidResponse: false, refetch: jest.fn() }
 const mockDetail = { data: metadata, error: null, isAccessTransition: false, isInvalidId: false, isInvalidResponse: false, isNotFound: false, refetch: jest.fn() }
 const mockSettings = { isPending: false, mutateAsync: jest.fn(), unknownOutcome: null as null | { payload: { name?: string; description?: string | null } }, acknowledgeReconciliation: jest.fn() }

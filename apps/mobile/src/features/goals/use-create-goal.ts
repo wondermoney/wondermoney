@@ -24,6 +24,7 @@ class GoalCreateBlockedError extends Error {
 
 export function classifyGoalCreateFailure(error: unknown): GoalCreateFailure {
   if (error instanceof LostCreateArrivedError) return 'arrived'
+  if (error instanceof GoalCreateBlockedError) return 'unknown'
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'validation' : 'general'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'household-read-only') return 'read-only'
@@ -104,5 +105,5 @@ export function useCreateGoal() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, unknownGate: lost.blocked, checkGoals: lost.checkList, createAnother: lost.createAnother }
+  return { ...mutation, unknownGate: lost.blocked, getUnknown: lost.getBlocked, checkGoals: lost.checkList, createAnother: lost.createAnother }
 }

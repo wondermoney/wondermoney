@@ -8,7 +8,7 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { GoalCreateRoute } from './goal-create-route'
 import { GoalsRoute } from './goals-route'
-import { archivedGoalsKey } from './query-keys'
+import { archivedGoalsKey, goalCreateUnknownKey } from './query-keys'
 import { goalFixture } from './test-fixtures'
 
 const before = { goals: [{ ...goalFixture, goalKey: 3, name: 'Vacation' }] }
@@ -173,6 +173,22 @@ describe('creating a goal after one without an answer', () => {
     await form.unmount()
     await another()
     expect(mockWrite).toHaveBeenCalledTimes(1)
+    client.clear()
+  })
+
+  it('shows the one without an answer when another is confirmed before the page has heard of it', async () => {
+    const { client, show } = await setup()
+    const form = await show('form')
+    await fireEvent.changeText(form.getByLabelText('Goal name'), 'Bicycle')
+    await fireEvent.changeText(form.getByLabelText('Target amount'), '900')
+    await fireEvent.press(form.getByRole('button', { name: 'Review goal' }))
+    const confirm = form.getByRole('button', { name: 'Confirm and create' })
+    // The page is told of this a moment later.
+    client.setQueryData(goalCreateUnknownKey(3), { id: -1, payload: { name: 'Reserve', targetAmount: 500 }, reviewed: false })
+    await fireEvent.press(confirm)
+    await waitFor(() => expect(form.getByLabelText('Goal name: Reserve')).toBeOnTheScreen())
+    expect(form.getByText(MAY_EXIST)).toBeOnTheScreen()
+    expect(mockWrite).not.toHaveBeenCalled()
     client.clear()
   })
 
