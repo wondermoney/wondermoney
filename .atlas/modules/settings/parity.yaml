@@ -76,7 +76,7 @@ settings-rules:
       profiles: [desktop, phone]
   notes:
     - Intended gap. Exporting and importing rules are on web only. Both work with files, and a phone has the same rules to switch, order and delete.
-    - Intended gap. The filter by category and the list of every country's ready-made rules are on web only. Native searches by name and offers the set that matches the person.
+    - Intended gap. Filtering by category is on web only. Both clients let people search by name and browse every country’s ready-made rules.
     - Web orders rules by dragging or with arrows on the row. Native has Move up and Move down in the rule's menu. Neither offers it while a search is active.
     - Native opens a rule holding something this app version doesn't know on web only, marked Edit on web. Its switch, order and deletion still work.
     - A household viewer sees the list without the switches, the actions, Create rule, applying or the ready-made rules, and can still export on web. Native treats the demo the same way.
@@ -162,6 +162,9 @@ rule-search:
     - label: Why the order can't change
       any: [Clear the search to change the order.]
 rule-starters:
+  notes:
+    - Start with a fresh device or browser profile. Choose Not now and reopen Rules. The suggestion should stay hidden and Presets should still open the country list.
+    - The browser remembers each country. On mobile the choice is also separate for each server, household and member.
   checks:
     - label: Presets
       any: [Presets]
