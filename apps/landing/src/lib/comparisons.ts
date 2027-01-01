@@ -669,7 +669,7 @@ export const COMPARISONS = {
 			{ title: "Finanzguru help: Several devices (in German)", url: "https://hilfe.finanzguru.de/de/articles/1516738" },
 			{ title: "Finanzguru help: Excel export, and no import (in German)", url: "https://hilfe.finanzguru.de/de/articles/1491650" },
 		],
-		// Made for Germany, with the larger Austrian banks: the Germany page lists it, the roundup doesn't.
+		// Made for Germany and Austria: the Germany page lists it, the roundup doesn't.
 		availableInEurope: true,
 		openSource: false,
 		selfHostable: false,
