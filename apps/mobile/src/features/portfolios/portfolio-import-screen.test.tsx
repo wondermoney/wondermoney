@@ -56,7 +56,7 @@ jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
 describe('PortfolioImportScreen', () => {
   it('says to check the connection when the confirm never left the phone, and keeps the review', async () => {
     const onConfirm = jest.fn()
-    const { view } = await renderScreen({ phase: 'review', preview: readyPreview, confirmUnsent: true }, { onConfirm })
+    const { view } = await renderScreen({ phase: 'review', preview: readyPreview, unsent: true }, { onConfirm })
     expect(view.getByRole('alert')).toHaveTextContent('Check your connection and try again.')
     await fireEvent.press(view.getByRole('button', { name: 'Import transactions' }))
     expect(onConfirm).toHaveBeenCalledTimes(1)

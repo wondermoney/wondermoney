@@ -7,7 +7,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
-import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite, keepsLastRead } from '@/lib/api/errors'
 import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -49,10 +49,18 @@ export type PortfolioImportPhase =
       matched?: PortfolioImportColumnMappingWrite
       matchProblem?: ColumnMatchProblem
       invalid?: boolean
+      /** The last save never left the phone. */
+      unsent?: boolean
       matchRetried?: boolean
     }
-  /** `confirmUnsent`: the last confirm never left the phone. */
-  | { phase: 'review'; preview: PortfolioImportPreviewDto; confirmUnsent?: true }
+  | {
+      phase: 'review'
+      preview: PortfolioImportPreviewDto
+      /** The last confirm, or the last save of matched assets, never left the phone. */
+      unsent?: boolean
+      /** The preview the assets on the page were chosen for, when a part of them was saved since. */
+      chosenFor?: PortfolioImportPreviewDto
+    }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
   | {
@@ -182,6 +190,8 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
   /** What analytics was told of the file chosen last. */
   const funnelRef = useRef<ImportFunnel | null>(null)
   const startedConfirmFor = useRef<number | null>(null)
+  /** The import whose review was counted: a confirm that never left the phone is tried again, not reviewed again. */
+  const reviewedRun = useRef<ImportFunnel | null>(null)
   const pending = useRef<ImportFunnel | null>(null)
   useEffect(() => () => { funnelRef.current = null }, [])
   // The rating prompt's rule: an import has brought data, and nobody is asked after one that failed.
@@ -356,14 +366,16 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     if (!id || !run || pending.current) return
     if (!(state.phase === 'failed' && state.matchProblem) && !(state.phase === 'columns' && state.canAskAi)) return
     pending.current = run
+    // Asking is offered only while no column is chosen, so none is when it fails.
+    const asked = state.phase === 'columns' ? { ...state, initial: undefined, invalid: undefined, unsent: undefined } : state
     try {
-      await match(id, run, true, state)
+      await match(id, run, true, asked)
     } catch (error) {
       if (funnelRef.current !== run) return
       const failure = classifyFailure(error)
       if (failure === 'network' || failure === 'general') {
-        setState({ ...state, matchProblem: 'match_failed', matchRetried: true })
-      } else if (failure === 'cancelled') setState(state)
+        setState({ ...asked, matchProblem: 'match_failed', matchRetried: true })
+      } else if (failure === 'cancelled') setState(asked)
       else fail(error)
     } finally {
       if (pending.current === run) pending.current = null
@@ -392,7 +404,8 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       await saveColumns(id, run, body)
     } catch (error) {
       if (funnelRef.current !== run) return
-      if (error instanceof ApiError && error.status === 400) setState({ ...state, initial: body, invalid: true })
+      if (error instanceof ApiError && error.status === 400) setState({ ...state, initial: body, invalid: true, unsent: undefined })
+      else if (isUnsentWrite(error)) setState({ ...state, initial: body, invalid: undefined, unsent: true })
       else if (['general', 'network'].includes(classifyFailure(error))) setState({ phase: 'failed', reason: 'preview-recover' })
       else fail(error)
       recordRequestFailed(run, error, 'mapping')
@@ -405,7 +418,8 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     const importSessionId = sessionIdRef.current
     if (importSessionId === null || state.phase !== 'review' || !state.preview.summary.canConfirm || resolvingAssetGroups || startedConfirmFor.current === importSessionId) return
     startedConfirmFor.current = importSessionId
-    funnelRef.current?.reviewed()
+    if (reviewedRun.current !== funnelRef.current) funnelRef.current?.reviewed()
+    reviewedRun.current = funnelRef.current
     setState({ phase: 'confirming', preview: state.preview })
     try {
       await bounded(runtime.apiClient.write(createConfirmPortfolioImportSessionEndpoint(importSessionId), { commit: () => undefined }))
@@ -423,7 +437,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     } catch (error) {
       if (isUnsentWrite(error)) {
         startedConfirmFor.current = null
-        setState({ phase: 'review', preview: state.preview, confirmUnsent: true })
+        setState({ phase: 'review', preview: state.preview, unsent: true })
       } else if (['general', 'network'].includes(classifyFailure(error))) setState({ phase: 'failed', reason: 'commitPending' })
       else fail(error)
       recordRequestFailed(funnelRef.current, error, 'commit')
@@ -435,29 +449,41 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    * in the portfolio, or a skip) in requests of at most the API's 100, then refetches the preview
    * so summary.canConfirm reflects the now-resolved groups. Only callable from the review phase; a
    * stale/absent session id or an empty list is a no-op rather than a request.
+   *
+   * A request that never left the phone keeps the review and its choices. When earlier ones were
+   * saved it shows what is left. If that can't be read, it stays whole: the API takes a decision again.
    */
   const resolveAssetGroups = useCallback(async (decisions: readonly PortfolioImportAssetMappingDecision[]) => {
     const importSessionId = sessionIdRef.current
     if (importSessionId === null || state.phase !== 'review' || decisions.length === 0) return
+    const { chosenFor = state.preview, preview: shown } = state
+    const showReview = (preview: PortfolioImportPreviewDto, kept?: Pick<typeof state, 'chosenFor' | 'unsent'>) => {
+      if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
+      setState(TERMINAL_FAILURE_STATUSES.has(preview.status) ? failedImport(preview) : { phase: 'review', preview, ...kept })
+    }
+    const readReview = () => runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
+    setState({ phase: 'review', preview: shown, chosenFor })
     setResolvingAssetGroups(true)
+    let partSaved = false
     try {
       for (const batch of decisionBatches(decisions)) {
         await runtime.apiClient.write(createConfirmPortfolioImportAssetMappingsEndpoint(importSessionId), {
           body: portfolioImportAssetMappingsWriteSchema.parse({ decisions: batch }),
           commit: () => undefined,
         })
+        partSaved = true
       }
       funnelRef.current?.progressed()
-      const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
-      if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
-      if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-        setState(failedImport(preview))
-        return
-      }
-      setState({ phase: 'review', preview })
+      showReview(await readReview())
     } catch (error) {
-      fail(error)
       recordRequestFailed(funnelRef.current, error, 'review')
+      if (!isUnsentWrite(error)) { fail(error); return }
+      try {
+        showReview(partSaved ? await readReview() : shown, { chosenFor, unsent: true })
+      } catch (readError) {
+        if (keepsLastRead(readError)) showReview(shown, { chosenFor, unsent: true })
+        else fail(readError)
+      }
     } finally {
       setResolvingAssetGroups(false)
     }
