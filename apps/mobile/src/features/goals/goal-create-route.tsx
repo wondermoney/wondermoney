@@ -7,8 +7,8 @@ import { useAccounts } from '@/features/accounts/use-accounts'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalCreateScreen } from './goal-create-screen'
-import { createGoalDetailEndpoint, goalCreateFitsCurrency, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
-import { goalDetailKey, goalsKey } from './query-keys'
+import { createGoalDetailEndpoint, goalCreateFitsCurrency, type GoalCreateWrite } from './goals-contract'
+import { goalDetailKey } from './query-keys'
 import { classifyGoalCreateFailure, useCreateGoal, type GoalCreateFailure } from './use-create-goal'
 
 export function GoalCreateRoute() {
@@ -24,6 +24,8 @@ export function GoalCreateRoute() {
   const didNavigate = useRef(false)
   const unknownRefreshAttempted = useRef(false)
   const [failure, setFailure] = useState<GoalCreateFailure | null>(null)
+  // What may have been created stays on the page after the list was read, so that the person looks there first.
+  const [lost, setLost] = useState(mutation.unknownGate?.payload ?? null)
   const [refreshingGoals, setRefreshingGoals] = useState(false)
   const [goalsRefreshFailed, setGoalsRefreshFailed] = useState(false)
   const [confirmedGoalId, setConfirmedGoalId] = useState<number | null>(null)
@@ -36,12 +38,7 @@ export function GoalCreateRoute() {
     setRefreshingGoals(true)
     setGoalsRefreshFailed(false)
     try {
-      await queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true, refetchType: 'all' })
-      await queryClient.fetchQuery({
-        queryKey: goalsKey(runtime.epochId),
-        queryFn: () => runtime.apiClient.read(goalsEndpoint),
-        staleTime: 0,
-      })
+      await mutation.checkGoals()
     } catch {
       setGoalsRefreshFailed(true)
     } finally {
@@ -79,7 +76,7 @@ export function GoalCreateRoute() {
   }
 
   const submit = async (payload: GoalCreateWrite) => {
-    if (submissionGate.current || mutation.isPending || mutation.unknownGate) return
+    if (submissionGate.current || mutation.isPending || mutation.unknownGate || lost) return
     submissionGate.current = true
     setNavigationLocked(true)
     setFailure(null)
@@ -100,7 +97,11 @@ export function GoalCreateRoute() {
       const kind = classifyGoalCreateFailure(error)
       setFailure(kind)
       if (kind !== 'unknown') submissionGate.current = false
-      else await refreshGoals()
+      else {
+        unknownRefreshAttempted.current = true
+        setLost(payload)
+        await refreshGoals()
+      }
     }
   }
 
@@ -108,7 +109,7 @@ export function GoalCreateRoute() {
     currencyCode={accounts.data?.currencyCode}
     pending={mutation.isPending || navigationLocked || detailState === 'loading'}
     failure={failure}
-    unknownPayload={mutation.unknownGate?.payload ?? null}
+    unknownPayload={lost}
     refreshingGoals={refreshingGoals}
     goalsRefreshFailed={goalsRefreshFailed}
     confirmedGoalId={confirmedGoalId}

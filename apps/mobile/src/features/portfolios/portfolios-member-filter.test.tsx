@@ -44,6 +44,7 @@ jest.mock('./use-portfolios', () => ({
 }))
 
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed' }) }))
+jest.mock('./use-create-portfolio', () => ({ useLostPortfolio: () => ({ blocked: null, checkList: jest.fn() }) }))
 jest.mock('./use-dividends-available', () => ({ useDividendsAvailable: () => true }))
 
 /** Every section read the route asks for: its query key (at epoch 1) and the path it reads. */

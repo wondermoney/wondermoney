@@ -1,0 +1,148 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { I18nextProvider } from 'react-i18next'
+
+import { ApiError } from '@/lib/api/errors'
+import { initMobileI18n } from '@/lib/i18n'
+
+import { PortfolioCreateRoute } from './portfolio-create-route'
+import { PortfoliosRoute } from './portfolios-route'
+import { portfoliosKey } from './query-keys'
+
+const portfolio = (portfolioKey: number, name: string) => ({ portfolioKey, name, balance: 0, currencyKey: { code: 'EUR' }, appuserCurrencyCode: 'EUR' })
+const before = { portfolios: [portfolio(3, 'Broker')] }
+const arrived = { portfolios: [...before.portfolios, portfolio(4, 'Pension')] }
+/** What the server answers for the list; an error is thrown. */
+let mockList: unknown = before
+const mockListRead = jest.fn()
+const mockWrite = jest.fn()
+const mockReplace = jest.fn()
+let refreshPage: () => Promise<void> = async () => undefined
+
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: jest.fn(), replace: mockReplace }) }))
+jest.mock('@/components/providers/product-runtime-provider', () => {
+  const read = async ({ path }: { path: string }) => {
+    if (path !== '/v1/portfolio') throw new (jest.requireActual<typeof import('@/lib/api/errors')>('@/lib/api/errors').ApiError)('network')
+    mockListRead()
+    if (mockList instanceof Error) throw mockList
+    return mockList
+  }
+  const value = { runtime: { epochId: 3, apiClient: { read, write: (...args: unknown[]) => mockWrite(...args) } }, blockAccess: jest.fn(), signOut: jest.fn() }
+  return { useProductRuntime: () => value }
+})
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' } }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed' }) }))
+jest.mock('@/features/household/use-household-members', () => ({
+  useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS,
+}))
+jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({ data: { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }] } }) }))
+jest.mock('./use-dividends-available', () => ({ useDividendsAvailable: () => false }))
+jest.mock('./use-realized-gains', () => ({ useRealizedGains: () => ({ refetch: jest.fn() }) }))
+jest.mock('./use-upcoming-dividends', () => ({ useUpcomingDividends: () => ({ refetch: jest.fn() }) }))
+jest.mock('./use-portfolio-resource', () => ({ usePortfolioResource: () => ({ state: { status: 'loading' }, isAccessTransition: false, refetch: jest.fn() }) }))
+jest.mock('./portfolios-screen', () => ({
+  PortfoliosScreen: ({ onRefresh }: { onRefresh: () => Promise<void> }) => { refreshPage = onRefresh; return null },
+}))
+
+const MAY_EXIST = 'The portfolio may have been created'
+const ARRIVED = /^This portfolio wasn't sent\. One with the same name/
+
+const setup = async () => {
+  const i18n = await initMobileI18n('en')
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false, gcTime: 0 } } })
+  const show = (page: 'form' | 'list') => render(<I18nextProvider i18n={i18n}><QueryClientProvider client={client}>{page === 'form' ? <PortfolioCreateRoute /> : <PortfoliosRoute />}</QueryClientProvider></I18nextProvider>)
+  const create = async (view: Awaited<ReturnType<typeof show>>, name: string) => {
+    await fireEvent.changeText(view.getByLabelText('Portfolio name'), name)
+    await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Create portfolio' }))
+  }
+  /** Loses the answer to the first "Pension", and closes the form. */
+  const loseFirst = async () => {
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    const view = await show('form')
+    await create(view, 'Pension')
+    await waitFor(() => expect(view.getByText(/^Your portfolios (are up to date|could not be refreshed)/)).toBeOnTheScreen())
+    expect(view.getByText(MAY_EXIST)).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Create portfolio' })).not.toBeOnTheScreen()
+    await view.unmount()
+  }
+  return { client, create, loseFirst, show }
+}
+
+describe('creating a portfolio after one without an answer', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockList = before
+    mockWrite.mockReset().mockResolvedValue({ portfolioId: 9 })
+  })
+
+  it('can be done once the portfolios have been read, without signing in again', async () => {
+    const { client, create, loseFirst, show } = await setup()
+    await loseFirst()
+    await create(await show('form'), 'Pension')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('stays blocked while the portfolios cannot be read', async () => {
+    const { client, loseFirst, show } = await setup()
+    mockList = new ApiError('network')
+    await loseFirst()
+    const form = await show('form')
+    await waitFor(() => expect(form.getByText(/^Your portfolios could not be refreshed/)).toBeOnTheScreen())
+    expect(form.queryByLabelText('Portfolio name')).not.toBeOnTheScreen()
+    client.clear()
+  })
+
+  it('can be done again once the portfolios page itself has read them, by itself or when refreshed', async () => {
+    const { client, loseFirst, show } = await setup()
+    mockList = new ApiError('network')
+    await loseFirst()
+    const page = await show('list')
+    await waitFor(() => expect(mockListRead.mock.calls.length).toBeGreaterThanOrEqual(3))
+    mockList = before
+    await act(async () => { await refreshPage() })
+    await page.unmount()
+    const form = await show('form')
+    expect(form.getByLabelText('Portfolio name')).toBeOnTheScreen()
+    client.clear()
+  })
+
+  it('sends nothing when one with the same name has appeared, says so, and sends it when asked again', async () => {
+    const { client, create, loseFirst, show } = await setup()
+    await loseFirst()
+    mockList = arrived
+    const form = await show('form')
+    await create(form, 'Pension')
+    await waitFor(() => expect(form.getByText(ARRIVED)).toBeOnTheScreen())
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(client.getQueryData(portfoliosKey(3))).toEqual(arrived)
+    expect(form.queryByRole('button', { name: 'Create portfolio' })).not.toBeOnTheScreen()
+    await fireEvent.press(form.getByRole('button', { name: 'Edit' }))
+    await create(form, 'Pension')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('sends nothing, and can be confirmed again, when the portfolios cannot be read before the second one', async () => {
+    const { client, create, loseFirst, show } = await setup()
+    await loseFirst()
+    mockList = new ApiError('network')
+    const form = await show('form')
+    await create(form, 'Pension')
+    await waitFor(() => expect(form.getByRole('button', { name: 'Create portfolio' })).toBeEnabled())
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    mockList = before
+    await fireEvent.press(form.getByRole('button', { name: 'Create portfolio' }))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('does not read the portfolios first when nothing was lost', async () => {
+    const { client, create, show } = await setup()
+    await create(await show('form'), 'Pension')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    expect(mockListRead).not.toHaveBeenCalled()
+    client.clear()
+  })
+})

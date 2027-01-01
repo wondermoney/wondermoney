@@ -3774,7 +3774,8 @@
     "previewVacation": "Vacances",
     "previewTaxes": "Impôts",
     "createUnknownTitle": "L’objectif a peut-être été créé",
-    "createUnknownMessage": "Actualisez vos objectifs pour voir s’il y est. Vous ne pourrez créer un autre objectif qu’après vous être reconnecté",
+    "createUnknownMessage": "Actualisez vos objectifs pour voir s’il y est. Vous pourrez ensuite en créer un autre",
+    "createCheckMessage": "Vos objectifs sont à jour. Regardez s’il y est avant de le créer à nouveau",
     "helper": "Des réserves internes, chacune avec son but",
     "tabArchived": "Archivés",
     "loading": "Chargement des objectifs",
@@ -3924,7 +3925,8 @@
       "access": "Votre accès a changé avant la création de cet objectif",
       "mfa": "Passez l’authentification à deux facteurs avant de créer un objectif",
       "cancelled": "La création a été annulée avant l’envoi. Aucun objectif n’a été créé",
-      "general": "L’objectif n’a pas pu être créé. Vérifiez les détails ou revenez aux objectifs"
+      "general": "L’objectif n’a pas pu être créé. Vérifiez les détails ou revenez aux objectifs",
+      "arrived": "Cet objectif n’a pas été envoyé. Vos objectifs en comptent maintenant un du même nom que celui resté sans réponse. Regardez-les avant d’envoyer celui-ci"
     },
     "fieldErrors": {
       "name": "Saisissez un nom de 100 caractères au maximum.",
@@ -4234,7 +4236,7 @@
     "detailUnavailableMessage": "Le portefeuille {{id}} a été créé, mais ses détails n’ont pas encore pu être vérifiés",
     "retryDetail": "Relire les détails",
     "unknownTitle": "Le portefeuille a peut-être été créé",
-    "unknownMessage": "Vous ne pourrez créer un autre portefeuille qu’après vous être reconnecté",
+    "unknownMessage": "Il ne sera pas envoyé une seconde fois d’ici, pour que vous ne l’ayez pas en double",
     "reconciling": "Actualisation de vos portefeuilles…",
     "refreshFailed": "Vos portefeuilles n’ont pas pu être actualisés : on ne sait toujours pas s’il a été créé",
     "noInference": "Vos portefeuilles sont à jour. Regardez s’il y a été créé. Un portefeuille du même nom existait peut-être déjà",
@@ -4255,7 +4257,8 @@
       "cancelled": "La création a été annulée avant l’envoi",
       "unknown": "On ne sait pas si le portefeuille a été créé",
       "request": "Le portefeuille n’a pas pu être créé avec ces détails",
-      "general": "Le portefeuille n’a pas pu être créé"
+      "general": "Le portefeuille n’a pas pu être créé",
+      "arrived": "Ce portefeuille n’a pas été envoyé. Vos portefeuilles en comptent maintenant un du même nom que celui resté sans réponse. Regardez-les avant d’envoyer celui-ci"
     }
   },
   "portfolioSettings": {

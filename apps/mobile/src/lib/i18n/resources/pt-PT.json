@@ -3774,7 +3774,8 @@
     "previewVacation": "Férias",
     "previewTaxes": "Impostos",
     "createUnknownTitle": "O objetivo pode ter sido criado",
-    "createUnknownMessage": "Atualiza os objetivos para veres se já lá está. Só podes criar outro objetivo depois de voltares a iniciar sessão",
+    "createUnknownMessage": "Atualiza os objetivos para veres se já lá está. Depois disso podes criar outro",
+    "createCheckMessage": "Os teus objetivos estão atualizados. Vê se já lá está antes de o criares outra vez",
     "helper": "Reservas internas atribuídas por finalidade",
     "tabArchived": "Arquivados",
     "loading": "A carregar objetivos",
@@ -3924,7 +3925,8 @@
       "access": "O teu acesso foi alterado antes de este objetivo poder ser criado",
       "mfa": "Conclui a autenticação multifator antes de criares um objetivo",
       "cancelled": "A criação foi cancelada antes de o pedido ser enviado. Nenhum objetivo foi criado",
-      "general": "Não foi possível criar o objetivo. Revê os detalhes ou volta a Objetivos"
+      "general": "Não foi possível criar o objetivo. Revê os detalhes ou volta a Objetivos",
+      "arrived": "Este objetivo não foi enviado. Nos teus objetivos há agora um com o mesmo nome do que ficou sem resposta. Vê lá antes de enviares este"
     },
     "fieldErrors": {
       "name": "Introduz um nome com até 100 carateres.",
@@ -4234,7 +4236,7 @@
     "detailUnavailableMessage": "O portefólio {{id}} foi criado, mas ainda não foi possível verificar os detalhes",
     "retryDetail": "Tentar detalhes novamente",
     "unknownTitle": "O portefólio pode ter sido criado",
-    "unknownMessage": "Só podes criar outro portefólio depois de voltares a iniciar sessão",
+    "unknownMessage": "Não será enviado outra vez a partir daqui, para não ficares com ele em duplicado",
     "reconciling": "A atualizar os teus portefólios…",
     "refreshFailed": "Não foi possível atualizar os portefólios, por isso ainda não se sabe se foi criado",
     "noInference": "Os teus portefólios estão atualizados. Vê lá se foi criado. Um com o mesmo nome pode ser um que já tinhas",
@@ -4255,7 +4257,8 @@
       "cancelled": "A criação foi cancelada antes do envio",
       "unknown": "Não se sabe se o portefólio foi criado",
       "request": "Não foi possível criar com estes dados",
-      "general": "Não foi possível criar o portefólio"
+      "general": "Não foi possível criar o portefólio",
+      "arrived": "Este portefólio não foi enviado. Nos teus portefólios há agora um com o mesmo nome do que ficou sem resposta. Vê lá antes de enviares este"
     }
   },
   "portfolioSettings": {

@@ -11,7 +11,7 @@ import { goalFixture } from './test-fixtures'
 
 const payload: GoalCreateWrite = { name: 'Reserve', targetAmount: 100 }
 let mockSubmitted = payload
-const mockMutation = { isPending: false, mutateAsync: jest.fn(), unknownGate: null as null | { payload: GoalCreateWrite } }
+const mockMutation = { isPending: false, mutateAsync: jest.fn(), unknownGate: null as null | { payload: GoalCreateWrite }, checkGoals: jest.fn() }
 const mockRead = jest.fn()
 const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
@@ -49,6 +49,7 @@ describe('GoalCreateRoute', () => {
     mockMutation.isPending = false
     mockMutation.unknownGate = null
     mockAccounts.data = { currencyCode: 'JPY' }
+    mockMutation.checkGoals.mockResolvedValue(undefined)
     mockRead.mockResolvedValue({ goals: [goalFixture] })
   })
 
@@ -79,7 +80,7 @@ describe('GoalCreateRoute', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
     const first = await renderRoute(client)
     await waitFor(() => expect(first.view.getByText('none:blocked:none:idle')).toBeOnTheScreen())
-    await waitFor(() => expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/goals' })))
+    await waitFor(() => expect(mockMutation.checkGoals).toHaveBeenCalledTimes(1))
     await fireEvent.press(first.view.getByRole('button', { name: 'Submit goal' }))
     expect(mockMutation.mutateAsync).not.toHaveBeenCalled()
     await first.view.unmount()
@@ -96,8 +97,8 @@ describe('GoalCreateRoute', () => {
     mockMutation.mutateAsync.mockRejectedValue(new ApiError('cancelled', undefined, { writeDispatchState: 'post-dispatch' }))
     const { client, view } = await renderRoute()
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Submit goal' })) })
-    await waitFor(() => expect(view.getByText('unknown:open:none:idle')).toBeOnTheScreen())
-    expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/goals' }))
+    await waitFor(() => expect(view.getByText('unknown:blocked:none:idle')).toBeOnTheScreen())
+    expect(mockMutation.checkGoals).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: 'Submit goal' }))
     expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1)
     client.clear()

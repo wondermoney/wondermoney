@@ -3774,7 +3774,8 @@
     "previewVacation": "Urlaub",
     "previewTaxes": "Steuern",
     "createUnknownTitle": "Ziel möglicherweise erstellt",
-    "createUnknownMessage": "Aktualisieren Sie Ihre Ziele, um zu sehen, ob es da ist. Ein weiteres Ziel lässt sich erst nach erneuter Anmeldung erstellen",
+    "createUnknownMessage": "Aktualisieren Sie Ihre Ziele, um zu sehen, ob es da ist. Danach können Sie ein weiteres erstellen",
+    "createCheckMessage": "Ihre Ziele sind aktuell. Sehen Sie nach, ob es da ist, bevor Sie es noch einmal erstellen",
     "helper": "Interne Rücklagen, nach Zweck aufgeteilt",
     "tabArchived": "Archiviert",
     "loading": "Ziele werden geladen",
@@ -3924,7 +3925,8 @@
       "access": "Ihr Zugriff hat sich geändert, bevor dieses Ziel erstellt werden konnte",
       "mfa": "Schließen Sie die Zwei-Faktor-Authentifizierung ab, bevor Sie ein Ziel erstellen",
       "cancelled": "Das Erstellen wurde abgebrochen, bevor die Anfrage gesendet wurde. Es wurde kein Ziel erstellt",
-      "general": "Das Ziel konnte nicht erstellt werden. Prüfen Sie Ihre Angaben oder kehren Sie zu den Zielen zurück"
+      "general": "Das Ziel konnte nicht erstellt werden. Prüfen Sie Ihre Angaben oder kehren Sie zu den Zielen zurück",
+      "arrived": "Dieses Ziel wurde nicht gesendet. Unter Ihren Zielen gibt es jetzt eines mit dem Namen des Ziels, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden"
     },
     "fieldErrors": {
       "name": "Geben Sie einen Namen mit bis zu 100 Zeichen ein.",
@@ -4234,7 +4236,7 @@
     "detailUnavailableMessage": "Portfolio {{id}} wurde erstellt, die Details konnten aber noch nicht geprüft werden",
     "retryDetail": "Details erneut laden",
     "unknownTitle": "Portfolio möglicherweise erstellt",
-    "unknownMessage": "Ein weiteres Portfolio lässt sich erst nach erneuter Anmeldung erstellen",
+    "unknownMessage": "Es wird von hier aus nicht noch einmal gesendet, damit Sie es nicht doppelt haben",
     "reconciling": "Ihre Portfolios werden aktualisiert…",
     "refreshFailed": "Ihre Portfolios konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob es erstellt wurde",
     "noInference": "Ihre Portfolios sind aktuell. Sehen Sie dort nach, ob es erstellt wurde. Eines mit gleichem Namen gab es vielleicht schon vorher",
@@ -4255,7 +4257,8 @@
       "cancelled": "Das Erstellen wurde abgebrochen, bevor etwas gesendet wurde",
       "unknown": "Es ist nicht bekannt, ob das Portfolio erstellt wurde",
       "request": "Mit diesen Angaben konnte das Portfolio nicht erstellt werden",
-      "general": "Portfolio konnte nicht erstellt werden"
+      "general": "Portfolio konnte nicht erstellt werden",
+      "arrived": "Dieses Portfolio wurde nicht gesendet. Unter Ihren Portfolios gibt es jetzt eines mit dem Namen des Portfolios, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden"
     }
   },
   "portfolioSettings": {

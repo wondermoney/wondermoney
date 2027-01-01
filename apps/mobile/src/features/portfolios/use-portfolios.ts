@@ -51,6 +51,8 @@ export function usePortfolios(period: PortfolioPerformancePeriod = 'YTD', member
     isInvalidResponse: errors.some(isInvalidResponse),
     isRefreshFailure: hasData && hasError && !suppressData,
     isRefreshing: hasData && (portfolios.isFetching || dashboard.isFetching),
+    /** When the list itself was last read, whatever became of the dashboard. */
+    listUpdatedAt: portfolios.dataUpdatedAt,
     refetch: async () => { await Promise.all([portfolios.refetch(), dashboard.refetch()]) },
   }
 }

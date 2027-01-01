@@ -114,7 +114,9 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
 
   const amount = (value: number) => formatMoney(value, currency === undefined ? { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 4 } : { locale, currency })
   const date = effectiveReviewed?.targetDate ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(effectiveReviewed.targetDate)) : null
-  const confirming = effectiveReviewed !== null && !unknown && props.confirmedGoalId === null
+  // The lost goal turned up just before this one was sent. Looking at the details again comes before sending.
+  const arrived = props.failure === 'arrived' && !edited
+  const confirming = effectiveReviewed !== null && !unknown && !arrived && props.confirmedGoalId === null
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -207,6 +209,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                 </View>
               ) : (
                 <View style={styles.actions}>
+                  {arrived ? <Button label={t('goalCreate.returnGoals')} onPress={props.onBack} /> : null}
                   <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
                 </View>
               )}

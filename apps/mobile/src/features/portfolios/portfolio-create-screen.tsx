@@ -36,6 +36,8 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const [selectedCurrencyId, setCurrencyId] = useState<number | null | undefined>(unknownPayload?.currencyId)
   const currencyId = selectedCurrencyId === undefined ? defaultCurrencyId : selectedCurrencyId
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
+  // Back at the form, the message answers a portfolio that is being changed.
+  const [edited, setEdited] = useState(false)
   const unknown = unknownPayload !== null
   const effective = unknownPayload ?? reviewed
   // The currency can fill itself in after the form opens.
@@ -51,7 +53,9 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const nameError = name.length > 0 && name.trim().length === 0 ? t('portfolioCreate.validation') : null
   const review = () => { if (ready && parsed.success) setReviewed(Object.freeze(parsed.data)) }
   const selected = currencies.find((currency) => currency.currencyKey === effective?.currencyId)
-  const confirming = effective !== null && !unknown && confirmedPortfolioId === null
+  // The lost portfolio turned up just before this one was sent. Looking at the details again comes before sending.
+  const arrived = failure === 'arrived' && !edited
+  const confirming = effective !== null && !unknown && !arrived && confirmedPortfolioId === null
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -59,7 +63,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={!effective ? review : confirming ? () => void onSubmit(effective) : undefined}
+        onSave={!effective ? review : confirming ? () => { setEdited(false); void onSubmit(effective) } : undefined}
         saveDisabled={!effective ? !ready : pending}
         next={!effective}
         saveLabel={!effective ? t('portfolioCreate.review') : pending ? t('portfolioCreate.creating') : t('portfolioCreate.confirm')}
@@ -123,7 +127,8 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                 </View>
               ) : (
                 <View style={styles.actions}>
-                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => setReviewed(null)} variant="secondary" />
+                  {arrived ? <Button label={t('portfolioCreate.back')} onPress={onBack} /> : null}
+                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
                 </View>
               )}
             </View>

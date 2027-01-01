@@ -3774,7 +3774,8 @@
     "previewVacation": "Vacanza",
     "previewTaxes": "Tasse",
     "createUnknownTitle": "L'obiettivo potrebbe essere stato creato",
-    "createUnknownMessage": "Aggiorna gli obiettivi per vedere se c'è. Potrai creare un altro obiettivo solo dopo aver effettuato di nuovo l'accesso",
+    "createUnknownMessage": "Aggiorna gli obiettivi per vedere se c'è. Dopo potrai crearne un altro",
+    "createCheckMessage": "I tuoi obiettivi sono aggiornati. Guarda se c'è già prima di crearlo di nuovo",
     "helper": "Riserve interne assegnate per scopo",
     "tabArchived": "Archiviati",
     "loading": "Caricamento degli obiettivi",
@@ -3924,7 +3925,8 @@
       "access": "Il tuo accesso è cambiato prima che questo obiettivo potesse essere creato",
       "mfa": "Completa l'autenticazione a più fattori prima di creare un obiettivo",
       "cancelled": "La creazione è stata annullata prima dell'invio della richiesta. Nessun obiettivo è stato creato",
-      "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi"
+      "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi",
+      "arrived": "Questo obiettivo non è stato inviato. Tra i tuoi obiettivi ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     },
     "fieldErrors": {
       "name": "Inserisci un nome di massimo 100 caratteri.",
@@ -4234,7 +4236,7 @@
     "detailUnavailableMessage": "Il portafoglio {{id}} è stato creato, ma non è ancora stato possibile verificarne i dettagli",
     "retryDetail": "Riprova a caricare i dettagli",
     "unknownTitle": "Il portafoglio potrebbe essere stato creato",
-    "unknownMessage": "Potrai creare un altro portafoglio solo dopo aver effettuato di nuovo l'accesso",
+    "unknownMessage": "Da qui non verrà inviato di nuovo, così non lo avrai due volte",
     "reconciling": "Aggiornamento dei tuoi portafogli…",
     "refreshFailed": "Non è stato possibile aggiornare i portafogli, quindi non si sa ancora se è stato creato",
     "noInference": "I tuoi portafogli sono aggiornati. Guarda lì se è stato creato. Uno con lo stesso nome potrebbe essere uno che avevi già",
@@ -4255,7 +4257,8 @@
       "cancelled": "La creazione è stata annullata prima dell'invio",
       "unknown": "Non si sa se il portafoglio è stato creato",
       "request": "Impossibile creare il portafoglio con questi dettagli",
-      "general": "Impossibile creare il portafoglio"
+      "general": "Impossibile creare il portafoglio",
+      "arrived": "Questo portafoglio non è stato inviato. Tra i tuoi portafogli ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     }
   },
   "portfolioSettings": {

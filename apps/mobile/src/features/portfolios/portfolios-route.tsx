@@ -1,5 +1,5 @@
 import { type Href, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { effectiveMemberFilter, type MemberFilter, memberKeysParam } from '@/features/household/member-attribution'
@@ -21,6 +21,7 @@ import {
 } from './portfolios-contract'
 import { mapHoldings, mapPortfolioOverview } from './portfolios-view-model'
 import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
+import { useLostPortfolio } from './use-create-portfolio'
 import { type PortfolioResourceState, usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
 import { useDividendsAvailable } from './use-dividends-available'
@@ -41,6 +42,13 @@ export function PortfoliosRoute() {
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const member = memberKeysParam(memberFilter)
   const query = usePortfolios(period, member)
+  const { blocked, checkList } = useLostPortfolio()
+  useEffect(() => {
+    // A portfolio got no answer: once this list has been read again, another can be created.
+    // Again whenever the list was read some other way: that read can have been asked for before the portfolio was sent.
+    if (blocked) void checkList().catch(() => query.refetch())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocked, query.listUpdatedAt])
   const { signOut } = useProductRuntime()
   const router = useRouter()
   const canWrite = useHouseholdWriteAccess().access === 'allowed'
@@ -82,7 +90,7 @@ export function PortfoliosRoute() {
   }
 
   const refresh = async () => {
-    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
+    await Promise.all([blocked ? checkList().catch(() => undefined) : undefined, query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
   }
 
   return (

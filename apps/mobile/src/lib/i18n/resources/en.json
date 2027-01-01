@@ -3774,7 +3774,8 @@
     "previewVacation": "Vacation",
     "previewTaxes": "Taxes",
     "createUnknownTitle": "The goal may have been created",
-    "createUnknownMessage": "Refresh your goals to see whether it's there. You can't create another goal until you sign in again",
+    "createUnknownMessage": "Refresh your goals to see whether it's there. After that you can create another one",
+    "createCheckMessage": "Your goals are up to date. Look whether it's there before you create it again",
     "helper": "Internal reserves allocated by purpose",
     "tabArchived": "Archived",
     "loading": "Loading goals",
@@ -3924,7 +3925,8 @@
       "access": "Your access changed before this goal could be created",
       "mfa": "Complete multi-factor authentication before creating a goal",
       "cancelled": "Creation was cancelled before the request was sent. No goal was created",
-      "general": "The goal could not be created. Review your details or return to Goals"
+      "general": "The goal could not be created. Review your details or return to Goals",
+      "arrived": "This goal wasn't sent. One with the same name as the goal that got no answer is now in your goals. Look there before you send this one"
     },
     "fieldErrors": {
       "name": "Enter a name up to 100 characters.",
@@ -4234,7 +4236,7 @@
     "detailUnavailableMessage": "Portfolio {{id}} was created, but its details could not be verified yet",
     "retryDetail": "Retry details",
     "unknownTitle": "The portfolio may have been created",
-    "unknownMessage": "You can't create another portfolio until you sign in again",
+    "unknownMessage": "It won't be sent again from here, so that you don't get it twice",
     "reconciling": "Refreshing your portfolios…",
     "refreshFailed": "Your portfolios could not be refreshed, so it still isn't known whether it was created",
     "noInference": "Your portfolios are up to date. Look there to see whether it was created. One with the same name may be one you already had",
@@ -4255,7 +4257,8 @@
       "cancelled": "Creation was cancelled before it was sent",
       "unknown": "It isn't known whether the portfolio was created",
       "request": "The portfolio could not be created with these details",
-      "general": "Could not create the portfolio"
+      "general": "Could not create the portfolio",
+      "arrived": "This portfolio wasn't sent. One with the same name as the portfolio that got no answer is now in your portfolios. Look there before you send this one"
     }
   },
   "portfolioSettings": {

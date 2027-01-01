@@ -18,7 +18,8 @@ let capturedRestoreGoal: ((goalId: number) => void) | null = null
 let capturedViewDebtStrategy: (() => void) | null = null
 jest.mock('./use-goals', () => ({ useGoals: (...args: unknown[]) => mockUseGoals(...args) }))
 jest.mock('./use-goal-mutations', () => ({ useGoalMutations: () => mockMutation }))
-jest.mock('./use-create-goal', () => ({ useGoalCreateUnknownGate: () => mockUnknownGate }))
+const mockCheckList = jest.fn()
+jest.mock('./use-create-goal', () => ({ useLostGoal: () => ({ blocked: mockUnknownGate, checkList: mockCheckList }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))
@@ -35,7 +36,7 @@ jest.mock('./goals-screen', () => ({
 }))
 
 describe('GoalsRoute', () => {
-  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset() })
+  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockCheckList.mockReset().mockResolvedValue(undefined); mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset() })
   it('keeps the list readable without creation or restoration for viewers', async () => {
     mockMembers.readOnly = true
     mockUseGoals.mockReturnValue({ data: { goals: [] }, isLoading: false, isAccessTransition: false })
@@ -75,7 +76,8 @@ describe('GoalsRoute', () => {
     const refetch = jest.fn()
     mockUseGoals.mockReturnValue({ refetch, error: null, isAccessTransition: false, isLoading: false, data: { goals: [] }, isRefreshFailure: false, isRefreshing: false })
     await render(<GoalsRoute />)
-    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mockCheckList).toHaveBeenCalledTimes(1))
+    expect(refetch).not.toHaveBeenCalled()
     capturedCreateGoal?.()
     expect(mockPush).not.toHaveBeenCalledWith('/goals/create')
   })
