@@ -11,6 +11,9 @@ import type { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { Category } from '@entity/Category';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { Goal, GoalStatus, GoalType } from '@entity/Goal';
+import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
+import { Transaction } from '@entity/Transaction';
 import budgetRoutes from '@route/budget';
 import goalRoutes from '@route/goal';
 import { chooseGoalCounting } from '@service/budget/budget-goals.service';
@@ -70,6 +73,29 @@ describe('money budget categories hold, beside the available amount', () => {
     expect(await held(household.appuser)).toEqual({ amount: 250, isComplete: true });
     await spend(400);
     expect(await held(household.appuser)).toBeNull();
+  });
+
+  it('stays the same when a goal in the account\'s currency pays for the spending, which frees only that goal\'s money', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const dollars = await currencyFor(em, 'USD');
+    const abroad = await addAccount(em, household, { balance: 5000, currency: dollars, name: 'Abroad' });
+    await rate('USD', 'EUR', 0.9);
+    const { travel } = await budgetOf(household, { accounts: [household.account, abroad] });
+    const bought = await addTransaction(em, household, { account: abroad, amount: -100, category: travel, currency: dollars, date: new Date('2026-11-05T12:00:00Z'), status: 'BOOKED' });
+    await em.nativeUpdate(Transaction, { transactionKey: bought.transactionKey }, { appuserCurrencyKey: household.currency, appuserSettlementAmount: -90 });
+    const goal = em.create(Goal, { appuserKey: household.appuser, currencyKey: dollars, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 500, tenantKey: household.tenant, type: GoalType.SAVE_UP }, { partial: true });
+    em.create(GoalActivity, { amount: 200, appuserKey: household.appuser, currencyKey: dollars, goalKey: goal, tenantKey: household.tenant, type: GoalActivityType.ASSIGNED }, { partial: true });
+    await em.flush();
+
+    // 90 euros against a plan of 50: 40 of the 300 carried in are spent, before and after the goal pays.
+    const before = await available(household.appuser);
+    expect(before.heldInBudget).toEqual({ amount: 260, isComplete: true });
+    await http.as(household.appuser).post(`/v1/goals/${goal.goalKey}/fund-transaction`).send({ amount: 100, transactionKey: bought.transactionKey }).expect(200);
+    const after = await available(household.appuser);
+    expect(after.heldInBudget).toEqual(before.heldInBudget);
+    // The account already paid; the 100 dollars, 90 euros, are no longer set aside for it as well.
+    expect(after.availableToAssign).toBeCloseTo(before.availableToAssign + 90, 6);
   });
 
   it('counts this month\'s adjustment, and nothing without rollover or from a deleted category', async () => {

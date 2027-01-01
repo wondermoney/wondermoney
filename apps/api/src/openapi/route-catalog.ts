@@ -774,7 +774,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   },
   'POST /v1/goals/:goalKey/fund-transaction': {
     tag: 'Goals',
-    summary: 'Fund a goal from a transaction',
+    summary: 'Pay for a transaction from a goal',
+    description: '`amount` is in the goal’s currency, which has to be the currency of the transaction’s account or the one its amount is converted into (400 `goal_currency_not_payable` otherwise, or while that amount is missing). Several goals, in either currency, can pay for one transaction: each pays a share of it, and together no more than all of it (400 `goal_funding_exceeds_transaction`; `details.max` is the most the goal can pay). The transaction stays an ordinary expense.',
     request: fundGoalTransactionRequestSchema,
     response: itemResponse('GoalFundingResponse', 'funding', goalFundingSchema),
   },

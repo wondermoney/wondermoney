@@ -80,6 +80,10 @@ import {
 import type { Rule } from "@/lib/api/rule/useRules";
 import { useSetTransactionTags } from "@/lib/api/tag/useTags";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import {
+  type FundableAmount,
+  fundableAmounts,
+} from "@/lib/goals/fundable-amounts";
 import { formFromTransaction } from "@/lib/rules/rule-draft";
 import {
   amountExpressionResult,
@@ -126,8 +130,7 @@ type Props = {
 };
 
 export type FundGoalTransactionRequest = {
-  currencyCode?: string;
-  maxAmount: number;
+  amounts: FundableAmount[];
   transactionKey: number;
 };
 
@@ -219,8 +222,8 @@ export function AccountTransactionEditSheet({
     name: "updatedAmount",
   });
 
-  const maxFundAmount = Math.max(0, -(transaction.appuserSettlementAmount ?? 0));
-  const canFundWithGoal = maxFundAmount > 0;
+  const fundable = fundableAmounts(transaction);
+  const canFundWithGoal = fundable.length > 0;
 
   // What split lines must add up to: the amount in the field (when it reads as a non-zero
   // number), so an amount edit and a split are saved together, in the settlement currency.
@@ -699,7 +702,11 @@ export function AccountTransactionEditSheet({
                   <p className="text-muted-foreground text-sm">
                     {canFundWithGoal
                       ? t("goals.fund-transaction-description")
-                      : t("goals.fund-transaction-disabled")}
+                      : t(
+                          rowAmount < 0
+                            ? "goals.fund-transaction-no-amount"
+                            : "goals.fund-transaction-disabled",
+                        )}
                   </p>
                 </div>
                 <Button
@@ -708,10 +715,7 @@ export function AccountTransactionEditSheet({
                   disabled={!canFundWithGoal}
                   onClick={() =>
                     onFundGoal({
-                      currencyCode:
-                        transaction.appuserCurrencyKey?.code ??
-                        transaction.settlementCurrencyKey.code,
-                      maxAmount: maxFundAmount,
+                      amounts: fundable,
                       transactionKey: transaction.transactionKey,
                     })
                   }
