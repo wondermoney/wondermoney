@@ -5558,6 +5558,7 @@
     },
     "priceChart": {
       "heading": "Price history",
+      "chartLabel": "Price from {{from}} to {{to}}, between {{low}} and {{high}}",
       "loading": "Loading price history…",
       "error": "Could not load price history",
       "empty": "Not enough price history to chart",

@@ -52,7 +52,7 @@ export type AssetDetailScreenProps = {
   watchlistToggle: WatchlistToggleState
   onToggleWatchlist: () => void
   isTogglingWatchlist: boolean
-  priceChart: Omit<AssetPriceChartProps, 'palette'>
+  priceChart: Omit<AssetPriceChartProps, 'currency' | 'palette'>
   fundamentals: TickerFundamentalsState
   financials: TickerFinancialsState
   earnings: TickerEarningsState
@@ -157,7 +157,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
                 {volumeText ? <LeadStat label={t('assetDetail.volume')} text={volumeText} /> : null}
               </LeadStats>
             ) : null}
-            <AssetPriceChart {...priceChart} palette={palette} />
+            <AssetPriceChart {...priceChart} currency={data.currency} palette={palette} />
           </View>
 
           <TickerFundamentalsPanel state={fundamentals} currency={data.currency} palette={palette} />

@@ -5558,6 +5558,7 @@
     },
     "priceChart": {
       "heading": "Kursverlauf",
+      "chartLabel": "Kurs vom {{from}} bis zum {{to}}, zwischen {{low}} und {{high}}",
       "loading": "Kursverlauf wird geladen…",
       "error": "Kursverlauf konnte nicht geladen werden",
       "empty": "Der Kursverlauf reicht nicht für ein Diagramm",

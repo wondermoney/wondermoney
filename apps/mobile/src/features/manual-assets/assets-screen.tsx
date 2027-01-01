@@ -85,8 +85,8 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
               <View style={styles.empty}>
                 <Text accessibilityRole="header" variant="section">{t('manualAssets.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('manualAssets.emptyMessage')}</Text>
-                {onCreateAsset ? <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} style={styles.hug} /> : null}
-                {onCreateWallet ? <Button icon="coins" label={t('cryptoWallet.add')} onPress={onCreateWallet} style={styles.hug} testID="assets-add-wallet" variant="outline" /> : null}
+                {onCreateAsset ? <Button block icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} /> : null}
+                {onCreateWallet ? <Button block icon="coins" label={t('cryptoWallet.add')} onPress={onCreateWallet} testID="assets-add-wallet" variant="outline" /> : null}
                 {onCreateAsset ? <Text tone="muted" variant="meta">{t('manualAssets.importOnWeb')}</Text> : null}
               </View>
             ) : (
@@ -217,5 +217,4 @@ const styles = StyleSheet.create({
   kind: { gap: themeTokens.spacing[2] },
   kindHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   empty: { gap: themeTokens.spacing[3] },
-  hug: { alignSelf: 'flex-start' },
 })

@@ -5558,6 +5558,7 @@
     },
     "priceChart": {
       "heading": "Histórico de preços",
+      "chartLabel": "Preço de {{from}} a {{to}}, entre {{low}} e {{high}}",
       "loading": "A carregar histórico de preços…",
       "error": "Não foi possível carregar o histórico de preços",
       "empty": "Não há histórico suficiente para representar o preço",
