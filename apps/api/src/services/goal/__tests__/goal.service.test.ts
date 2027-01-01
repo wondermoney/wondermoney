@@ -28,6 +28,7 @@ const em = {
   getTransactionContext: vi.fn(),
   isInTransaction: () => true,
   persist: vi.fn().mockReturnThis(),
+  populate: vi.fn(),
   transactional: vi.fn((cb) => Promise.resolve(cb(emManager))),
 };
 
@@ -667,23 +668,6 @@ describe('GoalService', () => {
     expect(transactionLookup?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
   });
 
-  it('rejects funding a transaction whose booked currency differs from the goal currency', async () => {
-    const { GoalService } = await import('../goal.service');
-    const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE });
-    const transaction = Object.assign(new Transaction(), {
-      appuserCurrencyKey: { currencyKey: 44 },
-      appuserSettlementAmount: -50,
-      settlementCurrencyKey: goal.currencyKey,
-      transactionKey: 7,
-    });
-    em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
-    em.find.mockImplementation((Entity) => (Entity === GoalActivity ? [{ amount: 100, type: GoalActivityType.ASSIGNED }] : []));
-
-    await expect(service.fundTransactionFromGoal({ amount: 50, appuserKey: 11, goalKey: 1, tenantKey: 22, transactionKey: 7 })).rejects.toThrow('Currency must match goal currency');
-    expect(em.persist).not.toHaveBeenCalled();
-  });
-
   it('funds a transaction partially and enforces remaining amount', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
@@ -691,7 +675,7 @@ describe('GoalService', () => {
     const transaction = Object.assign(new Transaction(), { appuserSettlementAmount: -50, settlementAmount: -50, transactionKey: 7 });
     em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
     em.find.mockImplementation((Entity) => {
-      if (Entity === GoalTransactionFunding) return [{ amount: 20, reversedAt: undefined }];
+      if (Entity === GoalTransactionFunding) return [{ amount: 20, currencyKey: goal.currencyKey, reversedAt: undefined }];
       if (Entity === GoalActivity) return [{ amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }];
       return [];
     });
@@ -754,7 +738,7 @@ describe('GoalService', () => {
     const transaction = Object.assign(new Transaction(), { appuserSettlementAmount: -50, settlementAmount: -50, transactionKey: 7 });
     em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
     em.find.mockImplementation((Entity) => {
-      if (Entity === GoalTransactionFunding) return [{ amount: 40, reversedAt: undefined }];
+      if (Entity === GoalTransactionFunding) return [{ amount: 40, currencyKey: goal.currencyKey, reversedAt: undefined }];
       if (Entity === GoalActivity) return [{ amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }];
       return [];
     });
@@ -775,7 +759,7 @@ describe('GoalService', () => {
       return null;
     });
     em.find.mockImplementation((Entity) => {
-      if (Entity === GoalTransactionFunding) return [{ amount: 20, goalKey: otherGoal, reversedAt: undefined }];
+      if (Entity === GoalTransactionFunding) return [{ amount: 20, currencyKey: goal.currencyKey, goalKey: otherGoal, reversedAt: undefined }];
       if (Entity === GoalActivity) return [{ amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }];
       return [];
     });

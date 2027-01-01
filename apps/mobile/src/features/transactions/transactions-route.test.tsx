@@ -505,6 +505,22 @@ describe('TransactionsRoute', () => {
     await expect(setTransfer(draft)).resolves.toBe('demo')
   })
 
+  it.each([
+    ['transfer_already_linked', 409, 'transfer-linked'],
+    ['transfer_destination_not_manual', 400, 'destination-not-manual'],
+    ['transfer_destination_not_found', 404, 'destination-not-found'],
+    ['a_code_from_a_newer_server', 409, 'error'],
+    // A server without these codes sends only the one of the status.
+    ['not_found', 404, 'error'],
+  ])('tells the refusal %s of a destination apart', async (serverCode, status, expected) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    mockMutateTransferAsync.mockReset()
+    mockMutateTransferAsync.mockRejectedValueOnce(new ApiError('http', status, { serverCode }))
+    await render(<TransactionsRoute />)
+    const setTransfer = mockCapturedProps.onSetTransfer as (draft: object) => Promise<string>
+    await expect(setTransfer({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 }, incoming: {} })).resolves.toBe(expected)
+  })
+
   it("keeps another transaction's rule open when an earlier save finishes late", async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     resetRuleSheets()

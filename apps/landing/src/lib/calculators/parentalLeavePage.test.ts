@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PARENTAL_LEAVE_ARRANGEMENTS, PARENTAL_LEAVE_RULES_2026, PARENTAL_LEAVE_SOURCES } from "./parentalLeave";
+import { PARENTAL_LEAVE_ARRANGEMENTS, PARENTAL_LEAVE_SOURCES, PARENTAL_LEAVE_YEAR, PARENTAL_LEAVE_YEARS } from "./parentalLeave";
 import { getToolStaticPaths } from "../pageStaticPaths";
 import { getRelatedContentTools } from "../relatedContentTools";
 import { SUPPORTED_LANGS, resolveToolRouteIdFromLegacy, toLocalizedPath, type Lang } from "../routes";
@@ -77,14 +77,21 @@ describe("localized parental leave tool page", () => {
   it("names one option per arrangement the law pays, and the year", () => {
     for (const lang of SUPPORTED_LANGS) {
       const copy = localeCopy(lang, "src");
-      expect(Object.keys(copy.arrangementOptions)).toEqual(
-        PARENTAL_LEAVE_ARRANGEMENTS.map((entry) => entry.id),
-      );
+      const ids = PARENTAL_LEAVE_YEARS.flatMap((year) => PARENTAL_LEAVE_ARRANGEMENTS[year].map((entry) => entry.id));
+      expect(Object.keys(copy.arrangementOptions).sort()).toEqual([...new Set(ids)].sort());
       for (const option of Object.values(copy.arrangementOptions)) {
         expect(option, lang).toContain("{{days}}");
         expect(option, lang).toContain("{{rate}}");
       }
-      expect(copy.title, lang).toContain(String(PARENTAL_LEAVE_RULES_2026.year));
+      expect(copy.title, lang).toContain(String(PARENTAL_LEAVE_YEAR));
+      expect(copy.pageTitle, lang).toContain(String(PARENTAL_LEAVE_YEAR));
+      for (const year of PARENTAL_LEAVE_YEARS) {
+        for (const entry of PARENTAL_LEAVE_ARRANGEMENTS[year]) {
+          const help = copy.help[`arrangement${year}`];
+          expect(help, `${lang} ${year} ${entry.id}`).toContain(String(entry.days));
+          expect(help, `${lang} ${year} ${entry.id}`).toMatch(new RegExp(`\\b${entry.rateBp / 100}\\s?%`));
+        }
+      }
     }
   });
 
@@ -92,7 +99,7 @@ describe("localized parental leave tool page", () => {
     const { guide } = localeCopy(lang, "src");
     expect(guide.reviewed).toContain("{{reviewed}}");
     expect(guide.sourceGuide).toContain("3010");
-    for (const key of ["sourceCitizen", "sourceLaw", "sourceAmendment", "sourceReplacement"]) {
+    for (const key of ["sourceLaw2027", "sourceIas2027", "sourceCitizen", "sourceLaw", "sourceAmendment", "sourceReplacement"]) {
       expect(guide[key], `${lang} guide.${key}`).toBeTruthy();
     }
     expect(PARENTAL_LEAVE_SOURCES.guide).toContain("seg-social.pt");
@@ -125,8 +132,11 @@ describe("localized parental leave tool page", () => {
       expect(copy.result.partTime, lang).toContain("{{halfDays}}");
       expect(copy.result.daysOverlap, lang).toMatch(/\S/);
       expect(copy.regimeOptions.social, lang).toMatch(/\S/);
-      // The table's months are the leave's own 30-day periods, and 2026 is the year priced.
-      expect(copy.result.tableNote, lang).toContain(String(PARENTAL_LEAVE_RULES_2026.year));
+      // Since 2027 there is no social subsidy, and the page says what replaced it.
+      expect(copy.help.noContributions, lang).toContain("166/2026");
+      expect(copy.help.year, lang).toContain("71-C/2026");
+      // The table's months are the leave's own 30-day periods, and the note says which year's rules it used.
+      expect(copy.result.tableNote, lang).toContain("{{year}}");
     }
   });
 });

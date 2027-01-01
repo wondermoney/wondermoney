@@ -1206,6 +1206,9 @@
     "reviewResult": {
       "busy": "Des virements sont en cours de rapprochement. Réessayez dans un instant.",
       "ambiguous": "Un versement sur ce compte est peut-être la contrepartie, mais il est masqué, classé dans Revenus, associé comme remboursement, ou il y en a plusieurs. Modifiez-le sur ce compte ou ajoutez vous-même la transaction entrante.",
+      "transfer-linked": "Ce virement est déjà relié à une transaction entrante : impossible d’en ajouter une autre. Enregistrez sans en ajouter.",
+      "destination-not-manual": "Ce compte est clôturé ou connecté à une banque : impossible d’y ajouter une transaction entrante. Choisissez un autre compte ou enregistrez sans en ajouter.",
+      "destination-not-found": "Cette destination n’est plus disponible. Choisissez-en une autre.",
       "demo": "La démo est en lecture seule. Les transactions sélectionnées n’ont pas changé",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

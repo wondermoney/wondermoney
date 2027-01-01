@@ -188,7 +188,9 @@ test('the adjustment fixtures check the plan, what was added to it and whether i
     ['budget-adjustment', 400],
     ['budget-starting-balance', 0],
   ]) {
-    const [line] = moneyPlan(fixture, new Date('2026-12-31T00:00:00Z')).lines
+    const [line, next] = moneyPlan(fixture, new Date('2026-12-31T00:00:00Z')).lines
+    assert.deepEqual([next.year, next.month, next.amountBudgeted], [2027, 1, 50])
+    assert.equal(next.rolloverEnabled, line.rolloverEnabled)
     assert.equal(line.amountBudgeted, 50)
     assert.equal(line.adjustment ?? 0, adjustment)
     assert.deepEqual([line.year, line.month], [2026, 12])

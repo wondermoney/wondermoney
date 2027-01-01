@@ -441,6 +441,8 @@ On iOS the calendar then scrolls into view, once the keyboard has left (keyboard
 comes after the form has settled) and the calendar has its height; one already in view stays, and with
 reduced motion the page jumps. `FormScrollView` and `Sheet` offer that to
 anything inside them (`ScrollIntoViewContext`), with the measuring `Sheet` uses for its focused field.
+A destructive `FormNotice` (`features/transactions/form-field`) uses it when it appears, above a keyboard that
+stays and again once one has left; `inPlace` leaves the page where it is, for a part that didn't load.
 
 #### `Icon` (`icon`)
 Use web's Lucide paths on iOS and Android. Import each glyph directly from

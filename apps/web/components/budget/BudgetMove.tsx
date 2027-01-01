@@ -164,11 +164,20 @@ function MoveSheet({
   const amount = parseLocaleNumber(text, locale);
   const preview =
     choice && amount !== null ? previewBudgetMove(choice, amount) : null;
-  const failure = move.isError
+  const outcome = move.isError
     ? isConflict(move.error)
       ? "stale"
       : "failed"
-    : null;
+    : (move.data ?? "moved");
+  // A lost move can still arrive after the month was read without it, and the page then shows it.
+  const isPlanAsSent =
+    options[0]?.target.planned === move.variables?.request.target.planned;
+  const failure =
+    outcome === "moved"
+      ? null
+      : outcome === "notMoved" && !isPlanAsSent
+        ? "failed"
+        : outcome;
   // After a failure that isn't a conflict the move may still have been saved, so "gone", which
   // says nothing was moved, never replaces it.
   const notice = move.isPending
@@ -183,10 +192,13 @@ function MoveSheet({
     if (!choice || !preview || amount === null || flight.current) return;
     flight.current = true;
     try {
-      await move.mutateAsync(
-        budgetMoveRequest(choice, amount, budget.periodStartDay ?? 1),
-      );
-      onClose();
+      const outcome = await move.mutateAsync({
+        request: budgetMoveRequest(choice, amount, budget.periodStartDay ?? 1),
+        sourcePlan: preview.sourcePlan,
+        targetPlan: preview.targetPlan,
+      });
+      if (outcome === "moved") onClose();
+      if (outcome === "stale") setDraft(null);
     } catch (error) {
       // On a conflict the figures the amount was typed for are gone. Show the new default.
       if (isConflict(error)) setDraft(null);

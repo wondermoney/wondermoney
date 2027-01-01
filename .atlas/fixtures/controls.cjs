@@ -115,6 +115,7 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
         if (location.origin !== origin || location.hostname !== '127.0.0.1') return
         const ids = new Map([
           ['Edit', 'edit'],
+          ['Expand Food', 'expand-food'],
           ['Import transactions', 'import'],
           ['Open menu', 'row-menu'],
           ['Actions', 'actions'],

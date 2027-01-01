@@ -1206,6 +1206,9 @@
     "reviewResult": {
       "busy": "Umbuchungen werden gerade abgeglichen. Versuchen Sie es gleich noch einmal.",
       "ambiguous": "Eine Gutschrift auf diesem Konto könnte die andere Seite sein. Sie ist aber ausgeblendet, unter „Einnahmen“ eingeordnet oder als Erstattung verknüpft, oder es gibt mehrere. Ändern Sie sie dort oder fügen Sie die eingehende Transaktion selbst hinzu.",
+      "transfer-linked": "Diese Umbuchung ist schon mit einer eingehenden Transaktion verknüpft. Eine weitere lässt sich nicht hinzufügen. Speichern Sie ohne neue Transaktion.",
+      "destination-not-manual": "Dieses Konto ist geschlossen oder mit einer Bank verbunden. Eine eingehende Transaktion lässt sich dort nicht hinzufügen. Wählen Sie ein anderes Konto oder speichern Sie ohne neue Transaktion.",
+      "destination-not-found": "Dieses Ziel ist nicht mehr verfügbar. Wählen Sie ein anderes.",
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",

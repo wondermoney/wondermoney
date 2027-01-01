@@ -1,9 +1,32 @@
 /**
- * Parental leave in Portugal in 2026: the initial leave's durations and sharing arrangements, the
- * benefit each parent receives while on it, and the change against the household's normal income,
- * in integer cents. Educational estimate only.
+ * Parental leave in Portugal, for leave that starts in 2026 or in 2027: the initial leave's
+ * durations and sharing arrangements, the benefit each parent receives while on it, and the change
+ * against the household's normal income, in integer cents. Educational estimate only.
  *
- * Rules, all read on 2026-12-01 from the Segurança Social's Guia Prático – Subsídio Parental
+ * Rules for leave that starts from 1 January 2027, read on 2027-01-01 in Lei n.º 71-C/2026, de 30
+ * de dezembro (https://diariodarepublica.pt/dr/detalhe/lei/71-c-2026-1208717979), which applies to
+ * the initial leave and the father's exclusive leave "cujo gozo se inicie a partir do dia 1 de
+ * janeiro de 2027" (art. 8.º), so a leave that started in 2026 keeps the 2026 rules to its end:
+ *
+ * - 150, 180 or 210 consecutive days (art. 5.º, new DL 91/2009 art. 12 n.ºs 1 and 2; Código do
+ *   Trabalho art. 40.º): 150 days the parents may share, plus 30 or 60 optional days.
+ * - The rates (new DL 91/2009 art. 30 n.º 1): 150 days at 100%; 180 days at 83%, or at 100% when
+ *   each parent takes at least 30 consecutive days, or two periods of 15, after the mother's 42;
+ *   210 days at 86% when each parent takes those 30 days, or at 90% when the father takes at least
+ *   60 consecutive days, or two periods of 30, beyond his exclusive leave.
+ * - The father has 28 compulsory days, 14 of them straight after the birth and the rest in the 42
+ *   days after it, plus 14 optional ones while the mother is on leave (new art. 15 n.º 1).
+ * - Part-time work may be combined with the leave after 150 days, not 120 (new Código do Trabalho
+ *   art. 40.º n.º 4, which DL 91/2009 art. 30 n.º 2 points to for the half-day amount).
+ * - The reference remuneration, the 100% of his exclusive days and of a multiple birth's, and the
+ *   minimum (arts. 28, 31, 32 and 38) are not changed. The minimum follows the 2027 IAS, 555,39
+ *   euros (Portaria n.º 620-E/2026/1, de 31 de dezembro, art. 2.º): 14,81 euros a day.
+ * - There is no social parental subsidy: Decreto-Lei n.º 166/2026 art. 62.º k) revokes the whole
+ *   chapter iii of DL 91/2009 from 31 December 2026 (art. 63.º), and keeps it only for whoever was
+ *   already receiving it (art. 61.º n.º 2). The prestação social única that replaces it has a
+ *   parenthood top-up (art. 26.º) but depends on the household's means, so it is not modelled.
+ *
+ * Rules for leave that started in 2026, all read on 2026-12-01 from the Segurança Social's Guia Prático – Subsídio Parental
  * Inicial (ISS 3010, v1.43, published 20 May 2026),
  * https://www.seg-social.pt/ptss/pssd/documento/cmc1ynbn400fskl2y5g278wvp, and from the
  * consolidated Decreto-Lei n.º 91/2009 in the Diário da República,
@@ -53,21 +76,34 @@
  * full salary), the tax treatment, the 2% increase for residents of the autonomous regions (Lei
  * n.º 7/2016), the increase for a premature birth or a hospital stay (art. 12 n.ºs 5 and 6), the
  * complementary and extended leaves, adoption and civil godparenthood, the parental subsidy when
- * one parent cannot take the leave, the means test of the social subsidy and the days of leave
- * taken before the birth. The change approved in 2026 — 150 days at 100% without sharing, 180 days
- * when the parents share the leave and 210 days for a single parent — applies to leave starting on
- * or after 1 January 2027, so it is not the 2026 rule modelled here, and neither is the prestação
- * social única that replaces the social parental subsidy on 31 December 2026.
+ * one parent cannot take the leave, the leave of a single-parent family (Código do Trabalho art.
+ * 40.º n.º 17, from 2027), the days both parents may take at the same time, the means test of the
+ * social subsidy, the prestação social única and the days of leave taken before the birth.
  */
 
 /** One of the two parents the initial leave belongs to. */
 export type ParentalLeaveParent = "mother" | "father";
 
+/** The years a leave can start in, each with its own rules. */
+export const PARENTAL_LEAVE_YEARS = [2026, 2027] as const;
+export type ParentalLeaveYear = (typeof PARENTAL_LEAVE_YEARS)[number];
+
+/** The year the calculator starts from, and the one the guide describes. */
+export const PARENTAL_LEAVE_YEAR: ParentalLeaveYear = 2027;
+
 /**
- * The five arrangements the law pays (DL 91/2009 art. 30, alíneas a) to e)), each with the days it
- * lasts, the rate it pays and the days each parent takes.
+ * The arrangements the law pays (DL 91/2009 art. 30, alíneas a) to e)). The id names the length and
+ * the sharing; the year decides which ones exist and the rate each pays.
  */
-export type ParentalLeaveArrangementId = "days120" | "days150" | "shared150" | "shared180" | "shared180Long";
+export type ParentalLeaveArrangementId =
+	| "days120"
+	| "days150"
+	| "days180"
+	| "shared150"
+	| "shared180"
+	| "shared180Long"
+	| "shared210"
+	| "shared210Long";
 
 export interface ParentalLeaveArrangement {
 	readonly id: ParentalLeaveArrangementId;
@@ -75,8 +111,11 @@ export interface ParentalLeaveArrangement {
 	readonly days: number;
 	/** The rate of the benefit, in basis points of the reference remuneration. */
 	readonly rateBp: number;
-	/** The same day of the social parental subsidy, in basis points of a 30th of the IAS (art. 57). */
-	readonly socialRateBp: number;
+	/**
+	 * The same day of the social parental subsidy, in basis points of a 30th of the IAS (art. 57), or
+	 * null from 2027, when there is no such subsidy.
+	 */
+	readonly socialRateBp: number | null;
 	/** Days the mother takes from day 1, her 42 compulsory ones included. */
 	readonly motherDays: number;
 	/** The block after the mother's, when the father takes days of the leave as well. */
@@ -85,7 +124,7 @@ export interface ParentalLeaveArrangement {
 	readonly shared: boolean;
 }
 
-export const PARENTAL_LEAVE_ARRANGEMENTS: ReadonlyArray<ParentalLeaveArrangement> = [
+const ARRANGEMENTS_2026: ReadonlyArray<ParentalLeaveArrangement> = [
 	{ id: "days120", days: 120, rateBp: 10_000, socialRateBp: 8_000, motherDays: 120, tail: null, shared: false },
 	{ id: "days150", days: 150, rateBp: 8_000, socialRateBp: 6_400, motherDays: 150, tail: null, shared: false },
 	{
@@ -117,18 +156,71 @@ export const PARENTAL_LEAVE_ARRANGEMENTS: ReadonlyArray<ParentalLeaveArrangement
 	},
 ];
 
-export const PARENTAL_LEAVE_ARRANGEMENT_IDS: ReadonlyArray<ParentalLeaveArrangementId> =
-	PARENTAL_LEAVE_ARRANGEMENTS.map((entry) => entry.id);
+/** DL 91/2009 art. 30 n.º 1, alíneas a) to e), in the wording of Lei n.º 71-C/2026 art. 5.º. */
+const ARRANGEMENTS_2027: ReadonlyArray<ParentalLeaveArrangement> = [
+	{ id: "days150", days: 150, rateBp: 10_000, socialRateBp: null, motherDays: 150, tail: null, shared: false },
+	{ id: "days180", days: 180, rateBp: 8_300, socialRateBp: null, motherDays: 180, tail: null, shared: false },
+	{
+		id: "shared180",
+		days: 180,
+		rateBp: 10_000,
+		socialRateBp: null,
+		motherDays: 150,
+		tail: { parent: "father", days: 30 },
+		shared: true,
+	},
+	{
+		id: "shared210",
+		days: 210,
+		rateBp: 8_600,
+		socialRateBp: null,
+		motherDays: 180,
+		tail: { parent: "father", days: 30 },
+		shared: true,
+	},
+	{
+		id: "shared210Long",
+		days: 210,
+		rateBp: 9_000,
+		socialRateBp: null,
+		motherDays: 150,
+		tail: { parent: "father", days: 60 },
+		shared: true,
+	},
+];
 
-export function findParentalLeaveArrangement(id: ParentalLeaveArrangementId): ParentalLeaveArrangement {
-	const entry = PARENTAL_LEAVE_ARRANGEMENTS.find((candidate) => candidate.id === id);
-	if (!entry) throw new Error(`Unknown parental leave arrangement: ${id}`);
+/**
+ * The five arrangements of each year, in the order of art. 30's alíneas: the same position is the
+ * same choice in both years, 30 days longer from 2027.
+ */
+export const PARENTAL_LEAVE_ARRANGEMENTS: Readonly<
+	Record<ParentalLeaveYear, ReadonlyArray<ParentalLeaveArrangement>>
+> = { 2026: ARRANGEMENTS_2026, 2027: ARRANGEMENTS_2027 };
+
+export function findParentalLeaveArrangement(
+	id: ParentalLeaveArrangementId,
+	year: ParentalLeaveYear,
+): ParentalLeaveArrangement {
+	const entry = PARENTAL_LEAVE_ARRANGEMENTS[year].find((candidate) => candidate.id === id);
+	if (!entry) throw new Error(`Unknown parental leave arrangement in ${year}: ${id}`);
 	return entry;
 }
 
-/** The dated figures the result quotes, all read on 2026-12-01. */
-export const PARENTAL_LEAVE_RULES_2026 = {
+/** The choice of `to` that matches an arrangement of `from`, so changing the year keeps it. */
+export function matchingParentalLeaveArrangement(
+	id: ParentalLeaveArrangementId,
+	from: ParentalLeaveYear,
+	to: ParentalLeaveYear,
+): ParentalLeaveArrangementId {
+	const position = PARENTAL_LEAVE_ARRANGEMENTS[from].indexOf(findParentalLeaveArrangement(id, from));
+	return PARENTAL_LEAVE_ARRANGEMENTS[to][position].id;
+}
+
+/** The dated figures the result quotes for leave that started in 2026, all read on 2026-12-01. */
+const RULES_2026 = {
 	year: 2026,
+	/** DL 91/2009 chapter iii: the social parental subsidy still exists. */
+	socialTier: true,
 	/** Indexante dos apoios sociais, in cents (Portaria n.º 480-A/2025/1, de 30 de dezembro). */
 	iasCents: 53_713,
 	/** DL 91/2009 art. 38 n.º 1: no day of the general regime pays less than 80% of a 30th of the IAS. */
@@ -155,6 +247,23 @@ export const PARENTAL_LEAVE_RULES_2026 = {
 	reviewed: "2026-12-01",
 } as const;
 
+/** The figures for leave that starts from 1 January 2027, all read on 2027-01-01. */
+const RULES_2027 = {
+	...RULES_2026,
+	year: 2027,
+	/** Decreto-Lei n.º 166/2026 arts. 62.º k) and 63.º: revoked from 31 December 2026. */
+	socialTier: false,
+	/** Portaria n.º 620-E/2026/1, de 31 de dezembro, art. 2.º. */
+	iasCents: 55_539,
+	/** DL 91/2009 art. 15 n.º 1, alínea b), in the wording of Lei n.º 71-C/2026: 14 optional days. */
+	fatherOptionalDays: 14,
+	/** Código do Trabalho art. 40.º n.º 4, in the wording of Lei n.º 71-C/2026: after 150 days. */
+	partTimeFromDay: 151,
+	reviewed: "2027-01-01",
+} as const;
+
+export const PARENTAL_LEAVE_RULES = { 2026: RULES_2026, 2027: RULES_2027 } as const;
+
 /** Every figure of the module comes from these pages. */
 export const PARENTAL_LEAVE_SOURCES = {
 	/** Segurança Social, Guia Prático – Subsídio Parental Inicial (ISS 3010, v1.43, 20 May 2026). */
@@ -165,6 +274,10 @@ export const PARENTAL_LEAVE_SOURCES = {
 	law: "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2009-70157403",
 	/** Decreto-Lei n.º 53/2023, which added the 90% arrangement (art. 5.º). */
 	amendment: "https://files.diariodarepublica.pt/1s/2023/07/12900/0000600029.pdf",
+	/** Lei n.º 71-C/2026, de 30 de dezembro: the rules for leave that starts from 1 January 2027. */
+	law2027: "https://diariodarepublica.pt/dr/detalhe/lei/71-c-2026-1208717979",
+	/** Portaria n.º 620-E/2026/1, in the Diário da República of 31 December 2026: the 2027 IAS. */
+	ias2027: "https://files.diariodarepublica.pt/gratuitos/1s/2026/12/25203.pdf",
 	/** Decreto-Lei n.º 166/2026, which replaces the social parental subsidy from 31 December 2026. */
 	socialReplacement: "https://diariodarepublica.pt/dr/detalhe/decreto-lei/166-2026-1156670556",
 } as const;
@@ -173,7 +286,7 @@ export const PARENTAL_LEAVE_SOURCES = {
 export const PARENTAL_LEAVE_REGIMES = ["general", "social"] as const;
 export type ParentalLeaveRegime = (typeof PARENTAL_LEAVE_REGIMES)[number];
 
-/** Whether the days after day 120 are taken full-time or with part-time work. */
+/** Whether the days after day 120, or 150 from 2027, are taken full-time or with part-time work. */
 export const PARENTAL_LEAVE_FLEXIBILITIES = ["fullTime", "partTime"] as const;
 export type ParentalLeaveFlexibility = (typeof PARENTAL_LEAVE_FLEXIBILITIES)[number];
 
@@ -188,6 +301,8 @@ export type ParentalLeaveField = "motherReference" | "fatherReference" | "mother
 export type ParentalLeaveFieldError = "required" | "tooSmall" | "tooLarge" | "whole";
 
 export interface ParentalLeaveInput {
+	/** The year the leave starts in, which decides the rules to its end (Lei n.º 71-C/2026 art. 8.º). */
+	year: ParentalLeaveYear;
 	/** The arrangement the household is considering. */
 	arrangement: ParentalLeaveArrangementId;
 	/** Children born at the same time: 1, or 2 and more for a multiple birth. */
@@ -204,7 +319,8 @@ export interface ParentalLeaveInput {
 }
 
 export const PARENTAL_LEAVE_EXAMPLE: ParentalLeaveInput = {
-	arrangement: "shared150",
+	year: PARENTAL_LEAVE_YEAR,
+	arrangement: "shared180",
 	children: 1,
 	flexibility: "fullTime",
 	motherReference: 1_800,
@@ -214,6 +330,12 @@ export const PARENTAL_LEAVE_EXAMPLE: ParentalLeaveInput = {
 	fatherNet: 1_200,
 	fatherRegime: "general",
 };
+
+/** The tier a parent is in: the general regime for everyone once the social subsidy is gone. */
+function regimeOf(input: ParentalLeaveInput, parent: ParentalLeaveParent): ParentalLeaveRegime {
+	if (!PARENTAL_LEAVE_RULES[input.year].socialTier) return "general";
+	return parent === "mother" ? input.motherRegime : input.fatherRegime;
+}
 
 export function validateParentalLeave(
 	input: ParentalLeaveInput,
@@ -230,8 +352,8 @@ export function validateParentalLeave(
 
 	// The social subsidy is not a fraction of the pay, so only a general-regime parent needs it.
 	const referenceMin = (regime: ParentalLeaveRegime) => (regime === "general" ? 0.01 : 0);
-	check("motherReference", input.motherReference, referenceMin(input.motherRegime), limits.reference);
-	check("fatherReference", input.fatherReference, referenceMin(input.fatherRegime), limits.reference);
+	check("motherReference", input.motherReference, referenceMin(regimeOf(input, "mother")), limits.reference);
+	check("fatherReference", input.fatherReference, referenceMin(regimeOf(input, "father")), limits.reference);
 	check("motherNet", input.motherNet, 0.01, limits.net);
 	check("fatherNet", input.fatherNet, 0.01, limits.net);
 	check("children", input.children, limits.childrenMin, limits.childrenMax, true);
@@ -247,7 +369,7 @@ interface LeaveDay {
 	/** Basis points of the reference remuneration, on the general regime. */
 	readonly rateBp: number;
 	/** Basis points of a 30th of the IAS, on the social tier (arts. 57 to 59). */
-	readonly socialRateBp: number;
+	readonly socialRateBp: number | null;
 	readonly half: boolean;
 }
 
@@ -301,11 +423,15 @@ export interface ParentalLeaveParentResult {
 }
 
 export interface ParentalLeaveResult {
+	/** The year the leave starts in, whose rules the whole estimate uses. */
+	readonly year: ParentalLeaveYear;
 	readonly arrangement: ParentalLeaveArrangement;
 	readonly flexibility: ParentalLeaveFlexibility;
-	/** Whether the leave runs past day 120, so part of it may be taken with part-time work. */
+	/** Whether the leave runs past `fullTimeDays`, so part of it may be taken with part-time work. */
 	readonly partTimeAvailable: boolean;
-	/** The leave's days after day 120: every one of them may be halved (art. 30 n.º 2). */
+	/** The days to take in full before any part-time work: 120, or 150 from 2027. */
+	readonly fullTimeDays: number;
+	/** The leave's days after `fullTimeDays`: every one of them may be halved (art. 30 n.º 2). */
 	readonly partTimeWindowDays: number;
 	/** Whether those days were taken with part-time work. */
 	readonly partTime: boolean;
@@ -323,25 +449,30 @@ export interface ParentalLeaveResult {
 	/** The month whose income changes least against the normal one, and the change itself. */
 	readonly lowestChangeMonth: number;
 	readonly lowestChangeCents: number;
+	/** The father's compulsory and optional exclusive days of the year, for one child. */
+	readonly fatherCompulsoryDays: number;
+	readonly fatherOptionalDays: number;
 	/** The minimum daily amount of the general regime (art. 38), in cents. */
 	readonly minimumDailyCents: number;
-	/** The social subsidy's daily amount for one day of each arrangement's rate, in cents. */
-	readonly socialDailyCents: number;
+	/** The social subsidy's day at the arrangement's rate, in cents, or null when there is no subsidy. */
+	readonly socialDailyCents: number | null;
 }
 
 const toCents = (euros: number) => Math.round(euros * 100);
 
 /**
- * Whether an arrangement leaves days after day 120 that may be taken with part-time work
- * (DL 91/2009 art. 30 n.º 2): the sharing days, and the days a multiple birth adds.
+ * Whether an arrangement leaves days that may be taken with part-time work, after day 120 or, from
+ * 2027, day 150 (DL 91/2009 art. 30 n.º 2): the sharing days, and the days a multiple birth adds.
  */
 export function partTimeAvailableFor(
 	arrangement: ParentalLeaveArrangement,
 	children: number,
+	year: ParentalLeaveYear,
 ): boolean {
-	const multipleDays = PARENTAL_LEAVE_RULES_2026.multipleDaysPerChild * (children - 1);
+	const rules = PARENTAL_LEAVE_RULES[year];
+	const multipleDays = rules.multipleDaysPerChild * (children - 1);
 	const dayCount = arrangement.motherDays + (arrangement.tail?.days ?? 0) + Math.max(multipleDays, 0);
-	return dayCount > PARENTAL_LEAVE_RULES_2026.partTimeFromDay - 1;
+	return dayCount > rules.partTimeFromDay - 1;
 }
 
 export function computeParentalLeave(
@@ -352,22 +483,20 @@ export function computeParentalLeave(
 	const errors = validateParentalLeave(input);
 	if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-	const arrangement = findParentalLeaveArrangement(input.arrangement);
-	const rules = PARENTAL_LEAVE_RULES_2026;
+	const arrangement = findParentalLeaveArrangement(input.arrangement, input.year);
+	const rules = PARENTAL_LEAVE_RULES[input.year];
 	const perMonth = rules.daysPerMonth;
 
 	const minimumDailyCents = Math.round((rules.iasCents * rules.minimumDailyIasBp) / 10_000 / perMonth);
 	const iasDaily = rules.iasCents / perMonth;
 
-	const regimeOf = (parent: ParentalLeaveParent) =>
-		parent === "mother" ? input.motherRegime : input.fatherRegime;
 	const netOf = (parent: ParentalLeaveParent) => toCents(parent === "mother" ? input.motherNet : input.fatherNet);
 	const referenceOf = (parent: ParentalLeaveParent) =>
 		toCents(parent === "mother" ? input.motherReference : input.fatherReference);
 
 	/** One day of a parent, in cents: the social tier's fraction of the IAS, or the RR's. */
-	const dailyFor = (parent: ParentalLeaveParent, day: { rateBp: number; socialRateBp: number }) => {
-		if (regimeOf(parent) === "social") return Math.round((iasDaily * day.socialRateBp) / 10_000);
+	const dailyFor = (parent: ParentalLeaveParent, day: { rateBp: number; socialRateBp: number | null }) => {
+		if (regimeOf(input, parent) === "social" && day.socialRateBp !== null) return Math.round((iasDaily * day.socialRateBp) / 10_000);
 		const daily = Math.round((referenceOf(parent) * day.rateBp) / 10_000 / perMonth);
 		return Math.max(daily, minimumDailyCents);
 	};
@@ -413,7 +542,7 @@ export function computeParentalLeave(
 	const partTime = partTimeAvailable && input.flexibility === "partTime";
 	let days = timeline;
 	if (partTime) {
-		// Every remaining day of the leave, from day 121 on, becomes two half-days: half of it paid
+		// Every remaining day of the leave, from day 121 (151 from 2027) on, becomes two half-days: half of it paid
 		// as leave and half worked, so the leave lasts a day longer for each of them.
 		const from = rules.partTimeFromDay - 1;
 		const to = dayCount;
@@ -476,7 +605,7 @@ export function computeParentalLeave(
 	}
 
 	const parentResult = (parent: ParentalLeaveParent): ParentalLeaveParentResult => ({
-		regime: regimeOf(parent),
+		regime: regimeOf(input, parent),
 		referenceCents: referenceOf(parent),
 		arrangementDailyCents: dailyFor(parent, arrangementDay),
 		fullDailyCents: dailyFor(parent, ownDay),
@@ -492,9 +621,11 @@ export function computeParentalLeave(
 	return {
 		ok: true,
 		result: {
+			year: input.year,
 			arrangement,
 			flexibility: partTime ? "partTime" : "fullTime",
 			partTimeAvailable,
+			fullTimeDays: rules.partTimeFromDay - 1,
 			partTimeWindowDays,
 			partTime,
 			children: input.children,
@@ -507,8 +638,11 @@ export function computeParentalLeave(
 			householdBenefitCents: mother.benefitCents + father.benefitCents,
 			lowestChangeMonth: worst.month,
 			lowestChangeCents: worst.changeCents,
+			fatherCompulsoryDays: rules.fatherCompulsoryDays,
+			fatherOptionalDays: rules.fatherOptionalDays,
 			minimumDailyCents,
-			socialDailyCents: Math.round((iasDaily * arrangement.socialRateBp) / 10_000),
+			socialDailyCents:
+				arrangement.socialRateBp === null ? null : Math.round((iasDaily * arrangement.socialRateBp) / 10_000),
 		},
 	};
 }
