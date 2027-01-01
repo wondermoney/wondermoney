@@ -135,7 +135,9 @@ Balances have four decimals, more than most currencies. What can be moved out is
 
 ### Fund a transaction from a goal
 
-Integrated into `components/account/AccountTransactionEditSheet.tsx` for expense transactions. The dialog uses the live edited amount as the maximum fundable amount.
+Integrated into `components/account/AccountTransactionEditSheet.tsx` for expense transactions. `fundableAmounts` (`lib/goals/fundable-amounts.ts`) gives what goals can pay, by currency: the converted amount and the amount in the account's currency, with its edit. The dialog offers the goals in those currencies, takes the amount in the chosen goal's currency, and says which currencies can pay when a goal is left out. It doesn't know what other goals already paid: the API refuses more than is left, and the dialog shows how much that is.
+
+The button is disabled, with the reason, for money in and for an expense with no amount goals can pay yet.
 
 If there are no goals, the dialog shows a recovery state linking to `/goals`.
 

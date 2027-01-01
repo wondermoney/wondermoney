@@ -9,9 +9,12 @@ steps:
       - wait: { ms: 1400 }
       - tap: Rolling plan
       - wait: { for: '+€400.00 adjustment', timeout: 30000 }
-      - scroll: { to: '+€400.00 adjustment' }
+      # The table opens with its groups closed, and the menu is on the category inside.
+      - tap: { id: atlas-expand-food }
+      - wait: { for: Groceries }
     screen: budget-adjustment-line
-    landmarks: ['+€400.00 adjustment']
+    # The amount and the word are two texts in the page's tree.
+    landmarks: ['+€400.00', adjustment]
   - on: app
     do:
       - tap: { id: budget-category-menu }

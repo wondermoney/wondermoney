@@ -243,6 +243,17 @@ export const ERROR_CODE = {
    * out of the goal.
    */
   GOAL_EXCHANGE_RATE_MISSING: 'goal_exchange_rate_missing',
+  /**
+   * Paying for a transaction from a goal in another currency than the transaction's two (400): its
+   * account's, and the main one its amount is converted into. Also when that amount is still missing for want
+   * of an exchange rate. Nothing changed.
+   */
+  GOAL_CURRENCY_NOT_PAYABLE: 'goal_currency_not_payable',
+  /**
+   * Paying more for a transaction than is left of it (400), after what goals in either of its currencies
+   * already paid. `details.max` is the most the goal can pay, in `details.currency`. Nothing changed.
+   */
+  GOAL_FUNDING_EXCEEDS_TRANSACTION: 'goal_funding_exceeds_transaction',
   /** The transaction is EXPIRED (the bank retracted it): no money moved, so it cannot be funded. */
   TRANSACTION_EXPIRED: 'transaction_expired',
   /**

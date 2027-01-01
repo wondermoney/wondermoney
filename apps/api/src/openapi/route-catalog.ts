@@ -126,10 +126,12 @@ import {
   balanceSeriesSchema,
   budgetCreatedSchema,
   budgetAccountSchema,
+  budgetForecastSchema,
   budgetIncomeSchema,
+  budgetMonthResponseSchema,
   budgetSchema,
   budgetSuggestionListSchema,
-  budgetTemplateSchema,
+  budgetYearResponseSchema,
   cashflowSchema,
   categorySpendingSchema,
   categoryWithChildrenSchema,
@@ -602,10 +604,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Forecast a budget',
     request: getBudgetForecastRequestSchema,
-    response: z.object({
-      forecast: z.record(z.string(), z.unknown())
-        .describe('In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
-    }).passthrough(),
+    response: budgetForecastSchema,
   },
   'GET /v1/budget/:budgetKey/suggestions': {
     tag: 'Budgets',
@@ -617,19 +616,19 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Get a budget template for a month',
     request: getBudgetTemplateByYearAndMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetMonthResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year': {
     tag: 'Budgets',
     summary: 'Get a budget template for a year',
     request: getBudgetTemplateByYearRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year/until/:month': {
     tag: 'Budgets',
     summary: 'Get a budget template from January to a month',
     request: getBudgetTemplateByYearUntilMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'POST /v1/budget': {
     tag: 'Budgets',
@@ -775,7 +774,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   },
   'POST /v1/goals/:goalKey/fund-transaction': {
     tag: 'Goals',
-    summary: 'Fund a goal from a transaction',
+    summary: 'Pay for a transaction from a goal',
+    description: '`amount` is in the goal’s currency, which has to be the currency of the transaction’s account or the one its amount is converted into (400 `goal_currency_not_payable` otherwise, or while that amount is missing). Several goals, in either currency, can pay for one transaction: each pays a share of it, and together no more than all of it (400 `goal_funding_exceeds_transaction`; `details.max` is the most the goal can pay). The transaction stays an ordinary expense.',
     request: fundGoalTransactionRequestSchema,
     response: itemResponse('GoalFundingResponse', 'funding', goalFundingSchema),
   },

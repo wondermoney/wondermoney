@@ -84,3 +84,54 @@ it("reads a Portuguese amount however its thousands are written, and writes its 
   expect(document.body.textContent).toContain(limit);
   expect(document.body.textContent).not.toMatch(/\d\.\d{3}/);
 });
+
+it("names the year of the coefficients next to a 2027 result, and not for a 2026 sale", () => {
+  render(<PropertyCapitalGainsCalculatorComp locale="en" />);
+  const note = () => document.getElementById("capitalGains-coefficientNote")?.textContent;
+  expect(note()).toContain("The 2027 coefficients haven't been published yet");
+  expect(note()).toContain("Portaria n.º 457/2026/1");
+  expect(note()).toContain("the result may change");
+
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  const sale2026 = computeCapitalGains({ ...CAPITAL_GAINS_EXAMPLE, saleYear: 2026 });
+  if (!sale2026.ok) throw new Error("2026");
+  expect(note()).toBeUndefined();
+  expect(screen.getByText(money(sale2026.result.extraTax), { selector: "#capitalGains-extraTax" })).toBeTruthy();
+  expect(screen.queryByText("New rules for sales in 2027")).toBeNull();
+});
+
+it("applies the 2027 rules and lists their conditions", () => {
+  render(<PropertyCapitalGainsCalculatorComp locale="en" />);
+  const tax = () => document.getElementById("capitalGains-extraTax")?.textContent;
+  const note = () => document.getElementById("capitalGains-reliefNote")?.textContent;
+  fireEvent.click(screen.getByRole("radio", { name: /permanent home of the buyer/ }));
+  expect(tax()).toBe("€0.00");
+  expect(note()).toContain("up to €300,000, the gain is exempt");
+  expect(screen.getByText(/for at least five years/)).toBeTruthy();
+
+  const sale = screen.getByRole("spinbutton", { name: "Sale value" });
+  fireEvent.change(sale, { target: { value: "500000" } });
+  expect(note()).toContain("above €300,000 and up to €500,000, only 25% of the gain counts");
+  expect(screen.getByText("Added to your income (25%)")).toBeTruthy();
+  fireEvent.change(sale, { target: { value: "500001" } });
+  expect(note()).toBe("The sale value is above €500,000, so this rule doesn't apply.");
+
+  // The own permanent home has its own rule, so the new ones aren't offered.
+  fireEvent.click(screen.getByRole("checkbox", { name: /permanent home/ }));
+  expect(screen.queryByText("New rules for sales in 2027")).toBeNull();
+  expect(note()).toBeUndefined();
+});
+
+it("says next to the result that a part payment on a home loan isn't calculated", () => {
+  render(<PropertyCapitalGainsCalculatorComp locale="en" />);
+  const note = () => document.getElementById("capitalGains-reliefNote")?.textContent;
+  fireEvent.click(screen.getByRole("radio", { name: /repay the loan on a permanent home/ }));
+  expect(note()).toContain("€50,000.00 of the gain is exempt");
+  expect(screen.getByText("Exempt gain")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("radio", { name: "Only part of it" }));
+  expect(note()).toContain("We don't calculate the exemption when only part");
+  expect(note()).toContain("The IRS above includes no exemption");
+  expect(screen.queryByText("Exempt gain")).toBeNull();
+  expect(screen.getByText(money(example.result.extraTax), { selector: "#capitalGains-extraTax" })).toBeTruthy();
+});

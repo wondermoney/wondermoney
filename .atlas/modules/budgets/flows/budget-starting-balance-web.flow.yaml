@@ -8,7 +8,10 @@ steps:
       # Wait for the server-rendered budget row to become interactive.
       - wait: { ms: 1400 }
       - tap: Rolling plan
-      - wait: { for: { id: budget-category-menu }, timeout: 30000 }
+      - wait: { for: { id: atlas-expand-food }, timeout: 30000 }
+      # The table opens with its groups closed, and the menu is on the category inside.
+      - tap: { id: atlas-expand-food }
+      - wait: { for: { id: budget-category-menu } }
       - tap: { id: budget-category-menu }
       - tap: Edit
       - wait: { for: Roll over leftover to next month }
