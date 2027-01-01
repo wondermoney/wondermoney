@@ -470,9 +470,17 @@ function findTypeColumn(grid: StatementGrid, headerRowIndex: number, columns: Pa
   return undefined;
 }
 
-/** Picking the amount alone does not settle a type column containing unknown words. */
-export function isDirectionUnclear(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>): boolean {
-  return findTypeColumn(grid, headerRowIndex, columns) === 'unclear';
+/** A manual choice can leave out a recognised type column. Warn if that would turn spending into income. */
+export function isDirectionUnclear(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, manualSeparator?: ',' | '.'): boolean {
+  const type = findTypeColumn(grid, headerRowIndex, columns);
+  if (type === 'unclear') return true;
+  const { amount, date } = columns;
+  if (type === undefined || amount === undefined || manualSeparator === undefined) return false;
+  return transactionRows(grid, headerRowIndex, date, amount).some((row) => {
+    if (typeDirection(cellText(row[type])) !== -1) return false;
+    const reading = readAmountCell(row[amount] ?? '', manualSeparator);
+    return reading !== undefined && !reading.stated && reading.amount > 0;
+  });
 }
 
 /**
@@ -704,8 +712,9 @@ export function matchStatementColumns(grid: StatementGrid, headerRowIndex: numbe
     ties.add('debit');
     ties.add('credit');
     ties.add('amount');
+    ties.add('direction');
   }
-  if (ties.has('amount')) ties.add('direction');
+  // With two equally named amounts, keep the known direction beside the empty amount picker.
   const settled: Partial<StatementColumns> = Object.fromEntries(Object.entries(columns).filter(([field]) => !ties.has(field)));
   const competingDates = settled.date === undefined && profiles.filter((profile) => profile.dateShare >= 0.9).length > 1;
   return { ambiguousDirection, columns: settled, needsChoice: ambiguousDirection || competingDates || (ties.size > 0 && !isMappingComplete(settled)) };

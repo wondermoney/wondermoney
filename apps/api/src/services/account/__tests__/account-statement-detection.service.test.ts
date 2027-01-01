@@ -15,6 +15,7 @@ vi.mock('@service/account/account-statement-reader', async (importOriginal) => {
 
 import { handWrittenXlsx, STATEMENT_CELLS } from '@app/__tests__/__helpers__/xlsx-fixtures';
 import { detectStatement, toStatementPreview } from '@service/account/account-statement-detection.service';
+import { statementMappingSchema } from '@service/account/account-statement-mapping.schema';
 import { readStatementGrid } from '@service/account/account-statement-reader';
 import { parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
 
@@ -295,6 +296,34 @@ describe('spreadsheet transactions', () => {
     const mapping = { columns: { amount: 3, date: 0, description: 1, direction: 2 }, dateFormat: 'YMD' as const, decimalSeparator: '.' as const, headerRowIndex: 0, invertAmounts: false };
     const manual = await detectStatement({ buffer, mapping });
     expect(toStatementPreview(manual, 'EUR')).toMatchObject({ invalidRows: 1, sample: [{ amount: -3.75 }], totalRows: 1 });
+  });
+
+  it.each([[2, -25, 100], [3, -30, 110]])('keeps Type while the person chooses tied amount column %i', async (amount, expense, income) => {
+    const buffer = Buffer.from(`Date;Description;Amount;Amount;Type
+2026-03-15;Bus;25;30;Expense
+2026-03-18;Pay;100;110;Income`);
+    const first = toStatementPreview(await detectStatement({ buffer }), 'EUR');
+    expect(first).toMatchObject({ headers: ['Date', 'Description', 'Amount (3)', 'Amount (4)', 'Type'], source: 'none', totalRows: 0 });
+    expect(first.mapping?.columns).toEqual({ date: 0, description: 1, direction: 4 });
+    const mapping = statementMappingSchema.parse({ ...first.mapping, columns: { ...first.mapping?.columns, amount } });
+    const picked = toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    expect(picked).toMatchObject({ ambiguousDirection: false, sample: [{ amount: expense }, { amount: income }], source: 'person' });
+  });
+
+  it.each([
+    ['Expense', '25', true],
+    ['Transfer', '25', true],
+    ['Expense', '-25', false],
+    ['Expense', '+25', false],
+    ['Expense', '0', false],
+    ['Income', '25', false],
+  ] as const)('checks the direction warning for %s %s when the person omits Type', async (type, value, ambiguousDirection) => {
+    const buffer = Buffer.from(`Date;Description;Amount;Type
+2026-03-15;Bus;${value};${type}
+2026-03-18;Pay;100;Income`);
+    const mapping = { columns: { amount: 2, date: 0, description: 1 }, dateFormat: 'YMD' as const, decimalSeparator: '.' as const, headerRowIndex: 0, invertAmounts: false };
+    const manual = toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    expect(manual).toMatchObject({ ambiguousDirection, sample: [{ amount: Number(value) }, { amount: 100 }] });
   });
 
   it('does not re-sign a signed statement or use a description as a type', async () => {
