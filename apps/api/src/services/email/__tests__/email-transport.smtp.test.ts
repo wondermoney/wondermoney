@@ -1,8 +1,14 @@
-import { createServer, type Server, type Socket } from 'node:net';
+import net, { createServer, type Server, type Socket } from 'node:net';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
+// The real nodemailer, with timeouts short enough to wait for.
+vi.mock('nodemailer', async (importOriginal) => {
+  const actual = (await importOriginal<{ default: typeof import('nodemailer') }>()).default;
+  const createTransport = (options: object) => actual.createTransport({ ...options, connectionTimeout: 300, greetingTimeout: 300, socketTimeout: 300 });
+  return { default: { ...actual, createTransport } };
+});
 
 import { formatAddress } from '../email-address';
 import { type OutgoingEmail, sendWithTransport } from '../email-transport';
@@ -15,26 +21,43 @@ import { type OutgoingEmail, sendWithTransport } from '../email-transport';
 
 interface SmtpServer { commands: string[]; message: () => string; port: number }
 
+/** How a server answers a command: with a line, or by failing there. */
+type Reply = 'close' | 'reset' | 'silence' | (string & {});
+
+const FAILURES = ['close', 'reset', 'silence'];
+
 const open: { server: Server; sockets: Set<Socket> }[] = [];
 
-/** A plain SMTP server; `replies` overrides its answer to a command, and `null` drops the connection. */
-async function smtpServer(replies: Record<string, null | string> = {}): Promise<SmtpServer> {
+/**
+ * A plain SMTP server. `replies` overrides its answer to a command; `GREETING` is its first line,
+ * `HANDSHAKE` what follows its answer to STARTTLS, `BODY` its reaction to the first part of a
+ * message and `END` its answer to the whole of one.
+ */
+async function smtpServer(replies: Record<string, Reply> = {}): Promise<SmtpServer> {
   const commands: string[] = [];
   const sockets = new Set<Socket>();
   let message = '';
-  const answers: Record<string, null | string> = { AUTH: '235 ok', DATA: '354 go', EHLO: '250-local\r\n250 AUTH PLAIN', END: '250 queued', MAIL: '250 ok', QUIT: '221 bye', RCPT: '250 ok', ...replies };
+  const answers: Record<string, Reply> = { AUTH: '235 ok', DATA: '354 go', EHLO: '250-local\r\n250 AUTH PLAIN', END: '250 queued', GREETING: '220 local', MAIL: '250 ok', QUIT: '221 bye', RCPT: '250 ok', ...replies };
   const server = createServer((socket) => {
     let buffer = '';
     let inData = false;
+    let secured = false;
     const answer = (verb: string) => {
-      const reply = answers[verb];
-      if (reply === null) return socket.destroy();
-      return socket.write(`${reply ?? '502 unknown'}\r\n`);
+      const reply = answers[verb] ?? '502 unknown';
+      if (reply === 'close') socket.destroy();
+      else if (reply === 'reset') socket.resetAndDestroy();
+      else if (reply !== 'silence') socket.write(`${reply}\r\n`);
     };
     sockets.add(socket);
     socket.on('error', () => { /* the client may hang up first */ });
-    socket.write('220 local\r\n');
+    answer('GREETING');
     socket.on('data', (chunk) => {
+      if (secured) { answer('HANDSHAKE'); return; }
+      if (inData && answers['BODY']) {
+        // Reads no more, so the rest of a large message never leaves the client.
+        socket.pause();
+        answer('BODY'); return;
+      }
       buffer += chunk.toString('utf8');
       for (;;) {
         const terminator = inData ? '\r\n.\r\n' : '\r\n';
@@ -52,6 +75,7 @@ async function smtpServer(replies: Record<string, null | string> = {}): Promise<
         commands.push(text);
         inData = verb === 'DATA' && answers['DATA']?.startsWith('354') === true;
         answer(verb);
+        secured = verb === 'STARTTLS' && answers['STARTTLS']?.startsWith('220') === true;
       }
     });
   });
@@ -68,6 +92,7 @@ const close = async ({ server, sockets }: (typeof open)[number]) => {
 };
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(open.splice(0).map(close));
 });
 
@@ -114,7 +139,7 @@ describe('sending through a real SMTP connection', () => {
     ['a temporary refusal', { RCPT: '451 try later' }, { errorCode: 'smtp_451', retryable: true, type: 'rejected' }],
     ['a refused message', { END: '554 spam' }, { errorCode: 'smtp_554', retryable: false, type: 'rejected' }],
     ['a wrong password', { AUTH: '535 no' }, { errorCode: 'smtp_535', retryable: false, type: 'rejected' }],
-    ['a connection closed before any message', { EHLO: null }, { errorCode: 'econnection', retryable: true, type: 'rejected' }],
+    ['a connection closed before any message', { EHLO: 'close' }, { errorCode: 'econnection', retryable: true, type: 'rejected' }],
   ])('reads %s from the error nodemailer throws', async (_case, replies, outcome) => {
     const server = await smtpServer(replies);
     await expect(send(server.port, {}, { SMTP_PASSWORD: 'pw', SMTP_USER: 'mailer' })).resolves.toEqual(outcome);
@@ -133,5 +158,95 @@ describe('sending through a real SMTP connection', () => {
     await expect(send(server.port, { to: formatAddress(address, 'Ana') })).resolves.toEqual({ type: 'unknown' });
     expect(server.commands.filter((command) => command.startsWith('RCPT'))).toEqual([]);
     expect(server.message()).toBe('');
+  });
+});
+
+const LOGIN = { SMTP_PASSWORD: 'pw', SMTP_USER: 'mailer' };
+const STARTTLS = '250-local\r\n250 STARTTLS';
+const NOT_SENT = { errorCode: expect.stringMatching(/^(?:econnection|esocket|etimedout|etls)$/u) as string, retryable: true, type: 'rejected' };
+
+describe('losing the connection', () => {
+  // Nodemailer reports the same error wherever the connection went, so each stage is tried.
+  it.each([
+    ['instead of greeting', 'GREETING', {}],
+    ['at EHLO', 'EHLO', {}],
+    ['at STARTTLS', 'STARTTLS', { EHLO: STARTTLS }],
+    ['in the TLS handshake', 'HANDSHAKE', { EHLO: STARTTLS, STARTTLS: '220 go' }],
+    ['at the login', 'AUTH', {}],
+    ['at MAIL FROM', 'MAIL', {}],
+    ['at RCPT TO', 'RCPT', {}],
+    ['at DATA', 'DATA', {}],
+  ].flatMap(([stage, step, replies]) => FAILURES.map((failure) => [failure, stage, { ...(replies as object), [step as string]: failure }] as const)))(
+    'is retried after a %s %s, when the message was not yet sent',
+    async (_failure, _stage, replies) => {
+      const server = await smtpServer(replies);
+      await expect(send(server.port, {}, LOGIN)).resolves.toEqual(NOT_SENT);
+      expect(server.message()).toBe('');
+    },
+  );
+
+  it('is retried when the connection never opens', async () => {
+    const connect = vi.spyOn(net, 'connect').mockReturnValue(new net.Socket());
+    await expect(send(2525)).resolves.toEqual({ errorCode: 'etimedout', retryable: true, type: 'rejected' });
+    expect(connect).toHaveBeenCalled();
+  });
+
+  it.each(FAILURES)('is retried after a %s while part of the message is still unsent', async (failure) => {
+    const server = await smtpServer({ BODY: failure });
+    const attachments = Array.from({ length: 24 }, (_, i) => ({ content: 'A'.repeat(1024 * 1024), contentType: 'application/pdf', filename: `${i}.pdf` }));
+    await expect(send(server.port, { attachments })).resolves.toEqual(NOT_SENT);
+  });
+
+  it.each(FAILURES)('is not retried after a %s once the whole message was sent, as it may arrive', async (failure) => {
+    const server = await smtpServer({ END: failure });
+    await expect(send(server.port)).resolves.toEqual({ type: 'unknown' });
+    expect(server.message()).toContain('Hello');
+  });
+
+  it('is retried when the server answers the whole message with a temporary refusal', async () => {
+    const server = await smtpServer({ END: '421 closing' });
+    await expect(send(server.port)).resolves.toEqual({ errorCode: 'smtp_421', retryable: true, type: 'rejected' });
+  });
+});
+
+describe('who a permanent refusal is about', () => {
+  const refusal = (code: number, recipient = false, stage = '') => ({ errorCode: `smtp_${code}${stage}`, ...(recipient ? { recipient: true } : {}), retryable: false, type: 'rejected' });
+  const PIPELINING = '250-local\r\n250 PIPELINING';
+
+  it.each([550, 551, 553])('blames the recipient for a %i to RCPT TO alone', async (code) => {
+    const reply = `${code} no`;
+    await expect(send((await smtpServer({ RCPT: reply })).port)).resolves.toEqual(refusal(code, true));
+    await expect(send((await smtpServer({ DATA: '503 no recipients', EHLO: PIPELINING, RCPT: reply })).port)).resolves.toEqual(refusal(code, true));
+
+    await expect(send((await smtpServer({ MAIL: reply })).port)).resolves.toEqual(refusal(code, false, '_mail_from'));
+    await expect(send((await smtpServer({ DATA: '503 no sender', EHLO: PIPELINING, MAIL: reply, RCPT: '503 no sender' })).port)).resolves.toEqual(refusal(code, false, '_mail_from'));
+    await expect(send((await smtpServer({ DATA: reply })).port)).resolves.toEqual(refusal(code));
+    await expect(send((await smtpServer({ END: reply })).port)).resolves.toEqual(refusal(code));
+    await expect(send((await smtpServer({ GREETING: reply })).port)).resolves.toEqual(refusal(code));
+  });
+
+  it.each([
+    '550 5.1.1 <person@example.test>: Recipient address rejected: User unknown',
+    '550-5.1.1 The email account that you tried to reach does not exist.\r\n550 5.1.1 Try again',
+    '550 5.1.10 RESOLVER.ADR.RecipientNotFound; Recipient not found',
+    '550 5.2.1 The email account that you tried to reach is disabled',
+    '550 No such user here',
+    '553 sorry, no mailbox here by that name',
+  ])('blames the recipient for %j', async (reply) => {
+    await expect(send((await smtpServer({ RCPT: reply })).port)).resolves.toEqual(refusal(Number(reply.slice(0, 3)), true));
+  });
+
+  // Postfix and others wait until RCPT TO to refuse a sender or a client, and a relay refuses there too.
+  it.each([
+    '550 5.1.8 <hello@example.test>: Sender address rejected: Domain not found',
+    '553 5.7.1 <hello@example.test>: Sender address rejected: not owned by user mailer',
+    '550 5.7.1 Unable to relay',
+    '550 5.2.2 Mailbox full',
+    '550 relay not permitted',
+    '550 Sender verify failed',
+    "553 sorry, that domain isn't in my list of allowed rcpthosts (#5.7.1)",
+    '550 Authentication required',
+  ])('does not blame the recipient for %j', async (reply) => {
+    await expect(send((await smtpServer({ RCPT: reply })).port)).resolves.toEqual(refusal(Number(reply.slice(0, 3))));
   });
 });

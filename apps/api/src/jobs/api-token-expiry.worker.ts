@@ -6,7 +6,7 @@ import { DI } from '@app/database/di';
 import { ApiToken } from '@entity/ApiToken';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { sendApiTokenExpiryEmail } from '@service/email/email';
-import { type EmailOutcome, isEmailConfigured } from '@service/email/email-transport';
+import { type EmailOutcome, isEmailConfigured, resolveEmailDriver } from '@service/email/email-transport';
 import logger from '@utils/logger';
 
 const REMINDER_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -31,10 +31,12 @@ interface ApiTokenExpiryDeps {
  * - the recipient refused (a bad address, a missing mailbox): `reminderRejectedAt` is set, and
  *   it is not retried.
  * - any other rejection, permanent ones included (a bad API key, an unverified domain, SMTP
- *   authentication: the server's setup, which the operator can fix), an unknown outcome, or a
- *   thrown send: nothing is recorded, so the job's own retry and the next daily run send it
- *   again, until the token expires. Such a failure fails the job. The idempotency key per token
- *   and expiry lets Resend drop a repeat of a reminder it already accepted.
+ *   authentication: the server's setup, which the operator can fix), an unknown outcome from
+ *   Resend, or a thrown send: nothing is recorded, so the job's own retry and the next daily run
+ *   send it again, until the token expires. Such a failure fails the job. The idempotency key per
+ *   token and expiry lets Resend drop a repeat of a reminder it already accepted.
+ * - an unknown outcome over SMTP: `reminderSentAt` is set. The server had the whole message, and
+ *   SMTP has no idempotency key, so every repeat could be another copy.
  * - intercepted (outside production): nothing is recorded; nothing was sent.
  *
  * With no email provider configured (`EMAIL_DRIVER=log` or nothing set) the job does nothing:
@@ -73,6 +75,7 @@ export const handleApiTokenExpiryReminderJob = async (
   let failed = 0;
   let intercepted = 0;
   let rejected = 0;
+  let unknown = 0;
   for (const apiToken of tokens) {
     const appuser = apiToken.appuserKey;
     if (!appuser.emailAddress) continue;
@@ -105,6 +108,10 @@ export const handleApiTokenExpiryReminderJob = async (
       apiToken.reminderRejectedAt = now;
       rejected += 1;
       log.warn({ apiTokenKey: apiToken.apiTokenKey, errorCode: outcome.errorCode, jobId: job.id }, 'API token expiry reminder refused for its recipient; it will not be retried');
+    } else if (outcome.type === 'unknown' && resolveEmailDriver() === 'smtp') {
+      apiToken.reminderSentAt = now;
+      unknown += 1;
+      log.warn({ apiTokenKey: apiToken.apiTokenKey, jobId: job.id }, 'API token expiry reminder: the SMTP server did not say whether it took it; it will not be retried');
     } else {
       failed += 1;
       log.warn(
@@ -115,7 +122,7 @@ export const handleApiTokenExpiryReminderJob = async (
   }
 
   await em.flush();
-  const result = { failed, intercepted, rejected, scanned: tokens.length, sent };
+  const result = { failed, intercepted, rejected, scanned: tokens.length, sent, unknown };
   log.info({ jobId: job.id, ...result, queue: 'api-token.expiry-reminder' }, 'API token expiry reminder finished');
   if (failed > 0) throw new Error(`API token expiry reminder failed for ${failed} of ${tokens.length} tokens`);
   return result;
