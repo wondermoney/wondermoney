@@ -61,6 +61,7 @@ const LP_PAGES = [
 	"portfolioTracker",
 	"pricing",
 	"privacy",
+	"selfHostedApps",
 ] as const
 
 // Every landing page title ends with the brand the same way.

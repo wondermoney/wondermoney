@@ -1,0 +1,61 @@
+---
+// The end of a roundup page: every other app's own pages its facts were read on, with the date,
+// where to report a mistake, and the trademark lines.
+import type { ComparisonSource } from "@/lib/comparisons";
+import type { Lang } from "@/lib/i18nLocale";
+import { getTranslations } from "@/lib/translations";
+
+interface Props {
+  locale: Lang;
+  note: string;
+  entries: ReadonlyArray<Readonly<{
+    name: string;
+    /** The app's comparison page, when it has one. */
+    link?: Readonly<{ href: string; label: string }> | null;
+    /** The day its pages were read, in the locale's long form. */
+    checkedOn: string;
+    sources: ReadonlyArray<ComparisonSource>;
+  }>>;
+  correctionUrl: string;
+  trademarkLines: ReadonlyArray<string>;
+}
+
+const { locale, note, entries, correctionUrl, trademarkLines } = Astro.props;
+const t = getTranslations(locale);
+const link = "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
+---
+
+<section class="border-t border-border bg-background py-12" aria-labelledby="roundup-sources">
+  <div class="mx-auto max-w-5xl px-6 lg:px-8">
+    <h2 id="roundup-sources" class="text-lg font-semibold text-foreground">{t("lp.comparison.sourcesTitle")}</h2>
+    <p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{note}</p>
+    <div class="mt-4 grid gap-3 md:grid-cols-2">
+      {entries.map((entry) => (
+        <details class="rounded-card border border-border bg-background">
+          <summary class="cursor-pointer p-4 text-sm font-semibold text-foreground">{entry.name}</summary>
+          <div class="border-t border-border p-4 text-sm">
+            <p>
+              {entry.link && <a href={entry.link.href} class={link}>{entry.link.label}</a>}
+              <span class="text-muted-foreground">{entry.link ? " · " : ""}{t("lp.bestBudgetingApps.checkedOn", { date: entry.checkedOn })}</span>
+            </p>
+            <ul class="mt-3 space-y-2">
+              {entry.sources.map((source) => (
+                <li>
+                  <a href={source.url} rel="noopener" class={link}>{source.title}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
+      ))}
+    </div>
+    <p class="mt-6 text-sm leading-6 text-muted-foreground">
+      {t("lp.comparison.correction")}{" "}
+      <a href={correctionUrl} rel="noopener" class={link}>{t("lp.comparison.correctionLink")}</a>
+      {" "}{t("lp.bestBudgetingApps.correctionNote")}
+    </p>
+    <div class="mt-10 space-y-1 text-center text-xs text-muted-foreground">
+      {trademarkLines.map((line) => <p>{line}</p>)}
+    </div>
+  </div>
+</section>

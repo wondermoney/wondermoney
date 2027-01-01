@@ -11346,6 +11346,7 @@ self.__WM_TRANSLATIONS__.en = {
       "step2Body": "The install script sets up the containers and generates the secrets. Add a domain and HTTPS to use it outside your own network.",
       "step3Title": "Move in",
       "step3Body": "Create your account, or restore an export from wonder.money: an export loads into an empty household on another server.",
+      "compareLine": "Still choosing? We compared WonderMoney with other apps you can run yourself:",
       "apiTitle": "An API for your own scripts",
       "apiBody": "Give a script, a spreadsheet or a home dashboard access to your finances with a personal API token, on wonder.money or on your own server.",
       "apiPoint1": "A REST API with a public reference",
@@ -11449,6 +11450,7 @@ self.__WM_TRANSLATIONS__.en = {
       "howFree": "The maintainer pays for the servers, and anyone who wants to can chip in. There are no ads and no paid tier, and WonderMoney doesn't sell your data. If that ever changes, running it on your own server stays free.",
       "moreTitle": "More comparisons",
       "roundup": "Every app we've compared, grouped by what each does best:",
+      "selfHosted": "Apps you can run on your own server, next to each other:",
       "trademark": "{{name}} is a trademark of its owner. WonderMoney is not affiliated with or endorsed by {{name}}.",
       "ctaHeadline": "Try WonderMoney with your own accounts",
       "ctaBody": "It's free and open source. Use it at wonder.money or run it on your own server."
@@ -11650,6 +11652,7 @@ self.__WM_TRANSLATIONS__.en = {
         "investments": "Investments and net worth"
       },
       "criteriaNote": "Apps are grouped by what each does best and listed alphabetically within a group, not ranked.",
+      "selfHosted": "Want to run the app on your own server?",
       "groupsTitle": "Which one fits you",
       "groups": {
         "budgetingMethod": "Best for following a budgeting method",
@@ -11703,6 +11706,125 @@ self.__WM_TRANSLATIONS__.en = {
       "checkedOn": "checked on {{date}}",
       "correctionNote": "Corrections from the teams behind these apps are welcome too.",
       "trademark": "{{names}} are trademarks of their owners. WonderMoney is not affiliated with or endorsed by any of the other apps on this page."
+    },
+    "selfHostedApps": {
+      "metaTitle": "Self-hosted personal finance apps compared — WonderMoney",
+      "metaDescription": "Six finance apps to run on your own server, side by side: install, European bank sync, budgets, investments and phone apps. By WonderMoney, one of them.",
+      "heroTitle": "Self-hosted personal finance apps, compared",
+      "heroSubtitle": "Six open-source apps you can run yourself: what each one does, what it needs, and who it suits. They are in alphabetical order, not ranked.",
+      "disclosure": "WonderMoney wrote this page, and WonderMoney is one of the apps on it. Every fact about the other apps was read on that app's own site, docs or repository; the links and dates are under Sources.",
+      "answerTitle": "The short answer",
+      "tableSubtitle": "Each app as its own pages describe it, read on {{date}}. Where an app's pages don't settle a row, the cell says so.",
+      "rows": {
+        "install": "How you install it",
+        "update": "How you update it",
+        "needs": "What it needs",
+        "bankSync": "Bank sync in Europe, and its cost",
+        "languages": "Languages"
+      },
+      "textsTitle": "Who each app suits",
+      "chooseOther": "Better than WonderMoney if",
+      "chooseUs": "A good fit if",
+      "apps": {
+        "actualBudget": {
+          "answer": "An envelope budget that works offline, with or without a server",
+          "chooseIf": "You want an envelope budget that works offline, or on one computer with no server at all, with reports you build yourself. On a server it is a single container.",
+          "skipIf": "You want to follow shares and funds at market prices, keep several currencies in one budget, or install a finished phone app: the iOS and Android apps are still in testing.",
+          "rows": {
+            "install": "With Docker or the server's command-line tool; or a desktop app for Windows, macOS or Linux, with no server",
+            "update": "Pull the new image and start the container again",
+            "needs": "One container and a folder for its data, or just a computer for the desktop app; its docs give no memory figure",
+            "bankSync": "Enable Banking with credentials you register, on a server with HTTPS; it syncs only while Actual is open. Its docs don't say what Enable Banking costs",
+            "household": "Several people can have a login, each with access to the budgets you choose; this needs an OpenID sign-in provider",
+            "languages": "Translated by volunteers; a language is added once at least half of it is translated"
+          }
+        },
+        "fava": {
+          "answer": "Double-entry accounts in a text file you write yourself",
+          "chooseIf": "You want your accounts in a plain text file you can open in any editor, with double entry and no database. Beancount keeps the accounts, and Fava shows them in the browser.",
+          "skipIf": "You want bank sync, or an app you can use without writing entries and import scripts yourself.",
+          "rows": {
+            "openSource": "Yes: Fava under the MIT licence, Beancount under the GPL-2.0",
+            "install": "One command with Python's pip or uv; its repository also has a contributed Docker setup",
+            "update": "Upgrade the Python package",
+            "needs": "Python 3.11 or later and a text file; no database",
+            "bankSync": "None; you write importers in Python for the files your bank gives you",
+            "budgeting": "An amount per account for a day, week, month, quarter or year, shown against what you spent",
+            "investments": "Holdings by lot with their cost; a separate command fetches prices",
+            "platforms": "A web app, served on your own computer unless you set it up otherwise; its pages don't mention a phone app",
+            "languages": "17, with English, Portuguese, Spanish, French and German among them, but not Italian",
+            "importExport": "Your data is already a text file; imports through importers you write, and exports query results as CSV"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Double-entry bookkeeping in a web app, with detailed rules",
+          "chooseIf": "You want double-entry bookkeeping in a web app, budgets for periods from a day to a year, which in WonderMoney are monthly, and an API that reaches almost everything in the app.",
+          "skipIf": "You want to share accounts with someone, follow shares and funds at market prices, or use a phone app made by the same team: Firefly III's are made by others.",
+          "rows": {
+            "install": "With Docker Compose, two settings files and a scheduled task; or on your own web server with PHP",
+            "update": "Back up, pull the new images and start them again",
+            "needs": "The app and a database, MariaDB by default, and a second install for the Data Importer; its docs give no memory figure",
+            "bankSync": "Enable Banking through the separate Data Importer, free for your own accounts; GoCardless only for those who already have an account",
+            "household": "Several people can have a login, but each one's finances stay separate and can't be shared",
+            "languages": "More than 30, with English, Portuguese (Portugal and Brazil), Spanish, French, German and Italian among them"
+          }
+        },
+        "ghostfolio": {
+          "answer": "An investment portfolio, without budgets",
+          "chooseIf": "Investments are all you want to follow, with a check for having too much in one account or currency. WonderMoney's risk level doesn't look at that.",
+          "skipIf": "You want budgets or bank sync, which its pages don't list, or an app-store app for your own server.",
+          "rows": {
+            "openSource": "Yes, under the AGPL-3.0",
+            "install": "With Docker Compose, from a copy of its repository and a settings file",
+            "update": "Pull the new image and start it again; the database is updated as it starts",
+            "needs": "The app, PostgreSQL and Redis, on an x86 or ARM machine; its docs give no memory figure",
+            "bankSync": "None listed; you add activities by hand or import them from a file",
+            "budgeting": "None listed",
+            "investments": "Shares, ETFs, bonds, crypto and commodities, with performance, allocation, benchmarks, dividends and a risk check; prices from Yahoo Finance, CoinGecko or its own paid data service",
+            "household": "No shared household; you can let another person view or edit your portfolio, or share a public link",
+            "platforms": "A web app you can install on your phone; its Android app is for the cloud version only",
+            "languages": "11: English, Chinese, Dutch, French, German, Italian, Korean, Polish, Portuguese, Spanish and Turkish",
+            "importExport": "Imports investment activities from CSV or JSON files, and exports them"
+          }
+        },
+        "sure": {
+          "answer": "Bank and broker accounts that sync into one app",
+          "chooseIf": "You want trades and holdings to sync from brokers such as Trading 212 and Trade Republic, which WonderMoney can't do. It also runs with less memory.",
+          "skipIf": "You want phone apps from the App Store and Google Play: Sure's are still test versions.",
+          "rows": {
+            "install": "With Docker Compose, after you generate a secret key",
+            "update": "Back up, pull the new images and start them again; it doesn't update itself",
+            "needs": "Four containers: web app, worker, PostgreSQL and Redis. Its docs say it runs on hosts with 512 MB of memory, or at least 1 GB with AI features",
+            "bankSync": "Enable Banking with your own application, free, with access for up to 180 days at a time; also direct connections such as Wise and Trade Republic, and Lunch Flow, a paid service",
+            "languages": "20, with English, Portuguese (Portugal and Brazil), Spanish, French, German and Italian among them"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Budgets, investments and shared accounts in one app, with phone apps in the stores",
+          "chooseIf": "You want budgets, investments and several currencies in one app, iOS and Android apps that connect to your own server, and a household where each person shares only the accounts they choose.",
+          "skipIf": "One of the limits listed below matters to you.",
+          "rows": {
+            "install": "With an install script or Docker Compose; also a Helm chart for Kubernetes, and a single container for Unraid",
+            "update": "Pull the new images and start them again, or run the install script again; a backup service is included for you to turn on",
+            "needs": "Four containers: web app, API, worker and PostgreSQL, with about 2 GB of free memory. File imports also need file storage: the bundled one or your own S3",
+            "languages": "Six: English, Portuguese (Portugal), Spanish, French, German and Italian"
+          }
+        }
+      },
+      "leftOut": "GnuCash isn't in the table because it is a program for one computer, with no server to run. If double-entry accounts on Linux, Windows or macOS are all you need, look at it first:",
+      "missingTitle": "What WonderMoney doesn't do",
+      "missing": {
+        "offline": "It doesn't work offline: the web and phone apps need a connection to your server.",
+        "brokers": "It doesn't sync with brokers: you add holdings by hand or import them from a file.",
+        "bankSetup": "Bank sync isn't ready from the start: it needs a free Enable Banking key, which you register once.",
+        "method": "It has no double-entry bookkeeping and no strict zero-based budget.",
+        "reports": "You can't build and save your own reports.",
+        "memory": "It doesn't fit the smallest servers: it needs about 2 GB of free memory."
+      },
+      "installTitle": "Run WonderMoney yourself",
+      "installBody": "The guide covers the install, HTTPS, updates, backups and bank sync.",
+      "installLink": "Read the self-hosting guide",
+      "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide."
     },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: which to choose — WonderMoney",

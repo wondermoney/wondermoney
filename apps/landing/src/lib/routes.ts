@@ -954,6 +954,14 @@ const ROUTE_SLUGS = {
 		de: "beste-budget-apps-europa",
 		it: "migliori-app-budget-europa",
 	},
+	pageSelfHostedApps: {
+		pt: "apps-financas-alojamento-proprio",
+		en: "self-hosted-personal-finance-apps",
+		es: "apps-finanzas-personales-autoalojadas",
+		fr: "applis-finances-personnelles-auto-hebergees",
+		de: "selbst-gehostete-finanz-apps",
+		it: "app-finanza-personale-self-hosted",
+	},
 	compareActualBudget: {
 	
 		pt: "wondermoney-vs-actual-budget",
@@ -1108,6 +1116,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageSavingsGuide",
 	"guideMoneyCheckin",
 	"pageBestBudgetingApps",
+	"pageSelfHostedApps",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the
