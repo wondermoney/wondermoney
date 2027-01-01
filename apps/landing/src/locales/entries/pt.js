@@ -1752,6 +1752,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "plannersLabel": "Planeadores do ano",
         "intro": "Doze meses de rendimento variável em {{year}}: quanto pôr de lado para a Segurança Social e o IRS, e o colchão para os meses fracos. Os valores ficam no teu navegador.",
         "reset": "Repor exemplo dos recibos verdes",
+        "year": "Ano",
         "quarterly": "Recebimentos por trimestre",
         "fill": "Preencher os 12 meses",
         "receiptsLegend": "Recebimentos por mês (brutos, sem IVA)",
@@ -1769,6 +1770,7 @@ self.__WM_TRANSLATIONS__.pt = {
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "A partir de 2027, a lei ajusta os 23 % ao que recebes no ano, mas falta a portaria com as regras. Até lá, o planeador usa os 23 % de 2026.",
         "setAside": "Pôr de lado por mês",
         "socialSecurityYear": "Segurança Social em {{year}}",
         "irsYear": "IRS estimado de {{year}}",
@@ -11817,7 +11819,7 @@ self.__WM_TRANSLATIONS__.pt = {
     },
     "freelancerBudget": {
       "title": "Orçamento com Recibos Verdes: Quanto Pôr de Lado Todos os Meses",
-      "description": "Com rendimento variável, o orçamento começa pelas despesas de base, reserva a Segurança Social e o IRS antes de gastar e guarda um colchão para os meses fracos. Um exemplo com 6 000 € por trimestre, com os valores de 2026."
+      "description": "Com rendimento variável, o orçamento começa pelas despesas de base, reserva a Segurança Social e o IRS antes de gastar e guarda um colchão para os meses fracos. Um exemplo com 6 000 € por trimestre, com os valores de 2027."
     }
   },
   "learnGuideNextSteps": {

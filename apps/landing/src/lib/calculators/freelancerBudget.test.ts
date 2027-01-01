@@ -4,6 +4,8 @@ import {
   computeFreelancerBudget,
   defaultWithholding,
   FREELANCER_BUDGET_EXAMPLE,
+  FREELANCER_BUDGET_YEARS,
+  freelancerYearSources,
   spreadQuarterly,
   type FreelancerBudgetParams,
 } from "./freelancerBudget";
@@ -11,15 +13,15 @@ import { computeHouseholdBudget } from "./householdBudget";
 import { annualBracketTaxCents } from "./payroll";
 import { computeRecibosVerdes, RECIBOS_VERDES_EXAMPLE } from "./recibosVerdes";
 
-/** The example with clients that withhold nothing (abroad, private individuals, or no organised accounts). */
+/** The example in 2026, worked out by hand, with clients that withhold nothing (abroad, private individuals, or no organised accounts). */
 const budget = (patch: Partial<FreelancerBudgetParams> = {}) =>
-  computeFreelancerBudget({ ...FREELANCER_BUDGET_EXAMPLE, withholding: "none", ...patch });
+  computeFreelancerBudget({ ...FREELANCER_BUDGET_EXAMPLE, year: 2026, withholding: "none", ...patch });
 
 describe("freelancer variable-income budget", () => {
   it("reproduces the €6,000-a-quarter example: €299.60 a month of Social Security and a €510.94 set-aside", () => {
     const result = budget();
     // The ISS example the Recibos Verdes tool reproduces (#907): €6,000 of services, €299.60 a month.
-    const quarter = computeRecibosVerdes(RECIBOS_VERDES_EXAMPLE);
+    const quarter = computeRecibosVerdes({ ...RECIBOS_VERDES_EXAMPLE, year: 2026 });
     expect(quarter.ok && quarter.result.monthlyCents).toBe(29960);
     expect(result.months.map((row) => row.socialSecurity)).toEqual(Array(12).fill(299.6));
     expect(result).toMatchObject({
@@ -98,7 +100,7 @@ describe("freelancer variable-income budget", () => {
     expect(defaultWithholding(1_499_999, "listed")).toBe("none");
     expect(defaultWithholding(1_500_000, "listed")).toBe("full");
     expect(defaultWithholding(1_500_000, "other")).toBe("reduced");
-    const example = computeFreelancerBudget(FREELANCER_BUDGET_EXAMPLE);
+    const example = computeFreelancerBudget({ ...FREELANCER_BUDGET_EXAMPLE, year: 2026 });
     expect(example.withholding).toBe("full");
     expect(example).toMatchObject(budget({ withholding: "full" }));
     expect(computeFreelancerBudget({ ...FREELANCER_BUDGET_EXAMPLE, activity: "other" }).withholding).toBe("reduced");
@@ -172,5 +174,26 @@ describe("freelancer variable-income budget", () => {
     // An unknown choice falls back to the default rather than NaN.
     expect(budget({ withholding: "bogus" as never }).withholding).toBe("full");
     expect(result.months).toHaveLength(12);
+  });
+
+  it("uses the 2027 brackets and IAS for the income of 2027, where the planner starts", () => {
+    expect(FREELANCER_BUDGET_YEARS).toEqual([2026, 2027]);
+    expect(FREELANCER_BUDGET_EXAMPLE.year).toBe(2027);
+    const result = budget({ year: 2027 });
+    // 16,804.80 taxable: 8,666 × 12.2% + 4,409 × 15.2% + 3,729.80 × 20.7% = 2,499.4886.
+    expect(result).toMatchObject({
+      year: 2027, socialSecurity: 3595.2, taxableIncome: 16804.8, irs: 2499.49,
+      // (3,595.20 + 2,499.49) / 12; January: 1,000 − 299.60 − 208.29 − 1,400.
+      setAside: 507.89, openingBuffer: 907.89, balance: 1105.31,
+    });
+    // The 23% of art. 101 stays until the order of n.º 14 is published: 5,520 − 2,499.49.
+    expect(budget({ year: 2027, withholding: "full" })).toMatchObject({ withheld: 5520, settlement: 3020.51 });
+    // 12 × 555.39 = 6,664.68 × 21.4% = 1,426.24, from January on, whose quarter is still 2026's income.
+    const capped = budget({ year: 2027, receipts: Array(12).fill(20_000), previousQuarter: 60_000 });
+    expect(capped.months.map((row) => row.socialSecurity)).toEqual(Array(12).fill(1426.24));
+    expect(budget({ receipts: Array(12).fill(20_000), previousQuarter: 60_000 }).months[11].socialSecurity).toBe(1379.35);
+    expect(budget({ year: 2030 as never }).year).toBe(2027);
+    expect(freelancerYearSources(2026).map(({ act }) => act)).toEqual(["Portaria n.º 480-A/2025/1"]);
+    expect(freelancerYearSources(2027).map(({ act }) => act)).toEqual(["Lei n.º 71-D/2026", "Portaria n.º 620-E/2026/1"]);
   });
 });

@@ -1748,6 +1748,7 @@
         "plannersLabel": "Pianificatori annuali",
         "intro": "Dodici mesi di reddito variabile nel {{year}} con le regole portoghesi: quanto mettere da parte per la previdenza sociale e l'IRS, e il cuscinetto per i mesi magri. Le cifre restano nel tuo browser.",
         "reset": "Ripristina l'esempio da libero professionista",
+        "year": "Anno",
         "quarterly": "Incassi per trimestre",
         "fill": "Compila i 12 mesi",
         "receiptsLegend": "Incassi al mese (lordi, IVA esclusa)",
@@ -1765,6 +1766,7 @@
           "full": "23%",
           "reduced": "11,5%"
         },
+        "withholdingNote": "Dal 2027 la legge adegua il 23% a quanto incassi nell'anno, ma manca ancora il decreto con le regole. Fino ad allora il pianificatore usa il 23% del 2026.",
         "setAside": "Da mettere da parte ogni mese",
         "socialSecurityYear": "Previdenza sociale nel {{year}}",
         "irsYear": "IRS stimato per il {{year}}",
@@ -11813,7 +11815,7 @@
     },
     "freelancerBudget": {
       "title": "Budget da Libero Professionista con Reddito Variabile: Quanto Mettere da Parte Ogni Mese",
-      "description": "Con un reddito variabile, il budget parte dalle spese di base, mette da parte previdenza sociale e IRS prima di spendere e tiene un cuscinetto per i mesi magri. Un esempio portoghese con 6.000 € a trimestre, con i dati del 2026."
+      "description": "Con un reddito variabile, il budget parte dalle spese di base, mette da parte previdenza sociale e IRS prima di spendere e tiene un cuscinetto per i mesi magri. Un esempio portoghese con 6.000 € a trimestre, con i dati del 2027."
     }
   },
   "learnGuideNextSteps": {

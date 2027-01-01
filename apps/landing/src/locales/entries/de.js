@@ -1750,6 +1750,7 @@ self.__WM_TRANSLATIONS__.de = {
         "plannersLabel": "Jahresplaner",
         "intro": "Zwölf Monate mit schwankendem Einkommen in {{year}} nach portugiesischen Regeln: was Sie für Sozialversicherung und IRS zurücklegen und welches Polster Sie für schwache Monate brauchen. Die Zahlen bleiben in Ihrem Browser.",
         "reset": "Beispiel für Selbstständige wiederherstellen",
+        "year": "Jahr",
         "quarterly": "Einnahmen pro Quartal",
         "fill": "Die 12 Monate ausfüllen",
         "receiptsLegend": "Einnahmen pro Monat (brutto, ohne MwSt.)",
@@ -1767,6 +1768,7 @@ self.__WM_TRANSLATIONS__.de = {
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "Ab 2027 passt das Gesetz die 23 % an Ihre Einnahmen im Jahr an, aber die Verordnung mit den Regeln fehlt noch. Bis dahin rechnet der Planer mit den 23 % von 2026.",
         "setAside": "Jeden Monat zurücklegen",
         "socialSecurityYear": "Sozialversicherung {{year}}",
         "irsYear": "Geschätzte IRS-Steuer für {{year}}",
@@ -11815,7 +11817,7 @@ self.__WM_TRANSLATIONS__.de = {
     },
     "freelancerBudget": {
       "title": "Budget für Selbstständige mit schwankendem Einkommen: Was Sie jeden Monat zurücklegen",
-      "description": "Bei schwankendem Einkommen beginnt das Budget bei den Grundausgaben, legt Sozialversicherung und IRS vor dem Ausgeben zurück und hält ein Polster für schwache Monate. Ein portugiesisches Beispiel mit 6.000 € pro Quartal, mit den Zahlen für 2026."
+      "description": "Bei schwankendem Einkommen beginnt das Budget bei den Grundausgaben, legt Sozialversicherung und IRS vor dem Ausgeben zurück und hält ein Polster für schwache Monate. Ein portugiesisches Beispiel mit 6.000 € pro Quartal, mit den Zahlen für 2027."
     }
   },
   "learnGuideNextSteps": {

@@ -32,12 +32,14 @@ it.each(SUPPORTED_LANGS)("leads with the monthly set-aside and shows the year in
   expect(result.withholding).toBe("full");
   expect(text("freelancer-setAside")).toBe(money(299.6));
   expect(text("freelancer-socialSecurity")).toBe(money(result.socialSecurity));
-  expect(text("freelancer-irs")).toBe(money(2536.05));
-  expect(text("freelancer-settlement")).toBe(money(2983.95));
-  expect(screen.getByText(t("tools.householdBudget.freelancer.refund", { year: 2027 }))).toBeTruthy();
+  expect(text("freelancer-irs")).toBe(money(2499.49));
+  expect(text("freelancer-settlement")).toBe(money(3020.51));
+  expect(screen.getByText(t("tools.householdBudget.freelancer.refund", { year: 2028 }))).toBeTruthy();
   expect(text("freelancer-openingBuffer")).toBe(money(2525.6));
   expect(text("freelancer-balance")).toBe(money(result.balance));
   expect((screen.getByRole("radio", { name: label("withholdings.full") }) as HTMLInputElement).checked).toBe(true);
+  // The 23% may change in 2027: the page says it doesn't know the new rules yet.
+  expect(text("freelancer-withholding-note")).toBe(label("withholdingNote"));
   // The headline is the first figure in the section.
   expect(document.querySelector("#freelancer-budget dd")?.id).toBe("freelancer-setAside");
   expect(document.querySelectorAll("#freelancer-budget tbody tr")).toHaveLength(12);
@@ -54,17 +56,17 @@ it("recomputes on the withholding, the exemption, the coefficient and the quarte
   const money = (value: number) => formatMoney("en", value, { decimals: 2 });
   // No withholding: the whole estimate is reserved, and the settlement line goes.
   fireEvent.click(screen.getByRole("radio", { name: "None" }));
-  expect(text("freelancer-setAside")).toBe(money(510.94));
-  expect(text("freelancer-openingBuffer")).toBe(money(910.94));
+  expect(text("freelancer-setAside")).toBe(money(507.89));
+  expect(text("freelancer-openingBuffer")).toBe(money(907.89));
   expect(document.getElementById("freelancer-settlement")).toBeNull();
   fireEvent.click(screen.getByRole("checkbox", { name: "First 12 months of activity (no Social Security)" }));
-  expect(text("freelancer-setAside")).toBe(money(232.35));
+  expect(text("freelancer-setAside")).toBe(money(228.91));
   expect(text("freelancer-socialSecurity")).toBe(money(0));
   fireEvent.click(screen.getByRole("radio", { name: "Other services (0.35)" }));
-  expect(text("freelancer-irs")).toBe(money(1026.54));
-  // 11.5% of €24,000 is €2,760, more than the €1,026.54 estimate.
+  expect(text("freelancer-irs")).toBe(money(1024.8));
+  // 11.5% of €24,000 is €2,760, more than the €1,024.80 estimate.
   fireEvent.click(screen.getByRole("radio", { name: "11.5%" }));
-  expect(text("freelancer-settlement")).toBe(money(1733.46));
+  expect(text("freelancer-settlement")).toBe(money(1735.2));
   fireEvent.click(screen.getByRole("button", { name: "Restore freelancer example" }));
   expect(text("freelancer-setAside")).toBe(money(299.6));
   expect((screen.getByRole("radio", { name: "23%" }) as HTMLInputElement).checked).toBe(true);
@@ -72,9 +74,24 @@ it("recomputes on the withholding, the exemption, the coefficient and the quarte
   fireEvent.change(screen.getByRole("spinbutton", { name: "Receipts per quarter" }), { target: { value: "9000" } });
   fireEvent.click(screen.getByRole("button", { name: "Fill the 12 months" }));
   expect((screen.getByRole("spinbutton", { name: "Jan" }) as HTMLInputElement).value).toMatch(/^3,?000$/);
-  expect((screen.getByRole("spinbutton", { name: "Oct–Dec 2025" }) as HTMLInputElement).value).toMatch(/^9,?000$/);
+  expect((screen.getByRole("spinbutton", { name: "Oct–Dec 2026" }) as HTMLInputElement).value).toMatch(/^9,?000$/);
   expect(within(document.getElementById("freelancer-row-1")!).getAllByText(money(449.4)).length).toBe(1);
   expect(text("freelancer-openingBuffer")).toBe(money(0));
+});
+
+it("keeps the 2026 plan when the year is 2026", () => {
+  render(<ReactTranslationsProvider locale="en"><FreelancerBudgetPlanner onUseMonth={vi.fn()} onEdit={vi.fn()} /></ReactTranslationsProvider>);
+  const money = (value: number) => formatMoney("en", value, { decimals: 2 });
+  expect(screen.getByText("An estimate on the 2027 rules, not your IRS assessment.", { exact: false })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Lei n.º 71-D/2026" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(text("freelancer-irs")).toBe(money(2536.05));
+  expect(text("freelancer-settlement")).toBe(money(2983.95));
+  expect(screen.getByText("Expected IRS refund in 2027")).toBeTruthy();
+  expect(screen.getByRole("spinbutton", { name: "Oct–Dec 2025" })).toBeTruthy();
+  expect(screen.getByText("An estimate on the 2026 rules, not your IRS assessment.", { exact: false })).toBeTruthy();
+  expect(document.getElementById("freelancer-withholding-note")).toBeNull();
+  expect(screen.queryByRole("link", { name: "Lei n.º 71-D/2026" })).toBeNull();
 });
 
 it("follows the €15,000 opt-out limit and the activity until a withholding is chosen", () => {
@@ -94,10 +111,10 @@ it("follows the €15,000 opt-out limit and the activity until a withholding is 
   fireEvent.click(screen.getByRole("radio", { name: "23%" }));
   fireEvent.click(screen.getByRole("button", { name: "Fill the 12 months" }));
   expect(checked("23%")).toBe(true);
-  // 23% of €12,000 is €2,760 against a smaller estimate: a refund line for 2027.
+  // 23% of €12,000 is €2,760 against a smaller estimate: a refund line for 2028.
   const result = computeFreelancerBudget({ ...FREELANCER_BUDGET_EXAMPLE, receipts: Array(12).fill(1000), previousQuarter: 3000, withholding: "full" });
   expect(result.settlement).toBeGreaterThan(0);
-  expect(screen.getByText("Expected IRS refund in 2027")).toBeTruthy();
+  expect(screen.getByText("Expected IRS refund in 2028")).toBeTruthy();
   expect(text("freelancer-settlement")).toBe(money(result.settlement));
 });
 

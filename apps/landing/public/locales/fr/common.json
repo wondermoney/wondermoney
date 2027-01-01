@@ -1748,6 +1748,7 @@
         "plannersLabel": "Planificateurs annuels",
         "intro": "Douze mois de revenus variables en {{year}} selon les règles portugaises : ce qu'il faut mettre de côté pour la Sécurité sociale et l'IRS, et le coussin pour les mois creux. Les chiffres restent dans votre navigateur.",
         "reset": "Rétablir l'exemple d'indépendant",
+        "year": "Année",
         "quarterly": "Encaissements par trimestre",
         "fill": "Remplir les 12 mois",
         "receiptsLegend": "Encaissements par mois (bruts, hors TVA)",
@@ -1765,6 +1766,7 @@
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "À partir de 2027, la loi ajuste les 23 % à ce que vous recevez dans l'année, mais l'arrêté qui fixe les règles manque encore. En attendant, le planificateur garde les 23 % de 2026.",
         "setAside": "À mettre de côté chaque mois",
         "socialSecurityYear": "Sécurité sociale en {{year}}",
         "irsYear": "IRS estimé pour {{year}}",
@@ -11813,7 +11815,7 @@
     },
     "freelancerBudget": {
       "title": "Budget d'Indépendant aux Revenus Variables : Combien Mettre de Côté Chaque Mois",
-      "description": "Avec des revenus variables, le budget part des dépenses de base, met de côté la Sécurité sociale et l'IRS avant de dépenser et garde un coussin pour les mois creux. Un exemple portugais avec 6 000 € par trimestre, sur les chiffres de 2026."
+      "description": "Avec des revenus variables, le budget part des dépenses de base, met de côté la Sécurité sociale et l'IRS avant de dépenser et garde un coussin pour les mois creux. Un exemple portugais avec 6 000 € par trimestre, sur les chiffres de 2027."
     }
   },
   "learnGuideNextSteps": {

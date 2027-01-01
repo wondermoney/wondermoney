@@ -1750,6 +1750,7 @@ self.__WM_TRANSLATIONS__.es = {
         "plannersLabel": "Planificadores del año",
         "intro": "Doce meses de ingresos variables en {{year}} con las reglas portuguesas: cuánto apartar para la Seguridad Social y el IRS, y el colchón para los meses flojos. Las cifras se quedan en tu navegador.",
         "reset": "Restablecer ejemplo de recibos verdes",
+        "year": "Año",
         "quarterly": "Cobros por trimestre",
         "fill": "Rellenar los 12 meses",
         "receiptsLegend": "Cobros por mes (brutos, sin IVA)",
@@ -1767,6 +1768,7 @@ self.__WM_TRANSLATIONS__.es = {
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "Desde 2027, la ley ajusta el 23 % a lo que cobras en el año, pero falta la orden con las reglas. Hasta entonces, el planificador usa el 23 % de 2026.",
         "setAside": "Apartar cada mes",
         "socialSecurityYear": "Seguridad Social en {{year}}",
         "irsYear": "IRS estimado de {{year}}",
@@ -11815,7 +11817,7 @@ self.__WM_TRANSLATIONS__.es = {
     },
     "freelancerBudget": {
       "title": "Presupuesto con Recibos Verdes: Cuánto Apartar Cada Mes",
-      "description": "Con ingresos variables, el presupuesto parte de los gastos básicos, aparta la Seguridad Social y el IRS antes de gastar y guarda un colchón para los meses flojos. Un ejemplo portugués con 6000 € por trimestre, con las cifras de 2026."
+      "description": "Con ingresos variables, el presupuesto parte de los gastos básicos, aparta la Seguridad Social y el IRS antes de gastar y guarda un colchón para los meses flojos. Un ejemplo portugués con 6000 € por trimestre, con las cifras de 2027."
     }
   },
   "learnGuideNextSteps": {

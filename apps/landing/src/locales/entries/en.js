@@ -1750,6 +1750,7 @@ self.__WM_TRANSLATIONS__.en = {
         "plannersLabel": "Year planners",
         "intro": "Twelve months of variable income in {{year}}: what to set aside for Social Security and IRS, and the buffer for lean months. The figures stay in your browser.",
         "reset": "Restore freelancer example",
+        "year": "Year",
         "quarterly": "Receipts per quarter",
         "fill": "Fill the 12 months",
         "receiptsLegend": "Receipts per month (gross, without VAT)",
@@ -1767,6 +1768,7 @@ self.__WM_TRANSLATIONS__.en = {
           "full": "23%",
           "reduced": "11.5%"
         },
+        "withholdingNote": "From 2027 the law adjusts the 23% to what you receive in the year, but the order with the rules is still missing. Until then the planner uses the 23% of 2026.",
         "setAside": "Set aside each month",
         "socialSecurityYear": "Social Security in {{year}}",
         "irsYear": "Estimated IRS for {{year}}",
@@ -11815,7 +11817,7 @@ self.__WM_TRANSLATIONS__.en = {
     },
     "freelancerBudget": {
       "title": "A Freelancer Budget for Variable Income: What to Set Aside Each Month",
-      "description": "On variable income, the budget starts from your baseline spending, reserves Social Security and IRS before you spend, and keeps a buffer for lean months. A worked Portuguese example with €6,000 a quarter, on the 2026 figures."
+      "description": "On variable income, the budget starts from your baseline spending, reserves Social Security and IRS before you spend, and keeps a buffer for lean months. A worked Portuguese example with €6,000 a quarter, on the 2027 figures."
     }
   },
   "learnGuideNextSteps": {
