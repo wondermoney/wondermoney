@@ -214,27 +214,27 @@ Each rule matches the bank's original description, ignoring capitals and accents
 | --- | --- | --- | --- |
 | Carrefour | “Carrefour” but not “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Carrefour |
 | E.Leclerc | “E.Leclerc” but not “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | E.Leclerc |
-| Intermarché | “Intermarché” but not “wintermarche” | Groceries | Intermarché |
+| Intermarché | “Intermarché” but not “wintermarche”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Intermarché |
 | Auchan | “Auchan” but not “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Auchan |
 | Lidl | “Lidl” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Lidl |
-| Monoprix | “Monoprix” | Groceries | Monoprix |
-| Picard Surgelés | “Picard Surgelés” | Groceries | Picard Surgelés |
-| TotalEnergies | “TotalEnergies”, “Relais” | Fuel | TotalEnergies |
-| SNCF | “SNCF” | Public Transport | SNCF |
-| RATP | “RATP” but not “stratp”, “bratp” | Public Transport | RATP |
-| Free Mobile | “Free Mobile” | TV, Phone & Internet | Free Mobile |
+| Monoprix | “Monoprix” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Monoprix |
+| Picard Surgelés | “Picard Surgelés” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Picard Surgelés |
+| TotalEnergies | “TotalEnergies”, “Relais” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Fuel | TotalEnergies |
+| SNCF | “SNCF” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Public Transport | SNCF |
+| RATP | “RATP” but not “stratp”, “bratp”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Public Transport | RATP |
+| Free Mobile | “Free Mobile” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Free Mobile |
 | SFR | “SFR” but not “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | SFR |
-| Bouygues Telecom | “Bouygues Telecom” | TV, Phone & Internet | Bouygues Telecom |
+| Bouygues Telecom | “Bouygues Telecom” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Bouygues Telecom |
 | EDF | “EDF” but not “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | EDF |
 | Engie | “Engie” but not “engievre”, “engieß”, “engier”, “engieb”, “engiess”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Engie |
 | Veolia | “Veolia” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Water | Veolia |
-| Uber Eats | “Uber”, “Eats” | Food delivery | Uber Eats |
-| Deliveroo | “Deliveroo” | Food delivery | Deliveroo |
-| Netflix | “Netflix” | Streaming Services | Netflix |
-| Spotify | “Spotify” | Streaming Services | Spotify |
+| Uber Eats | “Uber”, “Eats” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Food delivery | Uber Eats |
+| Deliveroo | “Deliveroo” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Food delivery | Deliveroo |
+| Netflix | “Netflix” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Streaming Services | Netflix |
+| Spotify | “Spotify” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Streaming Services | Spotify |
 | Pharmacie | “Pharmacie” but not “pharmacien”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | — |
 | MAIF | “MAIF” but not “maiff”, “maife”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | MAIF |
-| DGFiP | “DGFIP” | — | DGFiP |
+| DGFiP | “DGFIP” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | DGFiP |
 | France Travail | “France Travail” | — | France Travail |
 | Salaire | “Salaire” | Salary | — |
 
@@ -243,28 +243,28 @@ Each rule matches the bank's original description, ignoring capitals and accents
 | Rule | Description contains | Category | Merchant |
 | --- | --- | --- | --- |
 | REWE | “REWE” but not “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | REWE |
-| EDEKA | “EDEKA” | Groceries | EDEKA |
+| EDEKA | “EDEKA” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | EDEKA |
 | Lidl | “Lidl” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Lidl |
-| Aldi Süd | “ALDI SU” but not “baldi” | Groceries | Aldi Süd |
-| Aldi Nord | “ALDI NORD” but not “baldi” | Groceries | Aldi Nord |
-| Kaufland | “Kaufland” | Groceries | Kaufland |
+| Aldi Süd | “ALDI SU” but not “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Aldi Süd |
+| Aldi Nord | “ALDI NORD” but not “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Aldi Nord |
+| Kaufland | “Kaufland” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Kaufland |
 | Penny | “Penny Markt” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Penny |
-| Netto Marken-Discount | “Netto Marken” | Groceries | Netto Marken-Discount |
-| dm | “dm”, “drogerie” | Health | dm |
+| Netto Marken-Discount | “Netto Marken” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Netto Marken-Discount |
+| dm | “dm”, “drogerie” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | dm |
 | Rossmann | “Dirk Rossmann” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | Rossmann |
-| Tankstelle | “Tankstelle” | Fuel | — |
-| Deutsche Bahn | “DB Vertrieb” | Public Transport | Deutsche Bahn |
-| Telekom | “Telekom Deutschland” | TV, Phone & Internet | Telekom |
-| Vodafone | “Vodafone” | TV, Phone & Internet | Vodafone |
-| O2 | “Telefonica Germany” | TV, Phone & Internet | O2 |
-| E.ON | “E.ON Energie” | Electricity | E.ON |
-| Vattenfall | “Vattenfall” | Electricity | Vattenfall |
-| Rundfunkbeitrag | “Rundfunkbeitrag” | TV, Phone & Internet | Rundfunkbeitrag |
-| Lieferando | “Lieferando” | Food delivery | Lieferando |
-| Netflix | “Netflix” | Streaming Services | Netflix |
+| Tankstelle | “Tankstelle” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Fuel | — |
+| Deutsche Bahn | “DB Vertrieb” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Public Transport | Deutsche Bahn |
+| Telekom | “Telekom Deutschland” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Telekom |
+| Vodafone | “Vodafone” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Vodafone |
+| O2 | “Telefonica Germany” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | O2 |
+| E.ON | “E.ON Energie” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | E.ON |
+| Vattenfall | “Vattenfall” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | Vattenfall |
+| Rundfunkbeitrag | “Rundfunkbeitrag” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Rundfunkbeitrag |
+| Lieferando | “Lieferando” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Food delivery | Lieferando |
+| Netflix | “Netflix” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Streaming Services | Netflix |
 | Apotheke | “Apotheke” but not “Apotheker”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | — |
-| HUK-COBURG | “HUK-COBURG” | — | HUK-COBURG |
-| Finanzamt | “Finanzamt” | — | Finanzamt |
+| HUK-COBURG | “HUK-COBURG” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | HUK-COBURG |
+| Finanzamt | “Finanzamt” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Finanzamt |
 | Familienkasse | “Familienkasse” | — | Familienkasse |
 | Gehalt | “Gehalt” but not “gehalten” | Salary | — |
 
