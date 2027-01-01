@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
@@ -29,14 +30,14 @@ const savedRule = ruleSchema.parse({
   ownerAppuserKey: 2,
 })
 
-const renderSheet = async (props: { language?: string; rule?: ReturnType<typeof ruleSchema.parse> | null; seed?: ReturnType<typeof seedRuleFromTransaction> | null; onSaved?: (rule: unknown) => void }) => {
+const renderSheet = async (props: { language?: string; rule?: ReturnType<typeof ruleSchema.parse> | null; seed?: ReturnType<typeof seedRuleFromTransaction> | null; onSaved?: (rule: unknown) => void; onClose?: () => void }) => {
   const i18n = await initMobileI18n(props.language ?? 'en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } } })
   const view = await render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
         <RuleEditorSheet
-          onClose={jest.fn()}
+          onClose={props.onClose ?? jest.fn()}
           onSaved={props.onSaved ?? jest.fn()}
           rule={props.rule ?? null}
           seed={props.seed ?? null}
@@ -150,6 +151,65 @@ describe('RuleEditorSheet', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRule))
     // Only what changed: sending the actions would make this person the rule's owner.
     expect(bodyOf('/v1/rule/4')).toEqual({ stopProcessing: true })
+  })
+
+  it.each([
+    ['an empty rule', {}],
+    ['a rule filled in from a transaction', { seed: seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 }) }],
+    ['a saved rule', { rule: savedRule }],
+  ])('closes %s at once, and asks once it has changed', async (_rule, props) => {
+    mockWrite.mockResolvedValue({ matchCount: 0, changeCount: 0, transactions: [] })
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const onClose = jest.fn()
+    const { view } = await renderSheet({ ...props, onClose })
+    // The first is the area around the sheet, which Android Back stands for too; the last its ✕.
+    const ways = () => view.getAllByRole('button', { name: 'Close' })
+    for (const way of ways()) await fireEvent.press(way)
+    expect(onClose).toHaveBeenCalledTimes(ways().length)
+    // A row added and taken out again leaves the rule as it was.
+    await fireEvent.press(view.getByRole('button', { name: 'Add condition' }))
+    await fireEvent.press(ways()[0]!)
+    expect(alert).toHaveBeenCalledTimes(1)
+    await act(async () => alert.mock.lastCall?.[2]?.[0]?.onPress?.())
+    await fireEvent.press(view.getByRole('button', { name: 'Remove condition 2' }))
+    onClose.mockClear()
+    await fireEvent.press(ways()[0]!)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(alert).toHaveBeenCalledTimes(1)
+
+    await fireEvent.changeText(view.getByTestId('rule-editor-name'), 'Groceries')
+    await fireEvent.press(ways().at(-1)!)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(alert).toHaveBeenCalledTimes(2)
+    alert.mockRestore()
+  })
+
+  it('closes at once while the rule is being saved, and when it may already be saved as it is', async () => {
+    let fail: (error: Error) => void = () => undefined
+    mockWrite.mockImplementation((endpoint: { path: string }) => endpoint.path === '/v1/rule'
+      ? new Promise((_resolve, reject) => { fail = reject })
+      : Promise.resolve({ matchCount: 0, changeCount: 0, transactions: [] }))
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const onClose = jest.fn()
+    const { view } = await renderSheet({ seed: seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 }), onClose })
+    await fireEvent.changeText(view.getByTestId('rule-editor-name'), 'Groceries')
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    const close = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    await waitFor(() => expect(view.getByTestId('rule-editor-save')).toBeDisabled())
+    await close()
+    await act(async () => fail(new ApiError('network')))
+    expect(await view.findByText("We couldn't confirm the save")).toBeOnTheScreen()
+    await close()
+    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(alert).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(view.getByTestId('rule-editor-name'), 'Groceries and more')
+    await close()
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(2)
+    alert.mockRestore()
   })
 
   it('sends one request for two quick taps on Save', async () => {

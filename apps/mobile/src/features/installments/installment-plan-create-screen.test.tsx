@@ -154,8 +154,14 @@ describe('what the installment form reports as changed', () => {
 
   it.each([['needed', true, false], ['found', false, false], ['missing', false, true]] as const)('follows a save without an answer: %s', async (status, blocksSave, changed) => {
     const onDirtyChange = jest.fn()
-    const { view } = await renderScreen({ onDirtyChange, saveCheck: { status, blocksSave, check: jest.fn(), watch: jest.fn() } })
+    const i18n = await initMobileI18n('en')
+    const screen = (props: Partial<InstallmentPlanCreateScreenProps>) => <I18nextProvider i18n={i18n}><InstallmentPlanCreateScreen accountId={7} currency="EUR" failure={null} onClose={jest.fn()} onDirtyChange={onDirtyChange} onSubmit={jest.fn()} pending={false} {...props} /></I18nextProvider>
+    const view = await render(screen({}))
     await fireEvent.changeText(view.getByLabelText('Total'), '100')
+    await view.rerender(screen({ saveCheck: { status, blocksSave, check: jest.fn(), watch: jest.fn() } }))
     expect(onDirtyChange).toHaveBeenLastCalledWith(changed)
+    // What is typed after that save can still be lost.
+    await fireEvent.changeText(view.getByLabelText('Total'), '200')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 })
