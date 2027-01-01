@@ -1,13 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { checkLostCreate, forgetLostCreate, foundLostCreate, readAnew, rememberLostCreate } from '@/lib/api/lost-create'
 
 import {
+  categoriesEndpoint,
   categoryCreateWriteSchema,
   categoryEditWriteSchema,
   createCategoryEditEndpoint,
@@ -16,8 +18,8 @@ import {
   type CategoryCreateWrite,
   type CategoryEditWrite,
 } from './categories-contract'
-import { findVisibleCategory, isEditAllowed, isVisibleRoot } from './category-management-model'
-import { categoriesKey } from './use-categories'
+import { categoryEntries, findVisibleCategory, isEditAllowed, isVisibleRoot } from './category-management-model'
+import { categoriesKey, readCategoriesNow } from './use-categories'
 
 export type CategoryWriteInput =
   | Readonly<{ type: 'create'; payload: CategoryCreateWrite }>
@@ -26,6 +28,7 @@ export type CategoryWriteGate = Readonly<CategoryWriteInput>
 export type CategoryWriteFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'request' | 'cancelled' | 'unknown' | 'general'
 
 export const categoryWriteUnknownKey = (epochId: number) => ['category-write-unknown', epochId] as const
+const lostCategoryKey = (epochId: number) => ['category-write-lost', epochId] as const
 export const categoryWriteDemoKey = (epochId: number) => ['category-write-demo-locked', epochId] as const
 
 class CategoryWriteBlockedError extends Error {
@@ -33,6 +36,34 @@ class CategoryWriteBlockedError extends Error {
     super(message)
     this.name = 'CategoryWriteBlockedError'
   }
+}
+
+/**
+ * Lets categories be changed again after `gate`, a write without an answer: `categories` was read after it,
+ * so the person sees what became of it. A create that is not there may still arrive: see `lost-create.ts`.
+ */
+export function releaseCategoryWrites(queryClient: QueryClient, epochId: number, gate: CategoryWriteGate, categories: CategoriesResponse): void {
+  foundLostCreate(queryClient, lostCategoryKey(epochId), categoryEntries(categories))
+  if (queryClient.getQueryData(categoryWriteUnknownKey(epochId)) === gate) queryClient.setQueryData(categoryWriteUnknownKey(epochId), null)
+}
+
+/** For the list page: reads the list after the write without an answer, and then lets categories be changed again. */
+export function useCategoryWriteReview(): { gate: CategoryWriteGate | null; review: () => Promise<void> } {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useCategoryWriteReview requires an authenticated runtime')
+  const { apiClient, epochId } = runtime
+  const queryClient = useQueryClient()
+  const gate = useCategoryWriteGate()
+  const review = useCallback(async () => {
+    if (!gate) return
+    try {
+      const categories = await readAnew(queryClient, { queryKey: categoriesKey(epochId), queryFn: () => apiClient.read(categoriesEndpoint) })
+      releaseCategoryWrites(queryClient, epochId, gate, categories)
+    } catch {
+      // Not read, so nothing is known yet: the page shows the failed refresh, and the next one tries again.
+    }
+  }, [apiClient, epochId, gate, queryClient])
+  return { gate, review }
 }
 
 /**
@@ -69,6 +100,7 @@ export function useCategoryWriteGate(): CategoryWriteGate | null {
   const queryClient = useQueryClient()
   useEffect(() => {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-unknown' && query.queryKey[1] !== runtime.epochId })
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-lost' && query.queryKey[1] !== runtime.epochId })
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-demo-locked' && query.queryKey[1] !== runtime.epochId })
   }, [queryClient, runtime.epochId])
   const query = useQuery<CategoryWriteGate | null>({ queryKey: categoryWriteUnknownKey(runtime.epochId), queryFn: () => Promise.resolve(null), enabled: false, gcTime: Infinity })
@@ -113,8 +145,9 @@ export function useCategoryWrite() {
         : { type: 'edit' as const, categoryId: input.categoryId, payload: parsed as CategoryEditWrite })
       inFlight.current = true
       try {
+        if (frozen.type === 'create') await checkLostCreate(queryClient, lostCategoryKey(runtime.epochId), async () => categoryEntries(await readCategoriesNow(runtime.apiClient, queryClient, runtime.epochId)))
         try {
-          return await runtime.apiClient.write(
+          const saved = await runtime.apiClient.write(
             frozen.type === 'create' ? createCategoryEndpoint : createCategoryEditEndpoint(frozen.categoryId),
             {
               body: frozen.payload,
@@ -126,9 +159,14 @@ export function useCategoryWrite() {
               },
             },
           )
+          if (frozen.type === 'create') forgetLostCreate(queryClient, lostCategoryKey(runtime.epochId))
+          return saved
         } catch (error) {
           const failure = classifyCategoryWriteFailure(error)
-          if (failure === 'unknown') queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), frozen)
+          if (failure === 'unknown') {
+            queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), frozen)
+            if (frozen.type === 'create') rememberLostCreate(queryClient, lostCategoryKey(runtime.epochId), frozen.payload.name, categoryEntries(categories))
+          }
           if (failure === 'demo') queryClient.setQueryData(categoryWriteDemoKey(runtime.epochId), true)
           throw error
         }

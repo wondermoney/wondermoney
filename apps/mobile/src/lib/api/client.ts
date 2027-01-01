@@ -189,10 +189,11 @@ const throwTrustedAuthError = async (
 }
 
 /**
- * A request for which there was no token to send it with. An ended session and a missing second factor
- * say so; anything else is a check that got no answer, usually because the server can't be reached.
- * That is no loss of access, which is how `auth-session` reads. A write is marked as never having left
- * the phone (`pre-dispatch`).
+ * A request for which there was no token to send it with, or whose token the server refused. An ended
+ * session and a missing second factor say so; anything else is a check that got no answer, usually
+ * because the server can't be reached, or a write whose session has been renewed since. That is no loss
+ * of access, which is how `auth-session` reads. A write is marked as one that can't have been saved
+ * (`pre-dispatch`).
  */
 const throwNoTokenError = async (authRecovery: AuthRecoveryCoordinatorPort, options?: ApiErrorOptions): Promise<never> => {
   const result = await authRecovery.recoverTrustedUnauthorized().catch(() => null)
@@ -321,6 +322,9 @@ export const createApiClient = ({
   authRecovery,
   operationScope,
 }: ApiClientDependencies): ApiClient => {
+  /** The token that replaced one the server refused a write with, until the server takes a request with it. */
+  let renewedGeneration: number | null = null
+
   const dispatch = async (
     endpoint: ReadEndpoint<unknown> | WriteEndpoint<unknown> | RawReadEndpoint | StreamEndpoint,
     snapshot: TokenSnapshot,
@@ -342,7 +346,9 @@ export const createApiClient = ({
       ...(responseType === undefined ? {} : { responseType }),
       ...(onChunk === undefined ? {} : { onChunk }),
     }
-    return transport.request(request)
+    const response = await transport.request(request)
+    if (response.status !== 401) renewedGeneration = null
+    return response
   }
 
   /** Sends under the lease, within the endpoint's limit; a 401 is replayed once with the refreshed token. */
@@ -478,13 +484,20 @@ export const createApiClient = ({
           if (signal.aborted) throw new SessionOperationCancelledError()
 
           if (response.status === 401) {
-            try {
-              await authRecovery.refreshAfterUnauthorized(initial.snapshot)
-            } catch {
-              // Trusted recovery below remains the sole classifier for this 401.
-            }
+            // The API answers `unauthorized` before it does any work, so nothing was saved, however long
+            // finding out why takes. Any other 401 doesn't say so.
+            const refusedSession = parseCommonErrorEnvelope(response.body)?.code === 'unauthorized'
+            if (refusedSession) dispatchState = 'pre-dispatch'
+            const refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
+              .catch((): TokenSnapshotResult => ({ status: 'unavailable' }))
             if (signal.aborted) throw new SessionOperationCancelledError()
-            return throwTrustedAuthError(authRecovery)
+            // A session that was renewed and is refused again is a loss of access, not one to try again.
+            const refusedAgain = refreshed.status === 'available' && renewedGeneration === initial.snapshot.tokenGeneration
+            if (refreshed.status === 'available') renewedGeneration = refreshed.snapshot.tokenGeneration
+            // Trusted recovery remains the sole classifier for this 401.
+            return refusedSession && !refusedAgain
+              ? throwNoTokenError(authRecovery, { writeDispatchState: dispatchState })
+              : throwTrustedAuthError(authRecovery)
           }
           const accepted = endpoint.successStatuses
             ? endpoint.successStatuses.includes(response.status)
@@ -499,7 +512,7 @@ export const createApiClient = ({
         throw new ApiError('cancelled', undefined, { writeDispatchState: dispatchState })
       }
       // Out of time: an ambiguous failure like a lost connection. A write that never left the
-      // phone says so, since nothing can have been saved.
+      // phone, or was refused, says so, since nothing can have been saved.
       if (error instanceof DeadlineExceededError) {
         throw new ApiError('network', undefined, dispatchState === 'pre-dispatch' ? { writeDispatchState: dispatchState } : undefined)
       }

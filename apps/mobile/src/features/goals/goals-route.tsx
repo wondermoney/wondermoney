@@ -26,6 +26,17 @@ export function GoalsRoute() {
     reviewedUnknown.current = true
     void query.refetch()
   }, [query, unknownGate])
+  // The list shows what each goal holds, so reading it ends the lock after money was moved without an answer.
+  const refresh = async () => {
+    const open = (query.data?.goals ?? []).map((goal) => goal.goalKey).filter((goalId) => goalMutation.isGoalUnknown(goalId))
+    if (open.length === 0) { await query.refetch(); return }
+    try {
+      const { goals } = await query.readAnew()
+      for (const goalId of open) if (goals.some((goal) => goal.goalKey === goalId)) goalMutation.clearGoalUnknown(goalId)
+    } catch {
+      // Not read: the page shows the failed refresh, and the goal stays locked.
+    }
+  }
   let state: GoalsViewState
 
   if (query.isAccessTransition) state = { status: 'access-transition' }
@@ -44,7 +55,7 @@ export function GoalsRoute() {
       state={state}
       contribution={canWrite && state.status === 'loaded' && query.data?.goals.some(goal => goal.type === 'save_up' && goal.status === 'active')
         ? <GoalContribution goals={query} mutation={goalMutation} /> : null}
-      onRefresh={async () => { await query.refetch() }}
+      onRefresh={refresh}
       onLogout={signOut}
       onViewGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })}
       onCreateGoal={canWrite ? () => { if (!unknownGate) router.push('/goals/create') } : undefined}

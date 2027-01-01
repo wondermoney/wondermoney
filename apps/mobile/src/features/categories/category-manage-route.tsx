@@ -9,6 +9,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { SettingsLoading } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
+import { LostCreateArrivedError } from '@/lib/api/lost-create'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
@@ -16,11 +17,11 @@ import { categoriesEndpoint, categoryIconSchema, isIncomeCategory, parseCategory
 import { CategoryManageScreen, type CategoryManageReconciliation } from './category-manage-screen'
 import { duplicateWarnings, findVisibleCategory, reconcileCategoryWrite } from './category-management-model'
 import { displayCategoryName, parseSafeCategoryColor } from './categories-view-model'
-import { categoriesKey, useCategories } from './use-categories'
-import { categoryWriteUnknownKey, classifyCategoryWriteFailure, useCategoryWrite, type CategoryWriteFailure, type CategoryWriteGate } from './use-category-write'
+import { categoriesKey, readCategoriesNow, useCategories } from './use-categories'
+import { categoryWriteUnknownKey, classifyCategoryWriteFailure, releaseCategoryWrites, useCategoryWrite, type CategoryWriteFailure, type CategoryWriteGate } from './use-category-write'
 
 function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('Category management requires an authenticated runtime')
   const query = useCategories()
   const mutation = useCategoryWrite()
@@ -60,16 +61,11 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
     reconciliationFlight.current = true
     setReconciliation('checking')
     try {
-      const response = await queryClient.fetchQuery({
-        queryKey: categoriesKey(runtime.epochId),
-        queryFn: () => runtime.apiClient.read(categoriesEndpoint),
-        retry: false,
-        staleTime: 0,
-      })
-      const result = reconcileCategoryWrite(response, gate)
-      setReconciliation(result)
-      if (result !== 'create-neutral') queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), null)
-    } catch {
+      const response = await readCategoriesNow(runtime.apiClient, queryClient, runtime.epochId)
+      setReconciliation(reconcileCategoryWrite(response, gate))
+      releaseCategoryWrites(queryClient, runtime.epochId, gate, response)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setReconciliation('refresh-failed')
     } finally {
       reconciliationFlight.current = false
@@ -120,11 +116,15 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       guard.release()
       router.replace('/settings/categories')
     } catch (error) {
+      if (error instanceof LostCreateArrivedError) {
+        setReconciliation('create-neutral')
+        return
+      }
       const kind = classifyCategoryWriteFailure(error)
       setFailure(kind)
       if (kind === 'unknown') {
         setReconciliation('checking')
-        await reconcile(Object.freeze(input))
+        await reconcile(queryClient.getQueryData<CategoryWriteGate>(categoryWriteUnknownKey(runtime.epochId)) ?? Object.freeze(input))
       } else if (kind === 'demo') {
         demoLock.current = { epochId: runtime.epochId, locked: true }
         setDemoLock({ epochId: runtime.epochId, locked: true })

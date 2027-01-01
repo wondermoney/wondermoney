@@ -138,7 +138,7 @@ describe('LoanRepaymentWorkflow', () => {
   it('blocks every repayment action behind the unknown gate until both reads refresh', async () => {
     const resolve = jest.fn().mockResolvedValue(true)
     const { view } = await renderWorkflow({ refreshRequired: true, onResolveUnknown: resolve })
-    expect(view.getByRole('alert')).toHaveTextContent(/both repayment history and candidates/i)
+    expect(view.getByRole('alert')).toHaveTextContent(/isn't known whether your last repayment change was saved/)
     expect(view.queryByRole('button', { name: 'Review candidate' })).toBeNull()
     expect(view.queryByRole('button', { name: 'Edit allocation' })).toBeNull()
     await fireEvent.press(view.getByRole('button', { name: 'Refresh history and candidates' }))

@@ -292,6 +292,17 @@ describe('loan tools', () => {
     expect(screen.getByLabelText('Annual interest rate')).toHaveProp('value', '3')
   })
 
+  it('says once that an unanswered change may be saved, with a button that reads the loan again', async () => {
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    await addRate()
+    expect(await screen.findByText("It isn't known whether your changes were saved. Refresh the loan before you save again.")).toBeOnTheScreen()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    await fireEvent.press(button('Refresh loan data'))
+    await waitFor(() => expect(button('Add rate change')).toBeEnabled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+  })
+
   it('says that the loan was closed meanwhile, and reads it again', async () => {
     mockWrite.mockImplementationOnce(async () => {
       mockLoan = { ...loanFixture, status: 'CLOSED' }

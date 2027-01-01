@@ -843,8 +843,8 @@
     "saveOnly": "Guardar solo la cuenta",
     "confirm": "Crear cuenta manual",
     "creating": "Creando cuenta",
-    "unknownTitle": "El resultado es desconocido",
-    "unknownMessage": "La solicitud puede haber llegado al servidor, pero no se pudo verificar el resultado. No vuelvas a enviar estos datos. Consulta Cuentas; los campos coincidentes no demuestran qué solicitud creó una cuenta.",
+    "unknownTitle": "Mira primero tus cuentas",
+    "unknownMessage": "Si vuelves a enviar los mismos datos, podrías tener la cuenta dos veces. Una con el mismo nombre puede ser una que ya tenías.",
     "checkAccounts": "Consultar cuentas",
     "createAnother": "Crear otra cuenta",
     "unavailable": "No disponible",
@@ -858,7 +858,7 @@
       "access": "Ahora mismo no tienes acceso para crear una cuenta.",
       "mfa": "Se necesita una verificación adicional antes de crear una cuenta.",
       "cancelled": "La creación de la cuenta se canceló antes del envío. No se ha creado ninguna cuenta.",
-      "unknown": "No se puede confirmar el resultado de forma segura.",
+      "unknown": "No se sabe si se creó la cuenta.",
       "general": "No se pudo crear la cuenta. Revisa los datos antes de intentarlo de nuevo."
     },
     "institutionMore": "{{count}} más: sigue escribiendo para acotar",
@@ -1684,7 +1684,7 @@
     },
     "unknown": {
       "title": "El resultado es desconocido",
-      "message": "La solicitud puede haberse completado. Esta transacción revisada no puede volver a enviarse. Actualiza e inspecciona la cuenta, fecha, importe y comercio coincidentes antes de realizar otra acción.",
+      "message": "Puede que esta transacción se haya guardado, así que no se puede volver a enviar desde aquí. Búscala en la cuenta antes de añadirla de nuevo.",
       "inspect": "Actualizar e inspeccionar cuenta"
     },
     "kindLabel": "Tipo de movimiento",
@@ -2353,15 +2353,15 @@
     "refreshCategories": "Actualizar Categorías",
     "reconciliationTitle": "Comprobar el resultado",
     "reconciliation": {
-      "checking": "Actualizando las Categorías oficiales antes de cualquier otro cambio.",
-      "refresh-failed": "El resultado sigue siendo desconocido. No se repitió la solicitud. Actualiza Categorías antes de otro cambio.",
-      "create-neutral": "Categorías se actualizó, pero los nombres o colores iguales no demuestran que la creación terminara. No se repitió la solicitud.",
-      "edit-applied": "Categorías se actualizó y esta categoría coincide con todos los cambios confirmados.",
-      "edit-not-applied": "Categorías se actualizó y esta categoría no coincide con los cambios. Si hace falta, empieza de nuevo desde el estado actual; no se repitió la solicitud.",
-      "edit-not-found": "Categorías se actualizó y esta categoría personal ya no está disponible. No se repitió la solicitud."
+      "checking": "Actualizando las categorías para ver si se guardó…",
+      "refresh-failed": "No se pudieron actualizar las categorías, así que aún no se sabe si se guardó. Actualízalas antes de cambiar otra cosa.",
+      "create-neutral": "Las categorías están actualizadas. Mira si la nueva ya está antes de volver a añadirla. Una con el mismo nombre puede ser una que ya tenías.",
+      "edit-applied": "Se guardaron los cambios.",
+      "edit-not-applied": "Esta categoría no muestra tus cambios. Ábrela de nuevo si todavía quieres hacerlos.",
+      "edit-not-found": "Esta categoría ya no está disponible."
     },
     "states": {
-      "loading": "Cargando las Categorías oficiales…",
+      "loading": "Cargando las categorías…",
       "error": "No se pudo cargar Categorías. Comprueba tu conexión e inténtalo de nuevo.",
       "invalid-response": "No se pudo verificar la respuesta de Categorías.",
       "not-found": "Esta categoría no está disponible. Vuelve a Categorías y elige una categoría personal visible.",
@@ -2377,7 +2377,7 @@
       "not-found": "Esta categoría o la categoría principal ya no está disponible. Actualiza Categorías.",
       "request": "El servidor rechazó estos datos.",
       "cancelled": "La solicitud se canceló antes del envío. Nada cambió y puedes volver a confirmar.",
-      "unknown": "El resultado es desconocido. Actualiza Categorías antes de otro cambio.",
+      "unknown": "No se sabe si se guardó la categoría. Actualiza las categorías antes de cambiar otra cosa.",
       "general": "No se pudo cambiar la categoría."
     },
     "countsAsSpending": "Cuenta como gasto",
@@ -2562,7 +2562,7 @@
     "confirmUnlink": "Confirmar desvinculación",
     "unlinking": "Desvinculando…",
     "unknownTitle": "Resultado del pago desconocido",
-    "unknownMessage": "La última solicitud puede haberse completado. Todos los cambios quedan bloqueados hasta actualizar correctamente el historial y los candidatos.",
+    "unknownMessage": "No se sabe si se guardó el último cambio en los pagos. Actualiza antes de hacer otro.",
     "refreshBoth": "Actualizar historial y candidatos",
     "result": {
       "demo": "Los perfiles de demostración son de solo lectura. No cambió ninguna clasificación.",
@@ -2636,7 +2636,7 @@
     "back": "Volver al préstamo",
     "loading": "Cargando el editor del préstamo",
     "stale": "No se pudo actualizar. Se muestran los detalles del préstamo cargados anteriormente.",
-    "refreshRequired": "El resultado del último guardado es desconocido. Actualiza los datos oficiales del préstamo antes de volver a guardar o cambiar esta opción.",
+    "refreshRequired": "No se sabe si se guardaron los cambios. Actualiza el préstamo antes de volver a guardar.",
     "refreshAuthoritative": "Actualizar datos del préstamo",
     "refreshing": "Actualizando…",
     "detailsTitle": "Detalles del préstamo",
@@ -2675,9 +2675,9 @@
       "mfa": "Se necesita una verificación adicional antes de cambiar este préstamo.",
       "cancelled": "El guardado se canceló porque cambió el contexto de sesión. Revisa el formulario antes de volver a intentarlo.",
       "not-found": "Este préstamo ya no existe. El formulario no se ha borrado.",
-      "network-ambiguous": "Se perdió la conexión durante el guardado. El resultado es desconocido y la aplicación no reintentará automáticamente. Actualiza el préstamo antes de volver a intentarlo.",
+      "network-ambiguous": "$t(loanEdit.refreshRequired)",
       "invalid": "Introduce un nombre y revisa los importes, fechas y límites de caracteres.",
-      "invalid-response": "No se pudo verificar la respuesta del servidor. El formulario no se ha borrado.",
+      "invalid-response": "$t(loanEdit.refreshRequired)",
       "below-zero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Aumenta el saldo inicial del capital o revisa la fecha de inicio.",
       "general": "No se pudo guardar el cambio. El formulario no se ha borrado."
     },
@@ -3544,7 +3544,7 @@
       "safety": "La creación se envía una vez. La aplicación no reintenta ni presupone éxito si el resultado es incierto"
     },
     "failures": {
-      "unknown": "El resultado es desconocido. La aplicación comprueba ambas listas y no volverá a enviar",
+      "unknown": "No se sabe si se creó el presupuesto. Comprobando tus presupuestos",
       "demo": "Los perfiles de demostración son de solo lectura",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ya no tienes acceso para crear un presupuesto",
@@ -3552,16 +3552,16 @@
       "general": "No se pudo crear el presupuesto. Los datos se conservaron"
     },
     "unknown": {
-      "title": "Resultado de creación desconocido",
+      "title": "Puede que se haya creado el presupuesto",
       "message": "No se puede determinar el resultado. Revisa los candidatos actualizados sin tratarlos como prueba de éxito",
-      "refreshFailed": "No se pudieron actualizar las listas. No se enviará otra creación en este intento",
+      "refreshFailed": "No se pudieron actualizar tus presupuestos. Míralos antes de crear otro",
       "count": {
-        "zero": "No aparecieron candidatos nuevos",
-        "one": "Apareció un candidato nuevo",
-        "many": "Aparecieron {{count}} candidatos nuevos"
+        "zero": "No se encontró ningún presupuesto nuevo",
+        "one": "Se encontró un presupuesto nuevo",
+        "many": "Se encontraron {{count}} presupuestos nuevos"
       },
-      "candidate": "Candidato de presupuesto {{id}}",
-      "noInference": "Un candidato no confirma cómo se creó"
+      "candidate": "Presupuesto {{id}}",
+      "noInference": "Un presupuesto nuevo también puede haberse creado en otro dispositivo"
     },
     "dependents": {
       "question": "En tu hogar, ¿cuántas personas dependen de ti?",
@@ -3603,8 +3603,8 @@
     "adding": "Añadiendo categoría…",
     "newAttempt": "Iniciar un nuevo intento",
     "failures": {
-      "unknown": "El resultado es incierto. Se está actualizando el mes actual",
-      "duplicate": "El servidor indicó un duplicado. Se actualizó el mes porque la categoría puede existir",
+      "unknown": "No se sabe si se añadió la categoría. Actualizando el mes para comprobarlo",
+      "duplicate": "Puede que esta categoría ya esté en el presupuesto. Actualizando el mes para comprobarlo",
       "demo": "Los perfiles de demostración son de solo lectura",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ya no tienes acceso",
@@ -3613,11 +3613,11 @@
       "general": "No se pudo añadir la categoría"
     },
     "reconciliation": {
-      "committed": "La categoría está presente en el mes actual actualizado y se considera confirmada",
-      "absent": "La categoría está ausente. Puedes iniciar deliberadamente un nuevo intento",
-      "duplicate-present": "El servidor indicó duplicado y la categoría está presente. Puede que ya existiera",
-      "duplicate-unknown": "No se pudo confirmar el estado de la categoría. Actualiza de nuevo el mes actual antes de iniciar otro intento",
-      "refresh-failed": "No se pudo actualizar el mes actual; el resultado sigue siendo desconocido"
+      "committed": "La categoría está en el presupuesto de este mes",
+      "absent": "La categoría no está en el presupuesto de este mes. Puedes volver a intentarlo",
+      "duplicate-present": "La categoría está en el presupuesto de este mes. Puede que ya estuviera",
+      "duplicate-unknown": "No se sabe si la categoría está en el presupuesto. Actualiza el mes antes de volver a intentarlo",
+      "refresh-failed": "No se pudo actualizar el mes, así que no se sabe si se añadió la categoría"
     }
   },
   "budgetAccounts": {
@@ -3784,8 +3784,8 @@
     "previewEmergency": "Fondo de emergencia",
     "previewVacation": "Vacaciones",
     "previewTaxes": "Impuestos",
-    "createUnknownTitle": "Resultado de creación del objetivo desconocido",
-    "createUnknownMessage": "No se puede crear otro objetivo durante esta sesión. Actualiza Objetivos para revisar la lista oficial; los detalles coincidentes no confirman el resultado anterior",
+    "createUnknownTitle": "Puede que se haya creado el objetivo",
+    "createUnknownMessage": "Actualiza los objetivos para ver si ya está. No podrás crear otro objetivo hasta que vuelvas a iniciar sesión",
     "helper": "Reservas internas asignadas por finalidad",
     "tabArchived": "Archivados",
     "loading": "Cargando objetivos",
@@ -3913,18 +3913,18 @@
     "edit": "Editar detalles",
     "confirm": "Confirmar y crear",
     "creating": "Creando objetivo",
-    "unknownTitle": "Resultado de creación desconocido",
-    "unknownMessage": "Es posible que la solicitud haya llegado al servidor. Este intento exacto está bloqueado y no se volverá a enviar",
-    "reconciling": "Actualizando la lista oficial de Objetivos…",
-    "refreshFailed": "No se pudieron actualizar los Objetivos. No se puede concluir nada sobre el intento de creación",
-    "reviewGoals": "Revisa la lista de Objetivos actualizada. No confirma qué solicitud creó cada elemento",
+    "unknownTitle": "Puede que se haya creado el objetivo",
+    "unknownMessage": "No se volverá a enviar desde aquí, para que no lo tengas dos veces",
+    "reconciling": "Actualizando tus objetivos…",
+    "refreshFailed": "No se pudieron actualizar los objetivos, así que aún no se sabe si se creó",
+    "reviewGoals": "Tus objetivos están actualizados. Mira allí si se creó",
     "refreshGoals": "Actualizar Objetivos",
     "refreshingGoals": "Actualizando Objetivos",
-    "noInference": "No deduzcas el éxito por nombres, importes, fechas ni identificadores de objetivos recién visibles",
+    "noInference": "Un objetivo con el mismo nombre puede ser uno que ya tenías",
     "detailLoading": "Objetivo creado: verificando detalles",
     "detailLoadingMessage": "Se creó el objetivo con ID {{id}}. Esperando una respuesta de detalles verificada antes de abrirlo",
     "detailUnavailableTitle": "Objetivo creado, detalles no disponibles",
-    "detailUnavailableMessage": "Se creó el objetivo con ID {{id}}, pero no se pudieron verificar sus detalles oficiales. Reintentar solo consulta detalles; no crea otro objetivo",
+    "detailUnavailableMessage": "Se creó el objetivo con ID {{id}}, pero no se pudieron verificar sus detalles. Reintentar solo consulta detalles; no crea otro objetivo",
     "retryDetails": "Reintentar detalles",
     "returnGoals": "Volver a Objetivos",
     "failures": {
@@ -4025,9 +4025,11 @@
         "mfa": "Completa la autenticación multifactor antes de cambiar esta reserva",
         "not-found": "Este objetivo ya no está disponible",
         "cancelled": "El cambio de reserva se canceló al cambiar la sesión",
-        "network-ambiguous": "La conexión terminó antes de confirmar el resultado. Los cambios quedan bloqueados hasta una actualización correcta",
+        "network-ambiguous": "No se sabe si se guardó el importe. Actualiza antes de volver a cambiar este objetivo",
+        "unsent": "No se guardó el cambio. Puedes volver a intentarlo",
         "invalid-response": "No se pudo verificar la respuesta de la reserva. Actualiza antes de hacer otro cambio",
-        "general": "No se pudo completar el cambio de reserva. Se ha conservado el importe"
+        "refused": "No se pudo completar el cambio de reserva. Se ha conservado el importe",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "Queda menos de {{amount}} en este objetivo",
@@ -4045,7 +4047,9 @@
       "not-found": "Este objetivo o cuenta ya no está disponible. Actualiza antes de intentarlo de nuevo",
       "cancelled": "El cambio se canceló al cambiar la sesión",
       "network-ambiguous": "La conexión terminó antes de poder confirmar el resultado. Tus datos siguen aquí; actualiza antes de intentarlo de nuevo",
+      "unsent": "No se guardó el cambio. Puedes volver a intentarlo",
       "invalid-response": "No se pudo verificar la respuesta del servidor. Actualiza antes de intentarlo de nuevo",
+      "refused": "No se guardó el cambio. Revisa el objetivo y vuelve a intentarlo",
       "general": "No se pudo confirmar el cambio. Actualiza antes de intentarlo de nuevo"
     },
     "activity": "Actividad",
@@ -4236,15 +4240,15 @@
     "confirm": "Crear cartera",
     "creating": "Creando cartera",
     "confirming": "Confirmando cartera",
-    "confirmingMessage": "Se ha creado la cartera {{id}}. Verificando sus datos oficiales",
+    "confirmingMessage": "Se ha creado la cartera {{id}}. Cargando sus detalles",
     "detailUnavailableTitle": "Cartera creada; detalles no disponibles",
     "detailUnavailableMessage": "Se creó la cartera {{id}}, pero todavía no se pudieron verificar sus detalles",
     "retryDetail": "Reintentar detalles",
-    "unknownTitle": "Resultado de creación desconocido",
-    "unknownMessage": "La solicitud puede haber llegado al servidor. No se puede crear otra cartera en esta sesión",
-    "reconciling": "Actualizando la lista sin deducir el resultado por el nombre",
-    "refreshFailed": "No se pudo actualizar la lista. No se hicieron suposiciones por nombres duplicados",
-    "noInference": "Revisa la lista actualizada. La aplicación no deducirá el éxito por un nombre igual",
+    "unknownTitle": "Puede que se haya creado la cartera",
+    "unknownMessage": "No podrás crear otra cartera hasta que vuelvas a iniciar sesión",
+    "reconciling": "Actualizando tus carteras…",
+    "refreshFailed": "No se pudieron actualizar las carteras, así que aún no se sabe si se creó",
+    "noInference": "Tus carteras están actualizadas. Mira allí si se creó. Una con el mismo nombre puede ser una que ya tenías",
     "refreshList": "Actualizar lista",
     "options": {
       "loadingTitle": "Cargando monedas",
@@ -4260,7 +4264,7 @@
       "access": "Tu acceso ha cambiado",
       "mfa": "Se requiere verificación adicional",
       "cancelled": "La creación se canceló antes del envío",
-      "unknown": "El resultado de la creación es desconocido",
+      "unknown": "No se sabe si se creó la cartera",
       "request": "No se pudo crear con estos datos",
       "general": "No se pudo crear la cartera"
     }
@@ -4315,15 +4319,15 @@
     "validation": "Cambia al menos un campo e introduce un nombre válido",
     "nameError": "Introduce un nombre de hasta 255 caracteres.",
     "descriptionCleared": "Eliminar la descripción actual",
-    "unknownTitle": "Resultado desconocido",
-    "unknownMessage": "Se conservaron los valores enviados. Deben actualizarse los datos oficiales antes de volver a guardar",
-    "reconciling": "Actualizando los datos oficiales",
-    "reconciliationFailed": "Los datos actualizados no dieron un resultado seguro. Otro guardado sigue bloqueado",
-    "reconcileRequired": "Actualiza los datos oficiales antes de volver a guardar",
-    "notAppliedMessage": "Los datos oficiales difieren de todos los campos enviados. Confirma que los cambios no se aplicaron antes de volver a intentarlo",
-    "acknowledge": "Confirmar que no se aplicaron",
+    "unknownTitle": "Puede que se hayan guardado los cambios",
+    "unknownMessage": "Lo que escribiste sigue aquí",
+    "reconciling": "Actualizando los detalles",
+    "reconciliationFailed": "Aún no se sabe si se guardó todo. Actualiza de nuevo antes de guardar",
+    "reconcileRequired": "Actualiza los detalles antes de volver a guardar",
+    "notAppliedMessage": "No se guardó ninguno de los cambios. Continúa para volver a guardarlos",
+    "acknowledge": "Continuar",
     "appliedTitle": "Cambios confirmados",
-    "appliedMessage": "Todos los campos enviados coinciden con los datos oficiales de la cartera",
+    "appliedMessage": "Se guardaron todos los cambios",
     "continue": "Continuar",
     "refresh": "Actualizar detalles",
     "states": {
@@ -4345,7 +4349,7 @@
       "mfa": "Se requiere verificación adicional",
       "not-found": "Esta cartera ya no está disponible",
       "cancelled": "El guardado se canceló antes del envío",
-      "unknown": "El resultado es desconocido",
+      "unknown": "No se sabe si se guardaron los cambios",
       "request": "No se aceptaron los cambios",
       "general": "No se pudieron guardar los ajustes"
     }
@@ -4936,6 +4940,7 @@
     "retry": "Intentar de nuevo",
     "saving": "Guardando cambio…",
     "saveError": "No se pudo confirmar este cambio. Tus preferencias se están actualizando desde el servidor.",
+    "unsent": "No se guardó el cambio. Puedes volver a intentarlo.",
     "push": {
       "title": "Notificaciones push",
       "description": "Recibe avisos en este teléfono. Cada uno está desactivado hasta que lo activas, y el teléfono pide permiso la primera vez. Si activas el correo y las notificaciones push, recibes ambos.",
@@ -7105,7 +7110,7 @@
     "invalid": "Introduce un importe positivo dentro del límite, con los decimales de la moneda.",
     "stale": "Las cifras han cambiado. Revisa los nuevos importes antes de volver a intentarlo.",
     "gone": "No se ha movido nada. Las cifras han cambiado y este cambio ya no es posible.",
-    "failed": "No se ha podido confirmar el cambio. Revisa el plan de este mes antes de volver a intentarlo."
+    "failed": "No se movió el dinero. Puedes volver a intentarlo."
   },
   "budgetAdjustment": {
     "starting": "Saldo inicial",

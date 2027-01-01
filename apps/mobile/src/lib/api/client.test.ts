@@ -12,7 +12,9 @@ import {
   type ApiClientDependencies,
   type AuthRecoveryCoordinatorPort,
   type HttpRequest,
+  type HttpResponse,
 } from './client'
+import { REQUEST_LIMIT_MS } from './request-limits'
 import { readEndpoint, writeEndpoint } from './runtime-schema'
 
 jest.mock('@/lib/telemetry/error-reporting', () => ({ captureError: jest.fn() }))
@@ -540,6 +542,107 @@ describe('API client', () => {
     it.each([['session-revoked', 'auth-session'], ['mfa-required', 'mfa-required']] as const)('keeps a %s session as it is', async (status, code) => {
       const error = await failWith((port) => { port.recoverTrustedUnauthorized.mockResolvedValue({ status }) })
       expect(error).toMatchObject({ code, status: 401 })
+    })
+  })
+
+  describe('a write the server refuses with a 401', () => {
+    const endpoint = writeEndpoint({ method: 'PUT', path: '/write', schema: z.object({ saved: z.boolean() }) })
+    const answers = <Value>(value: Value) => async () => ({ data: value, error: null })
+    const session = { session: { accessToken: 'token-0' } }
+    /** A server that renews the session each time, and then knows it by its new token. */
+    const renewing = () => {
+      let renewals = 0
+      const current = async () => ({ data: { session: { accessToken: `token-${renewals}` } }, error: null })
+      return { getSession: current, refreshSession: () => { renewals += 1; return current() } }
+    }
+    const open = (
+      auth: Partial<Parameters<typeof createAuthRecoveryCoordinator>[0]['auth']>,
+      transition: () => Promise<void> = async () => undefined,
+    ) => {
+      const authRecovery = createAuthRecoveryCoordinator({
+        auth: {
+          getSession: answers(session),
+          refreshSession: async () => ({ data: { session: null }, error: { status: 503 } }),
+          getAuthenticatorAssuranceLevel: answers({ currentLevel: 'aal1', nextLevel: 'aal1' }),
+          classifyAuthError: (error) => ((error as { status?: number }).status === 401 ? 'invalid-session' : 'transient'),
+          ...auth,
+        },
+        transitionAuthenticatedContext: transition,
+      })
+      const answer: { -readonly [Key in keyof HttpResponse]: HttpResponse[Key] } = { status: 401, body: { code: 'unauthorized' } }
+      const transport = { request: jest.fn(async () => answer.status === 200 ? { status: 200, body: { amount: '1' } } : { ...answer }) }
+      return { answer, transport, client: createApiClient({ transport, authRecovery, operationScope: createSessionOperationScope() }) }
+    }
+    const commit = jest.fn()
+    const save = (client: ReturnType<typeof createApiClient>) => client.write(endpoint, { body: {}, commit }).catch((caught: unknown) => caught)
+    const refuse = async (...args: Parameters<typeof open>) => {
+      const { client, transport } = open(...args)
+      const error = await save(client)
+      expect(transport.request).toHaveBeenCalledTimes(1)
+      expect(commit).not.toHaveBeenCalled()
+      return error
+    }
+
+    it('was not saved, and is no loss of access, when the session cannot be renewed for want of an answer', async () => {
+      const error = await refuse({})
+      expect(isUnsentWrite(error)).toBe(true)
+      expect(mayHaveBeenSaved(error)).toBe(false)
+      expect(classifyAccountWriteFailure(error)).toBe('general')
+    })
+
+    it('was not saved when the renewal takes longer than the request may', async () => {
+      jest.useFakeTimers()
+      try {
+        const never = () => new Promise<never>(() => undefined)
+        let checks = 0
+        const result = refuse({ refreshSession: never, getSession: () => (checks++ < 2 ? answers(session)() : never()) })
+        await jest.advanceTimersByTimeAsync(REQUEST_LIMIT_MS)
+        expect(isUnsentWrite(await result)).toBe(true)
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it.each([
+      ['the renewal is refused', { refreshSession: async () => ({ data: { session: null }, error: { status: 401 } }) }],
+      ['there is no session left', { refreshSession: answers({ session: null }) }],
+    ])('ends the session when %s', async (_what, auth) => {
+      const transition = jest.fn(async () => undefined)
+      expect(await refuse(auth, transition)).toMatchObject({ code: 'auth-session', status: 401 })
+      expect(transition).toHaveBeenCalledWith('session-revoked')
+    })
+
+    it('still says that the session is over when what it left could not be cleared', async () => {
+      const error = await refuse({ refreshSession: answers({ session: null }) }, async () => { throw new Error('not cleared') })
+      expect(error).toMatchObject({ code: 'auth-session', status: 401 })
+    })
+
+    it('still asks for a missing second factor', async () => {
+      const error = await refuse({ getAuthenticatorAssuranceLevel: answers({ currentLevel: 'aal1', nextLevel: 'aal2' }) })
+      expect(error).toMatchObject({ code: 'mfa-required', status: 401 })
+    })
+
+    it('was not saved when the session was renewed after the refusal', async () => {
+      const error = await refuse(renewing())
+      expect(isUnsentWrite(error)).toBe(true)
+      expect(mayHaveBeenSaved(error)).toBe(false)
+    })
+
+    it('is a loss of access when the renewed session is refused as well', async () => {
+      const { client, answer } = open(renewing())
+      expect(isUnsentWrite(await save(client))).toBe(true)
+      expect(await save(client)).toMatchObject({ code: 'auth-session', status: 401 })
+      // A session that worked in between is simply old again.
+      answer.status = 200
+      await client.read(okEndpoint)
+      answer.status = 401
+      expect(isUnsentWrite(await save(client))).toBe(true)
+    })
+
+    it.each([[{}], [{ code: 'bank_credential_invalid' }]])('keeps a refusal it cannot tell was about the session (%j)', async (body) => {
+      const { client, answer } = open(renewing())
+      answer.body = body
+      expect(await save(client)).toMatchObject({ code: 'auth-session', status: 401 })
     })
   })
 

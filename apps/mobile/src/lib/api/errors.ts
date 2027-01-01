@@ -132,8 +132,10 @@ export const isPostDispatchCancellation = (error: unknown): error is ApiError & 
 )
 
 /**
- * A save that never left the phone: the session check before it got no answer, or not in time. Its
- * code is `network` like any other save without an answer, but nothing can have been saved.
+ * A save that never left the phone: the session check before it got no answer, or not in time. Or one
+ * the server refused because the session was no longer good, which has been renewed since or could not be
+ * for want of an answer. Its code is `network` like any other save without an answer, but nothing can have
+ * been saved, and it can be tried again.
  */
 export const isUnsentWrite = (error: unknown): boolean => (
   error instanceof ApiError && error.code === 'network' && error.writeDispatchState === 'pre-dispatch'

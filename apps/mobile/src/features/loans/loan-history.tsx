@@ -107,7 +107,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
             <Notice message={t('loanTools.schedule.missingInputs')} />
           ) : (query?.isError && query.data === undefined) || refreshRequired ? (
             <Notice
-              action={<Button label={t('common.retry')} loading={query?.isFetching} onPress={retry} size="sm" />}
+              action={<Button label={t(refreshRequired ? 'loanEdit.refreshAuthoritative' : 'common.retry')} loading={query?.isFetching} onPress={retry} size="sm" />}
               message={refreshRequired ? t('loanEdit.refreshRequired') : loadError}
             />
           ) : (

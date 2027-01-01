@@ -843,8 +843,8 @@
     "saveOnly": "Enregistrer le compte uniquement",
     "confirm": "Créer le compte manuel",
     "creating": "Création du compte…",
-    "unknownTitle": "Le résultat est inconnu",
-    "unknownMessage": "La demande a peut-être atteint le serveur, mais le résultat n’a pas pu être vérifié. N’envoyez pas ces détails une seconde fois. Consultez plutôt vos comptes ; des champs identiques ne prouvent pas quelle demande a créé un compte.",
+    "unknownTitle": "Regardez d’abord vos comptes",
+    "unknownMessage": "Si vous envoyez les mêmes informations une seconde fois, vous pourriez avoir ce compte en double. Un compte du même nom existait peut-être déjà.",
     "checkAccounts": "Consulter les comptes",
     "createAnother": "Créer un autre compte",
     "unavailable": "Indisponible",
@@ -858,7 +858,7 @@
       "access": "Vous n’avez pas actuellement l’accès nécessaire pour créer un compte.",
       "mfa": "Une vérification supplémentaire est nécessaire avant de créer un compte.",
       "cancelled": "La création du compte a été annulée avant l’envoi. Aucun compte n’a été créé.",
-      "unknown": "Le résultat ne peut pas être confirmé avec certitude.",
+      "unknown": "On ne sait pas si le compte a été créé.",
       "general": "Le compte n’a pas pu être créé. Vérifiez les détails avant de réessayer."
     },
     "institutionMore": "{{count}} de plus : continuez à taper pour affiner",
@@ -1684,7 +1684,7 @@
     },
     "unknown": {
       "title": "Le résultat est inconnu",
-      "message": "La demande a peut-être abouti. Cette transaction ne peut pas être envoyée une seconde fois. Actualisez et regardez le compte, la date, le montant et le commerçant avant toute autre action.",
+      "message": "Cette transaction a peut-être été enregistrée : elle ne peut pas être envoyée une seconde fois d’ici. Cherchez-la dans le compte avant de l’ajouter à nouveau.",
       "inspect": "Actualiser et voir le compte"
     },
     "kindLabel": "Nature de la transaction",
@@ -2353,12 +2353,12 @@
     "refreshCategories": "Actualiser les catégories",
     "reconciliationTitle": "Vérifier le résultat",
     "reconciliation": {
-      "checking": "Actualisation des catégories avant tout autre changement.",
-      "refresh-failed": "Le résultat est toujours inconnu. Aucune demande n’a été renvoyée. Actualisez les catégories avant tout autre changement.",
-      "create-neutral": "Les catégories sont actualisées, mais un nom ou une couleur identique ne prouve pas que cette création a abouti. Aucune demande n’a été renvoyée.",
-      "edit-applied": "Les catégories sont actualisées, et celle-ci correspond à tous les changements confirmés.",
-      "edit-not-applied": "Les catégories sont actualisées, et celle-ci ne correspond pas aux changements confirmés. Si besoin, recommencez à partir de la catégorie actuelle ; la demande n’a pas été renvoyée.",
-      "edit-not-found": "Les catégories sont actualisées, et cette catégorie personnelle n’est plus disponible. La demande n’a pas été renvoyée."
+      "checking": "Actualisation des catégories pour voir si elle a été enregistrée…",
+      "refresh-failed": "Les catégories n’ont pas pu être actualisées : on ne sait toujours pas si elle a été enregistrée. Actualisez-les avant tout autre changement.",
+      "create-neutral": "Les catégories sont à jour. Regardez si la nouvelle y est avant de l’ajouter à nouveau. Une catégorie du même nom existait peut-être déjà.",
+      "edit-applied": "Vos modifications ont été enregistrées.",
+      "edit-not-applied": "Cette catégorie ne montre pas vos modifications. Ouvrez-la à nouveau si vous voulez toujours les faire.",
+      "edit-not-found": "Cette catégorie n’est plus disponible."
     },
     "states": {
       "loading": "Chargement des catégories…",
@@ -2377,7 +2377,7 @@
       "not-found": "Cette catégorie ou la catégorie parente choisie n’est plus disponible. Actualisez les catégories.",
       "request": "Le serveur a refusé les détails de cette catégorie.",
       "cancelled": "La demande a été annulée avant l’envoi. Rien n’a changé et vous pouvez confirmer à nouveau.",
-      "unknown": "Le résultat est inconnu. Actualisez les catégories avant tout autre changement.",
+      "unknown": "On ne sait pas si la catégorie a été enregistrée. Actualisez les catégories avant tout autre changement.",
       "general": "La catégorie n’a pas pu être modifiée."
     },
     "countsAsSpending": "Compte comme une dépense",
@@ -2562,7 +2562,7 @@
     "confirmUnlink": "Confirmer la dissociation",
     "unlinking": "Dissociation…",
     "unknownTitle": "Résultat du remboursement inconnu",
-    "unknownMessage": "La dernière demande a peut-être abouti. Les remboursements ne peuvent plus être modifiés tant que l’historique et les transactions possibles ne sont pas actualisés.",
+    "unknownMessage": "On ne sait pas si votre dernière modification des remboursements a été enregistrée. Actualisez avant d’en faire une autre.",
     "refreshBoth": "Actualiser l’historique et les transactions",
     "result": {
       "demo": "La démo est en lecture seule. Aucun remboursement n’a été modifié.",
@@ -2636,7 +2636,7 @@
     "back": "Retour au prêt",
     "loading": "Chargement de l’éditeur du prêt",
     "stale": "L’actualisation a échoué. Vous voyez les détails du prêt déjà chargés.",
-    "refreshRequired": "Le résultat du dernier enregistrement est inconnu. Actualisez les données du prêt avant d’enregistrer ou de changer ce réglage à nouveau.",
+    "refreshRequired": "On ne sait pas si vos modifications ont été enregistrées. Actualisez le prêt avant d’enregistrer à nouveau.",
     "refreshAuthoritative": "Actualiser les données du prêt",
     "refreshing": "Actualisation…",
     "detailsTitle": "Détails du prêt",
@@ -2675,9 +2675,9 @@
       "mfa": "Une vérification supplémentaire est nécessaire avant de modifier ce prêt.",
       "cancelled": "L’enregistrement a été annulé, car votre session a changé. Vérifiez le formulaire avant de réessayer.",
       "not-found": "Ce prêt n’existe plus. Votre formulaire n’a pas été effacé.",
-      "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez le prêt avant de réessayer.",
+      "network-ambiguous": "$t(loanEdit.refreshRequired)",
       "invalid": "Saisissez un nom et vérifiez les montants, les dates et le nombre de caractères.",
-      "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Votre formulaire n’a pas été effacé.",
+      "invalid-response": "$t(loanEdit.refreshRequired)",
       "below-zero": "Avec cette modification, le solde passerait sous zéro une fois les remboursements déduits. Augmentez le capital à la date de début ou vérifiez cette date.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },
@@ -3544,7 +3544,7 @@
       "safety": "La création est envoyée une seule fois. Si le résultat est incertain, l’application ne réessaie pas et ne considère pas la création comme réussie"
     },
     "failures": {
-      "unknown": "Le résultat de la création est inconnu. L’application vérifie les listes de budgets et n’enverra pas de nouvelle demande",
+      "unknown": "On ne sait pas si le budget a été créé. Vérification de vos budgets en cours",
       "demo": "La démo est en lecture seule. Aucun budget n’a été créé",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Vous n’avez plus l’accès nécessaire pour créer un budget",
@@ -3552,16 +3552,16 @@
       "general": "Le budget n’a pas pu être créé. Vos saisies ont été conservées"
     },
     "unknown": {
-      "title": "Résultat de la création inconnu",
+      "title": "Le budget a peut-être été créé",
       "message": "Le résultat ne peut pas être déterminé. Regardez les budgets actualisés, sans y voir une preuve de réussite",
-      "refreshFailed": "Les listes de budgets n’ont pas pu être actualisées. Aucune autre création ne sera envoyée pour cette tentative",
+      "refreshFailed": "Vos budgets n’ont pas pu être actualisés. Regardez-les avant d’en créer un autre",
       "count": {
-        "zero": "Aucun nouveau budget n’apparaît dans la liste actualisée",
-        "one": "Un nouveau budget apparaît dans la liste actualisée",
-        "many": "{{count}} nouveaux budgets apparaissent dans la liste actualisée"
+        "zero": "Aucun nouveau budget n’a été trouvé",
+        "one": "Un nouveau budget a été trouvé",
+        "many": "{{count}} nouveaux budgets ont été trouvés"
       },
       "candidate": "Budget {{id}}",
-      "noInference": "Un budget dans la liste ne prouve pas comment il a été créé"
+      "noInference": "Un nouveau budget a aussi pu être créé sur un autre appareil"
     },
     "dependents": {
       "question": "Combien y a-t-il de personnes à charge dans votre foyer ?",
@@ -3603,8 +3603,8 @@
     "adding": "Ajout de la catégorie…",
     "newAttempt": "Faire une nouvelle tentative",
     "failures": {
-      "unknown": "Le résultat est incertain. Le mois en cours est actualisé avant toute nouvelle tentative",
-      "duplicate": "Le serveur a signalé un doublon. Le mois en cours a été actualisé, car la catégorie existe peut-être déjà",
+      "unknown": "On ne sait pas si la catégorie a été ajoutée. Actualisation du mois pour vérifier",
+      "duplicate": "Cette catégorie est peut-être déjà dans le budget. Actualisation du mois pour vérifier",
       "demo": "La démo est en lecture seule. Aucune catégorie n’a été ajoutée",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Vous n’avez plus l’accès nécessaire pour ajouter une catégorie au budget",
@@ -3613,11 +3613,11 @@
       "general": "La catégorie n’a pas pu être ajoutée. Vos valeurs ont été conservées"
     },
     "reconciliation": {
-      "committed": "La catégorie est dans le mois en cours actualisé : l’ajout est considéré comme réussi",
-      "absent": "La catégorie n’est pas dans le mois en cours actualisé. Vous pouvez faire une nouvelle tentative",
-      "duplicate-present": "Le serveur a signalé un doublon et la catégorie est dans le mois en cours actualisé. Elle existait peut-être déjà",
-      "duplicate-unknown": "L’état de la catégorie n’a pas pu être confirmé. Actualisez à nouveau le mois en cours avant toute nouvelle tentative",
-      "refresh-failed": "Le mois en cours n’a pas pu être actualisé : le résultat reste inconnu"
+      "committed": "La catégorie est dans le budget de ce mois-ci",
+      "absent": "La catégorie n’est pas dans le budget de ce mois-ci. Vous pouvez réessayer",
+      "duplicate-present": "La catégorie est dans le budget de ce mois-ci. Elle y était peut-être déjà",
+      "duplicate-unknown": "On ne sait pas si la catégorie est dans le budget. Actualisez le mois avant de réessayer",
+      "refresh-failed": "Le mois n’a pas pu être actualisé : on ne sait pas si la catégorie a été ajoutée"
     }
   },
   "budgetAccounts": {
@@ -3784,8 +3784,8 @@
     "previewEmergency": "Épargne de précaution",
     "previewVacation": "Vacances",
     "previewTaxes": "Impôts",
-    "createUnknownTitle": "Résultat de la création inconnu",
-    "createUnknownMessage": "Aucun autre objectif ne peut être créé pendant cette session. Actualisez les objectifs pour voir la liste à jour ; des détails identiques ne confirment pas le résultat précédent",
+    "createUnknownTitle": "L’objectif a peut-être été créé",
+    "createUnknownMessage": "Actualisez vos objectifs pour voir s’il y est. Vous ne pourrez créer un autre objectif qu’après vous être reconnecté",
     "helper": "Des réserves internes, chacune avec son but",
     "tabArchived": "Archivés",
     "loading": "Chargement des objectifs",
@@ -3913,14 +3913,14 @@
     "edit": "Modifier les détails",
     "confirm": "Confirmer et créer",
     "creating": "Création de l’objectif",
-    "unknownTitle": "Résultat de la création inconnu",
-    "unknownMessage": "La demande a peut-être atteint le serveur. Cette tentative est bloquée et ne sera pas renvoyée",
-    "reconciling": "Actualisation de la liste des objectifs…",
-    "refreshFailed": "Les objectifs n’ont pas pu être actualisés. Impossible de savoir si la création a abouti",
-    "reviewGoals": "Regardez la liste d’objectifs actualisée. Elle ne peut pas confirmer quelle demande a créé un élément",
+    "unknownTitle": "L’objectif a peut-être été créé",
+    "unknownMessage": "Il ne sera pas envoyé une seconde fois d’ici, pour que vous ne l’ayez pas en double",
+    "reconciling": "Actualisation de vos objectifs…",
+    "refreshFailed": "Vos objectifs n’ont pas pu être actualisés : on ne sait toujours pas s’il a été créé",
+    "reviewGoals": "Vos objectifs sont à jour. Regardez s’il y a été créé",
     "refreshGoals": "Actualiser les objectifs",
     "refreshingGoals": "Actualisation des objectifs",
-    "noInference": "Un nom, un montant ou une date identiques, ou un nouvel ID d’objectif, ne prouvent pas que la création a réussi",
+    "noInference": "Un objectif du même nom existait peut-être déjà",
     "detailLoading": "Objectif créé, vérification des détails",
     "detailLoadingMessage": "L’objectif {{id}} a été créé. Ses détails sont en cours de vérification avant son ouverture",
     "detailUnavailableTitle": "Objectif créé, détails indisponibles",
@@ -4025,9 +4025,11 @@
         "mfa": "Passez l’authentification à deux facteurs avant de changer cette réserve",
         "not-found": "Cet objectif n’est plus disponible",
         "cancelled": "Le changement de réserve a été annulé, car votre session a changé",
-        "network-ambiguous": "La connexion a été coupée avant la confirmation du résultat. L’objectif ne peut plus être modifié avant une actualisation",
+        "network-ambiguous": "On ne sait pas si le montant a été enregistré. Actualisez avant de modifier à nouveau cet objectif",
+        "unsent": "La modification n’a pas été enregistrée. Vous pouvez réessayer",
         "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Actualisez avant tout autre changement",
-        "general": "Le changement de réserve n’a pas pu aboutir. Votre montant a été conservé"
+        "refused": "Le changement de réserve n’a pas pu aboutir. Votre montant a été conservé",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "Il reste moins de {{amount}} dans cet objectif",
@@ -4045,7 +4047,9 @@
       "not-found": "Cet objectif ou ce compte n’est plus disponible. Actualisez avant de réessayer",
       "cancelled": "La modification a été annulée, car votre session a changé",
       "network-ambiguous": "La connexion a été coupée avant la confirmation du résultat. Votre saisie est toujours là ; actualisez avant de réessayer",
+      "unsent": "La modification n’a pas été enregistrée. Vous pouvez réessayer",
       "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Actualisez avant de réessayer",
+      "refused": "La modification n’a pas été enregistrée. Vérifiez l’objectif et réessayez",
       "general": "La modification n’a pas pu être confirmée. Actualisez avant de réessayer"
     },
     "activity": "Activité",
@@ -4236,15 +4240,15 @@
     "confirm": "Créer un portefeuille",
     "creating": "Création du portefeuille",
     "confirming": "Confirmation du portefeuille",
-    "confirmingMessage": "Le portefeuille {{id}} a été créé. Vérification de ses détails",
+    "confirmingMessage": "Le portefeuille {{id}} a été créé. Chargement de ses détails",
     "detailUnavailableTitle": "Portefeuille créé, détails indisponibles",
     "detailUnavailableMessage": "Le portefeuille {{id}} a été créé, mais ses détails n’ont pas encore pu être vérifiés",
     "retryDetail": "Relire les détails",
-    "unknownTitle": "Résultat de la création inconnu",
-    "unknownMessage": "La demande a peut-être atteint le serveur. Aucun autre portefeuille ne peut être créé pendant cette session",
-    "reconciling": "Actualisation de la liste des portefeuilles, sans se fier au nom",
-    "refreshFailed": "La liste des portefeuilles n’a pas pu être actualisée. Un nom identique n’a pas servi de preuve",
-    "noInference": "Regardez la liste actualisée. Un nom identique ne prouve pas que la création a réussi",
+    "unknownTitle": "Le portefeuille a peut-être été créé",
+    "unknownMessage": "Vous ne pourrez créer un autre portefeuille qu’après vous être reconnecté",
+    "reconciling": "Actualisation de vos portefeuilles…",
+    "refreshFailed": "Vos portefeuilles n’ont pas pu être actualisés : on ne sait toujours pas s’il a été créé",
+    "noInference": "Vos portefeuilles sont à jour. Regardez s’il y a été créé. Un portefeuille du même nom existait peut-être déjà",
     "refreshList": "Actualiser la liste des portefeuilles",
     "options": {
       "loadingTitle": "Chargement des devises",
@@ -4260,7 +4264,7 @@
       "access": "Votre accès a changé. Revenez à WonderMoney et réessayez",
       "mfa": "Une vérification supplémentaire est nécessaire",
       "cancelled": "La création a été annulée avant l’envoi",
-      "unknown": "Le résultat de la création est inconnu",
+      "unknown": "On ne sait pas si le portefeuille a été créé",
       "request": "Le portefeuille n’a pas pu être créé avec ces détails",
       "general": "Le portefeuille n’a pas pu être créé"
     }
@@ -4315,15 +4319,15 @@
     "validation": "Changez au moins un champ et saisissez un nom valide",
     "nameError": "Saisissez un nom de 255 caractères au maximum.",
     "descriptionCleared": "Supprimer la description actuelle",
-    "unknownTitle": "Résultat de l’enregistrement inconnu",
-    "unknownMessage": "Vos valeurs sont conservées. Les détails du portefeuille doivent être actualisés avant un autre enregistrement",
+    "unknownTitle": "Vos modifications ont peut-être été enregistrées",
+    "unknownMessage": "Ce que vous avez saisi est toujours là",
     "reconciling": "Actualisation des détails",
-    "reconciliationFailed": "Les détails actualisés n’ont pas donné de résultat sûr. L’enregistrement reste bloqué",
+    "reconciliationFailed": "On ne sait toujours pas si tout a été enregistré. Actualisez à nouveau avant d’enregistrer",
     "reconcileRequired": "Actualisez les détails avant d’enregistrer à nouveau",
-    "notAppliedMessage": "Aucun champ envoyé ne correspond aux détails actuels. Confirmez que les modifications n’ont pas été appliquées avant de réessayer",
-    "acknowledge": "Confirmer et reprendre",
+    "notAppliedMessage": "Aucune de vos modifications n’a été enregistrée. Continuez pour les enregistrer à nouveau",
+    "acknowledge": "Continuer",
     "appliedTitle": "Modifications confirmées",
-    "appliedMessage": "Tous les champs envoyés correspondent aux détails du portefeuille",
+    "appliedMessage": "Toutes vos modifications ont été enregistrées",
     "continue": "Continuer",
     "refresh": "Actualiser les détails",
     "states": {
@@ -4345,7 +4349,7 @@
       "mfa": "Une vérification supplémentaire est nécessaire",
       "not-found": "Ce portefeuille n’est plus disponible",
       "cancelled": "L’enregistrement a été annulé avant l’envoi",
-      "unknown": "Le résultat de l’enregistrement est inconnu",
+      "unknown": "On ne sait pas si vos modifications ont été enregistrées",
       "request": "Ces modifications n’ont pas été acceptées",
       "general": "Les réglages du portefeuille n’ont pas pu être enregistrés"
     }
@@ -4936,6 +4940,7 @@
     "retry": "Réessayer",
     "saving": "Enregistrement…",
     "saveError": "Cette modification n’a pas pu être confirmée. Vos préférences sont en cours d’actualisation depuis le serveur.",
+    "unsent": "La modification n’a pas été enregistrée. Vous pouvez réessayer.",
     "push": {
       "title": "Notifications push",
       "description": "Recevez des alertes sur ce téléphone. Chacune est désactivée tant que vous ne l’activez pas, et le téléphone demande l’autorisation la première fois. Si vous activez les e-mails et les notifications push, vous recevez les deux.",
@@ -7105,7 +7110,7 @@
     "invalid": "Saisissez un montant positif dans la limite indiquée, avec les décimales de la devise.",
     "stale": "Les chiffres ont changé. Vérifiez les nouveaux montants avant de réessayer.",
     "gone": "Rien n’a été déplacé. Les chiffres ont changé et cette modification n’est plus possible.",
-    "failed": "Impossible de confirmer la modification. Vérifiez le budget du mois avant de réessayer."
+    "failed": "L’argent n’a pas été déplacé. Vous pouvez réessayer."
   },
   "budgetAdjustment": {
     "starting": "Solde initial",

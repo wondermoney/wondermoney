@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 import {
   notificationPreferencesEndpoint,
@@ -46,7 +46,7 @@ export function useNotificationPreferences() {
   }
 }
 
-export type UpdateNotificationFailure = 'unknown' | 'demo' | 'access' | 'mfa' | 'unsupported' | 'cancelled'
+export type UpdateNotificationFailure = 'unknown' | 'demo' | 'access' | 'mfa' | 'unsupported' | 'cancelled' | 'unsent'
 
 export function classifyUpdateNotificationFailure(error: unknown): UpdateNotificationFailure {
   if (!(error instanceof ApiError)) return 'unknown'
@@ -60,6 +60,7 @@ export function classifyUpdateNotificationFailure(error: unknown): UpdateNotific
   // rejected but the account is untouched.
   if (error.code === 'http' && error.status === 400) return 'unsupported'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'unsent'
   return 'unknown'
 }
 

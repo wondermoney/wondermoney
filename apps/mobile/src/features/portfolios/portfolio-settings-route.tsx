@@ -37,6 +37,8 @@ export function PortfolioSettingsRoute() {
   const [linkHolder, setLinkHolder] = useState<string | null>(null)
   const [reconciling, setReconciling] = useState(false)
   const [reconciliation, setReconciliation] = useState<PortfolioSettingsReconciliation | null>(null)
+  /** What a lost save had in it that turned out not to be saved: the form opens with it again. */
+  const [unsaved, setUnsaved] = useState<Readonly<PortfolioSettingsWrite> | null>(null)
 
   const guard = useDiscardGuard({ busy: mutation.isPending || deletion.isPending })
 
@@ -56,6 +58,7 @@ export function PortfolioSettingsRoute() {
       const outcome = reconcilePortfolioSettings(portfolioId, retained, result.data)
       setReconciliation(outcome)
       if (outcome === 'applied') {
+        setUnsaved(null)
         mutation.acknowledgeReconciliation('applied')
         setFailure(null)
       }
@@ -90,7 +93,7 @@ export function PortfolioSettingsRoute() {
 
   return (
     <PortfolioSettingsScreen
-      key={`${portfolio.portfolioKey}:${mutation.unknownOutcome ? 'unknown' : 'authoritative'}`}
+      key={`${portfolio.portfolioKey}:${mutation.unknownOutcome ? 'unknown' : unsaved ? 'unsaved' : 'authoritative'}`}
       model={{ id: portfolio.portfolioKey, name: portfolio.name, description: portfolio.description ?? null, currency: portfolio.currencyKey.code, benchmarkSymbol: portfolio.benchmarkSymbol ?? null, excluded: portfolio.excluded ?? false, targetAllocation: portfolio.targetAllocation ?? null, accountLink: portfolio.accountLink ?? null }}
       accounts={accounts.data?.accounts ?? []}
       pending={mutation.isPending || deletion.isPending}
@@ -102,6 +105,7 @@ export function PortfolioSettingsRoute() {
       failure={failure}
       linkHolder={linkHolder}
       unknownPayload={mutation.unknownOutcome?.payload ?? null}
+      unsaved={unsaved}
       reconciling={reconciling}
       reconciliation={reconciliation}
       onDirtyChange={guard.setDirty}
@@ -109,6 +113,7 @@ export function PortfolioSettingsRoute() {
       onReconcile={reconcile}
       onAcknowledgeReconciliation={() => {
         if (reconciliation !== 'not-applied') return
+        setUnsaved(mutation.unknownOutcome?.payload ?? null)
         mutation.acknowledgeReconciliation('not-applied')
         setReconciliation(null)
         setFailure(null)

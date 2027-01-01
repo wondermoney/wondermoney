@@ -98,7 +98,7 @@ export function NotificationsScreen({
               />
             ) : null}
             {saving ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('notifications.saving')}</Text> : null}
-            {saveFailure ? <SettingsNotice alert message={t('notifications.saveError')} tone="destructive" /> : null}
+            {saveFailure ? <SettingsNotice alert message={t(saveFailure === 'unsent' ? 'notifications.unsent' : 'notifications.saveError')} tone="destructive" /> : null}
 
             {/* First, as on web: it pauses the emails below it. */}
             <View>

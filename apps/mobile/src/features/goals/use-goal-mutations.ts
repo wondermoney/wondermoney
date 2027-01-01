@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
-import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
@@ -21,7 +21,7 @@ import {
 } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
 
-export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'network-ambiguous' | 'invalid-response' | 'general'
+export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unsent' | 'network-ambiguous' | 'invalid-response' | 'refused' | 'general'
 
 export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (!(error instanceof ApiError)) return 'general'
@@ -31,10 +31,10 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'cancelled') return 'cancelled'
-  if (isUnsentWrite(error)) return 'general'
+  if (isUnsentWrite(error)) return 'unsent'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
-  return 'general'
+  return mayHaveBeenSaved(error) ? 'general' : 'refused'
 }
 
 type GoalMutation =
@@ -112,7 +112,9 @@ export function useGoalMutations() {
         return await runtime.apiClient.write(endpoint, { body, commit })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
-        if (error instanceof ApiError && !isUnsentWrite(error) && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
+        // Money can be counted twice, so any answer that leaves it open locks the goal until it is read again.
+        const mustRead = reserveWrite ? mayHaveBeenSaved(error) : error instanceof ApiError && error.code === 'network' && !isUnsentWrite(error)
+        if (mustRead) {
           unknownGoals.current.add(mutation.goalId)
           setLockVersion((version) => version + 1)
         }
