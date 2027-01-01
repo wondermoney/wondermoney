@@ -1,0 +1,68 @@
+---
+title: Einstellungen des Assistenten
+description: Festlegen, ob der Assistent eingeschaltet und seine Schaltfläche zu sehen ist.
+---
+
+In den Einstellungen des Assistenten verwalten Sie die Einwilligung und die Anzeige des KI-Assistenten.
+
+Hier können Sie den Assistenten pausieren, seine Schaltfläche ausblenden oder prüfen, ob er für Ihr WonderMoney-Konto verfügbar ist.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/assistant-settings-assistant.png"
+  alt="Einstellungen des Assistenten mit dem Schalter zum Einschalten, Angaben zur Einwilligung, dem Schalter zum Ausblenden der Schaltfläche und dem Bereich mit ausstehenden Änderungen."
+  caption="Hier legen Sie fest, ob der Assistent eingeschaltet ist, ob seine Schaltfläche zu sehen ist und was in seinem Protokoll steht (Bildschirm auf Englisch)."
+  width={1192}
+  height={900}
+/>
+
+## Was Sie ändern können [#what-you-can-change]
+
+- Den Assistenten ein- oder ausschalten.
+- Die Schaltfläche des Assistenten aus- oder einblenden.
+- Das Protokoll des Assistenten ansehen, wenn er eingeschaltet ist.
+- Änderungen übernehmen oder ablehnen, die unter **Ausstehende Änderungen** warten.
+
+Ist der Assistent ausgeschaltet, sollte seine Schaltfläche im normalen Gebrauch nicht mehr erscheinen.
+
+## In der mobilen App [#in-the-mobile-app]
+
+In der mobilen App gibt es den Assistenten ab Version 1.0.31. Öffnen Sie **Mehr > Assistent**. Beim ersten Mal sagt die App, was gesendet wird und an wen, und bis Sie den Assistenten einschalten, wird nichts gesendet. Haben Sie ihn in der Web-App schon eingeschaltet, fragt sie nicht noch einmal.
+
+- Antworten erscheinen, während sie geschrieben werden, und Sie können eine Antwort stoppen.
+- Der Chat wird gelöscht, wenn Sie die Seite verlassen. Nichts davon wird auf Ihrem Smartphone gespeichert.
+- Um den Assistenten auszuschalten, verwenden Sie **Mehr > Einstellungen > Datenschutz**, unter **KI-Funktionen**. Die Auswahl wird mit Ihrem WonderMoney-Konto gespeichert und gilt deshalb auch im Web.
+
+Die Schaltfläche und das Protokoll gibt es nur in der Web-App. **Assistent** fehlt unter **Mehr**, wenn auf dem Server, den Sie verwenden, kein KI-Modell eingerichtet ist oder wenn Sie die KI-Funktionen ausgeblendet haben.
+
+## Was die Einstellungen bedeuten [#what-the-settings-mean]
+
+- Der Assistent liest Ihre Daten und ändert sie nie von sich aus. Er kann eine Änderung vorschlagen, die Sie bestätigen.
+- Er verwendet zugelassene Werkzeuge nur, wenn er eingeschaltet ist.
+- Chats sind temporär: Sie werden nicht dauerhaft gespeichert.
+
+
+## Vorschläge und ausstehende Änderungen [#proposals-and-pending-changes]
+
+Der Assistent und ein KI-Client, den Sie über MCP mit der Berechtigung für Vorschläge verbunden haben, können drei Arten von Änderungen vorbereiten:
+
+- Bis zu 100 Transaktionen eine Kategorie zuweisen.
+- Bis zu 100 Transaktionen als geprüft markieren.
+- Die Notiz einer Transaktion festlegen oder leeren.
+
+Das ist ein Vorschlag: Nichts ändert sich, bis Sie ihn übernehmen. Im Chat erscheint er als Karte mit dem aktuellen und dem vorgeschlagenen Wert jeder Transaktion und den Schaltflächen **Übernehmen** und **Ablehnen**. **Einstellungen > Assistent > Ausstehende Änderungen** listet alle Vorschläge auf, die noch warten, auch die eines MCP-Clients. In der mobilen App stehen sie unter **Mehr > Ausstehende Änderungen**, mit der Anzahl der wartenden Vorschläge.
+
+- Übernehmen macht dieselbe Änderung, mit demselben Eintrag im Verlauf der Transaktion, als hätten Sie sie selbst vorgenommen. Ein zweites Übernehmen ändert nichts weiter.
+- Ein Vorschlag umfasst immer nur Transaktionen, die Sie sehen können. Wurde eine davon inzwischen gelöscht, liegt sie jetzt auf einem Konto, das Sie nicht sehen oder nur ansehen können, oder wurde die Kategorie gelöscht, schlägt das Übernehmen fehl, und nichts ändert sich.
+- Ein Vorschlag, den Sie nicht übernehmen, läuft nach sieben Tagen ab.
+- Nur Sie können einen Vorschlag übernehmen oder ablehnen, angemeldet in der App. Der Assistent, ein MCP-Client und ein API-Token können das nicht.
+- Vorschläge gehören Ihnen: Andere Mitglieder des Haushalts sehen sie nicht.
+
+## Alle KI-Funktionen ausschalten [#turn-off-every-ai-feature]
+
+Diese Seite gilt für den Assistenten. Um alle KI-Funktionen auf einmal auszuschalten, also den Assistenten, das Auslesen von Belegen, die Spaltenzuordnung per KI und den KI-Text im Monatsrückblick, verwenden Sie **Einstellungen > Datenschutz > KI-Funktionen ausblenden**. Auch Vorschläge und ausstehende Änderungen sind dann ausgeblendet, und es kann nichts Neues vorgeschlagen werden. Das gilt nur für Ihr WonderMoney-Konto. Wenn Sie es wieder ausschalten, ist der Assistent genau so, wie Sie ihn hatten.
+
+## Verwandte Seiten [#related-pages]
+
+- [Einwilligung für den KI-Assistenten](/de/docs/settings-security-privacy/ai-assistant-consent)
+- [Lesezugriff auf Banken](/de/docs/settings-security-privacy/read-only-bank-access)
+- [Einstellungen, Sicherheit und Datenschutz](/de/docs/settings-security-privacy)

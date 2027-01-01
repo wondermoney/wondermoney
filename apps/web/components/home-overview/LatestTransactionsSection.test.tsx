@@ -41,8 +41,11 @@ vi.mock("@/lib/home/ReturnVisitProvider", () => ({
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [{ myAccess: state.access }] } }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => state.access === "viewer",
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: state.access === "viewer",
+    canWrite: !(state.access === "viewer"),
+  }),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({

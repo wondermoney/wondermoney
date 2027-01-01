@@ -13,6 +13,10 @@ import type {
   PortfolioImportAssetGroupPreview,
   PortfolioImportPreviewRow,
 } from "@/lib/api/portfolio/importSessionTypes";
+import {
+  describeListing,
+  type TickerAutocompleteItem,
+} from "@/lib/hooks/use-ticker-autocomplete";
 import { getPortfolioImportReviewReasonMessageKey } from "@/lib/portfolio/import-session-resolution-reasons";
 import { cn } from "@/lib/utils";
 
@@ -20,21 +24,25 @@ import { PortfolioImportStatusBadge } from "./PortfolioImportStatusBadge";
 
 export type PortfolioImportAssetGroupDecision =
   | { action: "use_candidate"; candidateId: number }
-  | { action: "use_external_symbol"; symbol: string; name?: string }
+  | ({ action: "use_external_symbol" } & ExternalSymbolSelection)
   | { action: "skip_group"; skipReason: string };
 
-type ExternalSymbolSelection = { symbol: string; name?: string };
+/** `listing` is what the person was shown for the ticker. */
+type ExternalSymbolSelection = {
+  symbol: string;
+  listing?: TickerAutocompleteItem;
+};
 
 interface PortfolioImportAssetGroupCardProps {
   affectedRows: PortfolioImportPreviewRow[];
   decision?: PortfolioImportAssetGroupDecision;
   group: PortfolioImportAssetGroupPreview;
   onSelectCandidate: (candidateId: number) => void;
-  onSelectExternalSymbol: (selection: ExternalSymbolSelection) => void;
+  /** `undefined` takes the chosen ticker back. */
+  onSelectExternalSymbol: (selection: ExternalSymbolSelection | undefined) => void;
   onSkipGroup: () => void;
   selectedCandidateId?: number;
   selectedExternalSymbol?: string;
-  selectedExternalSymbolName?: string;
   selectedSkipReason?: string;
 }
 
@@ -52,6 +60,11 @@ function getRecommendationReasonMessageKey(reason?: string) {
   return undefined;
 }
 
+/** Whether two codes (ISINs, currencies) are both known and differ. */
+const isOther = (found: string, expected: string | undefined) =>
+  Boolean(expected?.trim()) &&
+  found.trim().toUpperCase() !== expected?.trim().toUpperCase();
+
 export function PortfolioImportAssetGroupCard({
   affectedRows,
   decision,
@@ -61,12 +74,13 @@ export function PortfolioImportAssetGroupCard({
   onSkipGroup,
   selectedCandidateId,
   selectedExternalSymbol,
-  selectedExternalSymbolName,
   selectedSkipReason,
 }: PortfolioImportAssetGroupCardProps) {
   const t = useTranslations();
   const locale = useLocale();
   const [showAlternatives, setShowAlternatives] = useState(false);
+  // The last pick when it is another asset than the file's: it can't be chosen.
+  const [refused, setRefused] = useState<TickerAutocompleteItem>();
   const chosenCandidateId =
     decision?.action === "use_candidate"
       ? decision.candidateId
@@ -75,10 +89,13 @@ export function PortfolioImportAssetGroupCard({
     decision?.action === "use_external_symbol"
       ? decision.symbol
       : selectedExternalSymbol;
-  const chosenExternalSymbolName =
-    decision?.action === "use_external_symbol"
-      ? decision.name
-      : selectedExternalSymbolName;
+  const chosenListing =
+    decision?.action === "use_external_symbol" ? decision.listing : undefined;
+  const fileCurrency = group.identity.currency;
+  const otherCurrency =
+    chosenListing?.currency && isOther(chosenListing.currency, fileCurrency)
+      ? chosenListing.currency
+      : undefined;
   const skipReason =
     decision?.action === "skip_group"
       ? decision.skipReason
@@ -86,6 +103,14 @@ export function PortfolioImportAssetGroupCard({
         (group.selectedAction === "skip_group"
           ? group.resolutionReason
           : undefined));
+  const selectTicker = (symbol: string, listing?: TickerAutocompleteItem) => {
+    const isOtherAsset =
+      listing?.isin !== undefined && isOther(listing.isin, group.identity.isin);
+    setRefused(isOtherAsset ? listing : undefined);
+    onSelectExternalSymbol(
+      symbol && !isOtherAsset ? { listing, symbol } : undefined,
+    );
+  };
   const reviewReasonKey = getPortfolioImportReviewReasonMessageKey(
     group.resolutionReason,
   );
@@ -102,12 +127,6 @@ export function PortfolioImportAssetGroupCard({
   const displayedSkipReason = skipReasonKey
     ? t(skipReasonKey as never)
     : skipReason;
-  const selectedExternalSymbolLabel = chosenExternalSymbol
-    ? {
-        name: chosenExternalSymbolName,
-        symbol: chosenExternalSymbol,
-      }
-    : null;
   const recommendedCandidate = useMemo(
     () =>
       group.candidates?.find(
@@ -399,28 +418,47 @@ export function PortfolioImportAssetGroupCard({
             </p>
           </div>
 
-          {selectedExternalSymbolLabel ? (
+          {chosenExternalSymbol ? (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2">
               <Badge variant="secondary">
                 {t("portfolio-import-selected-external-symbol")}
               </Badge>
               <span className="font-mono text-sm tabular-nums">
-                {selectedExternalSymbolLabel.symbol}
+                {chosenExternalSymbol}
               </span>
-              {selectedExternalSymbolLabel.name ? (
-                <span className="text-muted-foreground truncate text-sm">
-                  {selectedExternalSymbolLabel.name}
+              {chosenListing ? (
+                <span className="text-muted-foreground min-w-0 text-sm break-words">
+                  {describeListing(chosenListing)}
                 </span>
               ) : null}
             </div>
           ) : null}
 
+          {otherCurrency ? (
+            <p role="status" className="text-warning-text text-sm leading-6">
+              {t("portfolio-import-ticker-currency-warning", {
+                expected: fileCurrency ?? "",
+                found: otherCurrency,
+                symbol: chosenExternalSymbol ?? "",
+              })}
+            </p>
+          ) : null}
+
+          {refused ? (
+            <p role="alert" className="text-destructive-text text-sm leading-6">
+              {t("portfolio-import-ticker-isin-mismatch", {
+                expected: group.identity.isin ?? "",
+                found: refused.isin ?? "",
+                symbol: refused.symbol,
+              })}
+            </p>
+          ) : null}
+
           <div className="space-y-2">
             <TickerAutoComplete
+              acceptsTypedTicker
               variant="compact"
-              onTickerSelected={(symbol) =>
-                onSelectExternalSymbol({ symbol })
-              }
+              onTickerSelected={selectTicker}
               selectedTicker={selectedExternalSymbol}
               inputProps={{
                 "aria-label": t("portfolio-import-external-symbol-search-title"),

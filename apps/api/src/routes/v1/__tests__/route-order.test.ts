@@ -127,6 +127,7 @@ describe('route ordering', () => {
     const cases: [Method, string, string][] = [
       ['get', '/available-to-assign', 'getAvailableToAssign'],
       ['get', '/debt-strategy', 'getGoalDebtStrategy'],
+      ['get', '/left-to-pay', 'getGoalLeftToPay'],
       ['get', '/', 'listGoals'],
       ['post', '/', 'createGoal'],
     ];

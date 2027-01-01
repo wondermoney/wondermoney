@@ -3795,7 +3795,8 @@
       "amountMax": "Le montant ne peut pas dépasser {{amount}}.",
       "wrongCurrency": "Cette transaction n’a pas de montant en {{currency}}, cet objectif ne peut donc pas la financer.",
       "exceeds": "C’est plus que ce qui reste à financer. Cet objectif peut payer jusqu’à {{amount}}.",
-      "nothingLeft": "Il ne reste rien de cette transaction à financer avec cet objectif."
+      "nothingLeft": "Il ne reste rien de cette transaction à financer avec cet objectif.",
+      "paid": "Vos objectifs paient déjà cette transaction. Il ne reste rien à financer."
     },
     "heldInBudget": {
       "line": "Les catégories de votre budget contiennent déjà {{amount}}. Cet argent est toujours compris dans « Disponible à affecter ».",
@@ -5896,6 +5897,8 @@
       "skip": "Ignorer ce groupe",
       "change": "Changer",
       "resolvedAs": "Associé à {{symbol}}",
+      "otherIsin": "{{symbol}} a l’ISIN {{found}}, mais le fichier indique {{expected}}. Choisissez un autre symbole.",
+      "otherCurrency": "{{symbol}} est coté en {{found}}, mais le fichier utilise {{expected}}. Vérifiez que c’est la bonne cotation.",
       "resolvedSkipped": "Ignoré : aucune transaction de ce groupe ne sera importée",
       "submit": "Confirmer les associations",
       "submitting": "Confirmation…"
@@ -5927,7 +5930,10 @@
   "portfolioTickerSearch": {
     "placeholder": "ex. AAPL",
     "searching": "Recherche…",
-    "noResults": "Aucun symbole correspondant"
+    "noResults": "Aucun symbole correspondant",
+    "unavailable": "Ce serveur n’a pas de données de marché : la recherche de symboles n’est pas possible. Saisissez le symbole exact, p. ex. AAPL ou VWCE.DE, puis choisissez le vôtre dans la liste.",
+    "lookupFailed": "La recherche de ce symbole a échoué. Réessayez.",
+    "unknownTicker": "Ce serveur ne connaît pas ce symbole et n’a pas de données de marché pour le rechercher."
   },
   "portfolioRedemption": {
     "moreThanHeld": "C’est plus que les {{amount}} de capital du portefeuille.",
@@ -5964,6 +5970,7 @@
     "loading": "Chargement des détails de la transaction",
     "metadataError": "Les informations nécessaires pour ajouter une transaction n’ont pas pu être chargées",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "L’ajout de transactions n’est pas disponible dans la démo.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Vous n’avez plus l’accès nécessaire pour modifier ce portefeuille.",

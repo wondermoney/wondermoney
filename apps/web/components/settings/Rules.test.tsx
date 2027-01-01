@@ -27,6 +27,20 @@ const state = vi.hoisted(() => ({
   exportRules: vi.fn(),
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/rule/useRules", async (importOriginal) => {
   const actual = await importOriginal<object>();
   const { useQuery } = await import("@tanstack/react-query");
@@ -281,4 +295,20 @@ test("waits for the pending order before accepting another drag", async () => {
   fireEvent.drop(first!);
   assert.deepEqual(state.reorder.mock.calls[1], [[2, 3, 1]]);
   finish([spotify, market, netflix]);
+});
+
+test.each(["viewer", "loading"] as const)("lists and exports the rules, and changes none, while the reader is: %s", async (access) => {
+  household.access = access;
+  renderRules([netflix, { ...spotify, active: false }]);
+
+  await screen.findByText("Netflix");
+  // Off is still said in words, without the switch.
+  screen.getByText(enRules.rules.inactive);
+  assert.equal(screen.queryByRole("switch"), null);
+  assert.deepEqual(
+    screen.getAllByRole("button").map((button) => button.textContent),
+    [enRules.rules.export.action],
+  );
+  for (const item of screen.getAllByRole("listitem"))
+    assert.equal(item.getAttribute("draggable"), "false");
 });

@@ -28,7 +28,31 @@ export const tickerSearchResponseSchema = z.object({
   source: marketSourceSchema,
 })
 
-export type TickerSearchResultDto = z.infer<typeof tickerSearchResultSchema>
+const knownTickerResponseSchema = z.object({
+  results: z.array(tickerSearchResultSchema.extend({
+    financialAssetId: z.number().int().positive(),
+    isin: z.string().nullable(),
+  })),
+})
+
+/** A listing to pick. The asset's id and ISIN come with one the server has already, and not with a search result. */
+export type TickerSearchResultDto = z.infer<typeof tickerSearchResultSchema> & Partial<z.infer<typeof knownTickerResponseSchema>['results'][number]>
+
+/** What the API takes as a ticker. */
+export const TICKER_PATTERN = /^[A-Z0-9][\w.:\-/]{0,19}$/i
+
+/** The listings of a typed ticker among the assets the server has: all there is to show without market data. */
+export function createKnownTickerEndpoint(symbol: string) {
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/financial-markets/ticker/known?symbol=${encodeURIComponent(symbol)}`,
+    schema: knownTickerResponseSchema,
+  })
+}
+
+/** "Airbus SE · XPAR · EUR": what tells one listing of a ticker from another. */
+export const describeListing = ({ currency, exchange, name }: Pick<TickerSearchResultDto, 'currency' | 'exchange' | 'name'>) =>
+  [name, exchange, currency].filter(Boolean).join(' · ')
 
 export function createSearchTickersEndpoint(searchTerm: string) {
   return readEndpoint({

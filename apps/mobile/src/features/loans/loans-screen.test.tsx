@@ -37,6 +37,14 @@ describe('loan screens', () => {
     expect(without.queryByTestId('loans-summary')).not.toBeOnTheScreen()
   })
 
+  it('offers no loan to add when the household takes no changes from the person', async () => {
+    for (const loans of [[], mapLoans({ loans: [loanFixture] })]) {
+      const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} />)
+      expect(view.queryByRole('button', { name: 'Add loan' })).toBeNull()
+      await view.unmount()
+    }
+  })
+
   it('shows each loan\'s type, progress and next payment', async () => {
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans: mapLoans({ loans: [loanFixture] }) }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
     expect(view.getByText('Mortgage')).toBeOnTheScreen()

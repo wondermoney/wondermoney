@@ -2,8 +2,8 @@
 
 ## OVERVIEW
 
-Next.js 16/Fumadocs 17 site with React 19 and MDX content, `en`, `pt`, `es` and
-`it` locales (`en` is default; `it` is translated page by page), and generated search/LLM/OG endpoints. Node 26 (root `.nvmrc`)
+Next.js 16/Fumadocs 17 site with React 19 and MDX content, `en`, `pt`, `es`,
+`it` and `de` locales (`en` is default; `it` and `de` are translated page by page), and generated search/LLM/OG endpoints. Node 26 (root `.nvmrc`)
 and pnpm from the repository root; `pnpm dev:docs` at the root starts it.
 
 Next.js has breaking changes since most training data. Before writing Next-specific code, read the guide for the installed version in `../../node_modules/next/dist/docs/` (the install is hoisted to the repository root). `agentRules: false` and `experimental.agentUpgrade: false` in the Next config stop `next dev` from adding its own notes to this file.
@@ -17,7 +17,7 @@ app/llms*.{txt,mdx}/   # LLM-readable content endpoints
 app/og/                # Generated Open Graph images
 app/indexnow-key.txt/  # IndexNow key from INDEXNOW_KEY, read per request (packages/indexnow)
 app/(legal)/           # en legal pages; (legal-pt) and (legal-es) mirror them
-content/docs/          # Paired en, pt, and es MDX content; it page by page
+content/docs/          # Paired en, pt, and es MDX content; it and de page by page
 content/lastmod.json   # Each page source's hash and the date it last changed (sitemap lastmod)
 lib/content.ts         # The content files and their frontmatter schemas
 lib/source.ts          # Shared Fumadocs loader

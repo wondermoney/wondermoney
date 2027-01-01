@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import ConfirmAssetAction from "@/components/manual-asset/ConfirmAssetAction";
 import CryptoWalletSection from "@/components/manual-asset/CryptoWalletSection";
@@ -367,7 +368,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
             }
           : {})}
         actions={
-          <>
+          <WritersOnly>
             <PageActionsMenu
               loading={updateMutation.isPending || deleteMutation.isPending}
               actions={[
@@ -408,7 +409,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
                 loading={isWallet && syncMutation.isPending}
               />
             )}
-          </>
+          </WritersOnly>
         }
         note={
           <>
@@ -523,42 +524,44 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
                     ) : null}
                   </div>
                   {canEdit || canRemove ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`${t("detail.valuations.actions")}, ${day(valuation.date)}`}
-                        >
-                          <MoreHorizontal
-                            className="size-4"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {canEdit && (
-                          <DropdownMenuItem
-                            onSelect={() => openValuation(valuation)}
+                    <WritersOnly>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${t("detail.valuations.actions")}, ${day(valuation.date)}`}
                           >
-                            {t("detail.valuations.edit")}
-                          </DropdownMenuItem>
-                        )}
-                        {canRemove && (
-                          <DropdownMenuItem
-                            className="text-destructive-text focus:text-destructive-text"
-                            onSelect={() =>
-                              setPending({
-                                action: "removeValuation",
-                                valuation,
-                              })
-                            }
-                          >
-                            {t("detail.valuations.remove")}
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                            <MoreHorizontal
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {canEdit && (
+                            <DropdownMenuItem
+                              onSelect={() => openValuation(valuation)}
+                            >
+                              {t("detail.valuations.edit")}
+                            </DropdownMenuItem>
+                          )}
+                          {canRemove && (
+                            <DropdownMenuItem
+                              className="text-destructive-text focus:text-destructive-text"
+                              onSelect={() =>
+                                setPending({
+                                  action: "removeValuation",
+                                  valuation,
+                                })
+                              }
+                            >
+                              {t("detail.valuations.remove")}
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </WritersOnly>
                   ) : null}
                 </li>
               );

@@ -1,0 +1,51 @@
+---
+title: Gemeinsame Ansicht
+description: So erscheinen geteilte Konten, Budgets, Ziele und das Nettovermögen in der Ansicht jedes Mitglieds.
+---
+
+Geteilte Daten erscheinen in der Ansicht jedes Mitglieds. Ist ein Konto, ein Budget, ein Ziel oder ein Wert im Nettovermögen geteilt, sehen alle mit ihrer eigenen Anmeldung dieselben Zahlen des Haushalts.
+
+Im Haushalt liegen Konten, Transaktionen, Kategorien, Ziele, Budgets, Portfolio, Cashflow und Nettovermögen. Alle arbeiten also mit denselben Daten.
+
+<DocsImage
+  src="/images/docs/household/shared-context-shared-accounts.png"
+  alt="Die Liste der Konten, wie ein anderes Mitglied sie sieht, mit dem Hinweis an jedem geteilten Konto, wer es geteilt hat."
+  caption="Geteilte Konten erscheinen in der Ansicht jedes Mitglieds (Bildschirm auf Englisch)."
+  width={524}
+  height={299}
+/>
+
+## Was geteilt ist [#what-is-shared]
+
+- Konten, die mit dem Haushalt geteilt sind, mit Transaktionen und Salden, und private Konten, die mit Ihnen geteilt sind.
+- Budgets und [Kategorien](/de/docs/settings-security-privacy/manage-categories), wenn sie zum Haushalt gehören.
+- Ziele und ihr Fortschritt.
+- Portfolio, Cashflow und Nettovermögen, berechnet aus den Konten, die Sie sehen können.
+
+Weil alle dieselben Daten lesen, erscheinen Änderungen eines Mitglieds auch bei den anderen. Mit der Rolle Betrachter sind die geteilten Daten zu sehen, aber nicht zu ändern, und auch ein Mitglied, das ein privates Konto nur ansehen kann, kann es nicht ändern.
+
+## Wenn Mitglieder verschiedene Währungen verwenden [#when-members-use-different-currencies]
+
+Jedes Mitglied wählt seine eigene Währung und sieht darin jede Summe. Nettovermögen, Cashflow, Ausgaben nach Kategorie, Eingänge und Ausgänge auf der Seite der Transaktionen und der für Ziele verfügbare Betrag rechnen die Salden und Transaktionen der anderen Mitglieder zum Wechselkurs des Vortags in Ihre Währung um und zählen sie erst dann zusammen. So hat die Summe eine klare Bedeutung.
+
+Ein Budget ist die Ausnahme: Es behält die Währung, in der es erstellt wurde, weil seine geplanten Beträge in dieser Währung sind. Alle sehen seine Ausgaben in der Währung des Budgets. Die Transaktionen der anderen Mitglieder werden dafür zum Wechselkurs ihres Datums umgerechnet. Eine Kreditrate zählt mit ihren Zinsen und Gebühren, die zum Wechselkurs am Datum der Kreditrate aus der Währung des Kredits umgerechnet werden. Auch der Bericht „Budget und Ausgaben“ folgt dem Budget: Seine Beträge sind in der Währung des Budgets, egal wer ihn ansieht. Die Ausgaben nach Kategorie, im Bericht und auf der Seite der Konten, zählen Kreditraten genauso, in Ihrer Währung. Bei den Einnahmen aus Dividenden wird jede Dividende zum Wechselkurs des Tages, an dem sie gezahlt wurde, in Ihre Währung umgerechnet.
+
+Auch ein [Ziel](/de/docs/goals-loans/create-fund-goal) behält seine Währung. Alle weisen Geld in der Währung des Ziels zu und entnehmen es darin.
+
+Gibt es für eine Währung keinen Wechselkurs, werden die Beträge darin weggelassen, statt sie ohne Umrechnung dazuzuzählen, und die Summe ist als unvollständig gekennzeichnet. In den Berichten zu Ausgaben nach Kategorie und zu Budget und Ausgaben, bei den Ausgaben nach Kategorie auf der Seite der Konten, bei Eingängen und Ausgängen auf der Seite der Transaktionen und bei den Einnahmen aus Dividenden sagt ein Hinweis, wie viele Beträge fehlen und in welchen Währungen. Die Berichte zum Cashflow und zum Cashflow als Sankey-Diagramm zeigen denselben Hinweis, im Web und in der mobilen App.
+
+Das Diagramm mit dem Verlauf des Portfolios funktioniert genauso: Der Portfoliowert jedes Mitglieds an einem Tag wird zum Wechselkurs dieses Tages in Ihre Währung umgerechnet. Gibt es an einem Tag keinen Kurs, fehlt das Portfolio in der Summe dieses Tages, und ein Hinweis unter dem Diagramm sagt, dass der Verlauf unvollständig ist.
+
+Der Verlauf des Nettovermögens und die Rendite des Zeitraums im Dashboard des Portfolios rechnen Portfoliowerte genauso um, jeweils zum Wechselkurs des Tages, an dem der Wert erfasst wurde. Käufe und Verkäufe im Zeitraum werden zum Wechselkurs ihres eigenen Datums umgerechnet. Eine Dividende wird zum Wechselkurs des Tages umgerechnet, an dem sie gezahlt wurde, auch wenn kein Mitglied ihre Währung verwendet. Lässt sich bei einem Punkt des Nettovermögens ein Portfoliowert nicht umrechnen, fehlt dieses Portfolio darin, und der Punkt ist als unvollständig gekennzeichnet. Die Rendite eines Zeitraums wird nicht angezeigt, wenn sich der Anfangswert oder einer der Käufe oder Verkäufe nicht umrechnen lässt.
+
+Jährliche Rendite, Volatilität und maximaler Rückgang des Portfolios lesen jeden Kauf, jeden Verkauf, jede Dividende und die täglichen Portfoliowerte in Ihrer Währung, genauso umgerechnet. Fehlt für einen dieser Werte ein Wechselkurs, wird die Kennzahl nicht angezeigt, statt sie aus zwei Währungen zu berechnen.
+
+## Was getrennt bleibt [#what-stays-separate]
+
+Ein privates Konto fehlt im Bild jedes Mitglieds, mit dem es nicht geteilt ist. Es erscheint nicht in dessen Listen, Summen, Budgets, Berichten oder Nettovermögen. Wie Sie das festlegen, steht unter [Privatsphäre von Konten](/de/docs/household/account-privacy).
+
+## Verwandte Seiten [#related-pages]
+
+- [Haushalt und mehrere Personen](/de/docs/household)
+- [Privatsphäre von Konten](/de/docs/household/account-privacy)
+- [Was ist ein Haushalt?](/de/docs/household/what-is-a-household)

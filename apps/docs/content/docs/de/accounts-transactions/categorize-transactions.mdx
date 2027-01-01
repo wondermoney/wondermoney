@@ -1,0 +1,154 @@
+---
+title: Kategorien zuweisen
+description: Weisen Sie Kategorien zu, damit Transaktionen in Budgets und Übersichten richtig erscheinen.
+---
+
+Mit Kategorien ordnet WonderMoney Ausgaben in sinnvolle Bereiche wie Lebensmittel, Wohnen oder Verkehr. Sind die Kategorien gut gepflegt, lassen sich Budgets und Übersichten leichter lesen.
+
+## Zu prüfen [#review-inbox]
+
+Im Web listet die Seite **Transaktionen prüfen** auf, was noch Ihre Aufmerksamkeit braucht:
+
+- **Ohne Kategorie**: Transaktionen, die noch keine Kategorie haben. Die mit der niedrigsten Übereinstimmung stehen oben, die unsichersten also zuerst.
+- **Vorgeschlagene Kategorien**: Transaktionen mit einem Vorschlag, den Sie bestätigen oder ändern können.
+
+Die Seite zeigt nur Transaktionen, die Sie ändern können. Die auf einem Konto, das Sie nur ansehen dürfen, fehlen hier und in der Anzahl auf der **Startseite**. Mit der Rolle Betrachter gibt es nichts zu prüfen.
+
+Die mobile App hat diese Seite nicht: Öffnen Sie in der Liste der Transaktionen **Filter** und schalten Sie **Zu prüfen** ein, um die noch zu prüfenden Transaktionen im angezeigten Zeitraum zu sehen.
+
+In einer Zeile kann kurz stehen, warum sie hier ist: „Neuer Händler, noch kein Vorschlag“, „Unklar: Mehrere Kategorien passen“ oder „So wird das meist zugeordnet“. Wenn Sie eine Kategorie selbst korrigieren, zeigt die Zeile Ihre Änderung.
+
+Vorgeschlagene Kategorien sind nach Händler gruppiert. Wählen Sie in einer Zeile **Bestätigen**, bestätigen Sie die Gruppe eines Händlers in einem Schritt oder wählen Sie **Alle Vorschläge bestätigen**.
+
+Eine aufgeteilte Transaktion zeigt statt der Auswahl einer Kategorie ihre Posten. Hat der größte Posten keine Kategorie, wartet sie unter **Ohne Kategorie** mit der Schaltfläche **Bestätigen**: Bestätigen Sie, um die Posten so zu lassen, oder öffnen Sie **Bearbeiten**, um sie zu ändern.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/categorize-transactions-category-picker.png"
+  alt="Liste der Transaktionen mit geöffneter Auswahl der Kategorie: ein Suchfeld und die Kategorien unter ihrer Oberkategorie."
+  caption="Öffnen Sie die Kategorie einer Transaktion, um alle Kategorien zu sehen und die passende zu wählen (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+Aus Ihren Korrekturen lernt WonderMoney, welche Kategorie zu einem Händler gehört. Bei der nächsten Transaktion desselben Händlers geht es dann leichter.
+
+## Lokale Vorschläge [#local-suggestions]
+
+WonderMoney kann eine Kategorie vorschlagen, ohne etwas an einen KI-Dienst zu senden. Es lernt aus den Kategorien, die Sie schon bestätigt haben, also den selbst gewählten und den sicher erkannten, und vergleicht Händler, Beschreibung, Konto, Richtung und Höhe des Betrags einer neuen Transaktion mit diesem Verlauf. Ist der Treffer eindeutig, trägt es die Kategorie mit mittlerer Übereinstimmung ein. Die Transaktion steht dann trotzdem unter „Zu prüfen“, damit Sie sie bestätigen oder ändern.
+
+Vorgeschlagen wird eine Kategorie nur, wenn sie ziemlich sicher passt. Sonst bleibt die Transaktion offen, für Sie oder, wenn KI eingerichtet ist, für einen Vorschlag der KI. Der lokale Vorschlag kommt vor jedem Schritt mit KI und braucht keinen KI-Anbieter. Er sendet Ihre Daten nirgendwohin und läuft deshalb auch, wenn Sie KI in Ihren Einstellungen ausgeblendet haben. Auszahlungen und Umbuchungen bekommen so nie eine Kategorie, weil ihre Beschreibung nicht sagt, wofür das Geld war.
+
+Je mehr Transaktionen Sie bestätigen, desto besser werden die lokalen Vorschläge. Aus privaten Konten, die Sie nicht sehen können, lernen Ihre Vorschläge nie.
+
+Hat Ihr Haushalt Regeln, laufen sie bei jeder neuen Transaktion zuerst, egal ob sie von der Bank, aus einer Datei oder einem Beleg kommt oder von Hand eingetragen wird. Die Kategorie einer Regel geht der gelernten Zuordnung vor, und eine solche Transaktion wird nicht für einen Vorschlag an die KI gesendet. Regeln ändern nie eine Kategorie, die Sie selbst gewählt haben, und auch keine Beschreibung und keinen Händler, die Sie eingegeben oder bearbeitet haben. Sie laufen einmal, wenn die Transaktion ankommt: Eine spätere Synchronisierung macht Ihre Änderungen nicht rückgängig. Im Verlauf der Transaktion steht, welche Regel sie geändert hat.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Sehen Sie sich zuerst die Liste der Transaktionen an, um zu erkennen, was zusammengehört. Ist eine Transaktion Teil einer wiederkehrenden Zahlung, entscheiden Sie, ob sie jeden Monat dieselbe Kategorie bekommen soll.
+
+## Schritte [#steps]
+
+1. Öffnen Sie die Transaktion.
+2. Wählen Sie die Kategorie, die am besten passt.
+3. Ergänzen Sie eine Notiz oder den Händler, wenn das später als Gedächtnisstütze hilft.
+4. Machen Sie mit den übrigen Transaktionen ohne Kategorie genauso weiter.
+
+## Mehrere Transaktionen und gescannte Belege [#bulk-categorize-and-ocr]
+
+Wenn Sie mehreren Transaktionen auf einmal eine Kategorie zuweisen, wird sie in jede einzelne geschrieben und die Zuordnung zum Händler aktualisiert. So bleibt Ihre Wahl erhalten und hilft bei späteren Vorschlägen. Dasselbe gilt, wenn Sie die Kategorie eines Belegs bestätigen, der per Texterkennung (OCR) gelesen wurde: Gespeichert wird die Kategorie, die Sie wählen.
+
+## Eine Transaktion aufteilen [#split-a-transaction]
+
+Manche Zahlungen decken mehr als eine Sache ab: ein Einkauf im Supermarkt mit Lebensmitteln und Haushaltswaren oder eine Rechnung der Apotheke, die zum Teil ein Geschenk ist. Beim Aufteilen verteilen Sie den Betrag einer Transaktion auf mehrere Kategorien, sodass jeder Teil in seinem eigenen Budget und Bericht zählt.
+
+1. Öffnen Sie das Menü der Transaktion und wählen Sie **Bearbeiten**.
+2. Wählen Sie unter **Kategorie** die Option **Aufteilen**. Am Anfang stehen zwei Posten da: die bisherige Kategorie mit dem ganzen Betrag und ein leerer.
+3. Geben Sie jedem Posten eine Kategorie und einen Betrag, als Zahl oder als Prozentsatz der Transaktion, zum Beispiel `25%`. Zu jedem Posten können Sie eine kurze Notiz schreiben.
+4. Achten Sie auf **Noch aufzuteilen** unter den Posten. **Rest eintragen** setzt bei einem Posten ein, was noch fehlt, und **Gleichmäßig aufteilen** verteilt den Betrag zu gleichen Teilen. **Speichern** lässt sich erst wählen, wenn die Posten zusammen genau den Betrag der Transaktion ergeben.
+
+Beträge stehen in der Währung des Kontos, und Sie geben sie ohne Vorzeichen ein: Jeder Posten übernimmt das der Transaktion. Eine Aufteilung braucht mindestens zwei Posten, und keiner darf null sein.
+
+In der Liste steht bei einer aufgeteilten Transaktion statt einer Kategorie **Aufteilung** mit der Anzahl der Kategorien. Wählen Sie das, um die Posten zu sehen, oder öffnen Sie die Details der Transaktion, um sie mit ihren Notizen zu sehen. Ein Filter nach Kategorie zeigt eine aufgeteilte Transaktion, wenn mindestens einer ihrer Posten diese Kategorie hat.
+
+Um eine Aufteilung zu ändern, öffnen Sie noch einmal **Bearbeiten** und passen Sie die Posten an. Um sie aufzuheben, wählen Sie **Aufteilung entfernen** und bestätigen Sie: Die Transaktion hat dann wieder eine einzige Kategorie, die ihres größten Postens. Auch wenn eine aufgeteilte Transaktion auf anderem Weg eine einzige Kategorie bekommt, etwa beim Zuweisen für mehrere auf einmal, wird die Aufteilung entfernt. WonderMoney fragt deshalb vorher nach.
+
+Beim Speichern einer Aufteilung gilt die Transaktion als geprüft, wie beim Wählen einer Kategorie, und verschwindet aus „Zu prüfen“. Dasselbe passiert, wenn Sie eine Transaktion mit einer Ausgabengruppe aufteilen.
+
+Ändert sich der Betrag einer aufgeteilten Transaktion später, zum Beispiel weil eine vorgemerkte Zahlung gebucht wird, werden die Posten an den neuen Betrag angepasst, und die Transaktion ist wieder zu prüfen. Eine Kreditrate lässt sich nicht aufteilen, weil sie schon Tilgung und Zinsen trennt.
+
+## Schlagwörter [#tags]
+
+Schlagwörter kennzeichnen Transaktionen über Kategorien hinweg. Eine Transaktion hat eine Kategorie, kann aber mehrere Schlagwörter haben. Ein Schlagwort passt also zu allem, was sich nicht an Kategorien hält: eine Reise, eine Renovierung oder berufliche Ausgaben, die Sie sich erstatten lassen. Schlagwörter gehören zum Haushalt, alle sehen und verwenden dieselbe Liste.
+
+### Schlagwörter hinzufügen oder entfernen [#add-or-remove-tags]
+
+- **Im Web** öffnen Sie das Menü einer Transaktion, wählen **Bearbeiten** und nutzen das Feld **Schlagwörter**. Wählen Sie vorhandene aus oder geben Sie einen neuen Namen ein und wählen Sie **Schlagwort erstellen**, um es gleich anzulegen. Dasselbe Feld gibt es, wenn Sie eine Transaktion von Hand eintragen.
+- **In der mobilen App** tippen Sie auf eine Transaktion, um ihre Details zu öffnen, und wählen **Schlagwörter bearbeiten**, oder Sie wählen **Schlagwörter bearbeiten** im Menü der Zeile. Mit einem Namen unter **Neues Schlagwort** legen Sie eines an. Wenn Sie eine Transaktion von Hand eintragen, öffnet die Zeile **Schlagwörter** dieselbe Auswahl.
+
+Eine Transaktion kann bis zu 50 Schlagwörter haben. In einem Haushalt gibt es jeden Namen nur einmal, unabhängig von der Großschreibung: „Reise“ und „reise“ sind dasselbe Schlagwort.
+
+Um mehreren Transaktionen auf einmal ein Schlagwort zu geben, wählen Sie sie aus, dann **Schlagwort** in der Leiste (auch in der mobilen App) und ein Schlagwort unter **Schlagwort hinzufügen** oder **Schlagwort entfernen**. Dort stehen nur vorhandene. Neue legen Sie unter **Einstellungen → Schlagwörter** an oder beim Bearbeiten einer Transaktion. Sind alle passenden Transaktionen ausgewählt, gilt das Schlagwort für alle (siehe [Mehrere Transaktionen auf einmal ändern](/de/docs/accounts-transactions/understand-transactions#change-several-transactions-at-once)).
+
+### Nach Schlagwort ansehen und filtern [#see-and-filter-by-tag]
+
+Schlagwörter stehen als kleine Felder hinter der Kategorie, in der Liste der Transaktionen und in den Details. Jedes zeigt den Namen mit seiner Farbe als Punkt, so bleibt der Name in heller und dunkler Darstellung lesbar.
+
+Um nur Transaktionen mit Schlagwort zu sehen, öffnen Sie **Filter** und wählen Sie eines oder mehrere. Eine Transaktion passt, wenn sie mindestens eines davon hat. Der Filter gilt für den ganzen Zeitraum, nicht nur für die schon geladenen Zeilen. Die Filter der **Berichte** haben denselben Filter nach Schlagwort, im Web und ab Version 1.0.31 in der mobilen App.
+
+### Schlagwörter umbenennen, neu einfärben oder löschen [#rename-recolour-or-delete-tags]
+
+Im Web oder ab Version 1.0.31 in der mobilen App öffnen Sie **Einstellungen → Schlagwörter**. Dort benennen Sie ein Schlagwort um, ändern seine Farbe, legen ein neues an oder löschen eines. Wer den Haushalt nur ansehen darf, kann die Schlagwörter nicht ändern. Beim Löschen verschwindet ein Schlagwort von jeder Transaktion im Haushalt, die Transaktionen selbst ändern sich nicht. Vor dem Bestätigen sagt WonderMoney, wie viele Ihrer Transaktionen das Schlagwort haben, auch ausgeblendete.
+
+## Geld, das keine Ausgabe ist [#money-that-is-not-spending]
+
+Geld, das Sie zu einem Broker, in die Altersvorsorge oder auf ein Sparkonto verschieben, ist keine Ausgabe. WonderMoney hält es auf zwei Wegen aus den Ausgaben heraus.
+
+### Investments und Sparen [#investments-and-savings]
+
+Jeder Haushalt hat die vorgegebene Kategorie **Investments und Sparen** mit **Investments** und **Sparen** darunter. Diese Kategorien zählen von Anfang an nicht als Ausgabe: Ihre Transaktionen fehlen in Berichten, Budgets und im Cashflow der Startseite. Von selbst wird nichts dorthin verschoben. Wählen Sie die Kategorie bei passenden Transaktionen, wie jede andere auch. Ist eine Transaktion aufgeteilt, fehlen nur die Teile in diesen Kategorien.
+
+Jede Kategorie, auch die vorgegebenen, hat den Schalter **Zählt als Ausgabe**, außer **Einnahmen** und die Kategorien darunter: Einnahmen zählen im Cashflow immer, deshalb haben sie keinen. Der Schalter ist von Anfang an eingeschaltet, außer bei „Investments und Sparen“. Schalten Sie ihn bei einer Kategorie aus, etwa für Ihren eigenen Spartopf, dann zählen auch deren Transaktionen nicht mehr als Ausgaben. Schalten Sie ihn bei „Investments und Sparen“ ein, wenn Sie diese Transaktionen als Ausgaben zählen möchten. Mit einer Kategorie schalten Sie auch die Kategorien darunter um, und eine Kategorie unter einer, die nicht als Ausgabe zählt, zählt ebenfalls nicht.
+
+Der Schalter gilt nur für Ihren Haushalt: Alle darin sehen dieselbe Einstellung, und kein anderer Haushalt ist betroffen.
+
+- **Im Web** öffnen Sie **Einstellungen → Kategorien** und nutzen in einer beliebigen Zeile den Schalter **Zählt als Ausgabe**. Bei einer eigenen Kategorie steht er auch im Formular zum Erstellen und Bearbeiten.
+- **In der mobilen App** hat eine vorgegebene Kategorie den Schalter **Zählt als Ausgabe** in ihrer Zeile unter **Einstellungen → Kategorien**. Bei einer eigenen Kategorie finden Sie **Zählt als Ausgabe** beim Erstellen oder Bearbeiten. Kategorien, die nicht zählen, sind in der Liste gekennzeichnet.
+
+### Als Umbuchung markieren [#mark-as-transfer]
+
+WonderMoney erkennt eine Umbuchung zwischen zwei eigenen Konten, wenn es beide Seiten findet: das Geld, das ein Konto verlässt, und denselben Betrag, der höchstens ein paar Tage später auf dem anderen eingeht. Beide Zeilen zählen dann weder als Einnahme noch als Ausgabe. Eine Zahlung an einen Broker oder auf ein Konto, das Sie nicht verbunden haben, hat keine andere Seite. Sie bleibt deshalb eine Zahlung, bis Sie sie markieren. Eine Umbuchung, die Sie von Hand oder aus einem Beleg hinzufügen, wird sofort ihrer anderen Seite zugeordnet, und WonderMoney prüft auch sofort neu, wenn Sie Betrag oder Datum einer Transaktion korrigieren. Verschieben Sie das Datum mehr als drei Tage von der anderen Seite weg, gehören beide nicht mehr zusammen: Jede behält die Art, die Sie ihr gegeben haben, eine Transaktion Ihrer Bank zählt wieder als Einnahme oder Zahlung, und beide können einer anderen Transaktion zugeordnet werden.
+
+Eine Transaktion in **Einnahmen** oder einer Kategorie darunter wie **Gehalt** wird auf diesem Weg nie zur Umbuchung. Ein Gehalt bleibt also eine Einnahme, auch wenn ein oder zwei Tage später derselbe Betrag von einem anderen Konto des Haushalts abgeht. Das gilt auch für eine Aufteilung mit einem Posten in „Einnahmen“. Die einzige Ausnahme ist eine Kategorie, die WonderMoney nur vorgeschlagen hat: Haben Sie die andere Seite selbst als Umbuchung markiert, werden beide zugeordnet, außer Sie haben angegeben, dass diese Umbuchung in ein Portfolio oder ein Ziel ging, das nicht mit dem Konto verknüpft ist, auf dem das Geld eingegangen ist. Andere Kategorien, etwa **Sparen** oder eine eigene Kategorie **Umbuchungen**, hindern WonderMoney nie daran, eine Umbuchung zu erkennen. Wenn Sie oder eine Regel eine Kategorie ändern, prüft WonderMoney diese Tage sofort neu: Kommt eine Seite einer Umbuchung in „Einnahmen“, wird das Paar getrennt, und beide Zeilen sind wieder Einnahmen oder Zahlungen.
+
+Zwischen zwei Konten mit verschiedenen Währungen weichen die Beträge ab. WonderMoney rechnet den abgegangenen Betrag zum Wechselkurs des Tages um und ordnet beide einander zu, wenn der eingegangene höchstens 2 Prozent davon abweicht. Das lässt Platz für den Aufschlag und die Gebühren der Bank. Gibt es für den Tag keinen Kurs oder zwei gleich wahrscheinliche Treffer, bleiben beide Zeilen, wie sie sind, und Sie können die Umbuchung selbst markieren. Zugeordnet werden zwei Konten nur, wenn genau dieselben Personen beide sehen können: nie ein geteiltes Konto mit einem privaten und nie zwei private, die mit verschiedenen Personen geteilt sind. Ändert sich, wer ein Konto sehen kann (weil Sie es teilen oder nicht mehr teilen, es privat oder geteilt machen oder jemand den Haushalt verlässt oder zurückkommt), prüft WonderMoney die Umbuchungen dieses Kontos innerhalb von etwa einer Minute neu, ohne auf die nächste Synchronisierung zu warten: Ein Paar, das nicht mehr passt, wird getrennt, und eines, das jetzt passt, entsteht.
+
+- **Im Web** öffnen Sie das Menü der Transaktion, wählen **Bearbeiten** und schalten **Als Umbuchung markieren** ein.
+- **In der mobilen App** öffnen Sie das Menü der Zeile und wählen **Als Umbuchung markieren**.
+
+Bei Geld, das ausgeht, wählen Sie unter **Wohin es ging** das Ziel. Ist die Zahlung nicht mehr vorgemerkt und können Sie dem gewählten manuellen Konto Transaktionen hinzufügen, ist **Eingehende Transaktion hinzufügen** schon eingeschaltet. WonderMoney verknüpft dann den nächstgelegenen Eingang mit demselben Betrag, der höchstens drei Tage davor oder danach liegt, oder fügt einen hinzu und aktualisiert den Saldo. Es verknüpft nichts, wenn zwei gleich nah liegen oder wenn der nächste ausgeblendet ist, als Erstattung verknüpft ist oder in „Einnahmen“ steht, weil Sie oder eine Regel ihn dorthin gelegt haben (auch ein Posten einer Aufteilung zählt). Das Formular sagt das dann, statt den Schalter anzubieten: Ändern Sie diesen Eingang, oder speichern Sie die Umbuchung und tragen Sie den Eingang selbst ein. Bei verschiedenen Währungen prüfen Sie den eingegangenen Betrag: Ein Eingang, der höchstens 2 Prozent davon abweicht, wird verknüpft. Die Schätzung zum Kurs des Tages können Sie ändern, und fehlt der Kurs, geben Sie den Betrag ein. Korrigieren Sie später den Betrag der Zahlung, übernimmt ihn auch der von WonderMoney hinzugefügte Eintrag, solange Sie dessen Betrag nicht selbst geändert haben und beide Konten dieselbe Währung haben. Geht das nicht, fragt WonderMoney vor dem Speichern, was mit dem Eintrag geschehen soll.
+
+Eine verbundene Bank sendet ihre eigene Transaktion. WonderMoney sucht nach einem Treffer, sobald sie ankommt. Ein Portfolio oder ein Ziel ist nur ein Vermerk. Jedes Konto behält seine eigene Sichtbarkeit, auch wenn Sie ein geteiltes mit einem privaten verknüpfen.
+
+Um das rückgängig zu machen, schalten Sie im Web den Schalter aus oder wählen Sie in der mobilen App **Keine Umbuchung**. Wenn Sie es rückgängig machen, das Ziel ändern oder die ausgehende Zahlung löschen, entscheiden Sie, ob der von WonderMoney hinzugefügte Eintrag bleibt oder gelöscht wird. Ein Eintrag, den Sie behalten, zählt als Einnahme. Ein Eingang, den es schon gab, bleibt im Konto.
+
+In der mobilen App gibt es das Hinzufügen der eingehenden Transaktion und die Fragen dazu ab Version 1.0.31. In einer früheren Version müssen Sie eine Umbuchung mit einem von WonderMoney hinzugefügten Eintrag im Web rückgängig machen, ändern oder löschen.
+
+Eine von Ihnen markierte Transaktion bleibt eine Umbuchung: Die automatische Zuordnung ändert sie nie zurück. Findet sie später die andere Seite auf einem Ihrer anderen Konten, verknüpft sie beide.
+
+## Ergebnis prüfen [#review]
+
+Sehen Sie sich die Kategorien am Ende der Woche oder des Monats an und korrigieren Sie, was zu schnell geraten wurde. Einheitliche Kategorien machen Budgets und die Suche verlässlicher.
+
+## Häufige Probleme [#common-issues]
+
+- Eine einzelne Zahlung hatte mehr als einen Zweck: Teilen Sie sie auf, statt den größten Teil zu wählen.
+- Die Kategorie ist zu allgemein, um nützlich zu sein.
+- Erstattungen oder Stornos haben dieselbe Kategorie bekommen wie die ursprüngliche Abbuchung.
+- Importierte Transaktionen haben eine Kategorie übernommen, die nicht zu Ihrer Einteilung passt.
+
+## Weitere Seiten [#related-links]
+
+- [Kategorien verwalten](/de/docs/settings-security-privacy/manage-categories)
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Wiederkehrende Zahlungen](/de/docs/accounts-transactions/recurring-payments)
+- [Ausgaben im Monat verfolgen](/de/docs/budgets/track-monthly-spending)

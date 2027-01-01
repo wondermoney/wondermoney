@@ -1,0 +1,45 @@
+---
+title: Probleme beim Import ins Portfolio lösen
+description: Häufige Probleme beim CSV-Import ins Portfolio beheben.
+---
+
+Schlägt ein Import fehl oder sehen die Zahlen falsch aus, gehen Sie die folgenden Punkte durch.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/troubleshoot-portfolio-imports-error.png"
+  alt="Fenster zum Import von Transaktionen beim Prüfschritt: Die nötigen Spalten wurden nicht erkannt, und noch ist kein Feld des Portfolios zugeordnet."
+  caption="Erkennt WonderMoney die Spalten der Datei nicht, bleibt der Import bei der Zuordnung stehen, damit Sie die Spalten zuordnen können, bevor es weitergeht (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Häufige Probleme [#common-issues]
+
+- Die Datei ist kein Export des Brokers als CSV, XLS oder XLSX.
+- Nötige Spalten fehlen.
+- Ticker oder Kennungen passen nicht zur Liste der Wertpapiere.
+- Dieselben Zeilen wurden schon früher importiert.
+- Währung oder Dezimaltrennzeichen passen nicht zum Dateiformat.
+
+## Was Sie tun können [#what-to-do]
+
+1. Exportieren Sie die Datei noch einmal beim Broker.
+2. Prüfen Sie, ob Sie in das richtige Portfolio importieren.
+3. Achten Sie in der Vorschau auf Duplikate und fehlende Werte.
+4. Korrigieren Sie die Ausgangsdatei, wenn Daten, Stückzahlen oder Währungen falsch sind.
+5. Starten Sie den Import erst wieder, wenn die Vorschau stimmt.
+
+## Als Käufe gespeicherte Verkäufe [#sales-saved-as-buys]
+
+Manche Broker kennzeichnen einen Verkauf nur mit einem Plus- oder Minuszeichen. Vor dem Update vom Januar 2027 konnte WonderMoney dieses Zeichen falsch lesen und Verkäufe als Käufe speichern. Schon gespeicherte Orders werden nicht korrigiert. Löschen Sie zuerst die falschen und importieren Sie die Datei dann noch einmal: Importieren Sie sie, ohne sie vorher zu löschen, kommen die Verkäufe zu den falschen Käufen hinzu.
+
+## Wann Sie den Support kontaktieren sollten [#when-to-contact-support]
+
+Kontaktieren Sie den Support, wenn die Datei gültig ist, der Import sie aber trotzdem ablehnt, oder wenn Zeilen importiert werden, die Positionen danach aber eindeutig falsch sind.
+
+
+## Verwandte Seiten [#related-pages]
+
+- [Portfolio und Investments](/de/docs/portfolio-investments)
+- [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv)
+- [Transaktionen im Portfolio hinzufügen](/de/docs/portfolio-investments/add-portfolio-transactions)

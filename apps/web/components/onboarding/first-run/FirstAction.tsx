@@ -12,7 +12,7 @@ import OnboardingGoalsUpload from "@/components/onboarding/OnboardingGoalsUpload
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/track";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { patchFirstRunState } from "@/lib/onboarding/firstRunOnboarding";
 
 import FirstActionSetup from "./FirstActionSetup";
@@ -29,7 +29,7 @@ export default function FirstAction({
   const t = useTranslations("onboarding.firstAction");
   const router = useRouter();
   const recordCompletion = useRecordFirstRunCompletion();
-  const viewer = useIsHouseholdViewer();
+  const { viewer } = useHouseholdWriteAccess();
   const [goal, setGoal] = useState(initialGoal);
   const [picking, setPicking] = useState(false);
 

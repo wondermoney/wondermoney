@@ -32,7 +32,7 @@ import {
   useInstancePending,
 } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { buildOnboardingConnectRedirectPage } from "@/lib/onboarding/first-run/connect-redirect";
 import {
   FIRST_RUN_RESTORE_ROUTE,
@@ -56,7 +56,7 @@ export default function FirstActionSetup({
   const t = useTranslations("onboarding");
   const locale = useLocale();
   const router = useRouter();
-  const viewer = useIsHouseholdViewer();
+  const { viewer } = useHouseholdWriteAccess();
   const enableBanking = useConfirmedFeature(
     (f) =>
       f.bankSync && (f.bankSyncProviders?.includes("enable_banking") ?? true),

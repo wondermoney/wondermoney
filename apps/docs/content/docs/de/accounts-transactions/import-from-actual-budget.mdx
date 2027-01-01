@@ -1,0 +1,50 @@
+---
+title: Aus Actual Budget importieren
+description: Übernehmen Sie Ihre Transaktionen aus Actual Budget in WonderMoney und ordnen Sie jedes Konto und jede Kategorie Ihren eigenen zu.
+---
+
+Der Import aus Actual Budget liest die CSV-Datei mit Transaktionen, die Actual exportiert, und importiert die Transaktionen jedes Kontos in eines Ihrer Konten. Wenn Sie aus **All accounts** exportieren, enthält eine Datei alle Konten. Budgetbeträge, geplante Zahlungen und Regeln werden nicht importiert, ebenso wenig die vollständige Budgetdatei von Actual (das ZIP mit der Datenbank) oder sein Sync-Server.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Exportieren Sie die Transaktionen aus Actual Budget:
+
+1. Öffnen Sie **All accounts**, damit die Datei alle Konten und beide Seiten jeder Umbuchung enthält. Um nur ein Konto zu importieren, öffnen Sie stattdessen dieses.
+2. Entfernen Sie Suche und Filter: Actual exportiert die Transaktionen, die es gerade anzeigt.
+3. Öffnen Sie das Menü über den Transaktionen und wählen Sie **Export**. Actual speichert eine CSV-Datei.
+
+Auf einer selbst gehosteten Instanz brauchen Importe außerdem einen [Dateispeicher](/de/docs/self-hosting/configure#file-storage).
+
+## Schritte [#steps]
+
+1. Öffnen Sie ein beliebiges Konto und wählen Sie **Transaktionen importieren** und dann **Aus Actual Budget importieren**. Konten, die Sie in den nächsten Schritten anlegen, bekommen die Währung des Kontos, in dem Sie beginnen.
+2. Fügen Sie die CSV-Datei hinzu (bis 5 MB) und wählen Sie **Transaktionen prüfen**.
+3. Legen Sie fest, wohin jedes Actual-Konto gehört. Alle Konten der Datei stehen mit der Anzahl ihrer Zeilen da, und ein gleichnamiges Konto von Ihnen ist schon ausgewählt. Für ein Konto, das Sie noch nicht haben, wählen Sie **Neues manuelles Konto**: WonderMoney erstellt ein manuelles Konto mit dem Namen des Actual-Kontos und beginnt mit dem Saldo, mit dem die Datei für dieses Konto endet. Wählen Sie **Konten speichern**.
+4. Wählen Sie für jede Actual-Kategorie eine Kategorie. Eine Actual-Kategorie, die in Ihrer Sprache so heißt wie eine von Ihren, ist schon ausgefüllt. Großschreibung und Akzente spielen dabei keine Rolle. Die übrigen bleiben ohne Kategorie, außer Sie wählen eine.
+5. Prüfen Sie die Zeilen, wie bei jedem [Import](/de/docs/accounts-transactions/import-transactions-csv): Neue werden aufgenommen, schon vorhandene übersprungen.
+6. Wählen Sie **Importieren**. Der Import läuft im Hintergrund und zeigt, wie viele Transaktionen schon gespeichert sind. Die gewählten Kategorien werden mit ihm gespeichert.
+
+In der mobilen App hält der Import eines Exports aus Actual an, bevor etwas importiert wird, weil der Schritt für die Kategorien fehlt: Brechen Sie dort ab und importieren Sie die Datei im Web.
+
+## So werden Zeilen aus Actual importiert [#how-actual-rows-import]
+
+- **Beträge und Datum.** Actual schreibt Beträge mit Vorzeichen (Ausgänge sind negativ) und das Datum nach ISO (`2026-01-31`). Eine Datei, die Sie in einer Tabellenkalkulation geöffnet und wieder gespeichert haben, kann ein anderes Trennzeichen, Zahlenformat oder Datumsformat haben. WonderMoney erkennt das an der Datei und fragt Sie, ob der Tag oder der Monat zuerst kommt, wenn es sich nicht erkennen lässt. Verwenden Sie in der ganzen Datei dasselbe Dezimaltrennzeichen. Meldet WonderMoney gemischte Zahlenformate, exportieren Sie das Register noch einmal mit einem einheitlichen Format.
+- **Umbuchungen.** Actual nennt als Empfänger einer Umbuchung das andere Konto. Eine Zeile, deren Empfänger ein anderes Konto der Datei ist, ist also eine Seite einer Umbuchung, ebenso ein Empfänger der Form `Transfer: <Account>`. Beide Seiten werden als Umbuchungen importiert, und wenn beide Konten importiert werden, sind die zwei Zeilen zu einer Umbuchung verknüpft, die in Berichten weder als Einnahme noch als Ausgabe zählt.
+- **Aufteilungen.** Eine aufgeteilte Transaktion wird als eine Transaktion mit ihrem Gesamtbetrag importiert. Kategorie, Betrag und Notiz jedes Teils stehen in den Notizen der Transaktion. Haben alle Teile dieselbe Kategorie, übernimmt die Transaktion sie, sonst bleibt sie ohne Kategorie.
+- **Kategorien.** Eine zugeordnete Kategorie gilt als Ihre eigene Wahl, als hätten Sie sie selbst ausgewählt: Die Zeile ist als geprüft markiert und erscheint nicht unter „Zu prüfen“, WonderMoney merkt sich die Kategorie für den Händler der Zeile, und weder die gelernte Zuordnung noch eine Regel des Haushalts ersetzt sie. Eine passende Regel führt ihre anderen Aktionen trotzdem aus, wie bei jeder neuen Transaktion. Eine Zeile, die Sie ohne Kategorie lassen, übernimmt auch nicht die einer Zeile mit demselben Händler in derselben Datei.
+- **Duplikate.** Der Export aus Actual enthält keine IDs für Transaktionen. Jede Zeile wird deshalb in ihrem Konto an Datum und Betrag erkannt. Importieren Sie denselben Export noch einmal, sind seine Zeilen schon im Konto und werden übersprungen. Eine Zeile mit demselben Betrag wie eine Transaktion, die schon in ihrem Konto ist und höchstens 3 Tage entfernt liegt (etwa eine von der Bank), ist ein [mögliches Duplikat](/de/docs/accounts-transactions/import-transactions-csv#possible-duplicates): Sie wird übersprungen, außer Sie nehmen sie auf.
+- **Große Dateien.** Der Import speichert die Zeilen in Blöcken. Eine Datei mit Tausenden von Transaktionen ist so in wenigen Minuten importiert, und Sie sehen dabei den Fortschritt.
+
+## Häufige Probleme [#common-issues]
+
+- Eine Umbuchung wird als gewöhnliche Zahlung oder Einzahlung importiert. Die Datei wurde aus einem einzelnen Konto exportiert, das andere fehlt darin: Exportieren Sie aus **All accounts**.
+- Einige Transaktionen fehlen. Actual hat nur die angezeigten exportiert: Entfernen Sie Suche und Filter und exportieren Sie noch einmal.
+- Zwei Umbuchungen zwischen denselben Konten am selben Tag mit demselben Betrag werden beide als Umbuchungen importiert, aber nicht miteinander verknüpft: WonderMoney kann nicht erkennen, welche Zeilen zusammengehören.
+
+## Weitere Seiten [#related-links]
+
+- [Transaktionen aus CSV, OFX, QIF oder CAMT.053 importieren](/de/docs/accounts-transactions/import-transactions-csv)
+- [Aus YNAB importieren](/de/docs/accounts-transactions/import-from-ynab)
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)

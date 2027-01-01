@@ -21,7 +21,7 @@ import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import useEnableBankingCredential, {
   type EnableBankingCredentialResponse,
 } from "@/lib/api/user/useEnableBankingCredential";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import { useConfirmedWriter } from "./useFirstAccountChoices";
 
@@ -46,10 +46,10 @@ export function useBankKeyWaiting() {
   });
   // The server's shared key covers the household: a personal key waiting is not needed to link.
   const { credentialRequired, loading } = useBankLinkCredential({ enabled: enableBanking });
-  const viewer = useIsHouseholdViewer();
+  const { canWrite, checking } = useHouseholdWriteAccess();
   const waiting =
-    enableBanking && isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
-  return { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess };
+    enableBanking && isSuccess && isBankKeyWaiting(credential) && credentialRequired && canWrite;
+  return { waiting, enableBanking, credential, credentialRequired, loading: loading || checking, canWrite, isSuccess };
 }
 
 /**
@@ -68,7 +68,7 @@ export function useBankKeyWaiting() {
 export function BankKeyWaitingCard() {
   const t = useTranslations("homeOverview.bankKeyWaiting");
   const format = useFormatter();
-  const { waiting, enableBanking, credential, credentialRequired, loading, viewer, isSuccess } = useBankKeyWaiting();
+  const { waiting, enableBanking, credential, credentialRequired, loading, canWrite, isSuccess } = useBankKeyWaiting();
   const [wizardOpen, setWizardOpen] = useState(false);
   // Once opened, the setup stays mounted: closing it can hand over to the manual form or the import.
   const [wizardUsed, setWizardUsed] = useState(false);
@@ -81,7 +81,7 @@ export function BankKeyWaitingCard() {
   if (linkStep !== null && !linkHandled && isSuccess && !loading) {
     setLinkHandled(true);
     const step = parseSetupStep(linkStep);
-    if (enableBanking && !viewer && credentialRequired && credential?.status !== "active" &&
+    if (enableBanking && canWrite && credentialRequired && credential?.status !== "active" &&
         (linkStep === "resume" || (step && step !== "done"))) {
       setRequestedStep(step);
       setWizardOpen(true);

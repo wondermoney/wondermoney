@@ -1,0 +1,116 @@
+---
+title: Anbieter für Bankanbindungen ergänzen
+description: Einen neuen Bank-Aggregator hinter der Schnittstelle BankProvider umsetzen, registrieren und die Synchronisierung unabhängig vom Anbieter halten.
+---
+
+WonderMoney synchronisiert Bankkonten über eine Schnittstelle für Anbieter. Ein weiterer Aggregator berührt
+die Synchronisierungsdienste also nicht. Enable Banking ist die Referenzimplementierung und SimpleFIN eine zweite,
+die mit einem Token arbeitet; diese Seite ist die Checkliste für die nächste.
+
+## Die Schnittstelle [#the-seam]
+
+Alles liegt in `apps/api/src/services/bank-providers/`:
+
+- `types.ts`: die Schnittstelle `BankProvider`, die Referenz auf die Verbindung, die die Synchronisierung liest, und
+  die vereinheitlichten Formen für Konto, Saldo und Transaktion.
+- `errors.ts`: die typisierten Fehler, die ein Anbieter wirft: `RateLimitedError`, `ConsentExpiredError`,
+  `UserActionRequiredError`, `UnavailableError`. Sie entsprechen den Fehlercodes der Banksynchronisierung
+  (`rate_limited`, `consent_expired`, `authentication`, `provider_unavailable`). So erfahren die
+  Synchronisierungsdienste und das Fehlerprotokoll nie, wie die Fehler Ihres Anbieters aussehen.
+  `ProviderReportedError` steht für ein Problem, das der Aggregator für ein einzelnes Konto gemeldet hat (ein
+  `BankReportedErrorCode`, zum Beispiel `unsupported_currency`). `RequestRejectedError` ist eine Anfrage,
+  die die Bank aus einem anderen Grund als der Einwilligung abgelehnt hat (`institution_unavailable`) und die
+  ein erneutes Verbinden nicht beheben würde. `InstitutionUnavailableError` bedeutet, dass die Bank hinter dem
+  Aggregator den Aufruf nicht beantwortet (ebenfalls `institution_unavailable`); er wird wie jeder Ausfall wiederholt.
+- `registry.ts`: die einkompilierten Anbieter und der Filter `BANK_PROVIDERS`, der sie einschaltet.
+- `enable-banking.provider.ts`: die Referenzimplementierung, mit Weiterleitung zur Einwilligung.
+- `simplefin.provider.ts`: ein Anbieter, der mit einem Einrichtungs-Token statt einer Weiterleitung verbunden wird. Er
+  lehnt die Methoden für die Einwilligung ab, verbindet sich über eine eigene Route (`services/simplefin/`) und
+  liest pro Synchronisierung alle Konten in einer Anfrage.
+
+Die Synchronisierungsdienste (`account-initial-sync-account.service.ts`,
+`account-initial-sync-transaction.service.ts`) importieren nur `types.ts`. Sie importieren nie den
+Client oder die Entität eines Anbieters, und sie unterscheiden nie nach dem Namen eines Anbieters.
+
+## 1. `BankProvider` umsetzen [#1-implement-bankprovider]
+
+Legen Sie `my-provider.provider.ts` an, und setzen Sie um:
+
+| Methode | Was die Synchronisierung braucht |
+|---|---|
+| `listInstitutions` | Die Bankauswahl: eine feste ID, einen Anzeigenamen, Land und Logo. |
+| `startConnection` | Beginnt die Einwilligung und gibt die URL zurück, die der Browser öffnet. Speichern Sie hier die Zeile Ihrer Verbindung. |
+| `completeConnection` | Tauscht den Code aus dem Callback ein, markiert die Verbindung als verknüpft und speichert ihre Konten. Geben Sie `bankConnectionKey`, `accountsCreated` und das nächste Ziel des Browsers zurück. |
+| `getSessionStatus` | Ob die Einwilligung noch gilt (`active`, `ended`, `unknown`), verwendet, nachdem jedes Konto abgelehnt wurde. |
+| `listAccounts` | Die Konten der Verbindung mit Währung, IBAN, Name der Kontoinhaber und ID der Bank. Setzen Sie `reportedErrorCode` für ein Problem, das der Aggregator trotz Antwort gemeldet hat, wie die Fehlerliste von SimpleFIN: Der Lauf wird dann unter diesem Code als teilweise erfasst. |
+| `getBalances` | Die Salden des Kontos, mit einem `balanceType`, den die Rangliste der Synchronisierung kennt (`closingBooked`, `interimBooked`, `expected`, …). Lässt sich der Saldo gerade nicht abrufen, werfen Sie `UnavailableError` (Ausfall oder Zeitüberschreitung) oder `RequestRejectedError` (die Bank lehnt den Aufruf ab): Das Konto behält seinen letzten Saldo, seine Transaktionen werden trotzdem synchronisiert, und der Lauf gilt als teilweise. Werfen Sie `ConsentExpiredError` oder `UserActionRequiredError` nur, wenn die Person sich neu verbinden muss. |
+| `getTransactions` | Der ganze Zeitraum, schon getrennt in `booked`, `pending` und `voided`. Blättern Sie intern; die Synchronisierung ruft das einmal pro Konto auf. Liefert die Bank nur einen kürzeren Zeitraum als angefragt, geben Sie zurück, was sie liefert, und setzen `fetchedFrom` auf dessen ersten Tag. |
+
+Geben Sie außerdem diese Eigenschaften an:
+
+- `transactionIdentity`: welche Spalte von `Transaction` die ID Ihres Anbieters speichert, und das Präfix der festen ID
+  für Zeilen ohne eine solche. Ein Anbieter, dessen IDs fest und innerhalb eines Kontos eindeutig sind, kann
+  die allgemeine Spalte `nordigenInternalTransactionId` mit dem Anbieter als Präfix verwenden, wie
+  SimpleFIN es tut (`simplefin:<id>`). Enable Banking behält eine eigene Spalte, wegen seiner Regeln für
+  wechselnde IDs.
+- `institutionProvider`: der Wert von `AccountFinancialInstitution.provider`, den Ihre Konten verwenden.
+  `other` gibt es für neue Anbieter.
+- `consentExpires`: Setzen Sie es auf `false`, wenn der Zugriff kein Enddatum hat, wie bei SimpleFIN: Die
+  Verbindung lässt `accessValidUntil` leer, und der Scheduler synchronisiert sie trotzdem. Ohne Angabe gilt, dass
+  die Einwilligung abläuft.
+
+Werfen Sie bei jedem Aufruf des Anbieters die typisierten Fehler aus `errors.ts`. Geben Sie die Fehlerform Ihres SDK
+nicht nach außen: Die Prüfungen der Synchronisierung auf Begrenzung und Einwilligung lesen die typisierten Fehler (und den
+`status` darin).
+
+## 2. Registrieren [#2-register-it]
+
+Fügen Sie den Anbieter in `registry.ts` zu `PROVIDERS` hinzu, und exportieren Sie seine ID. Wer den Server betreibt,
+schaltet ihn mit einer Umgebungsvariable ein, mit Kommas als Trennzeichen:
+
+```bash
+BANK_PROVIDERS=enable_banking,my_provider
+```
+
+Nicht gesetzt oder leer bedeutet jeden einkompilierten Anbieter außer denen in `OPT_IN_PROVIDERS`, derzeit
+SimpleFIN. Nehmen Sie einen Anbieter dort auf, wenn er im Auftrag der Person einen kostenpflichtigen oder regionalen Dienst aufruft.
+`GET /v1/instance` meldet die eingeschalteten Anbieter in
+`features.bankSyncProviders`, und `features.bankSync` ist false, wenn keiner eingeschaltet ist. Die Apps blenden
+die Funktion anhand dieser Liste aus. Ändern Sie die IDs also nicht.
+
+## 3. Verbindung speichern [#3-persist-the-connection]
+
+Die Synchronisierung liest `BankConnection` (die vom Anbieter unabhängige Zeile: Anbieter, externe ID, Status,
+`accessValidUntil`, Verweis auf die Zugangsdaten, Zeitpunkte der Synchronisierung). Behalten Sie Felder eines einzelnen Anbieters
+(ASPSP-Name, Fremdschlüssel der Zugangsdaten, Sitzungs-ID) in einer eigenen Detailzeile, und verknüpfen Sie sie eins zu eins über
+`bankConnectionKey`, wie `EnableBankingConnection` es tut.
+
+Migrationen in diesem Repository sind **nur DDL**. Müssen bestehende Zeilen in eine neue Tabelle oder
+Spalte umziehen, schreiben Sie einen idempotenten, transaktionalen Backfill beim Start (siehe
+`bank-connection-backfill.service.ts` und den Aufruf in `migrate.ts`), keine Datenmigration. Er
+muss bei jedem Start gefahrlos laufen können, und ein zweiter Lauf darf nichts ändern.
+
+## 4. Schnittstelle testen [#4-test-the-seam]
+
+- Testen Sie die Zuordnung und die Übersetzung der Fehler Ihres Anbieters mit Unit-Tests.
+- Führen Sie mit einem simulierten Anbieter eine vollständige Synchronisierung über die Schnittstelle aus:
+  `services/bank-providers/__tests__/fake-provider-sync.test.ts` legt eine Verbindung an, ruft
+  `runBankSyncPhases` auf und prüft die Zeilen für Konten und Transaktionen.
+- Wenn Sie einen Backfill ergänzen, testen Sie ihn mit realistischen Testdaten, und prüfen Sie, dass ein zweiter Lauf nichts ändert
+  (`bank-connection-backfill.service.test.ts`).
+
+Führen Sie die betroffenen Tests mit einem Postgres zum Wegwerfen aus:
+
+```bash
+cd apps/api
+TEST_POSTGRES_URL=postgres://user:pass@localhost:5432/wmdb pnpm vitest run src/services/bank-providers
+```
+
+## Checkliste [#checklist]
+
+- [ ] `BankProvider` umgesetzt, typisierte Fehler werden geworfen.
+- [ ] In `registry.ts` registriert; `BANK_PROVIDERS` dokumentiert.
+- [ ] `BankConnection` und Detailzeile werden von `startConnection`/`completeConnection` geschrieben.
+- [ ] Konten tragen `bankConnectionKey`.
+- [ ] DDL-Migration und Snapshot; jeder Datenumzug ist ein idempotenter Backfill zur Laufzeit.
+- [ ] Der Test mit simuliertem Anbieter und der Test für den Backfill laufen durch.

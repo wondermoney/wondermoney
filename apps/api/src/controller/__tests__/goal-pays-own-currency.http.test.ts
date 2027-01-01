@@ -8,6 +8,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { Goal, GoalStatus, GoalType } from '@entity/Goal';
 import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
 import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
@@ -52,6 +53,10 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
     const pay = (goalKey: number, transactionKey: number, amount: number) => goals.as(person).post(`/v1/goals/${goalKey}/fund-transaction`).send({ amount, transactionKey });
     return {
       held: async (goalKey: number) => ((await goals.as(person).get(`/v1/goals/${goalKey}`).expect(200)).body as { summary: { availableAmount: number } }).summary.availableAmount,
+      left: async (transactionKey: number) => {
+        const { body, status } = await goals.as(person).get(`/v1/goals/left-to-pay?transactionKey=${transactionKey}`);
+        return status === 200 ? Object.fromEntries((body as { amounts: { currency: string; max: number }[] }).amounts.map(({ currency, max }) => [currency, max])) : { code: (body as { code?: string }).code, status };
+      },
       pay,
       refused: async (goalKey: number, transactionKey: number, amount: number) => {
         const { body, status } = await pay(goalKey, transactionKey, amount);
@@ -106,13 +111,17 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
     const { account, me, seeded } = await household(code);
     const [abroad, euros] = [await goalWith(seeded, code, 20_000), await goalWith(seeded, 'EUR', 500)];
     const bought = await payment(seeded, account, settled, inEuros);
+    await expect(me.left(bought)).resolves.toEqual({ [code]: settled, EUR: inEuros });
     await me.pay(abroad, bought, first).expect(200);
 
+    // The same most as the refusal names.
+    await expect(me.left(bought)).resolves.toMatchObject({ EUR: left });
     await expect(me.refused(euros, bought, Number((left + 0.01).toFixed(2)))).resolves.toEqual(exceeds(String(left), 'EUR'));
     if (left === 0) return;
     await me.pay(euros, bought, left).expect(200);
     // Less than a cent of it can be left, for either of them.
     await expect(me.refused(euros, bought, 0.01)).resolves.toEqual(exceeds('0', 'EUR'));
+    await expect(me.left(bought)).resolves.toMatchObject({ EUR: 0 });
     await expect(me.refused(abroad, bought, code === 'JPY' ? 2 : 0.02)).resolves.toMatchObject({ code: 'goal_funding_exceeds_transaction' });
   });
 
@@ -125,7 +134,25 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
 
     const { funding } = first.body as { funding: { goalTransactionFundingKey: number } };
     await goals.as(seeded.appuser).delete(`/v1/goals/${euros}/fund-transaction/${funding.goalTransactionFundingKey}`).expect(200);
+    await expect(me.left(bought)).resolves.toEqual({ EUR: 90, USD: 100 });
     await me.pay(dollars, bought, 100).expect(200);
+    await expect(me.left(bought)).resolves.toEqual({ EUR: 0, USD: 0 });
+  });
+
+  it('names one amount for a payment in the main currency', async () => {
+    const { me, seeded } = await household();
+    const euros = await goalWith(seeded, 'EUR', 500);
+    const bought = await payment(seeded, seeded.account, 42.5, 42.5);
+    await me.pay(euros, bought, 10).expect(200);
+    await expect(me.left(bought)).resolves.toEqual({ EUR: 32.5 });
+  });
+
+  it('names nothing left of money in, or of a charge that never happened', async () => {
+    const { account, me, seeded } = await household();
+    const refund = await payment(seeded, account, -100, -90);
+    await expect(me.left(refund)).resolves.toMatchObject({ status: 400 });
+    const expired = await addTransaction(db.em(), seeded, { account, amount: -100, currency: account.currencyKey, date: new Date(), status: 'EXPIRED' });
+    await expect(me.left(expired.transactionKey)).resolves.toEqual({ code: 'transaction_expired', status: 400 });
   });
 
   it('refuses a goal in a currency the transaction has no amount in, and says so', async () => {
@@ -139,6 +166,7 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
     const waiting = await payment(seeded, account, 100, null);
     await expect(me.refused(euros, waiting, 10)).resolves.toEqual(refusal);
     await me.pay(dollars, waiting, 25).expect(200);
+    await expect(me.left(waiting)).resolves.toEqual({ USD: 75 });
     await restate(waiting, { appuserSettlementAmount: -90, fxStatus: FxStatus.EXACT });
     await expect(me.refused(euros, waiting, 67.51)).resolves.toEqual(exceeds('67.5', 'EUR'));
 
@@ -147,6 +175,7 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
     await restate(unsettled, { settlementCurrencyKey: account.currencyKey, settlementExchangeRate: 0 });
     await expect(me.refused(dollars, unsettled, 10)).resolves.toEqual(refusal);
     await expect(me.refused(euros, unsettled, 10)).resolves.toEqual(refusal);
+    await expect(me.left(unsettled)).resolves.toEqual({});
   });
 
   it('keeps what a goal paid when an amount is restated, and moves only its share', async () => {
@@ -238,12 +267,22 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
       const { body, status } = await as(partner).pay(goalKey, secret, amount);
       expect([status, body]).toEqual([404, unknown.body]);
     }
-    await expect(as(partner).refused(dollars, await payment(seeded, readable, 100, 90), 1)).resolves.toMatchObject({ code: 'account_read_only', status: 403 });
+    const nowhere = await as(partner).left(999_999);
+    expect(nowhere).toMatchObject({ status: 404 });
+    await expect(as(partner).left(secret)).resolves.toEqual(nowhere);
+    const shared = await payment(seeded, readable, 100, 90);
+    await expect(as(partner).refused(dollars, shared, 1)).resolves.toMatchObject({ code: 'account_read_only', status: 403 });
+    // That a goal paid some of it is for those who can pay it.
+    await expect(as(partner).left(shared)).resolves.toEqual({ code: 'account_read_only', status: 403 });
+    await expect(owner.left(secret)).resolves.toEqual({ EUR: 63, USD: 70 });
+    const viewer = await addPartner(em, seeded, { role: HouseholdRole.VIEWER });
+    await expect(as(viewer).left(await payment(seeded, seeded.account, 100, 90))).resolves.toEqual({ code: 'account_read_only', status: 403 });
     // The goal is the household's: what left it shows, never what it paid.
     await expect(as(partner).held(dollars)).resolves.toBe(470);
 
     const stranger = await seedHousehold(em);
     await expect(as(stranger.appuser).refused(dollars, secret, 1)).resolves.toMatchObject({ status: 404 });
+    await expect(as(stranger.appuser).left(secret)).resolves.toEqual(nowhere);
     const theirs = await goalWith(stranger, 'USD', 500);
     await expect(as(stranger.appuser).refused(theirs, secret, 1)).resolves.toMatchObject({ status: 404 });
   });

@@ -11,6 +11,20 @@ import common from "../../messages/en/common.json";
 import messages from "../../messages/en/loans.json";
 import LoanDetailHeader from "./LoanDetailHeader";
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/components/ui/Link", () => ({ Link: () => null }));
 // A date shows its year only when that is not the running one.
 beforeEach(() => {
@@ -125,4 +139,11 @@ it("leaves out what a loan has no figure for", () => {
   expect(screen.queryByText(/Next payment/)).toBeNull();
   expect(screen.queryByText("monthly")).toBeNull();
   expect(screen.queryByText("Variable rate")).toBeNull();
+});
+
+it.each(["viewer", "loading"] as const)("offers no change to the loan while the reader is: %s", (access) => {
+  household.access = access;
+  show();
+  show({ status: "CLOSED" });
+  expect(screen.queryByRole("button")).toBeNull();
 });

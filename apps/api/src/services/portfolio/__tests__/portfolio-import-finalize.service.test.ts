@@ -1,10 +1,11 @@
+import { LockMode } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { em } = vi.hoisted(() => {
   // The fork reads the assets whose stock splits are fetched before the transaction; these tests
   // cover the rows, so it finds none (the splits fetch has its own test against a database).
   const splitAssetLookup = { find: vi.fn(() => Promise.resolve([])) };
-  const em = { find: vi.fn(), findOne: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), fork: () => splitAssetLookup, persist: vi.fn(function () { return em; }), transactional: vi.fn(async (callback: (entityManager: typeof em) => Promise<unknown>) => callback(em)) };
+  const em = { find: vi.fn(), findOne: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), fork: () => splitAssetLookup, getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }), getTransactionContext: vi.fn(), persist: vi.fn(function () { return em; }), populate: vi.fn(), transactional: vi.fn(async (callback: (entityManager: typeof em) => Promise<unknown>) => callback(em)) };
   return { em };
 });
 const { createPortfolioTransaction } = vi.hoisted(() => ({ createPortfolioTransaction: vi.fn() }));
@@ -117,7 +118,8 @@ describe('portfolio import finalize service', () => {
     expect(result).toMatchObject({ duplicateRows: 1, importedRows: 1, readyRows: 0, skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL, totalRows: 3 });
     expect(createPortfolioTransaction).toHaveBeenCalledWith(appuser, expect.objectContaining({ brokerId: 77, externalTransactionId: undefined, financialAsset: expect.objectContaining({ symbol: 'ABC' }), financialTransactionTypeId: 1, internalTransactionId: 'row-1', notes: undefined, quantity: 2, settlementCurrencyId: 151, skipMaintenance: true, tenantId: 8, transactionDate: new Date('2026-01-01T00:00:00.000Z'), unitPrice: 10 }), em);
     expect(session.summaryJson).toEqual(expect.objectContaining({ skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL, unsupportedAssets: [{ skippedRows: 1, symbol: 'NOPE' }] }));
-    expect(em.findOne).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ portfolioImportSessionKey: 456 }), expect.objectContaining({ populate: ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey'] }));
+    expect(em.findOne).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ portfolioImportSessionKey: 456 }), expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+    expect(em.populate).toHaveBeenCalledWith(session, ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey']);
     expect(em.persist).toHaveBeenCalled();
     expect(promoteParserSpec).toHaveBeenCalledWith({ expectedBrokerKey: 77, expectedContentHash: 'hash-501', expectedTenantKey: 8, parserSpecKey: 501 }, em);
     expect((session as typeof session & { columnMappingJson?: Record<string, unknown> }).columnMappingJson).toMatchObject({ parserSpecPromotion: { candidateParserSpecKey: 501, globalParserSpecKey: 601, status: 'promoted' } });
@@ -162,7 +164,8 @@ describe('portfolio import finalize service', () => {
     await service.retryParserSpecPromotion({ importSessionId: 456 }, { promoteParserSpec });
 
     expect(promoteParserSpec).toHaveBeenCalledTimes(1);
-    expect(em.findOne).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ portfolioImportSessionKey: 456 }), expect.objectContaining({ lockMode: expect.anything(), populate: ['financialBrokerKey', 'tenantKey'] }));
+    expect(em.findOne).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ portfolioImportSessionKey: 456 }), expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+    expect(em.populate).toHaveBeenCalledWith(session, ['financialBrokerKey', 'tenantKey']);
   });
 
   it('does not retry awaiting-finalization or non-terminal partial sessions', async () => {

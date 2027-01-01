@@ -1,0 +1,191 @@
+---
+title: Transaktionen verstehen
+description: Lesen, filtern und prüfen Sie die Transaktionen in WonderMoney.
+---
+
+Transaktionen halten fest, welches Geld auf einem Konto eingeht oder ausgeht. In der Liste prüfen Sie importierte Bewegungen, finden fehlende Einträge und halten die Kategorien aktuell.
+
+Wenn die Ausgaben eines Monats da sind, sehen Sie sich die Kategorie mit der höchsten Summe an. Aus derselben Übersicht heraus können Sie Transaktionen prüfen, die noch keine Kategorie haben.
+
+## Stufen einer Transaktion [#transaction-lifecycle]
+
+Eine Transaktion durchläuft feste Stufen:
+
+- **Vorgemerkt.** Die Bank hat die Zahlung gemeldet, aber noch nicht bestätigt. Kartenzahlungen beginnen meist so.
+- **Gebucht.** Die Bank hat die Transaktion bestätigt. Eine vorgemerkte Zahlung wird von selbst mit ihrer gebuchten Fassung abgeglichen, sodass beide nicht lange nebeneinander stehen.
+- **Abgelaufen.** Eine vorgemerkte Transaktion, die die Bank nicht mehr aufführt, ohne sie bestätigt zu haben, gilt nach mehr als 7 Tagen als abgelaufen und verschwindet aus der Liste. So bleiben keine alten Vormerkungen stehen.
+
+Der verfügbare Saldo ist der aktuelle Saldo unter Berücksichtigung der vorgemerkten Zahlungen. Noch nicht gebuchtes Geld ist darin also schon enthalten.
+
+## Änderungsprotokoll [#audit-log]
+
+Jede Änderung an einer Transaktion, auch der Umgang mit Duplikaten und ein neuer Status, steht in einem Änderungsprotokoll. Dort sehen Sie, warum eine Transaktion in einem bestimmten Zustand ist: Wählen Sie im Web bei der Transaktion **Bearbeiten**, dann steht es unter **Aktivität**. Die mobile App zeigt es nicht.
+
+## Anhänge [#attachments]
+
+Hängen Sie die Unterlagen zu einem Kauf, etwa Beleg, Rechnung oder Garantie, an seine Transaktion. Öffnen Sie die Transaktion und ziehen Sie unter **Anhänge** Dateien hinein oder wählen Sie sie aus. In der mobilen App machen Sie ein Foto oder wählen Dateien vom Gerät. Wählen Sie eine Datei, um sie zu öffnen, und entfernen Sie sie mit ihrem Symbol zum Löschen.
+
+Jede Transaktion fasst bis zu 10 Dateien mit je bis zu 10 MB: JPEG, PNG, WebP, HEIC oder PDF. Der Server prüft den Inhalt der Datei selbst, ein anderer Dateiname ändert also nichts an ihrer Art. Anhänge sind privat: Links zum Herunterladen gelten nur kurz, und nur Ihr Haushalt kann die Dateien sehen. Wenn Sie aus einem gescannten Beleg eine Transaktion erstellen, wird das Bild von selbst angehängt.
+
+Für Anhänge braucht der Server einen Dateispeicher. Hat Ihre Instanz keinen, bleibt der Bereich verborgen.
+
+## Das Datum einer Transaktion ändern [#change-a-transactions-date]
+
+Wählen Sie bei einer Transaktion **Bearbeiten**, um ihr Datum zu ändern. Von Hand eingetragene Transaktionen können jedes Datum haben.
+
+Eine Transaktion Ihrer Bank lässt sich um bis zu 31 Tage in beide Richtungen verschieben, aber nicht in die Zukunft: Ein Abendessen vom Freitag, das die Bank auf Montag datiert hat, kommt so zurück auf Freitag. Liste, Budgets, Berichte und laufende Salden verwenden dann Ihr Datum. Der heutige Saldo des Kontos ändert sich nicht, und Synchronisierungen behalten Ihr Datum bei. Solange beide voneinander abweichen, steht das Datum der Bank unter Ihrem, und mit **Datum der Bank verwenden** kehren Sie dazu zurück. In der mobilen App geht das in Versionen nach 1.0.25.
+
+Auch sonst gelten für das neue Datum dieselben Regeln. Eine Kreditrate verschiebt sich mit ihrer Transaktion, ein Betrag in einer anderen Währung wird zum Kurs des neuen Tages umgerechnet, und eine Umbuchung, die WonderMoney selbst zugeordnet hat, wird getrennt, wenn ihre beiden Seiten mehr als 3 Tage auseinanderliegen. Eine Kartenabrechnung zählt den Kauf weiterhin nach dem Datum der Bank. Eine aus einer Datei importierte Transaktion behält das Datum aus der Datei.
+
+## Mehrere Transaktionen auf einmal ändern [#change-several-transactions-at-once]
+
+Wählen Sie Transaktionen aus, um ihnen in einem Schritt eine Kategorie zuzuweisen, sie als geprüft zu markieren, aus- oder einzublenden, ein Schlagwort hinzuzufügen oder zu entfernen oder sie zu löschen.
+
+- **Im Web** haken Sie die Zeilen in der Liste an. Das Kästchen in der Kopfzeile wählt alle Zeilen der Seite aus. Unter der Liste erscheint eine Leiste mit den Aktionen.
+- **In der mobilen App** öffnen Sie das Menü einer Zeile, wählen **Auswählen** und haken weitere Zeilen an, oder Sie wählen **Alle geladenen Transaktionen auswählen**.
+
+Wenn alle Zeilen der Seite (in der mobilen App alle geladenen) ausgewählt sind und Zeitraum und Filter noch mehr umfassen, wählen Sie **Alle passenden Transaktionen auswählen**. Die Aktion gilt dann für jede Transaktion, die zur Liste gehört, auch für noch nicht geladene, und für nichts darüber hinaus: nie für Transaktionen eines anderen Haushalts und nie für private Konten, die Sie nicht sehen können. Die Möglichkeit fehlt, wenn Sie einige der angezeigten Konten nur ansehen dürfen: Filtern Sie im Web zuerst nach Konten, die Sie ändern können. In der mobilen App öffnen Sie die Transaktionen eines dieser Konten.
+
+Eine Aktion umfasst höchstens 5.000 Transaktionen. Passen mehr zu den Filtern, grenzen Sie sie vorher weiter ein.
+
+## Transaktionen löschen [#delete-transactions]
+
+Löschen können Sie Transaktionen, die Sie von Hand eingetragen, aus einer Datei importiert oder aus einem Beleg erstellt haben.
+
+- **Im Web** öffnen Sie das Menü einer Transaktion und wählen **Löschen**, oder Sie wählen mehrere aus und dann **Löschen** in der Leiste.
+- **In der mobilen App** öffnen Sie das Menü einer Zeile und wählen **Löschen**, oder Sie wählen mehrere aus und dann **Löschen**.
+
+WonderMoney fragt vorher nach und sagt, wie viele Transaktionen gelöscht werden. Eine gelöschte Transaktion verschwindet aus allen Listen, Summen und Berichten, und die laufenden Salden des Kontos werden ohne sie neu berechnet: Der Saldo nach jeder späteren Transaktion und der Saldo eines von Hand geführten Kontos sind dann so, als wäre sie nie eingetragen worden. Im Änderungsprotokoll bleibt das Löschen vermerkt, aber eine gelöschte Transaktion lässt sich nicht wiederherstellen.
+
+Transaktionen Ihrer Bank lassen sich nicht löschen, weil die nächste Synchronisierung sie wieder liefern würde. Sind in einer Auswahl solche enthalten, werden sie übersprungen, und WonderMoney bietet an, sie stattdessen auszublenden. Eine ausgeblendete Transaktion fehlt in Listen und Summen. Schalten Sie in den Filtern **Ausgeblendete Transaktionen anzeigen** ein, um sie wieder zu sehen.
+
+## Logos der Händler [#merchant-logos]
+
+Bei einer Transaktion mit einem Händler steht ein kleiner Kreis, und zwar in ihren Details und im Web auch unter „Zu prüfen“ und auf breiten Bildschirmen in der Liste. Ohne Logo zeigt der Kreis den ersten Buchstaben des Händlers. Die Farbe ergibt sich aus dem Namen, deshalb hat derselbe Händler immer dieselbe.
+
+Auf dem Smartphone zeigen die Zeilen in der Web-Liste und in der mobilen App stattdessen das Symbol der Kategorie. Tag und Monat stehen dort nur einmal, vor den Transaktionen des Tages.
+
+Um einem Händler im Web ein Logo zu geben, öffnen Sie eine seiner Transaktionen und wählen unter **Händler** die Option **Händlerdetails bearbeiten**:
+
+- **Website**: die eigene Website des Händlers, zum Beispiel `https://example.com`. Wenn Logos der Händler auf Ihrer Instanz eingeschaltet sind, holt WonderMoney das Logo für diese Website selbst und zeigt es Ihnen. Der Dienst für die Logos erfährt nie, wer Sie sind. Auf einer Instanz ohne Logos wird die Website nur gespeichert.
+- **URL des Logos**: die Adresse eines Bildes, das stattdessen verwendet wird. Sie muss mit `https://` beginnen. Alle in Ihrem Haushalt, die den Händler sehen, laden das Bild direkt von dieser Adresse. Nehmen Sie deshalb nur eine Website, der Sie vertrauen.
+
+Lassen Sie ein Feld leer, um den Eintrag zu entfernen. Die Angaben zum Händler gelten für Ihren ganzen Haushalt, und jedes Mitglied kann sie ändern, außer mit der Rolle Betrachter. Die mobile App zeigt dieselben Logos und Anfangsbuchstaben. Lässt sich ein Bild nicht laden, erscheint stattdessen der erste Buchstabe.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Achten Sie darauf, dass die erste Synchronisierung des Kontos abgeschlossen ist oder von Hand eingetragene Transaktionen da sind. Wenn Sie einen Budgetmonat prüfen, kontrollieren Sie zuerst den Zeitraum.
+
+## Schritte [#steps]
+
+1. Öffnen Sie die Liste der Transaktionen eines Kontos.
+2. Filtern Sie bei Bedarf nach Datum, Kategorie, Konto oder Händler. Beim Händler genügt ein Teil des Namens, Großschreibung und Akzente spielen keine Rolle. Im Web steht der Filter in der Adresse der Seite, Sie können den Link also speichern oder teilen.
+3. Öffnen Sie eine Transaktion, um Betrag, Händler und Notizen zu prüfen.
+4. Ändern Sie bei Bedarf Kategorie, Beschreibung oder Schlagwörter.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/understand-transactions-list.png"
+  alt="Liste der Transaktionen mit den Summen der Eingänge und Ausgänge, der Zahl der noch zu prüfenden und den Spalten Datum, Händler und Konto, Kategorie und Betrag."
+  caption="Jede Zeile zeigt Händler, Kategorie und Betrag einer Transaktion. Der laufende Saldo steht in den Details und in der Liste auf der Seite des Kontos (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Daten und Zeiträume [#dates-and-date-ranges]
+
+Ein Zeitraum umfasst ganze Tage in Ihrer Zeitzone. Banken senden meist ein Buchungsdatum ohne Uhrzeit, und WonderMoney zählt eine solche Transaktion an diesem Tag, egal wo Sie sind: Ein Zeitraum, der an diesem Tag beginnt oder endet, schließt sie ein, einer, der am Tag davor endet, nicht. Eine Transaktion mit Uhrzeit, etwa eine selbst eingetragene, zählt zu dieser Uhrzeit in Ihrer Zeitzone. Listen und Details zeigen im Web und in der mobilen App ein Buchungsdatum genau als dieses Datum und eine Transaktion mit Uhrzeit an ihrem Tag in Ihrer Zeitzone.
+
+Auch die Zeiträume auf der Seite „Konten“ folgen Ihrem Kalender: **1 Monat** beginnt am selben Tag des Vormonats, **Seit Jahresbeginn** am 1. Januar, jeweils in Ihrer Zeitzone. Bei wiederkehrenden Zahlungen zeigen **Zuletzt bezahlt** und **Nächste Zahlung** ein Buchungsdatum ebenfalls genau als dieses Datum. Eine Zahlung, die an einem Buchungsdatum erwartet wird, bleibt diesen ganzen Tag unter **Demnächst**.
+
+## Anfangssaldo [#opening-balance]
+
+Am Ende der Transaktionen eines einzelnen Kontos steht unter der ältesten die Zeile **Anfangssaldo**: So viel war davor auf dem Konto. Der Anfangssaldo und alle gebuchten Transaktionen ergeben zusammen den Saldo des Kontos, ohne Einträge, [die die Bank noch nicht gesendet hat](#expected-balance).
+
+Die Zeile erscheint, wenn der Zeitraum bis zur ältesten Transaktion des Kontos reicht und kein anderer Filter gesetzt ist, und zwar auf der Seite des Kontos und wenn die Liste aller Konten auf eines gefiltert ist. Sie ist keine Transaktion. Sie zählt nie als Einnahme oder Ausgabe und steht in keinem Bericht, keiner Summe, keiner Kategorie und keinem Export.
+
+- **Bei einem verbundenen Bankkonto** ergibt sich der Anfangssaldo aus dem Saldo, den Ihre Bank meldet, abzüglich Ihrer Transaktionen. Ändern können Sie ihn nicht. Wenn Sie ältere Transaktionen importieren, rückt er weiter zurück und ändert sich, während der Saldo des Kontos der bleibt, den Ihre Bank meldet. Bei einem Konto, das von GoCardless zu Enable Banking gewechselt ist, behalten die Transaktionen von davor die damals gespeicherten Salden. Fehlen rund um den Wechsel einige Tage, ergeben Anfangssaldo und Transaktionen zusammen vielleicht nicht genau den Saldo des Kontos.
+- **Bei einem manuellen oder importierten Konto** können Sie ihn korrigieren. Öffnen Sie die Zeile, geben Sie den Saldo ein und wählen Sie **Speichern** (in der mobilen App **Änderungen speichern**). WonderMoney berechnet dann den Saldo nach jeder Transaktion und den des Kontos neu. Wer das Konto nur ansehen kann, kann ihn nicht ändern.
+
+Tragen Sie bei einem verbundenen Bankkonto keinen Anfangssaldo als Transaktion ein. Der Saldo der Bank enthält dieses Geld schon. Die Transaktion würde als Einnahme zählen, die Sie nie hatten, und der Anfangssaldo um denselben Betrag sinken.
+
+## Erwarteter Saldo [#expected-balance]
+
+Der Saldo eines verbundenen Bankkontos ist der Betrag, den Ihre Bank meldet. Wenn Sie eine Zahlung von Hand oder aus einem Beleg hinzufügen, bevor die Bank sie sendet, ist sie darin noch nicht enthalten. Die Seite des Kontos zeigt dann unter dem Saldo einen zweiten, kleineren: **Erwarteter Saldo**, also der Saldo der Bank und dazu, was Sie eingetragen haben und die Bank noch nicht gesendet hat. Wählen Sie ihn, um den Saldo der Bank, jeden berücksichtigten Eintrag und die Summe zu sehen. Sind beide gleich, steht dort nur der Saldo.
+
+Ein Eintrag zählt 7 Tage ab seinem Datum mit. Liegt es in der Zukunft, zählt er ab diesem Tag. In dieser Zeit steht in seiner Zeile **Wartet auf die Bank**. Früher zählt er nicht mehr, wenn:
+
+- die Bank die Zahlung sendet und Sie [beide abgleichen](/de/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy);
+- Sie angeben, dass die Zahlung im Saldo der Bank schon enthalten ist. Manche Banken senken den Saldo, bevor sie die Zahlung senden. Öffnen Sie den Eintrag oder das Menü seiner Zeile und wählen Sie **Schon im Saldo der Bank**. Um das zurückzunehmen, wählen Sie **Noch nicht im Saldo der Bank**;
+- Sie einen Kontoauszug mit der Zahlung importieren, diese Zeile als Duplikat weglassen und der Saldo der Bank von diesem Tag oder später stammt;
+- Sie den Eintrag löschen oder ausblenden.
+
+Nach 7 Tagen zählt der Eintrag nicht mehr mit, und in seiner Zeile steht **Von der Bank nicht gesendet**. Sie können ihn dann immer noch abgleichen oder angeben, dass er im Saldo der Bank schon enthalten ist. WonderMoney entscheidet das nicht für Sie. Wer das Konto nur ansehen kann, sieht all das, kann aber nicht antworten.
+
+- **Alle anderen Beträge bleiben die der Bank.** Saldo und verfügbarer Saldo des Kontos, das Nettovermögen, die Startseite und die Prognosen zählen den Eintrag nicht mit. Ausgaben, Budgets und Berichte zählen ihn wie jede andere Transaktion, wie schon immer.
+- **Der Eintrag hat keinen laufenden Saldo**, solange er wartet oder mit **Von der Bank nicht gesendet** gekennzeichnet ist. Er bekommt einen, wenn Sie ihn abgleichen oder angeben, dass er im Saldo der Bank enthalten ist.
+- **Wenn Sie die Bank trennen**, sendet keine Bank die Einträge mehr. Die wartenden und die nicht gesendeten werden dann zu gewöhnlichen Transaktionen mit laufendem Saldo. Der Saldo des Kontos bleibt der letzte, den die Bank gemeldet hat, und der erwartete Saldo verschwindet. Eine Verbindung, die nur erneuert werden muss, ändert nichts.
+
+Aus einer Datei importierte Transaktionen warten nie auf die Bank, ebenso wenig Einträge aus der Zeit, bevor es in WonderMoney den erwarteten Saldo gab. Bei einem von Hand geführten Konto folgt der Saldo ohnehin Ihren Transaktionen. In der mobilen App gibt es das in Versionen nach 1.0.26.
+
+## Summen [#totals]
+
+Bei einer verknüpften Kreditrate zeigen Sie im Web auf das Infosymbol neben dem Betrag oder wählen Sie es, um den Namen des Kredits und den Teil zu sehen, der als Ausgabe zählt.
+
+Jede Summe, die WonderMoney für einen Zeitraum zeigt, besteht aus Transaktionen, die Sie auflisten können. Welche das sind, steht jeweils dabei:
+
+- **Eingänge** und **Ausgänge** über der Liste summieren die Transaktionen im Zeitraum, über alle Konten und unabhängig von den Filtern der Tabelle, in Ihrer Währung. Umbuchungen zwischen eigenen Konten und Kategorien, die nicht als Ausgabe zählen, bleiben weg. Transaktionen anderer Mitglieder werden zum Kurs ihres Datums umgerechnet.
+- **Berichte** zählen nur gebuchte Transaktionen, außer Sie schalten **Vorgemerkte Transaktionen einschließen** ein, und lassen Umbuchungen zwischen eigenen Konten weg, außer Sie schalten **Umbuchungen einschließen** ein.
+- **Auf der Startseite** zählen Cashflow und Ausgaben nach Kategorie auch vorgemerkte Transaktionen, aber nie Umbuchungen zwischen eigenen Konten.
+
+Ausgeblendete und abgelaufene Transaktionen sowie die Teile einer Transaktion in einer Kategorie, die nicht als Ausgabe zählt, sind nie in einer Summe der Berichte oder der Startseite enthalten.
+
+Wählen Sie im Bericht über die Ausgaben nach Kategorie die Summe, um die Liste mit genau den Transaktionen dahinter zu öffnen: derselbe Zeitraum, dieselben Filter und Schalter, nur Ausgänge. Die Liste zeigt ihre Summe, und die entspricht der des Berichts. Eigene Filter grenzen die Liste weiter ein, und **Alle Transaktionen anzeigen** führt zur ganzen Liste zurück. Die Beträge in [Monate vergleichen](/de/docs/budgets/compare-months) und [Ausgaben im Vergleich zum Üblichen](/de/docs/budgets/spending-vs-normal) öffnen ihre Transaktionen genauso. In der mobilen App geht all das ab Version 1.0.31, und mit der Zurück-Taste kommen Sie zum Bericht zurück, wie Sie ihn verlassen haben.
+
+## Erstattungen [#reimbursements]
+
+Eine Erstattung oder Geld, das Ihnen jemand zurückzahlt, kommt als Eingang an, während der Kauf dazu weiter in voller Höhe zählt. Verknüpfen Sie beide, dann zählt WonderMoney nur, was Sie wirklich ausgegeben haben: Der verknüpfte Betrag wird von der Kategorie der Ausgabe abgezogen und ebenso von Ihren Einnahmen.
+
+- **Im Web** öffnen Sie den Eingang und wählen **Als Erstattung markieren**. **In der mobilen App** öffnen Sie ihn und wählen **Als Erstattung markieren**.
+- Wählen Sie die Ausgabe, die damit erstattet wird. WonderMoney schlägt Ausgaben der 60 Tage davor vor, vom selben Händler oder mindestens in Höhe des Betrags. Weiter zurück finden Sie etwas über die Suche nach Beschreibung oder Händler.
+- Geben Sie den Betrag ein, der verknüpft wird. Vorgegeben ist, was bei beiden Transaktionen noch frei ist. Eine Erstattung kann auch nur einen Teil einer Ausgabe decken.
+
+Ein Beispiel: Eine Erstattung von 20, verknüpft mit einem Einkauf von 50 in „Lebensmittel“, lässt dort 30 als Ausgabe stehen und verringert die Einnahmen um 20. Budgets, Berichte, die Startseite und die Summen über der Liste rechnen alle so. Die Salden der Konten ändern sich nicht, denn das Geld ist wirklich geflossen.
+
+- Eine Ausgabe kann mehrere Erstattungen haben, und eine Erstattung kann mehrere Ausgaben decken. Wird eine der Transaktionen mit einem niedrigeren Betrag gebucht, verringert WonderMoney den Abzug im Verhältnis der gespeicherten Verknüpfungen. Das gilt auch, wenn Sie den Betrag einer Transaktion bearbeiten. Nimmt die Bank eine Transaktion zurück, ruht der Abzug. Jede Verknüpfung zieht weiterhin denselben Betrag von Ausgaben und Einnahmen ab. Entfernen Sie eine, um ihren Betrag für eine andere frei zu machen.
+- Wird eine der Transaktionen zur Umbuchung oder ändert sie die Richtung, bleibt die Verknüpfung sichtbar, wirkt aber nicht mehr auf die Summen.
+- Ist die Ausgabe aufgeteilt, wird der Betrag anteilig von jedem Posten abgezogen.
+- Bei der Ausgabe steht **Erstattet** und beim Eingang **Erstattung**. Wählen Sie die Kennzeichnung, um die andere Transaktion zu öffnen. In den Details beider Transaktionen sehen Sie die Verknüpfungen und entfernen eine mit **Verknüpfung lösen**. Die Summen sind dann wieder wie vorher.
+- Wenn Sie eine der beiden Transaktionen löschen, verschwinden auch ihre Verknüpfungen.
+- Storniert die Bank eine der Transaktionen und läuft sie ab, zählt die Verknüpfung nicht mehr in den Summen, hält ihren Betrag aber fest, bis Sie sie lösen. In der Transaktion steht dann **Verknüpfung abgelaufen** mit **Verknüpfung lösen**, und die Kennzeichnung zählt nur die noch aktiven.
+- Vorerst müssen beide Transaktionen dieselbe Währung haben. Eine Transaktion auf einem privaten Konto lässt sich nur mit einer auf einem Konto verknüpfen, das genau dieselben Personen sehen können, damit niemand im Haushalt nur die halbe Verknüpfung sieht. Außerdem müssen Sie beide Konten bearbeiten dürfen.
+- Eine Transaktion, die in einer [Ausgabengruppe](/de/docs/accounts-transactions/shared-expense-groups) aufgeteilt ist oder dort Schulden ausgleicht, kann nicht zugleich eine Erstattung sein: Der Anteil der anderen zählt ohnehin nicht zu Ihren Summen. Dasselbe gilt für eine [Kreditrate](/de/docs/goals-loans/track-repayments). WonderMoney schlägt solche Transaktionen nicht vor.
+
+## Beträge eingeben [#typing-amounts]
+
+Felder für Beträge lesen Zahlen so, wie sie in der Sprache der App geschrieben werden. Auf Portugiesisch, Spanisch, Italienisch, Französisch und Deutsch trennt das Komma die Dezimalstellen und der Punkt die Tausender: `1.234,56` sind eintausendzweihundertvierunddreißig und 56 Cent, und `1.000` ist eintausend. Auch das Leerzeichen, das im Französischen zwischen den Tausendern steht, wie in `1 234,56`, wird gelesen. Auf Englisch ist es umgekehrt: `1,234.56`, und `1.000` ist eins.
+
+- Eine Zahl mit beiden Trennzeichen, wie `1.234,56` oder `1,234.56`, wird in jeder Sprache gleich gelesen.
+- Auch Leerzeichen und Apostrophe können Tausender trennen (`1 234,56`, `1'234.56`).
+- Ein Minuszeichen am Anfang, Klammern und ein Währungssymbol oder -kürzel (`-12,30 €`, `(12.30)`, `EUR 12,30`) sind möglich.
+- Die meisten Felder nehmen auch eine Rechnung an, zum Beispiel `12.40+3.15` oder `100/3`. Das Ergebnis wird einmal gerundet, auf den kleinsten Betrag der Währung des Feldes: `100/3` sind 33,33 in Euro und 33 in Yen.
+- Kann WonderMoney einen Wert nicht eindeutig lesen, wie `1.2.3` oder `12,`, steht ein Fehler unter dem Feld, statt dass ein anderer Betrag gespeichert wird.
+
+## Ergebnis prüfen [#review]
+
+Achten Sie auf Einträge ohne Kategorie, auf Duplikate und auf Transaktionen, die zu einer wiederkehrenden Zahlung gehören. Ein kurzer Blick jede Woche genügt, damit der Verlauf für Budgets und Übersichten brauchbar bleibt.
+
+## Häufige Probleme [#common-issues]
+
+- Eine vorgemerkte Kartenzahlung wurde noch nicht mit ihrer gebuchten Fassung abgeglichen.
+- Eine vorgemerkte Transaktion gilt als abgelaufen, weil die Bank sie nie bestätigt hat.
+- In den importierten Daten fehlt eine neue Zahlung.
+- Eine von Hand eingetragene Zahlung ist auch von der Bank gekommen. [Gleichen Sie beide ab](/de/docs/accounts-transactions/missing-duplicate-transactions#an-entry-you-added-and-the-banks-copy), um eine zu behalten.
+- Eine Korrektur von Hand wurde zweimal eingetragen.
+- Die gesuchte Transaktion liegt außerhalb des Zeitraums.
+
+## Weitere Seiten [#related-links]
+
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Fehlende oder doppelte Transaktionen](/de/docs/accounts-transactions/missing-duplicate-transactions)
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)
+- [Wiederkehrende Zahlungen](/de/docs/accounts-transactions/recurring-payments)

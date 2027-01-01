@@ -75,7 +75,7 @@ const reopenFailureKey = (failure: LoanWriteFailure) => {
  * repayment as the one control, or Reopen loan on a closed or paid-off one, which takes none; then Repayments and Loan assumptions as open sections. Linking (web's
  * drawer) sits under Repayments here.
  */
-export function LoanDetailScreen({ state, tools, preview, onBack, onEdit = () => {}, onRefresh, onRetryProjection = onRefresh, reopening = false, onReopen, repaymentWorkflow }: { state: LoanDetailViewState; tools?: ReactNode; preview?: Preview; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; reopening?: boolean; onReopen?: () => Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
+export function LoanDetailScreen({ state, tools, preview, onBack, onEdit, onRefresh, onRetryProjection = onRefresh, reopening = false, onReopen, repaymentWorkflow }: { state: LoanDetailViewState; tools?: ReactNode; preview?: Preview; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; reopening?: boolean; onReopen?: () => Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -122,7 +122,7 @@ export function LoanDetailScreen({ state, tools, preview, onBack, onEdit = () =>
               onBack={onBack}
               leading={<EntityMark glyph="receipt-text" />}
               // The only secondary action, so its own glyph rather than a one-item menu.
-              action={<IconButton accessibilityLabel={t('loanDetail.editLoan')} icon="pencil" onPress={onEdit} style={styles.overflow} />}
+              action={onEdit ? <IconButton accessibilityLabel={t('loanDetail.editLoan')} icon="pencil" onPress={onEdit} style={styles.overflow} /> : undefined}
               figure={(
                 <View style={styles.figure}>
                   <HeadlineFigure

@@ -3,6 +3,8 @@ loans:
     - label: Add loan
       any:
         - Add loan
+  notes:
+    - A household viewer reads loans, their history and repayments on both clients, and is offered no change. On native a saved link to a form returns to Loans.
 loan-detail:
   checks:
     - label: Link repayment

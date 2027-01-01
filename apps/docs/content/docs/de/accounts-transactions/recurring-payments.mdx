@@ -1,0 +1,86 @@
+---
+title: Wiederkehrende Zahlungen
+description: Erkennen und verwalten Sie Einnahmen und Ausgaben, die sich wiederholen.
+---
+
+Wiederkehrende Zahlungen sind Transaktionen mit festem Rhythmus, zum Beispiel Miete, Abos, Gehalt oder Kreditraten. Wenn sie richtig gekennzeichnet sind, sehen Sie, was sich wiederholt und was sich von Monat zu Monat ändert.
+
+Gibt es eine mögliche Rechnung oder ein mögliches Abo zu prüfen, können Sie es aus den Budgets heraus öffnen. Bestätigen Sie die Zahlung oder markieren Sie sie als einmalig.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Sehen Sie sich wenn möglich mehrere Monate an. Ob sich eine Zahlung wiederholt, lässt sich leichter sagen, wenn Sie denselben Rhythmus über mehr als einen Kontoauszug vergleichen.
+
+## Schritte [#steps]
+
+1. Öffnen Sie **Rechnungen und Abos**.
+2. Erkannt wird von selbst, sobald Transaktionen hinzugefügt, importiert oder synchronisiert werden. Im Web ist dafür kein eigener Schritt nötig.
+3. Unter **Zu prüfen** sehen Sie jede erkannte Zahlung mit Händler, üblichem Betrag und Häufigkeit.
+4. Wählen Sie **Bestätigen**, um sie zu behalten, oder **Nicht wiederkehrend**, um sie zu verwerfen. **Wiederherstellen** holt eine verworfene Zahlung als bestätigte zurück.
+
+Eine sicher erkannte Zahlung steht sofort in der Liste. Die anderen bleiben unter **Zu prüfen**, bis Sie entscheiden. Mit **Bearbeiten** (in der mobilen App **Details bearbeiten**) ändern Sie Name, Art, Häufigkeit, erwarteten Betrag und Kategorie einer Zahlung. Wenn Sie eine noch nicht bestätigte Zahlung speichern, wird sie damit auch bestätigt, sodass Ihre Korrekturen bei der nächsten Erkennung erhalten bleiben. In einem geteilten Haushalt kann ein Mitglied, das das Konto der Zahlung nur ansehen darf, sie nicht ändern. In der mobilen App bestätigt das Wiederherstellen oder Korrigieren eine Zahlung ab Version 1.0.31.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/recurring-payments-detected.png"
+  alt="Seite „Rechnungen und Abos“ mit der geschätzten Monatssumme, einer zu prüfenden Zahlung, den erkannten anstehenden Zahlungen und dem Kalender."
+  caption="Erkannte Zahlungen stehen in der Liste der anstehenden. Wo eine Entscheidung nötig ist, stehen sie unter „Zu prüfen“ (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Ergebnis prüfen [#review]
+
+Prüfen Sie wiederkehrende Zahlungen, bevor Sie Budgets planen, damit feste Kosten und erwartete Einnahmen klar sind. Passen Sie die Zahlung an, wenn sich der Betrag ändert oder sie endet. Ändern Sie, wie oft sie sich wiederholt, wird das nächste Datum ab der letzten Zahlung neu berechnet.
+
+## Wenn sich ein Betrag ändert [#when-an-amount-changes]
+
+Kommt eine bestätigte Zahlung mit einem anderen Betrag, zeigt **Rechnungen und Abos** im Web und in der mobilen App über den anstehenden Zahlungen **Zahlungsbetrag geändert**. Dort werden **Letzte Zahlung** und **Vorherige Zahlung** mit ihrem Datum verglichen.
+
+- Der Hinweis erscheint, wenn die letzten beiden Zahlungen nach oben oder unten um mindestens 10 % und um mindestens 2 in ihrer Währung voneinander abweichen. Schwankt der Betrag der Rechnung ohnehin, muss die letzte Zahlung außerdem außerhalb des erwarteten Bereichs liegen.
+- Noch vorgemerkte und mit einem geschätzten Wechselkurs umgerechnete Zahlungen werden nicht verglichen.
+- Es wird immer nur eine Änderung gezeigt, die neueste zuerst.
+
+**Alle Zahlungen ansehen** zeigt das Konto, die Häufigkeit, unter **Erwarteter Betrag** den Betrag und unter **Nächste Zahlung** das nächste Datum. Geändert wird dabei nichts: Um den erwarteten Betrag zu korrigieren, wählen Sie bei der Zahlung in der Liste **Bearbeiten** oder in der mobilen App **Details bearbeiten**. **Änderung ausblenden** blendet diese Änderung auf dem Gerät aus, das Sie gerade verwenden. Bringt eine spätere Zahlung eine neue Änderung, erscheint der Hinweis wieder.
+
+## Kalender [#calendar]
+
+Der Kalender zeigt jede bestätigte wiederkehrende Zahlung an ihrem Tag in diesem Monat. Mit den Pfeilen wechseln Sie den Monat, und wenn Sie einen Tag wählen, sehen Sie seine Zahlungen.
+
+Jede Zahlung ist als bezahlt, fällig, überfällig oder erwartet gekennzeichnet:
+
+- **Bezahlt**: Eine passende Abbuchung ist erfasst. Der Kalender verwendet deren Betrag und Datum, auch wenn die Bank sie später korrigiert. Läuft die Abbuchung ab, kehrt sich ihre Richtung um oder wird sie zur Umbuchung zwischen eigenen Konten, gilt die Rechnung wieder als unbezahlt und kann in der Prognose erscheinen. Eine ausgeblendete Abbuchung bezahlt ihre Rechnung weiterhin, aus ausgeblendeten wird aber nie eine neue wiederkehrende Zahlung erkannt.
+- **Fällig**: wird heute erwartet und ist noch nicht bezahlt.
+- **Überfällig**: wurde an einem früheren Tag erwartet und ist nicht bezahlt.
+- **Erwartet**: wird später in diesem Monat erwartet.
+
+Die Summe eines Tages erscheint nur, wenn alle seine Zahlungen dieselbe Währung haben. Zahlungen auf einem privaten Konto sehen nur die Personen, die dieses Konto sehen können.
+
+## Prognose [#forecast]
+
+Die Seite eines Kontos zeigt die Prognose des Saldos für die nächsten 30 Tage: den heutigen Saldo zusammen mit den bestätigten wiederkehrenden Zahlungen, die noch kommen. Im Web und ab Version 1.0.31 in der mobilen App geht der Verlauf des Saldos nach heute als gestrichelte Linie weiter, wenn das Konto in Ihrer Hauptwährung geführt wird (die App markiert auch den heutigen Tag). Der Hinweis zum Tiefststand nennt den niedrigsten erwarteten Saldo und den Tag dazu.
+
+Erwartete Zahlungen stehen auch ganz oben in der Liste der Transaktionen des Kontos und sind dort als Prognose gekennzeichnet. Im Web sind sie eingeklappt: Öffnen Sie **Erwartete Transaktionen**, um Datum und Betrag zu sehen. Ab Version 1.0.31 zeigt die mobile App die nächsten drei und dazu die des Tages, an dem der Saldo unter null fallen könnte. **Alle anzeigen** listet die übrigen auf. Es sind keine Transaktionen: Sie zählen nicht in Berichten, Budgets oder Summen, und gespeichert wird erst etwas, wenn Sie die Zahlung selbst eintragen. Eine schon bezahlte Rechnung fällt aus der Prognose heraus, auch wenn sie ein paar Tage früher bezahlt wurde, und zählt deshalb nie doppelt. Solange die Zahlung einer Rechnung noch vorgemerkt und im Saldo des Kontos nicht enthalten ist, bleibt die Rechnung in der Prognose, und zwar am erwarteten Tag oder heute, wenn dieser schon vorbei ist.
+
+Für jedes Konto gilt die Prognose in seiner eigenen Währung. Eine Rechnung auf einem Konto in einer anderen Währung als Ihrer zählt mit dem Betrag, den ihre Zahlungen dort abgebucht haben, oder zum neuesten Wechselkurs, wenn keine Zahlung einen zeigt. Hat der Haushalt Konten in mehreren Währungen, wird die Summe für jede Währung einzeln gezeigt und nicht vermischt. Die Prognose eines privaten Kontos sehen nur die Personen, die das Konto sehen können.
+
+### Warnung bei einem Saldo unter null [#below-zero-warning]
+
+Führt die Prognose ein Girokonto, ein Sparkonto oder ein Bargeldkonto unter null, steht auf der Seite des Kontos **Der Saldo könnte unter null fallen**, mit dem ersten Tag, an dem das passiert, und dem Saldo, der dann erwartet wird. Die Warnung steht im Web und in der mobilen App unter dem Verlauf des Saldos.
+
+- **Zahlungen prüfen** listet die erwarteten Zahlungen bis zu diesem Tag auf. Gibt es eine davon nicht mehr, wählen Sie unter **Rechnungen und Abos** die Option **Als nicht wiederkehrend markieren**, und sie verschwindet aus der Prognose.
+- **Ausblenden** blendet die Warnung aus, bis Sie das Konto wieder öffnen. Der Rest der Prognose bleibt.
+
+Das ist eine Schätzung: Ausgaben oder Einnahmen, die Sie nicht erfasst haben, können sie verändern. Die Warnung braucht einen aktuellen Saldo und erscheint deshalb nicht, wenn ein Bankkonto seit mehr als einem Tag nicht synchronisiert wurde. Sie erscheint auch nicht, wenn der Saldo schon unter null liegt, wenn das Konto keine Kontoart hat oder solange Beträge ausgeblendet sind. Sie steht nur auf dieser Seite: WonderMoney sendet dazu weder E-Mails noch Benachrichtigungen.
+
+## Häufige Probleme [#common-issues]
+
+- Der Betrag eines Abos ändert sich jeden Monat ein wenig.
+- Eine Abbuchung sieht wiederkehrend aus, kommt aber nur einmal im Quartal.
+- Das Gehalt kommt einen Tag früher oder später als erwartet.
+- Dieselbe Zahlung wurde auf mehr als einem Konto gekennzeichnet.
+
+## Weitere Seiten [#related-links]
+
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Ausgaben im Monat verfolgen](/de/docs/budgets/track-monthly-spending)
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)

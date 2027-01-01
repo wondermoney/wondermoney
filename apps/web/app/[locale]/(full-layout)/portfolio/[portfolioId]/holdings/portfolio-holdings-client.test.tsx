@@ -14,6 +14,20 @@ const h = vi.hoisted(() => ({
   portfolio: undefined as { portfolio: { name: string } } | undefined,
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/portfolio/usePortfolioHoldings", () => ({
   default: () => ({ data: { holdings: h.holdings }, isLoading: false }),
 }));
@@ -77,4 +91,11 @@ test("with nothing held the way back is there too, under one page title", () => 
     "/en/portfolio/7",
   );
   assert.equal(screen.getAllByRole("heading", { level: 1 }).length, 1);
+});
+
+test.each(["viewer", "loading"] as const)("offers no first trade while the reader is: %s", (access) => {
+  household.access = access;
+  h.holdings = [];
+  renderPage();
+  assert.equal(screen.queryByRole("button"), null);
 });

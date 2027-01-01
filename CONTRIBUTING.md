@@ -94,9 +94,9 @@ User-facing text goes through the translation files; please don't hardcode strin
 web app, the mobile app, the emails and the API's own text speak English, Portuguese, Spanish,
 Italian, French and German. Every key must exist in all of an app's locales with the same ICU
 placeholders (`{name}`, plural and select arguments). Every documentation page and `meta.json`
-entry must exist in `en`, `pt` and `es`; Italian is being added [page by
-page](#italian-documentation), and a French or German account gets the English docs and privacy
-links. CI enforces this: the web and mobile i18n tests, the email copy check, the API's copy
+entry must exist in `en`, `pt` and `es`; Italian and German are being added
+[page by page](#italian-and-german-documentation), and a French account gets the English docs and
+privacy links. CI enforces this: the web and mobile i18n tests, the email copy check, the API's copy
 test and the docs locale-parity check fail with the locale, file and key to fix. If you can't
 translate, add the English text to every locale and say so in the pull request.
 
@@ -237,27 +237,30 @@ masculine meant for everyone ("der Nutzer"). "Sie", "Ihr" and "Ihnen" always tak
 - **Terms** are in [docs/german-terms.md](docs/german-terms.md), taken from the marketing site's
   German. The web app, the mobile app, the emails and the API all use them; add a term there
   before using a new one.
-- The legal pages and the docs are not in German: a German account gets the English ones, and the
-  link says so ("auf Englisch").
+- The legal pages are not in German: a German account gets the English ones, and the link says so
+  ("auf Englisch"). So does a link to a docs page that is [not in German
+  yet](#italian-and-german-documentation).
 
 The email check and the API's copy test fail on "du" and its forms, on "Nutzer:in" and the like, on
 "Bitte", on straight and English quotation marks, on "Email", on a dash between clauses and on a
-missing no-break space before `%` and `€`. The `de-form-of-address` tests of the web app
-and the mobile app do the same for `apps/web/messages/de` and `de.json`.
+missing no-break space before `%` and `€`. The `de-form-of-address` tests of the web app,
+the mobile app and the docs do the same for `apps/web/messages/de`, `de.json` and the German pages.
 
-### Italian documentation
+### Italian and German documentation
 
-A docs page that is not in Italian yet shows the English one with a notice, so a missing page
-under `apps/docs/content/docs/it` is fine. A page that is there must say what the English one
-says: change both in the same pull request, or delete the Italian one until it is translated
-again. `node scripts/check-locale-parity.mjs` (part of the docs lint) compares them section by
+A docs page that is not in Italian or German yet shows the English one with a notice, so a missing
+page under `apps/docs/content/docs/it` or `de` is fine. A page that is there must say what the
+English one says: change them in the same pull request, or delete the translated one until it is
+translated again. `node scripts/check-locale-parity.mjs` (part of the docs lint) compares them section by
 section.
 
 - Every heading carries the English page's anchor, so a link works whether or not the page it
   goes to is translated: `## Prima di iniziare [#before-you-start]`.
-- An Italian `meta.json` has only a `title`. The section follows the English page order.
-- Button and menu names are the app's own (`apps/web/messages/it`).
-- The legal pages are not in Italian: link to the English ones and say that they are in English.
+- An Italian or German `meta.json` has only a `title`. The section follows the English page order.
+- Button and menu names are the app's own (`apps/web/messages/it` and `de`).
+- When a page an app link goes to becomes available in German, take "(auf Englisch)" out of that
+  link's label.
+- The legal pages are in neither language: link to the English ones and say that they are in English.
 
 ## Changing a screen or journey
 

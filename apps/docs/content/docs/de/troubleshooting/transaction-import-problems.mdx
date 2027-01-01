@@ -1,0 +1,53 @@
+---
+title: Probleme beim Import von Transaktionen
+description: Schritte, um Probleme beim Import von Transaktionen in WonderMoney zu finden.
+---
+
+Eine nicht lesbare Datei wird mit einer Fehlermeldung abgelehnt und nicht stillschweigend importiert. So können Sie die Datei korrigieren und es noch einmal versuchen.
+
+<DocsImage
+  src="/images/docs/troubleshooting/transaction-import-problems-error-state.png"
+  alt="Fenster zum Import von Transaktionen, nachdem eine nicht erkannte Datei hinzugefügt wurde. Es fragt nach den Spalten für Datum, Beschreibung und Betrag."
+  width={1440}
+  height={900}
+  caption="Erkennt WonderMoney nicht, welche Spalten Datum, Beschreibung und Betrag enthalten, fragt es vor dem Import danach (Bildschirm auf Englisch)."
+/>
+
+## Anzeichen [#symptoms]
+
+- Eine Importdatei wird abgelehnt.
+- Der Import wird abgeschlossen, aber die Transaktionen erscheinen nicht.
+- Manche Zeilen werden übersprungen.
+- Datum, Betrag oder Beschreibung sehen nach dem Import falsch aus.
+
+## Was Sie prüfen sollten [#what-to-check]
+
+- Ob das Dateiformat zum Import passt.
+- Ob Spaltennamen und Trennzeichen stimmen.
+- Ob die Datei doppelte oder leere Zeilen enthält.
+- Ob Konto und Zeitraum zu den Daten passen, die Sie möchten.
+
+## Was Sie versuchen können [#what-to-try]
+
+1. Exportieren Sie die Datei noch einmal aus der Quelle, wenn das möglich ist.
+2. Entfernen Sie doppelte und leere Zeilen.
+3. Prüfen Sie die Spaltenzuordnung, bevor Sie den Import bestätigen.
+4. Versuchen Sie es mit einer kleineren Datei, um das Problem einzugrenzen.
+
+## Ähnliche Transaktionen und Duplikate [#similar-transactions-and-duplicates]
+
+WonderMoney erkennt eine schon importierte Zeile an der ID oder Referenz der Bank, wenn die Datei eine hat (eine `FITID` in OFX, eine Referenz in CAMT.053), und sonst an einem Fingerabdruck aus Angaben wie Datum und Betrag. Eine kleine Zahl als ID (1, 2, 3 …) reicht allein nicht, weil viele Dateien ihre Zeilen nur nummerieren und beim nächsten Export von vorn beginnen: WonderMoney vergleicht die Datei mit dem Konto, um zu erkennen, ob neu gezählt wurde. Wenn ja, werden die Zeilen an Datum, Betrag und Beschreibung erkannt. Wenn nicht oder wenn es nicht sicher ist, wird eine Zeile, die sich seit dem Import geändert hat, etwa eine inzwischen von der Bank gebuchte Kartenzahlung, als mögliches Duplikat aufgeführt. Das gilt für die ganze Datei: Hat auch nur eine Transaktion darin eine längere Zahl oder einen Code mit Ziffern als ID, entscheiden allein die IDs, welche Zeilen schon importiert sind. In einer Datei mit kleinen Zahlen wird eine Zeile, deren ID keine Ziffern hat, etwa eine Summe, aufgeführt, aber nur importiert, wenn Sie sie auswählen. Zeilen derselben Datei, bei denen diese Angaben gleich sind, werden einzeln gezählt. Zwei Käufe über denselben Betrag am selben Tag werden also beide importiert. Eine früher importierte Zeile steht beim Prüfen unter **Schon im Konto** und wird übersprungen, wenn Sie sie nicht auswählen. Die Transaktion im Konto bleibt, wie sie ist.
+
+Eine Zeile mit demselben Betrag wie eine Transaktion, die schon im Konto ist, und höchstens 3 Tagen Abstand wird beim Prüfen als mögliches Duplikat aufgeführt, neben der Transaktion, der sie ähnelt. Sie wird übersprungen, wenn Sie sie nicht auswählen, siehe [Mögliche Duplikate](/de/docs/accounts-transactions/import-transactions-csv#possible-duplicates).
+
+Mehr dazu, wie Transaktionen zugeordnet und gespeichert werden, steht unter [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions).
+
+## Wann Sie den Support kontaktieren sollten [#when-to-contact-support]
+
+Kontaktieren Sie den Support, wenn die Datei das nötige Format hat, Importe aber trotzdem fehlschlagen, oder wenn der Import falsche Transaktionen erstellt, die Sie nicht selbst korrigieren können.
+
+
+## Verwandte Seiten [#related-pages]
+
+- [Probleme mit Bankanbindungen](/de/docs/troubleshooting/bank-connection-problems)
+- [Support kontaktieren](/de/docs/troubleshooting/contact-support)

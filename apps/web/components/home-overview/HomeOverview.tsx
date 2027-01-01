@@ -38,7 +38,7 @@ import { balanceSheet } from "@/lib/home/month-overview";
 import { useReturnVisit } from "@/lib/home/ReturnVisitProvider";
 import type { MemberFilter } from "@/lib/household/member-attribution";
 import { findMe } from "@/lib/household/permissions";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import type { MobileStoreLinks } from "@/lib/mobile-app/store-links";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
@@ -124,7 +124,7 @@ function HomeActivation({
   latestVisible: boolean;
 }) {
   const noAccountsCard = useNoAccountsCardShown();
-  const readOnly = useIsHouseholdViewer();
+  const { viewer: readOnly } = useHouseholdWriteAccess();
   const { data: accountsData, isSuccess: accountsLoaded } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
   const { data: budgetsData } = useBudgetsFull();

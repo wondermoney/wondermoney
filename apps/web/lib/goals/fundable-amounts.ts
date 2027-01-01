@@ -1,5 +1,6 @@
 import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import type { Transaction } from "@/lib/api/account/useTransactions";
+import type { GoalLeftToPayResponse } from "@/lib/api/goals/types";
 
 /** What a goal in `currencyCode` can pay toward a transaction, before what other goals already paid. */
 export interface FundableAmount {
@@ -38,4 +39,19 @@ export function fundableAmounts(transaction: Transaction): FundableAmount[] {
       payable.findIndex((other) => other.currencyCode === currencyCode) ===
       index,
   );
+}
+
+/** The amounts less what goals already paid; as they are where that isn't known. */
+export function stillFundable(
+  amounts: FundableAmount[],
+  left: GoalLeftToPayResponse["amounts"] | undefined,
+): FundableAmount[] {
+  return amounts.map((amount) => {
+    const max = left?.find(
+      ({ currency }) => currency === amount.currencyCode,
+    )?.max;
+    return max === undefined
+      ? amount
+      : { ...amount, maxAmount: Math.min(amount.maxAmount, max) };
+  });
 }

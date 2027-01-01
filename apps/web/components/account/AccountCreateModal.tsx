@@ -14,7 +14,7 @@ import { Heading, Text } from "@/components/ui/Typography";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import { getDocsLink } from "@/lib/docs-links";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { cn } from "@/lib/utils";
 
 import {
@@ -61,7 +61,7 @@ const AccountAddModal: React.FC<AccountAddModalProps> = ({
   const simplefinAvailable = useSimplefinAvailable();
   const [isSimplefinOpen, setIsSimplefinOpen] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const isViewer = useIsHouseholdViewer();
+  const { viewer: isViewer } = useHouseholdWriteAccess();
 
   return (
     <>

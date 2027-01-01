@@ -1,0 +1,80 @@
+---
+title: Probleme mit Bankanbindungen
+description: Probleme beim Verbinden eines Bankkontos oder beim Einrichten Ihres Enable-Banking-Schlüssels in WonderMoney finden.
+---
+
+Bevor es zur Bank geht, erklärt WonderMoney, was als Nächstes geschieht, auch den reinen Lesezugriff und wohin Ihre Zugangsdaten gehen.
+
+## Anzeichen [#symptoms]
+
+- Die Bank wird nicht fertig verbunden.
+- Die Verbindung schlägt fehl, nachdem Sie den Zugriff bei der Bank bestätigt haben.
+- Nach dem Verbinden erscheinen keine Konten.
+- Vorhandene Verbindungen werden nicht mehr aktualisiert.
+- Ihr Enable-Banking-Schlüssel lässt sich nicht speichern, oder WonderMoney meldet ihn als ungültig.
+
+## Was Sie prüfen sollten [#what-to-check]
+
+- Ob Sie unter „Einstellungen → Anbieter der Bankanbindung“ einen funktionierenden Enable-Banking-Schlüssel gespeichert haben. Ohne ihn lässt sich keine Bank verbinden, außer Ihr Server stellt einen gemeinsamen Schlüssel bereit oder Sie verbinden über SimpleFIN.
+- Ob die Bank die Art der Verbindung unterstützt, die Sie verwenden.
+- Ob Sie jeden Schritt zur Freigabe bei der Bank abgeschlossen haben.
+- Ob das Konto mit dem richtigen Konto verbunden ist.
+- Ob die Verbindung abgelaufen ist oder widerrufen wurde. Wenn kein Konto mehr antwortet, fragt WonderMoney die Bank, ob Ihre Einwilligung noch gilt. Hat die Bank sie vorzeitig beendet, erscheint die Verbindung als von der Bank beendet und wird nicht mehr aktualisiert, bis Sie sie neu verbinden. Siehe „Dauer der Einwilligung und neu verbinden“ weiter unten.
+- Ob die Bank die Aktualisierungen begrenzt. Banken erlauben manchmal nur wenige automatische Aktualisierungen am Tag. Bittet eine Bank WonderMoney, langsamer abzufragen, wartet die nächste automatische Aktualisierung bis zu der Zeit, die die Bank nennt, oder etwa einen Tag, wenn sie keine nennt.
+
+## Was Sie versuchen können [#what-to-try]
+
+1. Starten Sie die Verbindung noch einmal auf der Seite zum Verbinden der Bank.
+2. Melden Sie sich bei der Bank sorgfältig an und bestätigen Sie jeden Bildschirm zur Freigabe.
+3. Warten Sie ein paar Minuten und laden Sie die Liste der Konten neu.
+4. Läuft eine vorhandene Verbindung bald ab, ist sie abgelaufen oder wurde sie von der Bank beendet, wählen Sie bei ihr **Neu verbinden** unter **Einstellungen → Verbindungen**, statt sie zu entfernen und die Bank neu hinzuzufügen.
+
+## Dauer der Einwilligung und neu verbinden [#consent-length-and-reconnecting]
+
+Banken geben WonderMoney den Lesezugriff nur für eine begrenzte Zeit. Nach PSD2 gilt eine Einwilligung höchstens 180 Tage, und jede Bank legt ihre eigene Grenze fest, oft 90 oder 180 Tage. Die Liste der Verbindungen in den Einstellungen zeigt, wann jede Einwilligung endet.
+
+- **Läuft bald ab.** In den letzten 14 Tagen vor dem Ende einer Einwilligung zeigt die Verbindung, wie viele Tage bleiben, und bietet **Neu verbinden** an, im Web und in der mobilen App.
+- **Abgelaufen.** Die Einwilligung hat ihr Enddatum erreicht. Die Daten werden nicht mehr aktualisiert, bis Sie neu verbinden.
+- **Von Ihrer Bank beendet.** Die Bank hat die Einwilligung vor dem Enddatum beendet, zum Beispiel nachdem Sie Ihr Passwort für das Onlinebanking geändert oder den Zugriff in Ihrer Banking-App widerrufen haben. Die Daten werden nicht mehr aktualisiert, bis Sie neu verbinden.
+
+WonderMoney sendet Ihnen außerdem eine E-Mail, etwa 7 Tage und noch einmal am letzten Tag vor dem Ende einer Einwilligung, einmal 3 Tage nach dem Ende, wenn Sie nicht neu verbunden haben, und wenn die Bank sie vorzeitig beendet. Unter [E-Mail-Einstellungen](/de/docs/settings-security-privacy/email-preferences) steht, wie Sie diese Warnungen ausschalten.
+
+Beim erneuten Verbinden beginnt eine neue Einwilligung bei derselben Bank. Ist sie abgeschlossen, ordnet WonderMoney die Konten der Bank denen zu, die Sie schon haben, anhand der Kennung, die die Bank jedem Konto gibt, oder der Kontonummer (IBAN) und anhand der Währung. Ihre Konten, Salden und der Verlauf der Transaktionen bleiben also, wie sie sind. Ein Konto, das die Bank ohne Kontonummer freigibt, etwa eine Karte, wird über den Namen, die Währung und darüber zugeordnet, ob es eine Karte ist, und nur unter den Konten der Verbindung, bei der Sie **Neu verbinden** gewählt haben. Fügen Sie die Bank als neue Verbindung hinzu statt mit **Neu verbinden**, wird kein Konto über den Namen zugeordnet. Ältere Versionen der mobilen App sagen nicht, welche Verbindung Sie neu verbinden: Auch dann kann eine Karte Ihrer einzigen beendeten Verbindung zu dieser Bank weiterverwendet werden. Eine Karte, die Sie umbenannt haben, wird nur über die Kennung der Bank zugeordnet. WonderMoney speichert sie bei Karten, die ab dieser Version verbunden oder neu verbunden werden. Eine umbenannte Karte, die früher verbunden wurde, erscheint beim ersten erneuten Verbinden als neues Konto. Die alte Verbindung verschwindet aus der Liste, sobald alle ihre Konten zur neuen gewechselt sind. Ein Konto, das Sie entfernt haben, kommt nicht zurück. Kann WonderMoney nicht erkennen, welches Ihrer Konten es ist, zum Beispiel bei zwei Karten mit demselben Namen, fügt es das Konto mit seinem Verlauf als neues hinzu und behält das alte mit dessen eigenem Verlauf bei der alten Verbindung.
+
+## Probleme mit dem Enable-Banking-Schlüssel [#enable-banking-key-problems]
+
+Die meisten Probleme beim Verbinden liegen daran, wie die Anwendung bei Enable Banking eingerichtet wurde, nicht an der Bank. Prüfen Sie Folgendes, bevor Sie es noch einmal versuchen:
+
+- **Die Anwendung wurde mit Sandbox statt mit Production erstellt.** Sandbox verbindet immer nur mit erfundenen Bankdaten und kann deshalb nie ein echtes Konto verknüpfen. Sehen Sie auf der Seite der Anwendung im Control Panel von Enable Banking nach. Steht dort als Umgebung Sandbox, registrieren Sie eine neue Anwendung und wählen Sie stattdessen **Production**. Die ganze Einrichtung steht unter [Erstes Bankkonto verbinden](/de/docs/start-here/connect-first-bank-account).
+- **Das Formular der Anwendung ließ sich nicht absenden.** Wenn **Production** ausgewählt ist, verlangt Enable Banking alle Felder des Formulars, auch **Email for data protection matters**, **Privacy URL of the application** und **Terms URL of the application**. Die Anwendung wird nicht registriert, solange eines leer ist. Prüfen Sie also, ob alle sechs ausgefüllt sind. Der Einrichtungsassistent zeigt jeden Wert in der Reihenfolge des Formulars.
+- **Statt „Activate by linking accounts“ wurde „Request activation“ gewählt.** Das Control Panel von Enable Banking zeigt beide Schaltflächen, nachdem eine Anwendung registriert wurde. „Request activation“ startet eine Prüfung als Unternehmen (KYB), die für die private Nutzung nicht nötig ist und eine private Anwendung allein nicht aktiviert. Wählen Sie stattdessen „Activate by linking accounts“: Damit wird die Anwendung aktiviert, indem Sie eines Ihrer eigenen Bankkonten verknüpfen.
+- **Eine zweite Bank lässt sich nicht verbinden, oder es heißt „Es wurden keine Konten freigegeben“.** Ihre eigene Anwendung bei Enable Banking läuft im eingeschränkten persönlichen Modus: Sie kann nur Konten lesen, die im Control Panel von Enable Banking mit ihr verknüpft sind, und Enable Banking lässt jedes andere Konto weg. Beim Aktivieren der Anwendung wurde nur Ihre erste Bank verknüpft. Wird eine Bank verbunden, aber kein Konto kommt bei WonderMoney an, meldet WonderMoney **Es wurden keine Konten freigegeben** und fügt nichts hinzu. Öffnen Sie Ihre Anwendung im Control Panel, wählen Sie **Link accounts**, verknüpfen Sie die Konten bei dieser Bank und verbinden Sie die Bank dann noch einmal in WonderMoney. Dieselbe Meldung erscheint, wenn Sie auf dem Bildschirm Ihrer Bank keine Konten freigegeben haben. Siehe [Später weitere Banken hinzufügen](/de/docs/start-here/connect-first-bank-account#add-more-banks-later). Teilt Ihr Server einen Schlüssel mit Ihrem Haushalt, bitten Sie die Person, die ihn betreibt, die Konten zu verknüpfen.
+- **Enable Banking meldet, dass Ihre Anwendung nicht mehr aktiv ist.** Jede Synchronisierung Ihrer Banken schlägt fehl, und im Verlauf der Synchronisierung steht, dass Ihre Anwendung bei Enable Banking nicht mehr aktiv ist. Enable Banking nimmt die Anwendung nicht mehr an. Warten oder eine Bank neu zu verbinden hilft allein also nicht. Aktivieren Sie die Anwendung im Control Panel von Enable Banking wieder, dann werden Ihre Banken wieder synchronisiert. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel unter **Einstellungen → Anbieter der Bankanbindung** hinzu und verbinden Sie dann jede Bank unter **Einstellungen → Verbindungen** neu: Eine Bankanbindung behält den Schlüssel, mit dem sie erstellt wurde. Ein neuer Schlüssel gilt also nur für Banken, die Sie danach verbinden. Wie das geht, steht unter [Erstes Bankkonto verbinden](/de/docs/start-here/connect-first-bank-account). Ihre Konten und deren Verlauf bleiben, wie sie sind. Nach zwei Tagen mit fehlgeschlagenen Synchronisierungen warnt WonderMoney Sie auch per E-Mail und auf der Startseite, mit einem Link zu **Einstellungen → Anbieter der Bankanbindung**. Teilt Ihr Server einen Schlüssel mit Ihrem Haushalt, wenden Sie sich an die Person, die ihn betreibt.
+
+<Callout type="error" title="Heruntergeladener privater Schlüssel verloren">
+  Enable Banking zeigt den privaten Schlüssel genau einmal, in dem Moment, in dem er erstellt wird, und kann ihn nicht noch einmal zeigen, auch nicht über den eigenen Support. Wurde die `.pem`-Datei nicht gesichert und ist sie nicht mehr zu finden, lässt sie sich nicht wiederherstellen. Dann hilft nur, im Control Panel eine ganz neue Anwendung zu registrieren. Lassen Sie diesmal WonderMoney den Schlüssel erstellen (**Einstellungen → Anbieter der Bankanbindung → Schlüssel erstellen lassen**): Sie registrieren nur das Zertifikat, und es gibt keine Schlüsseldatei, die verloren gehen kann.
+</Callout>
+
+## Fehler und Verlauf der Synchronisierung [#sync-errors-and-history]
+
+Eine fehlgeschlagene Synchronisierung steht im Verlauf der Verbindung. Wählen Sie bei der Verbindung **Verlauf der Synchronisierung**, im Web oder in der mobilen App, um die letzten 20 Versuche von WonderMoney und deren Ergebnis zu sehen. **Fehler** unter **Einstellungen → Verbindungen** bedeutet, dass die Verbindung selbst nicht abgeschlossen werden konnte, nicht dass eine Synchronisierung fehlgeschlagen ist. WonderMoney synchronisiert jede Verbindung automatisch etwa einmal am Tag, und eine fehlgeschlagene Synchronisierung wird manchmal nach einer halben Stunde einmal wiederholt. Eine Verbindung, bei der es immer wieder fehlschlägt, braucht meist **Neu verbinden**.
+
+Manchmal sendet eine Bank die Transaktionen, aber nicht den Saldo des Kontos. WonderMoney synchronisiert die Transaktionen trotzdem und berechnet den Saldo daraus, und im Verlauf der Synchronisierung steht **Ihre Transaktionen sind synchronisiert, aber Ihre Bank hat keinen Saldo gesendet.** Bis Ihre Bank wieder einen Saldo sendet, zeigt die Seite des Kontos unter dem Saldo **Saldo am** und das Datum, an dem Ihre Bank zuletzt einen gesendet hat, im Web und in der mobilen App. Der Hinweis verschwindet bei der nächsten Synchronisierung, bei der Ihre Bank einen Saldo sendet. Neu verbinden müssen Sie dafür nichts.
+
+Gibt Ihre Bank keinen Zugriff mehr auf eines der Konten einer Verbindung, meist weil es dort geschlossen wurde, werden die anderen Konten der Verbindung weiter synchronisiert, und bei der Verbindung steht **Eines Ihrer Konten ist bei der Bank nicht mehr verfügbar.** Auch beim Konto selbst steht das, mit dem Datum, an dem Ihre Bank es zuerst gemeldet hat: **Bei Ihrer Bank nicht verfügbar** in der Liste der Konten im Web und ein Hinweis unter dem Saldo auf der Seite des Kontos, im Web und in der mobilen App. Der Hinweis verschwindet bei der nächsten Synchronisierung, bei der Ihre Bank wieder Zugriff auf das Konto gibt.
+
+Bei einer Störung beim Anbieter, etwa Enable Banking, lässt sich die Liste der Banken nicht laden: Die mobile App sagt das und bietet **Erneut versuchen** an, und im Web bleibt die Liste leer. Ihre vorhandenen Daten bleiben unverändert. Sie können die Verbindung noch einmal starten, sobald der Anbieter wieder verfügbar ist.
+
+Den ganzen Ablauf rund um Verbindungen beschreibt [Bankanbindungen verwalten](/de/docs/accounts-transactions/manage-bank-connections).
+
+## Wann Sie den Support kontaktieren sollten [#when-to-contact-support]
+
+Kontaktieren Sie den Support, wenn die Bank als unterstützt aufgeführt ist, die Verbindung aber auch nach einem neuen Versuch fehlschlägt, oder wenn das Konto verbunden wird, aber nach angemessener Zeit keine Daten kommen.
+
+
+## Verwandte Seiten [#related-pages]
+
+- [Erstes Bankkonto verbinden](/de/docs/start-here/connect-first-bank-account)
+- [Probleme bei der Anmeldung](/de/docs/troubleshooting/sign-in-problems)
+- [Probleme beim Einrichten von Budgets](/de/docs/troubleshooting/budget-setup-problems)
+- [Support kontaktieren](/de/docs/troubleshooting/contact-support)

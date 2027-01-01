@@ -77,8 +77,14 @@ class PortfolioImportFinalizeService {
     let failures: ImportFailureSummary | undefined;
     let maintenance: undefined | { earliestTransactionDate?: Date; importedAssetKeys: number[]; portfolioId: number; session: PortfolioImportSession };
     const result = await DI.em.transactional(async (em) => {
-      const session = await em.findOne(PortfolioImportSession, { deletedAt: undefined, portfolioImportSessionKey: input.importSessionId }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey'] });
+      const session = await em.findOne(PortfolioImportSession, { deletedAt: undefined, portfolioImportSessionKey: input.importSessionId }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
       if (!session) throw new NotFoundError('Import session not found');
+      // One import at a time writes a portfolio, before anything else is read: the next one has to see
+      // the trades this one committed, to leave out the same ones and to sell what it bought. Deleting
+      // the portfolio waits too. A trade being added by hand does not.
+      await em.getConnection().execute('select 1 from portfolio where portfolio_key = ? for no key update', [session.portfolioKey.portfolioKey], 'all', em.getTransactionContext());
+      // Loaded apart: beside a `lockMode`, `populate` locks the currency too, and every household waits for that.
+      await em.populate(session, ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey']);
       if (session.status !== PortfolioImportSessionStatus.IMPORTING) throw new ConflictError('Import session cannot be finalized');
 
       const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey.financialAssetTypeKey', 'importedFinancialTransactionKey'] });
@@ -329,8 +335,10 @@ class PortfolioImportFinalizeService {
 
   async retryParserSpecPromotion(input: { importSessionId: number }, deps: Pick<FinalizeDeps, 'promoteParserSpec'> = {}) {
     return DI.em.transactional(async (em) => {
-      const session = await em.findOne(PortfolioImportSession, { deletedAt: undefined, portfolioImportSessionKey: input.importSessionId }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['financialBrokerKey', 'tenantKey'] });
+      const session = await em.findOne(PortfolioImportSession, { deletedAt: undefined, portfolioImportSessionKey: input.importSessionId }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
       if (!session) throw new NotFoundError('Import session not found');
+      // Loaded apart, as in `finalizeImportSession`: the lock is for the import alone.
+      await em.populate(session, ['financialBrokerKey', 'tenantKey']);
       const previousPromotion = session.columnMappingJson?.['parserSpecPromotion'];
       if (!isRecord(previousPromotion) || typeof previousPromotion['status'] !== 'string') throw new ConflictError('Import session parser spec promotion metadata is incomplete');
       if (['awaiting_finalization', 'conflict', 'ineligible', 'promoted'].includes(previousPromotion['status'])) return previousPromotion;

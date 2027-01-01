@@ -2,6 +2,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
@@ -16,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import type { LoanDetail, LoanRepayment } from "@/lib/api/loan/types";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 /** A payment date is a calendar day; read it as one, not as UTC midnight. */
@@ -43,6 +45,7 @@ export default function LoanRepaymentsTable({
 }) {
   const t = useTranslations("loans");
   const formatShortDate = useFormatShortDate();
+  const { viewer } = useHouseholdWriteAccess();
   // The API refuses an edit on a closed or paid-off loan, and takes a removal.
   const editable = loan.status === "ACTIVE";
   // Newest first, as every other list of payments.
@@ -107,26 +110,28 @@ export default function LoanRepaymentsTable({
                 <span className="text-sm">
                   {money(repayment.totalPaymentAmount)}
                 </span>
-                <div className="flex gap-1">
-                  {editable ? (
+                <WritersOnly>
+                  <div className="flex gap-1">
+                    {editable ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("detail.repayments.editAllocation")}
+                        onClick={() => onEditRepayment(repayment)}
+                      >
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={t("detail.repayments.editAllocation")}
-                      onClick={() => onEditRepayment(repayment)}
+                      aria-label={t("detail.repayments.removeAssociation")}
+                      onClick={() => onRemoveRepayment(repayment)}
                     >
-                      <Pencil className="size-4" aria-hidden="true" />
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("detail.repayments.removeAssociation")}
-                    onClick={() => onRemoveRepayment(repayment)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </Button>
-                </div>
+                  </div>
+                </WritersOnly>
               </div>
             </li>
           ))
@@ -153,9 +158,11 @@ export default function LoanRepaymentsTable({
                 {t("detail.repayments.fees")}
               </TableHead>
               <TableHead>{t("detail.repayments.status")}</TableHead>
-              <TableHead className="text-right">
-                <span className="sr-only">{t("table.actions")}</span>
-              </TableHead>
+              {viewer ? null : (
+                <TableHead className="text-right">
+                  <span className="sr-only">{t("table.actions")}</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -210,28 +217,32 @@ export default function LoanRepaymentsTable({
                         t("detail.repayments.linked")
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        {editable ? (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t("detail.repayments.editAllocation")}
-                            onClick={() => onEditRepayment(repayment)}
-                          >
-                            <Pencil className="size-4" aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={t("detail.repayments.removeAssociation")}
-                          onClick={() => onRemoveRepayment(repayment)}
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </TableCell>
+                    {viewer ? null : (
+                      <TableCell className="text-right">
+                        <WritersOnly>
+                          <div className="flex justify-end gap-1">
+                            {editable ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={t("detail.repayments.editAllocation")}
+                                onClick={() => onEditRepayment(repayment)}
+                              >
+                                <Pencil className="size-4" aria-hidden="true" />
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={t("detail.repayments.removeAssociation")}
+                              onClick={() => onRemoveRepayment(repayment)}
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </WritersOnly>
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })

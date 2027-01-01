@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
@@ -63,7 +64,6 @@ import {
   memberName,
   paymentPerspective,
 } from "@/lib/expense-group/expense-group";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { parseDateInputValue } from "@/lib/loans/calendar-day";
 import { findCategory } from "@/lib/utils/categories";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
@@ -81,11 +81,9 @@ import { YourPositionLead } from "./YourPositionLead";
 /** Each person's balance per currency, and the payments that would clear them. */
 function BalancesSection({
   group,
-  readOnly,
   onRecord,
 }: {
   group: ExpenseGroup;
-  readOnly: boolean;
   onRecord: (prefill: SettlementPrefill) => void;
 }) {
   const t = useTranslations("expenseGroups.balances");
@@ -184,7 +182,7 @@ function BalancesSection({
                                 currency={currency.currencyCode}
                                 className="font-mono"
                               />
-                              {readOnly ? null : (
+                              <WritersOnly>
                                 <Button
                                   type="button"
                                   variant="secondary"
@@ -201,7 +199,7 @@ function BalancesSection({
                                 >
                                   {t("record")}
                                 </Button>
-                              )}
+                              </WritersOnly>
                             </span>
                           </li>
                         );
@@ -299,13 +297,7 @@ function ExpensesSection({ group }: { group: ExpenseGroup }) {
 }
 
 /** Who paid whom back, with the transaction each is linked to. */
-function SettlementsSection({
-  group,
-  readOnly,
-}: {
-  group: ExpenseGroup;
-  readOnly: boolean;
-}) {
+function SettlementsSection({ group }: { group: ExpenseGroup }) {
   const t = useTranslations("expenseGroups.settlements");
   const tRoot = useTranslations();
   const notifyError = useGroupErrorToast();
@@ -391,7 +383,7 @@ function SettlementsSection({
                     currency={settlement.currencyCode}
                     className="font-mono"
                   />
-                  {readOnly ? null : (
+                  <WritersOnly>
                     <Button
                       type="button"
                       variant="ghost"
@@ -402,7 +394,7 @@ function SettlementsSection({
                     >
                       {t("delete")}
                     </Button>
-                  )}
+                  </WritersOnly>
                 </span>
               </li>
             );
@@ -448,7 +440,6 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
   const t = useTranslations("expenseGroups");
   const tRoot = useTranslations();
   const router = useRouter();
-  const readOnly = useIsHouseholdViewer();
   const notifyError = useGroupErrorToast();
   const query = useExpenseGroup(groupId);
   const update = useUpdateExpenseGroup(groupId);
@@ -519,8 +510,8 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
     router.push("/groups");
   };
 
-  const actions = readOnly ? null : (
-    <>
+  const actions = (
+    <WritersOnly>
       <PageActionsMenu
         actions={[
           {
@@ -554,7 +545,7 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
           onClick={() => setChoosingExpense(true)}
         />
       )}
-    </>
+    </WritersOnly>
   );
 
   return (
@@ -591,14 +582,13 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
       <SectionRow>
         <BalancesSection
           group={group}
-          readOnly={readOnly}
           onRecord={(prefill) => setRecording({ prefill })}
         />
-        <GroupMembersSection group={group} readOnly={readOnly} />
+        <GroupMembersSection group={group} />
       </SectionRow>
       <SectionRow>
         <ExpensesSection group={group} />
-        <SettlementsSection group={group} readOnly={readOnly} />
+        <SettlementsSection group={group} />
       </SectionRow>
 
       <DrawerDialog

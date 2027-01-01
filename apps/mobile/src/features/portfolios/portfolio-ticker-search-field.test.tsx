@@ -38,7 +38,7 @@ describe('PortfolioTickerSearchField', () => {
     await fireEvent.changeText(view.getByLabelText('Search for a ticker'), 'aapl')
     expect(mockUseTickerSearch).toHaveBeenLastCalledWith('aapl')
 
-    await fireEvent.press(view.getByRole('button', { name: 'Apple Inc, AAPL, NASDAQ' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Apple Inc, AAPL, NASDAQ, USD' }))
     expect(onSelect).toHaveBeenCalledWith(appleResult)
     expect(view.getByLabelText('Search for a ticker')).toHaveProp('value', '')
   })
@@ -68,6 +68,33 @@ describe('PortfolioTickerSearchField', () => {
     const view = await renderField(jest.fn())
     await fireEvent.changeText(view.getByLabelText('Search for a ticker'), 'zzz')
     expect(view.getByText('No matching tickers found')).toBeOnTheScreen()
+  })
+
+  it('shows what a typed ticker stands for on a server without market data, and picks only what is pressed', async () => {
+    const airbus = { currency: 'EUR', exchange: 'XPAR', financialAssetId: 7, isin: 'NL0000235190', name: 'Airbus SE', symbol: 'AIR.PA', type: 'Stock' }
+    mockUseTickerSearch.mockReturnValue({ data: { results: [airbus] }, isFetching: false, isUnavailable: true })
+    const onSelect = jest.fn()
+    const view = await renderField(onSelect)
+    expect(view.queryByText(/no market data/)).toBeNull()
+
+    await fireEvent.changeText(view.getByLabelText('Search for a ticker'), 'air')
+    expect(view.getByText(/no market data set up.*AAPL or VWCE\.DE/)).toBeOnTheScreen()
+    expect(view.getByText('AIR.PA · XPAR · EUR')).toBeOnTheScreen()
+    expect(onSelect).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Airbus SE, AIR.PA, XPAR, EUR' }))
+    expect(onSelect).toHaveBeenCalledWith(airbus)
+  })
+
+  it.each([
+    ['unknown', "This server doesn't know this ticker and has no market data to look it up."],
+    ['failed', "Couldn't look up this ticker. Try again."],
+  ])('says why there is nothing to pick when the lookup ended as %s', async (lookupProblem, message) => {
+    mockUseTickerSearch.mockReturnValue({ data: undefined, isFetching: false, isUnavailable: true, lookupProblem })
+    const view = await renderField(jest.fn())
+    await fireEvent.changeText(view.getByLabelText('Search for a ticker'), 'nopex')
+    expect(view.getByText(message)).toBeOnTheScreen()
+    expect(view.queryByRole('button')).toBeNull()
+    expect(view.queryByText('No matching tickers found')).toBeNull()
   })
 
   it('shows neither loading nor empty state before the user has typed anything', async () => {

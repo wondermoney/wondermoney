@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Line } from "recharts";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -142,7 +143,9 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Text as="h3" id="holding-price-history-title" className="text-sm font-medium">{t("holding-price-history")}</Text>
         {currency ? (
-          <Button type="button" variant="secondary" className="min-h-11" onClick={() => openForm()}>{t("holding-price-set")}</Button>
+          <WritersOnly>
+            <Button type="button" variant="secondary" className="min-h-11" onClick={() => openForm()}>{t("holding-price-set")}</Button>
+          </WritersOnly>
         ) : null}
       </div>
 
@@ -198,7 +201,9 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
                         </span>
                         <span className="flex items-center gap-2">
                           <Amount value={point.price} currency={currency ?? undefined} {...unitPriceDigits(point.price, currency)} />
-                          <Button type="button" variant="ghost" className="min-h-11" onClick={() => openForm(point.date)}>{t("edit")}</Button>
+                          <WritersOnly>
+                            <Button type="button" variant="ghost" className="min-h-11" onClick={() => openForm(point.date)}>{t("edit")}</Button>
+                          </WritersOnly>
                         </span>
                       </li>
                     ))}

@@ -5,6 +5,7 @@ assets:
         - Add asset
   notes:
     - Importing assets from a file stays on web by design. Native says so under the list, to people who can add an asset.
+    - A household viewer reads the assets and their values. Nobody is offered a change before the household has loaded.
 asset-detail:
   checks:
     - label: Update value

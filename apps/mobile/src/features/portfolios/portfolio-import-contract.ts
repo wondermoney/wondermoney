@@ -231,7 +231,7 @@ const positiveId = z.number().int().positive()
 
 export const portfolioImportAssetMappingDecisionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('use_candidate'), candidateId: positiveId, groupId: positiveId }).strict(),
-  z.object({ action: z.literal('use_external_symbol'), groupId: positiveId, symbol: tickerSymbolSchema }).strict(),
+  z.object({ action: z.literal('use_external_symbol'), confirmedAssetId: positiveId.optional(), groupId: positiveId, symbol: tickerSymbolSchema }).strict(),
   z.object({ action: z.literal('use_existing_asset'), financialAssetId: positiveId, groupId: positiveId }).strict(),
   z.object({ action: z.literal('skip_group'), groupId: positiveId, skipReason: z.string().trim().min(1).max(255).optional() }).strict(),
 ])

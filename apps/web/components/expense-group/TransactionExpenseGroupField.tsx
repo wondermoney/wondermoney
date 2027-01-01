@@ -57,7 +57,7 @@ import {
   shareTotalUnits,
   toShareRequest,
 } from "@/lib/expense-group/expense-group";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { cn } from "@/lib/utils";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -676,7 +676,8 @@ export function TransactionExpenseGroupField({
 }: FieldProps) {
   const t = useTranslations("expenseGroups.share");
   const tRoot = useTranslations();
-  const readOnly = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
+  const readOnly = !canWrite;
   const sharedKey = sharedGroupOf(transaction);
   const blocker = groupShareBlocker(transaction);
   const groupsQuery = useExpenseGroups();

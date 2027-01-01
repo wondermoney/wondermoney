@@ -232,7 +232,7 @@ const FORMS: Record<string, FormCase> = {
     fill: async () => {
       await fireEvent.press(screen.getByRole('tab', { name: 'Buy' }))
       await type('Asset', 'aapl')
-      await press('Apple Inc., AAPL, NASDAQ')
+      await press('Apple Inc., AAPL, NASDAQ, EUR')
       await type('Quantity', '10')
       await type('Unit price', '150.25')
       await type('Transaction date', '2026-07-01')
