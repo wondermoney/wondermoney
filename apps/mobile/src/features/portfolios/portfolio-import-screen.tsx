@@ -18,7 +18,7 @@ import { textStyles } from '@/theme/typography'
 import { PortfolioImportAssetReviewStep } from './portfolio-import-asset-review-step'
 import { groupsNeedingReview, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
 import { PortfolioButton, type PortfolioPalette } from './portfolio-form-parts'
-import { chooseImportColumn, IMPORT_CURRENCY_CHOICES, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, isOnlyImportDirectionMissing, type PortfolioImportColumnField, type PortfolioImportColumnsWrite } from './portfolio-import-columns'
+import { chooseImportColumn, confirmedImportSources, IMPORT_CURRENCY_CHOICES, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, isOnlyImportDirectionMissing, type PortfolioImportColumnField, type PortfolioImportColumnsWrite } from './portfolio-import-columns'
 import type { PortfolioImportAssetMappingDecision, PortfolioImportPreviewDto } from './portfolio-import-contract'
 import type { PortfolioImportPhase } from './use-portfolio-import'
 
@@ -86,7 +86,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
 
           {state.phase === 'review' ? (
             <View style={styles.form}>
-              <ImportSummary summary={state.preview.summary} palette={palette} />
+              <ImportSummary preview={state.preview} palette={palette} />
               <NotTradeRows reasons={state.preview.summary.skippedRowReasons ?? []} palette={palette} />
               {reviewGroups.length > 0 ? (
                 <PortfolioImportAssetReviewStep
@@ -220,15 +220,27 @@ function ManualColumns({ state, onSubmit, onRetryMatch, onReset, onDirtyChange, 
   )
 }
 
-function ImportSummary({ summary, palette }: { summary: { readyRows: number; duplicateRows: number; invalidRows: number; needsAssetReviewRows: number; totalRows: number }; palette: PortfolioPalette }) {
+function ImportSummary({ preview, palette }: { preview: PortfolioImportPreviewDto; palette: PortfolioPalette }) {
   const { t } = useTranslation()
+  const { readyTrades, ...summary } = preview.summary
+  const { currency, direction } = confirmedImportSources(preview.columnMapping?.confirmed)
   return (
     <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.muted }]}>
       <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.foreground }]}>{t('portfolioImport.reviewTitle')}</Text>
       <SummaryRow label={t('portfolioImport.readyRows')} value={summary.readyRows} palette={palette} />
+      {readyTrades ? (
+        <>
+          <SummaryRow label={t('portfolioImport.readyTrades.buys')} value={readyTrades.buys} palette={palette} />
+          <SummaryRow label={t('portfolioImport.readyTrades.sales')} value={readyTrades.sales} palette={palette} />
+          {readyTrades.dividends > 0 ? <SummaryRow label={t('portfolioImport.readyTrades.dividends')} value={readyTrades.dividends} palette={palette} /> : null}
+        </>
+      ) : null}
       <SummaryRow label={t('portfolioImport.duplicateRows')} value={summary.duplicateRows} palette={palette} />
       <SummaryRow label={t('portfolioImport.invalidRows')} value={summary.invalidRows} palette={palette} />
       <SummaryRow label={t('portfolioImport.needsAssetReviewRows')} value={summary.needsAssetReviewRows} palette={palette} />
+      {/* An API without the counts leaves a fixed type out of its preview: what else it names may not decide. */}
+      {readyTrades && direction ? <MappingRow label={t('portfolioImport.columns.transactionType')} value={'column' in direction ? direction.column : t(direction.labelKey)} palette={palette} /> : null}
+      {currency ? <MappingRow label={t('portfolioImport.columns.currency')} value={t('portfolioImport.fixed-currency', { currency })} palette={palette} /> : null}
     </View>
   )
 }
@@ -273,6 +285,16 @@ function FailedRows({ rows, palette }: { rows: PortfolioImportPreviewDto['rows']
   )
 }
 
+/** What the mapping settled for every row, in the words of its choice. A long one goes below its label. */
+function MappingRow({ label, value, palette }: { label: string; value: string; palette: PortfolioPalette }) {
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.summaryRow, styles.mappingRow]}>
+      <Text style={[styles.helper, { color: palette.mutedForeground }]}>{label}</Text>
+      <Text style={[styles.helper, { color: palette.foreground }]}>{value}</Text>
+    </View>
+  )
+}
+
 function SummaryRow({ label, value, palette }: { label: string; value: number; palette: PortfolioPalette }) {
   const line = useFigureRow(label, 'body')
   return (
@@ -294,6 +316,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[2] },
   sectionTitle: { ...textStyles.section },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', columnGap: themeTokens.spacing[3] },
+  mappingRow: { flexWrap: 'wrap', columnGap: themeTokens.spacing[4] },
   summaryValue: { ...textStyles.amount },
   failedRow: { gap: themeTokens.spacing[1] },
   failedRowNumber: { ...textStyles.bodyStrong },

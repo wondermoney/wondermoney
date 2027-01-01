@@ -8,6 +8,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
+import { Tag } from '@entity/Tag';
 import { BankWait, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionStatus } from '@entity/TransactionStatus';
@@ -15,6 +16,7 @@ import { TransactionType } from '@entity/TransactionType';
 import { assertAccountWritable } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
+import type { SaveAnswer } from '@service/request-key/request-key.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { linkTags, resolveTags } from '@service/tag/tag.service';
 import { accumulateChain, awaitsAccountAmount, chainAccountAmount, chainAppuserAmount, chainWhere, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, storedAppuserBalance } from '@service/transaction/balance-chain.service';
@@ -92,7 +94,7 @@ class TransactionCreationService {
   /**
    * Main entry point - creates a transaction with balance recalculation
    */
-  async createTransaction(data: TransactionData, pairing?: EntityManager): Promise<Transaction> {
+  async createTransaction(data: TransactionData, pairing?: EntityManager, saveAnswer?: SaveAnswer): Promise<Transaction> {
     try {
       // A paired entry shares the edit's transaction, including balance maintenance and audit.
       if (pairing && (!pairing.isInTransaction() || DI.em.getContext() !== pairing)) throw new Error('A paired entry requires its edit transaction');
@@ -122,57 +124,16 @@ class TransactionCreationService {
       // Phase 6: Set transaction status
       await this.setStatus(prepared.transaction);
 
-      // Phases 7 and 8: place the row in the account's balances and store it, under the account's
-      // lock, as imports, edits and deletions do. Without it, two entries at once would each
-      // build on balances that miss the other.
-      await DI.em.transactional(async (em) => {
-        // Read again under the lock: another entry may have moved the balance, or closed the account.
-        const account = await em.refresh(prepared.account, pairing ? {} : { lockMode: LockMode.PESSIMISTIC_WRITE });
-        if (!account) throw new NotFoundError(`Account not found: ${data.accountId}`);
-        if (account.closed) throw new ConflictError('This account is closed');
-        // The bank sends its own copy of what a person types here, and its balance may not have it yet:
-        // the entry has no running balance and moves none until that is known.
-        if (pairing && isBankLinkedAccount(account)) throw new ConflictError('A bank-connected account supplies its own transfer');
-        if (data.enteredByHand && await isConnectedToBank(em, account.accountKey)) {
-          if (pairing) throw new ConflictError('A bank-connected account supplies its own transfer');
-          prepared.transaction.bankWait = BankWait.UNANSWERED;
-          await em.persist(prepared.transaction).flush();
-          return;
-        }
-        await this.calculateAndSetBalance(em, prepared.transaction, account);
-        await em.persist(prepared.transaction).flush();
-        // The bank's balance already counts what the account did, this row included, so the rows on
-        // both sides of it are placed back from that balance now, as the next sync would. An account
-        // moved from GoCardless keeps the balances recorded then: its syncs place the later rows.
-        if (isBankLinkedAccount(account) && account.balance != null && !account.legacyBankHistoryThrough) await recalculateChainFromAccountBalance(em, account);
-      });
-
-      // Phase 9: Link the resolved category and update the merchant→category signals
-      if (category) {
-        await applyUserCategorization(DI.em, { actor: prepared.appuser, category, transactions: [prepared.transaction] });
+      // Phases 7 to 9. An answer kept for a repeat of the request is saved with all of them or not at all.
+      const choices = { category, pairing, tags };
+      if (saveAnswer) {
+        await DI.em.transactional(async (em) => {
+          await this.saveTransaction(data, prepared, choices);
+          await saveAnswer(em);
+        });
+      } else {
+        await this.saveTransaction(data, prepared, choices);
       }
-      if (tags.length > 0) {
-        linkTags(DI.em, prepared.transaction, tags);
-        await DI.em.flush();
-      }
-
-      // Record the creation in the audit trail (best-effort; never blocks the create). The type is
-      // the user's choice, including a generic CSV row's, which carries a file id like a synced row:
-      // transfer matching reads this entry as a user-set type and never re-types the row.
-      await TransactionAuditService.log(DI.em, {
-        accountKey: data.accountId,
-        actorAppuserKey: data.appuserKey,
-        actorType: TransactionAuditActorType.USER,
-        appuserKey: prepared.owner.appuserKey,
-        changes: {
-          transactionTypeKey: { from: null, to: prepared.transactionType.name },
-          ...(tags.length > 0 ? { tagKeys: { from: [], to: tags.map((tag) => tag.tagKey).sort((a, b) => a - b) } } : {}),
-        },
-        eventType: TransactionAuditEventType.CREATED,
-        source: 'manual-transaction',
-        tenantKey: getTenantKeyValue(prepared.transaction.tenantKey),
-        transactionKey: prepared.transaction.transactionKey,
-      });
 
       // The caller pairs both rows before matching. Never queue work for an uncommitted entry.
       if (pairing) return prepared.transaction;
@@ -201,6 +162,61 @@ class TransactionCreationService {
       logger.error({ accountId: data.accountId, error }, 'Failed to create transaction');
       throw error;
     }
+  }
+
+  /** Phases 7 to 9, and the audit entry: store the row in its account's balances, then the person's category and tags. */
+  private async saveTransaction(data: TransactionData, prepared: PreparedTransaction, { category, pairing, tags }: { category: Category | null; pairing?: EntityManager; tags: Tag[] }): Promise<void> {
+    // Phases 7 and 8: place the row in the account's balances and store it, under the account's
+    // lock, as imports, edits and deletions do. Without it, two entries at once would each
+    // build on balances that miss the other.
+    await DI.em.transactional(async (em) => {
+      // Read again under the lock: another entry may have moved the balance, or closed the account.
+      const account = await em.refresh(prepared.account, pairing ? {} : { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!account) throw new NotFoundError(`Account not found: ${data.accountId}`);
+      if (account.closed) throw new ConflictError('This account is closed');
+      // The bank sends its own copy of what a person types here, and its balance may not have it yet:
+      // the entry has no running balance and moves none until that is known.
+      if (pairing && isBankLinkedAccount(account)) throw new ConflictError('A bank-connected account supplies its own transfer');
+      if (data.enteredByHand && await isConnectedToBank(em, account.accountKey)) {
+        if (pairing) throw new ConflictError('A bank-connected account supplies its own transfer');
+        prepared.transaction.bankWait = BankWait.UNANSWERED;
+        await em.persist(prepared.transaction).flush();
+        return;
+      }
+      await this.calculateAndSetBalance(em, prepared.transaction, account);
+      await em.persist(prepared.transaction).flush();
+      // The bank's balance already counts what the account did, this row included, so the rows on
+      // both sides of it are placed back from that balance now, as the next sync would. An account
+      // moved from GoCardless keeps the balances recorded then: its syncs place the later rows.
+      if (isBankLinkedAccount(account) && account.balance != null && !account.legacyBankHistoryThrough) await recalculateChainFromAccountBalance(em, account);
+    });
+
+    // Phase 9: Link the resolved category and update the merchant→category signals
+    if (category) {
+      await applyUserCategorization(DI.em, { actor: prepared.appuser, category, transactions: [prepared.transaction] });
+    }
+    if (tags.length > 0) {
+      linkTags(DI.em, prepared.transaction, tags);
+      await DI.em.flush();
+    }
+
+    // Record the creation in the audit trail (best-effort; never blocks the create). The type is
+    // the user's choice, including a generic CSV row's, which carries a file id like a synced row:
+    // transfer matching reads this entry as a user-set type and never re-types the row.
+    await TransactionAuditService.log(DI.em, {
+      accountKey: data.accountId,
+      actorAppuserKey: data.appuserKey,
+      actorType: TransactionAuditActorType.USER,
+      appuserKey: prepared.owner.appuserKey,
+      changes: {
+        transactionTypeKey: { from: null, to: prepared.transactionType.name },
+        ...(tags.length > 0 ? { tagKeys: { from: [], to: tags.map((tag) => tag.tagKey).sort((a, b) => a - b) } } : {}),
+      },
+      eventType: TransactionAuditEventType.CREATED,
+      source: 'manual-transaction',
+      tenantKey: getTenantKeyValue(prepared.transaction.tenantKey),
+      transactionKey: prepared.transaction.transactionKey,
+    });
   }
 
   /**

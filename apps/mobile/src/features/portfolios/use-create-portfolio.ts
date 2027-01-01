@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { LostCreateArrivedError } from '@/lib/api/lost-create'
 import { useLostCreate } from '@/lib/api/use-lost-create'
 
@@ -56,6 +57,7 @@ export function useCreatePortfolio() {
   if (!runtime) throw new Error('useCreatePortfolio requires an authenticated runtime')
   const queryClient = useQueryClient()
   const lost = useLostPortfolio()
+  const keyedWrite = useKeyedWrite()
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
@@ -68,8 +70,10 @@ export function useCreatePortfolio() {
       try {
         await lost.beforeCreate()
         try {
-          const created = await runtime.apiClient.write(createPortfolioWriteEndpoint, {
+          const created = await keyedWrite(runtime.apiClient, createPortfolioWriteEndpoint, {
+            untilSeen: { epochId: runtime.epochId, lookFor: lost.lookFor(payload) },
             body: payload,
+            lists: [portfoliosKey(runtime.epochId)],
             commit: () => { void Promise.all([
               queryClient.invalidateQueries({ queryKey: portfoliosKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: aggregatePortfolioDashboardPrefix(runtime.epochId) }),

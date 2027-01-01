@@ -51,7 +51,7 @@ export function OnboardingCreateAccountRoute() {
   const backTo = (from ? `/onboarding?resume=${from}` : '/onboarding') as Href
   const options = useOfflineAccountOptions()
   const manual = params.then === undefined
-  const create = useCreateOfflineAccount({ returnAccountKey: manual })
+  const create = useCreateOfflineAccount()
   const created = useCreatedAccount()
   const completion = useCompleteOnboarding()
   const router = useRouter()

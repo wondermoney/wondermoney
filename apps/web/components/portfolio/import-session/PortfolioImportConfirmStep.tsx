@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { importFailureReason } from "@/lib/analytics/import-failure";
 import type { PortfolioImportSessionPreviewResponse } from "@/lib/api/portfolio/importSessionTypes";
 import useConfirmPortfolioImportSession from "@/lib/api/portfolio/useConfirmPortfolioImportSession";
+import { getPortfolioImportDirectionSource } from "@/lib/portfolio/import-session-column-mapping";
 import {
   canConfirmPortfolioImport,
   getPortfolioImportLedgerCounts,
@@ -30,6 +31,16 @@ interface PortfolioImportConfirmStepProps {
   onPreviewRefetch?: () => Promise<unknown>;
   preview?: PortfolioImportSessionPreviewResponse;
   recovery?: ReactNode;
+}
+
+/** What the mapping settled for every row: where buys and sales are told apart, and a currency no column names. */
+function MappingLine({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-foreground min-w-0 wrap-anywhere">{value}</span>
+    </span>
+  );
 }
 
 function SummaryLine({ label, value }: { label: string; value: number }) {
@@ -63,6 +74,10 @@ export function PortfolioImportConfirmStep({
   const visibleSkippedRows = skippedRows || counts.skipped;
   const hasVisibleCounts =
     counts.ready > 0 || counts.duplicates > 0 || counts.invalid > 0 || visibleSkippedRows > 0;
+
+  const readyTrades = preview?.summary.readyTrades;
+  const direction = getPortfolioImportDirectionSource(preview);
+  const fixedCurrency = preview?.columnMapping?.confirmed?.fixedValues?.currency;
 
   const handleConfirm = async () => {
     if (!canConfirm) return;
@@ -110,6 +125,33 @@ export function PortfolioImportConfirmStep({
           ) : null}
           {visibleSkippedRows > 0 ? (
             <SummaryLine label={t("portfolio-import-ledger-skipped")} value={visibleSkippedRows} />
+          ) : null}
+        </div>
+      ) : null}
+
+      {readyTrades ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <SummaryLine label={t("portfolio-import-summary-buys")} value={readyTrades.buys} />
+          <SummaryLine label={t("portfolio-import-summary-sales")} value={readyTrades.sales} />
+          {readyTrades.dividends > 0 ? (
+            <SummaryLine label={t("portfolio-import-summary-dividends")} value={readyTrades.dividends} />
+          ) : null}
+        </div>
+      ) : null}
+
+      {direction || fixedCurrency ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {direction ? (
+            <MappingLine
+              label={t("portfolio-import-column-transaction-type")}
+              value={"column" in direction ? direction.column : t(direction.labelKey)}
+            />
+          ) : null}
+          {fixedCurrency ? (
+            <MappingLine
+              label={t("portfolio-import-column-currency")}
+              value={t("portfolio-import-column-use-fixed-currency", { currency: fixedCurrency })}
+            />
           ) : null}
         </div>
       ) : null}

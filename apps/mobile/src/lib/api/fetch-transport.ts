@@ -1,4 +1,4 @@
-import { type HttpRequest, type HttpTransport, TOTP_CODE_HEADER } from './client'
+import { type HttpRequest, type HttpTransport, REQUEST_KEY_HEADER, TOTP_CODE_HEADER } from './client'
 
 export type FetchTransportOptions = Readonly<{
   baseUrl: string
@@ -147,9 +147,11 @@ export const createFetchTransport = ({
       // Left out rather than undefined for someone signed out (the check of an invite): the
       // native fetch refuses a request whose header has no value.
       if (request.headers.Authorization) headers.Authorization = request.headers.Authorization
-      // The one other header a request may carry: a sensitive action's authenticator code.
-      const totpCode = request.headers[TOTP_CODE_HEADER]
-      if (totpCode) headers[TOTP_CODE_HEADER] = totpCode
+      // The other headers a request may carry: a sensitive action's authenticator code, and a save's key.
+      for (const name of [TOTP_CODE_HEADER, REQUEST_KEY_HEADER]) {
+        const value = request.headers[name]
+        if (value) headers[name] = value
+      }
       const canHaveBody = request.method !== 'GET' && request.method !== 'HEAD'
       const rawBody = canHaveBody ? request.body : undefined
       // multipart/form-data uploads (currently only OCR receipt-scan) skip JSON serialization and

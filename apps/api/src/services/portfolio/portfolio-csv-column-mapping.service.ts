@@ -27,7 +27,7 @@ import { buildPositionsHeuristicSuggestion, isPositionsSession, OPENING_POSITION
 import { identifyImportRows, type ImportedTradeRow } from './portfolio-import-row-identity';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
-import { contradictsDerivedDirection, labelledTransactionType, withoutChosenDirection, withoutUnsupportedSignRules } from './portfolio-import-sign-rules';
+import { contradictsDerivedDirection, labelledTransactionType, withoutChosenDirection, withoutIdleSignRules, withoutUnsupportedSignRules } from './portfolio-import-sign-rules';
 
 export interface ConfirmPortfolioColumnMappingDeps {
   getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>;
@@ -183,7 +183,7 @@ class PortfolioCsvColumnMappingService {
 
     const appliedParserSpecKey = session.columnMappingJson?.['parserSpecKey'];
     const appliedParserSpecContentHash = session.columnMappingJson?.['parserSpecContentHash'];
-    session.columnMappingJson = { ...(typeof appliedParserSpecKey === 'number' ? { appliedParserSpecKey } : {}), ...(typeof appliedParserSpecContentHash === 'string' ? { appliedParserSpecContentHash } : {}), confirmed: { ...(positions && input.asOfDate ? { asOfDate: input.asOfDate } : {}), columnMapping: confirmed.columnMapping, confirmedAt: new Date().toISOString(), derivedValues: confirmed.derivedValues, fixedValues: confirmed.fixedValues, layout: input.layout, transformations: effectiveTransformations }, source: 'user', suggestion: (session.columnMappingJson)?.['suggestion'], version: 1 };
+    session.columnMappingJson = { ...(typeof appliedParserSpecKey === 'number' ? { appliedParserSpecKey } : {}), ...(typeof appliedParserSpecContentHash === 'string' ? { appliedParserSpecContentHash } : {}), confirmed: { ...(positions && input.asOfDate ? { asOfDate: input.asOfDate } : {}), columnMapping: confirmed.columnMapping, confirmedAt: new Date().toISOString(), derivedValues: confirmed.derivedValues, fixedValues: confirmed.fixedValues, layout: input.layout, transformations: withoutIdleSignRules({ ...confirmed, transformations: effectiveTransformations }) }, source: 'user', suggestion: (session.columnMappingJson)?.['suggestion'], version: 1 };
     const userSkippedRows = 0;
     // As the asset resolution counts them: rows left out stop the session being wholly ready, never its confirmation.
     const blockingRows = duplicateRows + invalidRows + skippedRows;

@@ -12,6 +12,7 @@ import {
 } from '@wondermoney/shared';
 import type { Request } from 'express';
 
+import { afterCommit } from '@app/database/after-commit';
 import { DI } from '@app/database/di';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import {
@@ -62,16 +63,18 @@ export async function recordServiceEvent<E extends ServiceEventName>(
   const distinctId = subject?.externalUserId;
   if (typeof distinctId !== 'string' || !isCanonicalExternalUserId(distinctId)) return;
   if (subject?.analyticsObjectedAt) return;
-  try {
-    await recordAnalyticsOutboxEvent(em, {
-      distinctId,
-      eventId: options.eventId ?? `${event}.v1:${randomUUID()}`,
-      eventName: event,
-      properties: withoutUndefined(properties),
-    }, options.env);
-  } catch (error) { // no-excuse-ok: catch -- analytics must never fail the change it follows
-    logger.warn({ error, event }, 'Service analytics event not recorded');
-  }
+  await afterCommit(async () => {
+    try {
+      await recordAnalyticsOutboxEvent(em, {
+        distinctId,
+        eventId: options.eventId ?? `${event}.v1:${randomUUID()}`,
+        eventName: event,
+        properties: withoutUndefined(properties),
+      }, options.env);
+    } catch (error) { // no-excuse-ok: catch -- analytics must never fail the change it follows
+      logger.warn({ error, event }, 'Service analytics event not recorded');
+    }
+  });
 }
 
 const SIGN_IN_METHODS = new Set(['apple', 'email', 'google', 'oidc']);

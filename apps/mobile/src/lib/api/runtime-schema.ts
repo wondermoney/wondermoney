@@ -9,7 +9,7 @@ export type ReadEndpoint<Value> = Readonly<{
   schema: z.ZodType<Value>
 }>
 
-export type WriteEndpoint<Value> = Readonly<{
+type WriteEndpointFields<Value> = Readonly<{
   method: WriteMethod
   path: string
   schema: z.ZodType<Value>
@@ -23,9 +23,19 @@ export type WriteEndpoint<Value> = Readonly<{
   keepsBadRequestMessage?: boolean
 }>
 
+export type WriteEndpoint<Value> = WriteEndpointFields<Value> & Readonly<{ addsEachTime?: undefined }>
+
+/**
+ * A request that adds something each time it is sent, and whose route takes an `Idempotency-Key`.
+ * `useKeyedWrite` sends it; `apiClient.write` alone does not accept it, as it would go without a key.
+ */
+export type KeyedWriteEndpoint<Value> = WriteEndpointFields<Value> & Readonly<{ addsEachTime: true }>
+
 export const readEndpoint = <Value>(endpoint: ReadEndpoint<Value>): ReadEndpoint<Value> => endpoint
 
 export const writeEndpoint = <Value>(endpoint: WriteEndpoint<Value>): WriteEndpoint<Value> => endpoint
+
+export const keyedWriteEndpoint = <Value>(endpoint: WriteEndpointFields<Value>): KeyedWriteEndpoint<Value> => ({ ...endpoint, addsEachTime: true })
 
 export const commonErrorEnvelopeSchema = z.object({
   code: z.string().optional(),

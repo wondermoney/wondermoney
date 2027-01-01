@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, KeyRound, Pencil, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import BankApplicationInactiveNotice, {
   isBankApplicationInactiveError,
@@ -37,6 +37,7 @@ import useCreateOfflineAccount from "@/lib/api/account/useCreateOfflineAccount";
 import useCurrencies from "@/lib/api/account/useCurrencies";
 import useBankList from "@/lib/api/banking/useBankList";
 import useCreateRequisition from "@/lib/api/banking/useCreateRequisition";
+import { isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import { useUser } from "@/lib/auth/user-context";
@@ -501,6 +502,7 @@ function ManualPanel({
   // Observed here, so the create's refresh refetches the list the new account is read from.
   useAccounts();
   const createOffline = useCreateOfflineAccount();
+  const accountsBefore = useRef<GetAccountsResponse["accounts"]>(undefined);
   const [name, setName] = useState(() => tCommon("my-account"));
   const [balance, setBalance] = useState("");
   const [currencyId, setCurrencyId] = useState("151");
@@ -518,10 +520,12 @@ function ManualPanel({
       setBalanceInvalid(true);
       return;
     }
-    // The create answers no body: the new account is the one the list did not have before.
+    // The create answers no body: the new account is the one the list did not have before. Read
+    // since a lost answer, the list may have it already.
     const accountsOf = () =>
       queryClient.getQueryData<GetAccountsResponse>(["accounts"])?.accounts;
-    const accountsBefore = accountsOf();
+    if (!isSaveUnconfirmedError(createOffline.error))
+      accountsBefore.current = accountsOf();
     createOffline.mutate(
       {
         name: name.trim() || tCommon("my-account"),
@@ -533,7 +537,10 @@ function ManualPanel({
       {
         onSuccess: () => {
           // Kept so the completion can open the account on its first transactions.
-          const created = findCreatedAccount(accountsBefore, accountsOf());
+          const created = findCreatedAccount(
+            accountsBefore.current,
+            accountsOf(),
+          );
           if (user?.id)
             patchFirstRunState(
               {

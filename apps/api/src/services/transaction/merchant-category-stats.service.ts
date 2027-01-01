@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { inSavepoint } from '@app/database/savepoint';
 import type { Appuser } from '@entity/Appuser';
 import type { Category } from '@entity/Category';
 import { Source } from '@entity/TransactionCategoryStats';
@@ -82,20 +83,22 @@ export async function learnAppuserMerchantCategory(
   const merchantKey = merchant.transactionMerchantKey;
   const categoryKey = category.categoryKey;
   try {
-    await em.execute(
-      `update "appuser_merchant_category"
-          set "deleted_at" = now(), "updated_at" = now()
-        where "appuser_key" = ? and "transaction_merchant_key" = ? and "category_key" <> ? and "deleted_at" is null`,
-      [appuserKey, merchantKey, categoryKey],
-    );
-    await em.execute(
-      `insert into "appuser_merchant_category"
-          ("created_at", "updated_at", "appuser_key", "transaction_merchant_key", "category_key", "source")
-        values (now(), now(), ?, ?, ?, 'user')
-        on conflict ("appuser_key", "transaction_merchant_key", "category_key")
-        do update set "source" = 'user', "deleted_at" = null, "updated_at" = now()`,
-      [appuserKey, merchantKey, categoryKey],
-    );
+    await inSavepoint(em, async () => {
+      await em.execute(
+        `update "appuser_merchant_category"
+            set "deleted_at" = now(), "updated_at" = now()
+          where "appuser_key" = ? and "transaction_merchant_key" = ? and "category_key" <> ? and "deleted_at" is null`,
+        [appuserKey, merchantKey, categoryKey],
+      );
+      await em.execute(
+        `insert into "appuser_merchant_category"
+            ("created_at", "updated_at", "appuser_key", "transaction_merchant_key", "category_key", "source")
+          values (now(), now(), ?, ?, ?, 'user')
+          on conflict ("appuser_key", "transaction_merchant_key", "category_key")
+          do update set "source" = 'user', "deleted_at" = null, "updated_at" = now()`,
+        [appuserKey, merchantKey, categoryKey],
+      );
+    });
   } catch (error) {
     logger.warn(
       {

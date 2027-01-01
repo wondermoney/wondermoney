@@ -20,6 +20,7 @@ import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
 import type { Enqueue } from '@service/queue/enqueue';
+import type { SaveAnswer } from '@service/request-key/request-key.service';
 import { BadRequestError, ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { convertMoney } from '@utils/money';
@@ -501,7 +502,7 @@ class PortfolioTransactionService {
     appuser: Appuser,
     params: CreateTransactionParams,
     entityManager?: EntityManager,
-    deps?: { enqueue: Enqueue },
+    deps?: { enqueue: Enqueue; saveAnswer?: SaveAnswer },
   ): Promise<FinancialTransaction> {
     // Maintenance transport is resolved before anything is persisted: when maintenance is
     // enabled the deps are mandatory, and `skipMaintenance` paths (import finalize) are
@@ -687,6 +688,7 @@ class PortfolioTransactionService {
           txEm.persist(certificadoAforroSubscriptionDetail);
         }
         await txEm.flush();
+        await deps?.saveAnswer?.(txEm);
       }, { propagation: TransactionPropagation.NESTED });
     } catch (error) {
       if (error instanceof UniqueConstraintViolationException) {

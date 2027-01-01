@@ -21,7 +21,7 @@ const mockBlockAccess = jest.fn()
 
 const mockUseEffect = useEffect
 jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: false }) }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ roleKnown: true, readOnly: false, refetch: async () => undefined }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'EUR' }, refetch: jest.fn() }) }))
 jest.mock('./goal-contribution', () => ({ GoalContribution: () => null }))
 jest.mock('@/components/providers/product-runtime-provider', () => {
@@ -77,6 +77,9 @@ describe('creating a goal after one without an answer', () => {
     await loseFirst()
     await create(await another(), 'Reserve')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    // Nothing was found, so it is the same save: the API makes it once, whichever request arrives.
+    expect(mockWrite.mock.calls[0][1].requestKey).toEqual(expect.any(String))
+    expect(mockWrite.mock.calls[1][1].requestKey).toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 
@@ -139,6 +142,8 @@ describe('creating a goal after one without an answer', () => {
     await fireEvent.press(form.getByRole('button', { name: 'Edit details' }))
     await create(form, 'Reserve')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    // The first one is there, so this is another one.
+    expect(mockWrite.mock.calls[1][1].requestKey).not.toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 

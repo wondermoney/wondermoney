@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { type AuthEpochId, useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { LostCreateArrivedError } from '@/lib/api/lost-create'
 import { useLostCreate } from '@/lib/api/use-lost-create'
 
@@ -38,9 +39,10 @@ export function classifyOfflineAccountCreateFailure(error: unknown): OfflineAcco
 // makes the create button interactive that early).
 const unauthenticatedEpochId = -1 as AuthEpochId
 
-export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
+export function useCreateOfflineAccount() {
   const { runtime, blockAccess } = useProductRuntime()
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const inFlight = useRef(false)
   const epochId = runtime?.epochId ?? unauthenticatedEpochId
   useEffect(() => {
@@ -82,8 +84,11 @@ export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
         await lost.beforeCreate()
         let created
         try {
-          created = await runtime.apiClient.write(createOfflineAccountEndpoint, {
-            body: returnAccountKey || lost.isWatching() ? Object.freeze({ ...payload, returnAccountKey: true }) : payload,
+          created = await keyedWrite(runtime.apiClient, createOfflineAccountEndpoint, {
+            lists: [accountsKey(runtime.epochId)],
+            untilSeen: { epochId: runtime.epochId, lookFor: lost.lookFor(payload) },
+            // Always asked for: a repeat has to be the same request, or the API refuses its key.
+            body: Object.freeze({ ...payload, returnAccountKey: true }),
             commit: () => { refresh = refreshAuthoritativeAccounts() },
           })
         } catch (error) {

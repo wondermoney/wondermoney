@@ -171,6 +171,14 @@ export const keepsLastRead = (error: unknown): boolean => !(error instanceof Api
 export const refusedByApi = (error: unknown): boolean => error instanceof ApiError && !keepsLastRead(error)
   && error.code !== 'invalid-response' && (error.code !== 'http' || error.serverCode !== undefined)
 
+/** 409: the first request with this `Idempotency-Key` is still being worked on. */
+export const REQUEST_KEY_IN_PROGRESS = 'request_key_in_progress'
+
+/** 422: this `Idempotency-Key` already saved something else, so the earlier save did arrive. */
+export const isRequestKeyReused = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'http' && error.status === 422 && error.serverCode === 'request_key_reused'
+)
+
 /**
  * A request the server's schema refused before anything ran (`bad_request`), as a server older
  * than the app answers a value it does not know. Nothing was written. A 400 with its own code is

@@ -42,6 +42,8 @@ import {
   updatePortfolioTransaction,
 } from '@controller/portfolio';
 import { marketDataRateLimit } from '@middleware/rate-limit';
+import { savedOnce } from '@middleware/request-key';
+import { linkedAccountStillWritable, portfolioStillOpen } from '@middleware/request-key-access';
 
 const router = express.Router();
 // A single portfolio page load costs six to eight of these requests, so this shares the
@@ -94,7 +96,8 @@ router.get('/:portfolioId/top-movers', marketDataLimiter, getPortfolioTopMovers)
 router.post('/:portfolioId/snapshot/rebuild', rebuildPortfolioSnapshot);
 router.post('/:portfolioId/import-sessions', createPortfolioImportSession);
 router.get('/:portfolioId/transactions', getPortfolioTransactions);
-router.post('/:portfolioId/transaction', createPortfolioTransaction);
+// A first trade in an asset asks the market data provider about it, which can take a while.
+router.post('/:portfolioId/transaction', savedOnce({ claimSeconds: 150, savedBy: 'service', stillAllowed: portfolioStillOpen }), createPortfolioTransaction);
 router.put('/:portfolioId/transaction/:transactionId', updatePortfolioTransaction);
 router.delete('/:portfolioId/transaction/:transactionId', deletePortfolioTransaction);
 router.get('/:portfolioId/holdings', marketDataLimiter, getPortfolioHoldings);
@@ -102,6 +105,6 @@ router.get('/:portfolioId/holding/:financialAssetKey/lots', getPortfolioHoldingL
 // What redeeming a savings certificate would pay, for the transaction form to fill in
 router.get('/:portfolioId/redemption-estimate', getCertificateRedemptionEstimate);
 router.get('/:portfolioId/dividend-income', marketDataLimiter, getPortfolioDividendIncome);
-router.post('/', createPortfolio);
+router.post('/', savedOnce({ stillAllowed: linkedAccountStillWritable }), createPortfolio);
 
 export default router;

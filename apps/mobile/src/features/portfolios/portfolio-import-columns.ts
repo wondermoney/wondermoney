@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { PortfolioImportColumnMappingWrite } from './portfolio-import-contract'
 
 type ColumnMapping = PortfolioImportColumnMappingWrite['columnMapping']
@@ -70,4 +72,32 @@ export function isImportColumnsComplete(choices: PortfolioImportColumnChoices): 
 
 export function isOnlyImportDirectionMissing(choices: PortfolioImportColumnChoices): boolean {
   return !choices.transactionType && isImportColumnsComplete({ ...choices, transactionType: '__fixed_transaction_type:BUY__' })
+}
+
+const text = z.string().optional().catch(undefined)
+const flag = z.boolean().optional().catch(undefined)
+/** The parts of the preview's confirmed mapping that settle every row; anything else, or an odd value, is left out. */
+const confirmedMappingSchema = z.object({
+  columnMapping: z.object({ quantity: text, totalAmount: text, transactionType: text }).catch({}),
+  derivedValues: z.object({ transactionType: text }).optional().catch(undefined),
+  fixedValues: z.object({ currency: text, transactionType: text }).optional().catch(undefined),
+  transformations: z.object({ negativeAmountMeansBuy: flag, quantitySignIndicatesDirection: flag }).optional().catch(undefined),
+})
+
+/** What a confirmed mapping reads the direction from, and the currency it gives every row; each only when there is one to name. */
+export function confirmedImportSources(confirmed: unknown): { currency?: string; direction?: { column: string } | { labelKey: string } } {
+  const mapping = confirmedMappingSchema.safeParse(confirmed).data
+  if (!mapping) return {}
+  const { columnMapping, derivedValues, fixedValues, transformations } = mapping
+  // A sign the suggestion named counts when the person chose none. Earlier releases kept both, and
+  // not all of them let the person's choice win, so then there is nothing sure to name.
+  const unsure = derivedValues?.transactionType === 'totalAmountSign' && transformations?.quantitySignIndicatesDirection
+  const suggestedSign = transformations?.quantitySignIndicatesDirection ? 'quantitySign' : transformations?.negativeAmountMeansBuy ? 'totalAmountSign' : undefined
+  const sign = unsure ? undefined : derivedValues?.transactionType ?? suggestedSign
+  const source = importColumnChoices({ columnMapping, derivedValues: { transactionType: sign }, fixedValues }).transactionType
+  const rule = DIRECTIONS.find(({ value }) => value === source)
+  return {
+    ...(fixedValues?.currency ? { currency: fixedValues.currency } : {}),
+    ...(rule ? { direction: { labelKey: rule.labelKey } } : source ? { direction: { column: source } } : {}),
+  }
 }

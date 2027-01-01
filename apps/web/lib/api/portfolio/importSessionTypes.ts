@@ -290,6 +290,8 @@ export interface PortfolioImportSessionPreviewResponse {
     unsupportedAssets?: Array<{ symbol: string; skippedRows: number }>;
     userSkippedRows?: number;
     readyRows: number;
+    /** Of a trades file: `readyRows` by kind. Absent from older APIs. */
+    readyTrades?: { buys: number; dividends: number; sales: number };
     /** The kinds of row left out as not trades, most first. Absent from older APIs. */
     skippedRowReasons?: Array<{ reason: PortfolioImportNotTradeKind; rows: number }>;
     skippedRows: number;

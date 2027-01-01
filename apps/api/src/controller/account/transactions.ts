@@ -15,6 +15,7 @@ import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditL
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
 import { type AuthedContext, authedContext, authedUser } from '@middleware/authed-context';
+import { answerSaver } from '@middleware/request-key';
 import { accountActor, assertTransactionsWritable, assertTransactionWritable, loadSharedAccountKeys, onlyWritableTransactions } from '@service/account/account-access';
 import { recordFirstManualTransaction, requestPlatform } from '@service/analytics/service-events.service';
 import { convertWithStatus, type FxConversion, rateScope } from '@service/currency/exchange-rate';
@@ -133,6 +134,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
       transactionDate,
       transactionTypeId,
     });
+    const answer = { possibleDuplicate: duplicateMatch !== null };
     const created = await transactionCreationService.createTransaction({
       accountId,
       appuserKey: authenticatedUser.appuserKey,
@@ -150,7 +152,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
       transactionMerchantId,
       transactionMerchantName,
       transactionTypeId,
-    });
+    }, undefined, answerSaver(req, 201, answer));
     await recordFirstManualTransaction(DI.em, authenticatedUser, {
       entry_point: entryPoint ?? 'other',
       platform: requestPlatform(req),
@@ -182,7 +184,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
         logger.warn({ error: errorText(error) }, 'Installment linking failed');
       });
     }
-    return res.status(201).json({ possibleDuplicate: duplicateMatch !== null });
+    return res.status(201).json(answer);
   } catch (err) {
     next(err);
     return;

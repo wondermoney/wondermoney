@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { afterCommit } from '@app/database/after-commit';
 import { enqueueCryptoWalletSyncJob } from '@app/jobs/crypto-wallet-sync.queue';
 import { type CryptoChain, cryptoExplorerUrl, enabledCryptoChains } from '@config/crypto-explorers';
 import { Appuser } from '@entity/Appuser';
@@ -186,17 +187,20 @@ function parseAddressOrThrow(input: WalletAddressInput, index?: number): { addre
   return { address: classified.address, chain: input.chain, kind: classified.kind, label: input.label?.trim() || null };
 }
 
-async function queueSync(manualAssetKey: number, deps: Deps): Promise<void> {
-  if (!deps.enqueue) {
+async function queueSync(manualAssetKey: number, { enqueue }: Deps): Promise<void> {
+  if (!enqueue) {
     logger.error({ manualAssetKey }, 'No queue to sync a crypto wallet; it syncs on the next daily run');
     return;
   }
-  try {
-    await enqueueCryptoWalletSyncJob({ manualAssetKey }, { enqueue: deps.enqueue });
-  } catch (error) {
-    // The change is saved; the daily run picks the wallet up.
-    logger.error({ error, manualAssetKey }, 'Could not queue a crypto wallet sync');
-  }
+  // The sync reads the wallet on its own connection, so it must be there first.
+  await afterCommit(async () => {
+    try {
+      await enqueueCryptoWalletSyncJob({ manualAssetKey }, { enqueue });
+    } catch (error) {
+      // The change is saved; the daily run picks the wallet up.
+      logger.error({ error, manualAssetKey }, 'Could not queue a crypto wallet sync');
+    }
+  });
 }
 
 function withAddressIndex<T extends BadRequestError | ConflictError>(error: T, index: number | undefined): T {

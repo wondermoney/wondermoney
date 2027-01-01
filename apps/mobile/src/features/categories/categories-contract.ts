@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 const id = z.number().int().positive().safe()
 const nonBlankString = z.string().refine((value) => value.trim().length > 0)
@@ -63,7 +63,7 @@ const categoryWriteResponseSchema = z.object({
   }),
 })
 
-export const createCategoryEndpoint = writeEndpoint({
+export const createCategoryEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/category',
   schema: categoryWriteResponseSchema,

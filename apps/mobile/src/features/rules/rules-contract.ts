@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
 
 /**
  * The household's automation rules, as `/v1/rule` returns and accepts them
@@ -304,7 +304,7 @@ export const rulesEndpoint = readEndpoint({
   schema: rulesResponseSchema,
 })
 
-export const createRuleEndpoint = writeEndpoint({
+export const createRuleEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/rule',
   schema: z.object({ rule: ruleSchema }),
