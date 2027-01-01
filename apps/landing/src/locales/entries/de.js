@@ -4905,6 +4905,7 @@ self.__WM_TRANSLATIONS__.de = {
         "joint": "Zusammenveranlagung (Paar)",
         "ownHome": "Es war meine Hauptwohnung und ich will den Erlös reinvestieren",
         "reinvested": "In eine andere Hauptwohnung reinvestierter Betrag",
+        "lettingReinvested": "In Mietwohnungen reinvestierter Betrag",
         "loanRepaid": "Mit dem Verkauf getilgtes Darlehenskapital",
         "taxValue": "Steuerwert (VPT), optional"
       },
@@ -4916,6 +4917,7 @@ self.__WM_TRANSLATIONS__.de = {
         "otherIncome": "Das übrige IRS-pflichtige Einkommen des Haushalts im Jahr, nach den spezifischen Abzügen und vor den Abzügen von der Steuerschuld. Geben Sie 0 an, wenn es keines gibt.",
         "joint": "Teilt das Einkommen durch zwei, wie bei der Zusammenveranlagung. Für eine Einzelveranlagung ausgeschaltet lassen.",
         "reinvested": "Berücksichtigt Käufe von 24 Monaten vor bis 36 Monaten nach dem Verkauf, in Portugal oder der EU/dem EWR.",
+        "lettingReinvested": "Der Preis der fertigen Wohnungen, die Sie in Portugal kaufen, um sie für bis zu {{rentLimit}} im Monat zu vermieten. Grundstück, Bau und Umbau zählen nicht.",
         "loanRepaid": "Der Teil des Verkaufserlöses, der das Darlehen der verkauften Immobilie tilgt.",
         "taxValue": "Der valor patrimonial tributário aus der caderneta predial der Immobilie am Verkaufstag. Liegt er über dem Preis, wird der Gewinn auf seiner Grundlage berechnet. Lassen Sie das Feld leer, wenn Sie ihn nicht kennen.",
         "purchaseValue": "Der Wert, auf den Sie beim Kauf die IMT gezahlt haben: der Preis oder der damalige VPT, falls er höher war (Art. 46 Abs. 1 CIRS)."
@@ -4952,9 +4954,10 @@ self.__WM_TRANSLATIONS__.de = {
         "taxValueApplied": "Der VPT liegt über dem Preis. Daher wird der Gewinn auf Grundlage des VPT berechnet, also des Werts, auf den die IMT des Verkaufs gezahlt wird (Art. 44 Abs. 2 CIRS). Für den verbleibenden Erlös zählt der Preis, den Sie erhalten."
       },
       "relief": {
-        "title": "Neue Regeln für Verkäufe im Jahr 2027",
-        "help": "Sie gelten nur für eine Immobilie, die nicht Ihre eigene Hauptwohnung ist.",
+        "title": "Weitere Befreiungen",
+        "help": "Für eine Immobilie, die nicht Ihre eigene Hauptwohnung ist. Wählen Sie nur eine: Zwei zusammen berechnen wir nicht.",
         "none": "Nichts davon",
+        "letting": "Ich kaufe Wohnungen, um sie für bis zu {{rentLimit}} im Monat zu vermieten",
         "homeUse": "Sie wird die Hauptwohnung des Käufers oder eines Mieters mit bezahlbarer Miete",
         "loan": "Ich tilge mit dem Verkaufserlös das Darlehen einer Hauptwohnung",
         "loanAmount": "Wie viel fließt in dieses Darlehen?",
@@ -4965,12 +4968,19 @@ self.__WM_TRANSLATIONS__.de = {
         "loanExcluded": "{{excluded}} des Gewinns sind befreit. Höchstens sind es {{maxExcluded}} (CIRS, Artikel 10 Nr. 37). Der verbleibende Betrag zieht nicht ab, was Sie in das Darlehen stecken.",
         "loanPartNotCalculated": "Wir berechnen die Befreiung nicht, wenn nur ein Teil in das Darlehen fließt. Das Gesetz besteuert den Rest nach den allgemeinen Regeln, zeigt aber nicht, wie gerechnet wird (CIRS, Artikel 10 Nr. 38). Die IRS oben enthält keine Befreiung.",
         "aboveLimit": "Der Verkaufswert liegt über {{limit}}, daher gilt diese Regel nicht.",
+        "lettingNothingLeft": "Die Darlehenstilgung verbraucht den ganzen Verkaufswert, es bleibt also nichts zu reinvestieren. Das Gesetz sagt nicht, ob der Gewinn in diesem Fall befreit ist. Die IRS oben enthält keine Befreiung.",
         "conditionsTitle": "Zu prüfende Bedingungen für diese Regel",
         "conditionUse": "Die Immobilie muss innerhalb von sechs Monaten nach dem Verkauf und mindestens fünf Jahre lang als Hauptwohnung genutzt werden. Sonst wird der Gewinn in dem betreffenden Jahr besteuert.",
         "conditionRent": "Wird sie vermietet, muss die Miete innerhalb der Grenzen für bezahlbare Mieten bleiben (Decreto-Lei n.º 97/2026).",
         "conditionPayer": "Ist sie vor Ablauf der fünf Jahre keine Hauptwohnung mehr, zahlen Sie die Steuer. Der Käufer zahlt nur, wenn die Steuerregelung im Kaufvertrag steht.",
         "conditionDeadline": "Das Darlehen muss innerhalb von sechs Monaten nach dem Verkauf getilgt werden.",
-        "conditionLoan": "Es muss das Darlehen der eigenen Hauptwohnung sein: Ihrer, der Ihres Haushalts oder der Ihrer Nachkommen."
+        "conditionLoan": "Es muss das Darlehen der eigenen Hauptwohnung sein: Ihrer, der Ihres Haushalts oder der Ihrer Nachkommen.",
+        "conditionsLettingTitle": "Zu prüfende Bedingungen für die Mietwohnungen",
+        "conditionLettingBuy": "Die verkaufte Immobilie muss zum Wohnen bestimmt sein. Die Mietwohnungen werden zwischen 24 Monaten vor und 36 Monaten nach dem Verkauf gekauft.",
+        "conditionLettingLet": "Die Wohnung muss innerhalb von sechs Monaten nach dem Kauf, oder nach dem Verkauf, wenn er später liegt, zum Wohnen vermietet sein, und in den ersten fünf Jahren mindestens 36 Monate lang.",
+        "conditionLettingKeep": "In diesen fünf Jahren darf die Miete {{rentLimit}} im Monat nicht übersteigen, und die Wohnung darf weder verkauft noch verschenkt werden.",
+        "conditionLettingDeclare": "Geben Sie die Absicht zur Reinvestition und den Betrag in der IRS-Erklärung des Verkaufsjahres an.",
+        "conditionLettingLost": "Wird eine dieser Bedingungen verfehlt, wird der Gewinn besteuert, zuzüglich eines Betrags in Höhe der Ausgleichszinsen."
       },
       "checklist": {
         "title": "Voraussetzungen für die Reinvestitionsbefreiung",
@@ -4990,6 +5000,7 @@ self.__WM_TRANSLATIONS__.de = {
         "methodExpenses": "Kosten müssen notwendig, tatsächlich bezahlt und belegt sein: IMT und Imposto do Selo des Kaufs, Maklerprovisionen und Arbeiten der letzten 12 Jahre mit Rechnung.",
         "methodHalf": "Nur {{inclusion}} eines positiven Gewinns werden dem übrigen Einkommen des Jahres hinzugerechnet und nach den progressiven IRS-Stufen des Verkaufsjahres besteuert. Die gezeigte zusätzliche IRS ist die Steuer mit dem Gewinn minus die Steuer ohne ihn.",
         "methodExemption": "Der Gewinn aus der eigenen Hauptwohnung wird ausgenommen, wenn der Erlös, abzüglich des getilgten Darlehens, innerhalb der gesetzlichen Fristen in eine andere reinvestiert wird. Wird nur ein Teil reinvestiert, wird derselbe Anteil des Gewinns ausgenommen.",
+        "methodLetting": "Bei Verkäufen vom 1. Januar 2026 bis zum 31. Dezember 2029 ist der Gewinn aus einer Wohnung auch befreit, wenn der Verkaufswert abzüglich des getilgten Darlehens in den Kauf von Wohnungen in Portugal reinvestiert wird, die für bis zu {{rentLimit}} im Monat vermietet werden (CIRS, Artikel 10 Nr. 7 bis 9). Die Grenze beträgt das 2,5-Fache des Mindestlohns von 2026 und kann per Verordnung angepasst werden. Wird nur ein Teil reinvestiert, ist derselbe Anteil ausgenommen (Nr. 12). War die verkaufte Wohnung Ihre eigene Hauptwohnung, können Sie das Geld auf die neue und auf Mietwohnungen aufteilen, und beide Anteile werden addiert. Laut Steuerbehörde zählt nur der Kauf fertiger Wohnungen, nicht Grundstück, Bau oder Umbau.",
         "methodCash": "Für den verbleibenden Erlös werden vom Verkaufspreis die Verkaufskosten, das getilgte Darlehen und die geschätzte IRS abgezogen. Was Sie in die nächste Wohnung stecken, wird nicht abgezogen.",
         "scopeTitle": "Was abgedeckt ist",
         "scopeSupported": "Natürliche Personen mit steuerlichem Wohnsitz in Portugal, die {{coefficientsYear}} oder {{saleYear}} eine seit {{firstYear}} gekaufte Immobilie aus dem Privatvermögen verkaufen.",
@@ -5000,6 +5011,8 @@ self.__WM_TRANSLATIONS__.de = {
         "sourcesTitle": "Quellen",
         "sourceGains": "CIRS, Artikel 43: Gewinne und Verluste (abgerufen am 20. November 2026)",
         "sourceExemption": "CIRS, Artikel 10: Befreiung bei Reinvestition in die eigene Hauptwohnung (abgerufen am 20. November 2026)",
+        "sourceLetting": "Decreto-Lei n.º 97/2026 vom 20. Mai, Artikel 2, 5 und 18: Reinvestition in Mietwohnungen und Mietgrenze",
+        "sourceLettingRuling": "Steuerbehörde, verbindliche Auskunft 30696 vom 11. Juli 2026: Aufteilung des Geldes auf die neue Hauptwohnung und Mietwohnungen",
         "sourceCoefficients": "{{portaria}}: Geldentwertungskoeffizienten für {{coefficientsYear}}",
         "reviewed": "Regeln für {{coefficientsYear}} und {{saleYear}} und Koeffizienten für {{coefficientsYear}} geprüft am {{reviewed}}.",
         "methodTaxValue": "Der Verkaufswert ist der Preis, es sei denn, der Wert, auf den die IMT des Verkaufs gezahlt wird, ist höher (Art. 44 Abs. 2 CIRS). Die IMT wird auf den höheren Betrag aus Preis und VPT gezahlt (Art. 12 Abs. 1 CIMT), daher erhöht ein VPT über dem Preis den Gewinn und den für die Befreiung zu reinvestierenden Betrag. Dass der tatsächliche Preis niedriger war, können Sie im Verfahren nach Art. 139 CIRC nachweisen (Art. 44 Abs. 5 und 6 CIRS); der Rechner bildet diesen Nachweis nicht ab.",
@@ -5009,7 +5022,7 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceExpenses": "CIRS, Artikel 51: Arbeiten der letzten 12 Jahre sowie Anschaffungs- und Verkaufskosten (abgerufen am 20. November 2026)",
         "sourceImt": "CIMT, Artikel 12: Die IMT wird auf den höheren Betrag aus Preis und VPT gezahlt (abgerufen am 20. November 2026)",
         "scopeUnsupportedTerm": "Nicht abgedeckt",
-        "scopeUnsupportedBody": "Nichtansässige, vor {{firstYear}} gekaufte Immobilien, Unternehmen und betrieblich genutzte Immobilien, Erbschaften und Schenkungen, Wohnungen mit öffentlicher Förderung über 30 % des Steuerwerts, die Reinvestition in Wohnungen mit bezahlbarer Miete, der Solidaritätszuschlag und Abzüge von der Steuerschuld.",
+        "scopeUnsupportedBody": "Nichtansässige, vor {{firstYear}} gekaufte Immobilien, Unternehmen und betrieblich genutzte Immobilien, Erbschaften und Schenkungen, Wohnungen mit öffentlicher Förderung über 30 % des Steuerwerts, zwei der weiteren Befreiungen beim selben Verkauf, der Solidaritätszuschlag und Abzüge von der Steuerschuld.",
         "labels": {
           "included": "Dem Einkommen zugerechnet",
           "irsWith": "IRS mit dem Gewinn",
@@ -5028,7 +5041,8 @@ self.__WM_TRANSLATIONS__.de = {
           "notModelled": "Was nicht geprüft wird",
           "educational": "Schätzung zur Orientierung",
           "supported": "Abgedeckt",
-          "relief": "Neue Regeln ab 2027"
+          "relief": "Neue Regeln ab 2027",
+          "letting": "Mietwohnungen"
         },
         "formulasLabel": "Formeln",
         "methodRelief": "Sie gelten für Verkäufe vom 1. Januar 2027 bis zum 31. Dezember 2029 einer Wohnung, die nicht Ihre eigene Hauptwohnung ist, wenn sie die Hauptwohnung des Käufers oder eines Mieters mit bezahlbarer Miete wird. Bis {{excludedLimit}} ist der Gewinn befreit. Darüber und bis {{reducedLimit}} zählen {{reducedInclusion}} statt {{inclusion}}. Eine weitere Regel gilt für Verkäufe bis {{loanLimit}}: Tilgt das gesamte übrige Geld innerhalb von sechs Monaten das Darlehen einer Hauptwohnung, sind bis zu {{maxExcluded}} des Gewinns befreit. Fließt nur ein Teil in das Darlehen, weist der Rechner darauf hin, dass er die Befreiung nicht berechnet.",

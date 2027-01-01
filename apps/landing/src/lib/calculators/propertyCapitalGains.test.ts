@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ANNUAL_IRS_BRACKETS_2026, ANNUAL_IRS_BRACKETS_2027, annualBracketTaxCents } from "./payroll";
 import {
-  CAPITAL_GAINS_EXAMPLE, CAPITAL_GAINS_LIMITS, CAPITAL_GAINS_TABLES, computeCapitalGains, type CapitalGainsInput,
+  CAPITAL_GAINS_EXAMPLE, CAPITAL_GAINS_LIMITS, CAPITAL_GAINS_TABLES, LETTING_RENT_LIMIT, computeCapitalGains,
+  type CapitalGainsInput,
 } from "./propertyCapitalGains";
 
 /** The worked example sold in 2026: these results stay as they were before the 2027 rules. */
@@ -248,5 +249,59 @@ describe("property capital gains for sales in 2027", () => {
       expect(sale2027({ ...ownHome, relief })).toEqual(sale2027(ownHome));
       expect(sale2027({ saleValue: 120_000, relief })).toMatchObject({ isLoss: true, reliefOutcome: "none", extraTax: 0 });
     }
+  });
+});
+
+describe("gains reinvested in homes to let (art. 10(7) and (12) CIRS)", () => {
+  const letting = (overrides: Partial<CapitalGainsInput> = {}) => resultFor({ relief: "letting", ...overrides });
+
+  it("applies the same share to sales on both sides of the turn of the year", () => {
+    for (const sale of [{ saleYear: 2026, saleMonth: 1 }, { saleYear: 2026, saleMonth: 12 }, { saleYear: 2027, saleMonth: 1 }] as const) {
+      expect(letting({ ...sale, lettingReinvested: 300_000 })).toMatchObject({ exemptPercent: 100, taxableGain: 0, extraTax: 0 });
+      // Half of the 300,000 reinvested excludes half of the 90,500 gain.
+      expect(letting({ ...sale, lettingReinvested: 150_000 })).toMatchObject({
+        exemptPercent: 50, taxableGain: 45_250, includedIncome: 22_625, reliefOutcome: "none",
+      });
+      expect(letting({ ...sale, lettingReinvested: 0 })).toEqual(resultFor(sale));
+    }
+  });
+
+  it("measures the share on the realisation value net of the loan, and takes the loan off the cash left", () => {
+    // 300,000 - 100,000 = 200,000 to reinvest.
+    const r = letting({ loanRepaid: 100_000, lettingReinvested: 50_000 });
+    expect(r).toMatchObject({ exemptPercent: 25, taxableGain: 67_875 });
+    expect(r.cashAfter).toBe(Math.round((300_000 - 9_000 - 100_000 - r.extraTax) * 100) / 100);
+    expect(letting({ taxValue: 350_000, loanRepaid: 100_000, lettingReinvested: 125_000 }).exemptPercent).toBe(50);
+    expect(letting({ loanRepaid: 100_000, lettingReinvested: 200_000 }).exemptPercent).toBe(100);
+    expect(letting({ loanRepaid: 100_000, lettingReinvested: 900_000 }).exemptPercent).toBe(100);
+  });
+
+  it("adds the homes to let to the next permanent home when the one sold was the own home", () => {
+    const own = { ownPermanentHome: true, loanRepaid: 100_000 } as const;
+    expect(resultFor({ ...own, reinvested: 100_000, lettingReinvested: 50_000 })).toMatchObject({ exemptPercent: 75, taxableGain: 22_625 });
+    expect(resultFor({ ...own, reinvested: 150_000, lettingReinvested: 50_000 }).exemptPercent).toBe(100);
+    expect(resultFor({ ...own, reinvested: 0, lettingReinvested: 50_000 }).exemptPercent).toBe(25);
+  });
+
+  it("doesn't exclude anything when the loan takes the whole sale value, and says so", () => {
+    expect(letting({ loanRepaid: 299_999, lettingReinvested: 0 })).toMatchObject({ exemptPercent: 0, reliefOutcome: "none" });
+    expect(letting({ loanRepaid: 300_000, lettingReinvested: 50_000 })).toMatchObject({
+      exemptPercent: 0, taxableGain: 90_500, reliefOutcome: "lettingNothingLeft",
+    });
+  });
+
+  it("checks the amounts only when the rule is chosen, and leaves everybody else's result alone", () => {
+    expect(errorsFor({ relief: "letting", lettingReinvested: NaN }).lettingReinvested).toBe("required");
+    expect(errorsFor({ relief: "letting", loanRepaid: 300_001 }).loanRepaid).toBe("loanTooLarge");
+    expect(errorsFor({ lettingReinvested: NaN, loanRepaid: NaN })).toEqual({});
+    expect(resultFor({ lettingReinvested: 300_000, loanRepaid: 100_000 })).toEqual(resultFor());
+    for (const relief of ["homeUse", "loanAll", "loanPart"] as const) {
+      const sale = { saleYear: 2027, relief } as const;
+      expect(resultFor({ ...sale, lettingReinvested: 300_000, loanRepaid: 100_000 })).toEqual(resultFor(sale));
+    }
+  });
+
+  it("keeps the rent limit at two and a half times the 2026 minimum wage", () => {
+    expect(LETTING_RENT_LIMIT).toBe(920 * 2.5);
   });
 });
