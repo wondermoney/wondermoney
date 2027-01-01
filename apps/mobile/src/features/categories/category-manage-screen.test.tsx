@@ -90,13 +90,30 @@ describe('CategoryManageScreen', () => {
     expect(submit).toHaveBeenCalledWith({ name: 'Pension', color: '#2563EB', icon: 'folder', parentCategoryKey: '9', countsAsSpending: false })
   })
 
-  it('sends a changed spending flag on edit, and nothing for it when unchanged', async () => {
+  it('sends only the changed spending flag on edit', async () => {
     const submit = jest.fn(async () => undefined)
     const view = await localized('en', <CategoryManageScreen {...base} initial={{ name: 'Broker', color: '#2563EB', icon: 'folder', countsAsSpending: true }} mode="edit" onSubmit={submit} />)
     await fireEvent(view.getByRole('switch', { name: 'Counts as spending' }), 'valueChange', false)
     await fireEvent.press(view.getByRole('button', { name: 'Review category' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm category' }))
-    expect(submit).toHaveBeenCalledWith({ name: 'Broker', color: '#2563EB', icon: 'folder', countsAsSpending: false })
+    expect(submit).toHaveBeenCalledWith({ countsAsSpending: false })
+  })
+
+  it('puts back nothing that someone else changed while the form was open', async () => {
+    const submit = jest.fn(async () => undefined)
+    const i18n = await initMobileI18n('en')
+    const form = (initial?: React.ComponentProps<typeof CategoryManageScreen>['initial']) => <I18nextProvider i18n={i18n}><CategoryManageScreen {...base} {...(initial && { initial })} mode="edit" onSubmit={submit} /></I18nextProvider>
+    // Opened from a link, the form is on the page before the category is.
+    const view = await render(form())
+    await view.rerender(form({ name: 'Broker', color: '#2563EB', icon: 'folder', countsAsSpending: true }))
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Broker')
+    expect(view.getByRole('button', { name: 'Review category' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Brokers')
+    await view.rerender(form({ name: 'Investing', color: '#654321', icon: 'plane', countsAsSpending: false }))
+    await fireEvent.press(view.getByRole('button', { name: 'Review category' }))
+    expect(view.getByLabelText('Name: Brokers')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm category' }))
+    expect(submit).toHaveBeenCalledWith({ name: 'Brokers' })
   })
 
   it('explains global edit impact, offers no reparent or delete, and retains frozen review during reconciliation', async () => {
