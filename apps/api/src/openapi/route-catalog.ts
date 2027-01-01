@@ -198,6 +198,7 @@ import {
   recurringInstallmentSchema,
   recurringOccurrenceSchema,
   recurringSeriesSchema,
+  recurringSummarySchema,
   expenseGroupSchema,
   groupBalancesSchema,
   groupExpenseSchema,
@@ -1137,7 +1138,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/recurring/summary': {
     tag: 'Recurring',
     summary: 'Get the recurring summary',
-    response: z.object({ summary: z.record(z.string(), z.unknown()) }).passthrough(),
+    description: 'What the items expected to go on take in a month: the confirmed ones and those detected with high confidence. The totals beside `currencyTotals` add up every currency\u2019s figures without converting them, so read `currencyTotals` when more than one is listed.',
+    response: recurringSummarySchema,
   },
   'GET /v1/recurring/occurrences': {
     tag: 'Recurring',

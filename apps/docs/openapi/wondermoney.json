@@ -8804,6 +8804,59 @@
         ],
         "additionalProperties": {}
       },
+      "RecurringCurrencyTotals": {
+        "type": "object",
+        "properties": {
+          "billMaxTotal": {
+            "type": "number"
+          },
+          "billMinTotal": {
+            "type": "number"
+          },
+          "fixedTotal": {
+            "type": "number"
+          },
+          "monthlyMaxTotal": {
+            "type": "number"
+          },
+          "monthlyMinTotal": {
+            "type": "number"
+          },
+          "monthlyTotal": {
+            "type": "number",
+            "description": "The same as `monthlyMaxTotal`."
+          },
+          "subscriptionMaxTotal": {
+            "type": "number"
+          },
+          "subscriptionMinTotal": {
+            "type": "number"
+          },
+          "variableMaxTotal": {
+            "type": "number"
+          },
+          "variableMinTotal": {
+            "type": "number"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "billMaxTotal",
+          "billMinTotal",
+          "fixedTotal",
+          "monthlyMaxTotal",
+          "monthlyMinTotal",
+          "monthlyTotal",
+          "subscriptionMaxTotal",
+          "subscriptionMinTotal",
+          "variableMaxTotal",
+          "variableMinTotal",
+          "count"
+        ],
+        "additionalProperties": {}
+      },
       "RecurringInstallment": {
         "type": "object",
         "properties": {
@@ -8851,26 +8904,45 @@
       "RecurringOccurrence": {
         "type": "object",
         "properties": {
-          "amount": {
+          "currency": {
             "type": [
-              "number",
+              "string",
               "null"
             ]
           },
-          "expectedDate": {
+          "date": {
             "type": "string"
           },
-          "recurringSeriesId": {
-            "type": "integer"
+          "expectedAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "As a positive figure; null when the item records no amount."
+          },
+          "name": {
+            "type": "string"
+          },
+          "seriesKey": {
+            "type": "integer",
+            "description": "The item’s `recurringSeriesKey`."
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "due",
+              "overdue",
+              "paid",
+              "projected"
+            ]
           }
         },
         "required": [
-          "amount",
-          "expectedDate",
-          "recurringSeriesId",
+          "currency",
+          "date",
+          "expectedAmount",
+          "name",
+          "seriesKey",
           "status"
         ],
         "additionalProperties": {}
@@ -8900,10 +8972,77 @@
       "RecurringSeries": {
         "type": "object",
         "properties": {
-          "amount": {
+          "accountKey": {
+            "type": "object",
+            "properties": {
+              "accountKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "accountKey"
+            ],
+            "description": "The account it is paid from; absent when it is not known."
+          },
+          "amountType": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "variable"
+            ],
+            "description": "Whether each payment is about the same (`fixed`) or varies between `expectedAmountMin` and `expectedAmountMax`."
+          },
+          "averageAmount": {
             "type": [
               "number",
               "null"
+            ]
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "biweekly",
+              "monthly",
+              "quarterly",
+              "weekly",
+              "yearly"
+            ]
+          },
+          "cadenceConfidence": {
+            "type": "number"
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "bgColor": {
+                "type": "string"
+              },
+              "categoryKey": {
+                "type": "integer"
+              },
+              "icon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isSystemCategory": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "textColor": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bgColor",
+              "categoryKey",
+              "icon",
+              "isSystemCategory",
+              "name",
+              "textColor"
             ]
           },
           "chargeChange": {
@@ -8953,32 +9092,122 @@
               "id",
               "latest",
               "previous"
+            ],
+            "description": "With `includeChargeChanges=true`: the last two payments, when the latest differs clearly from the one before."
+          },
+          "confidenceScore": {
+            "type": "number",
+            "description": "How sure the detection is, 0 to 100."
+          },
+          "currency": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "currencyKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "code",
+              "currencyKey"
             ]
           },
-          "frequency": {
+          "displayName": {
             "type": "string"
           },
-          "name": {
-            "type": "string"
+          "expectedAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What a payment takes, as a positive figure."
           },
-          "nextExpectedDate": {
+          "expectedAmountMax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "expectedAmountMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastSeenAt": {
             "type": [
               "string",
               "null"
             ]
           },
-          "recurringSeriesId": {
+          "nextExpectedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "normalizedMerchantKey": {
+            "type": "string",
+            "description": "The merchant’s name in the form the detection compares."
+          },
+          "occurrenceCount": {
             "type": "integer"
           },
+          "recurringSeriesKey": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "detected",
+              "user_created"
+            ]
+          },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "candidate",
+              "confirmed",
+              "dismissed",
+              "ended",
+              "paused"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bill",
+              "subscription"
+            ]
           }
         },
         "required": [
-          "amount",
-          "name",
-          "nextExpectedDate",
-          "recurringSeriesId"
+          "amountType",
+          "averageAmount",
+          "cadence",
+          "cadenceConfidence",
+          "confidenceScore",
+          "displayName",
+          "expectedAmount",
+          "expectedAmountMax",
+          "expectedAmountMin",
+          "lastAmount",
+          "lastSeenAt",
+          "nextExpectedAt",
+          "normalizedMerchantKey",
+          "occurrenceCount",
+          "recurringSeriesKey",
+          "source",
+          "status",
+          "type"
         ],
         "additionalProperties": {}
       },
@@ -8994,6 +9223,79 @@
         },
         "required": [
           "items"
+        ],
+        "additionalProperties": {}
+      },
+      "RecurringSummary": {
+        "type": "object",
+        "properties": {
+          "billMaxTotal": {
+            "type": "number"
+          },
+          "billMinTotal": {
+            "type": "number"
+          },
+          "fixedTotal": {
+            "type": "number"
+          },
+          "monthlyMaxTotal": {
+            "type": "number"
+          },
+          "monthlyMinTotal": {
+            "type": "number"
+          },
+          "monthlyTotal": {
+            "type": "number",
+            "description": "The same as `monthlyMaxTotal`."
+          },
+          "subscriptionMaxTotal": {
+            "type": "number"
+          },
+          "subscriptionMinTotal": {
+            "type": "number"
+          },
+          "variableMaxTotal": {
+            "type": "number"
+          },
+          "variableMinTotal": {
+            "type": "number"
+          },
+          "currencyTotals": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RecurringCurrencyTotals"
+            },
+            "description": "The same totals for each currency, by its code; `unknown` for items with none."
+          },
+          "detectedIncludedCount": {
+            "type": "integer",
+            "description": "How many items the totals count."
+          },
+          "lastDetectedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "needsReviewCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "billMaxTotal",
+          "billMinTotal",
+          "fixedTotal",
+          "monthlyMaxTotal",
+          "monthlyMinTotal",
+          "monthlyTotal",
+          "subscriptionMaxTotal",
+          "subscriptionMinTotal",
+          "variableMaxTotal",
+          "variableMinTotal",
+          "currencyTotals",
+          "detectedIncludedCount",
+          "lastDetectedAt",
+          "needsReviewCount"
         ],
         "additionalProperties": {}
       },
@@ -27617,7 +27919,7 @@
     },
     "/v1/recurring/summary": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nWhat the items expected to go on take in a month: the confirmed ones and those detected with high confidence. The totals beside `currencyTotals` add up every currency’s figures without converting them, so read `currencyTotals` when more than one is listed.",
         "security": [
           {
             "bearerAuth": []
@@ -27636,17 +27938,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "summary": {
-                      "type": "object",
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "summary"
-                  ],
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/RecurringSummary"
                 }
               }
             }

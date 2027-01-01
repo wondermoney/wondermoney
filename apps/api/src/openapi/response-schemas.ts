@@ -9,7 +9,7 @@ import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
-import { RecurringCadence } from '@service/recurring/recurring-types';
+import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import { Recurrency } from '@utils/budget';
 import {
   companyInformationResponseSchema,
@@ -1536,20 +1536,66 @@ export const holdingTotalsSchema = open('HoldingTotals', {
 const settledCharge = z.object({ amount: z.number(), date: z.iso.datetime() });
 
 export const recurringSeriesSchema = open('RecurringSeries', {
-  amount: nullableNumber,
-  chargeChange: z.object({ currency: z.string(), id: z.string(), latest: settledCharge, previous: settledCharge }).optional(),
-  frequency: z.string().optional(),
-  name: z.string(),
-  nextExpectedDate: nullableString,
-  recurringSeriesId: id,
-  status: z.string().optional(),
+  accountKey: z.object({ accountKey: id }).optional().openapi({ description: 'The account it is paid from; absent when it is not known.' }),
+  amountType: z.enum(RecurringAmountType).openapi({ description: 'Whether each payment is about the same (`fixed`) or varies between `expectedAmountMin` and `expectedAmountMax`.' }),
+  averageAmount: nullableNumber,
+  cadence: z.enum(RecurringCadence),
+  cadenceConfidence: z.number(),
+  category: z.object({
+    bgColor: z.string(),
+    categoryKey: id,
+    icon: nullableString,
+    isSystemCategory: z.boolean(),
+    name: z.string(),
+    textColor: z.string(),
+  }).optional(),
+  chargeChange: z.object({ currency: z.string(), id: z.string(), latest: settledCharge, previous: settledCharge }).optional().openapi({ description: 'With `includeChargeChanges=true`: the last two payments, when the latest differs clearly from the one before.' }),
+  confidenceScore: z.number().openapi({ description: 'How sure the detection is, 0 to 100.' }),
+  currency: z.object({ code: z.string(), currencyKey: id }).optional(),
+  displayName: z.string(),
+  expectedAmount: nullableNumber.openapi({ description: 'What a payment takes, as a positive figure.' }),
+  expectedAmountMax: nullableNumber,
+  expectedAmountMin: nullableNumber,
+  lastAmount: nullableNumber,
+  lastSeenAt: dateTime.nullable(),
+  nextExpectedAt: dateTime.nullable(),
+  normalizedMerchantKey: z.string().openapi({ description: 'The merchant\u2019s name in the form the detection compares.' }),
+  occurrenceCount: z.number().int(),
+  recurringSeriesKey: id,
+  source: z.enum(RecurringSeriesSource),
+  status: z.enum(RecurringSeriesStatus),
+  type: z.enum(RecurringSeriesType),
+});
+
+const recurringTotalsShape = {
+  billMaxTotal: money,
+  billMinTotal: money,
+  fixedTotal: money,
+  monthlyMaxTotal: money,
+  monthlyMinTotal: money,
+  monthlyTotal: money.openapi({ description: 'The same as `monthlyMaxTotal`.' }),
+  subscriptionMaxTotal: money,
+  subscriptionMinTotal: money,
+  variableMaxTotal: money,
+  variableMinTotal: money,
+};
+
+/** `GET /v1/recurring/summary`: what the confirmed items, and those detected with high confidence, take in a month. */
+export const recurringSummarySchema = open('RecurringSummary', {
+  ...recurringTotalsShape,
+  currencyTotals: z.record(z.string(), open('RecurringCurrencyTotals', { ...recurringTotalsShape, count: z.number().int() })).openapi({ description: 'The same totals for each currency, by its code; `unknown` for items with none.' }),
+  detectedIncludedCount: z.number().int().openapi({ description: 'How many items the totals count.' }),
+  lastDetectedAt: dateTime.nullable(),
+  needsReviewCount: z.number().int(),
 });
 
 export const recurringOccurrenceSchema = open('RecurringOccurrence', {
-  amount: nullableNumber,
-  expectedDate: date,
-  recurringSeriesId: id,
-  status: z.string(),
+  currency: nullableString,
+  date: dateTime,
+  expectedAmount: nullableNumber.openapi({ description: 'As a positive figure; null when the item records no amount.' }),
+  name: z.string(),
+  seriesKey: id.openapi({ description: 'The item\u2019s `recurringSeriesKey`.' }),
+  status: z.enum(['due', 'overdue', 'paid', 'projected']),
 });
 
 export const reportSchema = open('Report', {
