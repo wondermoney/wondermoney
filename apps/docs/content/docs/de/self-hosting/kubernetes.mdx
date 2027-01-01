@@ -13,12 +13,12 @@ Mit dem mitgelieferten Postgres:
 
 ```sh
 helm install wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.49.0 \
+  --version 1.51.0 \
   --namespace wondermoney --create-namespace \
   --set postgresql.enabled=true
 ```
 
-Das Chart 1.49.0 führt die Images 1.49.0 aus; `image.tag` wählt andere. Beim ersten Start legt die API die Datenbank an und lädt die Referenzdaten, was ein bis zwei Minuten dauert. Ohne Ingress erreichen Sie den Server über eine Portweiterleitung:
+Das Chart 1.51.0 führt die Images 1.51.0 aus; `image.tag` wählt andere. Beim ersten Start legt die API die Datenbank an und lädt die Referenzdaten, was ein bis zwei Minuten dauert. Ohne Ingress erreichen Sie den Server über eine Portweiterleitung:
 
 ```sh
 kubectl -n wondermoney port-forward svc/wondermoney-web 3000:3000 &
@@ -34,7 +34,7 @@ kubectl -n wondermoney port-forward svc/wondermoney-api 3001:3001 &
 So sehen Sie alle Einstellungen:
 
 ```sh
-helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.49.0
+helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.51.0
 ```
 
 ## Eigenes Postgres [#your-own-postgres]
@@ -135,7 +135,7 @@ helm test wondermoney -n wondermoney --logs
 
 ```sh
 helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.49.0 -n wondermoney --reuse-values
+  --version 1.51.0 -n wondermoney --reuse-values
 ```
 
 Die API wendet neue Datenbankmigrationen beim Start an, und die erzeugten geheimen Werte bleiben, wie sie sind.
