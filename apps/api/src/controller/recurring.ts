@@ -202,6 +202,8 @@ export async function updateRecurringSeries(req: AuthedRequest, res: Response) {
         categoryKey === null ? undefined : await loadRecurringCategoryOrFail(req, categoryKey, em);
     }
     await em.flush();
+    // Neither comes with the locked row, and the reply names both, as the list does.
+    await em.populate(series, ['categoryKey', 'currencyKey']);
     return recurringDto(series);
   });
   return res.json({ recurringSeries });
