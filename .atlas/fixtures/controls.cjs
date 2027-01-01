@@ -182,6 +182,11 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
             if (['My Tech Stocks Portfolio', 'e.g. Everyday account'].includes(el.placeholder))
               el.dataset.testid = 'atlas-name'
           }
+          const edited = document.querySelector('input[name="updatedAmount"]:not([data-testid])')
+          if (edited) edited.dataset.testid = 'atlas-edit-amount'
+          // The editor behind a question has a Cancel of its own.
+          for (const button of document.querySelectorAll('[role=alertdialog] button:not([data-testid])'))
+            if (button.textContent.trim() === 'Cancel') button.dataset.testid = 'atlas-question-cancel'
           for (const button of document.querySelectorAll(
             'button:not([data-testid]),button[data-testid^="atlas-"][aria-label],[role=menuitem]:not([data-testid])',
           )) {

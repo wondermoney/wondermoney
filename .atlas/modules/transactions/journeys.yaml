@@ -250,3 +250,24 @@ manual-transfer-undo:
     - apps/mobile/src/features/transactions/use-paired-entry-question.tsx
     - apps/mobile/src/features/transactions/use-delete-transactions.ts
     - apps/mobile/src/features/transactions/use-edit-transaction-transfer.ts
+transfer-amount-question:
+  title: Decide about the added entry when the amount of its transfer changes
+  fixture: transfer-edited
+  precondition: Start from a fresh stack or a reset. Saves the payment and its incoming entry at 150.
+  screens:
+    - transfer-amount-question
+    - transfer-amount-draft
+    - transfer-amount-updated
+  flows:
+    web: transfer-amount-question-web
+  sources:
+    - apps/api/src/services/transaction/paired-entry.service.ts
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/lib/account/added-entry-question.ts
+    - apps/web/lib/api/account/useEditTransaction.ts
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+    - apps/mobile/src/features/transactions/transactions-screen.tsx
+    - apps/mobile/src/features/transactions/use-edit-transaction-amount.ts
+    - apps/mobile/src/features/transactions/use-paired-entry-question.tsx
+    - apps/mobile/src/lib/api/paired-entry-question.ts

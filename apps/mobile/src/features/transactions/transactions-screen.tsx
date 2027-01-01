@@ -1799,6 +1799,7 @@ const TransactionRow = memo(function TransactionRow({
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
                 onChangeText={editing.onAmountChange}
+                testID="transaction-edit-amount"
                 value={editing.amountDraft}
               />
               {editing.amountInvalid ? <FormNotice tone="destructive">{t('transactions.editAmountInvalid')}</FormNotice> : null}
