@@ -12580,13 +12580,13 @@
         "bankin": {
           "answer": "Francesa, com bancos ligados no plano grátis",
           "chooseIf": "Queres os teus bancos franceses ligados sem pagar nem registar uma chave, BNP Paribas incluído, ou cashback no que compras.",
-          "skipIf": "Queres as tuas próprias categorias, as contas-poupança ligadas ou uma exportação sem pagar, ou uma app na web.",
+          "skipIf": "Queres as tuas próprias categorias, as contas-poupança ligadas ou uma exportação sem pagar.",
           "rows": {
             "price": "Grátis, com anúncios. Na App Store francesa, o Plus custa 4,99 € por mês ou 39,99 € por ano e acrescenta contas-poupança e de investimento, as tuas próprias categorias e uma exportação. O Pro, para contas profissionais, custa 19,99 € por mês ou 99,99 € por ano",
             "banks": "No plano grátis. Refere mais de 350 bancos em vários países, entre eles BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
             "language": "Francês, na app e no site",
             "local": "Uma empresa francesa, independente dos bancos. Cashback em marcas como a Fnac e a Franprix",
-            "platforms": "iPhone, iPad e Android",
+            "platforms": "iPhone, iPad e Android. Os termos dizem que também o podes usar no site, sem dizer o que funciona lá",
             "budgeting": "Um orçamento que defines para cada categoria de gastos, uma previsão do saldo no fim do mês e um aviso antes de ficares a descoberto. Os orçamentos passados vêm com o Plus"
           }
         },

@@ -12578,13 +12578,13 @@
         "bankin": {
           "answer": "Française, avec les banques reliées dans l'offre gratuite",
           "chooseIf": "Vous voulez relier vos banques françaises sans payer ni enregistrer de clé, BNP Paribas comprise, ou du cashback sur vos achats.",
-          "skipIf": "Vous voulez vos propres catégories, vos comptes d'épargne reliés ou un export sans payer, ou une appli sur le web.",
+          "skipIf": "Vous voulez vos propres catégories, vos comptes d'épargne reliés ou un export sans payer.",
           "rows": {
             "price": "Gratuit, avec des publicités. Sur l'App Store français, Plus coûte 4,99 € par mois ou 39,99 € par an et ajoute les comptes d'épargne et de bourse, vos propres catégories et un export. Pro, pour les comptes professionnels, coûte 19,99 € par mois ou 99,99 € par an",
             "banks": "Dans l'offre gratuite. Elle cite plus de 350 banques dans plusieurs pays, dont BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank et Nickel",
             "language": "Français, dans l'appli et sur son site",
             "local": "Une société française, indépendante des banques. Du cashback chez des marques comme la Fnac et Franprix",
-            "platforms": "iPhone, iPad et Android",
+            "platforms": "iPhone, iPad et Android. Ses conditions disent que vous pouvez aussi l'utiliser sur son site, sans préciser ce qui y fonctionne",
             "budgeting": "Un budget que vous fixez pour chaque catégorie de dépenses, une prévision du solde de fin de mois et une alerte avant le découvert. Les budgets passés sont dans Plus"
           }
         },

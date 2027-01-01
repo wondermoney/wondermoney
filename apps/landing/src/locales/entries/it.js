@@ -12580,13 +12580,13 @@ self.__WM_TRANSLATIONS__.it = {
         "bankin": {
           "answer": "Francese, con le banche collegate nel piano gratuito",
           "chooseIf": "Vuoi collegare le tue banche francesi senza pagare né registrare una chiave, BNP Paribas compresa, o il cashback su quello che compri.",
-          "skipIf": "Vuoi categorie personali, i conti di risparmio collegati o un'esportazione senza pagare, o un'app sul web.",
+          "skipIf": "Vuoi categorie personali, i conti di risparmio collegati o un'esportazione senza pagare.",
           "rows": {
             "price": "Gratis, con pubblicità. Sull'App Store francese, Plus costa 4,99 € al mese o 39,99 € all'anno e aggiunge conti di risparmio e di investimento, categorie personali e un'esportazione. Pro, per i conti professionali, costa 19,99 € al mese o 99,99 € all'anno",
             "banks": "Nel piano gratuito. Cita più di 350 banche in vari Paesi, tra cui BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
             "language": "Francese, nell'app e sul suo sito",
             "local": "Una società francese, indipendente dalle banche. Cashback presso marchi come Fnac e Franprix",
-            "platforms": "iPhone, iPad e Android",
+            "platforms": "iPhone, iPad e Android. Le sue condizioni dicono che puoi usarla anche sul sito, senza dire che cosa funziona lì",
             "budgeting": "Un budget che fissi per ogni categoria di spesa, una previsione del saldo a fine mese e un avviso prima di andare in rosso. I budget passati sono in Plus"
           }
         },

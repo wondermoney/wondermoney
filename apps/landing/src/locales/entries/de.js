@@ -12580,13 +12580,13 @@ self.__WM_TRANSLATIONS__.de = {
         "bankin": {
           "answer": "Aus Frankreich, mit Bankanbindung im kostenlosen Tarif",
           "chooseIf": "Sie Ihre französischen Banken samt BNP Paribas anbinden möchten, ohne zu bezahlen oder einen Schlüssel zu registrieren, oder Cashback auf Einkäufe möchten.",
-          "skipIf": "Sie eigene Kategorien, angebundene Sparkonten oder einen Export ohne Bezahlung oder eine App im Web möchten.",
+          "skipIf": "Sie eigene Kategorien, angebundene Sparkonten oder einen Export ohne Bezahlung möchten.",
           "rows": {
             "price": "Kostenlos, mit Werbung. Im französischen App Store kostet Plus 4,99 € im Monat oder 39,99 € im Jahr und ergänzt Spar- und Anlagekonten, eigene Kategorien und einen Export. Pro, für Geschäftskonten, kostet 19,99 € im Monat oder 99,99 € im Jahr",
             "banks": "Im kostenlosen Tarif. Die App nennt mehr als 350 Banken in mehreren Ländern, darunter BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank und Nickel",
             "language": "Französisch, in der App und auf der Website",
             "local": "Ein französisches Unternehmen, unabhängig von den Banken. Cashback bei Marken wie Fnac und Franprix",
-            "platforms": "iPhone, iPad und Android",
+            "platforms": "iPhone, iPad und Android. Laut den Nutzungsbedingungen geht es auch auf der Website; was dort funktioniert, steht nicht dabei",
             "budgeting": "Ein Budget, das Sie für jede Ausgabenkategorie festlegen, eine Prognose des Kontostands am Monatsende und ein Hinweis, bevor Sie ins Minus geraten. Frühere Budgets gibt es mit Plus"
           }
         },

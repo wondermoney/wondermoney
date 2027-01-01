@@ -12578,13 +12578,13 @@
         "bankin": {
           "answer": "French, with banks linked on the free plan",
           "chooseIf": "You want your French banks linked without paying or registering a key, BNP Paribas included, or cashback on what you buy.",
-          "skipIf": "You want your own categories, your savings accounts linked or an export without paying, or an app on the web.",
+          "skipIf": "You want your own categories, your savings accounts linked or an export without paying.",
           "rows": {
             "price": "Free, with ads. In the French App Store, Plus costs €4.99 a month or €39.99 a year and adds savings and investment accounts, your own categories and an export. Pro, for business accounts, costs €19.99 a month or €99.99 a year",
             "banks": "On the free plan. It cites more than 350 banks in several countries, among them BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank and Nickel",
             "language": "French, in the app and on its site",
             "local": "A French company, independent of the banks. Cashback at brands such as Fnac and Franprix",
-            "platforms": "iPhone, iPad and Android",
+            "platforms": "iPhone, iPad and Android. Its terms say you can also use it on its site, without saying what works there",
             "budgeting": "A budget you set for each spending category, a forecast of your balance at the end of the month and a warning before you go overdrawn. Past budgets come with Plus"
           }
         },
