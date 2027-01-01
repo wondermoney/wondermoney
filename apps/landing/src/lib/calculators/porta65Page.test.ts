@@ -6,7 +6,8 @@ import { SUPPORTED_LANGS, resolveToolRouteIdFromLegacy, toLocalizedPath, type La
 import { buildToolsHub, getToolCatalogEntry } from "../toolsCatalog";
 import { getTranslations } from "../translations";
 import { PORTA65_REFERENCE_RENTS, PORTA65_REFERENCE_RENTS_SOURCE } from "./data/porta65ReferenceRents";
-import { PORTA65_LIMITS_2026, PORTA65_SUPPORT_BANDS } from "./porta65";
+import { RMMG_CENTS } from "./data/minimumWage";
+import { PORTA65_LIMITS, PORTA65_SUPPORT_BANDS, referenceRentUpdateBp } from "./porta65";
 
 const slugs = {
   pt: "simulador-porta-65-jovem",
@@ -123,7 +124,9 @@ describe("localized Porta 65 Jovem tool page", () => {
       expect(copy.result.tableNote, lang).toContain("{{date}}");
       expect(copy.result.tableNote, lang).toContain("{{municipality}}");
       expect(copy.result.tableNote, lang).toContain("{{act}}");
-      expect(copy.help.municipality, lang).toContain("{{year}}");
+      for (const placeholder of ["{{year}}", "{{act}}", "{{update}}", "{{referenceRent}}"]) {
+        expect(copy.result.tableNoteUpdated, lang).toContain(placeholder);
+      }
       expect(copy.help.municipality, lang).toContain("{{act}}");
       expect(copy.result.coverage, lang).toContain("{{act}}");
     }
@@ -148,7 +151,7 @@ describe("the dated figures behind the page", () => {
     expect(PORTA65_REFERENCE_RENTS_SOURCE.year).toBe(2026);
     expect(PORTA65_REFERENCE_RENTS_SOURCE.url).toContain("diariodarepublica.pt");
     expect(PORTA65_REFERENCE_RENTS_SOURCE.act).toContain("454/2026/1");
-    expect(PORTA65_REFERENCE_RENTS_SOURCE.readOn).toBe(PORTA65_LIMITS_2026.reviewed);
+    expect(PORTA65_REFERENCE_RENTS_SOURCE.readOn).toBe(PORTA65_LIMITS.reviewed);
     // In force since 14 October 2026, its limits running from 1 September 2026.
     expect(PORTA65_REFERENCE_RENTS_SOURCE.inForceOn).toBe("2026-10-14");
     expect(PORTA65_REFERENCE_RENTS_SOURCE.effectsFrom).toBe("2026-09-01");
@@ -157,16 +160,16 @@ describe("the dated figures behind the page", () => {
 
   it("comes from the portal and the Diário da República, never a calculator site", () => {
     const urls = [
-      PORTA65_LIMITS_2026.rmmgSourceUrl,
-      PORTA65_LIMITS_2026.programmeUrl,
-      PORTA65_LIMITS_2026.faqUrl,
-      PORTA65_LIMITS_2026.decreeUrl,
-      PORTA65_LIMITS_2026.portariaUrl,
-      PORTA65_LIMITS_2026.portariaPdfUrl,
-      PORTA65_LIMITS_2026.rsaaUrl,
-      PORTA65_LIMITS_2026.referenceRentsUrl,
-      PORTA65_LIMITS_2026.referenceRentsPdfUrl,
-      PORTA65_LIMITS_2026.referenceRentsEarlierUrl,
+      PORTA65_LIMITS.rmmgSourceUrl,
+      PORTA65_LIMITS.programmeUrl,
+      PORTA65_LIMITS.faqUrl,
+      PORTA65_LIMITS.decreeUrl,
+      PORTA65_LIMITS.portariaUrl,
+      PORTA65_LIMITS.portariaPdfUrl,
+      PORTA65_LIMITS.rsaaUrl,
+      PORTA65_LIMITS.referenceRentsUrl,
+      PORTA65_LIMITS.referenceRentsPdfUrl,
+      PORTA65_LIMITS.referenceRentsEarlierUrl,
     ];
     for (const url of urls) {
       expect(url).toMatch(
@@ -176,9 +179,11 @@ describe("the dated figures behind the page", () => {
   });
 
   it("keeps the minimum wage and the support bands the acts set", () => {
-    expect(PORTA65_LIMITS_2026.rmmgCents).toBe(920_00);
-    expect(PORTA65_LIMITS_2026.maxEffortRateBp).toBe(6_000);
-    expect(PORTA65_LIMITS_2026.coupleMaxAge).toBe(37);
+    expect(RMMG_CENTS).toEqual({ 2026: 920_00, 2027: 970_00 });
+    expect(referenceRentUpdateBp(2026)).toBe(0);
+    expect(referenceRentUpdateBp(2027)).toBe(256);
+    expect(PORTA65_LIMITS.maxEffortRateBp).toBe(6_000);
+    expect(PORTA65_LIMITS.coupleMaxAge).toBe(37);
     expect(PORTA65_SUPPORT_BANDS.map((band) => band.percentagesBp)).toEqual([
       [5_000, 3_500, 2_500],
       [4_000, 3_000, 2_000],

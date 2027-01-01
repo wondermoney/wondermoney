@@ -47,11 +47,12 @@
  * comparticipação, because that is the figure the page shows as the price a creche outside the
  * programme would charge were it inside it.
  *
- * Tables, all read on 2026-12-01: the RMMG of 2026, 920 euros (Decreto-Lei n.º 139/2025, de 29 de
- * dezembro, listed with the act that set it on the Portal da Habitação); the bands and their
+ * Tables, read on 2026-12-01 and again on 2027-01-01: the RMMG, 920 euros in 2026 and 970 in 2027
+ * (`data/minimumWage.ts`), taken from the year the child starts, since n.º 10.1 of the Regulamento
+ * has the comparticipação revised "em regra" at the start of the school or civil year; the bands and their
  * percentages, from the Regulamento annexed to Portaria n.º 196-A/2015 (the ISS's Guia Prático
  * "Apoios Sociais — Crianças e Jovens", pages 11 and 12); the value the ISS pays for a free
- * place, 551,50 euros a month from January 2026 (adenda of 14 April 2026 to the Compromisso de
+ * place, 551,50 euros a month from January 2026, with none found for 2027 (adenda of 14 April 2026 to the Compromisso de
  * Cooperação para o Setor Social e Solidário 2025-2026: 515,90 euros to 551,50 euros, a 6,9%
  * rise); and the creche's age limit, 3 years (Portaria n.º 262/2011, art. 3.º).
  *
@@ -68,6 +69,8 @@
  * it), and its month is counted up to the day before.
  */
 
+import { RMMG_CENTS } from "./data/minimumWage";
+
 /** One income band of the comparticipação familiar: its ceiling and the share applied over it. */
 export interface ChildcareBand {
 	/** The band's ceiling, in basis points of the RMMG, or null for the open last band. */
@@ -78,8 +81,12 @@ export interface ChildcareBand {
 	readonly percentBp: number;
 }
 
-/** The minimum wage the bands and the cap on the fixed expenses are indexed to, in cents. */
-const RMMG_2026_CENTS = 92_000;
+/** The years a child can start in: the year sets the minimum wage the bands and the housing cap follow. */
+export const CHILDCARE_YEARS = [2026, 2027] as const;
+export type ChildcareYear = (typeof CHILDCARE_YEARS)[number];
+
+/** The minimum wage of the year, in cents (`data/minimumWage.ts`). */
+export const childcareRmmgCents = (year: ChildcareYear): number => RMMG_CENTS[year];
 
 /**
  * The six bands of the comparticipação familiar and the percentage of the per-capita income a
@@ -97,22 +104,15 @@ const BAND_ROWS: ReadonlyArray<{ upToBp: number | null; percentBp: number }> = [
 	{ upToBp: null, percentBp: 3500 },
 ];
 
-/** The dated figures the estimate runs on, all read on `reviewed`. */
+/** The year's bands, with their ceilings in cents worked out from its minimum wage. */
+export const childcareBands = (year: ChildcareYear): ReadonlyArray<ChildcareBand> =>
+	BAND_ROWS.map((row) => ({
+		...row,
+		upToCents: row.upToBp === null ? null : Math.round((childcareRmmgCents(year) * row.upToBp) / 10_000),
+	}));
+
+/** The dated figures the estimate runs on in both years, all read on `reviewed`. */
 export const CHILDCARE_2026 = {
-	year: 2026,
-	/**
-	 * The minimum wage the bands and the cap on the fixed expenses are indexed to, in cents:
-	 * 920,00 euros (Decreto-Lei n.º 139/2025, de 29 de dezembro, as the Portal da Habitação lists
-	 * it), https://www.portaldahabitacao.pt/retribuicao-minima-mensal-garantida-rmmg, read 2026-12-01.
-	 */
-	rmmgCents: RMMG_2026_CENTS,
-	/** The bands, with the year's ceilings in cents worked out from the minimum wage. */
-	bands: BAND_ROWS.map(
-		(row): ChildcareBand => ({
-			...row,
-			upToCents: row.upToBp === null ? null : Math.round((RMMG_2026_CENTS * row.upToBp) / 10_000),
-		}),
-	),
 	/**
 	 * Children born on or after this day are covered whatever the household's income (Portaria
 	 * n.º 198/2022, art. 2.º, n.º 1); children born before it are covered in the first two bands
@@ -155,9 +155,6 @@ export const CHILDCARE_2026 = {
 	reviewed: "2026-12-01",
 } as const;
 
-/** The year's bands, ceilings in cents included. */
-const CHILDCARE_BANDS: ReadonlyArray<ChildcareBand> = CHILDCARE_2026.bands;
-
 /** Whether the creche takes part in the free-creche programme. */
 export const CHILDCARE_COVERAGES = ["programme", "none"] as const;
 export type ChildcareCoverage = (typeof CHILDCARE_COVERAGES)[number];
@@ -192,14 +189,14 @@ export interface ChildcareInput {
 
 /**
  * The example the calculator opens with: a private creche with no agreement at 450 euros a month,
- * a child born on 12 April 2023 who starts on 16 February 2026, and a household of four with
+ * a child born on 12 April 2024 who starts on 16 February 2027, and a household of four with
  * 2 600 euros a month and a 800 euro rent, which places it in the second band.
  */
 export const CHILDCARE_EXAMPLE: ChildcareInput = {
 	quote: 450,
 	coverage: "none",
-	birthDate: "2023-04-12",
-	startDate: "2026-02-16",
+	birthDate: "2024-04-12",
+	startDate: "2027-02-16",
 	income: 2_600,
 	householdSize: 4,
 	housing: 800,
@@ -219,6 +216,12 @@ export type ChildcareFieldError =
 
 const DAY_MS = 86_400_000;
 
+/** The table year of a start date, or the latest one while the date is blank or outside the tables. */
+export function childcareYear(startDate: string): ChildcareYear {
+	const year = parseIsoDay(startDate)?.getUTCFullYear();
+	return CHILDCARE_YEARS.find((entry) => entry === year) ?? CHILDCARE_YEARS[CHILDCARE_YEARS.length - 1];
+}
+
 /** A date read as a UTC day, or null when the text is not an ISO day. */
 export function parseIsoDay(value: string): Date | null {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -233,9 +236,10 @@ const toCents = (euros: number) => Math.round(euros * 100);
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /** The band the per-capita income falls in: its ceiling counts as the lower band (1 to 6). */
-export function childcareEscalao(rcCents: number): number {
-	const index = CHILDCARE_BANDS.findIndex((band) => band.upToCents === null || rcCents <= band.upToCents);
-	return index === -1 ? CHILDCARE_BANDS.length : index + 1;
+export function childcareEscalao(year: ChildcareYear, rcCents: number): number {
+	const bands = childcareBands(year);
+	const index = bands.findIndex((band) => band.upToCents === null || rcCents <= band.upToCents);
+	return index === -1 ? bands.length : index + 1;
 }
 
 /**
@@ -244,7 +248,7 @@ export function childcareEscalao(rcCents: number): number {
  * price of the place it uses.
  */
 export function familyShareCents(rcCents: number, escalao: number, quoteCents: number): number {
-	const band = CHILDCARE_BANDS[Math.min(Math.max(escalao, 1), CHILDCARE_BANDS.length) - 1];
+	const band = BAND_ROWS[Math.min(Math.max(escalao, 1), BAND_ROWS.length) - 1];
 	const share = Math.round((Math.max(rcCents, 0) * band.percentBp) / 10_000);
 	return Math.min(share, quoteCents);
 }
@@ -343,11 +347,11 @@ export function validateChildcare(input: ChildcareInput): Partial<Record<Childca
 	const birth = input.birthDate === "" ? null : parseIsoDay(input.birthDate);
 	if (input.birthDate === "") errors.birthDate = "required";
 	else if (!birth) errors.birthDate = "invalidDate";
-	else if (birth.getTime() > Date.parse(`${CHILDCARE_2026.year}-12-31T00:00:00Z`)) errors.birthDate = "invalidDate";
+	else if (birth.getTime() > Date.parse(`${CHILDCARE_YEARS[CHILDCARE_YEARS.length - 1]}-12-31T00:00:00Z`)) errors.birthDate = "invalidDate";
 
 	const start = input.startDate === "" ? null : parseIsoDay(input.startDate);
 	if (!start) errors.startDate = "invalidDate";
-	else if (start.getUTCFullYear() !== CHILDCARE_2026.year) errors.startDate = "outOfYear";
+	else if (!CHILDCARE_YEARS.some((year) => year === start.getUTCFullYear())) errors.startDate = "outOfYear";
 	else if (birth && start.getTime() < birth.getTime()) errors.startDate = "beforeBirth";
 	else if (birth) {
 		// The creche takes children up to 3 years of age, so a child who is already 3 on the first
@@ -421,12 +425,13 @@ export function computeChildcare(
 	const errors = validateChildcare(input);
 	if (Object.keys(errors).length > 0) return { ok: false, errors };
 
+	const year = childcareYear(input.startDate);
 	const incomeCents = toCents(input.income);
 	const housingCents = Number.isNaN(input.housing) ? 0 : toCents(Math.max(input.housing, 0));
 	// Never more than the income itself: the estimate does not shade a per-capita income below zero.
-	const deductibleCents = Math.min(housingCents, CHILDCARE_2026.rmmgCents, incomeCents);
+	const deductibleCents = Math.min(housingCents, childcareRmmgCents(year), incomeCents);
 	const rcCents = Math.max(Math.round((incomeCents - deductibleCents) / input.householdSize), 0);
-	const escalao = childcareEscalao(rcCents);
+	const escalao = childcareEscalao(year, rcCents);
 	const quotedCents = toCents(input.quote);
 	const cfCents = familyShareCents(rcCents, escalao, quotedCents);
 

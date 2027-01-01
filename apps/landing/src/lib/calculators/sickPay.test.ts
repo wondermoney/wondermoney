@@ -1,18 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
-  INCREASE_MAX_REFERENCE_MONTHLY_CENTS, MIN_DAILY_CENTS, SICK_PAY_EXAMPLE, SICK_PAY_SOURCES, computeSickPay, floorDailyCents,
+  INCREASE_MAX_REFERENCE_MONTHLY_CENTS, SICK_PAY_EXAMPLE, SICK_PAY_SOURCES, computeSickPay, floorDailyCents,
+  minDailyCents,
   type SickPayInput,
 } from "./sickPay";
 
 function run(overrides: Partial<SickPayInput> = {}) {
-  const outcome = computeSickPay({ ...SICK_PAY_EXAMPLE, ...overrides });
+  const outcome = computeSickPay({ ...SICK_PAY_EXAMPLE, year: 2026, ...overrides });
   if (!outcome.ok) throw new Error(`expected a valid input: ${JSON.stringify(outcome.errors)}`);
   return outcome.result;
 }
 
-describe("2026 values", () => {
-  it("has a minimum of 9.20 a day, 30% of the minimum wage", () => {
-    expect(MIN_DAILY_CENTS).toBe(920);
+describe("values by year", () => {
+  it("has a minimum of 30% of the daily minimum wage: 9.20 in 2026 and 9.70 in 2027", () => {
+    expect(minDailyCents(2026)).toBe(920);
+    expect(minDailyCents(2027)).toBe(970);
+  });
+
+  it("raises a low benefit to the minimum of the year, and leaves the others alone", () => {
+    const low = { grossMonthly: 420, sickDays: 30 }; // 14.00 a day: 60% is 8.40
+    expect(run({ ...low, year: 2026 }).bands[0].dailyCents).toBe(920);
+    expect(run({ ...low, year: 2027 }).bands[0].dailyCents).toBe(970);
+    expect(run({ year: 2026 })).toEqual(run({ year: 2027 }));
   });
 });
 

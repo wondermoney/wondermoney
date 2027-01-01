@@ -170,8 +170,12 @@ export function computeUnemploymentBenefit(input: UnemploymentBenefitInput) {
     }
   }
 
-  // Simplification: the increase is applied to the limited amount and capped at 2.5 IAS. The sources read do not say
-  // whether the 10% comes before or after the limits.
+  // Simplification: the increase is applied to the limited amount and capped at 2.5 IAS. The law leaves the order open.
+  // Art. 28.º-A raises the amount "calculado nos termos do artigo anterior" (the 65% of art. 28.º) and art. 29.º limits
+  // the monthly benefit without naming the increase. Limiting the raised amount would leave almost nothing of it: 75% of
+  // the net pay is at most 66.75% of the gross (11% Social Security), so the 10% could add no more than 2.7% to the 65%.
+  // Earlier laws said it outright: Lei n.º 5/2010, art. 2.º, raised the limits of art. 29.º, n.º 1, as well, and Lei
+  // n.º 83-C/2013, art. 116.º, raised the amount of arts. 28.º and 29.º. The page says the real amount can be lower.
   if (childrenIncrease) {
     monthlyCents = Math.min(iasCents(MAX_IAS_HUNDREDTHS), Math.round((monthlyCents * (100 + CHILDREN_INCREASE_PERCENT)) / 100));
   }

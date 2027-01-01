@@ -7,6 +7,7 @@ import GuideFigures from "./GuideFigures.astro";
 import GuideFormula from "./GuideFormula.astro";
 import GuideTermList from "./GuideTermList.astro";
 import { buildChildcareGuide } from "./childcareGuide";
+import { RMMG_2027_URL } from "@/lib/calculators/data/minimumWage";
 import { CHILDCARE_2026 } from "@/lib/calculators/childcare";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
@@ -29,6 +30,7 @@ const sources = [
   ["sourceCreche", CHILDCARE_2026.crecheSourceUrl],
   ["sourceProgramme", CHILDCARE_2026.programmeSourceUrl],
   ["sourceMinimumWage", CHILDCARE_2026.minimumWageSourceUrl],
+  ["sourceRmmg2027", RMMG_2027_URL],
   ["sourceStateValue", CHILDCARE_2026.stateValueSourceUrl],
 ] as const;
 ---

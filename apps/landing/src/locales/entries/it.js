@@ -4422,7 +4422,7 @@ self.__WM_TRANSLATIONS__.it = {
         "total": "Totale stimato nell'intero periodo",
         "netBefore": "Retribuzione di riferimento netta stimata al mese",
         "drop": "Calo di reddito mensile per il tuo budget",
-        "increaseApplied": "Include la maggiorazione del 10% per i nuclei con figli.",
+        "increaseApplied": "Include la maggiorazione del 10% per i nuclei con figli. La legge non dice se i limiti coprono anche questa parte, quindi l'importo reale può essere più basso.",
         "estimate": "Una stima per pianificare, non una decisione. La Segurança Social calcola l'importo reale dalle tue retribuzioni registrate.",
         "limit": {
           "none": "L'importo è il 65% della retribuzione di riferimento; nessun limite applicato.",
@@ -4449,7 +4449,7 @@ self.__WM_TRANSLATIONS__.it = {
         "methodAmount": "Il sussidio giornaliero è il 65% della RR. L'importo mensile corrisponde a 30 giorni.",
         "methodLimits": "Il sussidio mensile non può superare 2,5 volte l'IAS ({{max}} nel 2027, {{max2026}} nel 2026) né il 75% della RR netta, e non può essere inferiore a 1 IAS ({{ias}} nel 2027, {{ias2026}} nel 2026), salvo che la RR netta sia inferiore all'IAS. Il minimo di 1 IAS prevale sul limite del 75%, ma il sussidio non supera mai la RR netta stessa (art. 29 del Decreto-Lei n.º 220/2006). Quando le retribuzioni usate sono almeno pari al salario minimo ({{rmmg}} nel 2027, {{rmmg2026}} nel 2026), il minimo è 1,15 IAS. Un nuovo IAS vale dal giorno in cui ha effetto (art. 35), quindi un sussidio iniziato nel 2026 ha i limiti del 2027 da gennaio 2027. Il totale mantiene fino alla fine i limiti dell'anno che scegli.",
         "methodNet": "La RR netta è la RR meno l'11% di contributi previdenziali e l'aliquota di ritenuta IRS (art. 29, n.º 4, del Decreto-Lei n.º 220/2006). L'aliquota viene dalle tabelle di ritenuta per il tuo nucleo, in base alla RR netta. Il calcolatore cerca nelle tabelle 2026 del continente il valore della RR meno l'11% e applica quell'aliquota a tutta la RR, come single, o come sposato con due redditi se il partner è nel nucleo. Le tabelle 2027 non erano pubblicate il 1° gennaio 2027, quindi quelle del 2026 valgono per entrambi gli anni.",
-        "methodIncrease": "Il sussidio aumenta del 10% quando entrambi i partner sono disoccupati e iscritti, o sei l'unico genitore, e ci sono figli o persone a carico. Va richiesto. Il calcolatore lo applica all'importo già limitato e mai oltre 2,5 IAS.",
+        "methodIncrease": "Il sussidio aumenta del 10% quando entrambi i partner sono disoccupati e iscritti, o sei l'unico genitore, e ci sono figli o persone a carico. Va richiesto. Il calcolatore lo applica all'importo già limitato e mai oltre 2,5 IAS. Se i limiti coprissero anche la maggiorazione, il tetto del 75% dello stipendio netto ne lascerebbe passare al massimo il 2,7%, e nulla per la maggior parte degli stipendi.",
         "methodDuration": "La durata dipende dall'età e dai mesi con retribuzione registrata, più giorni extra per ogni 5 anni completi con retribuzione negli ultimi 20: 30 giorni fino a 39 anni, 45 giorni da 40 a 49 e 60 giorni dai 50.",
         "methodNoReduction": "La vecchia riduzione del 10% dopo 180 giorni di pagamento non è applicata: l'art. 28 del Decreto-Lei n.º 220/2006, nel testo consolidato, non la prevede più.",
         "methodTax": "La guida della Segurança Social dice che il sussidio non va dichiarato ai fini IRS. Verifica il tuo caso con l'Autorità Tributaria.",
@@ -4479,21 +4479,22 @@ self.__WM_TRANSLATIONS__.it = {
         "sourceIncrease": "Decreto-Lei n.º 119/2021: maggiorazione del 10% per i nuclei con figli e minimo di 1,15 IAS",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS 2027 di 555,39 euro",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027",
-        "reviewed": "Regole e valori verificati il 1° gennaio 2027 sul testo consolidato del Decreto-Lei n.º 220/2006 (artt. 28, 28-A, 29, 35 e 37) nel Diário da República, e il 19 novembre 2026 sulla guida della Segurança Social (versione di ottobre 2026) e sulla pagina del servizio su gov.pt (aggiornata il 19 ottobre 2026). Non abbiamo consultato la guida della Segurança Social per il 2027. L'ordine dei limiti segue l'art. 29. L'art. 28-A applica il 10% all'importo dell'art. 28 e non dice come agiscono poi i limiti, quindi applicarlo alla fine è una nostra semplificazione. La pagina gov.pt presenta un esempio calcolato con un'aliquota IRS del 9,4% che non riusciamo a riprodurre con le tabelle 2026, quindi il limite reale può essere più basso di quello mostrato."
+        "reviewed": "Regole e valori verificati il 1° gennaio 2027 sul testo consolidato del Decreto-Lei n.º 220/2006 (artt. 28, 28-A, 29, 35 e 37) nel Diário da República, e il 19 novembre 2026 sulla guida della Segurança Social (versione di ottobre 2026) e sulla pagina del servizio su gov.pt (aggiornata il 19 ottobre 2026). Non abbiamo consultato la guida della Segurança Social per il 2027. L'ordine dei limiti segue l'art. 29. L'art. 28-A applica il 10% all'importo dell'art. 28 e non dice come agiscono poi i limiti, quindi applicarlo alla fine è una nostra semplificazione. Leggi precedenti lo dicevano, in modi diversi (Lei n.º 5/2010, art. 2, e Lei n.º 83-C/2013, art. 116), e non abbiamo trovato alcun esempio ufficiale svolto. La pagina gov.pt presenta un esempio calcolato con un'aliquota IRS del 9,4% che non riusciamo a riprodurre con le tabelle 2026, quindi il limite reale può essere più basso di quello mostrato."
       },
       "nextStepHeadline": "Prima che il reddito scenda, pianifica il cuscinetto",
       "nextStepDescription": "WonderMoney mostra la tua liquidità, le spese mensili e quanto durano i risparmi con un reddito più basso.",
       "nextStepCta": "Stima quanto durerà il tuo cuscinetto di liquidità"
     },
     "sickPay": {
-      "title": "Calcolatore indennità di malattia Portogallo 2026 (subsídio de doença)",
+      "title": "Calcolatore indennità di malattia Portogallo 2027 (subsídio de doença)",
       "shortName": "Indennità di malattia",
       "subtitle": "Stima il subsídio de doença per un periodo di malattia: importo per fascia di durata, giorni di carenza e perdita di reddito.",
       "description": "Stima l'indennità di malattia in Portogallo: importo giornaliero, totale, giorni di carenza e differenza con lo stipendio netto.",
-      "pageTitle": "Indennità di malattia in Portogallo 2026: calcolatore",
-      "pageDescription": "Stima l'indennità di malattia in Portogallo: 55-75% della retribuzione di riferimento secondo la durata, 3 giorni di carenza e un minimo di 9,20 € al giorno.",
+      "pageTitle": "Indennità di malattia in Portogallo 2027: calcolatore",
+      "pageDescription": "Stima l'indennità di malattia in Portogallo: 55-75% della retribuzione di riferimento secondo la durata, 3 giorni di carenza e un minimo di 9,70 € al giorno.",
       "fields": {
         "grossMonthly": "Stipendio lordo mensile",
+        "year": "Anno della malattia",
         "allowances": "Tredicesima e quattordicesima",
         "sickDays": "Giorni di malattia",
         "dependants": "Figli fino a 16 anni (o 24 con assegno familiare)",
@@ -4510,6 +4511,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "help": {
         "gross": "Lo stipendio base dei mesi considerati, prima dei contributi previdenziali e dell'IRS. Le mensilità aggiuntive non fanno parte della retribuzione di riferimento.",
+        "year": "Determina il minimo giornaliero. La legge non dice quale minimo si applica a una malattia che prosegue a gennaio.",
         "allowances": "In dodicesimi, il calcolatore toglie le due mensilità per ottenere lo stipendio base usato dalla retribuzione di riferimento.",
         "sickDays": "Totale dei giorni del certificato (CIT), contati dal primo giorno. I lavoratori dipendenti possono ricevere fino a 1095 giorni.",
         "dependants": "Serve per la maggiorazione di 5 punti, che si applica con 3 o più figli, con il bonus per disabilità, oppure quando la retribuzione di riferimento è di 500 euro al mese o meno.",
@@ -4563,9 +4565,9 @@ self.__WM_TRANSLATIONS__.it = {
         "methodReference": "La retribuzione di riferimento (RR) è la somma delle retribuzioni registrate nei 6 mesi più vecchi degli 8 precedenti il mese in cui inizia la malattia, senza mensilità aggiuntive, divisa per 180. Il calcolatore usa il tuo stipendio mensile diviso per 30.",
         "methodBands": "L'indennità giornaliera è una percentuale della RR che cresce con la durata: 55% fino a 30 giorni, 60% dal giorno 31 al 90, 70% dal giorno 91 al 365 e 75% oltre, fino a 1095 giorni per i dipendenti. I giorni si contano dal primo giorno di malattia, compresi quelli di carenza.",
         "methodWaiting": "I dipendenti hanno 3 giorni di carenza che la Segurança Social non paga. Con ricovero ospedaliero o chirurgia ambulatoriale, tubercolosi, o malattia che inizia durante il sussidio parentale e lo supera, il pagamento parte dal giorno 1.",
-        "methodMinimum": "L'indennità giornaliera non può essere inferiore a {{min}} (30% del salario minimo di {{rmmg}}). Se la RR stessa è più bassa, l'indennità è uguale alla RR.",
+        "methodMinimum": "L'indennità giornaliera non può essere inferiore al 30% del salario minimo giornaliero (art. 19): {{min}} nel 2027 (salario minimo di {{rmmg}}) e {{min2026}} nel 2026 ({{rmmg2026}}). Se la RR stessa è più bassa, l'indennità è uguale alla RR.",
         "methodIncrease": "Nelle fasce del 55% e del 60%, la percentuale sale di 5 punti quando si verifica una di queste situazioni (art. 17, n. 1, del Decreto-Lei 28/2004): la RR è al massimo di 500 euro al mese, la famiglia ha 3 o più figli fino a 16 anni (o 24 con assegno familiare), oppure la famiglia ha figli che ricevono il bonus per disabilità dell'assegno familiare. Le condizioni sono alternative e i 5 punti si aggiungono una sola volta, anche se se ne verifica più di una (art. 17, n. 3). Il calcolatore chiede tutte e tre.",
-        "methodNetCap": "L'indennità giornaliera non può nemmeno superare il valore netto della RR. Il calcolatore lo stima con l'11% di contributi previdenziali e l'aliquota di ritenuta IRS 2026 del continente per un titolare non sposato.",
+        "methodNetCap": "L'indennità giornaliera non può nemmeno superare il valore netto della RR. Il calcolatore lo stima con l'11% di contributi previdenziali e l'aliquota di ritenuta IRS 2026 del continente per un titolare non sposato. Le tabelle di ritenuta 2027 non erano pubblicate il 1° gennaio 2027, quindi entrambi gli anni usano l'aliquota del 2026.",
         "methodGap": "La perdita di reddito confronta il tuo stipendio netto normale (14 o 12 pagamenti, in media su 12 mesi) con quanto paga la Segurança Social. Per una malattia di meno di 30 giorni conta solo lo stipendio dei giorni di malattia. Le mensilità aggiuntive relative ai giorni di malattia non vengono reintegrate.",
         "methodBudget": "La differenza è il reddito da coprire con i risparmi o tagliando le spese durante la malattia. Usala per dimensionare il tuo cuscinetto.",
         "methodFormulasLabel": "Formule",
@@ -4590,7 +4592,8 @@ self.__WM_TRANSLATIONS__.it = {
         "sourcesTitle": "Fonti",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Doença (ISS 5001, v4.55, 23 ottobre 2026), con il salario minimo 2026 di 920 euro",
         "sourceLaw": "Decreto-Lei n.º 28/2004, versione consolidata nel Diário da República: il regime di protezione in caso di malattia (art. 17 nel testo dell'art. 9 del Decreto-Lei n.º 133/2012, con la condizione del bonus per disabilità all'art. 17, n. 1, lettera c)",
-        "reviewed": "Regole e valori 2026 verificati il 20 novembre 2026 sulla guida della Segurança Social e sul testo consolidato del Decreto-Lei n.º 28/2004 nel Diário da República. Le tre condizioni alternative della maggiorazione di 5 punti e il minimo sopra 500 euro vengono dall'art. 17. L'art. 17, n. 4, dice che il valore di 500 euro è aggiornato con l'IAS, ma non abbiamo trovato alcun atto che pubblichi un valore aggiornato, e la guida in vigore (ISS 5001 v4.55, 23 ottobre 2026) indica ancora 500,00 euro, quindi manteniamo 500. La stima dello stipendio netto su cui si basa il limite netto è una nostra semplificazione.",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027",
+        "reviewed": "Regole e valori 2026 verificati il 20 novembre 2026 sulla guida della Segurança Social e sul testo consolidato del Decreto-Lei n.º 28/2004 nel Diário da República. Le tre condizioni alternative della maggiorazione di 5 punti e il minimo sopra 500 euro vengono dall'art. 17. L'art. 17, n. 4, dice che il valore di 500 euro è aggiornato con l'IAS, ma non abbiamo trovato alcun atto che pubblichi un valore aggiornato, e la guida in vigore (ISS 5001 v4.55, 23 ottobre 2026) indica ancora 500,00 euro, quindi manteniamo 500. La stima dello stipendio netto su cui si basa il limite netto è una nostra semplificazione. Il 1° gennaio 2027 abbiamo riletto i limiti dell'art. 19 e aggiunto il salario minimo 2027. Non abbiamo consultato la guida della Segurança Social per il 2027.",
         "methodFloor": "Sopra una retribuzione di riferimento di 500 euro al mese, l'indennità giornaliera al 55% e 60% non può essere inferiore all'indennità maggiorata calcolata su 500 euro: 60% e 65% di 500 diviso 30, cioè {{floor55}} e {{floor60}} al giorno (art. 17, n. 2, del Decreto-Lei 28/2004). Conta solo per una retribuzione di riferimento poco sopra 500 euro, fino a circa 545 euro, quando non c'è maggiorazione. Non si applica alle fasce del 70% e 75%."
       },
       "nextStepHeadline": "Pianifica il calo temporaneo di reddito",
@@ -8360,7 +8363,7 @@ self.__WM_TRANSLATIONS__.it = {
         "quote": "La retta mensile indicata dall'asilo, prima di qualsiasi sostegno. Lascia fuori pannolini, trasporto e attività facoltative.",
         "coverage": "Un asilo coperto è un asilo della rede solidária con accordo di cooperazione, oppure un asilo privato della bolsa de creches aderentes.",
         "birthDate": "Decide il limite di età e la verifica dei redditi: un bambino nato dal 1 settembre 2021 è coperto qualunque sia il reddito del nucleo.",
-        "startDate": "Il primo giorno di frequenza, nel {{year}}. Un inizio a metà mese è fatturato sui giorni di frequenza, e i dodici mesi si contano dal mese in cui inizia l'asilo.",
+        "startDate": "Il primo giorno di frequenza, nel 2026 o nel 2027. Un inizio a metà mese è fatturato sui giorni di frequenza, e i dodici mesi si contano dal mese in cui inizia l'asilo.",
         "partMonth": "La legge non fissa una regola per un mese incompleto: l'asilo fattura i giorni di frequenza o il mese intero.",
         "income": "Il reddito del nucleo al mese, già al netto delle imposte che lo formano, fino a {{incomeLimit}}.",
         "householdSize": "Le persone che condividono il reddito, fino a {{people}}: la verifica dei redditi lo divide tra loro.",
@@ -8380,7 +8383,7 @@ self.__WM_TRANSLATIONS__.it = {
         "tooLarge": "Inserisci un importo fino a {{max}}.",
         "whole": "Inserisci un numero intero di persone.",
         "invalidDate": "Inserisci una data valida.",
-        "outOfYear": "Questa stima copre il {{year}}: inserisci un inizio in quell'anno.",
+        "outOfYear": "Questa stima copre il 2026 e il 2027: inserisci un inizio in uno di questi anni.",
         "beforeBirth": "L'asilo non può iniziare prima della nascita del bambino.",
         "tooOld": "L'asilo accoglie bambini fino a {{ageLimit}} anni, quindi l'inizio deve precedere il terzo compleanno.",
         "summary": "Controlla i campi segnalati per vedere la stima."
@@ -8410,7 +8413,7 @@ self.__WM_TRANSLATIONS__.it = {
         "monthsTitle": "I dodici mesi dell'asilo",
         "monthPartial": "Fatturato per {{days}} dei {{total}} giorni del mese",
         "assumptions": "La stima parte da {{income}} al mese, deduce {{deductible}} di affitto o rata — mai più del reddito né del salario minimo — e divide il resto per {{people}} persone: {{rc}} a persona. Applica poi la percentuale della fascia e chiude l'asilo nel {{ageLimitMonth}}, il mese in cui il bambino compie {{ageLimit}} anni. Ogni mese è arrotondato al centesimo.",
-        "coverage": "Stima per la retta dell'asilo, con le tabelle della comparticipação familiar del 2026 e i {{stateValue}} al mese che lo Stato paga per un posto gratuito. Non è consulenza fiscale né legale."
+        "coverage": "Stima per la retta dell'asilo, con le tabelle della comparticipação familiar, il salario minimo del {{year}} ({{rmmg}}) e i {{stateValue}} al mese che lo Stato pagava per un posto gratuito nel 2026 (non abbiamo trovato il valore del 2027). Non è consulenza fiscale né legale."
       },
       "guide": {
         "exampleTitle": "Esempio pratico",
@@ -8428,15 +8431,15 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "method": {
           "perCapita": "Il reddito del nucleo meno le spese fisse, diviso per le persone che lo condividono: {{income}} meno {{deductible}}, diviso per {{people}}, dà {{rc}} a persona. Le spese che la regola deduce sono le imposte che formano il reddito netto, l'affitto o la rata della casa, i trasporti e la salute; la stima parte dal reddito già netto, deduce l'affitto che indichi e non deduce più del reddito né più del salario minimo ({{rmmg}}).",
-          "band": "Il tetto di ogni fascia è una quota del salario minimo: fino al 30 %, 50 %, 70 %, 100 % e 150 % di esso, e una sesta fascia aperta sopra. Con {{rc}} a persona questo nucleo sta nella {{escalao}}.",
+          "band": "Il tetto di ogni fascia è una quota del salario minimo: fino al 30 %, 50 %, 70 %, 100 % e 150 % di esso, e una sesta fascia aperta sopra. Con {{rc}} a persona questo nucleo sta nella {{escalao}}. Le fasce usano il salario minimo dell'anno in cui il bambino inizia; di norma l'asilo rivede l'importo all'inizio dell'anno scolastico o solare.",
           "familyShare": "La percentuale dell'asilo si applica al reddito per persona: {{cf}} al mese nella tua fascia. Le percentuali della tabella, che il regolamento di ogni asilo può fissare diversamente, sono 15 %, 22,5 %, 27,5 %, 30 %, 32,5 % e 35 %. La stima non chiede mai più della retta dell'asilo stesso.",
-          "free": "Dal 1 settembre 2021 il programma copre tutti i bambini nati da quella data, qualunque sia il reddito del nucleo, negli asili della rede solidária e in quelli privati che hanno aderito alla bolsa de creches aderentes; un bambino nato prima è coperto solo nelle due fasce più basse. Lo Stato paga all'asilo {{stateValue}} al mese per un posto gratuito e la famiglia non paga nulla della retta. Nella rede solidária la Portaria n.º 198/2022 lascia fuori solo le attività facoltative e le divise; negli asili privati aderenti la Portaria n.º 305/2022 lascia fuori anche i pannolini, il trasporto e una cauzione di massimo 25 euro.",
+          "free": "Dal 1 settembre 2021 il programma copre tutti i bambini nati da quella data, qualunque sia il reddito del nucleo, negli asili della rede solidária e in quelli privati che hanno aderito alla bolsa de creches aderentes; un bambino nato prima è coperto solo nelle due fasce più basse. Lo Stato pagava all'asilo {{stateValue}} al mese per un posto gratuito nel 2026 (non abbiamo trovato il valore del 2027) e la famiglia non paga nulla della retta. Nella rede solidária la Portaria n.º 198/2022 lascia fuori solo le attività facoltative e le divise; negli asili privati aderenti la Portaria n.º 305/2022 lascia fuori anche i pannolini, il trasporto e una cauzione di massimo 25 euro. Per il 2027, l'art. 214 della Lei n.º 71-D/2026 equipara le assistenti all'infanzia autonome (amas) agli asili privati, quando gli asili sociali della zona non hanno posti.",
           "months": "Il primo anno sono i dodici mesi contati dal mese in cui inizia l'asilo, non l'anno civile: nulla prima del primo giorno, i giorni di frequenza di un mese incompleto quando l'asilo li fattura, e poi la retta intera. Un mese incompleto divide la retta per i giorni di calendario del mese. Il totale somma quei dodici mesi e la media li divide per dodici.",
           "ageLimit": "L'asilo accoglie bambini fino a 3 anni, quindi la stima chiude la frequenza nel {{ageLimitMonth}} e conta quel mese fino al giorno prima del compleanno."
         },
         "scopeTitle": "Cosa copre la stima",
         "scopeSupportedTerm": "Coperto",
-        "scopeSupportedBody": "Un asilo della rede solidária con accordo di cooperazione, o un asilo privato della bolsa de creches aderentes, per un bambino sotto i 3 anni nel 2026, con la retta chiesta dall'asilo, il reddito netto del nucleo, la sua dimensione e l'affitto o la rata.",
+        "scopeSupportedBody": "Un asilo della rede solidária con accordo di cooperazione, o un asilo privato della bolsa de creches aderentes, per un bambino sotto i 3 anni nel 2026 o nel 2027, con la retta chiesta dall'asilo, il reddito netto del nucleo, la sua dimensione e l'affitto o la rata.",
         "scopeUnsupportedTerm": "Fuori dalla stima",
         "scopeUnsupportedBody": "La detrazione delle spese di istruzione nel modello IRS, la riduzione per un secondo figlio nello stesso asilo, le percentuali del regolamento di ogni asilo, i pasti e gli extra che fattura, la cauzione, il trasporto, i pannolini, i regimi regionali delle Azzorre e di Madeira e la lista d'attesa. Non è consulenza fiscale né legale.",
         "incomeTestTitle": "La verifica dei redditi",
@@ -8450,8 +8453,9 @@ self.__WM_TRANSLATIONS__.it = {
         "sourceCreche": "Portaria n.º 262/2011: l'asilo, i suoi servizi e il limite di età",
         "sourceProgramme": "Segurança Social: Creche Feliz, la rete degli asili gratuiti",
         "sourceMinimumWage": "Portal da Habitação: il salario minimo di ogni anno",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027",
         "sourceStateValue": "Governo: il valore di un posto gratuito, salito a 551,50 euro nel 2026",
-        "reviewed": "Dati verificati il {{reviewed}}."
+        "reviewed": "Dati verificati il {{reviewed}}. Il salario minimo 2027 è stato aggiunto il 1° gennaio 2027."
       },
       "nextStepHeadline": "Dall'asilo al budget del mese",
       "nextStepDescription": "Porta il costo netto nel budget familiare di WonderMoney e vedi cosa resta dopo tutte le spese.",
@@ -8603,12 +8607,13 @@ self.__WM_TRANSLATIONS__.it = {
       "title": "Simulatore Porta 65 Jovem",
       "shortName": "Porta 65 Jovem",
       "description": "Scopri quali condizioni del Porta 65 Jovem rispetta il tuo nucleo, quanta sovvenzione mensile puoi ricevere e quanto ti resta da pagare d’affitto.",
-      "pageTitle": "Simulatore Porta 65 Jovem 2026",
+      "pageTitle": "Simulatore Porta 65 Jovem 2027",
       "pageDescription": "Stima il sostegno all’affitto del Porta 65 Jovem: le condizioni, il tasso di sforzo, la rendita di riferimento del comune e l’affitto che ti resta.",
       "subtitle": "Indica l’età, il nucleo, il reddito, il comune e l’affitto che pensi di pagare. Vedi condizione per condizione cosa rispetti, il sostegno indicativo e quanto resta a carico tuo.",
       "years": "anni",
       "fields": {
         "applicantAge": "La tua età",
+        "year": "Anno della domanda",
         "monthlyIncome": "Reddito lordo mensile del nucleo",
         "municipality": "Comune",
         "referenceRent": "Rendita di riferimento del comune",
@@ -8617,9 +8622,10 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "help": {
         "applicantAge": "L’età il primo giorno del mese in cui presenti la domanda (articolo 7, comma 6, della Portaria n.º 277-A/2010).",
+        "year": "Determina il salario minimo e le rendite di riferimento.",
         "household": "Contano solo i giovani richiedenti (dai 18 ai 35 anni, e in una coppia uno fino ai 37) e i loro familiari a carico : figli, figliastri e fratelli senza reddito. Non includere altre persone che vivono con te.",
         "monthlyIncome": "La somma dei redditi lordi delle categorie A e B di tutti i membri, al mese. Per le prestazioni di servizi con ricevuta conta il 70 % di quel valore.",
-        "municipality": "Il comune della casa che vuoi affittare. La tabella ufficiale del {{year}} ({{act}}) copre tutti i 308 comuni, per tipologia.",
+        "municipality": "Il comune della casa che vuoi affittare. La tabella ufficiale ({{act}}) copre tutti i 308 comuni, per tipologia.",
         "referenceRent": "La rendita di riferimento della tua tipologia nel tuo comune. Se la domanda è stata decisa con la tabella precedente a settembre 2026, inserisci quel valore.",
         "typology": "La T della casa. Un nucleo di questa dimensione ammette fino alla {{maxTypology}}.",
         "rent": "L’affitto che pensi di pagare, senza spese e senza condominio."
@@ -8716,9 +8722,10 @@ self.__WM_TRANSLATIONS__.it = {
         "score": "Punteggio stimato",
         "band": "Fascia e percentuale",
         "tableNote": "Rendita di riferimento di {{municipality}} ({{typology}}): {{referenceRent}}. È il limite massimo della {{act}} per il {{year}}, letto il {{date}}.",
+        "tableNoteUpdated": "Rendita di riferimento di {{municipality}} ({{typology}}) nel {{year}}: {{referenceRent}}. È il limite massimo della {{act}} con l'aumento del {{update}} del coefficiente di aggiornamento degli affitti (articolo 3). Il valore ufficiale può avere un altro arrotondamento.",
         "manualNote": "La rendita di riferimento che hai inserito : {{referenceRent}}. Non viene dalla tabella ufficiale, che copre i 308 comuni per tipologia.",
         "periodNote": "{{percentage}} è la percentuale della {{band}} nei primi {{monthsPerApplication}} mesi di sostegno ; il programma paga fino a {{maxMonths}} mesi, con la percentuale che scende ogni 12.",
-        "coverage": "Stima indicativa. La rendita di riferimento è il limite massimo che la {{act}} fissa per ogni comune e tipologia nel {{year}}; da settembre 2026 ha sostituito la tabella precedente del Programa de Apoio ao Arrendamento, che il Portal da Habitação pubblica ancora con valori più bassi e che puoi inserire a mano. L’IHRU decide la domanda, il punteggio e l’assegnazione, per ordine di reddito e nucleo e entro il bilancio dell’anno. Non copre le liste d’attesa, le condizioni del locatore, le maggiorazioni per le aree storiche, l’interno o le famiglie monoparentali, lo 0,25 per persona con disabilità nella scala di equivalenza e il rinnovo annuale. Non è una garanzia di sostegno."
+        "coverage": "Stima indicativa. La rendita di riferimento è il limite massimo che la {{act}} fissa per ogni comune e tipologia, aggiornato ogni gennaio; da settembre 2026 ha sostituito la tabella precedente del Programa de Apoio ao Arrendamento, che il Portal da Habitação pubblica ancora con valori più bassi e che puoi inserire a mano. L’IHRU decide la domanda, il punteggio e l’assegnazione, per ordine di reddito e nucleo e entro il bilancio dell’anno. Non copre le liste d’attesa, le condizioni del locatore, le maggiorazioni per le aree storiche, l’interno o le famiglie monoparentali, lo 0,25 per persona con disabilità nella scala di equivalenza e il rinnovo annuale. Non è una garanzia di sostegno."
       },
       "guide": {
         "exampleTitle": "Esempio pratico",
@@ -8739,7 +8746,7 @@ self.__WM_TRANSLATIONS__.it = {
           "typology": "Tipologia"
         },
         "method": {
-          "base": "Il programma applica la percentuale alla minore delle due rendite : quella che pagherai e la rendita massima di riferimento del comune per la tipologia. Se il tuo affitto è più alto, il sostegno non cresce con lui.",
+          "base": "Il programma applica la percentuale alla minore delle due rendite : quella che pagherai e la rendita massima di riferimento del comune per la tipologia. Se il tuo affitto è più alto, il sostegno non cresce con lui. Per il 2027 aumentiamo la tabella della portaria del {{update}}, il coefficiente di aggiornamento degli affitti: l'articolo 3 lo applica dal 1° gennaio quando non viene pubblicata una revisione, e non ne abbiamo trovata nessuna. L'articolo non fissa un arrotondamento e non abbiamo trovato un elenco dell'IHRU per il 2027, quindi il valore ufficiale può differire di centesimi o essere arrotondato all'euro.",
           "percentage": "La percentuale viene dal Quadro I della Portaria n.º 277-A/2010 : 50 %, 40 % o 30 % per i primi 12 mesi, secondo la fascia in cui cade il punteggio della domanda.",
           "band": "Il punteggio del Quadro V somma quattro criteri, fino a 240 punti : il nucleo (fino a 90), il tasso di sforzo (fino a 90), il reddito (fino a 30) e l’affitto (fino a 30). Da 120 punti in su è la 1ª fascia, da 90 a 120 la 2ª e sotto 90 la 3ª.",
           "household": "La somma del nucleo è 1 per il primo giovane richiedente, 0,7 per ogni altro richiedente e 0,25 per ogni familiare a carico, più 0,25 per un nucleo monoparentale. Ogni punto vale 30 punti di punteggio, fino a 90. Nell’esempio, {{members}} persone danno {{householdPoints}} punti.",
@@ -8775,11 +8782,13 @@ self.__WM_TRANSLATIONS__.it = {
         "sourcePortaria": "Portaria n.º 277-A/2010, consolidata : Quadri I, III e V",
         "sourcePortariaPdf": "Portaria n.º 277-A/2010, sul Portal da Habitação : la tabella dei punteggi",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: il RSAA e il nuovo riferimento dei limiti di rendita (articolo 14)",
-        "sourceReferenceRents": "Portaria n.º 454/2026/1 del 13 ottobre: la rendita massima per comune e tipologia del {{year}}",
-        "sourceReferenceRentsEarlier": "Portal da Habitação: la tabella del {{year}} del regime precedente, in vigore fino a ottobre 2026",
-        "sourceRmmg": "Portal da Habitação : salario minimo del {{year}}",
+        "sourceReferenceRents": "Portaria n.º 454/2026/1 del 13 ottobre: la rendita massima per comune e tipologia, per il 2026",
+        "sourceRentUpdate": "Portal da Habitação: coefficienti di aggiornamento degli affitti (1,0256 per il 2027)",
+        "sourceReferenceRentsEarlier": "Portal da Habitação: la tabella del 2026 del regime precedente, in vigore fino a ottobre 2026",
+        "sourceRmmg": "Portal da Habitação: il salario minimo di ogni anno",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027",
         "sourceProgramme": "Portal da Habitação : domande frequenti del Porta 65 Jovem",
-        "reviewed": "Regole, tabella e limiti rivisti il {{reviewed}}."
+        "reviewed": "Regole, tabella e limiti rivisti il {{reviewed}}. Il salario minimo e l'aggiornamento delle rendite 2027 sono stati aggiunti il 1° gennaio 2027."
       },
       "nextStepHeadline": "Dal sostegno al budget del mese",
       "nextStepDescription": "Porta l’affitto che ti resta nel budget familiare di WonderMoney e vedi quanto avanza dopo tutto.",

@@ -4,7 +4,7 @@
  * sources. Every figure comes from `computeChildcare` on the example the calculator starts from.
  */
 import { CalendarClock, CalendarDays, HandCoins, Percent, Receipt, Wallet } from "lucide-react";
-import { CHILDCARE_2026, CHILDCARE_EXAMPLE, computeChildcare } from "@/lib/calculators/childcare";
+import { CHILDCARE_2026, CHILDCARE_EXAMPLE, childcareRmmgCents, childcareYear, computeChildcare } from "@/lib/calculators/childcare";
 import { formatMoney, formatMonthYear, formatNumber } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
@@ -38,6 +38,7 @@ export function buildChildcareGuide(locale: Lang) {
 	const calculation = computeChildcare(CHILDCARE_EXAMPLE);
 	if (!calculation.ok) throw new Error("Invalid childcare worked example");
 	const result = calculation.result;
+	const year = childcareYear(CHILDCARE_EXAMPLE.startDate);
 	const firstMonth = result.months.find((month) => month.attendedDays > 0);
 	if (!firstMonth) throw new Error("The childcare example should attend at least one month");
 
@@ -47,7 +48,7 @@ export function buildChildcareGuide(locale: Lang) {
 		formatMonthYear(locale, new Date(Date.UTC(year, month - 1, 1)));
 	const firstMonthDate = `${firstMonth.year}-${String(firstMonth.month).padStart(2, "0")}-01`;
 	const values = {
-		year: String(CHILDCARE_2026.year),
+		year: String(year),
 		// The twelve months run from the start month: the window is the first year of attendance.
 		from: monthRef(result.from.year, result.from.month),
 		to: monthRef(result.to.year, result.to.month),
@@ -63,7 +64,7 @@ export function buildChildcareGuide(locale: Lang) {
 		income: money(result.incomeCents),
 		deductible: money(result.deductibleCents),
 		people: String(result.householdSize),
-		rmmg: formatMoney(locale, CHILDCARE_2026.rmmgCents / 100, { decimals: 0 }),
+		rmmg: formatMoney(locale, childcareRmmgCents(year) / 100, { decimals: 0 }),
 		stateValue: money(CHILDCARE_2026.stateValueCents),
 		ageLimit: String(CHILDCARE_2026.ageLimitYears),
 		ageLimitMonth: monthOf(result.ageLimitDate),
