@@ -3,13 +3,18 @@
 // module load and need `.openapi()` to exist.
 import './zod-openapi';
 
+import { ANALYTICS_IMPORT_FAILURE_REASONS, transactionImport } from '@wondermoney/shared';
 import { z } from 'zod';
 
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { PortfolioImportAssetGroupSelectedAction, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
+import { PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
+import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
+import { NON_TRADE_ROW_KINDS } from '@service/portfolio/portfolio-csv-column-mapping.utils';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import { RULE_EXPORT_FORMAT, RULE_EXPORT_VERSION } from '@service/rules/rule-export.schema';
 import { LIST_OPERATORS, NUMBER_OPERATORS, TEXT_OPERATORS, UNCATEGORIZED } from '@service/rules/rule-schema';
@@ -1793,17 +1798,188 @@ export const assistantProposalSchema = open('AssistantProposal', {
   unavailableCount: z.number().int().openapi({ description: 'Transactions in the proposal the caller can no longer see; they are left out of `changes`.' }),
 });
 
-export const importSessionSchema = open('ImportSession', {
-  columnMapping: z.record(z.string(), z.unknown()).nullable().optional(),
-  importSessionId: z.union([id, z.string()]),
-  mappingSource: z.string().optional(),
-  status: z.string(),
-  summary: z.record(z.string(), z.unknown()).optional(),
-  warning: nullableString,
+const importRowSchema = open('ImportRow', {
+  decision: z.enum(transactionImport.IMPORT_DECISIONS).nullable(),
+  error: nullableString.openapi({ description: 'Why the line could not be read, or the row not imported.' }),
+  id,
+  matchReason: z.enum(transactionImport.IMPORT_MATCH_REASONS).nullable().openapi({ description: 'Why the row is a duplicate or a possible one; null for any other row.' }),
+  matchedTransaction: z.object({ amount: nullableNumber, date: dateTime.nullable(), description: nullableString, id }).nullable().openapi({ description: 'The transaction on the target account the row repeats, or likely repeats.' }),
+  normalized: z.object({
+    amount: money.openapi({ description: 'Signed: negative is money leaving the account.' }),
+    categoryLabel: z.string().optional(),
+    currency: z.string().optional().openapi({ description: 'Absent when it is the target account\u2019s.' }),
+    date: dateTime,
+    description: z.string(),
+    merchant: z.string().optional(),
+    sourceAccountLabel: z.string().optional(),
+    transferAccountLabel: z.string().optional(),
+  }).nullable().openapi({ description: 'The line as read; null when it could not be.' }),
+  raw: z.record(z.string(), z.unknown()).openapi({ description: 'The line as the file has it, by the file\u2019s own columns.' }),
+  sourceRow: z.number().int().openapi({ description: 'The line\u2019s number in the file, from 1.' }),
+  status: z.enum(transactionImport.IMPORT_ROW_STATUSES),
+  targetAccountId: nullableNumber,
 });
 
+export const importSessionSchema = open('ImportSession', {
+  accountId: nullableNumber,
+  accountMapping: z.record(z.string(), id).openapi({ description: 'The account each of the file\u2019s accounts goes to, by the file\u2019s label.' }),
+  canCommit: z.boolean(),
+  canRetry: z.boolean().openapi({ description: 'A read or commit that stopped can be started again.' }),
+  categoryMapping: z.record(z.string(), id.nullable()).openapi({ description: 'The category each of the file\u2019s categories goes to, by the file\u2019s label; null for none.' }),
+  committedAt: dateTime.nullable(),
+  correlationId: nullableString.openapi({ description: 'The running job\u2019s id, to follow on `GET /v1/operations/{operationId}`.' }),
+  counts: z.record(z.enum(transactionImport.IMPORT_ROW_STATUSES), z.number().int()).openapi({ description: 'How many rows have each status.' }),
+  createdAt: dateTime,
+  decisions: z.record(z.enum(transactionImport.IMPORT_DECISIONS), z.number().int()).openapi({ description: 'How many rows still to commit will import and how many will be skipped.' }),
+  detailsDeletedAt: dateTime.nullable().openapi({ description: 'When the rows and file of a committed import were deleted; only `counts` is kept.' }),
+  errorCode: nullableString,
+  expiresAt: dateTime,
+  fileName: nullableString,
+  format: z.enum(transactionImport.IMPORT_FORMATS),
+  id: z.string(),
+  sourceAccounts: z.array(z.object({ currency: z.string().optional(), label: z.string(), rowCount: z.number().int(), suggestedAccountId: id.optional() })),
+  sourceCategories: z.array(z.object({ group: z.string().optional(), label: z.string(), name: z.string(), rowCount: z.number().int(), suggestedCategoryId: id.optional() })),
+  statementExtraction: z.object({
+    pageCount: nullableNumber,
+    pagesRead: z.number().int(),
+    reconciliation: z.object({
+      closingBalance: nullableNumber,
+      currency: nullableString,
+      difference: nullableNumber,
+      openingBalance: nullableNumber,
+      rowsTotal: nullableNumber,
+      status: z.enum(['matched', 'mismatch', 'unavailable']),
+      unavailableReason: z.literal('mixed_currencies').optional(),
+    }).optional().openapi({ description: 'Whether the statement\u2019s rows add up to the change in its balances; absent until it is read.' }),
+  }).nullable().openapi({ description: 'How far a PDF statement is read; null for other formats.' }),
+  status: z.enum(transactionImport.IMPORT_SESSION_STATUSES),
+  upload: z.object({ key: z.string(), url: z.string() }).nullable().openapi({ description: 'Where to send the file; given only when the import is started.' }),
+  warnings: z.array(z.object({ code: z.string(), detail: z.string().optional(), sourceRow: z.number().int().optional() })),
+});
+
+/** `GET /v1/transaction-import-sessions/:importId`: the import and one page of its rows. */
+export const importSessionResponseSchema = open('ImportSessionResponse', {
+  rows: z.object({ items: z.array(importRowSchema), page: z.number().int(), pageSize: z.number().int(), total: z.number().int() }),
+  session: importSessionSchema,
+});
+
+const importPreviewRowSchema = open('ImportPreviewRow', {
+  assetGroupId: id.optional(),
+  failureReason: z.string().optional(),
+  financialAssetId: id.optional(),
+  id,
+  internalTransactionId: nullableString,
+  normalized: z.record(z.string(), z.unknown()).optional().openapi({ description: 'The row as read; absent when it could not be.' }),
+  raw: z.record(z.string(), z.unknown()).openapi({ description: 'The row as the file has it, by the file\u2019s own columns.' }),
+  rowNumber: z.number().int(),
+  skipReason: nullableString,
+  status: z.enum(PortfolioImportRowStatus),
+});
+
+const column = z.string().optional();
+
+/** How a broker's file is read, as suggested or as the person confirmed it. */
+const importColumnMappingSchema = open('ImportColumnMapping', {
+  asOfDate: date.optional().openapi({ description: 'For a positions file, the day a row with no acquisition date is bought on.' }),
+  columnMapping: z.object({
+    assetName: column,
+    brokerExchange: column,
+    currency: column,
+    externalTransactionId: column,
+    feeAmount: column,
+    isin: column,
+    quantity: column,
+    ticker: column,
+    totalAmount: column,
+    transactionDate: column,
+    transactionType: column,
+    unitPrice: column,
+  }).optional().openapi({ description: 'The file\u2019s column for each field.' }),
+  confidence: z.number().optional().openapi({ description: 'How sure a suggestion is, from 0 to 1.' }),
+  confirmedAt: dateTime.optional(),
+  layout: z.object({
+    dataStartRowIndex: z.number().int().optional(),
+    footerMatchers: z.array(z.string()).optional(),
+    footerRowCount: z.number().int().optional(),
+    headerRowIndex: z.number().int().optional(),
+  }).optional(),
+  transformations: z.object({
+    dateFormat: z.string().optional(),
+    decimalSeparator: z.string().optional(),
+    negativeAmountMeansBuy: z.boolean().optional(),
+    quantitySignIndicatesDirection: z.boolean().optional(),
+    thousandsSeparator: z.string().optional(),
+  }).optional().openapi({ description: 'How the file writes dates, numbers and directions.' }),
+});
+
+/** `GET /v1/portfolio-import-sessions/:importSessionId`. */
 export const importPreviewSchema = open('ImportPreview', {
-  preview: z.record(z.string(), z.unknown()),
+  aiMappingAvailable: z.boolean().optional().openapi({ description: 'With status `needs_column_mapping`: whether the server can suggest the columns with AI.' }),
+  assetGroups: z.array(open('ImportAssetGroup', {
+    candidates: z.array(open('ImportAssetCandidate', {
+      confidence: z.number(),
+      currency: nullableString,
+      exchange: nullableString,
+      hasPriceHistory: z.boolean(),
+      id,
+      isRecommended: z.boolean().optional(),
+      isin: nullableString,
+      name: nullableString,
+      provider: z.string(),
+      rejectedReason: nullableString,
+      symbol: nullableString,
+    })).optional().openapi({ description: 'The assets it could be, most likely first; absent when there are none.' }),
+    id,
+    identity: z.object({ brokerAssetName: nullableString, brokerExchange: nullableString, brokerTicker: nullableString, currency: nullableString, isin: nullableString }).openapi({ description: 'The asset as the file names it.' }),
+    recommendationReason: z.string().optional(),
+    recommendedCandidateId: id.optional(),
+    resolutionReason: nullableString,
+    selectedAction: z.enum(PortfolioImportAssetGroupSelectedAction).nullable(),
+    selectedFinancialAssetId: id.optional(),
+    status: z.enum(PortfolioImportAssetGroupStatus),
+  })).openapi({ description: 'The assets the file names, those to review first.' }),
+  broker: z.object({ id, name: z.string() }).optional(),
+  columnMapping: z.object({ confirmed: importColumnMappingSchema.optional(), suggestion: importColumnMappingSchema.optional(), warning: z.string().optional() }).optional(),
+  importSessionId: id,
+  importType: z.enum(PortfolioImportSessionType),
+  limits: z.object({ rowsPerBucket: z.number().int().openapi({ description: 'The most rows listed in each part of `rows`, from `limit`.' }) }),
+  portfolioId: id,
+  rows: z.object({
+    duplicate: z.array(importPreviewRowSchema),
+    existingTrades: z.array(importPreviewRowSchema).openapi({ description: 'In a positions file, rows whose asset already has trades in the portfolio.' }),
+    failed: z.array(importPreviewRowSchema),
+    invalid: z.array(importPreviewRowSchema),
+    needsAssetReview: z.array(importPreviewRowSchema),
+    ready: z.array(importPreviewRowSchema),
+  }),
+  status: z.enum(PortfolioImportSessionStatus),
+  summary: open('ImportPreviewSummary', {
+    assetGroups: z.object({
+      ambiguousGroups: z.number().int(),
+      matchedGroups: z.number().int(),
+      providerErrorGroups: z.number().int(),
+      totalGroups: z.number().int(),
+      unmatchedGroups: z.number().int(),
+    }).optional(),
+    blockingRows: z.number().int(),
+    canConfirm: z.boolean(),
+    duplicateRows: z.number().int(),
+    existingTradeRows: z.number().int(),
+    existingTradeSkippedRows: z.number().int().openapi({ description: 'Of `existingTradeRows`, those still skipped.' }),
+    failedRows: z.number().int(),
+    failureClass: z.enum(ANALYTICS_IMPORT_FAILURE_REASONS).optional().openapi({ description: 'For a failed import: why the file could not be read or the import stopped.' }),
+    failureReason: z.string().optional(),
+    importableRows: z.number().int(),
+    importedRows: z.number().int(),
+    invalidRows: z.number().int(),
+    needsAssetReviewRows: z.number().int(),
+    readyRows: z.number().int(),
+    skippedRowReasons: z.array(z.object({ reason: z.enum(NON_TRADE_ROW_KINDS), rows: z.number().int() })).optional().openapi({ description: 'The kinds of row left out as not trades, most first.' }),
+    skippedRows: z.number().int(),
+    terminalKind: z.enum(['cancelled', 'duplicate_only', 'expired', 'failed', 'partial_success', 'success']).optional().openapi({ description: 'How the import ended.' }),
+    totalRows: z.number().int(),
+    unsupportedAssets: z.array(z.object({ skippedRows: z.number().int(), symbol: z.string() })).optional(),
+  }),
 });
 
 export const uploadUrlSchema = open('UploadUrl', {

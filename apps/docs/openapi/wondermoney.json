@@ -6406,50 +6406,55 @@
         "format": "binary",
         "description": "An image file"
       },
-      "ImportPreview": {
+      "ImportAssetCandidate": {
         "type": "object",
         "properties": {
-          "preview": {
-            "type": "object",
-            "additionalProperties": {}
-          }
-        },
-        "required": [
-          "preview"
-        ],
-        "additionalProperties": {}
-      },
-      "ImportSession": {
-        "type": "object",
-        "properties": {
-          "columnMapping": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": {}
+          "confidence": {
+            "type": "number"
           },
-          "importSessionId": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
+          "currency": {
+            "type": [
+              "string",
+              "null"
             ]
           },
-          "mappingSource": {
+          "exchange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasPriceHistory": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "isRecommended": {
+            "type": "boolean"
+          },
+          "isin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
             "type": "string"
           },
-          "status": {
-            "type": "string"
+          "rejectedReason": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "summary": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "warning": {
+          "symbol": {
             "type": [
               "string",
               "null"
@@ -6457,9 +6462,1151 @@
           }
         },
         "required": [
+          "confidence",
+          "currency",
+          "exchange",
+          "hasPriceHistory",
+          "id",
+          "isin",
+          "name",
+          "provider",
+          "rejectedReason",
+          "symbol"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportAssetGroup": {
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportAssetCandidate"
+            },
+            "description": "The assets it could be, most likely first; absent when there are none."
+          },
+          "id": {
+            "type": "integer"
+          },
+          "identity": {
+            "type": "object",
+            "properties": {
+              "brokerAssetName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brokerExchange": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brokerTicker": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "brokerAssetName",
+              "brokerExchange",
+              "brokerTicker",
+              "currency",
+              "isin"
+            ],
+            "description": "The asset as the file names it."
+          },
+          "recommendationReason": {
+            "type": "string"
+          },
+          "recommendedCandidateId": {
+            "type": "integer"
+          },
+          "resolutionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "selectedAction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "skip_group",
+              "use_candidate",
+              "use_existing_asset",
+              null
+            ]
+          },
+          "selectedFinancialAssetId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ambiguous",
+              "matched",
+              "provider_error",
+              "selected",
+              "skipped",
+              "unmatched"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "identity",
+          "resolutionReason",
+          "selectedAction",
+          "status"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportColumnMapping": {
+        "type": "object",
+        "properties": {
+          "asOfDate": {
+            "type": "string",
+            "description": "For a positions file, the day a row with no acquisition date is bought on."
+          },
+          "columnMapping": {
+            "type": "object",
+            "properties": {
+              "assetName": {
+                "type": "string"
+              },
+              "brokerExchange": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "externalTransactionId": {
+                "type": "string"
+              },
+              "feeAmount": {
+                "type": "string"
+              },
+              "isin": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "string"
+              },
+              "ticker": {
+                "type": "string"
+              },
+              "totalAmount": {
+                "type": "string"
+              },
+              "transactionDate": {
+                "type": "string"
+              },
+              "transactionType": {
+                "type": "string"
+              },
+              "unitPrice": {
+                "type": "string"
+              }
+            },
+            "description": "The file’s column for each field."
+          },
+          "confidence": {
+            "type": "number",
+            "description": "How sure a suggestion is, from 0 to 1."
+          },
+          "confirmedAt": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "dataStartRowIndex": {
+                "type": "integer"
+              },
+              "footerMatchers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "footerRowCount": {
+                "type": "integer"
+              },
+              "headerRowIndex": {
+                "type": "integer"
+              }
+            }
+          },
+          "transformations": {
+            "type": "object",
+            "properties": {
+              "dateFormat": {
+                "type": "string"
+              },
+              "decimalSeparator": {
+                "type": "string"
+              },
+              "negativeAmountMeansBuy": {
+                "type": "boolean"
+              },
+              "quantitySignIndicatesDirection": {
+                "type": "boolean"
+              },
+              "thousandsSeparator": {
+                "type": "string"
+              }
+            },
+            "description": "How the file writes dates, numbers and directions."
+          }
+        },
+        "additionalProperties": {}
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "aiMappingAvailable": {
+            "type": "boolean",
+            "description": "With status `needs_column_mapping`: whether the server can suggest the columns with AI."
+          },
+          "assetGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportAssetGroup"
+            },
+            "description": "The assets the file names, those to review first."
+          },
+          "broker": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "columnMapping": {
+            "type": "object",
+            "properties": {
+              "confirmed": {
+                "$ref": "#/components/schemas/ImportColumnMapping"
+              },
+              "suggestion": {
+                "$ref": "#/components/schemas/ImportColumnMapping"
+              },
+              "warning": {
+                "type": "string"
+              }
+            }
+          },
+          "importSessionId": {
+            "type": "integer"
+          },
+          "importType": {
+            "type": "string",
+            "enum": [
+              "positions",
+              "trades"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "rowsPerBucket": {
+                "type": "integer",
+                "description": "The most rows listed in each part of `rows`, from `limit`."
+              }
+            },
+            "required": [
+              "rowsPerBucket"
+            ]
+          },
+          "portfolioId": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "duplicate": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "existingTrades": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                },
+                "description": "In a positions file, rows whose asset already has trades in the portfolio."
+              },
+              "failed": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "invalid": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "needsAssetReview": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "ready": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              }
+            },
+            "required": [
+              "duplicate",
+              "existingTrades",
+              "failed",
+              "invalid",
+              "needsAssetReview",
+              "ready"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "expired",
+              "failed",
+              "importing",
+              "needs_asset_review",
+              "needs_column_mapping",
+              "parsing",
+              "partial",
+              "ready_to_import",
+              "succeeded",
+              "uploaded",
+              "waiting_for_upload"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ImportPreviewSummary"
+          }
+        },
+        "required": [
+          "assetGroups",
           "importSessionId",
+          "importType",
+          "limits",
+          "portfolioId",
+          "rows",
           "status",
-          "warning"
+          "summary"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportPreviewRow": {
+        "type": "object",
+        "properties": {
+          "assetGroupId": {
+            "type": "integer"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "financialAssetId": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "internalTransactionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "normalized": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The row as read; absent when it could not be."
+          },
+          "raw": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The row as the file has it, by the file’s own columns."
+          },
+          "rowNumber": {
+            "type": "integer"
+          },
+          "skipReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "duplicate",
+              "failed",
+              "imported",
+              "invalid",
+              "needs_asset_review",
+              "ready",
+              "skipped",
+              "valid"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "internalTransactionId",
+          "raw",
+          "rowNumber",
+          "skipReason",
+          "status"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportPreviewSummary": {
+        "type": "object",
+        "properties": {
+          "assetGroups": {
+            "type": "object",
+            "properties": {
+              "ambiguousGroups": {
+                "type": "integer"
+              },
+              "matchedGroups": {
+                "type": "integer"
+              },
+              "providerErrorGroups": {
+                "type": "integer"
+              },
+              "totalGroups": {
+                "type": "integer"
+              },
+              "unmatchedGroups": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ambiguousGroups",
+              "matchedGroups",
+              "providerErrorGroups",
+              "totalGroups",
+              "unmatchedGroups"
+            ]
+          },
+          "blockingRows": {
+            "type": "integer"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "duplicateRows": {
+            "type": "integer"
+          },
+          "existingTradeRows": {
+            "type": "integer"
+          },
+          "existingTradeSkippedRows": {
+            "type": "integer",
+            "description": "Of `existingTradeRows`, those still skipped."
+          },
+          "failedRows": {
+            "type": "integer"
+          },
+          "failureClass": {
+            "type": "string",
+            "enum": [
+              "verification_required",
+              "size_limit",
+              "allowance_exhausted",
+              "rate_limited",
+              "storage",
+              "network",
+              "unknown",
+              "unsupported_file",
+              "unreadable",
+              "empty_file",
+              "columns_not_found",
+              "invalid_mapping",
+              "too_many_columns",
+              "too_many_rows",
+              "too_many_pages",
+              "mixed_number_formats",
+              "extraction_failed",
+              "unsupported_assets",
+              "duplicates_only",
+              "rows_rejected",
+              "access_denied",
+              "feature_disabled",
+              "session_expired",
+              "conflict",
+              "server_error",
+              "timeout"
+            ],
+            "description": "For a failed import: why the file could not be read or the import stopped."
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "importableRows": {
+            "type": "integer"
+          },
+          "importedRows": {
+            "type": "integer"
+          },
+          "invalidRows": {
+            "type": "integer"
+          },
+          "needsAssetReviewRows": {
+            "type": "integer"
+          },
+          "readyRows": {
+            "type": "integer"
+          },
+          "skippedRowReasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "cash_movement",
+                    "fee",
+                    "withheld_tax",
+                    "stock_split",
+                    "transfer",
+                    "interest",
+                    "currency_conversion",
+                    "card_activity"
+                  ]
+                },
+                "rows": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "reason",
+                "rows"
+              ]
+            },
+            "description": "The kinds of row left out as not trades, most first."
+          },
+          "skippedRows": {
+            "type": "integer"
+          },
+          "terminalKind": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "duplicate_only",
+              "expired",
+              "failed",
+              "partial_success",
+              "success"
+            ],
+            "description": "How the import ended."
+          },
+          "totalRows": {
+            "type": "integer"
+          },
+          "unsupportedAssets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skippedRows": {
+                  "type": "integer"
+                },
+                "symbol": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "skippedRows",
+                "symbol"
+              ]
+            }
+          }
+        },
+        "required": [
+          "blockingRows",
+          "canConfirm",
+          "duplicateRows",
+          "existingTradeRows",
+          "existingTradeSkippedRows",
+          "failedRows",
+          "importableRows",
+          "importedRows",
+          "invalidRows",
+          "needsAssetReviewRows",
+          "readyRows",
+          "skippedRows",
+          "totalRows"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportRow": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "import",
+              "skip",
+              null
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the line could not be read, or the row not imported."
+          },
+          "id": {
+            "type": "integer"
+          },
+          "matchReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "same_id",
+              "earlier_in_file",
+              "likely",
+              "ambiguous",
+              null
+            ],
+            "description": "Why the row is a duplicate or a possible one; null for any other row."
+          },
+          "matchedTransaction": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "amount",
+              "date",
+              "description",
+              "id"
+            ],
+            "description": "The transaction on the target account the row repeats, or likely repeats."
+          },
+          "normalized": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Signed: negative is money leaving the account."
+              },
+              "categoryLabel": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string",
+                "description": "Absent when it is the target account’s."
+              },
+              "date": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "merchant": {
+                "type": "string"
+              },
+              "sourceAccountLabel": {
+                "type": "string"
+              },
+              "transferAccountLabel": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "date",
+              "description"
+            ],
+            "description": "The line as read; null when it could not be."
+          },
+          "raw": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The line as the file has it, by the file’s own columns."
+          },
+          "sourceRow": {
+            "type": "integer",
+            "description": "The line’s number in the file, from 1."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "duplicate",
+              "possible_duplicate",
+              "invalid",
+              "skipped",
+              "imported",
+              "failed"
+            ]
+          },
+          "targetAccountId": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "decision",
+          "error",
+          "id",
+          "matchReason",
+          "matchedTransaction",
+          "normalized",
+          "raw",
+          "sourceRow",
+          "status",
+          "targetAccountId"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportSession": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "accountMapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The account each of the file’s accounts goes to, by the file’s label."
+          },
+          "canCommit": {
+            "type": "boolean"
+          },
+          "canRetry": {
+            "type": "boolean",
+            "description": "A read or commit that stopped can be started again."
+          },
+          "categoryMapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "description": "The category each of the file’s categories goes to, by the file’s label; null for none."
+          },
+          "committedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "correlationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The running job’s id, to follow on `GET /v1/operations/{operationId}`."
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "duplicate": {
+                "type": "integer"
+              },
+              "possible_duplicate": {
+                "type": "integer"
+              },
+              "invalid": {
+                "type": "integer"
+              },
+              "skipped": {
+                "type": "integer"
+              },
+              "imported": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              }
+            },
+            "description": "How many rows have each status."
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decisions": {
+            "type": "object",
+            "properties": {
+              "import": {
+                "type": "integer"
+              },
+              "skip": {
+                "type": "integer"
+              }
+            },
+            "description": "How many rows still to commit will import and how many will be skipped."
+          },
+          "detailsDeletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the rows and file of a committed import were deleted; only `counts` is kept."
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "statement",
+              "ofx",
+              "qif",
+              "generic-csv",
+              "camt053",
+              "ynab",
+              "actual",
+              "pdf"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "sourceAccounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "rowCount": {
+                  "type": "integer"
+                },
+                "suggestedAccountId": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "label",
+                "rowCount"
+              ]
+            }
+          },
+          "sourceCategories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "rowCount": {
+                  "type": "integer"
+                },
+                "suggestedCategoryId": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "label",
+                "name",
+                "rowCount"
+              ]
+            }
+          },
+          "statementExtraction": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "pageCount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "pagesRead": {
+                "type": "integer"
+              },
+              "reconciliation": {
+                "type": "object",
+                "properties": {
+                  "closingBalance": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "difference": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "openingBalance": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "rowsTotal": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "matched",
+                      "mismatch",
+                      "unavailable"
+                    ]
+                  },
+                  "unavailableReason": {
+                    "type": "string",
+                    "enum": [
+                      "mixed_currencies"
+                    ]
+                  }
+                },
+                "required": [
+                  "closingBalance",
+                  "currency",
+                  "difference",
+                  "openingBalance",
+                  "rowsTotal",
+                  "status"
+                ],
+                "description": "Whether the statement’s rows add up to the change in its balances; absent until it is read."
+              }
+            },
+            "required": [
+              "pageCount",
+              "pagesRead"
+            ],
+            "description": "How far a PDF statement is read; null for other formats."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_for_upload",
+              "parsing",
+              "needs_mapping",
+              "ready",
+              "importing",
+              "succeeded",
+              "partial",
+              "failed",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "upload": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "url"
+            ],
+            "description": "Where to send the file; given only when the import is started."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "sourceRow": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "accountId",
+          "accountMapping",
+          "canCommit",
+          "canRetry",
+          "categoryMapping",
+          "committedAt",
+          "correlationId",
+          "counts",
+          "createdAt",
+          "decisions",
+          "detailsDeletedAt",
+          "errorCode",
+          "expiresAt",
+          "fileName",
+          "format",
+          "id",
+          "sourceAccounts",
+          "sourceCategories",
+          "statementExtraction",
+          "status",
+          "upload",
+          "warnings"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportSessionResponse": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportRow"
+                }
+              },
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "pageSize",
+              "total"
+            ]
+          },
+          "session": {
+            "$ref": "#/components/schemas/ImportSession"
+          }
+        },
+        "required": [
+          "rows",
+          "session"
         ],
         "additionalProperties": {}
       },
@@ -33239,7 +34386,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportSession"
+                  "$ref": "#/components/schemas/ImportSessionResponse"
                 }
               }
             }

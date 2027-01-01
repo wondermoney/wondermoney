@@ -166,7 +166,7 @@ import {
   assetPriceOnDaySchema,
   holdingSchema,
   importPreviewSchema,
-  importSessionSchema,
+  importSessionResponseSchema,
   installmentCommitmentSchema,
   installmentPlanDetailSchema,
   installmentPlanSchema,
@@ -1121,7 +1121,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Import sessions',
     summary: 'Get a transaction import session',
     request: getTransactionImportSchema,
-    response: importSessionSchema,
+    response: importSessionResponseSchema,
   },
 
   // ---------------------------------------------------------------------------
