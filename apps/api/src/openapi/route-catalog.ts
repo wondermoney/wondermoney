@@ -590,7 +590,6 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/budget/full': {
     tag: 'Budgets',
     summary: 'List budgets with their categories and amounts',
-    description: 'Every budget\u2019s current month. With `memberKeys` (a member\u2019s key, or `shared`; comma-separated), only what those members spent is counted; the budgeted amounts stay the household\u2019s.',
     request: getBudgetsFullRequestSchema,
     response: listResponse('BudgetCurrentMonthList', 'budgets', budgetCurrentMonthSchema),
   },

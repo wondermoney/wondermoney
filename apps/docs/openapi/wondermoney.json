@@ -16970,7 +16970,7 @@
     },
     "/v1/budget/full": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.\n\nEvery budget’s current month. With `memberKeys` (a member’s key, or `shared`; comma-separated), only what those members spent is counted; the budgeted amounts stay the household’s.",
+        "description": "**Required scope:** any of `read`, `write`.",
         "security": [
           {
             "bearerAuth": []
