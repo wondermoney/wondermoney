@@ -9477,7 +9477,7 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "monthly": {
         "title": "Atualizações mensais",
-        "description": "Vê o que mudou nos principais indicadores e como são calculados."
+        "description": "O que muda todos os meses no teu dinheiro em Portugal: impostos, salários, casa, poupança e energia."
       },
       "household_budget": {
         "title": "Calculadora de orçamento familiar",
@@ -9801,8 +9801,8 @@ self.__WM_TRANSLATIONS__.pt = {
     "monthlySeries": {
       "readUpdate": "Ler atualização",
       "badge": "Nova série",
-      "title": "Atualizações mensais de mercados e economia",
-      "description": "Acede ao hub mensal com metodologia, mudanças face ao período anterior e fontes de dados para acompanhar os principais indicadores.",
+      "title": "O que muda no teu dinheiro todos os meses",
+      "description": "Impostos, salários, pensões, casa, poupança e energia em Portugal: o que muda em cada mês, com a data e a fonte oficial.",
       "cta": "Explorar atualizações"
     },
     "guide": {

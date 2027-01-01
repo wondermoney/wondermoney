@@ -960,6 +960,11 @@
       "general": "Die Berechnung konnte nicht gestartet werden. Versuchen Sie es erneut."
     }
   },
+  "newForm": {
+    "discardTitle": "Nicht gespeicherte Änderungen verwerfen?",
+    "discardMessage": "Ihre nicht gespeicherten Änderungen gehen verloren.",
+    "discard": "Änderungen verwerfen"
+  },
   "accountEdit": {
     "title": "Konto bearbeiten",
     "helper": "Name und Sichtbarkeit dieses Kontos ändern",

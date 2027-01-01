@@ -206,3 +206,29 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
     expect(props.onConfirm).toHaveBeenCalledWith({ name: 'My account', currentBalance: -25.5, currencyId: 151 })
   })
+
+describe('what the account form reports as changed', () => {
+  it('is nothing for the name and currency it fills in, also when those defaults go away', async () => {
+    const onDirtyChange = jest.fn()
+    const { view, props } = await setup({ quickAdd: true, onDirtyChange })
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><OfflineAccountCreateScreen {...props} quickAdd={false} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenCalledWith(false)
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '10')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('is nothing once the account may be saved, nor in the empty form that follows', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await setup({ quickAdd: true, onDirtyChange, onConfirm: jest.fn().mockResolvedValue('unknown') })
+    await fireEvent.changeText(view.getByLabelText('Account name'), 'Savings')
+    await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Create another account' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Account name'), 'Savings')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+})

@@ -18,6 +18,7 @@ import { FormNotice } from '@/features/transactions/form-field'
 import { currencyLabel, currencyOptions } from '@/lib/formatters/currency-name'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -42,6 +43,8 @@ export type OfflineAccountCreateScreenProps = {
   quickAdd?: boolean
   allowAddTransaction?: boolean
   unknownGuard: OfflineAccountUnknownGuard | null
+  /** Something differs from what the form opened with. An account that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onConfirm: (payload: OfflineAccountPayload, next?: 'transaction') => Promise<OfflineAccountCreateFailure | null>
   onCheckAccounts: () => Promise<void>
@@ -57,6 +60,7 @@ export function OfflineAccountCreateScreen({
   quickAdd = false,
   allowAddTransaction = false,
   unknownGuard,
+  onDirtyChange,
   onBack,
   onConfirm,
   onCheckAccounts,
@@ -79,6 +83,9 @@ export function OfflineAccountCreateScreen({
   const [failure, setFailure] = useState<OfflineAccountCreateFailure | null>(null)
   const [institutionQuery, setInstitutionQuery] = useState('')
   const [institutionOpen, setInstitutionOpen] = useState(false)
+  // The defaults can change under an open form (the account list refreshes), so what it opened with is kept.
+  const [opened, setOpened] = useState({ name, currencyId })
+  useReportDirty(phase !== 'unknown' && (name !== opened.name || balance !== '' || currencyId !== opened.currencyId || institutionId !== null), onDirtyChange)
   const selectedCurrency = currencies.find((item) => item.currencyKey === (reviewed?.currencyId ?? currencyId))
   const selectedInstitution = institutions.find((item) => item.accountFinancialInstitutionKey === (reviewed?.financialInstitutionId ?? institutionId))
 
@@ -127,6 +134,7 @@ export function OfflineAccountCreateScreen({
 
   const createAnother = () => {
     onCreateAnother()
+    setOpened({ name: defaultName, currencyId: defaultCurrencyId })
     setName(defaultName)
     setBalance('')
     setCurrencyId(defaultCurrencyId)

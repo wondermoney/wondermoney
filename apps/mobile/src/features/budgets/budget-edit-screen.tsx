@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -10,6 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { confirmAlert, confirmDiscard } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
 
 import { budgetMetadataWriteSchema, type BudgetMetadataWrite } from './budgets-contract'
@@ -51,13 +52,6 @@ type Props = Readonly<{
 }>
 
 
-const confirmDiscard = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
-  Alert.alert(title, message, [
-    { text: cancel, style: 'cancel', onPress: () => resolve(false) },
-    { text: proceed, style: 'destructive', onPress: () => resolve(true) },
-  ], { cancelable: true, onDismiss: () => resolve(false) })
-})
-
 export function BudgetEditScreen(props: Props) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -88,7 +82,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
 
   const deleteBudget = async () => {
     if (!onDeleteBudget || locked) return
-    const confirmed = await confirmDiscard(t('budgetEdit.deleteConfirmTitle'), t('budgetEdit.deleteConfirmMessage'), t('common.cancel'), t('budgetEdit.deleteConfirmAction'))
+    const confirmed = await confirmAlert({ title: t('budgetEdit.deleteConfirmTitle'), message: t('budgetEdit.deleteConfirmMessage'), cancel: t('common.cancel'), proceed: t('budgetEdit.deleteConfirmAction') })
     if (!confirmed) return
     setDeleteFailure(null)
     try {
@@ -100,7 +94,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
 
   const requestExit = async () => {
     if (locked) return
-    if (!dirty || await confirmDiscard(t('budgetEdit.discardTitle'), t('budgetEdit.discardMessage'), t('common.cancel'), t('budgetEdit.discard'))) onBack()
+    if (!dirty || await confirmDiscard(t, 'budgetEdit')) onBack()
   }
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {

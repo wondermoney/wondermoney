@@ -21,6 +21,7 @@ import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { parseAmountInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -60,6 +61,8 @@ export type ManualTransactionScreenProps = Readonly<{
   pending: boolean
   outcome: ManualTransactionFailure | null
   onMerchantSearch: (value: string) => void
+  /** Something differs from what the form opened with. A payment that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => Promise<void>
   onEdit: () => void
@@ -115,6 +118,7 @@ export function ManualTransactionScreen({
   pending,
   outcome,
   onMerchantSearch,
+  onDirtyChange,
   onBack,
   onRetryMetadata,
   onEdit,
@@ -164,6 +168,12 @@ export function ManualTransactionScreen({
   // The settlement currency follows the account until someone picks another.
   const accountCurrencyId = currencies.find((item) => item.code === account?.originalCurrencyCode)?.currencyKey ?? null
   const effectiveCurrencyId = currencyId ?? accountCurrencyId
+  // The type and the currency fill in from the chosen kind and account; only another choice counts as a change.
+  const typed = useChangedSinceOpening([accountId, date, amount, charged, merchantName, selectedExistingMerchant?.transactionMerchantKey ?? null, categoryId, tagIds.join(), description, notes])
+  const chosen = kind !== initialKind(types)
+    || typeId !== (defaultTypeOfKind(types, kind)?.transactionTypeKey ?? null)
+    || effectiveCurrencyId !== accountCurrencyId
+  useReportDirty((typed || chosen) && outcome !== 'unknown', onDirtyChange)
   const asksCharged = unconverted !== null && unconverted.accountCurrencyId === accountCurrencyId && unconverted.currencyId === effectiveCurrencyId
 
   const selectedAccount = accounts.find((item) => item.accountId === (frozen?.accountId ?? accountId))

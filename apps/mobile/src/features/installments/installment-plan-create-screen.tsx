@@ -18,6 +18,7 @@ import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import type { SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -50,6 +51,8 @@ export type InstallmentPlanCreateScreenProps = Readonly<{
   pending: boolean
   saveCheck?: SaveCheck
   failure: InstallmentWriteFailure | null
+  /** Something differs from what the form opened with. A plan that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onClose: () => void
   onSubmit: (payload: InstallmentPlanCreate) => void | Promise<void>
 }>
@@ -61,7 +64,7 @@ const today = () => formatIsoDate(new Date())
  * and centred, then description, purchase day and the number of installments, and a preview of
  * how the API will split the total. Nothing is saved until ✓.
  */
-export function InstallmentPlanCreateScreen({ accountId, currency, draft = null, suggestionUnavailable = false, pending, saveCheck, failure, onClose, onSubmit }: InstallmentPlanCreateScreenProps) {
+export function InstallmentPlanCreateScreen({ accountId, currency, draft = null, suggestionUnavailable = false, pending, saveCheck, failure, onDirtyChange, onClose, onSubmit }: InstallmentPlanCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -69,6 +72,8 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
   const [description, setDescription] = useState(draft?.description ?? '')
   const [purchaseDate, setPurchaseDate] = useState<string | null>(draft?.purchaseDate ?? today())
   const [installments, setInstallments] = useState(draft ? String(draft.installmentCount) : '')
+  const changed = useChangedSinceOpening([total, description, purchaseDate, installments])
+  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
   const links = draft?.links ?? []
 
   const totalAmount = total.trim() ? parseNumberInput(total, locale) : null

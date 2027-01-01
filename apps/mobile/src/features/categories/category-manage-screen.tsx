@@ -12,6 +12,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -63,7 +64,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const previousResetToken = useRef(props.resetReviewToken)
   const onDirtyChange = props.onDirtyChange
 
-  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
+  useReportDirty(dirty, onDirtyChange)
   useEffect(() => {
     if (props.resetReviewToken === undefined || previousResetToken.current === props.resetReviewToken) return
     previousResetToken.current = props.resetReviewToken

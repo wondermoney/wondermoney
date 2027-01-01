@@ -139,3 +139,23 @@ describe('InstallmentPlanCreateScreen', () => {
     expect(view.getByTestId('installment-suggestion-unavailable')).toHaveTextContent(/no longer available/)
   })
 })
+
+describe('what the installment form reports as changed', () => {
+  const draft = { description: 'Phone shop', purchaseDate: '2026-09-15', totalAmount: 300, installmentCount: 6, links: suggestionLinks(suggestionFixture) }
+
+  it.each([['an empty form with today’s date', null], ['a form filled from a suggestion', draft]])('is nothing in %s until a value differs', async (_form, opened) => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderScreen({ draft: opened, onDirtyChange })
+    expect(onDirtyChange).toHaveBeenCalledWith(false)
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Purchase date'), '2026-08-01')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it.each([['needed', true, false], ['found', false, false], ['missing', false, true]] as const)('follows a save without an answer: %s', async (status, blocksSave, changed) => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderScreen({ onDirtyChange, saveCheck: { status, blocksSave, check: jest.fn(), watch: jest.fn() } })
+    await fireEvent.changeText(view.getByLabelText('Total'), '100')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(changed)
+  })
+})
