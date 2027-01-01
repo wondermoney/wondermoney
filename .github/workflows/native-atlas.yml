@@ -73,3 +73,19 @@ jobs:
       cold: ${{ inputs.cold == true }}
     secrets:
       cache-key: ${{ github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' && secrets.WM_NATIVE_QA_CACHE_KEY || '' }}
+
+  failures:
+    name: Report repeated failures
+    needs: capture
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'cancelled') &&
+      github.repository == 'wondermoney/wondermoney' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    uses: ./.github/workflows/_failure-issue.yml
+    with:
+      suite: native
+      failed: ${{ contains(needs.*.result, 'failure') }}

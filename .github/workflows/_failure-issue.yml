@@ -1,0 +1,66 @@
+name: Report repeated capture failures
+
+# Keeps one open issue per suite while a journey fails in two captures in a row, and closes it once
+# everything passes. Nothing waits for these captures, so without it nobody notices a broken one.
+# Only develop runs call this, so the checkout below is always merged code.
+on:
+  workflow_call:
+    inputs:
+      suite:
+        description: web or native
+        type: string
+        required: true
+      failed:
+        description: Whether any job of the calling run failed
+        type: boolean
+        required: true
+
+permissions: {}
+
+jobs:
+  report:
+    name: Update the failure issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    concurrency:
+      group: failure-issue-${{ inputs.suite }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .atlas/inventory
+            scripts/qa
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Missing when a run stopped before it captured anything.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: atlas-results-*
+          path: ${{ runner.temp }}/results
+          merge-multiple: true
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITE: ${{ inputs.suite }}
+          FAILED: ${{ inputs.failed }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$FAILED" = true ]; then args=(--failed); fi
+          node scripts/qa/failure-issue.mjs "$SUITE" "${args[@]}" \
+            --results "$RUNNER_TEMP/results" --state "$RUNNER_TEMP/atlas-failures-$SUITE.json"
+      # The next run reads it to tell a first failure from a second one.
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: atlas-failures-${{ inputs.suite }}
+          path: ${{ runner.temp }}/atlas-failures-${{ inputs.suite }}.json
+          retention-days: 30
+          overwrite: true
