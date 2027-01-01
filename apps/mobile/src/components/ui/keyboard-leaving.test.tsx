@@ -1,15 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { DeviceEventEmitter, Keyboard, ScrollView, View } from 'react-native'
+import { DeviceEventEmitter, Keyboard, ScrollView, Text, View } from 'react-native'
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { FormNotice } from '@/features/transactions/form-field'
 import { themeTokens } from '@/theme/tokens'
 
 import { FormScrollView } from './form-scroll-view'
 
 /**
- * A calendar opened low in a form with the keyboard up, in keyboard-controller's own
+ * What should be in view low in a form with the keyboard up (a calendar, an error message), in keyboard-controller's own
  * KeyboardAwareScrollView: its handlers run here as iOS calls them, and the page stands where the
  * last scroll put it. The module, its hooks and the native views are stand-ins.
  */
@@ -18,6 +19,9 @@ const mockPage = {
   offset: { value: 0 },
   layout: { value: { width: 390, height: 600 } },
   size: { value: { width: 390, height: 900 } },
+  /** The focused field, as the library reads it: where it is in the window. */
+  input: { value: null as null | object },
+  select: null as null | ((event: object) => void),
   handlers: null as null | Record<'onStart' | 'onMove' | 'onEnd', (event: Move) => void>,
 }
 
@@ -35,9 +39,9 @@ jest.mock('react-native-keyboard-controller/src/bindings', () => ({
   KeyboardControllerNative: { viewPositionInWindow: async () => ({ x: 0, y: 0, width: 390, height: 600 }) },
 }))
 jest.mock('react-native-keyboard-controller/src/hooks', () => ({
-  useFocusedInputHandler: () => {},
+  useFocusedInputHandler: ({ onSelectionChange }: { onSelectionChange: typeof mockPage.select }) => { mockPage.select = onSelectionChange },
   useKeyboardHandler: (handlers: typeof mockPage.handlers) => { mockPage.handlers = handlers },
-  useReanimatedFocusedInput: () => ({ input: { value: null }, update: async () => {} }),
+  useReanimatedFocusedInput: () => ({ input: mockPage.input, update: async () => {} }),
   useWindowDimensions: () => ({ width: 390, height: 800 }),
 }))
 jest.mock('react-native-keyboard-controller/src/utils/findNodeHandle', () => ({ findNodeHandle: () => 1 }))
@@ -69,7 +73,13 @@ const CALENDAR = { y: 850, height: 400 }
 const move = (on: 'onStart' | 'onMove' | 'onEnd', height: number) =>
   act(async () => { mockPage.handlers?.[on]({ height, target: height > 0 ? 7 : -1, duration: 250, progress: height / KEYBOARD }) })
 
-it('ends with the calendar in view, though the library moves the page once more after iOS says the keyboard is gone', async () => {
+afterEach(() => {
+  mockPage.input.value = null
+  jest.restoreAllMocks()
+})
+
+/** The page's own scrolling, and where `place` is in it. Returns who waits for keyboard-controller's `keyboardDidHide`. */
+function standIns(place: { y: number; height: number }) {
   const ended: (() => void)[] = []
   jest.spyOn(KeyboardEvents, 'addListener').mockImplementation(((name: string, listener: () => void) => {
     if (name === 'keyboardDidHide') ended.push(listener)
@@ -80,8 +90,22 @@ it('ends with the calendar in view, though the library moves the page once more 
   const scroll = ScrollView.prototype as unknown as { getInnerViewRef: () => object; scrollTo: (to: { y: number }) => void }
   jest.spyOn(scroll, 'getInnerViewRef').mockReturnValue({})
   jest.spyOn(scroll, 'scrollTo').mockImplementation(({ y }) => { mockPage.offset.value = y })
-  jest.spyOn(View.prototype as unknown as { measureLayout: (...args: unknown[]) => void }, 'measureLayout')
-    .mockImplementation((_content, onSuccess) => (onSuccess as (...at: number[]) => void)(0, CALENDAR.y, 390, CALENDAR.height))
+  for (const host of [View, Text]) jest.spyOn(host.prototype as unknown as { measureLayout: (...args: unknown[]) => void }, 'measureLayout')
+    .mockImplementation((_content, onSuccess) => (onSuccess as (...at: number[]) => void)(0, place.y, 390, place.height))
+  return ended
+}
+
+/**
+ * Lays the form out, and waits for the one frame keyboard-controller asks for when it mounts, in which it scrolls to
+ * the focused field. Without the wait the keyboard could be up before that frame, and the page would move twice.
+ */
+async function layOut() {
+  await fireEvent(screen.getByTestId('form'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } } })
+  await act(async () => { await new Promise((passed) => { requestAnimationFrame(passed) }) })
+}
+
+it('ends with the calendar in view, though the library moves the page once more after iOS says the keyboard is gone', async () => {
+  const ended = standIns(CALENDAR)
 
   const i18n = await initMobileI18n('en')
   await render(
@@ -89,7 +113,7 @@ it('ends with the calendar in view, though the library moves the page once more 
       <FormScrollView testID="form"><DateField label="Date" onChange={() => {}} testID="date" value="2026-12-31" /></FormScrollView>
     </I18nextProvider>,
   )
-  await fireEvent(screen.getByTestId('form'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } } })
+  await layOut()
 
   // The keyboard is up, and the page is scrolled to its end, into the room the keyboard adds.
   await move('onStart', KEYBOARD)
@@ -109,4 +133,36 @@ it('ends with the calendar in view, though the library moves the page once more 
   await act(async () => { ended.forEach((listener) => listener()) })
 
   expect(mockPage.offset.value).toBe(CALENDAR.y + CALENDAR.height + themeTokens.spacing[4] - 600)
+})
+
+it('ends with the message of a refused save in view, though the page goes back to where it was before the keyboard', async () => {
+  const MESSAGE = { y: 850, height: 50 }
+  const ended = standIns(MESSAGE)
+  const form = (message: string | null) => <FormScrollView testID="form">{message ? <FormNotice tone="destructive">{message}</FormNotice> : null}</FormScrollView>
+  mockPage.offset.value = 0
+  const { rerender } = await render(form(null))
+  await layOut()
+
+  // A field under the keyboard, which the library scrolls up for.
+  mockPage.input.value = { target: 7, parentScrollViewTarget: 1, layout: { absoluteY: 640, height: 44 } }
+  await move('onStart', KEYBOARD)
+  const caret = { x: 0, y: 44, position: 0 }
+  await act(async () => { mockPage.select?.({ target: 7, selection: { start: caret, end: caret } }) })
+  await move('onMove', KEYBOARD)
+  await move('onEnd', KEYBOARD)
+  const up = mockPage.offset.value
+  expect(up).toBeGreaterThan(0)
+
+  // Saving disables the field, so the keyboard leaves, and the refusal comes meanwhile.
+  await move('onStart', 0)
+  await rerender(form('Too much'))
+  await move('onMove', KEYBOARD / 2)
+  expect(mockPage.offset.value).toBe(up / 2)
+  await move('onMove', 0)
+  await move('onEnd', 0)
+  expect(mockPage.offset.value).toBe(0)
+  jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(false)
+  await act(async () => { ended.forEach((listener) => listener()) })
+
+  expect(mockPage.offset.value).toBe(MESSAGE.y + MESSAGE.height + themeTokens.spacing[4] - 600)
 })

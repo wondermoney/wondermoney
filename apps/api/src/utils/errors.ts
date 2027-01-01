@@ -243,6 +243,17 @@ export const ERROR_CODE = {
    * out of the goal.
    */
   GOAL_EXCHANGE_RATE_MISSING: 'goal_exchange_rate_missing',
+  /**
+   * Paying for a transaction from a goal in another currency than the transaction's two (400): its
+   * account's, and the main one its amount is converted into. Also when that amount is still missing for want
+   * of an exchange rate. Nothing changed.
+   */
+  GOAL_CURRENCY_NOT_PAYABLE: 'goal_currency_not_payable',
+  /**
+   * Paying more for a transaction than is left of it (400), after what goals in either of its currencies
+   * already paid. `details.max` is the most the goal can pay, in `details.currency`. Nothing changed.
+   */
+  GOAL_FUNDING_EXCEEDS_TRANSACTION: 'goal_funding_exceeds_transaction',
   /** The transaction is EXPIRED (the bank retracted it): no money moved, so it cannot be funded. */
   TRANSACTION_EXPIRED: 'transaction_expired',
   /**
@@ -253,11 +264,22 @@ export const ERROR_CODE = {
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
   /**
    * Undoing, redirecting or deleting a transfer whose other side was added with it (409). Ask whether to
-   * keep or delete that entry, and send the request again with `pairedEntry`. Nothing changed.
+   * keep or delete that entry, and send the request again with `pairedEntry`. Also a new amount of the
+   * payment that the entry can't take over by itself, for a client that sends `asksAboutEntry`; then
+   * `details` say why and what may be answered (`paired-entry.service.ts`). Nothing changed.
    */
   TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
   /** Adding the other side of a transfer: the account has several transactions, or a hidden one, that could be it (409). Nothing changed. */
   TRANSFER_MATCH_REVIEW: 'transfer_match_review',
+  /** Adding the other side of a transfer that has one: matching linked it already, or it is on that account (409). Nothing changed. */
+  TRANSFER_ALREADY_LINKED: 'transfer_already_linked',
+  /** Adding the other side of a transfer to an account that is closed or connected to a bank (400). Nothing changed. */
+  TRANSFER_DESTINATION_NOT_MANUAL: 'transfer_destination_not_manual',
+  /**
+   * The account, portfolio or goal named as where a transfer went is not there, or not for the caller to see (404):
+   * the answer never says which. Nothing changed.
+   */
+  TRANSFER_DESTINATION_NOT_FOUND: 'transfer_destination_not_found',
   /** Changing a pair a person made while the household's transfers are being matched (409). Nothing changed; try again in a moment. */
   TRANSFER_MATCHING_BUSY: 'transfer_matching_busy',
   /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */

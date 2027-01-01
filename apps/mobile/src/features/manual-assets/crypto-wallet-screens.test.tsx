@@ -325,3 +325,19 @@ describe('Crypto wallet page', () => {
     expect(view.getByRole('button', { name: 'Editar carteira' })).toBeOnTheScreen()
   })
 })
+
+it('reports a wallet form as changed once something is typed, and not while the wallet may already be saved', async () => {
+  const i18n = await initMobileI18n('en')
+  const onDirtyChange = jest.fn()
+  const screen = (props: Partial<React.ComponentProps<typeof CryptoWalletCreateScreen>>) => <I18nextProvider i18n={i18n}><CryptoWalletCreateScreen chains={['bitcoin', 'ethereum']} pending={false} onBack={jest.fn()} onCreate={jest.fn()} onDirtyChange={onDirtyChange} {...props} /></I18nextProvider>
+  const view = await render(screen({}))
+  expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+  await fireEvent.press(view.getByRole('button', { name: 'Add another address' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await fireEvent.press(view.getByRole('button', { name: 'Remove address 2' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Address, address 1'), 'bc1')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await view.rerender(screen({ saveCheck: { status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() } }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+})

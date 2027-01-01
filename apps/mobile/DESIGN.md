@@ -155,6 +155,8 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   in an overflow menu. Let the controls wrap under the title for long translations and large
   text. Focused tasks such as creating, editing and importing hide the main navigation.
   Use `FormBar` for exit, title and the next step. Keep actions accessible as the keyboard opens.
+  A form asks before it throws away what was typed, on every way out, and an unchanged one closes
+  at once (`useDiscardGuard`, `src/lib/navigation/discard-guard.ts`).
 - **Saves without an answer.** A save that ends without an answer may have arrived. A form that
   would add the same thing twice keeps what was typed, holds its save button and shows
   `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or

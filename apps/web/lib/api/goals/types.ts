@@ -218,12 +218,16 @@ export interface AssignGoalMoneyRequest {
   amount: number;
   /** What `amount` is in: the goal's. */
   currency?: string;
+  /** One line, for everyone who sees the goal. */
+  note?: string;
 }
 
 export interface MoveGoalMoneyOutRequest {
   amount: number;
   /** What `amount` is in: the goal's. */
   currency?: string;
+  /** One line, for everyone who sees the goal. */
+  note?: string;
 }
 
 export interface FundGoalTransactionRequest {
@@ -239,6 +243,13 @@ export interface GoalAccountRequest {
   accountKey: number;
 }
 
+/** What budget categories kept from earlier months and have not spent. */
+export interface HeldInBudget {
+  amount: number;
+  /** False when some spending behind it could not be converted, so the amount is not exact. */
+  isComplete: boolean;
+}
+
 export interface GetAvailableToAssignResponse {
   availableToAssign: number;
   currency?: string;
@@ -246,4 +257,6 @@ export interface GetAvailableToAssignResponse {
   exchangeRateMissing?: boolean;
   isComplete?: boolean;
   unconvertedAccounts?: number;
+  /** Still part of `availableToAssign`. Null when there is nothing to show; older servers send none. */
+  heldInBudget?: HeldInBudget | null;
 }

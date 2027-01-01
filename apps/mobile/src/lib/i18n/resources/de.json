@@ -960,6 +960,11 @@
       "general": "Die Berechnung konnte nicht gestartet werden. Versuchen Sie es erneut."
     }
   },
+  "newForm": {
+    "discardTitle": "Nicht gespeicherte Änderungen verwerfen?",
+    "discardMessage": "Ihre nicht gespeicherten Änderungen gehen verloren.",
+    "discard": "Änderungen verwerfen"
+  },
   "accountEdit": {
     "title": "Konto bearbeiten",
     "helper": "Name und Sichtbarkeit dieses Kontos ändern",
@@ -1204,7 +1209,11 @@
       "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "reviewResult": {
+      "busy": "Umbuchungen werden gerade abgeglichen. Versuchen Sie es gleich noch einmal.",
       "ambiguous": "Eine Gutschrift auf diesem Konto könnte die andere Seite sein. Sie ist aber ausgeblendet, unter „Einnahmen“ eingeordnet oder als Erstattung verknüpft, oder es gibt mehrere. Ändern Sie sie dort oder fügen Sie die eingehende Transaktion selbst hinzu.",
+      "transfer-linked": "Diese Umbuchung ist schon mit einer eingehenden Transaktion verknüpft. Eine weitere lässt sich nicht hinzufügen. Speichern Sie ohne neue Transaktion.",
+      "destination-not-manual": "Dieses Konto ist geschlossen oder mit einer Bank verbunden. Eine eingehende Transaktion lässt sich dort nicht hinzufügen. Wählen Sie ein anderes Konto oder speichern Sie ohne neue Transaktion.",
+      "destination-not-found": "Dieses Ziel ist nicht mehr verfügbar. Wählen Sie ein anderes.",
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1384,6 +1393,7 @@
       "emptySearch": "Keine Banktransaktion passt zu „{{search}}“.",
       "loadError": "Transaktionen der Bank konnten nicht geladen werden.",
       "links": {
+        "transfer": "andere Umbuchung",
         "loan_repayment": "Kreditrate",
         "reimbursement": "Erstattung",
         "expense_group": "Ausgabengruppe",
@@ -1428,6 +1438,20 @@
       "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll. Eingänge, die Sie behalten, zählen als Einnahmen.",
       "keep": "Behalten",
       "remove": "Löschen",
+      "changed": {
+        "updateTitle": "Eingehende Transaktion aktualisieren?",
+        "update": "Aktualisieren",
+        "differs": "Die eingehende Transaktion beträgt {{entry}}, diese Zahlung aber künftig {{payment}}.",
+        "received": "Die eingehende Transaktion beträgt {{entry}}, diese Zahlung künftig {{payment}}. Geben Sie den eingegangenen Betrag ein oder behalten Sie die Transaktion, wie sie ist.",
+        "ends": "Mit diesem Betrag ist die Zahlung keine ausgehende Umbuchung mehr. Wenn Sie die eingehende Transaktion über {{entry}} behalten, zählt sie als Einnahme.",
+        "endsKept": "Mit diesem Betrag ist die Zahlung keine ausgehende Umbuchung mehr. Die eingehende Transaktion über {{entry}} bleibt auf ihrem Konto.",
+        "staysTitle": "Speichern, ohne die eingehende Transaktion zu ändern?",
+        "linked": "Sie bleibt bei {{entry}}, weil sie mit einer Erstattung, einer Kreditrate oder einer Ausgabengruppe verknüpft ist.",
+        "closed": "Sie bleibt bei {{entry}}, weil ihr Konto geschlossen ist.",
+        "connected": "Sie bleibt bei {{entry}}, weil ihr Konto mit einer Bank verbunden ist.",
+        "readOnly": "Sie bleibt bei {{entry}}, weil Sie das Konto nur ansehen können.",
+        "stays": "Sie bleibt bei {{entry}}."
+      },
       "previewError": "Das Ziel konnte nicht geprüft werden. Versuchen Sie es erneut.",
       "continue": "Weiter",
       "noDestination": "Nicht angegeben",
@@ -3346,7 +3370,7 @@
     "linkAccount": "Konto verknüpfen",
     "accountsLinked_one": "Konto verknüpft",
     "accountsLinked_other": "Verknüpfte Konten",
-    "measureLabel": "{{name}}: {{spent}} von {{planned}} ausgegeben",
+    "measureLabel": "{{name}}: {{spent}} von {{available}} ausgegeben",
     "rolledOverSurplus": "+{{amount}} aus dem Vormonat",
     "rolledOverOverspent": "−{{amount}} Überschreitung im Vormonat",
     "rolledOverIncomplete": "Möglicherweise zu hoch: Ein Teil der Ausgaben des Vormonats konnte nicht in die Währung dieses Budgets umgerechnet werden.",
@@ -3637,7 +3661,7 @@
     "incomplete": "Einige Beträge konnten nicht in die Währung des Budgets umgerechnet werden. In den markierten Monaten fehlen sie.",
     "incompleteCurrencies": "Einige Beträge in {{currencies}} konnten nicht in die Währung des Budgets umgerechnet werden. In den markierten Monaten fehlen sie.",
     "chartLabel": "Geplante Einnahmen und erwartete Ausgaben pro Monat",
-    "chartCaption": "Geplante Einnahmen und erwartete Ausgaben pro Monat. Erwartet wird der Plan jeder Kategorie, oder mehr, wenn die bisherigen Ausgaben und die anstehenden wiederkehrenden Posten ihn schon übersteigen.",
+    "chartCaption": "Geplante Einnahmen und erwartete Ausgaben pro Monat. Erwartet wird der Plan jeder Kategorie samt Übertrag und Anpassungen, oder mehr, wenn die bisherigen Ausgaben und die anstehenden wiederkehrenden Posten diesen Betrag schon übersteigen.",
     "planned": "Geplant",
     "carried": "Übertrag",
     "adjustments": "Anpassungen",
@@ -3723,6 +3747,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "In Ihren Budgetkategorien liegen bereits {{amount}}. Dieses Geld ist weiterhin in „Für Ziele verfügbar“ enthalten.",
+      "moreThanAvailable": "In den Budgetkategorien liegen bereits {{amount}}, mehr als für Ziele verfügbar ist.",
+      "incomplete": "Einige Ausgaben konnten nicht umgerechnet werden. Dieser Betrag ist daher nicht genau."
+    },
     "contribution": {
       "review": "Einzahlung prüfen",
       "dismiss": "Diesen Monat ausblenden",
@@ -3732,7 +3761,7 @@
       "why": "Die Vorschau nimmt den niedrigsten dieser drei Beträge. Sie können ihn senken, um Platz für andere Ausgaben zu lassen.",
       "reserve": "Beim Zuweisen wird das Geld in WonderMoney reserviert. Es wird keine Überweisung ausgeführt.",
       "stale": "Prüfen Sie die neuesten Werte, bevor Sie Geld zuweisen.",
-      "limit": "Geben Sie höchstens {{amount}} ein."
+      "limit": "Geben Sie höchstens {{amount}} ein. Das ist die für diesen Monat vorgeschlagene Einzahlung."
     },
     "title": "Ziele",
     "create": "Ziel erstellen",
@@ -3950,6 +3979,7 @@
       "helper": "Passen Sie die geplante Zuweisung in WonderMoney an. Eine Überweisung wird dabei nie ausgelöst",
       "amount": "Betrag",
       "amountHint": "Geben Sie einen positiven Betrag in {{currency}} ein. Die kleinste Einheit ist {{amount}}",
+      "note": { "add": "Notiz hinzufügen", "label": "Notiz", "hint": "Alle in Ihrem Haushalt, die dieses Ziel sehen, können die Notiz lesen" },
       "assign": "Dem Ziel zuweisen",
       "move-out": "Aus dem Ziel entnehmen",
       "working": "Rücklage wird aktualisiert",
@@ -7077,7 +7107,9 @@
     "leftLineYear": "im Jahr {{year}} noch übrig",
     "overLineYear": "im Jahr {{year}} über Plan",
     "planSpent": "{{share}} des Budgets ausgegeben",
+    "availableSpent": "{{share}} des verfügbaren Betrags ausgegeben",
     "nothingPlanned": "Nichts geplant",
+    "nothingAvailable": "Nichts verfügbar",
     "monthPassed": "{{share}} des Monats vorbei",
     "yearPassed": "{{share}} des Jahres vorbei",
     "today": "Heute, {{day}}",

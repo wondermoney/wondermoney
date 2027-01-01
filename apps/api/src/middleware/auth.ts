@@ -7,6 +7,7 @@ import { isApiTokenRequestAllowed } from '@middleware/api-token-policy';
 import { getBearerToken } from '@middleware/auth-helpers';
 import { authenticateApiToken, isApiTokenShaped } from '@service/api-token/api-token.service';
 import { getAuthSession } from '@service/auth/better-auth';
+import { errorText } from '@utils/database-error';
 import { ERROR_CODE, ForbiddenError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -80,7 +81,7 @@ async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
       req.authUser = ctx;
     }
   } catch (error) {
-    logger.error(`Session validation failed (optional auth): ${error}`);
+    logger.error(`Session validation failed (optional auth): ${errorText(error)}`);
   }
   next();
 }
@@ -169,7 +170,7 @@ async function requireAuth(req: Request, _res: Response, next: NextFunction) {
       next(error);
       return;
     }
-    logger.error(`Session validation failed (required auth): ${error}`);
+    logger.error(`Session validation failed (required auth): ${errorText(error)}`);
     next(new UnauthorizedError('Session validation failed'));
   }
 }
@@ -188,7 +189,7 @@ async function requireBearerAuth(req: Request, _res: Response, next: NextFunctio
       next(error);
       return;
     }
-    logger.error(`Session validation failed (bearer auth): ${error}`);
+    logger.error(`Session validation failed (bearer auth): ${errorText(error)}`);
     next(new UnauthorizedError('Session validation failed'));
   }
 }
@@ -205,7 +206,7 @@ async function requirePersonalApiToken(req: Request, token: string, next: NextFu
   try {
     authenticated = await authenticateApiToken(token, { ip: req.ip });
   } catch (error) {
-    logger.error(`API token lookup failed: ${error}`);
+    logger.error(`API token lookup failed: ${errorText(error)}`);
     next(new UnauthorizedError('Invalid API token'));
     return;
   }
@@ -273,7 +274,7 @@ function adminAuth(req: Request, _res: Response, next: NextFunction) {
     logger.info({ apiKeyId: match.id, kind: 'admin', path: req.path }, 'API key authentication succeeded');
     next();
   } catch (error) {
-    logger.error(`API key validation failed (admin auth): ${error}`);
+    logger.error(`API key validation failed (admin auth): ${errorText(error)}`);
     next(new UnauthorizedError('Invalid API key'));
   }
 }
@@ -305,7 +306,7 @@ function serviceAuth(req: Request, _res: Response, next: NextFunction) {
 
     next();
   } catch (error) {
-    logger.error(`API key validation failed (service auth): ${error}`);
+    logger.error(`API key validation failed (service auth): ${errorText(error)}`);
     next(new UnauthorizedError('Invalid service API key'));
   }
 }

@@ -1,4 +1,5 @@
 import { EntityManager, LockMode } from '@mikro-orm/core';
+import { roundDownToCurrency } from '@wondermoney/shared';
 import Big from 'big.js';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
@@ -17,16 +18,17 @@ import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@s
 import { loadRateTable, rateScope } from '@service/currency/exchange-rate';
 import { lockGoals } from '@service/transaction/transaction-lock';
 import { EXPIRED_TRANSACTION_STATUS, isExpiredStatusName } from '@service/transaction/transaction-status';
-import { getEffectiveAppuserAmount } from '@utils/account-amounts';
 import { accountNameOrNull } from '@utils/account-name';
+import { scrubDatabaseError } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { convertMoney, Money, roundDownDisplay, subtractMoney, sumMoney } from '@utils/money';
+import { big, convertMoney, Money, roundDownDisplay, subtractMoney, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
 import { goalActivityDelta, goalBalance, SPENDING_TYPES } from './goal-balance';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
 import { isGoalMutable, returnMoneyOfPaymentsDeletedSinceArchived, reverseFunding } from './goal-funding-reversal';
+import { leftToPay, payableIn, storedPaymentOf } from './goal-payment';
 import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
 
 export interface ActivityPageInput extends GoalContext { goalKey: number; limit: number; offset: number }
@@ -46,6 +48,7 @@ export interface DebtGoalFields {
   timeZone?: string;
   type?: GoalType;
 }
+/** `amount` is in the goal's currency. */
 export interface FundTransactionFromGoalInput extends GoalContext { amount: number; goalKey: number; transactionKey: number }
 export interface GetGoalInput extends GoalContext { goalKey: number; now?: Date }
 export interface GoalContext { appuserKey: number; tenantKey: number }
@@ -97,8 +100,7 @@ export class GoalService {
         if (exchangeRateMissing) throw new BadRequestError('An exchange rate from or to the goal currency is missing, so not all money can be assigned', ERROR_CODE.GOAL_EXCHANGE_RATE_MISSING);
         throw new BadRequestError('Assigned amount cannot exceed money available to assign', ERROR_CODE.GOAL_AMOUNT_NOT_AVAILABLE);
       }
-      em.persist([goal, activity]);
-      await em.flush();
+      await this.saveMoneyEntry(em, goal, activity);
       return { goal, summary: await this.buildSummary(goal, [...existing, activity], new Date(), input, em) };
     });
   }
@@ -138,23 +140,28 @@ export class GoalService {
     return this.em.transactional(async (em) => {
       const goal = await this.lockGoal(em, input, ['currencyKey']);
       this.assertGoalIsMutable(goal);
-      const transaction = await this.findTransaction(input.transactionKey, input, em, LockMode.PESSIMISTIC_WRITE);
+      const transaction = await this.lockTransaction(input.transactionKey, input, em);
       // A retracted charge never moved money, so a goal cannot pay for it. PENDING
       // can: it is committed spending, and its booking replaces it in place.
       if (isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new BadRequestError('Transaction has expired and cannot be funded from a goal', ERROR_CODE.TRANSACTION_EXPIRED);
-      const transactionAmount = new Big(getEffectiveAppuserAmount(transaction));
-      if (transactionAmount.gte(0)) throw new BadRequestError('Transaction must be an expense');
-      const transactionCurrency = transaction.appuserCurrencyKey ?? transaction.settlementCurrencyKey;
-      if (transactionCurrency) this.assertMatchingCurrency(goal, transactionCurrency.currencyKey);
+      const payment = storedPaymentOf(transaction);
+      if (!big(payment.standing ?? payment.ownerAmount).lt(0)) throw new BadRequestError('Transaction must be an expense');
+      const goalCurrency = goal.currencyKey.currencyKey;
+      const payable = payableIn(transaction, goalCurrency);
+      if (!payable) throw new BadRequestError('The transaction has no amount in the goal currency', ERROR_CODE.GOAL_CURRENCY_NOT_PAYABLE);
 
       const [fundings, goalActivities] = await Promise.all([this.getTransactionFundings(transaction, input, em), this.getGoalActivities(goal, input, em)]);
       const rawAmount = new Big(input.amount);
-      if (rawAmount.lte(0)) throw new BadRequestError('Amount must be greater than zero');
-      const remainingTransactionAmount = transactionAmount.abs().minus(this.getFundedTransactionAmount(fundings));
-      if (rawAmount.gt(remainingTransactionAmount)) throw new BadRequestError('Funding amount cannot exceed transaction remaining amount');
+      const amount = this.normalizeAndValidateAmount(input.amount);
+      const live = fundings.filter((funding) => !funding.reversedAt).map((funding) => ({ amount: funding.amount, currency: funding.currencyKey.currencyKey }));
+      const left = leftToPay(payment, payable, live, goalCurrency);
+      // What is left in a converted currency can end between two amounts that can be stored.
+      if (rawAmount.gt(left) || big(amount).gt(left)) {
+        const { code } = goal.currencyKey;
+        throw new BadRequestError('Funding amount cannot exceed transaction remaining amount', ERROR_CODE.GOAL_FUNDING_EXCEEDS_TRANSACTION, { currency: code, max: String(roundDownToCurrency(left.round(4, Big.roundDown).toNumber(), code)) });
+      }
       if (rawAmount.gt(goalBalance(goalActivities))) throw new BadRequestError('Funding amount cannot exceed goal available balance');
 
-      const amount = this.normalizeAndValidateAmount(input.amount);
       const funding = new GoalTransactionFunding();
       funding.amount = amount;
       funding.currencyKey = goal.currencyKey;
@@ -341,8 +348,7 @@ export class GoalService {
       const rawAmount = new Big(input.amount);
       if (balance.lt(rawAmount)) throw new BadRequestError('Goal balance cannot go negative');
       const activity = this.buildGoalActivity(em, goal, input, GoalActivityType.MOVED_OUT, amount);
-      em.persist([goal, activity]);
-      await em.flush();
+      await this.saveMoneyEntry(em, goal, activity);
       return { goal, summary: await this.buildSummary(goal, [...existing, activity], new Date(), input, em) };
     });
   }
@@ -433,11 +439,6 @@ export class GoalService {
     if (!isGoalMutable(goal)) throw new BadRequestError('Goal cannot be modified');
   }
 
-  private assertMatchingCurrency(goal: Goal, currencyKey: number) {
-    const goalCurrencyKey = goal.currencyKey.currencyKey;
-    if (goalCurrencyKey !== currencyKey) throw new BadRequestError('Currency must match goal currency');
-  }
-
   private buildGoalActivity(em: EntityManager, goal: Goal, input: GoalContext & { note?: string }, type: GoalActivityType, amount: number) {
     const activity = new GoalActivity();
     activity.amount = this.normalizeAmount(amount);
@@ -481,6 +482,12 @@ export class GoalService {
     });
   }
 
+  /** A refused insert is thrown without the row: its text quotes the member's note, and the error is logged. */
+  private async saveMoneyEntry(em: EntityManager, goal: Goal, activity: GoalActivity): Promise<void> {
+    em.persist([goal, activity]);
+    await em.flush().catch((error: unknown) => { throw scrubDatabaseError(error); });
+  }
+
   /** A balance is always written with what it includes: everything spent by now, and payments until a day. */
   private enterCurrentBalance(goal: Goal, balance: null | number | undefined, options: { isFirst: boolean; timeZone?: string }) {
     const now = new Date();
@@ -495,16 +502,14 @@ export class GoalService {
     return goal;
   }
 
-  private async findTransaction(transactionKey: number, input: GoalContext, em: EntityManager = this.em, lockMode?: LockMode): Promise<Transaction> {
-    // `select-in` loads the status in its own query: a joined populate would put the row lock on
-    // the nullable side of an outer join, which Postgres rejects.
-    const transaction = await em.findOne(Transaction, { deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey), transactionKey }, { lockMode, populate: ['transactionStatusKey'], strategy: 'select-in' });
+  /** The transaction as it is now, held for the rest of the database transaction. */
+  private async lockTransaction(transactionKey: number, input: GoalContext, em: EntityManager): Promise<Transaction> {
+    const transaction = await em.findOne(Transaction, { deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey), transactionKey }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
     if (!transaction) throw new NotFoundError('Transaction not found');
+    // Apart from the query that locks, which would lock these rows too: the account comes before its
+    // transactions (`transaction-lock.ts`), and the status is every household's.
+    await em.populate(transaction, ['accountKey', 'transactionStatusKey']);
     return transaction;
-  }
-
-  private getFundedTransactionAmount(fundings: GoalTransactionFunding[]): Big {
-    return fundings.filter((funding) => !funding.reversedAt).reduce((sum, funding) => sum.plus(funding.amount), new Big(0));
   }
 
   /** The goal as it is once nobody else is changing it, held for the rest of the database transaction. */

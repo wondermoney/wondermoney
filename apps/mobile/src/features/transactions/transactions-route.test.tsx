@@ -432,13 +432,27 @@ describe('TransactionsRoute', () => {
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 409))
     expect(await deleteOne(41)).toBe('bank-synced')
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_matching_busy' }))
-    expect(await deleteOne(41)).toBe('error')
+    expect(await deleteOne(41)).toBe('busy')
     mockDeleteOneAsync.mockRejectedValueOnce(new PairedEntryUndecided())
     expect(await deleteOne(41)).toBe('dismissed')
     mockDeleteOneAsync.mockRejectedValueOnce(new ApiError('http', 500))
     expect(await deleteOne(41)).toBe('error')
     mockDeleteOneAsync.mockResolvedValueOnce(undefined)
     expect(await deleteOne(41)).toBe('success')
+  })
+
+  it('says a bulk delete has to wait while transfers are being matched', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    mockBulkDeleteAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_matching_busy' }))
+    expect(await (mockCapturedProps.onBulkDelete as (scope: number[]) => Promise<unknown>)([7, 4])).toEqual({ result: 'busy' })
+  })
+
+  it('tells a cancelled question about a new amount apart from a failure', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    mockMutateAmountAsync.mockRejectedValueOnce(new PairedEntryUndecided())
+    expect(await (mockCapturedProps.onEditAmount as (id: number, updatedAmount: string) => Promise<unknown>)(41, '9.99')).toBe('dismissed')
   })
 
   it('forwards an edited description alongside the amount', async () => {
@@ -489,6 +503,22 @@ describe('TransactionsRoute', () => {
     await expect(setTransfer(draft)).resolves.toBe('success')
     expect(mockMutateTransferAsync).toHaveBeenCalledWith(draft)
     await expect(setTransfer(draft)).resolves.toBe('demo')
+  })
+
+  it.each([
+    ['transfer_already_linked', 409, 'transfer-linked'],
+    ['transfer_destination_not_manual', 400, 'destination-not-manual'],
+    ['transfer_destination_not_found', 404, 'destination-not-found'],
+    ['a_code_from_a_newer_server', 409, 'error'],
+    // A server without these codes sends only the one of the status.
+    ['not_found', 404, 'error'],
+  ])('tells the refusal %s of a destination apart', async (serverCode, status, expected) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    mockMutateTransferAsync.mockReset()
+    mockMutateTransferAsync.mockRejectedValueOnce(new ApiError('http', status, { serverCode }))
+    await render(<TransactionsRoute />)
+    const setTransfer = mockCapturedProps.onSetTransfer as (draft: object) => Promise<string>
+    await expect(setTransfer({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 }, incoming: {} })).resolves.toBe(expected)
   })
 
   it("keeps another transaction's rule open when an earlier save finishes late", async () => {

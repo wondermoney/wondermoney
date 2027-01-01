@@ -3,16 +3,15 @@ import { currencyDecimals } from '@wondermoney/shared';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
-import type { Currency } from '@entity/Currency';
 import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import { type AccountActor, assertAccountWritable, visibleAccountWhere, writableAccountKeys } from '@service/account/account-access';
-import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { big, toNumber } from '@utils/money';
+import { big } from '@utils/money';
 
 import { isBankLinkedAccount } from './balance-chain.service';
 import { changeIncomingType, clearPair } from './manual-transfer-unlink.service';
+import { suggestedAmount, transferRate } from './received-amount';
 import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { transactionCreationService } from './transaction-creation.service';
 import { lockAccounts, lockTransactionRows } from './transaction-lock';
@@ -33,7 +32,7 @@ async function destinationAccount(em: EntityManager, actor: AccountActor, accoun
   const account = await em.findOne(Account, {
     $and: [visibleAccountWhere(actor.appuserKey), { accountKey, deletedAt: null, tenantKey: { tenantKey: actor.tenantKey } }],
   }, { populate: ['currencyKey'], refresh: true });
-  if (!account) throw new NotFoundError('Transfer destination not found');
+  if (!account) throw new NotFoundError('Transfer destination not found', ERROR_CODE.TRANSFER_DESTINATION_NOT_FOUND);
   return account;
 }
 
@@ -65,19 +64,12 @@ async function changeableLink(em: EntityManager, actor: AccountActor, transactio
 /** Whether the pair keeps the transfer from having its other side on this account: it is there already, or matching found the pair. A pair a person made with another account gives way, once they answer for the entry it leaves. */
 const isTaken = (link: null | StoredLink, accountKey: number) => link !== null && (link.role !== ManualTransferRole.OUTGOING || link.accountKey === accountKey);
 const isPairedWith = (link: null | StoredLink, accountKey: number) => link?.role === ManualTransferRole.OUTGOING && link.accountKey === accountKey;
-const alreadyLinked = () => new ConflictError('This transfer is already linked');
+const alreadyLinked = () => new ConflictError('This transfer is already linked', ERROR_CODE.TRANSFER_ALREADY_LINKED);
 
 /** Refuse to add the other side of a transfer that has one, before anything of the request is written. */
 export async function assertCanPairIncoming(em: EntityManager, actor: AccountActor, transactionKey: number, accountKey: number): Promise<void> {
   const link = await changeableLink(em, actor, transactionKey);
   if (isTaken(link, accountKey) && !isPairedWith(link, accountKey)) throw alreadyLinked();
-}
-
-async function suggestedAmount(em: EntityManager, sent: { amount: number; currency: Currency; date: Date }, account: Account, tenantKey: number) {
-  if (account.currencyKey.currencyKey === sent.currency.currencyKey) return { amount: sent.amount, differentCurrency: false };
-  const conversion = await convertWithStatus(em, sent.amount, sent.currency, account.currencyKey, sent.date, rateScope(tenantKey));
-  const converted = conversion.amount === null ? null : toNumber(big(conversion.amount), currencyDecimals(account.currencyKey.code));
-  return { amount: converted, differentCurrency: true };
 }
 
 /** What left, once it can have an incoming side: a booked, dated amount going out, in a known currency. A pending payment may still expire or change. */
@@ -153,7 +145,7 @@ const dayStart = (day: number) => new Date(day * 24 * 60 * 60 * 1000);
 export async function pairIncoming(em: EntityManager, actor: AccountActor, source: Transaction, accountKey: number, received?: number): Promise<Date | undefined> {
   const account = await destinationAccount(em, actor, accountKey);
   await assertAccountWritable(em, account, actor);
-  if (account.closed || isBankLinkedAccount(account)) throw new BadRequestError('Choose an open manual account');
+  if (account.closed || isBankLinkedAccount(account)) throw new BadRequestError('Choose an open manual account', ERROR_CODE.TRANSFER_DESTINATION_NOT_MANUAL);
   await em.populate(source, ['transactionStatusKey']);
   const sent = sentBy(source);
   if (source.transactionTypeKey?.name !== 'TRANSFER_OUT' || !sent || source.accountKey?.accountKey === accountKey) {
@@ -187,7 +179,7 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
       transactionDate: sent.date, transactionTypeId: type.transactionTypeKey,
     }, em);
   }
-  const rate = estimate.differentCurrency ? toNumber(big(match?.settlementAmount ?? amount).div(sent.amount), 8) : null;
+  const rate = estimate.differentCurrency ? transferRate(match?.settlementAmount ?? amount, sent.amount) : null;
   source.transferCounterpartKey = incoming;
   source.manualTransferRole = ManualTransferRole.OUTGOING;
   source.transferExchangeRate = rate;

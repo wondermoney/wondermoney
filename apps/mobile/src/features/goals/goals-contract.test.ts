@@ -205,7 +205,7 @@ describe('goals contract', () => {
     expect(moveOut.schema.safeParse(response).success).toBe(true)
     expect(assign.schema.safeParse({ goal: { goalKey: 4 }, summary: goalFixture.summary }).success).toBe(false)
     expect(assign.schema.safeParse({ goal: { goalKey: 3 } }).success).toBe(false)
-    for (const body of [{}, { amount: 0 }, { amount: -1 }, { amount: Infinity }, { amount: 1.23456 }, { amount: 1, note: 'forbidden' }]) {
+    for (const body of [{}, { amount: 0 }, { amount: -1 }, { amount: Infinity }, { amount: 1.23456 }, { amount: 1, note: '' }, { amount: 1, note: 'x'.repeat(201) }, { amount: 1, other: 'forbidden' }]) {
       expect(goalReserveWriteSchema.safeParse(body).success).toBe(false)
     }
   })

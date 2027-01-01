@@ -1,4 +1,5 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 
@@ -7,6 +8,7 @@ import { assetDetailFixture, assetFixture, assetsFixture, walletAssetFixture, wa
 
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
+let mockRemovalBlocked = false
 let mockParams: { assetId?: string | string[]; valuationId?: string } = {}
 let mockCanWrite = true
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockCanWrite ? 'allowed' : 'refused' }) }))
@@ -39,7 +41,7 @@ jest.mock('./use-crypto-wallet-writes', () => {
   }
 })
 const mockRedirect = jest.fn()
-jest.mock('expo-router', () => ({ Redirect: ({ href }: { href: unknown }) => { mockRedirect(href); return null }, useRouter: () => ({ push: mockPush, replace: mockReplace }), useLocalSearchParams: () => mockParams }))
+jest.mock('expo-router', () => ({ Redirect: ({ href }: { href: unknown }) => { mockRedirect(href); return null }, usePreventRemove: (prevent: boolean) => { mockRemovalBlocked = prevent; return () => { mockRemovalBlocked = false } }, useRouter: () => ({ push: mockPush, replace: mockReplace }), useLocalSearchParams: () => mockParams }))
 jest.mock('./use-manual-assets', () => ({ useManualAssets: () => mockUseAssets(), useManualAsset: (id: number | null) => mockUseAsset(id) }))
 jest.mock('@/features/loans/use-loan-currencies', () => ({ useLoanCurrencies: () => ({ isLoading: false, data: { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }] } }) }))
 jest.mock('./use-manual-asset-writes', () => ({
@@ -63,9 +65,9 @@ jest.mock('./asset-detail-screen', () => ({ AssetDetailScreen: ({ state, onBack,
   return <><Native.Text>{state.status}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Back', onBack)}{onUpdateValue ? pressable('Update value', onUpdateValue) : null}{valuationActions ? pressable('Edit valuation', () => valuationActions.onEdit(100)) : null}{valuationActions ? pressable('Remove valuation', () => void valuationActions.onRemove(100).then((outcome) => setResult(String(outcome)))) : null}{wallet ? pressable('Tick XYZ', () => void wallet.onToggleToken(44, true)) : null}{wallet ? pressable('Remove wallet', () => void wallet.onDeleteWallet()) : null}{wallet ? pressable('Archive wallet', () => void wallet.onSetArchived(true).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{wallet ? pressable('Bring back wallet', () => void wallet.onSetArchived(false).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{wallet ? pressable('Save wallet notes', () => void wallet.onUpdateWallet({ notes: 'Kept in the safe' }).then((outcome) => setResult(JSON.stringify(outcome)))) : null}{manage ? <>{pressable('Edit', manage.onEdit)}{pressable('Archive', () => void manage.onSetArchived(true).then((outcome) => setResult(String(outcome))))}{pressable('Delete', () => void manage.onDelete().then((outcome) => setResult(String(outcome))))}</> : null}</>
 } }))
 jest.mock('./asset-edit-screen', () => ({ AssetEditScreen: ({ state, outcome, onSave, onBack }: { state: { status: string; asset?: { name: string } }; outcome: string | null; onSave: (value: unknown) => Promise<void>; onBack: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`${state.status}:${state.asset?.name ?? ''}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Save', () => void onSave({ name: 'Beach house' }))}{pressable('Close', onBack)}</> } }))
-jest.mock('./crypto-wallet-create-screen', () => ({ CryptoWalletCreateScreen: ({ chains, onCreate }: { chains: string[]; onCreate: (value: unknown) => Promise<unknown> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); const [result, setResult] = jest.requireActual<typeof import('react')>('react').useState('none'); return <><Native.Text>{`chains:${chains.join(',')}`}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Create wallet', () => void onCreate({ name: 'Cold storage' }).then((outcome) => setResult(JSON.stringify(outcome))))}</> } }))
-jest.mock('./asset-create-screen', () => ({ AssetCreateScreen: ({ userCurrency, outcome, onCreate }: { userCurrency: string | null; outcome: string | null; onCreate: (value: unknown) => Promise<void> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`currency:${userCurrency}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Create', () => void onCreate({ name: 'Car' }))}</> } }))
-jest.mock('./valuation-screen', () => ({ ValuationScreen: ({ assetName, correcting, start, outcome, onSave, onRetryLoad }: { assetName: string | null; correcting?: boolean; start: unknown; outcome: string | null; onSave: (value: unknown) => Promise<void>; onRetryLoad?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`asset:${assetName}`}</Native.Text><Native.Text>{`${correcting ? 'correcting' : 'new'}:${JSON.stringify(start)}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{onRetryLoad ? pressable('Retry loading asset', onRetryLoad) : null}{pressable('Save', () => void onSave({ value: 1, date: '2026-11-10' }))}</> } }))
+jest.mock('./crypto-wallet-create-screen', () => ({ CryptoWalletCreateScreen: ({ chains, onBack, onCreate, onDirtyChange }: { onBack: () => void; onDirtyChange?: (dirty: boolean) => void; chains: string[]; onCreate: (value: unknown) => Promise<unknown> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); const [result, setResult] = jest.requireActual<typeof import('react')>('react').useState('none'); return <><Native.Text>{`chains:${chains.join(',')}`}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Change a value', () => onDirtyChange?.(true))}{pressable('Close form', onBack)}{pressable('Create wallet', () => void onCreate({ name: 'Cold storage' }).then((outcome) => setResult(JSON.stringify(outcome))))}</> } }))
+jest.mock('./asset-create-screen', () => ({ AssetCreateScreen: ({ userCurrency, outcome, onBack, onCreate, onDirtyChange }: { onBack: () => void; onDirtyChange?: (dirty: boolean) => void; userCurrency: string | null; outcome: string | null; onCreate: (value: unknown) => Promise<void> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`currency:${userCurrency}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Change a value', () => onDirtyChange?.(true))}{pressable('Close form', onBack)}{pressable('Create', () => void onCreate({ name: 'Car' }))}</> } }))
+jest.mock('./valuation-screen', () => ({ ValuationScreen: ({ assetName, correcting, start, outcome, onBack, onDirtyChange, onSave, onRetryLoad }: { onBack: () => void; onDirtyChange?: (dirty: boolean) => void; assetName: string | null; correcting?: boolean; start: unknown; outcome: string | null; onSave: (value: unknown) => Promise<void>; onRetryLoad?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`asset:${assetName}`}</Native.Text><Native.Text>{`${correcting ? 'correcting' : 'new'}:${JSON.stringify(start)}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{onRetryLoad ? pressable('Retry loading asset', onRetryLoad) : null}{pressable('Change a value', () => onDirtyChange?.(true))}{pressable('Close form', onBack)}{pressable('Save', () => void onSave({ value: 1, date: '2026-11-10' }))}</> } }))
 
 const loaded = (data: unknown) => ({ isInvalidId: false, isAccessTransition: false, isLoading: false, isNotFound: false, data, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
 
@@ -173,6 +175,44 @@ describe('asset routes', () => {
     const view = await render(<ValuationRoute />)
     expect(view.getByText('correcting:null')).toBeOnTheScreen()
     expect(view.getByText('outcome:valuation-gone')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['a new asset', <AssetCreateRoute key="asset" />, 'Create', '/assets', { pathname: '/assets/[assetId]', params: { assetId: '3' } }],
+    ['a new wallet', <CryptoWalletCreateRoute key="wallet" />, 'Create wallet', '/assets', { pathname: '/assets/[assetId]', params: { assetId: '3' } }],
+    ['a new value', <ValuationRoute key="value" />, 'Save', { pathname: '/assets/[assetId]', params: { assetId: '3' } }, { pathname: '/assets/[assetId]', params: { assetId: '3' } }],
+  ])('asks before it closes %s with changes, not an untouched or a saved one', async (_form, route, save, closedTo, savedTo) => {
+    mockParams = { assetId: '3' }
+    mockChains = ['bitcoin']
+    mockUseAssets.mockReturnValue(loaded(assetsFixture()))
+    mockUseAsset.mockReturnValue(loaded(assetDetailFixture()))
+    for (const write of [mockCreate, mockCreateWallet]) write.mockResolvedValue({ asset: { manualAssetKey: 3 } })
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const untouched = await render(route)
+    await fireEvent.press(untouched.getByRole('button', { name: 'Close form' }))
+    expect(mockReplace).toHaveBeenCalledWith(closedTo)
+    await untouched.unmount()
+    mockReplace.mockClear()
+
+    const changed = await render(route)
+    await fireEvent.press(changed.getByRole('button', { name: 'Change a value' }))
+    expect(mockRemovalBlocked).toBe(true)
+    expect(alert).not.toHaveBeenCalled()
+    await fireEvent.press(changed.getByRole('button', { name: 'Close form' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(mockReplace).toHaveBeenCalledWith(closedTo)
+    await changed.unmount()
+    alert.mockClear()
+
+    const saved = await render(route)
+    await fireEvent.press(saved.getByRole('button', { name: 'Change a value' }))
+    mockReplace.mockReset().mockImplementation(() => expect(mockRemovalBlocked).toBe(false))
+    await fireEvent.press(saved.getByRole('button', { name: save }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(savedTo))
+    expect(alert).not.toHaveBeenCalled()
+    alert.mockRestore()
   })
 
   it('removes a past valuation, or answers with why it stays', async () => {

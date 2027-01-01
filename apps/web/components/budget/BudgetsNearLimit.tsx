@@ -120,7 +120,7 @@ export function BudgetsNearLimit({
                         label={t("budgetPage.measure-label", {
                           name,
                           spent: formatCurrency(row.spent, budget.currencyCode),
-                          planned: formatCurrency(
+                          available: formatCurrency(
                             available,
                             budget.currencyCode,
                           ),

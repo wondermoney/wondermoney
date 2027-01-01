@@ -39,6 +39,7 @@ const LINK_KINDS = [
   "expense_group",
   "installment",
   "goal",
+  "transfer",
 ] as const;
 export type MatchLinkKind = (typeof LINK_KINDS)[number];
 

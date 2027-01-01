@@ -30,10 +30,10 @@ const readAdjustment = (value: string, takeOut: boolean, locale: string, currenc
   return amount === null ? null : signedAdjustment(amount, takeOut, currency)
 }
 
-const confirmChange = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
+const confirmChange = (title: string, message: string, cancel: string, proceed: string, style?: 'destructive') => new Promise<boolean>((resolve) => {
   Alert.alert(title, message, [
     { text: cancel, style: 'cancel', onPress: () => resolve(false) },
-    { text: proceed, onPress: () => resolve(true) },
+    { text: proceed, style, onPress: () => resolve(true) },
   ], { cancelable: true, onDismiss: () => resolve(false) })
 })
 
@@ -129,7 +129,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
           setFailure(classifyBudgetCategoryWriteFailure(error))
           return
         }
-        const agreed = await confirmChange(t('budgetAdjustment.removeTitle'), t('budgetAdjustment.removeBody'), t('common.cancel'), t('budgetAdjustment.removeConfirm'))
+        const agreed = await confirmChange(t('budgetAdjustment.removeTitle'), t('budgetAdjustment.removeBody'), t('common.cancel'), t('budgetAdjustment.removeConfirm'), 'destructive')
         if (agreed) await send({ ...change, removeAdjustments: true })
       }
     }

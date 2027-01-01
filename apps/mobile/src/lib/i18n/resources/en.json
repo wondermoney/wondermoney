@@ -960,6 +960,11 @@
       "general": "The recalculation could not be started. Try again."
     }
   },
+  "newForm": {
+    "discardTitle": "Discard unsaved changes?",
+    "discardMessage": "Your unsaved changes will be lost.",
+    "discard": "Discard changes"
+  },
   "accountEdit": {
     "title": "Edit account",
     "helper": "Update the name and privacy of this account",
@@ -1204,7 +1209,11 @@
       "message": "Return to Accounts and choose an account"
     },
     "reviewResult": {
+      "busy": "Transfers are being matched right now. Try again in a moment.",
       "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
+      "transfer-linked": "This transfer is already linked to an incoming transaction, so another can’t be added. Save without adding one.",
+      "destination-not-manual": "This account is closed or connected to a bank, so an incoming transaction can’t be added to it. Choose another account, or save without adding one.",
+      "destination-not-found": "This destination is no longer available. Choose another one.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1384,6 +1393,7 @@
       "emptySearch": "No bank transactions match “{{search}}”.",
       "loadError": "The bank transactions could not be loaded.",
       "links": {
+        "transfer": "another transfer",
         "loan_repayment": "a loan repayment",
         "reimbursement": "a reimbursement",
         "expense_group": "an expense group",
@@ -1428,6 +1438,20 @@
       "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
       "keep": "Keep",
       "remove": "Delete",
+      "changed": {
+        "updateTitle": "Update the incoming transaction?",
+        "update": "Update",
+        "differs": "The incoming transaction is {{entry}}, but this payment will be {{payment}}.",
+        "received": "The incoming transaction is {{entry}} and this payment will be {{payment}}. Enter the amount that arrived, or keep the transaction as it is.",
+        "ends": "With this amount, the payment is no longer a transfer out. If you keep the incoming transaction of {{entry}}, it counts as income.",
+        "endsKept": "With this amount, the payment is no longer a transfer out. The incoming transaction of {{entry}} stays in its account.",
+        "staysTitle": "Save without changing the incoming transaction?",
+        "linked": "It stays at {{entry}}, because it is linked to a reimbursement, a loan repayment or an expense group.",
+        "closed": "It stays at {{entry}}, because its account is closed.",
+        "connected": "It stays at {{entry}}, because its account is connected to a bank.",
+        "readOnly": "It stays at {{entry}}, because you can only view its account.",
+        "stays": "It stays at {{entry}}."
+      },
       "previewError": "Could not check the destination. Try again.",
       "continue": "Continue",
       "noDestination": "Not specified",
@@ -3346,7 +3370,7 @@
     "linkAccount": "Link account",
     "accountsLinked_one": "Account linked",
     "accountsLinked_other": "Accounts linked",
-    "measureLabel": "{{name}}: {{spent}} spent of {{planned}} planned",
+    "measureLabel": "{{name}}: {{spent}} spent of {{available}} available",
     "rolledOverSurplus": "+{{amount}} from last month",
     "rolledOverOverspent": "−{{amount}} overspent last month",
     "rolledOverIncomplete": "May be too high: some of last month’s spending could not be converted to this budget’s currency.",
@@ -3637,7 +3661,7 @@
     "incomplete": "Some amounts couldn't be converted into the budget's currency, so the months marked are left short.",
     "incompleteCurrencies": "Some amounts in {{currencies}} couldn't be converted into the budget's currency, so the months marked are left short.",
     "chartLabel": "Planned income and expected spending per month",
-    "chartCaption": "Planned income against expected spending per month. Expected spending is each category's plan, or more where spending so far plus upcoming recurring items already exceed it.",
+    "chartCaption": "Planned income against expected spending per month. Expected spending is each category's plan plus what it carried in and its adjustments, or more where spending so far plus upcoming recurring items already exceed that.",
     "planned": "Planned",
     "carried": "Carried in",
     "adjustments": "Adjustments",
@@ -3723,6 +3747,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Your budget categories already hold {{amount}}. This money is still included in Available to assign.",
+      "moreThanAvailable": "Budget categories already hold {{amount}}, more than is available to assign.",
+      "incomplete": "Some spending couldn’t be converted, so this amount isn’t exact."
+    },
     "contribution": {
       "review": "Review contribution",
       "dismiss": "Hide for this month",
@@ -3732,7 +3761,7 @@
       "why": "The preview uses the lowest of these three amounts. You can lower it to leave room for other expenses.",
       "reserve": "Assigning reserves money in WonderMoney. No bank transfer is made.",
       "stale": "Review the latest figures before assigning money.",
-      "limit": "Enter an amount up to {{amount}}."
+      "limit": "Enter up to {{amount}}, the contribution suggested for this month."
     },
     "title": "Goals",
     "create": "Create goal",
@@ -3950,6 +3979,7 @@
       "helper": "Adjust the planning allocation inside WonderMoney. This never initiates a bank transfer",
       "amount": "Amount",
       "amountHint": "Enter a positive amount in {{currency}}. The smallest unit is {{amount}}",
+      "note": { "add": "Add a note", "label": "Note", "hint": "Everyone in your household who can see this goal can read the note" },
       "assign": "Assign to goal",
       "move-out": "Move out of goal",
       "working": "Updating reserve",
@@ -7077,7 +7107,9 @@
     "leftLineYear": "left to spend in {{year}}",
     "overLineYear": "over plan in {{year}}",
     "planSpent": "{{share}} of the plan spent",
+    "availableSpent": "{{share}} of the available amount spent",
     "nothingPlanned": "Nothing planned",
+    "nothingAvailable": "Nothing available",
     "monthPassed": "{{share}} of the month gone",
     "yearPassed": "{{share}} of the year gone",
     "today": "Today, {{day}}",

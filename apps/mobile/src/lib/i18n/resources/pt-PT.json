@@ -960,6 +960,11 @@
       "general": "Não foi possível iniciar o recálculo. Tenta de novo."
     }
   },
+  "newForm": {
+    "discardTitle": "Descartar alterações não guardadas?",
+    "discardMessage": "As tuas alterações não guardadas serão perdidas.",
+    "discard": "Descartar alterações"
+  },
   "accountEdit": {
     "title": "Editar conta",
     "helper": "Atualiza o nome e a privacidade desta conta",
@@ -1204,7 +1209,11 @@
       "message": "Volta a Contas e escolhe uma conta"
     },
     "reviewResult": {
+      "busy": "As transferências estão a ser associadas neste momento. Tenta novamente daqui a pouco.",
       "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
+      "transfer-linked": "Esta transferência já está associada a uma transação de entrada, por isso não é possível adicionar outra. Guarda sem a adicionar.",
+      "destination-not-manual": "Esta conta está encerrada ou ligada a um banco, por isso não é possível adicionar-lhe uma transação de entrada. Escolhe outra conta ou guarda sem a adicionar.",
+      "destination-not-found": "Este destino já não está disponível. Escolhe outro.",
       "demo": "Os perfis de demonstração são apenas de leitura. As transações selecionadas não foram alteradas",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1384,6 +1393,7 @@
       "emptySearch": "Nenhuma transação do banco corresponde a “{{search}}”.",
       "loadError": "Não foi possível carregar as transações do banco.",
       "links": {
+        "transfer": "outra transferência",
         "loan_repayment": "um pagamento de empréstimo",
         "reimbursement": "um reembolso",
         "expense_group": "um grupo de despesas",
@@ -1428,6 +1438,20 @@
       "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
       "keep": "Manter",
       "remove": "Eliminar",
+      "changed": {
+        "updateTitle": "Atualizar a transação de entrada?",
+        "update": "Atualizar",
+        "differs": "A transação de entrada é de {{entry}}, mas este pagamento passa a {{payment}}.",
+        "received": "A transação de entrada é de {{entry}} e este pagamento passa a {{payment}}. Introduz o montante que chegou ou mantém a transação como está.",
+        "ends": "Com este montante, o pagamento deixa de ser uma transferência enviada. Se mantiveres a transação de entrada de {{entry}}, conta como receita.",
+        "endsKept": "Com este montante, o pagamento deixa de ser uma transferência enviada. A transação de entrada de {{entry}} fica na sua conta.",
+        "staysTitle": "Guardar sem alterar a transação de entrada?",
+        "linked": "Continua com {{entry}}, porque está associada a um reembolso, a um pagamento de empréstimo ou a um grupo de despesas.",
+        "closed": "Continua com {{entry}}, porque a conta dela está encerrada.",
+        "connected": "Continua com {{entry}}, porque a conta dela está ligada a um banco.",
+        "readOnly": "Continua com {{entry}}, porque só podes ver a conta dela.",
+        "stays": "Continua com {{entry}}."
+      },
       "previewError": "Não foi possível verificar o destino. Tenta novamente.",
       "continue": "Continuar",
       "noDestination": "Não indicado",
@@ -3346,7 +3370,7 @@
     "linkAccount": "Ligar conta",
     "accountsLinked_one": "Conta ligada",
     "accountsLinked_other": "Contas ligadas",
-    "measureLabel": "{{name}}: {{spent}} gastos de {{planned}} planeados",
+    "measureLabel": "{{name}}: {{spent}} gastos de {{available}} disponíveis",
     "rolledOverSurplus": "+{{amount}} do mês passado",
     "rolledOverOverspent": "−{{amount}} gastos a mais no mês passado",
     "rolledOverIncomplete": "Pode estar demasiado alto: parte das despesas do mês passado não pôde ser convertida para a moeda deste orçamento.",
@@ -3637,7 +3661,7 @@
     "incomplete": "Alguns valores não puderam ser convertidos para a moeda do orçamento, por isso os meses assinalados ficam por baixo.",
     "incompleteCurrencies": "Alguns valores em {{currencies}} não puderam ser convertidos para a moeda do orçamento, por isso os meses assinalados ficam por baixo.",
     "chartLabel": "Rendimento previsto e gastos esperados por mês",
-    "chartCaption": "Rendimento previsto face aos gastos esperados por mês. Os gastos esperados são o plano de cada categoria, ou mais quando o já gasto e os pagamentos recorrentes por vir já o ultrapassam.",
+    "chartCaption": "Rendimento previsto face aos gastos esperados por mês. Os gastos esperados são o plano de cada categoria mais o que transitou e os ajustes, ou um valor maior quando o já gasto e os pagamentos recorrentes por vir já o ultrapassam.",
     "planned": "Planeado",
     "carried": "Transitado",
     "adjustments": "Ajustes",
@@ -3723,6 +3747,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "As categorias do teu orçamento já guardam {{amount}}. Este dinheiro continua incluído em Disponível para atribuir.",
+      "moreThanAvailable": "As categorias do orçamento já guardam {{amount}}, mais do que está disponível para atribuir.",
+      "incomplete": "Alguns gastos não puderam ser convertidos, por isso este valor não é exato."
+    },
     "contribution": {
       "review": "Rever contribuição",
       "dismiss": "Ocultar este mês",
@@ -3732,7 +3761,7 @@
       "why": "A pré-visualização usa o menor dos três valores. Podes reduzi-lo para deixar margem para outras despesas.",
       "reserve": "A atribuição reserva dinheiro no WonderMoney. Não é feita nenhuma transferência bancária.",
       "stale": "Revê os valores atualizados antes de atribuir dinheiro.",
-      "limit": "Introduz um valor até {{amount}}."
+      "limit": "Introduz até {{amount}}, a contribuição sugerida para este mês."
     },
     "title": "Objetivos",
     "create": "Criar objetivo",
@@ -3950,6 +3979,7 @@
       "helper": "Ajusta a alocação de planeamento no WonderMoney. Isto nunca inicia uma transferência bancária",
       "amount": "Montante",
       "amountHint": "Introduz um montante positivo em {{currency}}. A unidade mínima é {{amount}}",
+      "note": { "add": "Adicionar uma nota", "label": "Nota", "hint": "Todos no teu agregado que veem este objetivo podem ler a nota" },
       "assign": "Atribuir ao objetivo",
       "move-out": "Retirar do objetivo",
       "working": "A atualizar reserva",
@@ -7077,7 +7107,9 @@
     "leftLineYear": "por gastar em {{year}}",
     "overLineYear": "acima do plano em {{year}}",
     "planSpent": "{{share}} do plano gasto",
+    "availableSpent": "{{share}} do valor disponível gasto",
     "nothingPlanned": "Nada planeado",
+    "nothingAvailable": "Nada disponível",
     "monthPassed": "{{share}} do mês passou",
     "yearPassed": "{{share}} do ano passou",
     "today": "Hoje, {{day}}",

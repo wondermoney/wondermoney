@@ -2,7 +2,9 @@ name: manual-transfer-undo
 title: Undo a transfer and decide about the entry added with it
 steps:
   - on: app
-    open: /accounts/transactions?focus=331
+    # The current account, where the newest mortgage payment is near the top on any day.
+    # Payment numbers move on the 1st of a month.
+    open: /accounts/7/transactions
     do:
       - wait: { for: Actions for Pag Empréstimo Hipoteca, timeout: 30000 }
       - tap: Actions for Pag Empréstimo Hipoteca

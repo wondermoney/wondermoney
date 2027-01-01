@@ -1,5 +1,7 @@
 import http from 'node:http';
 
+import { errorText } from '@utils/database-error';
+
 /**
  * Health endpoint for the worker container.
  *
@@ -54,7 +56,7 @@ export function createWorkerHealthServer(options: WorkerHealthOptions = {}) {
             // A health probe that throws is itself evidence of ill health, and must
             // never leave the request hanging.
             ok = false;
-            status = { reason: error instanceof Error ? error.message : 'health_check_failed' };
+            status = { reason: errorText(error) };
           }
         }
 

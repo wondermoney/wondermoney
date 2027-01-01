@@ -55,6 +55,7 @@ budget-change:
     - apps/web/components/budget/BudgetsTable.tsx
     - apps/web/components/budget/BudgetEditModal.tsx
     - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 budget-page-change:
   title: Edit a budget's details and add a category from its page
   profiles:
@@ -144,7 +145,7 @@ budget-adjustment:
   fixture: budget-adjustment
   precondition: An editable month whose one category rolls over and has an adjustment. Stop before saving
   screens: [budget-adjustment-line, budget-adjustment-edit]
-  flows: { web: budget-adjustment-web }
+  flows: { web: budget-adjustment-web, phone: budget-adjustment-phone }
   sources:
     - scripts/qa/fixtures/plan.mjs
     - apps/api/src/services/budget/budget-adjustment.ts
@@ -163,7 +164,7 @@ budget-starting-balance:
   fixture: budget-starting-balance
   precondition: An editable month whose one category doesn't roll over. Stop before saving
   screens: [budget-starting-balance]
-  flows: { web: budget-starting-balance-web }
+  flows: { web: budget-starting-balance-web, phone: budget-starting-balance-phone }
   sources:
     - scripts/qa/fixtures/plan.mjs
     - apps/api/src/services/budget/budget-adjustment.ts
@@ -194,6 +195,7 @@ native-budget:
     - apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-income:
   title: Add and edit a recurring budget income
   profiles:
@@ -206,6 +208,7 @@ native-income:
   sources:
     - apps/mobile/src/features/budgets
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 calculator-budget-review:
   title: Review calculator amounts before saving a budget
   profiles: [desktop, phone]

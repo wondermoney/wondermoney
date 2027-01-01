@@ -7,7 +7,9 @@
 import { BadgePercent, House, Landmark, Receipt, TrendingUp, X } from "lucide-react";
 import {
   CAPITAL_GAINS_EXAMPLE,
+  CAPITAL_GAINS_RELIEF,
   CAPITAL_GAINS_TABLES,
+  LETTING_RENT_LIMIT,
   computeCapitalGains,
 } from "@/lib/calculators/propertyCapitalGains";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -23,6 +25,8 @@ export const PROPERTY_CAPITAL_GAINS_GUIDE_IDS = {
   expenses: "capital-gains-note-expenses",
   half: "capital-gains-note-half",
   exemption: "capital-gains-note-exemption",
+  letting: "capital-gains-note-letting",
+  relief: "capital-gains-note-relief",
   cash: "capital-gains-note-cash",
   brackets: "capital-gains-note-brackets",
   notModelled: "capital-gains-note-not-modelled",
@@ -41,7 +45,8 @@ export function buildPropertyCapitalGainsGuide(locale: Lang) {
 
   const money = (value: number) => formatMoney(locale, value, { decimals: 0 });
   const coefficient = formatNumber(locale, result.coefficient, 2);
-  const inclusion = formatPercent(locale, CAPITAL_GAINS_TABLES.inclusionBp / 100, { decimals: 0 });
+  const percent = (basisPoints: number) => formatPercent(locale, basisPoints / 100, { decimals: 0 });
+  const inclusion = percent(CAPITAL_GAINS_TABLES.inclusionBp);
   const values = {
     saleValue: money(CAPITAL_GAINS_EXAMPLE.saleValue),
     purchaseValue: money(CAPITAL_GAINS_EXAMPLE.purchaseValue),
@@ -53,7 +58,15 @@ export function buildPropertyCapitalGainsGuide(locale: Lang) {
     included: money(result.includedIncome),
     otherIncome: money(CAPITAL_GAINS_EXAMPLE.otherIncome),
     extraTax: money(result.extraTax),
-    saleYear: String(CAPITAL_GAINS_TABLES.saleYear),
+    saleYear: String(CAPITAL_GAINS_EXAMPLE.saleYear),
+    coefficientsYear: String(CAPITAL_GAINS_TABLES.coefficientsYear),
+    inclusion,
+    reducedInclusion: percent(CAPITAL_GAINS_RELIEF.homeUse.reducedInclusionBp),
+    excludedLimit: money(CAPITAL_GAINS_RELIEF.homeUse.excludedUpTo),
+    reducedLimit: money(CAPITAL_GAINS_RELIEF.homeUse.reducedUpTo),
+    loanLimit: money(CAPITAL_GAINS_RELIEF.loan.upTo),
+    rentLimit: money(LETTING_RENT_LIMIT),
+    maxExcluded: money(CAPITAL_GAINS_RELIEF.loan.maxExcludedGain),
     firstYear: String(CAPITAL_GAINS_TABLES.firstYear),
     portaria: CAPITAL_GAINS_TABLES.portaria,
     reviewed: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
@@ -78,7 +91,7 @@ export function buildPropertyCapitalGainsGuide(locale: Lang) {
 
   // Half the gain joins the year's income, and the IRS that adds.
   const tax: GuideFigure[] = [
-    { label: tool("result.includedIncome"), value: values.included, icon: BadgePercent },
+    { label: t("tools.propertyCapitalGains.result.includedIncome", { percent: inclusion }), value: values.included, icon: BadgePercent },
     { label: tool("result.extraTax"), value: values.extraTax, icon: Receipt, tone: "negative" },
   ];
 
@@ -141,6 +154,8 @@ export function buildPropertyCapitalGainsGuide(locale: Lang) {
     note("expenses", "methodExpenses"),
     note("half", "methodHalf"),
     note("exemption", "methodExemption"),
+    note("letting", "methodLetting"),
+    note("relief", "methodRelief"),
     note("cash", "methodCash"),
   ];
   const scope: GuideTerm[] = [

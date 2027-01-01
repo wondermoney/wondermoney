@@ -24,6 +24,7 @@ import {
   readExport,
   readZip,
   renderModule,
+  withholdListings,
 } from "../../../scripts/build-electricity-offers.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../../../scripts/build-electricity-offers.mjs", import.meta.url));
@@ -358,7 +359,7 @@ describe("build-electricity-offers: offers", () => {
   it("reads the fixture through the zip, dated by the export's file name", () => {
     const { offers, source } = readExport(fixtureZip(), { exportFile: "20261117 160141 CSV.zip", date: DATE, minOffers: 1 });
     expect(offers).toEqual(derive());
-    expect(source).toEqual({ exportFile: "20261117 160141 CSV.zip", exportedOn: "2026-11-17", fetchedOn: DATE });
+    expect(source).toEqual({ exportFile: "20261117 160141 CSV.zip", exportedOn: "2026-11-17", fetchedOn: DATE, withheld: [] });
     expect(() => readExport(fixtureZip(), { exportFile: "20261117 160141 CSV.zip", date: "2026-11-16", minOffers: 1 })).toThrow(
       /dated after the snapshot date/,
     );
@@ -426,6 +427,17 @@ describe("build-electricity-offers: refusing a bad export", () => {
     expect(() => deriveOffers(fixture, { date: "17/11/2026" })).toThrow(/YYYY-MM-DD/);
   });
 
+  it("leaves a listing out only while ERSE gives it a power price its contract sheet does not", () => {
+    const offers = derive(fixture);
+    const { id, supplier, name, prices } = offers.find((offer) => offer.prices[3.45]?.simple && !offer.regulated)!;
+    const listing = { supplier, name, powerKva: 3.45, listedPowerPerDay: prices[3.45]!.simple!.powerPerDay };
+    const result = withholdListings(offers, [listing]);
+    expect(result.offers).toEqual(offers.filter((offer) => offer.id !== id));
+    expect(result.withheld).toEqual([{ supplier, name }]);
+    // ERSE lists another price: the offer is back by itself.
+    expect(withholdListings(offers, [{ ...listing, listedPowerPerDay: 9 }])).toEqual({ offers, withheld: [] });
+  });
+
   it("exits with an error and leaves the module as it was", () => {
     const dir = mkdtempSync(join(tmpdir(), "erse-offers-"));
     try {
@@ -486,6 +498,12 @@ describe("the committed electricity offers", () => {
         expect(offer.minAnnualKwh).toBeLessThanOrEqual(offer.maxAnnualKwh);
       }
       for (const link of Object.values(offer.links)) expect(link).toMatch(/^https?:\/\//);
+    }
+  });
+
+  it("has none of the offers it names as left out", () => {
+    for (const { supplier, name } of ELECTRICITY_OFFERS_SOURCE.withheld) {
+      expect(ELECTRICITY_OFFERS.some((offer) => offer.supplier === supplier && offer.name === name)).toBe(false);
     }
   });
 

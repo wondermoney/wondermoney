@@ -17,6 +17,7 @@ import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { assignableSignals, latestMappedCategory } from '@service/transaction/learned-category-signals';
 import { MANUAL_CATEGORIZATION_SOURCE } from '@service/transaction/transaction-audit.service';
 import { learnedMappingRecognises } from '@service/transaction/transaction-deterministic-categorization.service';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
@@ -100,7 +101,7 @@ export async function suggestRuleAfterRecategorization(em: EntityManager, input:
   try {
     return await findSuggestion(em, input);
   } catch (error) {
-    logger.warn({ errorMessage: error instanceof Error ? error.message : 'Unknown error', tenantKey: input.tenantKey }, 'Rule suggestion failed');
+    logger.warn({ errorMessage: errorText(error), tenantKey: input.tenantKey }, 'Rule suggestion failed');
     return null;
   }
 }

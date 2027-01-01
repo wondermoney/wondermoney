@@ -126,10 +126,12 @@ import {
   balanceSeriesSchema,
   budgetCreatedSchema,
   budgetAccountSchema,
+  budgetForecastSchema,
   budgetIncomeSchema,
+  budgetMonthResponseSchema,
   budgetSchema,
   budgetSuggestionListSchema,
-  budgetTemplateSchema,
+  budgetYearResponseSchema,
   cashflowSchema,
   categorySpendingSchema,
   categoryWithChildrenSchema,
@@ -491,6 +493,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/account/transaction/:transactionId/transfer-preview': {
     tag: 'Transactions',
     summary: 'Check whether an outgoing transfer can add a manual entry and suggest the amount received',
+    description: 'Answers 404 `transfer_destination_not_found` for an account that does not exist or that the caller cannot see.',
     request: transferPreviewRequestSchema,
     response: z.object({ amount: z.number().nullable().optional(), currency: z.string().optional(), differentCurrency: z.boolean().optional(), kind: z.enum(['manual', 'bank', 'unavailable']) }),
   },
@@ -529,7 +532,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/account/transaction/:transactionId': {
     tag: 'Transactions',
     summary: 'Update a transaction',
-    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 \`transaction_amount_above_original\`, with that amount in \`details.max\` and its currency in \`details.currency\`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 \`transaction_currency_mismatch\`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 \`transaction_date_not_editable\`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 \`transaction_linked_in_own_currency\`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 \`transaction_has_loan_repayment\`): change the repayment in the loan first.`,
+    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 \`transaction_amount_above_original\`, with that amount in \`details.max\` and its currency in \`details.currency\`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 \`transaction_currency_mismatch\`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 \`transaction_date_not_editable\`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 \`transaction_linked_in_own_currency\`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 \`transaction_has_loan_repayment\`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (\`transferIncoming\`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send \`asksAboutEntry: true\` and can see the entry's account: the answer is a 409 \`transfer_decision_required\` and nothing is changed. Its \`details\` are texts: \`reason\` (\`amount_differs\`, \`currency\`, \`linked\`, \`account_closed\`, \`account_connected\`, \`read_only\` or \`transfer_ends\`), \`answers\` (separated by commas: \`update\`, \`keep\`, \`delete\`), \`question\`, the signed \`entryAmount\` and \`paymentAmount\` with \`entryCurrency\` and \`paymentCurrency\`, and with \`currency\` a \`suggestedAmount\` when there is a rate for the day. Send the same request again with the answer as \`pairedEntry\` and that \`question\` as \`pairedEntryQuestion\`; \`update\` in another currency also needs the amount received as \`pairedEntryAmount\`. Leave \`pairedEntryAmount\` out in the same currency: it is refused. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without \`details\`: send it again with \`pairedEntry\` as \`keep\` or \`delete\`. A transfer's destination can be refused, and nothing is changed: an account, portfolio or goal that does not exist or that the caller cannot see (404 \`transfer_destination_not_found\`); or, when \`transferIncoming\` adds the other side, an account that is closed or connected to a bank (400 \`transfer_destination_not_manual\`), or a transfer that already has its other side (409 \`transfer_already_linked\`).`,
     request: updateTransactionRequestSchema,
     response: z.object({ ruleSuggestion: ruleSuggestionSchema.nullable(), transaction: updatedTransactionSchema }).passthrough().openapi('TransactionUpdateResponse'),
   },
@@ -601,10 +604,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Forecast a budget',
     request: getBudgetForecastRequestSchema,
-    response: z.object({
-      forecast: z.record(z.string(), z.unknown())
-        .describe('In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
-    }).passthrough(),
+    response: budgetForecastSchema,
   },
   'GET /v1/budget/:budgetKey/suggestions': {
     tag: 'Budgets',
@@ -616,19 +616,19 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Get a budget template for a month',
     request: getBudgetTemplateByYearAndMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetMonthResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year': {
     tag: 'Budgets',
     summary: 'Get a budget template for a year',
     request: getBudgetTemplateByYearRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year/until/:month': {
     tag: 'Budgets',
     summary: 'Get a budget template from January to a month',
     request: getBudgetTemplateByYearUntilMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'POST /v1/budget': {
     tag: 'Budgets',
@@ -730,6 +730,10 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     response: z.object({
       availableToAssign: z.number().describe('The household\u2019s open account balances less the money its goals hold, in the currency asked for; never below 0.'),
       currency: z.string().describe('The currency `availableToAssign` is in.'),
+      heldInBudget: z.object({
+        amount: z.number().describe('Above 0, in the currency of `availableToAssign`. It can be more than `availableToAssign`, when goals or an account\u2019s balance took some of the money.'),
+        isComplete: z.boolean().describe('False when some spending behind the amount could not be converted, so it is not exact.'),
+      }).nullable().optional().describe('The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: `availableToAssign` is not lowered by it. Null when no budget counts goals, nothing is held, no exchange rate converts it, or the budget could not be read.'),
       exchangeRateMissing: z.boolean().optional().describe('Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned.'),
       isComplete: z.boolean().describe('False when an account or a goal is left out: no rate converts it, or the account has no balance yet.'),
       unconvertedAccounts: z.number().int().describe('Accounts left out because they have no balance yet, or no rate converts them into the currency asked for.'),
@@ -770,7 +774,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   },
   'POST /v1/goals/:goalKey/fund-transaction': {
     tag: 'Goals',
-    summary: 'Fund a goal from a transaction',
+    summary: 'Pay for a transaction from a goal',
+    description: '`amount` is in the goal’s currency, which has to be the currency of the transaction’s account or the one its amount is converted into (400 `goal_currency_not_payable` otherwise, or while that amount is missing). Several goals, in either currency, can pay for one transaction: each pays a share of it, and together no more than all of it (400 `goal_funding_exceeds_transaction`; `details.max` is the most the goal can pay). The transaction stays an ordinary expense.',
     request: fundGoalTransactionRequestSchema,
     response: itemResponse('GoalFundingResponse', 'funding', goalFundingSchema),
   },

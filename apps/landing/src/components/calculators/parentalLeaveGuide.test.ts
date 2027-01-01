@@ -67,4 +67,15 @@ describe("parental leave guide content", () => {
 			Math.min(...result.months.map((row) => row.changeCents)),
 		);
 	});
+
+	it.each(SUPPORTED_LANGS)("describes the 2027 rules and what a 2026 leave keeps in %s", (lang) => {
+		const guide = buildParentalLeaveGuide(lang);
+		const body = (id: string) => guide.notes.find((note) => note.id === id)?.body ?? "";
+
+		expect(guide.values.year).toBe("2027");
+		expect(body(PARENTAL_LEAVE_GUIDE_IDS.rate)).toContain("28 + 14");
+		expect(body(PARENTAL_LEAVE_GUIDE_IDS.floor)).toContain(euros(lang, 1_481));
+		expect(body(PARENTAL_LEAVE_GUIDE_IDS.year)).toContain("28 + 7");
+		expect(body(PARENTAL_LEAVE_GUIDE_IDS.year)).toContain(euros(lang, 1_432));
+	});
 });

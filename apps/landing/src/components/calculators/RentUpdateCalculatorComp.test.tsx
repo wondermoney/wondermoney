@@ -17,18 +17,18 @@ afterEach(() => {
 
 it("shows the example, validates, and tracks one edit with metadata only", () => {
   render(<RentUpdateCalculatorComp locale="en" />);
-  // 800 × 1.0224 = 817.92, and the year's coefficient is shown beside it.
-  expect(screen.getByText("€817.92")).toBeTruthy();
-  expect(screen.getByText("1.0224")).toBeTruthy();
-  expect(screen.getByText("+2.24%")).toBeTruthy();
-  expect(screen.getByText("+€215.04")).toBeTruthy();
-  expect(screen.getByText("€9,815.04")).toBeTruthy();
+  // 800 × 1.0256 = 820.48, and the year's coefficient is shown beside it.
+  expect(screen.getByText("€820.48")).toBeTruthy();
+  expect(screen.getByText("1.0256")).toBeTruthy();
+  expect(screen.getByText("+2.56%")).toBeTruthy();
+  expect(screen.getByText("+€245.76")).toBeTruthy();
+  expect(screen.getByText("€9,845.76")).toBeTruthy();
   expect(pushGtmEvent).not.toHaveBeenCalled();
 
   const rent = screen.getByRole("spinbutton", { name: "Rent in force" });
   fireEvent.change(rent, { target: { value: "" } });
   expect(rent.getAttribute("aria-invalid")).toBe("true");
-  expect(screen.queryByText("€817.92")).toBeNull();
+  expect(screen.queryByText("€820.48")).toBeNull();
   expect(pushGtmEvent).not.toHaveBeenCalled();
 
   fireEvent.change(rent, { target: { value: "800" } });
@@ -42,6 +42,7 @@ it("shows the example, validates, and tracks one edit with metadata only", () =>
 
 it("converts a rent that is not paid monthly", () => {
   render(<RentUpdateCalculatorComp locale="en" />);
+  fireEvent.change(screen.getByLabelText("Year of the update"), { target: { value: "2026" } });
 
   fireEvent.change(screen.getByLabelText("How often the rent is paid"), { target: { value: "quarterly" } });
   expect(screen.getByText("Monthly equivalent")).toBeTruthy();
@@ -52,6 +53,7 @@ it("converts a rent that is not paid monthly", () => {
 
 it("catches up on the years without an update", () => {
   render(<RentUpdateCalculatorComp locale="en" />);
+  fireEvent.change(screen.getByLabelText("Year of the update"), { target: { value: "2026" } });
 
   fireEvent.change(screen.getByLabelText("Update"), {
     target: { value: "accumulated" },
@@ -67,6 +69,7 @@ it("catches up on the years without an update", () => {
 
 it("withholds the tenant's IRS and says what reaches the landlord", () => {
   render(<RentUpdateCalculatorComp locale="en" />);
+  fireEvent.change(screen.getByLabelText("Year of the update"), { target: { value: "2026" } });
 
   fireEvent.change(screen.getByLabelText("Who pays the rent"), { target: { value: "company" } });
   expect(screen.getByText("IRS withheld")).toBeTruthy();
@@ -76,6 +79,23 @@ it("withholds the tenant's IRS and says what reaches the landlord", () => {
 
   fireEvent.change(screen.getByLabelText("Who pays the rent"), { target: { value: "companyModerate" } });
   expect(screen.getByText("−€81.79")).toBeTruthy();
+  expect(document.getElementById("rentUpdate-moderate")?.textContent).toContain("only covers rent paid up to 31 December 2026");
+});
+
+it("withholds 25% on a moderate rent from 2027, and says which article ended the 10%", () => {
+  render(<RentUpdateCalculatorComp locale="en" />);
+  fireEvent.change(screen.getByLabelText("Who pays the rent"), { target: { value: "companyModerate" } });
+
+  // 25% of 820.48.
+  expect(screen.getByText("−€205.12")).toBeTruthy();
+  expect(screen.getByText("€615.36")).toBeTruthy();
+  const note = document.getElementById("rentUpdate-moderate")?.textContent;
+  expect(note).toContain("since 1 January 2027");
+  expect(note).toContain("article 106.º, no. 1, of Lei n.º 71-D/2026");
+  expect(note).toContain("may still show the old text");
+
+  fireEvent.change(screen.getByLabelText("Who pays the rent"), { target: { value: "company" } });
+  expect(document.getElementById("rentUpdate-moderate")).toBeNull();
 });
 
 it("withholds nothing when each retention would be under 25 euros", () => {

@@ -64,6 +64,10 @@ export const API_ERROR_CODE = {
   BUDGET_ADJUSTMENT_LEFT_UNKNOWN: "budget_adjustment_left_unknown",
   /** Turning rollover off for months with an adjustment (409): ask, then send `removeAdjustments`. */
   BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED: "budget_adjustment_removal_unconfirmed",
+  /** Paying for a transaction from a goal in a currency the transaction has no amount in (400). */
+  GOAL_CURRENCY_NOT_PAYABLE: "goal_currency_not_payable",
+  /** Paying more from a goal than is left of the transaction (400); see `getApiAmountLimit`. */
+  GOAL_FUNDING_EXCEEDS_TRANSACTION: "goal_funding_exceeds_transaction",
   BAD_REQUEST: "bad_request",
   BANK_CREDENTIAL_INVALID: "bank_credential_invalid",
   /** Enable Banking does not know this application ID with the generated or pasted key (400). */
@@ -201,6 +205,12 @@ export const API_ERROR_CODE = {
   TRANSFER_DECISION_REQUIRED: "transfer_decision_required",
   /** Adding the other side of a transfer: several transactions, or a hidden one, could be it (409). */
   TRANSFER_MATCH_REVIEW: "transfer_match_review",
+  /** Adding the other side of a transfer that has one (409). */
+  TRANSFER_ALREADY_LINKED: "transfer_already_linked",
+  /** Adding the other side of a transfer to an account that is closed or connected to a bank (400). */
+  TRANSFER_DESTINATION_NOT_MANUAL: "transfer_destination_not_manual",
+  /** Where a transfer went is gone, or not the caller's to see (404). */
+  TRANSFER_DESTINATION_NOT_FOUND: "transfer_destination_not_found",
   /** The household's transfers are being matched (409): trying again in a moment works. */
   TRANSFER_MATCHING_BUSY: "transfer_matching_busy",
   /** Matching an entry with a bank transaction linked elsewhere (409); `details.links` says to what. */
@@ -250,7 +260,7 @@ export const API_ERROR_CODE = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 
-interface ApiErrorResponse {
+export interface ApiErrorResponse {
   response?: {
     status?: unknown;
     data?: {

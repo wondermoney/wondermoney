@@ -404,6 +404,8 @@ hidden. Check dismissal separately on a fresh fixture. No email or provider is n
 For `goal-contribution`, use an English household with an eligible savings goal, a monthly
 target, money available to assign and no dismissal for the current month. Check the
 suggested amount against the displayed shortfall, then open the assignment editor.
+The `contribution` fixture has a budget category with €300 set aside. Check that the line about it
+shows in both places, and that €1,000 stays available to assign.
 Stop before confirming. For `allocations` open the manual assignment from the goal
 detail screen and verify the ordinary entry state separately.
 

@@ -57,7 +57,7 @@ export function SpendingVsNormal({ query, categoryMarks, transactionsOf }: Spend
       testID="spending-vs-normal-report"
       title={t('reports.spendingVsNormal.title')}
       description={t('reports.spendingVsNormal.subtitle')}
-      summary={<MonthPickerField label={t('reports.spendingVsNormal.month')} value={month} onChange={setMonth} />}
+      summary={<MonthPickerField label={t('reports.spendingVsNormal.month')} value={month} onChange={setMonth} testID="spending-vs-normal-month" />}
     >
       {query.isLoading ? <ReportSectionLoading label={t('reports.spendingVsNormal.title')} /> : !data ? (
         <ReportSectionFailure invalid={query.invalid} onRetry={query.refetch} />

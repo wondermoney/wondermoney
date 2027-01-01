@@ -21,6 +21,7 @@ import type { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import type { TransactionStatus } from '@entity/TransactionStatus';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 import { bankDatedIn, bankDateOf } from './bank-transaction-date';
@@ -137,7 +138,7 @@ export async function logDryRunExpirations(
     if (keys.length > 0) logger.info({ accountKey: params.account.accountKey, expirations: keys.length }, 'Pending expiry (dry-run): intended expirations logged');
     return keys;
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : 'unknown' }, 'Pending expiry dry-run failed');
+    logger.warn({ error: errorText(error) }, 'Pending expiry dry-run failed');
     return [];
   }
 }

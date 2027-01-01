@@ -55,6 +55,7 @@ export const fixtures = {
   unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
+  'transfer-edited': { balance: 1000, separatePhone: true },
   candidate: { balance: 1000 },
 }
 
@@ -139,21 +140,28 @@ export function moneyPlan(fixture, now) {
   if (fixture === 'budget-adjustment' || fixture === 'budget-starting-balance') {
     // One category, so its menu is the only one on the page. Rollover is what the starting one turns on.
     const adjusted = fixture === 'budget-adjustment'
+    const plan = { amountBudgeted: 50, recurrency: 'MONTHLY', rolloverEnabled: adjusted }
+    const next = prior(-1, 1)
     return {
       entries,
       bills,
       opened: day(0),
       budget: { name: 'Rolling plan', periodStartDay: 1 },
       lines: [
-        {
-          year,
-          month: month + 1,
-          amountBudgeted: 50,
-          recurrency: 'MONTHLY',
-          rolloverEnabled: adjusted,
-          adjustment: adjusted ? 400 : null,
-        },
+        { ...plan, year, month: month + 1, adjustment: adjusted ? 400 : null },
+        // The month that what is left carries into.
+        { ...plan, year: next.getUTCFullYear(), month: next.getUTCMonth() + 1 },
       ],
+    }
+  }
+  if (fixture === 'contribution') {
+    // The only budget counts goals, so what its category holds shows beside the money for the goal.
+    return {
+      entries,
+      bills,
+      opened: day(0),
+      budget: { name: 'Rolling plan', periodStartDay: 1 },
+      lines: [{ year, month: month + 1, amountBudgeted: 50, recurrency: 'MONTHLY', adjustment: 300 }],
     }
   }
   if (fixture === 'monthly') {

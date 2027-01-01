@@ -46,6 +46,7 @@ account-change:
     - apps/web/components/account/AccountsList.tsx
     - apps/web/components/account/AccountEditSheet.tsx
     - apps/mobile/src/features/accounts/account-edit-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 account-page-change:
   title: Edit an account or recalculate its balances from its page
   profiles:
@@ -149,6 +150,7 @@ native-funding:
     - apps/mobile/src/app/(app)/more/banking/history.tsx
     - apps/mobile/src/app/(app)/more/banking/simplefin/connect.tsx
     - apps/mobile/src/app/(app)/assets/crypto-wallet.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-finances:
   title: Review additional account and debt forms
   profiles:
@@ -172,3 +174,4 @@ native-finances:
     - apps/mobile/src/app/(app)/goals/debt-strategy.tsx
     - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
     - apps/mobile/src/app/(app)/assets/[assetId]/edit.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts

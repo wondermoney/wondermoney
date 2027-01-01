@@ -34,7 +34,7 @@ import { assertCanPairIncoming, lockPairAccounts, pairIncoming, transferPreview 
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { findMerchantsNotListed } from '@service/transaction/merchant-visibility';
-import { followPayment, paymentAmountOf } from '@service/transaction/paired-entry.service';
+import { followOrAsk, paymentAmountOf } from '@service/transaction/paired-entry.service';
 import { updateTransactionAttribution } from '@service/transaction/transaction-attribution.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
@@ -51,9 +51,10 @@ import { dashboardScope } from '@service/transaction/transaction-scope';
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, maybePaired, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
+import { errorText } from '@utils/database-error';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney, big, convertMoney, roundMoney } from '@utils/money';
@@ -178,7 +179,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
     // it, as a synced one does. Best-effort: the row is already stored.
     if (created.tenantKey) {
       await linkPostedInstallments(DI.em, { accountKeys: [accountId], tenantKey: created.tenantKey.tenantKey }).catch((error: unknown) => {
-        logger.warn({ error: error instanceof Error ? error.message : String(error) }, 'Installment linking failed');
+        logger.warn({ error: errorText(error) }, 'Installment linking failed');
       });
     }
     return res.status(201).json({ possibleDuplicate: duplicateMatch !== null });
@@ -483,7 +484,7 @@ async function applyLockedTransactionUpdate(transaction: Transaction, body: Para
 
 async function applyTransactionUpdate(
   initialTransaction: Transaction,
-  { attributedAppuserKey, categoryKey, description, notes, pairedEntry, settlementCurrency, statementDateOverride, transactionDate, transactionType, transferDestination, transferIncoming, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
+  { asksAboutEntry, attributedAppuserKey, categoryKey, description, notes, pairedEntry, pairedEntryAmount, pairedEntryQuestion, settlementCurrency, statementDateOverride, transactionDate, transactionType, transferDestination, transferIncoming, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
   { tenant, tenantKey, user }: AuthedContext,
   amountEditEm?: EntityManager,
 ) {
@@ -493,7 +494,9 @@ async function applyTransactionUpdate(
   // Matching can't be put off when the edit itself writes a pair's links.
   const actor = { appuserKey: user.appuserKey, tenantKey };
   const retypes = transactionType !== undefined || transferDestination !== undefined;
-  const pairs = transferIncoming !== undefined || (retypes && initialTransaction.manualTransferRole != null);
+  // An answer about the entry of a payment that is no longer a transfer out ends the pair.
+  const unpairs = retypes || pairedEntryQuestion !== undefined;
+  const pairs = transferIncoming !== undefined || (unpairs && maybePaired(initialTransaction));
   if (transferIncoming && transferDestination?.type !== 'account') throw new BadRequestError('Choose a manual account');
   if (amountEditEm && pairs) await lockTransferMatchingForPairing(em, tenantKey);
   else if (amountEditEm && (retypes || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
@@ -501,7 +504,7 @@ async function applyTransactionUpdate(
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant, retypes ? { target } : undefined) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
   const amountBefore = paymentAmountOf(transaction);
-  if (retypes && !pairs && transaction.manualTransferRole) throw transferMatchingBusy();
+  if (unpairs && !pairs && maybePaired(transaction)) throw transferMatchingBusy();
   if (transferIncoming && target !== undefined) await assertCanPairIncoming(em, actor, transaction.transactionKey, target);
   let updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
   let estimated: boolean | undefined;
@@ -517,7 +520,7 @@ async function applyTransactionUpdate(
     const retype = async (tx: EntityManager) => {
       const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
       if (transaction.manualTransferRole && (outcome.typeChanged || outcome.destinationChanged)) {
-        const remove = await detachManualPair(tx, actor, transaction, pairedEntry);
+        const remove = await detachManualPair(tx, actor, transaction, pairedEntry === 'update' ? undefined : pairedEntry);
         // Matching waits for the rest of the edit: the payment, unlinked for now, could pair elsewhere.
         if (remove) await deleteTransactionRows(tx, actor, [remove], undefined, { rematch: false });
       }
@@ -681,9 +684,11 @@ async function applyTransactionUpdate(
         });
       }
       await em.flush();
-      // A new date can work an amount in another currency out again, so after both.
-      await followPayment(em, lockedTransaction, amountBefore, user.appuserKey);
     }, undefined, ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
+    // A new date can work an amount in another currency out again, so after both; and only once nothing
+    // else about them is refused, since it may ask the person.
+    const remove = await followOrAsk(em, lockedTransaction, amountBefore, actor, { amount: pairedEntryAmount, answer: pairedEntry, asks: asksAboutEntry, question: pairedEntryQuestion });
+    if (remove) await deleteTransactionRows(em, actor, [remove], undefined, { rematch: false });
   }
   // A statement override moves the row between credit-card statements without touching its date,
   // its amount or any balance. `null` clears it, so the transaction date decides again.
@@ -811,7 +816,7 @@ async function rereadEditedTransaction(transaction: Transaction, { tenant }: Aut
   try {
     stored = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true });
   } catch (error) { // no-excuse-ok: catch -- the edit has committed; answer with the row in hand
-    logger.warn({ error: error instanceof Error ? error.message : String(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
+    logger.warn({ error: errorText(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
     return transaction;
   }
   if (!stored) throw new NotFoundError('Transaction not found');

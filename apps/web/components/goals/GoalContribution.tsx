@@ -23,6 +23,7 @@ import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { useDismissibleActivation } from "@/lib/utils/useDismissibleActivation";
 
 import AssignMoneyDialog from "./AssignMoneyDialog";
+import { HeldInBudget } from "./HeldInBudget";
 
 type Props = { goals: UseQueryResult<GetGoalsResponse> };
 
@@ -142,6 +143,11 @@ function Review({
           </div>
         ))}
       </dl>
+      <HeldInBudget
+        held={capacity.data?.heldInBudget}
+        available={offer.available}
+        currency={offer.currencyCode}
+      />
       <p className="text-muted-foreground">{t("why")}</p>
       <div className="flex flex-wrap gap-2">
         <Button

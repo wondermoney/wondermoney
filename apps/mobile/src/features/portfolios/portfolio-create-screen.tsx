@@ -10,6 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { currencyLabel, currencyOptions } from '@/lib/formatters/currency-name'
@@ -23,7 +24,9 @@ import type { PortfolioCreateFailure } from './use-create-portfolio'
  * then the name and currency as rows. The ✓ reviews first, and the ✓ on the
  * review creates the portfolio.
  */
-export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onBack, onSubmit, onRefreshList, onRetryDetail }: {
+export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onDirtyChange, onBack, onSubmit, onRefreshList, onRetryDetail }: {
+  /** Something differs from what the form opened with. A portfolio that is or may be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   currencies: readonly PortfolioCurrencyDto[]; defaultCurrencyId: number | null; pending: boolean; unknownPayload: Readonly<PortfolioCreateWrite> | null; failure: PortfolioCreateFailure | null; detailState: 'idle' | 'loading' | 'unavailable'; confirmedPortfolioId: number | null; refreshingList: boolean; listRefreshFailed: boolean; onBack: () => void; onSubmit: (value: PortfolioCreateWrite) => Promise<void>; onRefreshList: () => Promise<void>; onRetryDetail: () => Promise<void>
 }) {
   const { t, i18n } = useTranslation()
@@ -35,6 +38,9 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
   const unknown = unknownPayload !== null
   const effective = unknownPayload ?? reviewed
+  // The currency can fill itself in after the form opens.
+  const changed = name !== '' || currencyId !== defaultCurrencyId
+  useReportDirty(changed && !unknown && confirmedPortfolioId === null, onDirtyChange)
 
   useEffect(() => { if (!pending) return; const listener = BackHandler.addEventListener('hardwareBackPress', () => true); return () => listener.remove() }, [pending])
 

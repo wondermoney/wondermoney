@@ -960,6 +960,11 @@
       "general": "Le recalcul n’a pas pu démarrer. Réessayez."
     }
   },
+  "newForm": {
+    "discardTitle": "Abandonner les modifications ?",
+    "discardMessage": "Les modifications non enregistrées seront perdues.",
+    "discard": "Abandonner les modifications"
+  },
   "accountEdit": {
     "title": "Modifier le compte",
     "helper": "Modifiez le nom et la confidentialité de ce compte",
@@ -1204,7 +1209,11 @@
       "message": "Revenez aux comptes et choisissez-en un"
     },
     "reviewResult": {
+      "busy": "Des virements sont en cours de rapprochement. Réessayez dans un instant.",
       "ambiguous": "Un versement sur ce compte est peut-être la contrepartie, mais il est masqué, classé dans Revenus, associé comme remboursement, ou il y en a plusieurs. Modifiez-le sur ce compte ou ajoutez vous-même la transaction entrante.",
+      "transfer-linked": "Ce virement est déjà relié à une transaction entrante : impossible d’en ajouter une autre. Enregistrez sans en ajouter.",
+      "destination-not-manual": "Ce compte est clôturé ou connecté à une banque : impossible d’y ajouter une transaction entrante. Choisissez un autre compte ou enregistrez sans en ajouter.",
+      "destination-not-found": "Cette destination n’est plus disponible. Choisissez-en une autre.",
       "demo": "La démo est en lecture seule. Les transactions sélectionnées n’ont pas changé",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1384,6 +1393,7 @@
       "emptySearch": "Aucune transaction bancaire pour « {{search}} ».",
       "loadError": "Les transactions bancaires n’ont pas pu être chargées.",
       "links": {
+        "transfer": "un autre virement",
         "loan_repayment": "un remboursement de prêt",
         "reimbursement": "un remboursement",
         "expense_group": "un groupe de dépenses",
@@ -1428,6 +1438,20 @@
       "pairDescription": "Choisissez le sort des entrées ajoutées pour ces virements. Celles que vous conservez comptent comme des revenus.",
       "keep": "Conserver",
       "remove": "Supprimer",
+      "changed": {
+        "updateTitle": "Mettre à jour la transaction entrante ?",
+        "update": "Mettre à jour",
+        "differs": "La transaction entrante est de {{entry}}, mais ce paiement passera à {{payment}}.",
+        "received": "La transaction entrante est de {{entry}} et ce paiement passera à {{payment}}. Saisissez le montant arrivé ou conservez la transaction telle quelle.",
+        "ends": "Avec ce montant, le paiement n’est plus un virement émis. Si vous conservez la transaction entrante de {{entry}}, elle compte comme un revenu.",
+        "endsKept": "Avec ce montant, le paiement n’est plus un virement émis. La transaction entrante de {{entry}} reste sur son compte.",
+        "staysTitle": "Enregistrer sans modifier la transaction entrante ?",
+        "linked": "Elle reste à {{entry}}, car elle est associée à un remboursement, à une échéance de prêt ou à un groupe de dépenses.",
+        "closed": "Elle reste à {{entry}}, car son compte est clôturé.",
+        "connected": "Elle reste à {{entry}}, car son compte est connecté à une banque.",
+        "readOnly": "Elle reste à {{entry}}, car vous pouvez seulement consulter son compte.",
+        "stays": "Elle reste à {{entry}}."
+      },
       "previewError": "Impossible de vérifier la destination. Réessayez.",
       "continue": "Continuer",
       "noDestination": "Non précisée",
@@ -3346,7 +3370,7 @@
     "linkAccount": "Associer un compte",
     "accountsLinked_one": "Compte associé",
     "accountsLinked_other": "Comptes associés",
-    "measureLabel": "{{name}} : {{spent}} dépensés sur {{planned}} prévus",
+    "measureLabel": "{{name}} : {{spent}} dépensés sur {{available}} disponibles",
     "rolledOverSurplus": "+{{amount}} du mois dernier",
     "rolledOverOverspent": "−{{amount}} de dépassement le mois dernier",
     "rolledOverIncomplete": "Peut-être trop élevé : certaines dépenses du mois dernier n’ont pas pu être converties dans la devise de ce budget.",
@@ -3637,7 +3661,7 @@
     "incomplete": "Certains montants n’ont pas pu être convertis dans la devise du budget : les mois signalés sont sous-estimés.",
     "incompleteCurrencies": "Certains montants en {{currencies}} n’ont pas pu être convertis dans la devise du budget : les mois signalés sont sous-estimés.",
     "chartLabel": "Revenus prévus et dépenses attendues par mois",
-    "chartCaption": "Revenus prévus et dépenses attendues par mois. Les dépenses attendues sont le montant prévu de chaque catégorie, ou plus quand les dépenses déjà faites et les paiements récurrents à venir le dépassent.",
+    "chartCaption": "Revenus prévus et dépenses attendues par mois. Les dépenses attendues sont le montant prévu de chaque catégorie, plus le report et les ajustements, ou davantage quand les dépenses déjà faites et les paiements récurrents à venir dépassent ce total.",
     "planned": "Prévu",
     "carried": "Reporté",
     "adjustments": "Ajustements",
@@ -3723,6 +3747,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Les catégories de votre budget contiennent déjà {{amount}}. Cet argent est toujours compris dans « Disponible à affecter ».",
+      "moreThanAvailable": "Les catégories de budget contiennent déjà {{amount}}, plus que le montant disponible à affecter.",
+      "incomplete": "Certaines dépenses n’ont pas pu être converties : ce montant n’est pas exact."
+    },
     "contribution": {
       "review": "Vérifier la contribution",
       "dismiss": "Masquer ce mois-ci",
@@ -3732,7 +3761,7 @@
       "why": "L’aperçu utilise le plus petit des trois montants. Vous pouvez le réduire pour garder une marge pour d’autres dépenses.",
       "reserve": "L’affectation réserve de l’argent dans WonderMoney. Aucun virement bancaire n’est effectué.",
       "stale": "Vérifiez les montants à jour avant d’affecter de l’argent.",
-      "limit": "Saisissez un montant de {{amount}} maximum."
+      "limit": "Saisissez {{amount}} maximum, la contribution suggérée pour ce mois-ci."
     },
     "title": "Objectifs",
     "create": "Créer un objectif",
@@ -3950,6 +3979,7 @@
       "helper": "Ajustez l’argent réservé dans WonderMoney. Cela ne lance jamais de virement bancaire",
       "amount": "Montant",
       "amountHint": "Saisissez un montant positif en {{currency}}. La plus petite unité est {{amount}}",
+      "note": { "add": "Ajouter une note", "label": "Note", "hint": "Toutes les personnes de votre foyer qui voient cet objectif peuvent lire la note" },
       "assign": "Affecter à l’objectif",
       "move-out": "Retirer de l’objectif",
       "working": "Mise à jour de la réserve",
@@ -7077,7 +7107,9 @@
     "leftLineYear": "restant à dépenser en {{year}}",
     "overLineYear": "de dépassement en {{year}}",
     "planSpent": "{{share}} du budget dépensé",
+    "availableSpent": "{{share}} du montant disponible dépensé",
     "nothingPlanned": "Rien de prévu",
+    "nothingAvailable": "Rien de disponible",
     "monthPassed": "{{share}} du mois écoulé",
     "yearPassed": "{{share}} de l’année écoulée",
     "today": "Aujourd’hui, {{day}}",

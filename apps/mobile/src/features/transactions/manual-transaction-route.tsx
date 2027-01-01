@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type Href, useIsFocused, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler } from 'react-native'
@@ -13,6 +13,7 @@ import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { toTagsState, useCreateTagForPicker, useTags } from '@/features/tags/use-tags'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import type { FrozenManualTransaction } from './manual-transaction-contract'
@@ -40,11 +41,10 @@ export function ManualTransactionRoute() {
   const { runtime, blockAccess } = useProductRuntime()
   const queryClient = useQueryClient()
   const [outcome, setOutcome] = useState<ManualTransactionFailure | null>(null)
-  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
   const router = useRouter()
   const { t, i18n } = useTranslation()
 
-  const disablePrevention = usePreventRemove(mutation.isPending && !navigationUnlocked)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
 
   useEffect(() => {
     const errors = [metadata.types.error, metadata.currencies.error, metadata.merchants.error]
@@ -87,11 +87,11 @@ export function ManualTransactionRoute() {
   useEffect(() => {
     if (!fromOnboarding || !focused) return
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!mutation.isPending) router.replace(returnTo)
+      void guard.leave(() => router.replace(returnTo))
       return true
     })
     return () => back.remove()
-  }, [focused, fromOnboarding, mutation.isPending, returnTo, router])
+  }, [focused, fromOnboarding, guard, returnTo, router])
 
   return <ManualTransactionScreen
     // A transaction is added to an account the caller can edit, never one they can only view (#95).
@@ -111,7 +111,8 @@ export function ManualTransactionRoute() {
     outcome={outcome}
     onMerchantSearch={setMerchantSearch}
     onEdit={() => setOutcome(null)}
-    onBack={() => router.replace(returnTo)}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace(returnTo))}
     onInspect={(frozen) => inspect(frozen, true)}
     onRetryMetadata={async () => { await Promise.all(failedReads.map((query) => query.refetch())) }}
     onSubmit={async (frozen) => {
@@ -122,8 +123,7 @@ export function ManualTransactionRoute() {
         setOutcome(classifyManualTransactionFailure(error))
         return
       }
-      setNavigationUnlocked(true)
-      disablePrevention()
+      guard.release()
       inspect(frozen, false)
     }}
   />

@@ -20,6 +20,7 @@ import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
 import { clearReviewThatFits, lockLoansRepaidBy, repaysUnlockedLoan, reviewRepaymentPastBalance } from '@service/loan/loan-balance-guard';
 import { liveLoanLinkWhere } from '@service/loan/loan-link';
+import { errorText } from '@utils/database-error';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAccountAmount, chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
@@ -142,7 +143,7 @@ export async function repairEnableBankingDuplicates(em: EntityManager, options: 
       // One transaction per account, so a failure leaves this account as it was and every other one consistent.
       result = await em.fork().transactional((tx) => repairAccount(tx, account.accountKey, tenantKey, options.apply));
     } catch (error) {
-      household.failures.push({ accountKey: account.accountKey, error: errorText(error), step: 'repair' });
+      household.failures.push({ accountKey: account.accountKey, error: failureText(error), step: 'repair' });
       continue;
     }
     household.groups.push(...result.groups);
@@ -158,7 +159,7 @@ export async function repairEnableBankingDuplicates(em: EntityManager, options: 
       const ranges = days.map((day) => ({ from: day, to: day }));
       await em.fork().transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges, source: 'transfer-matching', tenantKey }));
     } catch (error) {
-      household.failures.push({ accountKey: account.accountKey, error: errorText(error), step: 'transfer_matching' });
+      household.failures.push({ accountKey: account.accountKey, error: failureText(error), step: 'transfer_matching' });
     }
   }
   return [...households.values()];
@@ -288,8 +289,8 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
 }
 
 /** The distinct days of the rows this repair changed on an account, in any run (its audit entries). */
-function errorText(error: unknown): string {
-  return error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 300) : 'Unknown error';
+function failureText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${errorText(error)}`.slice(0, 300) : 'Unknown error';
 }
 
 async function repairAccount(em: EntityManager, accountKey: number, tenantKey: number, apply: boolean): Promise<AccountResult> {

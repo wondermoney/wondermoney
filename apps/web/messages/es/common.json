@@ -2448,6 +2448,11 @@
   "got-it": "Entendido",
   "demo-mode-restricted": "Algunas acciones están restringidas en este modo.",
   "goals": {
+    "held-in-budget": {
+      "line": "Las categorías de tu presupuesto ya guardan <money></money>. Este dinero sigue incluido en Disponible para asignar.",
+      "more-than-available": "Las categorías del presupuesto ya guardan <money></money>, más de lo que hay disponible para asignar.",
+      "incomplete": "Algunos gastos no se pudieron convertir, así que este importe no es exacto."
+    },
     "contribution": {
       "review": "Revisar aportación",
       "dismiss": "Ocultar este mes",
@@ -2457,7 +2462,7 @@
       "why": "La vista previa usa el menor de los tres importes. Puedes reducirlo para dejar margen para otros gastos.",
       "reserve": "La asignación reserva dinero en WonderMoney. No se realiza ninguna transferencia bancaria.",
       "stale": "Revisa los importes actualizados antes de asignar dinero.",
-      "limit": "Introduce un importe de hasta {amount}."
+      "limit": "Introduce hasta {amount}, la aportación sugerida para este mes."
     },
     "type-label": "Tipo de objetivo",
     "type-save_up": "Ahorrar",
@@ -2544,6 +2549,11 @@
     "fund-transaction-amount-max": "El importe no puede superar {amount}.",
     "fund-transaction-no-goals": "Crea un objetivo antes de financiar esta transacción.",
     "fund-transaction-max": "Disponible para financiar: {amount}",
+    "fund-transaction-currencies": "Solo los objetivos en {currencies} pueden financiar esta transacción.",
+    "fund-transaction-wrong-currency": "Esta transacción no tiene un importe en {currency}, así que este objetivo no puede financiarla.",
+    "fund-transaction-exceeds": "Es más de lo que queda por financiar. Este objetivo puede pagar hasta {amount}.",
+    "fund-transaction-nothing-left": "No queda nada de esta transacción que este objetivo pueda financiar.",
+    "fund-transaction-no-amount": "Este gasto todavía no se puede financiar, porque no tiene un importe en la moneda de la cuenta.",
     "goal": "Objetivo",
     "action": "Acción",
     "view": "Ver",
@@ -2625,6 +2635,9 @@
     "available-to-assign": "Disponible para asignar",
     "assign-money-insufficient": "Introduce un importe que no supere {amount} disponible para asignar.",
     "assign-money-no-rate": "Todavía no puedes asignar todo tu dinero a este objetivo, porque falta un tipo de cambio desde o hacia {currency}.",
+    "add-note": "Añadir una nota",
+    "note-readers": "Todos los miembros de tu hogar que ven este objetivo pueden leer la nota.",
+    "note-too-long": "La nota puede tener hasta {max} caracteres. Tiene {count}.",
     "move-money-insufficient": "Introduce un importe que no supere {amount}.",
     "move-money-error": "No se pudo retirar dinero de este objetivo. Inténtalo de nuevo.",
     "confirm-archive-with-balance": "Mueve los {amount} restantes antes de archivar este objetivo.",
@@ -3323,7 +3336,25 @@
     "pairDescription": "Elige qué hacer con las entradas añadidas para estas transferencias. Las que conserves cuentan como ingresos.",
     "keep": "Conservar",
     "remove": "Eliminar",
+    "changed": {
+      "updateTitle": "¿Actualizar la transacción de entrada?",
+      "update": "Actualizar",
+      "differs": "La transacción de entrada es de {entry}, pero este pago pasa a {payment}.",
+      "received": "La transacción de entrada es de {entry} y este pago pasa a {payment}. Introduce el importe que llegó o conserva la transacción como está.",
+      "ends": "Con este importe, el pago deja de ser una transferencia enviada. Si conservas la transacción de entrada de {entry}, cuenta como ingreso.",
+      "endsKept": "Con este importe, el pago deja de ser una transferencia enviada. La transacción de entrada de {entry} se queda en su cuenta.",
+      "staysTitle": "¿Guardar sin cambiar la transacción de entrada?",
+      "linked": "Se queda en {entry}, porque está vinculada a un reembolso, un pago de préstamo o un grupo de gastos.",
+      "closed": "Se queda en {entry}, porque su cuenta está cerrada.",
+      "connected": "Se queda en {entry}, porque su cuenta está conectada a un banco.",
+      "readOnly": "Se queda en {entry}, porque solo puedes ver su cuenta.",
+      "stays": "Se queda en {entry}."
+    },
+    "busy": "Se están vinculando transferencias en este momento. Inténtalo de nuevo en unos instantes.",
     "ambiguous": "Un ingreso de esa cuenta puede ser el otro lado, pero está oculto, en una categoría de Ingresos, vinculado como reembolso, o hay más de uno. Cámbialo en esa cuenta o añade tú la transacción de entrada.",
+    "alreadyLinked": "Esta transferencia ya está vinculada a una transacción de entrada, así que no se puede añadir otra. Guarda sin añadirla.",
+    "notManual": "Esta cuenta está cerrada o conectada a un banco, así que no se le puede añadir una transacción de entrada. Elige otra cuenta o guarda sin añadirla.",
+    "notFound": "Este destino ya no está disponible. Elige otro.",
     "previewError": "No se pudo comprobar el destino. Inténtalo de nuevo.",
     "continue": "Continuar",
     "destination-none": "Sin indicar",

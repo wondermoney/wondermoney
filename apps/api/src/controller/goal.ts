@@ -6,9 +6,12 @@ import { AppuserTenant } from '@entity/AppuserTenant';
 import { GoalType } from '@entity/Goal';
 import { accountActor, assertTransactionWritable } from '@service/account/account-access';
 import { recordGoalCreated, requestPlatform } from '@service/analytics/service-events.service';
+import type { HeldAmount } from '@service/budget/budget-held';
+import { type HeldInBudgetInput, loadHeldInBudget } from '@service/budget/budget-held.service';
 import { type GoalContext, GoalService, toGoalAccountLinkDto, toGoalFundingDto } from '@service/goal/goal.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError } from '@utils/errors';
+import logger from '@utils/logger';
 import {
   assignGoalMoneyRequestSchema,
   availableToAssignRequestSchema,
@@ -39,7 +42,7 @@ export const deleteGoal = archiveGoal;
 export async function assignGoalMoney(req: Request, res: Response) {
   const { body, params } = await zParse(assignGoalMoneyRequestSchema, req);
   const context = await getGoalContext(req);
-  await getGoalService().assignMoneyToGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey });
+  await getGoalService().assignMoneyToGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey, note: body.note });
   return res.json(await getGoalService().getGoal({ ...context, goalKey: params.goalKey }));
 }
 
@@ -82,7 +85,11 @@ export async function fundGoalTransaction(req: Request, res: Response) {
 
 export async function getAvailableToAssign(req: Request, res: Response) {
   const { query } = await zParse(availableToAssignRequestSchema, req);
-  return res.json(await getGoalService().getAvailableToAssignSummary({ ...(await getGoalContext(req)), currency: query.currency }));
+  const { appuserKey, tenantKey } = await getGoalContext(req);
+  const available = await getGoalService().getAvailableToAssignSummary({ appuserKey, currency: query.currency, tenantKey });
+  // Reading changes nothing in the example household, as on its budget screen.
+  const heldInBudget = await readHeldInBudget({ currency: available.currency, now: new Date(), startYear: !req.isExampleRequest, tenantKey, viewerAppuserKey: appuserKey });
+  return res.json({ ...available, heldInBudget });
 }
 
 export async function getGoal(req: Request, res: Response) {
@@ -117,7 +124,7 @@ export async function listGoals(req: Request, res: Response) {
 export async function moveGoalMoneyOut(req: Request, res: Response) {
   const { body, params } = await zParse(moveGoalMoneyOutRequestSchema, req);
   const context = await getGoalContext(req);
-  await getGoalService().moveMoneyOutOfGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey });
+  await getGoalService().moveMoneyOutOfGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey, note: body.note });
   return res.json(await getGoalService().getGoal({ ...context, goalKey: params.goalKey }));
 }
 
@@ -192,4 +199,19 @@ function percentToBps(percent?: number): number | undefined {
 /** The goal as `GET /v1/goals/:goalKey` answers it: every write answers the goal it changed this way. */
 async function readGoal(context: GoalContext, goalKey: number) {
   return (await getGoalService().getGoal({ ...context, goalKey })).goal;
+}
+
+/**
+ * What budget categories hold, or null when it cannot be read. It is only information beside the
+ * available amount, so its failure must not keep anyone from assigning money. Logged by name and
+ * code: a database error's message quotes the statement with its amounts.
+ */
+async function readHeldInBudget(input: HeldInBudgetInput): Promise<HeldAmount | null> {
+  try {
+    return await loadHeldInBudget(DI.em, input);
+  } catch (error) {
+    const { code, name } = error as { code?: string; name?: string };
+    logger.warn({ code, error: name ?? 'unknown', tenantKey: input.tenantKey }, 'Could not read what budget categories hold beside the money for goals');
+    return null;
+  }
 }

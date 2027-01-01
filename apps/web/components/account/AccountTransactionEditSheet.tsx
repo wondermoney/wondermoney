@@ -64,6 +64,7 @@ import {
   buildTransferEdit,
   isTransferType,
   type TransferDestination,
+  transferRefusalKey,
 } from "@/lib/account/transaction-transfer";
 import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
@@ -79,6 +80,10 @@ import {
 import type { Rule } from "@/lib/api/rule/useRules";
 import { useSetTransactionTags } from "@/lib/api/tag/useTags";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import {
+  type FundableAmount,
+  fundableAmounts,
+} from "@/lib/goals/fundable-amounts";
 import { formFromTransaction } from "@/lib/rules/rule-draft";
 import {
   amountExpressionResult,
@@ -125,8 +130,7 @@ type Props = {
 };
 
 export type FundGoalTransactionRequest = {
-  currencyCode?: string;
-  maxAmount: number;
+  amounts: FundableAmount[];
   transactionKey: number;
 };
 
@@ -218,8 +222,8 @@ export function AccountTransactionEditSheet({
     name: "updatedAmount",
   });
 
-  const maxFundAmount = Math.max(0, -(transaction.appuserSettlementAmount ?? 0));
-  const canFundWithGoal = maxFundAmount > 0;
+  const fundable = fundableAmounts(transaction);
+  const canFundWithGoal = fundable.length > 0;
 
   // What split lines must add up to: the amount in the field (when it reads as a non-zero
   // number), so an amount edit and a split are saved together, in the settlement currency.
@@ -283,6 +287,7 @@ export function AccountTransactionEditSheet({
   const [addIncoming, setAddIncoming] = useState(true);
   const [receivedDraft, setReceivedDraft] = useState<string | null>(null);
   const manual = preview.data?.kind === "manual" ? preview.data : null;
+  const destinationRefusal = transferRefusalKey(preview.error);
   const received = receivedDraft ?? formatLocaleNumberInput(manual?.amount, locale);
   const amountReceived = parseLocaleNumber(received, locale) ?? 0;
   const incomingBlocked = accountTarget !== undefined && (
@@ -305,14 +310,15 @@ export function AccountTransactionEditSheet({
 
     // The bank changed its date since the row was loaded, or it is still yesterday for the server.
     const code = getApiErrorCode(error);
-    if (code === API_ERROR_CODE.TRANSFER_MATCH_REVIEW) {
-      toast.error(t("transferEdit.ambiguous"));
-      // The deposit arrived, or changed, since the offer was shown.
-      void preview.refetch();
+    const refusedTransfer = transferRefusalKey(error);
+    if (refusedTransfer) {
+      toast.error(t(`transferEdit.${refusedTransfer}`), { duration: 9000 });
+      // The account, or a deposit there, changed since the offer was shown.
+      if (accountTarget !== undefined) void preview.refetch();
       return;
     }
     if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
-      toast.error(t("toast-edit-transaction-error"));
+      toast.error(t("transferEdit.busy"));
       return;
     }
     const refusal =
@@ -378,10 +384,12 @@ export function AccountTransactionEditSheet({
     // destination that could be what is missing.
     let ofTransaction = false;
     try {
-      if (amountChanged || transferChanged) {
+      // Together: a new date can change the amount too, and either may ask about a transfer's added entry.
+      // Cancelling then has saved nothing.
+      if (amountChanged || transferChanged || dateChanged) {
         ofTransaction = !transferEdit.transferDestination;
         let deletedEntry = false;
-        const response = await paired.run((pairedEntry) => {
+        const response = await paired.run((pairedEntry, reply) => {
           deletedEntry = pairedEntry === "delete";
           return editTransactionMutation.mutateAsync({
             transactionKey: transaction.transactionKey,
@@ -393,10 +401,12 @@ export function AccountTransactionEditSheet({
             ...(manual && addIncoming && {
               transferIncoming: manual.differentCurrency && receivedDraft !== null ? { amount: amountReceived } : {},
             }),
-            ...(transferChanged && dateChanged && {
+            ...(dateChanged && {
+              // The bank's own day is no date of the person's: the row follows the bank again.
               transactionDate: data.transactionDate === bankDay ? null : data.transactionDate,
             }),
             ...(pairedEntry && { pairedEntry }),
+            ...reply,
           });
         });
         if (response === null) return;
@@ -408,7 +418,7 @@ export function AccountTransactionEditSheet({
           };
         }
         saved.amount = amountChanged || Boolean(manual && addIncoming) || deletedEntry;
-        saved.date = transferChanged && dateChanged;
+        saved.date = dateChanged;
         saved.transfer = transferChanged;
         ofTransaction = false;
       }
@@ -439,17 +449,6 @@ export function AccountTransactionEditSheet({
           tagKeys,
         });
         saved.tags = true;
-      }
-      if (dateChanged && !saved.date) {
-        ofTransaction = true;
-        await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          // The bank's own day is no date of the person's: the row follows the bank again.
-          transactionDate:
-            data.transactionDate === bankDay ? null : data.transactionDate,
-        });
-        saved.date = true;
-        ofTransaction = false;
       }
       if (notesChanged) {
         await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
@@ -663,6 +662,8 @@ export function AccountTransactionEditSheet({
                 <div className="space-y-3">
                   {transferEdit.transferDestination.type !== "account" ? (
                     <p className="text-muted-foreground text-sm">{t("transferEdit.noteOnly")}</p>
+                  ) : destinationRefusal ? (
+                    <p role="alert" className="text-destructive-text text-sm">{t(`transferEdit.${destinationRefusal}`)}</p>
                   ) : preview.isError ? (
                     <Button type="button" variant="outline" onClick={() => void preview.refetch()}>{t("transferEdit.previewError")}</Button>
                   ) : preview.isPending ? (
@@ -701,7 +702,11 @@ export function AccountTransactionEditSheet({
                   <p className="text-muted-foreground text-sm">
                     {canFundWithGoal
                       ? t("goals.fund-transaction-description")
-                      : t("goals.fund-transaction-disabled")}
+                      : t(
+                          rowAmount < 0
+                            ? "goals.fund-transaction-no-amount"
+                            : "goals.fund-transaction-disabled",
+                        )}
                   </p>
                 </div>
                 <Button
@@ -710,10 +715,7 @@ export function AccountTransactionEditSheet({
                   disabled={!canFundWithGoal}
                   onClick={() =>
                     onFundGoal({
-                      currencyCode:
-                        transaction.appuserCurrencyKey?.code ??
-                        transaction.settlementCurrencyKey.code,
-                      maxAmount: maxFundAmount,
+                      amounts: fundable,
                       transactionKey: transaction.transactionKey,
                     })
                   }

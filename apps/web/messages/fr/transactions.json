@@ -225,6 +225,7 @@
     "activity": "Rapprochée de la transaction de la banque",
     "activity-date": "Vous aviez saisi le {date}",
     "links": {
+      "transfer": "un autre virement",
       "loan_repayment": "un remboursement de prêt",
       "reimbursement": "un remboursement",
       "expense_group": "un groupe de dépenses",

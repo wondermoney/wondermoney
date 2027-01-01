@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 
 import { expenseGroupKeys } from "@/lib/api/expense-group/keys";
+import { availableToAssignQueryKey } from "@/lib/api/goals/keys";
 import { insightsKey } from "@/lib/api/insights/keys";
 import { installmentPlanKeys } from "@/lib/api/installment-plans/keys";
 import { loanKeys } from "@/lib/api/loan/keys";
@@ -114,6 +115,8 @@ export const SCREENS = {
   // Home's credit cards, the household's (`useCreditCardSummaries` with no member).
   cardSummaries: ["credit-card-summaries", null],
   installmentPlans: installmentPlanKeys.list(7),
+  // What can be assigned to goals, with what budget categories hold beside it.
+  availableToAssign: availableToAssignQueryKey,
 } as const satisfies Record<string, QueryKey>;
 
 export type Screen = keyof typeof SCREENS;
@@ -151,10 +154,11 @@ export const MEMBER_SPENDING_SCREENS: Screen[] = [
   "budgetMonth",
 ];
 
-/** What `invalidateSpendingTotals` refreshes: those, and Home's insights. */
+/** What `invalidateSpendingTotals` refreshes: those, Home's insights and what budget categories hold. */
 export const SPENDING_SCREENS: Screen[] = [
   ...MEMBER_SPENDING_SCREENS,
   "insights",
+  "availableToAssign",
 ];
 
 /** The recurring series and their projections, but the budget forecast. */

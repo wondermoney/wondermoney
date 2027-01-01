@@ -115,6 +115,12 @@ describe("localized rent update tool page", () => {
       expect(copy.tenantOptions.companyModerate, lang).toMatch(/\S/);
       expect(copy.result.withholdingRate, lang).toMatch(/\S/);
       expect(copy.result.moderateAboveLimit, lang).toContain("{{limit}}");
+      // The 10% rate ended with 2026, and every locale names the article and the day.
+      for (const text of [copy.result.moderateRevoked, copy.result.moderateUntil2026, copy.guide.method.withholding]) {
+        expect(text, lang).toMatch(/106\.º.*71-D\/2026|71-D\/2026.*106\.º/);
+        expect(text, lang).toMatch(/(?<!\d)1(?:er|°|\.)? (?:de )?\p{L}+ (?:de )?2027/u);
+      }
+      expect(copy.guide.method.withholding, lang).not.toContain("2029");
       expect(copy.result.overThreeYears, lang).toMatch(/1077/);
       expect(copy.periodicities.quarterly, lang).toMatch(/\S/);
       expect(copy.periodUnits.quarterly, lang).toMatch(/\S/);

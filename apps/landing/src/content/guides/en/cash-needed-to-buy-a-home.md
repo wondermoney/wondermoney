@@ -1,9 +1,9 @@
 ---
 title: "How Much Cash You Need to Buy a Home: the Bill on the Deed Day"
-excerpt: A €250,000 home with a €50,000 down payment still takes €61,485.64 on the deed day. Follow the bill line by line, with the 2026 figures.
+excerpt: A €250,000 home with a €50,000 down payment still takes €61,245.10 on the deed day. Follow the bill line by line, with the 2027 figures.
 category: tax
 publishedAt: 2026-12-01T09:00:00.000Z
-lastReviewedAt: 2026-12-01T09:00:00.000Z
+lastReviewedAt: 2027-01-01T09:00:00.000Z
 relatedCalculators:
   - imt-calculator
   - credito-habitacao-jovem
@@ -12,9 +12,12 @@ references:
   - title: "CIMT, article 17: the IMT tables"
     url: https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cimt/Pages/cimt17.aspx
     publisher: Portal das Finanças
-  - title: Ofício Circulado 40129/2026, IMT tables I to VI
-    url: https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_circulado_40129_2026.pdf
-    publisher: Autoridade Tributária e Aduaneira
+  - title: Lei n.º 71-D/2026 (State Budget for 2027), article 110
+    url: https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855
+    publisher: Diário da República
+  - title: Lei n.º 21/90, the Azores and Madeira coefficient
+    url: https://files.diariodarepublica.pt/1s/1990/08/17900/31873187.pdf
+    publisher: Diário da República
   - title: Tabela Geral do Imposto do Selo (stamp duty table)
     url: https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/selo/Pages/ccod-selo-tabgiselo.aspx
     publisher: Portal das Finanças
@@ -33,15 +36,15 @@ references:
   - title: Millennium bcp price list, section 2 (mortgages)
     url: https://ind.millenniumbcp.pt/pt/Articles/Documents/precario/SECCAO_02.pdf
     publisher: Millennium bcp
-seoTitle: Cash needed to buy a home in 2026
-seoDescription: Down payment, IMT, stamp duty, property registration, the bank's appraisal and commissions. The deed-day bill, with the 2026 figures and official sources.
+seoTitle: Cash needed to buy a home in 2027
+seoDescription: Down payment, IMT, stamp duty, property registration, the bank's appraisal and commissions. The deed-day bill, with the 2027 figures and official sources.
 ---
 
 ## The bill arrives before the home
 
-On the deed day you do not pay the price of the home. You pay the part the bank does not finance, plus everything the State and the bank charge around it. On a €250,000 home with a €50,000 down payment and a €200,000 loan, the deed day takes €61,485.64: the down payment plus €11,485.64 of taxes, registration and bank charges.
+On the deed day you do not pay the price of the home. You pay the part the bank does not finance, plus everything the State and the bank charge around it. On a €250,000 home with a €50,000 down payment and a €200,000 loan, the deed day takes €61,245.10: the down payment plus €11,245.10 of taxes, registration and bank charges.
 
-This is the order in which the lines of the bill appear. The figures are 2026's, reviewed on 1 December 2026, and each one carries its source beside it.
+This is the order in which the lines of the bill appear. IMT is the one for deeds signed in 2027, reviewed on 1 January 2027. The other figures were reviewed on 1 December 2026, and each one carries its source beside it.
 
 ## 1. The down payment: what the bank will finance
 
@@ -53,15 +56,15 @@ The appraisal is the bank's and its result is not an estimate: it is the number 
 
 ## 2. IMT
 
-IMT is the tax on the transfer of the property, and its base is the higher of the price and the rateable value (VPT). On mainland owner-occupied homes the 2026 rates are progressive: 0% up to €106,346, 2% up to €145,470, 5% up to €198,347, 7% up to €330,539 and 8% up to €660,982, each band with its own deduction, and above the last progressive band the rate applies to the whole value (CIMT, article 17, and Ofício Circulado 40129/2026, table I, read on 1 December 2026).
+IMT is the tax on the transfer of the property, and its base is the higher of the price and the rateable value (VPT). On mainland owner-occupied homes the rates for deeds signed in 2027 are progressive: 0% up to €108,792, 2% up to €148,816, 5% up to €202,909, 7% up to €338,141 and 8% up to €676,185, each band with its own deduction, and above the last progressive band the rate applies to the whole value (CIMT, article 17, with the limits of Lei n.º 71-D/2026, article 110, read on 1 January 2027). A deed signed in 2026 follows that year's table, which the calculator keeps.
 
-On a €250,000 home, IMT is €7,042.04, or 2.8% of the price: the band's rate is 7%, but the deduction brings it down.
+On a €250,000 home, IMT is €6,801.50, or 2.7% of the price: the band's rate is 7%, but the deduction brings it down.
 
-If you are 35 or younger, this is your first home and you will live in it, there is the young-buyer exemption: full up to €330,539 and partial up to €660,982, with 8% only on the value above the full-exemption limit (Ofício Circulado 40129/2026, table II). In the Azores and Madeira the limits are €413,174 and €826,228 (tables IV and VI). Above €660,982 there is no exemption at all, and the conditions are checked on the deed day.
+If you are 35 or younger, this is your first home and you will live in it, there is the young-buyer exemption: full up to €338,141 and partial up to €676,185, with 8% only on the value above the full-exemption limit. In the Azores and Madeira the limits are €422,676 and €845,231: the mainland's multiplied by 1.25 (Lei n.º 21/90). The Tax Authority had not published the 2027 regional tables by 1 January. Above €676,185 on the mainland there is no exemption at all, and the conditions are checked on the deed day.
 
 ## 3. Stamp duty
 
-On the same purchase value, stamp duty is 0.8% (verba 1.1 of the Tabela Geral do Imposto do Selo, read on 1 December 2026): €2,000 on this home. If you take a loan, you also pay 0.6% of the amount borrowed (verba 17.1.3, loans of five years or more): €1,200 on the example's €200,000. The purchase and loan taxes add up to €10,242.04.
+On the same purchase value, stamp duty is 0.8% (verba 1.1 of the Tabela Geral do Imposto do Selo, read on 1 December 2026): €2,000 on this home. If you take a loan, you also pay 0.6% of the amount borrowed (verba 17.1.3, loans of five years or more): €1,200 on the example's €200,000. The purchase and loan taxes add up to €10,001.50.
 
 The young-buyer exemption reaches the purchase's stamp duty, as a deduction capped at 0.8% of the full-exemption limit (Código do Imposto do Selo, article 7-A), but not the loan's: the €1,200 is always charged, even with the full exemption.
 
@@ -82,7 +85,7 @@ It is worth separating the three kinds of line: IMT, stamp duty and the registra
 A €250,000 home as your own permanent residence on the mainland, with no young-buyer exemption, a €50,000 down payment and a €200,000 loan (80% LTV). These are the values the cash-to-buy-a-home calculator starts from:
 
 - Down payment: €50,000
-- IMT: €7,042.04
+- IMT: €6,801.50
 - Stamp duty on the purchase: €2,000
 - Stamp duty on the loan: €1,200
 - Registration of the purchase: €250
@@ -90,9 +93,9 @@ A €250,000 home as your own permanent residence on the mainland, with no young
 - Bank commissions (study, appraisal and formalisation): €290 + €230 + €195 = €715
 - Stamp duty on the commissions: €28.60
 
-Total on the deed day: €61,485.64, of which €11,485.64 is beyond the price. The price itself goes to the seller: the bank pays its financed part to the seller on the deed day.
+Total on the deed day: €61,245.10, of which €11,245.10 is beyond the price. The price itself goes to the seller: the bank pays its financed part to the seller on the deed day.
 
-On the same home bought outright, it is €259,292.04: the price plus €9,292.04 of IMT, stamp duty and registration, with no commissions and no appraisal, because there is no bank. And if you meet the young-buyer conditions, the same loan leaves the deed day at €52,443.60: you save €9,042.04 of IMT and purchase stamp duty, and the loan's stamp duty is still charged.
+On the same home bought outright, it is €259,051.50: the price plus €9,051.50 of IMT, stamp duty and registration, with no commissions and no appraisal, because there is no bank. And if you meet the young-buyer conditions, the same loan leaves the deed day at €52,443.60: you save €8,801.50 of IMT and purchase stamp duty, and the loan's stamp duty is still charged.
 
 ## 7. What this bill leaves out
 
@@ -108,4 +111,4 @@ On the same home bought outright, it is €259,292.04: the price plus €9,292.0
 
 Add the down payment and the deed-day costs to know how much money you must have set aside, and use the cash-to-buy-a-home calculator to change the price, the down payment, the region and the young-buyer exemption. If you are buying at 35 or younger, the youth mortgage simulator adds the State guarantee and its part of the bill. And the figure you end up with is the goal worth chasing: set a savings goal for that total.
 
-Always confirm the numbers on the day you ask for a proposal. The taxes change with each year's State Budget, the emoluments with the Regulamento Emolumentar and the commissions with each bank's price list. Everything on this page is 2026's, reviewed on 1 December 2026, and the sources are below.
+Always confirm the numbers on the day you ask for a proposal. The taxes change with each year's State Budget, the emoluments with the Regulamento Emolumentar and the commissions with each bank's price list. The IMT on this page is 2027's, reviewed on 1 January 2027. The rest was reviewed on 1 December 2026, and the sources are below.

@@ -4,6 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { test } from "vitest";
 
 import {
+  availableToAssignInQueryKey,
   availableToAssignQueryKey,
   goalQueryKey,
   goalsQueryKey,
@@ -29,10 +30,16 @@ import {
   invalidateAccounts,
   invalidateBudgets,
   invalidateCategories,
+  invalidateGoals,
+  invalidateHiddenTransactions,
+  invalidateMovedTransactions,
   invalidateNetWorth,
   invalidateRecurring,
+  invalidateRetypedTransactions,
   invalidateRuleRun,
+  invalidateSpendingOwners,
   invalidateSpendingTotals,
+  invalidateSplitTransactions,
   invalidateTransactions,
 } from "./queryInvalidation";
 
@@ -167,4 +174,45 @@ test("budget edits and spending changes each refresh budget versus actual once",
     assert.deepEqual(notRefetched(fetched), []);
     assert.deepEqual(refetchedTwice(fetched), []);
   }
+});
+
+// The assign dialog and the suggested contribution show what budget categories hold.
+const HELD_KEYS = [
+  availableToAssignQueryKey,
+  availableToAssignInQueryKey("USD"),
+];
+
+test.each([
+  ["a budget edit, an adjustment or a move", invalidateBudgets],
+  ["spending that counts differently", invalidateSpendingTotals],
+  ["a category that stops counting as spending", invalidateCategories],
+  ["another category or type", invalidateRetypedTransactions],
+  ["a split", invalidateSplitTransactions],
+  ["a hidden row", invalidateHiddenTransactions],
+  ["a rule run", invalidateRuleRun],
+  ["a new row", invalidateAccounts],
+  ["another amount or date, or a delete", invalidateMovedTransactions],
+  ["a change to a goal", invalidateGoals],
+])(
+  "what budget categories hold is read again once after %s",
+  async (_change, action) => {
+    const fetched = await refetchesAfter(HELD_KEYS, (qc) => action(qc));
+    assert.deepEqual([...fetched.values()], [1, 1]);
+  },
+);
+
+test("what budget categories hold is the household's, so it stays when spending moves between members", async () => {
+  const fetched = await refetchesAfter(HELD_KEYS, invalidateSpendingOwners);
+  assert.deepEqual([...fetched.values()], [0, 0]);
+});
+
+test("a change to a goal refreshes the goals, the budgets and budget versus actual, each once", async () => {
+  const keys = [
+    [...goalsQueryKey, {}],
+    ["budgets-full"],
+    ["budget", 3],
+    reportsKeys.budgetVsActual({}),
+  ];
+  const fetched = await refetchesAfter(keys, invalidateGoals);
+  assert.deepEqual([...fetched.values()], [1, 1, 1, 1]);
 });

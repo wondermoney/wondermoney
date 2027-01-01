@@ -225,6 +225,7 @@
     "activity": "Associada à transação do banco",
     "activity-date": "Tinhas registado {date}",
     "links": {
+      "transfer": "outra transferência",
       "loan_repayment": "um pagamento de empréstimo",
       "reimbursement": "um reembolso",
       "expense_group": "um grupo de despesas",

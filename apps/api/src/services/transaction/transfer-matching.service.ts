@@ -10,6 +10,7 @@ import { TransactionType } from '@entity/TransactionType';
 import { loadAccountAudiences } from '@service/account/account-access';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
@@ -351,6 +352,14 @@ export function transferMatchingBusy(): ConflictError {
   return new ConflictError('Transfers are being matched. Try again in a moment', ERROR_CODE.TRANSFER_MATCHING_BUSY);
 }
 
+/**
+ * Whether a change to the row's type, pair or life takes {@link lockTransferMatchingForPairing}. Its type
+ * decides, which whoever changes the row sees, so the wait and its refusal are the same for every transfer.
+ */
+export const maybePaired = (row: Pick<Transaction, 'manualTransferRole' | 'transactionTypeKey'>): boolean =>
+  row.manualTransferRole != null || TRANSFER_TYPES.includes(row.transactionTypeKey?.name ?? '');
+export const TRANSFER_TYPES = ['TRANSFER_IN', 'TRANSFER_OUT'];
+
 /** {@link lockTransferMatching} for a change to a pair a person made: a bounded wait, then 409 `transfer_matching_busy`. */
 export async function lockTransferMatchingForPairing(em: EntityManager, tenantKey: number): Promise<void> {
   try {
@@ -511,7 +520,7 @@ export async function rematchTransfersAfterEdit(em: EntityManager, input: { date
   } catch (error) {
     await queueTransferRematch(em, input.tenantKey, dates);
     const days = dayRanges(ranges);
-    logger.warn({ error: error instanceof Error ? error.message : String(error), firstDay: days[0]?.first, lastDay: days.at(-1)?.last, tenantKey: input.tenantKey }, 'Transfer matching after an edit failed');
+    logger.warn({ error: errorText(error), firstDay: days[0]?.first, lastDay: days.at(-1)?.last, tenantKey: input.tenantKey }, 'Transfer matching after an edit failed');
     return null;
   }
 }

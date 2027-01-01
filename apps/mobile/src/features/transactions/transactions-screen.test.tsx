@@ -4,6 +4,7 @@ import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import * as analytics from '@/lib/telemetry/analytics'
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { localCalendarDay } from '@/lib/dates/transaction-date'
 import { inTimeZone } from '@/test/time-zone'
@@ -653,6 +654,13 @@ describe('TransactionsScreen', () => {
       return view
     }
     const repays = { loanKey: 7, loanKeys: [7], loanName: 'Car', principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
+
+    it('keeps the editor and what was typed when a question about the edit is cancelled', async () => {
+      const view = await refuse('dismissed')
+      expect(view.getByLabelText('Transaction amount')).toHaveDisplayValue('45')
+      expect(view.getByRole('button', { name: 'Save amount' })).toBeEnabled()
+      expect(view.queryByText(/reviewResult|could not be changed|cancelled/)).toBeNull()
+    })
 
     it('names the most an amount can be', async () => {
       const view = await refuse({ max: 42.5, currency: 'EUR' })
@@ -1357,6 +1365,55 @@ describe('TransactionsScreen', () => {
       expect(view.queryByRole('switch', { name: 'Add the incoming transaction' })).not.toBeOnTheScreen()
       await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
       expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 } })
+    })
+
+    const chooseSavingsPot = async (view: View) => {
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Savings pot' }))
+    }
+
+    it.each([
+      ['transfer-linked', /already linked to an incoming transaction.*Save without adding one/],
+      ['destination-not-manual', /closed or connected to a bank.*Choose another account/],
+      ['destination-not-found', /no longer available. Choose another one/],
+    ] as const)('says in the sheet why a destination was refused (%s), and keeps the amount typed', async (result, reason) => {
+      const setTransfer = jest.fn().mockResolvedValueOnce(result).mockResolvedValueOnce('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: null, differentCurrency: true })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: destinations })
+      await chooseSavingsPot(view)
+      await fireEvent.changeText(view.getByLabelText('Amount received (USD)'), '65.25')
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(within(view.getByTestId('transfer-entry-sheet')).getByText(reason)).toBeOnTheScreen()
+      expect(view.getByLabelText('Amount received (USD)')).toHaveDisplayValue('65.25')
+      // Saved without the incoming side, as the reason suggests.
+      await fireEvent(view.getByRole('switch', { name: 'Add the incoming transaction' }), 'valueChange', false)
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenLastCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 } })
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      expect(view.queryByText(reason)).not.toBeOnTheScreen()
+    })
+
+    it('closes the sheet with the general message for any other refusal', async () => {
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: 50, differentCurrency: false })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: jest.fn().mockResolvedValue('error'), onPreviewTransfer: preview, transferDestinations: destinations })
+      await chooseSavingsPot(view)
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      expect(view.getByText('The selected transactions could not be changed. Try again')).toBeOnTheScreen()
+    })
+
+    it.each([
+      [new ApiError('http', 404, { serverCode: 'transfer_destination_not_found' }), 'This destination is no longer available. Choose another one.'],
+      [new ApiError('http', 500), 'Could not check the destination. Try again.'],
+    ])('says why a chosen destination could not be checked (%s)', async (error, message) => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      const setTransfer = jest.fn()
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: jest.fn().mockRejectedValue(error), transferDestinations: destinations })
+      await chooseSavingsPot(view)
+      await waitFor(() => expect(alert).toHaveBeenCalledWith(message))
+      expect(setTransfer).not.toHaveBeenCalled()
+      alert.mockRestore()
     })
 
     it('marks money going out as a transfer to the portfolio it was sent to', async () => {

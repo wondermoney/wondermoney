@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
@@ -37,6 +38,7 @@ export function BudgetDetailHeader({
   accountCount,
   primaryAction,
   view,
+  period,
   lead,
   figure,
   onBack,
@@ -53,6 +55,8 @@ export function BudgetDetailHeader({
   accountCount: number | null
   primaryAction?: React.ReactNode
   view: BudgetView
+  /** The month or year `lead` shows. With large text the switch goes under it when it has no room. */
+  period: string
   /** The left of the control row: the month navigator, or the year. */
   lead?: React.ReactNode
   /** The headline figure block, under the control row. */
@@ -68,6 +72,7 @@ export function BudgetDetailHeader({
 }) {
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const control = useFigureRow(period.replaceAll(' ', '\u00a0'), 'bodyStrong', view === 'month' ? NAVIGATOR_INSET : 0)
   const accountsLabel = accountCount === null ? t('budgetAccounts.title')
     : accountCount === 0 ? t('budgetMonth.linkAccount') : t('budgetMonth.accountsLinked', { count: accountCount })
   const actions = [
@@ -99,11 +104,11 @@ export function BudgetDetailHeader({
       </View>
       {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
       {lead || onChangeView ? (
-        <View style={styles.controlRow}>
-          <View style={styles.controlLead}>{lead}</View>
+        <View style={[control.row, styles.controlRow]}>
+          <View style={control.row ? control.name : styles.controlLead}>{lead}</View>
           {onChangeView ? (
             // The control aligns itself to the top; the view centres it on the period.
-            <View>
+            <View style={control.figure}>
               <SegmentedControl
                 accessibilityLabel={t('budgetMonth.viewByLabel')}
                 onChange={(next) => { if (!disabled && next !== view) onChangeView(next) }}
@@ -129,6 +134,9 @@ export function BudgetDetailHeader({
     </View>
   )
 }
+
+/** What the navigator takes beside its month: two arrows, the gaps and the month's own padding. */
+const NAVIGATOR_INSET = 2 * (themeTokens.size.controlSmall + themeTokens.spacing[1] + themeTokens.spacing[1])
 
 /** "‹ November 2026 ›": compact 36pt chevron buttons either side of the month. */
 export function MonthNavigator({ period, range, onPrevious, onNext, previousDisabled, nextDisabled }: {
@@ -253,7 +261,7 @@ export function SpentBar({ line, currency, locale, testID }: { line: BudgetCateg
     <View style={styles.bar}>
       <View style={styles.barTrack}>
         <Measure
-          label={t('budgetMonth.measureLabel', { name: line.name, spent: money(line.spent), planned: money(line.planned) })}
+          label={t('budgetMonth.measureLabel', { name: line.name, spent: money(line.spent), available: money(line.planned) })}
           planned={line.planned}
           spent={line.spent}
           testID={testID}
@@ -286,6 +294,7 @@ export function BudgetLine({ category, view, currency, locale, separated = false
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
+  const head = useFigureRow(category.name, indented ? 'body' : 'bodyStrong')
   const money = (value: number) => formatMoney(value, { locale, currency })
   const remainingLabel = t(view === 'month' ? 'budgetMonth.monthlyRemaining' : 'budgetMonth.annualRemaining')
   return (
@@ -293,9 +302,9 @@ export function BudgetLine({ category, view, currency, locale, separated = false
       <View style={styles.lineRow}>
         <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} size={indented ? 'sm' : 'md'} />
         <View style={styles.lineMain}>
-          <View style={styles.lineHead}>
-            <Text numberOfLines={2} style={styles.lineName} variant={indented ? 'body' : 'bodyStrong'}>{category.name}</Text>
-            <View accessibilityLabel={[remainingLabel, money(category.remaining), category.overspent ? t('budgets.overspent') : null].filter(Boolean).join(', ')} accessible style={styles.left}>
+          <View style={[styles.lineHead, head.row]}>
+            <Text numberOfLines={2} style={head.name} variant={indented ? 'body' : 'bodyStrong'}>{category.name}</Text>
+            <View accessibilityLabel={[remainingLabel, money(category.remaining), category.overspent ? t('budgets.overspent') : null].filter(Boolean).join(', ')} accessible style={[styles.left, head.figure]}>
               {category.overspent ? <Icon color={palette.destructiveText} name="alert-triangle" size={14} /> : null}
               <Text numberOfLines={1} tone={category.overspent ? 'destructive' : 'default'} variant="amountBase">{money(category.remaining)}</Text>
             </View>
@@ -427,7 +436,7 @@ const styles = StyleSheet.create({
   titleBlock: { gap: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   titleMain: { flex: 1, minWidth: 0 },
-  controlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
+  controlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[2] },
   controlLead: { flexShrink: 1, minWidth: 0 },
   navigator: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   arrow: {
@@ -454,7 +463,6 @@ const styles = StyleSheet.create({
   lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[3] },
   lineMain: { flex: 1, minWidth: 0, gap: themeTokens.spacing[2] },
   lineHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  lineName: { flex: 1, minWidth: 0 },
   left: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   lineMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
   bar: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

@@ -58,6 +58,18 @@ const SHORTCUT_BAR = 68.5
 
 let focused: { measureLayout: jest.Mock } | null = null
 
+/** The sheet's scroll view, and the view around it, which the panel lays out. */
+function scrollerOf(panel: string) {
+  const views = screen.getByTestId(panel).children.filter((child) => typeof child !== 'string')
+  for (const area of views) {
+    const scroller = area.children.find((child) => typeof child !== 'string' && child.props.keyboardShouldPersistTaps)
+    if (scroller && typeof scroller !== 'string') return { area, scroller }
+  }
+  throw new Error('The sheet has no scroll view')
+}
+
+const overflowOf = (view: { props: Record<string, unknown> }) => (StyleSheet.flatten(view.props.style as never) as { overflow?: string }).overflow
+
 /** Where a sheet's panel rests: the scrim's padding is how far it sits above the window's bottom edge. */
 function liftOf(dismissLabel: string): number {
   const scrim = screen.getByLabelText(dismissLabel).parent
@@ -254,6 +266,21 @@ describe('a bottom sheet and the keyboard', () => {
     expect(liftOf('Close sort')).toBe(0)
   })
 
+  it.each([
+    ['a sheet', <Sheet closeLabel="Close" footer={<Text>Save</Text>} key="sheet" onClose={() => {}} testID="panel" title="Filters" visible><Text>Body</Text></Sheet>],
+    ['an option sheet', <OptionSheet key="options" onClose={() => {}} onSelect={() => {}} options={[{ value: 'one', label: 'One' }]} testID="panel" title="Filters" visible />],
+  ])('clips the scroll view of %s in a view of its own, and leaves the panel its shadow', async (_, element) => {
+    // While the keyboard leaves, the scroll view can be at its full height with the panel still growing.
+    // Only the two clipping properties show here; the animation is native.
+    await render(element)
+    const { area, scroller } = scrollerOf('panel')
+    expect(overflowOf(area)).toBe('hidden')
+    expect(area.children).toEqual([scroller])
+    // iOS draws no shadow for a view that clips.
+    expect(StyleSheet.flatten(screen.getByTestId('panel').props.style)).toMatchObject({ shadowOpacity: 0.18 })
+    expect(overflowOf(screen.getByTestId('panel'))).toBeUndefined()
+  })
+
   it('scrolls the focused field back into view when the keyboard shortens the panel', async () => {
     const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, 'scrollTo')
     jest.spyOn(ScrollView.prototype as unknown as { getInnerViewRef: () => object }, 'getInnerViewRef').mockReturnValue({})
@@ -265,8 +292,7 @@ describe('a bottom sheet and the keyboard', () => {
       </Sheet>,
     )
     focused = { measureLayout: jest.fn((_relativeTo, onSuccess: (x: number, y: number, w: number, h: number) => void) => onSuccess(0, field.top, 760, field.height)) }
-    const scroller = screen.getByTestId('panel').children.find((child) => typeof child !== 'string' && child.props.onScroll)
-    if (!scroller || typeof scroller === 'string') throw new Error('The sheet has no scroll view')
+    const { scroller } = scrollerOf('panel')
     const layout = (height: number) => fireEvent(scroller, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 760, height } } })
 
     await layout(900)
@@ -356,6 +382,11 @@ describe('a bottom sheet and the keyboard on Android', () => {
     }
     return rerender
   }
+
+  it('doesn’t clip around the scroll view, as the panel has no layout animation', async () => {
+    await renderSheet()
+    expect(overflowOf(scrollerOf('panel').area)).toBeUndefined()
+  })
 
   it('rises onto the keyboard while a field in it has focus, and comes back down when it hides', async () => {
     await renderSheet()

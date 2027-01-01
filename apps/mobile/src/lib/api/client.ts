@@ -16,6 +16,7 @@ import {
 } from '../auth/session-operation-scope'
 import { describeContractDrift, type ContractDrift } from './contract-drift'
 import { ApiError, MATCH_LINKS } from './errors'
+import { parsePairedEntryQuestion } from './paired-entry-question'
 import type { WriteDispatchState } from './errors'
 import { requestLimitMs, STREAM_SILENCE_LIMIT_MS } from './request-limits'
 import {
@@ -282,6 +283,7 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
   // A refused match names what the bank's transaction is linked to, by kinds from a fixed list.
   const sentLinks = envelope?.details?.links
   const matchLinks = typeof sentLinks === 'string' ? MATCH_LINKS.filter((link) => sentLinks.split(',').includes(link)) : []
+  const pairedEntryQuestion = serverCode === 'transfer_decision_required' ? parsePairedEntryQuestion(envelope?.details) : undefined
   const path = envelope?.details?.path
   const requestPath = typeof path === 'string' && REQUEST_PATH.test(path) ? path : undefined
   const sentMax = envelope?.details?.max
@@ -293,6 +295,7 @@ const mapHttpFailure = (response: HttpResponse, options?: { keepsBadRequestMessa
     ...(serverCode === undefined ? {} : { serverCode }),
     ...(addressIndex === undefined ? {} : { addressIndex }),
     ...(matchLinks.length === 0 ? {} : { matchLinks }),
+    ...(pairedEntryQuestion === undefined ? {} : { pairedEntryQuestion }),
     ...(requestPath === undefined ? {} : { requestPath }),
     ...(max === undefined ? {} : { max }),
     ...(currency === undefined ? {} : { currency }),

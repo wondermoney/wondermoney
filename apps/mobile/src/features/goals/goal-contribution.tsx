@@ -20,6 +20,7 @@ import { themeTokens } from '@/theme/tokens'
 
 import { ReserveEditor } from './goal-detail-screen'
 import { availableToAssignEndpoint } from './goals-contract'
+import { HeldInBudget } from './held-in-budget'
 import { availableToAssignKey } from './query-keys'
 import type { useGoalMutations } from './use-goal-mutations'
 import type { useGoals } from './use-goals'
@@ -84,7 +85,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
   if (announcement) return <Text accessibilityLiveRegion="polite" tone="success" variant="meta">{announcement}</Text>
   if (!visible || !offer) return null
 
-  const assign = async (before: Contribution, amount: number) => {
+  const assign = async (before: Contribution, amount: number, note?: string) => {
     checking.current = true
     try {
       const [list, balance, person] = await Promise.all([goals.refetch(), capacity.refetch(), profile.refetch()])
@@ -95,7 +96,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
         setStale(true)
         throw new Error('Contribution changed')
       }
-      await mutation.mutateAsync({ kind: 'assign', goalId: before.goalKey, amount, currency: before.currencyCode })
+      await mutation.mutateAsync({ kind: 'assign', goalId: before.goalKey, amount, currency: before.currencyCode, note })
     } finally {
       checking.current = false
     }
@@ -116,6 +117,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
           </View>
         ))}
       </View>
+      <HeldInBudget held={capacity.data?.heldInBudget} available={offer.available} currency={offer.currencyCode} locale={locale} />
       <Text variant="meta" tone="muted">{t('goals.contribution.why')}</Text>
       <View style={styles.row}>
         <Button label={t('goals.contribution.review')} variant="secondary" onPress={() => { setStale(false); setEditor({ offer, assigned: review.open() }) }} />
@@ -127,12 +129,14 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
             key={locale}
             action="assign"
             review={preview}
+            heldInBudget={capacity.data?.heldInBudget}
             goal={preview}
             locale={locale}
             pending={mutation.isGoalPending(preview.goalKey)}
             disabled={mutation.isGoalWriteBlocked(preview.goalKey)}
             isGoalWriteBlocked={() => checking.current || mutation.isGoalWriteBlocked(preview.goalKey)}
-            onWrite={amount => assign(preview, amount)}
+            takesNote={mutation.takesNote}
+            onWrite={(amount, note) => assign(preview, amount, note)}
             onCancel={close}
             onSuccess={message => { editor?.assigned(); setAnnouncement(message); close(); dismiss() }}
           />

@@ -52,7 +52,7 @@ describe("localized vehicle tax (IUC) tool page", () => {
 
   it.each(SUPPORTED_LANGS)("names the State Budget article that keeps the diesel surcharge in %s", (lang) => {
     const { guide } = localeCopy(lang, "src");
-    expect(guide.sourceBudget).toMatch(/94.*73-A\/2025/);
+    expect(guide.sourceBudget).toMatch(/121.*71-D\/2026/);
     expect(guide.sourceDiesel).toContain("82-B/2014");
   });
 
