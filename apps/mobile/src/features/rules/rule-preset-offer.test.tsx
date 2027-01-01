@@ -14,6 +14,18 @@ const mockRead = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
 }))
+const mockStorage = new Map<string, string>()
+let mockOwner = 1
+let mockMember = 3
+let mockServer = 'https://one.example.invalid'
+jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: mockServer }) }))
+jest.mock('@/features/household/use-household', () => ({
+  useHousehold: () => ({ data: { viewerAppuserKey: mockMember, members: [{ appuserKey: mockOwner, role: 'owner' }, { appuserKey: mockMember, role: 'member' }] } }),
+}))
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (key: string) => mockStorage.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => { mockStorage.set(key, value) },
+}))
 let mockRegion = 'PT'
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'fr-FR', regionCode: mockRegion }] }))
 
@@ -57,6 +69,10 @@ const renderOffer = async (locale = 'en', onInstalled = jest.fn(), atLimit = fal
 describe('RulePresetOffer', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockStorage.clear()
+    mockOwner = 1
+    mockMember = 3
+    mockServer = 'https://one.example.invalid'
     mockRegion = 'PT'
     list = { presets: [summary('pt-PT', 2), summary('es-ES', 2)], suggested: 'pt-PT' }
     mockRead.mockImplementation(async (endpoint: { path: string }) => {
@@ -173,12 +189,47 @@ describe('RulePresetOffer', () => {
     expect(mockWrite).not.toHaveBeenCalled()
   })
 
-  it('goes away after Not now', async () => {
+  it('remembers Not now after reopening Rules and still lets the person browse that set', async () => {
     const view = await renderOffer()
-
     await fireEvent.press(await view.findByRole('button', { name: 'Not now' }))
-
     expect(view.queryByText('Start with rules for Portugal')).not.toBeOnTheScreen()
+    await view.unmount()
+
+    const reopened = await renderOffer()
+    await waitFor(() => expect(reopened.getByRole('button', { name: 'Presets' })).toBeEnabled())
+    await fireEvent.press(reopened.getByRole('button', { name: 'Presets' }))
+    await fireEvent.press(await reopened.findByText('Portugal'))
+    expect(await reopened.findByText('EDP Comercial')).toBeOnTheScreen()
+    await fireEvent.press(reopened.getByRole('button', { name: 'Cancel' }))
+    expect(reopened.queryByText('Start with rules for Portugal')).not.toBeOnTheScreen()
+    expect(mockWrite).not.toHaveBeenCalled()
+  })
+
+  it('keeps dismissals separate by country, member, household and server', async () => {
+    const first = await renderOffer()
+    await fireEvent.press(await first.findByRole('button', { name: 'Not now' }))
+    await first.unmount()
+
+    list.suggested = 'es-ES'
+    const spain = await renderOffer()
+    expect(await spain.findByText('Start with rules for Spain')).toBeOnTheScreen()
+    await fireEvent.press(spain.getByRole('button', { name: 'Not now' }))
+    await spain.unmount()
+
+    list.suggested = 'pt-PT'
+    for (const [owner, member, server] of [[2, 3, 'one'], [1, 4, 'one'], [1, 3, 'two']] as const) {
+      mockOwner = owner
+      mockMember = member
+      mockServer = `https://${server}.example.invalid`
+      const other = await renderOffer()
+      expect(await other.findByText('Start with rules for Portugal')).toBeOnTheScreen()
+      await other.unmount()
+    }
+
+    mockServer = 'https://one.example.invalid'
+    const original = await renderOffer()
+    await waitFor(() => expect(original.getByRole('button', { name: 'Presets' })).toBeEnabled())
+    expect(original.queryByRole('button', { name: 'Not now' })).toBeNull()
   })
 })
 

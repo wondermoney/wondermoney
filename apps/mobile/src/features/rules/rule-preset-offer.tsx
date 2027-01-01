@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, StyleSheet, View } from 'react-native'
 
+import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { Button } from '@/components/ui/button'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
+import { useHousehold } from '@/features/household/use-household'
 import { SettingsNotice } from '@/features/more/settings-ui'
+import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { ApiError } from '@/lib/api/errors'
+import { getBetterAuthStoragePrefix } from '@/lib/auth/cookie-prefix'
 import { phoneRegion } from '@/lib/i18n/phone-language'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
@@ -26,44 +30,30 @@ export function RulePresetOffer({ atLimit = false, onInstalled }: { atLimit?: bo
   // The language alone: the API takes the region of `pt-PT` for a country, ahead of the phone's own.
   const language = (i18n.resolvedLanguage ?? i18n.language ?? 'en').split('-')[0]
   const query = useRulePresets({ language, region: phoneRegion() })
-  const [dismissed, setDismissed] = useState<string | null>(null)
+  const server = useServerSwitch()?.apiBaseUrl
+  const { data: household } = useHousehold()
   const [choosing, setChoosing] = useState(false)
   const [previewing, setPreviewing] = useState<string | null>(null)
   const presets = query.data?.presets ?? []
   const suggested = presets.find((preset) => preset.code === query.data?.suggested)
-  const visible = Boolean(!atLimit && suggested && suggested.installedCount * 2 < suggested.ruleCount && dismissed !== suggested.code)
-  useTrackNudgeShown('ready_made_rules', visible)
+  // The household response identifies the household by its owner, as for the monthly review.
+  const owner = household?.members.find((member) => member.role === 'owner')
+  const member = household?.viewerAppuserKey
+  const scope = server && owner && member && suggested
+    ? `${getBetterAuthStoragePrefix(server)}.rule-preset.${owner.appuserKey}.${member}.${suggested.code}`
+    : null
 
   const name = (code: string) => t(`rulePresets.names.${code}`, { defaultValue: code })
 
   return (
     <>
-      {visible && suggested ? (
-        <SettingsNotice
-          action={(
-            <View style={styles.actions}>
-              <Button
-                label={t('rulePresets.offer.dismiss')}
-                onPress={() => {
-                  captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'ready_made_rules' })
-                  setDismissed(suggested.code)
-                }}
-                size="sm"
-                variant="ghost"
-              />
-              <Button
-                label={t('rulePresets.offer.preview')}
-                onPress={() => {
-                  captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'ready_made_rules' })
-                  setPreviewing(suggested.code)
-                }}
-                size="sm"
-                variant="secondary"
-              />
-            </View>
-          )}
-          message={t('rulePresets.offer.description', { count: suggested.ruleCount - suggested.installedCount })}
-          title={t('rulePresets.offer.title', { name: name(suggested.code) })}
+      {!atLimit && suggested && scope && suggested.installedCount * 2 < suggested.ruleCount ? (
+        <PresetSuggestion
+          key={scope}
+          scope={scope}
+          count={suggested.ruleCount - suggested.installedCount}
+          name={name(suggested.code)}
+          onPreview={() => setPreviewing(suggested.code)}
         />
       ) : null}
       {query.isError && !presets.length ? (
@@ -95,6 +85,42 @@ export function RulePresetOffer({ atLimit = false, onInstalled }: { atLimit?: bo
       ) : null}
       {previewing ? <RulePresetSheet atLimit={atLimit} code={previewing} name={name(previewing)} onClose={() => setPreviewing(null)} onInstalled={onInstalled} /> : null}
     </>
+  )
+}
+
+function PresetSuggestion({ scope, count, name, onPreview }: { scope: string; count: number; name: string; onPreview: () => void }) {
+  const { t } = useTranslation()
+  const { loaded, dismissed, dismiss } = useTimedDismissal(scope, Number.MAX_SAFE_INTEGER)
+  useTrackNudgeShown('ready_made_rules', loaded && !dismissed)
+  if (!loaded || dismissed) return null
+
+  return (
+    <SettingsNotice
+      action={(
+        <View style={styles.actions}>
+          <Button
+            label={t('rulePresets.offer.dismiss')}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'ready_made_rules' })
+              dismiss()
+            }}
+            size="sm"
+            variant="ghost"
+          />
+          <Button
+            label={t('rulePresets.offer.preview')}
+            onPress={() => {
+              captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'ready_made_rules' })
+              onPreview()
+            }}
+            size="sm"
+            variant="secondary"
+          />
+        </View>
+      )}
+      message={t('rulePresets.offer.description', { count })}
+      title={t('rulePresets.offer.title', { name })}
+    />
   )
 }
 
