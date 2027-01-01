@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { parsePortfolioTaxReview, PORTFOLIO_TAX_FILE_MAX_BYTES } from '@wondermoney/shared/portfolio-tax-review';
+import { PORTFOLIO_TAX_FILE_MAX_BYTES } from '@wondermoney/shared/portfolio-tax-review';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/checkbox';
 import { DateField } from '@/components/ui/dateField';
@@ -7,8 +7,8 @@ import { FieldMessage } from '@/components/ui/fieldMessage';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { appPortfolioUrl } from '@/lib/appLinks';
-import { ASSET_KINDS, INVESTMENT_TAX, type InvestmentOperation } from '@/lib/calculators/investmentTax';
-import { draftPortfolioSale, needsMonetaryCorrection, reviewedPortfolioOperations, type PortfolioSaleDraft } from '@/lib/calculators/portfolioTaxReview';
+import { ASSET_KINDS, INVESTMENT_TAX, type InvestmentOperation, type InvestmentTaxYear } from '@/lib/calculators/investmentTax';
+import { draftPortfolioSale, isOutsideReportYear, needsMonetaryCorrection, readPortfolioTaxReview, reviewedPortfolioOperations, type PortfolioSaleDraft } from '@/lib/calculators/portfolioTaxReview';
 import { formatMoney, toIntlLocale } from '@/lib/numberFormat';
 import { useTranslations } from '@/lib/reactTranslations';
 import CalculatorInput from './CalculatorInput';
@@ -16,11 +16,14 @@ import CalculatorInput from './CalculatorInput';
 const k = (key: string) => `tools.investmentTax.portfolio.${key}`;
 
 /** Local files are held in memory only. Unreviewed accounting rows never enter the estimate. */
-export default function PortfolioSalesReview({ onApply }: {
-  onApply: (operations: InvestmentOperation[], replace: boolean) => void;
+export default function PortfolioSalesReview({ year, onApply }: {
+  /** The year of the sales already in the estimate. */
+  year: InvestmentTaxYear;
+  onApply: (operations: InvestmentOperation[], replace: boolean, year: InvestmentTaxYear) => void;
 }) {
   const { t, locale } = useTranslations();
   const [drafts, setDrafts] = useState<PortfolioSaleDraft[]>([]);
+  const [reportYear, setReportYear] = useState<InvestmentTaxYear>(year);
   const [error, setError] = useState('');
   const [applied, setApplied] = useState(false);
   const [replace, setReplace] = useState(true);
@@ -29,6 +32,7 @@ export default function PortfolioSalesReview({ onApply }: {
   const readVersion = useRef(0);
   const operations = reviewedPortfolioOperations(drafts);
   const duplicate = !replace && drafts.some((row) => appliedKeys.current.has(row.source.transactionKey));
+  const otherYear = !replace && reportYear !== year;
   const update = (id: string, patch: Partial<PortfolioSaleDraft>) => {
     setDrafts((rows) => rows.map((row) => row.id === id ? { ...row, confirmed: false, ...patch } : row));
   };
@@ -44,8 +48,9 @@ export default function PortfolioSalesReview({ onApply }: {
     setApplied(false);
     try {
       if (file.size > PORTFOLIO_TAX_FILE_MAX_BYTES) throw new Error('size');
-      const report = parsePortfolioTaxReview(await file.text(), INVESTMENT_TAX.incomeYear);
+      const { report, year: fileYear } = readPortfolioTaxReview(await file.text());
       if (version !== readVersion.current) return;
+      setReportYear(fileYear);
       setDrafts(report.sales.map((sale) => draftPortfolioSale(sale, report.reportCurrency, String(sequence.current++))));
     } catch {
       if (version !== readVersion.current) return;
@@ -104,6 +109,7 @@ export default function PortfolioSalesReview({ onApply }: {
             {(row.reportCurrency !== 'EUR' || row.source.currencyCode !== 'EUR') && <FieldMessage tone="status">{t(k('currencyWarning'))}</FieldMessage>}
             {row.source.feeConversionIncomplete && <FieldMessage tone="status">{t(k('feeWarning'))}</FieldMessage>}
             {!row.source.holdingPeriodStart && <FieldMessage tone="status">{t(k('dateWarning'))}</FieldMessage>}
+            {isOutsideReportYear(row) && <FieldMessage tone="error" role="alert">{t(k('yearWarning'), { year: String(reportYear) })}</FieldMessage>}
             {needsMonetaryCorrection(row) && <FieldMessage tone="error" role="alert">{t(k('correctionWarning'))}</FieldMessage>}
             <div className="space-y-1.5">
               <label htmlFor={`portfolio-review-${row.id}-asset`} className="block text-sm font-medium">{t('tools.investmentTax.fields.asset')}</label>
@@ -128,11 +134,12 @@ export default function PortfolioSalesReview({ onApply }: {
         <FieldMessage>{t(k('splitHelp'))}</FieldMessage>
         <CheckboxField label={t(k('replace'))} checked={replace} onChange={setReplace} />
         {duplicate && <FieldMessage tone="error" role="alert">{t(k('duplicate'))}</FieldMessage>}
-        <Button type="button" className="min-h-11" disabled={!operations || duplicate} onClick={() => {
-          if (!operations || duplicate) return;
+        {otherYear && <FieldMessage tone="error" role="alert">{t(k('otherYear'), { file: String(reportYear), year: String(year) })}</FieldMessage>}
+        <Button type="button" className="min-h-11" disabled={!operations || duplicate || otherYear} onClick={() => {
+          if (!operations || duplicate || otherYear) return;
           if (replace) appliedKeys.current.clear();
           drafts.forEach((row) => appliedKeys.current.add(row.source.transactionKey));
-          onApply(operations, replace);
+          onApply(operations, replace, reportYear);
           setDrafts([]);
           setApplied(true);
         }}>{t(k('apply'))}</Button>

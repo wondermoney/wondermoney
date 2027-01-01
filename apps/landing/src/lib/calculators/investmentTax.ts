@@ -2,7 +2,11 @@
  * Portuguese IRS on the sale of listed shares and ETF units by an individual tax resident, in
  * integer cents. Educational estimate only.
  *
- * Rules (CIRS as republished, checked on the Portal das Finanças on 2026-12-01, for 2026 income):
+ * Rules (CIRS as republished, checked on the Portal das Finanças, and Lei n.º 71-D/2026, de 31 de
+ * dezembro, read in the Diário da República on 2027-01-01), for the income of 2026 and 2027. For
+ * these sales the 2027 budget changes only the brackets of art. 68 and the start of the surcharge of
+ * art. 68-A (its art. 92.º): arts. 43, 48, 51, 55 and 72 are not in its list, so the 28%, the
+ * holding periods and the loss carry-forward stay.
  * - A sale of shares or of ETF units is a mais-valia of category G, art. 10(1)(b). The assets of
  *   art. 10(1)(k) are out of scope, as is the 50% inclusion of art. 43(3) for unlisted micro and
  *   small companies.
@@ -19,8 +23,8 @@
  *   englobar category G (art. 72(13)), which taxes it at the general rates of art. 68 plus the
  *   solidarity surcharge of art. 68-A. Englobamento is compulsory, for the part of the balance that
  *   comes from assets held less than 365 days, when the taxable income including that balance
- *   reaches the last bracket of art. 68(1) (art. 72(14)): EUR 86 634 for 2026 income, the value in
- *   Decreto-Lei n.º 212/2026.
+ *   reaches the last bracket of art. 68(1) (art. 72(14)): EUR 86 634 for 2026 income (Decreto-Lei
+ *   n.º 212/2026) and EUR 89 995 for 2027 income (Lei n.º 71-D/2026).
  * - A negative balance can be carried forward five years only when the holder opts, or is obliged,
  *   to englobar (art. 55(1)(d)), so a loss carried from a previous year only counts here in the
  *   aggregation option.
@@ -38,6 +42,7 @@
  *
  * Money is handled in integer cents internally and returned in euros.
  */
+import { IRS_ANNUAL_TABLES_2026, IRS_INCOME_RULES_2027, solidaritySurchargeCents, type IrsIncomeRules } from "./irsAnnual";
 import { annualBracketTaxCents } from "./payroll";
 import { calendarDay } from "@wondermoney/shared/portfolio-tax-review";
 
@@ -121,26 +126,37 @@ export type BrokerLocation = "portugal" | "abroad";
 
 export const BROKER_LOCATIONS = ["portugal", "abroad"] as const satisfies readonly BrokerLocation[];
 
+/** The income years the estimate covers: the year of the sales, one at a time. */
+export const INVESTMENT_TAX_YEARS = [2026, 2027] as const;
+export type InvestmentTaxYear = (typeof INVESTMENT_TAX_YEARS)[number];
+/** The year the calculator starts from, and the one the guide's example uses. */
+export const INVESTMENT_TAX_YEAR: InvestmentTaxYear = 2027;
+
+/** What changes with the year: the brackets of art. 68 and the surcharge of art. 68-A. */
+const YEAR_RULES: Readonly<Record<InvestmentTaxYear, IrsIncomeRules>> = {
+  2026: IRS_ANNUAL_TABLES_2026,
+  2027: IRS_INCOME_RULES_2027,
+};
+
+/**
+ * Lower limit of the last bracket of art. 68(1), in cents: the threshold art. 72(14) tests the
+ * taxable income against.
+ */
+export function compulsoryAggregationCents(year: InvestmentTaxYear): number {
+  return YEAR_RULES[year].brackets.at(-2)!.upToCents!;
+}
+
+/** Where the solidarity surcharge starts and where its top rate does (art. 68-A(1)), in cents. */
+export const surchargeSteps = (year: InvestmentTaxYear) => YEAR_RULES[year].solidarity;
+
 export const INVESTMENT_TAX = {
-  incomeYear: 2026,
   /** The day every figure below was read on the sources named next to it. */
-  reviewed: "2026-12-01",
+  reviewed: "2027-01-01",
   /** Autonomous rate on the positive balance of art. 10(1)(b) operations, art. 72(1)(c), in basis points. */
   autonomousRateBp: 2800,
-  /**
-   * Lower limit of the last bracket of art. 68(1) for 2026 income (Decreto-Lei n.º 212/2026, de
-   * 4 de novembro): the threshold art. 72(14) tests the taxable income against, in cents.
-   */
-  compulsoryAggregationCents: 8_663_400,
-  /**
-   * Solidarity surcharge on the taxable income, art. 68-A(1): 2.5% between EUR 80 000 and
-   * EUR 250 000 and 5% above it.
-   */
-  solidarity: [
-    { aboveCents: 8_000_000, upToCents: 25_000_000, rateBp: 250 },
-    { aboveCents: 25_000_000, upToCents: null, rateBp: 500 },
-  ] as const satisfies ReadonlyArray<{ aboveCents: number; upToCents: number | null; rateBp: number }>,
   sources: {
+    /** Lei n.º 71-D/2026, de 31 de dezembro, art. 92.º: the 2027 brackets and surcharge. */
+    budget2027: "https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855",
     currency:
       "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs23.aspx",
     correction:
@@ -177,6 +193,8 @@ export const INVESTMENT_TAX = {
 export const INVESTMENT_TAX_LIMITS = { amount: 100_000_000, days: 18_250 } as const;
 
 export interface InvestmentTaxInput {
+  /** The year of every sale in `operations`. */
+  year: InvestmentTaxYear;
   operations: readonly InvestmentOperation[];
   /** Negative balances of previous years, usable only when the holder engloba (art. 55(1)(d)). */
   priorLosses: number;
@@ -187,6 +205,7 @@ export interface InvestmentTaxInput {
 }
 
 export const INVESTMENT_TAX_EXAMPLE: InvestmentTaxInput = {
+  year: INVESTMENT_TAX_YEAR,
   operations: [
     { asset: "etf", days: 900, acquisition: 5_000, realisation: 6_500, expenses: 10 },
     { asset: "shares", days: 200, acquisition: 2_000, realisation: 2_200, expenses: 5 },
@@ -200,27 +219,16 @@ export const INVESTMENT_TAX_EXAMPLE: InvestmentTaxInput = {
 };
 
 export type OperationField = "days" | "acquisition" | "realisation" | "expenses";
-type FieldError = "negative" | "tooLarge" | "days" | "empty";
+type FieldError = "negative" | "tooLarge" | "days" | "empty" | "year";
 
 const cents = (euros: number) => Math.round((Number.isFinite(euros) ? euros : 0) * 100);
 const euros = (value: number) => value / 100;
 
-/** Solidarity surcharge on a taxable income, in cents (art. 68-A(1) and (2)). */
-export function solidarityCents(taxableIncomeCents: number): number {
-  if (!Number.isFinite(taxableIncomeCents) || taxableIncomeCents <= 0) return 0;
-  let surcharge = 0;
-  for (const tier of INVESTMENT_TAX.solidarity) {
-    if (taxableIncomeCents <= tier.aboveCents) continue;
-    const top = tier.upToCents ?? Infinity;
-    surcharge += ((Math.min(taxableIncomeCents, top) - tier.aboveCents) * tier.rateBp) / 10_000;
-  }
-  return Math.round(surcharge);
-}
-
 /** IRS on a taxable income at the general rates plus the surcharge (art. 68 and 68-A), in cents. */
-function generalRateTaxCents(taxableIncomeCents: number, joint: boolean): number {
+function generalRateTaxCents(taxableIncomeCents: number, joint: boolean, year: InvestmentTaxYear): number {
   if (!Number.isFinite(taxableIncomeCents) || taxableIncomeCents <= 0) return 0;
-  const onOne = (value: number) => annualBracketTaxCents(value) + solidarityCents(value);
+  const rules = YEAR_RULES[year];
+  const onOne = (value: number) => annualBracketTaxCents(value, rules.brackets) + solidaritySurchargeCents(value, rules);
   if (joint) return 2 * onOne(Math.round(taxableIncomeCents / 2));
   return onOne(taxableIncomeCents);
 }
@@ -238,8 +246,9 @@ export function computeInvestmentTax(input: InvestmentTaxInput) {
     if (operation.acquiredOn !== undefined || operation.soldOn !== undefined) {
       const acquired = calendarDay(operation.acquiredOn);
       const sold = calendarDay(operation.soldOn);
-      if (!acquired || !sold || acquired > sold || !sold.startsWith(`${INVESTMENT_TAX.incomeYear}-`) ||
+      if (!acquired || !sold || acquired > sold ||
         (Date.parse(sold) - Date.parse(acquired)) / 86_400_000 !== operation.days) errors[`${index}.days`] = "days";
+      else if (!sold.startsWith(`${input.year}-`)) errors[`${index}.soldOn`] = "year";
     }
     const amount = (field: OperationField, value: number) => {
       if (!Number.isFinite(value)) return;
@@ -302,18 +311,18 @@ export function computeInvestmentTax(input: InvestmentTaxInput) {
   const standaloneTaxCents = Math.round((taxableCents * INVESTMENT_TAX.autonomousRateBp) / 10_000);
   const aggregatedTaxCents = Math.max(
     0,
-    generalRateTaxCents(otherIncomeCents + aggregationBaseCents, input.joint) -
-      generalRateTaxCents(otherIncomeCents, input.joint),
+    generalRateTaxCents(otherIncomeCents + aggregationBaseCents, input.joint, input.year) -
+      generalRateTaxCents(otherIncomeCents, input.joint, input.year),
   );
   // Art. 72(14): only the balance of the assets held under 365 days is englobado when the income
   // reaches the last bracket, the rest stays at 28%.
   const mixedTaxCents = Math.max(
     0,
-    generalRateTaxCents(otherIncomeCents + shortCents, input.joint) -
-      generalRateTaxCents(otherIncomeCents, input.joint),
+    generalRateTaxCents(otherIncomeCents + shortCents, input.joint, input.year) -
+      generalRateTaxCents(otherIncomeCents, input.joint, input.year),
   ) + Math.round(((taxableCents - shortCents) * INVESTMENT_TAX.autonomousRateBp) / 10_000);
 
-  const compulsory = shortCents > 0 && totalIncomeCents >= INVESTMENT_TAX.compulsoryAggregationCents;
+  const compulsory = shortCents > 0 && totalIncomeCents >= compulsoryAggregationCents(input.year);
 
   const options: Array<{ kind: InvestmentTaxOptionKind; taxCents: number }> = [];
   if (taxableCents > 0) {
@@ -357,7 +366,7 @@ export function computeInvestmentTax(input: InvestmentTaxInput) {
       compulsory: {
         applies: compulsory,
         shortBalance: euros(shortCents),
-        threshold: euros(INVESTMENT_TAX.compulsoryAggregationCents),
+        threshold: euros(compulsoryAggregationCents(input.year)),
       },
       options: options.map((option) => ({ kind: option.kind, tax: euros(option.taxCents) })),
       chosen: chosen ? { kind: chosen.kind, tax: euros(chosen.taxCents) } : null,
