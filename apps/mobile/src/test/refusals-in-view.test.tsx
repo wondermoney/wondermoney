@@ -421,7 +421,7 @@ describe('a goal', () => {
 })
 
 it('brings a refused manual account into view, each time', async () => {
-  await open(<OfflineAccountCreateScreen currencies={currencies} institutions={[]} onBack={noop} onCheckAccounts={async () => {}} onConfirm={async () => 'general'} onCreateAnother={noop} pending={false} unknownGuard={null} />)
+  await open(<OfflineAccountCreateScreen onReadAccounts={jest.fn()} currencies={currencies} institutions={[]} onBack={noop} onCheckAccounts={async () => {}} onConfirm={async () => 'general'} onCreateAnother={noop} pending={false} unknownGuard={null} />)
   await fireEvent.changeText(screen.getByLabelText('Account name'), 'Savings')
   await fireEvent.changeText(screen.getByLabelText('Opening/current balance'), '10')
   await fireEvent.press(screen.getByRole('button', { name: /^Currency/ }))
@@ -551,7 +551,7 @@ describe('a portfolio', () => {
     await press('Review portfolio')
     await scrollDown()
     await update(create(null, { name: 'Future', currencyId: 1 }))
-    expectShown(/may have reached the server/)
+    expectShown(/portfolio may have been created/)
   })
 
   it('brings refused settings into view, but not when they are changed and reviewed again', async () => {
@@ -562,7 +562,7 @@ describe('a portfolio', () => {
   })
 
   it('brings into view that its settings may have been saved', () => expectAnswerShown(
-    (unknownPayload: { name: string } | null) => settings({ unknownPayload }), { name: 'Renamed' }, /submitted values are retained/,
+    (unknownPayload: { name: string } | null) => settings({ unknownPayload }), { name: 'Renamed' }, /changes may have been saved/,
   ))
 
   it('brings a refused delete into view, but not when its settings are reviewed after', async () => {

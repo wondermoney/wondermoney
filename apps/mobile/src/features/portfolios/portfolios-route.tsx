@@ -96,12 +96,8 @@ export function PortfoliosRoute() {
   }
 
   const refresh = async () => {
-<<<<<<< HEAD
     if (needsReview) await review()
-    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
-=======
     await Promise.all([refetchAccess(), query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
->>>>>>> origin/fix/server-unreachable-pages
   }
 
   return (

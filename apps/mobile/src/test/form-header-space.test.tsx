@@ -66,11 +66,11 @@ describe('the space under the header of a form', () => {
 
   it.each<[string, () => React.ReactElement, string]>([
     ['the profile', () => <ProfileEditScreen failure={null} initialFirstName="Ada" initialLastName="Lovelace" onCancel={noop} onSubmit={noop} pending={false} />, 'First name'],
-    ['a new offline account', () => <OfflineAccountCreateScreen currencies={[]} institutions={[]} onBack={noop} onCheckAccounts={noop} onConfirm={noop} onCreateAnother={noop} pending={false} unknownGuard={null} />, 'Account name'],
+    ['a new offline account', () => <OfflineAccountCreateScreen onReadAccounts={noop} currencies={[]} institutions={[]} onBack={noop} onCheckAccounts={noop} onConfirm={noop} onCreateAnother={noop} pending={false} unknownGuard={null} />, 'Account name'],
     ['an asset', () => <AssetEditScreen onBack={noop} onRetry={noop} onSave={noop} outcome={null} pending={false} state={{ status: 'loaded', asset: assetFixture }} />, 'Name'],
     ['a new crypto wallet', () => <CryptoWalletCreateScreen chains={['bitcoin']} onBack={noop} onCreate={noop} pending={false} />, 'Name'],
-    ['a category', () => <CategoryManageScreen duplicateColor={() => false} duplicateName={() => false} failure={null} mode="create" onBack={noop} onRefresh={noop} onSubmit={noop} parents={[]} pending={false} reconciliation={null} />, 'Name'],
-    ['an account', () => <AccountEditScreen creditCardPending={false} deletePending={false} onBack={noop} onDeleteAccount={noop} onRetry={noop} onSaveAccount={noop} onSaveCreditCard={noop} pending={false} state={{ status: 'loaded', model: { id: 12, name: 'Everyday', isPrivate: false, isOwnedByViewer: true } }} />, 'Name'],
+    ['a category', () => <CategoryManageScreen onCreateAnother={noop} duplicateColor={() => false} duplicateName={() => false} failure={null} mode="create" onBack={noop} onRefresh={noop} onSubmit={noop} parents={[]} pending={false} reconciliation={null} />, 'Name'],
+    ['an account', () => <AccountEditScreen onSaved={noop} creditCardPending={false} deletePending={false} onBack={noop} onDeleteAccount={noop} onRetry={noop} onSaveAccount={noop} onSaveCreditCard={noop} pending={false} state={{ status: 'loaded', model: { id: 12, name: 'Everyday', isPrivate: false, isOwnedByViewer: true } }} />, 'Name'],
   ])('is there in %s', async (_, screen, field) => {
     const view = await show(screen())
     expect(spaceAbovePage(view.getByLabelText(field))).toBe(themeTokens.layout.screenPadding)
