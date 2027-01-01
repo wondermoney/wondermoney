@@ -496,14 +496,14 @@ function isFundedInstallment(row: Parameters<typeof fundedSettlementAmount>[0] &
 async function releaseUnfundedLinks(em: EntityManager, plan: InstallmentPlan, where: FilterQuery<Transaction>): Promise<boolean> {
   // Read under a lock so a concurrent sync cannot change the payment while it is being replaced.
   const rows = await em.find(Transaction, { $and: [where, { deletedAt: null, installmentPlanKey: plan }] }, {
-    fields: ['editedSettlementAmount', 'settlementAmount', 'transactionKey', 'transactionStatusKey.name', 'uneditedSettlementAmount'],
+    fields: ['editedSettlementAmount', 'settlementAmount', 'transactionKey', 'transactionStatusKey', 'uneditedSettlementAmount'],
     filters: { [HIDDEN_FILTER]: false },
     lockMode: LockMode.PESSIMISTIC_WRITE,
     orderBy: { transactionKey: 'asc' },
-    populate: ['transactionStatusKey'],
     refresh: true,
-    strategy: 'select-in',
   });
+  // Loaded apart: beside the lock, the status would be locked too, and it is every household's.
+  await em.populate(rows, ['transactionStatusKey']);
   const unfunded = rows.filter((row) => !isFundedInstallment(row)).map((row) => row.transactionKey);
   if (unfunded.length === 0) return false;
   await em.nativeUpdate(Transaction, { transactionKey: { $in: unfunded } }, { installmentNumber: null, installmentPlanKey: null }, { filters: { [HIDDEN_FILTER]: false } });

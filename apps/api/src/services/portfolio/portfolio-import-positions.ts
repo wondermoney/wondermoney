@@ -11,7 +11,8 @@
  * An opening buy for an asset the portfolio already trades would double the holding, so such a
  * row is skipped (`EXISTING_TRADES_SKIP_REASON`) until the person includes it. The rule runs
  * whenever a row's asset is (re)assigned: after asset resolution, after an asset-review decision,
- * and when a row is included or skipped again.
+ * and when a row is included or skipped again. It runs once more when the import is written
+ * (`holdBackRowsTradedSince`), for trades another import has added since.
  */
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 
@@ -92,9 +93,9 @@ function isExistingTradesSkip(row: PortfolioImportRow) {
  * person included it (`normalizedJson.includeWithExistingTrades`). A row skipped for that reason
  * whose asset no longer has trades (its asset changed in review) is ready again; with
  * `assetChanged`, an earlier choice to include the row is forgotten. Mutates the rows; the caller
- * persists them. No-op for a trades session.
+ * persists them. No-op for a trades session. Trades stored under one of `ownTradeIds` don't count.
  */
-export async function applyExistingTradesRule(em: EntityManager, session: Pick<PortfolioImportSession, 'importType' | 'portfolioKey'>, rows: PortfolioImportRow[], options: { assetChanged?: boolean } = {}): Promise<void> {
+export async function applyExistingTradesRule(em: EntityManager, session: Pick<PortfolioImportSession, 'importType' | 'portfolioKey'>, rows: PortfolioImportRow[], options: { assetChanged?: boolean; ownTradeIds?: string[] } = {}): Promise<void> {
   if (!isPositionsSession(session)) return;
   // A choice to include a row was about the asset it had then; a new asset asks again.
   if (options.assetChanged) {
@@ -113,8 +114,9 @@ export async function applyExistingTradesRule(em: EntityManager, session: Pick<P
       financialAssetKey: { financialAssetKey: { $in: assetKeys } },
       financialTransactionTypeKey: { financialTransactionTypeKey: { $in: [FINANCIAL_TRANSACTION_TYPES.BUY, FINANCIAL_TRANSACTION_TYPES.SELL] } },
       portfolioKey: session.portfolioKey,
-    }, { fields: ['financialAssetKey'], filters: false });
-    for (const trade of trades) if (trade.financialAssetKey) traded.add(trade.financialAssetKey.financialAssetKey);
+    }, { fields: ['financialAssetKey', 'internalTransactionId'], filters: false });
+    const own = new Set(options.ownTradeIds);
+    for (const trade of trades) if (trade.financialAssetKey && !own.has(trade.internalTransactionId)) traded.add(trade.financialAssetKey.financialAssetKey);
   }
   for (const row of candidates) {
     const assetKey = row.financialAssetKey?.financialAssetKey;
@@ -134,6 +136,17 @@ export async function applyExistingTradesRule(em: EntityManager, session: Pick<P
     }
     row.normalizedJson = normalized;
   }
+}
+
+/**
+ * Holds back the rows about to be written whose asset got trades since the preview, and returns how
+ * many. The caller holds the portfolio, so no other import adds one now. Rows already skipped stay so,
+ * and a trade stored under a row's own id is that row's, which finds it itself. Mutates the rows.
+ */
+export async function holdBackRowsTradedSince(em: EntityManager, session: Pick<PortfolioImportSession, 'importType' | 'portfolioKey'>, rows: PortfolioImportRow[]): Promise<number> {
+  const ready = rows.filter((row) => row.status === PortfolioImportRowStatus.READY);
+  await applyExistingTradesRule(em, session, ready, { ownTradeIds: rows.flatMap((row) => row.internalTransactionId ?? []) });
+  return ready.filter(isExistingTradesSkip).length;
 }
 
 /** Puts rows skipped for existing trades back to ready, so asset resolution reassigns their asset. */

@@ -55,6 +55,15 @@ const RESTRICTED_SYNTAX = [
     message: 'tsc-alias rewrites any string where the word "from" is followed by a single quote, taking it for an import path: backslashes become slashes and a dollar sign before a quote is dropped. In SQL use regexp_match(x, pattern) rather than substring(x from pattern), or put the quoted text in a parameter.',
     selector: "TemplateElement[value.raw=/(^|[^'\\w])from\\s*'/], Literal[value=/(^|[^'\\w])from\\s*'/]",
   },
+  {
+    message: 'A `lockMode` beside `populate` locks every populated row too, with either loading strategy: a currency or the household then holds up everyone who writes a row that points at it. Lock the row alone, then `em.populate()` it. Where the other rows are locked on purpose, say why beside an eslint-disable.',
+    selector: [
+      'ObjectExpression:has(> Property[key.name="lockMode"]) > Property[key.name="populate"]',
+      'SpreadElement:has(Property[key.name="lockMode"]) ~ Property[key.name="populate"]',
+      'Property[key.name="populate"] ~ SpreadElement:has(Property[key.name="lockMode"])',
+      'ObjectExpression:has(> Property[key.name="lockMode"]) > SpreadElement Property[key.name="populate"]',
+    ].join(', '),
+  },
   PT_PRODUCT_NAME_SYNTAX,
 ];
 
