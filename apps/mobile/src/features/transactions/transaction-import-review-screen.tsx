@@ -15,6 +15,7 @@ import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -79,6 +80,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
   onDecideRow: (rowId: number, decision: TransactionImportDecision) => void
   onDecideAll: (decision: TransactionImportDecision) => void
   onSaveMapping: (mapping: Record<string, number>) => void
+  onMappingDirtyChange?: (dirty: boolean) => void
   onDateOrder: (order: 'day-first' | 'month-first') => void
   onCommit: () => void
   onRetryRead: () => void
@@ -181,7 +183,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
               ) : <Text tone="muted" variant="meta">{t('transactionImport.review.summary')}</Text>}
 
               {props.balanceCheck ? <BalanceCheck {...props.balanceCheck} disabled={writesOff} locale={locale} /> : null}
-              {props.mapping ? <AccountMapping disabled={writesOff} mapping={props.mapping} onSave={props.onSaveMapping} /> : null}
+              {props.mapping ? <AccountMapping disabled={writesOff} mapping={props.mapping} onDirtyChange={props.onMappingDirtyChange} onSave={props.onSaveMapping} /> : null}
 
               {props.dateOrder ? (
                 <View style={[styles.panel, { backgroundColor: palette.muted }]}>
@@ -372,7 +374,7 @@ function BalanceCheck({ reconciliation, acknowledged, onChange, currencies, disa
 }
 
 /** Web's mapping fieldset: an account for each account in the file, saved together. */
-function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImportMappingModel; disabled: boolean; onSave: (mapping: Record<string, number>) => void }) {
+function AccountMapping({ mapping, disabled, onDirtyChange, onSave }: { mapping: TransactionImportMappingModel; disabled: boolean; onDirtyChange?: (dirty: boolean) => void; onSave: (mapping: Record<string, number>) => void }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [overrides, setOverrides] = useState<Record<string, number>>({})
@@ -380,6 +382,7 @@ function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImp
   const options = mapping.accounts.map((account) => ({ value: account.id, label: account.name }))
   const complete = isMappingComplete({ sourceAccounts: [...mapping.sources] }, chosen, mapping.accounts)
   const currentSources = new Set(mapping.sources.map((source) => source.label))
+  useReportDirty(mapping.sources.some(({ label }) => chosen[label] !== mapping.initial[label]), onDirtyChange)
   return (
     <View style={[styles.panel, { backgroundColor: palette.muted }]} testID="transaction-import-mapping">
       <Text accessibilityRole="header" variant="metaStrong">{t('transactionImport.review.mappingTitle')}</Text>

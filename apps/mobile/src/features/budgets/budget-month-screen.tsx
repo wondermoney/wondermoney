@@ -14,6 +14,7 @@ import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note
 import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { PlanningViewport, planningViewport } from '@/lib/telemetry/use-planning-review'
+import { useDiscardBefore } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -162,10 +163,12 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
 /** A category and its subcategories; read-only without `onSaveCategory` and `onRemoveCategory`. */
 export function CategoryGroup({ category, separated, year, month, currency, locale, pending, suggestions, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; year: number; month: number; currency: string; locale: string; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [changed, setChanged] = useState(false)
+  const discardBefore = useDiscardBefore({ dirty: changed })
   return (
     <>
       <BudgetLine category={category} currency={currency} locale={locale} separated={separated} view="month" />
-      {category.children.map((child) => <ChildCategory key={child.id} child={child} year={year} month={month} currency={currency} locale={locale} editing={editingId === child.id} pending={pending} suggestion={suggestions?.get(child.id)} onEdit={onSaveCategory ? () => setEditingId(child.id) : undefined} onCancel={() => setEditingId(null)} onSave={onSaveCategory ? (value) => onSaveCategory(child.id, value) : undefined} onRemove={onRemoveCategory ? (scope) => onRemoveCategory(child.id, scope) : undefined} />)}
+      {category.children.map((child) => <ChildCategory key={child.id} child={child} year={year} month={month} currency={currency} locale={locale} editing={editingId === child.id} pending={pending} suggestion={suggestions?.get(child.id)} onEdit={onSaveCategory ? () => void discardBefore(() => setEditingId(child.id)) : undefined} onCancel={() => setEditingId(null)} onDirtyChange={setChanged} onSave={onSaveCategory ? (value) => onSaveCategory(child.id, value) : undefined} onRemove={onRemoveCategory ? (scope) => onRemoveCategory(child.id, scope) : undefined} />)}
     </>
   )
 }
@@ -173,7 +176,7 @@ export function CategoryGroup({ category, separated, year, month, currency, loca
 const OCCURRENCES: Readonly<Record<BudgetRecurrence, number>> = { MONTHLY_14: 14, MONTHLY: 12, QUARTERLY: 4, BI_ANNUALLY: 2, ANNUALLY: 1 }
 
 /** A subcategory line, indented under its parent, with its recurrence and the "…" menu. */
-function ChildCategory({ child, year, month, currency, locale, editing, pending, suggestion, onEdit, onCancel, onSave, onRemove }: { child: BudgetCategoryChildViewModel; year: number; month: number; currency: string; locale: string; editing: boolean; pending: boolean; suggestion?: BudgetSuggestionDto; onEdit?: () => void; onCancel: () => void; onSave?: (value: BudgetCategoryWrite) => Promise<void>; onRemove?: (scope: BudgetCategoryRemovalScope) => Promise<void> }) {
+function ChildCategory({ child, year, month, currency, locale, editing, pending, suggestion, onEdit, onCancel, onDirtyChange, onSave, onRemove }: { child: BudgetCategoryChildViewModel; year: number; month: number; currency: string; locale: string; editing: boolean; pending: boolean; suggestion?: BudgetSuggestionDto; onEdit?: () => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void; onSave?: (value: BudgetCategoryWrite) => Promise<void>; onRemove?: (scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const move = useBudgetMove(child.id)
@@ -248,7 +251,7 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
     >
       {removing ? <Text tone="muted" variant="label">{t('budgetMonth.removeCategory.removing')}</Text> : null}
       {removeFailure ? <Text accessibilityRole="alert" style={[styles.removeFailure, { borderColor: palette.destructive }]} variant="meta">{t(`budgetMonth.removeCategory.failures.${removeFailure}`)}</Text> : null}
-      {editing && onSave ? <BudgetCategoryEditor child={child} currency={currency} year={year} month={month} locale={locale} pending={pending} palette={palette} suggestion={suggestion} onSave={onSave} onCancel={onCancel} /> : null}
+      {editing && onSave ? <BudgetCategoryEditor child={child} currency={currency} year={year} month={month} locale={locale} pending={pending} palette={palette} suggestion={suggestion} onSave={onSave} onCancel={onCancel} onDirtyChange={onDirtyChange} /> : null}
     </BudgetLine>
   )
 }

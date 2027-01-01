@@ -6,6 +6,7 @@ import { AccessibilityInfo } from 'react-native'
 import { ApiError } from '@/lib/api/errors'
 import { clearReturnAfterSignIn, type ReturnAfterSignInHref, takeReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing } from '@/test/discard-question'
 
 import { EnableBankingSetupRoute } from '../enable-banking-setup-route'
 
@@ -46,6 +47,7 @@ jest.mock('@/components/ui/form-scroll-view', () => {
 })
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
@@ -197,7 +199,7 @@ describe('EnableBankingSetupRoute', () => {
     expect(mockResetOwnKey).toHaveBeenCalledTimes(1)
     // Left and opened again, the form does not start with the last answer.
     expect(view.getByText('Enter your authenticator code to continue.')).toBeOnTheScreen()
-    await press(view, 'Back')
+    await expectAskedBeforeClosing(() => press(view, 'Back'), () => view.queryByLabelText('Private key') !== null)
     await press(view, 'Other options')
     await press(view, 'I already have a key')
     expect(view.queryByText('Enter your authenticator code to continue.')).not.toBeOnTheScreen()
@@ -305,7 +307,8 @@ describe('EnableBankingSetupRoute', () => {
     const { view } = await renderRoute()
     await press(view, 'Paste')
     await press(view, 'Activate')
-    await press(view, 'Sign in again')
+    // Signing out loses the application ID that was pasted.
+    await expectAskedBeforeClosing(() => press(view, 'Sign in again'), () => mockSignOut.mock.calls.length === 0)
 
     expect(mockSignOut).toHaveBeenCalledTimes(1)
     expect(takeReturnAfterSignIn('someone-else', SERVER)).toBeNull()
@@ -365,7 +368,7 @@ describe('EnableBankingSetupRoute', () => {
     expect(view.queryByText('Paste an existing key')).toBeNull()
     await press(view, 'Try again')
     expect(view.getByText(/Sandbox/)).toBeOnTheScreen()
-    await press(view, 'Import a bank statement instead')
+    await expectAskedBeforeClosing(() => press(view, 'Import a bank statement instead'), () => onChooseImport.mock.calls.length === 0)
     expect(onChooseImport).toHaveBeenCalledTimes(1)
   })
 

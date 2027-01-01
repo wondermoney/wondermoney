@@ -179,7 +179,7 @@ describe('TransactionImportRoute', () => {
   it('shows the column step, and opens the review once its columns are confirmed', async () => {
     const mapping = { columns: { date: 0, description: 1, amount: 2 }, dateFormat: 'DMY', decimalSeparator: ',', headerRowIndex: 0, invertAmounts: false }
     mockImportState = importStateOf({
-      phase: 'columns', fileName: 'a.xlsx', mapping, busy: null, failure: null, unmatched: null,
+      phase: 'columns', fileName: 'a.xlsx', mapping, matched: mapping, busy: null, failure: null, unmatched: null,
       preview: { ambiguousDateFormat: false, headers: ['A', 'B', 'C'], invalidRows: 0, mapping, sample: [], source: 'columns', totalRows: 3 },
     })
     const session = { id: '0b3c9a52-7d3e-4c4e-9d55-6f1b2a3c4d5e', expiresAt: '2026-11-19T10:00:00.000Z' }

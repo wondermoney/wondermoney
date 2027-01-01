@@ -16,6 +16,7 @@ const mockReset = jest.fn()
 const mockOpenURL = jest.fn().mockResolvedValue(true)
 
 jest.mock('expo-router', () => ({
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
 }))
 jest.mock('expo-linking', () => ({ openURL: (...args: unknown[]) => mockOpenURL(...args) }))

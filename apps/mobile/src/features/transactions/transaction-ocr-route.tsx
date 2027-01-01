@@ -1,10 +1,11 @@
 import * as DocumentPicker from 'expo-document-picker'
-import { type Href, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
 
 import { canWriteAccount } from '@/features/accounts/account-access'
 import { mapAccounts } from '@/features/accounts/accounts-view-model'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useResendVerificationEmail } from '@/features/auth/use-resend-verification-email'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { OCR_UPLOAD_MIME_TYPES } from './transaction-ocr-contract'
 import { TransactionOcrScreen, type VerificationResendStatus } from './transaction-ocr-screen'
@@ -20,7 +21,7 @@ export function TransactionOcrRoute() {
   const router = useRouter()
   const resendVerification = useResendVerificationEmail()
 
-  usePreventRemove(BLOCKING_PHASES.has(ocr.state.phase))
+  const guard = useDiscardGuard({ busy: BLOCKING_PHASES.has(ocr.state.phase) })
 
   // A receipt is added to an account the caller can edit, never one they can only view (#95).
   const accounts = accountsQuery.data ? mapAccounts(accountsQuery.data).filter(canWriteAccount) : []
@@ -60,7 +61,8 @@ export function TransactionOcrRoute() {
         resendVerification.reset()
         ocr.reset()
       }}
-      onBack={back}
+      onBack={() => void guard.leave(back)}
+      onDirtyChange={guard.setDirty}
       verificationResend={verificationResend}
       onResendVerification={() => resendVerification.mutate()}
     />

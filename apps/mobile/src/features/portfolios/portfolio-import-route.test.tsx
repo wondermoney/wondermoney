@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { previewWithAssetGroups } from './portfolio-import-api-payloads'
 import { portfolioImportPreviewResponseSchema } from './portfolio-import-contract'
@@ -105,5 +106,30 @@ describe('PortfolioImportRoute', () => {
     const view = await renderRoute()
     expect(mockUseExistingAssets.mock.lastCall).toEqual([7, true])
     expect(view.getAllByRole('button', { name: 'Choose a holding in this portfolio' }).length).toBeGreaterThan(0)
+  })
+
+  it('asks before assets chosen by hand are lost, also once they are sent and the import is not confirmed', async () => {
+    const preview = portfolioImportPreviewResponseSchema.parse(previewWithAssetGroups)
+    const resolveAssetGroups = jest.fn()
+    const review = { ...mockImportState, state: { phase: 'review', preview }, resolveAssetGroups }
+    mockImportState = review
+    const i18n = await initMobileI18n('en')
+    const page = () => <I18nextProvider i18n={i18n}><PortfolioImportRoute /></I18nextProvider>
+    const view = await render(page())
+    const back = () => fireEvent.press(view.getByRole('button', { name: 'Back to portfolio' }))
+    const startOver = () => fireEvent.press(view.getByRole('button', { name: 'Start over' }))
+    mockReset.mockImplementation(() => { mockImportState = { ...review, state: { phase: 'idle' } } })
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
+    const skips = () => view.queryAllByRole('button', { name: 'Skip this group' })
+    while (skips().length > 0) await fireEvent.press(skips()[0]!)
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
+
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm asset mappings' }))
+    expect(resolveAssetGroups).toHaveBeenCalledTimes(1)
+    mockImportState = { ...review, state: { phase: 'review', preview: { ...preview, assetGroups: [] } } }
+    await view.rerender(page())
+    await expectAskedBeforeClosing(startOver, () => mockReset.mock.calls.length === 0)
+    await view.rerender(page())
+    await expectClosedAtOnce(back, () => mockReplace.mock.calls.length === 0)
   })
 })

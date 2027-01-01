@@ -492,6 +492,37 @@ describe('TransactionImportReviewRoute', () => {
     client.clear()
   })
 
+  it('reports accounts picked for the file as unsaved until they are saved or picked back', async () => {
+    fakeServer({ status: 'needs_mapping' })
+    const source = { label: 'PT50000201231234567890154', rowCount: 2, suggestedAccountId: 7 }
+    mockRead.mockImplementation(async (endpoint: { schema: { parse: (value: unknown) => unknown } }) => endpoint.schema.parse({
+      rows: { items: [], page: 1, pageSize: 50, total: 0 },
+      session: {
+        accountId: 7, accountMapping: {}, canCommit: false, canRetry: false, committedAt: null, correlationId: 'c', counts: { ...emptyCounts, new: 2 }, createdAt: '2026-11-10T10:00:00.000Z',
+        decisions: { import: 2, skip: 0 }, detailsDeletedAt: null, errorCode: null, expiresAt: '2026-11-17T10:00:00.000Z', fileName: 'export.xml', format: 'camt053', id: SESSION_ID,
+        sourceAccounts: [source], status: 'needs_mapping', upload: null, warnings: [],
+      },
+    }))
+    const onDirtyChange = jest.fn()
+    const { view, client } = await renderReview({ onDirtyChange, accounts: [{ id: 7, name: 'Daily account' }, { id: 9, name: 'Savings' }] })
+    const choose = async (name: string) => {
+      await fireEvent.press(await view.findByRole('button', { name: new RegExp(source.label) }))
+      await fireEvent.press(view.getByRole('radio', { name }))
+    }
+    await view.findByRole('button', { name: 'Save accounts' })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await choose('Savings')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await choose('Daily account')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await choose('Savings')
+    mockWrite.mockImplementation(() => new Promise(() => undefined))
+    await fireEvent.press(view.getByRole('button', { name: 'Save accounts' }))
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false))
+    await view.unmount()
+    client.clear()
+  })
+
   describe('analytics', () => {
     it('says once that the file was read, also when the person leaves the review and returns', async () => {
       const server = fakeServer({ status: 'parsing' })

@@ -59,6 +59,11 @@ export function recommendedChoices(groups: readonly PortfolioImportAssetGroupDto
   return choices
 }
 
+export function sameChoice(one: PortfolioImportAssetChoice | undefined, other: PortfolioImportAssetChoice | undefined): boolean {
+  if (!one || !other) return one === other
+  return JSON.stringify(decisionForChoice(0, one)) === JSON.stringify(decisionForChoice(0, other))
+}
+
 export function decisionForChoice(groupId: number, choice: PortfolioImportAssetChoice): PortfolioImportAssetMappingDecision {
   switch (choice.action) {
     case 'use_candidate': return { action: 'use_candidate', candidateId: choice.candidateId, groupId }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
+import { useReportBudgetEdit } from './budget-edits'
 import { budgetCategoryWriteSchema, type BudgetCategoryWrite, type BudgetRecurrence, type BudgetSuggestionDto } from './budgets-contract'
 import { normalizePlannedMonthly, occurrencesPerYear, type BudgetCategoryChildViewModel } from './budgets-view-model'
 import { classifyBudgetCategoryWriteFailure, removesAdjustments, type BudgetCategoryWriteFailure } from './use-budget-category-mutation'
@@ -11,6 +12,7 @@ import { useReadingNote } from '@/components/ui/use-reading-note'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { useChangedSinceOpening, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -37,7 +39,7 @@ const confirmChange = (title: string, message: string, cancel: string, proceed: 
   ], { cancelable: true, onDismiss: () => resolve(false) })
 })
 
-export function BudgetCategoryEditor({ child, currency, year, month, locale, pending, palette, suggestion, review, onSave, onCancel }: { child: BudgetCategoryChildViewModel; currency: string; year: number; month: number; locale: string; pending: boolean; palette: Palette; review?: BudgetEditPlan; suggestion?: BudgetSuggestionDto | null; onSave: (value: BudgetCategoryWrite) => Promise<void>; onCancel: () => void }) {
+export function BudgetCategoryEditor({ child, currency, year, month, locale, pending, palette, suggestion, review, onSave, onCancel, onDirtyChange }: { child: BudgetCategoryChildViewModel; currency: string; year: number; month: number; locale: string; pending: boolean; palette: Palette; review?: BudgetEditPlan; suggestion?: BudgetSuggestionDto | null; onSave: (value: BudgetCategoryWrite) => Promise<void>; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
   const plainNumber = (figure: number) => formatNumber(figure, locale, { useGrouping: false, maximumFractionDigits: 20 })
@@ -59,6 +61,12 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   // A starting balance reaches next month only if next month rolls over too, so turning rollover on
   // covers the following months until the person picks a scope.
   const scope = pickedScope ?? (starting && rolloverEnabled ? 'following-months' : 'month')
+  // The adjustment counts while rollover shows it, and its direction while there is an amount.
+  const shownAdjustment = rolloverEnabled ? adjustmentInput : ''
+  const dirty = useChangedSinceOpening([amountInput, recurrence, scope, rolloverEnabled, shownAdjustment, shownAdjustment !== '' && takeOut])
+  useReportDirty(dirty, onDirtyChange)
+  useReportBudgetEdit(dirty)
+  const cancel = useDiscardOnClose({ dirty, busy: pending, onClose: onCancel })
   const adjustment = readAdjustment(adjustmentInput, takeOut, locale, currency)
   const [failure, setFailure] = useState<BudgetCategoryWriteFailure | null>(null)
   const amount = parseRawBudgetAmount(amountInput, locale)
@@ -205,7 +213,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     <Text style={[styles.scopeNote, { color: palette.mutedForeground }]}>{t('budgetCategory.scopeNote')}</Text>
     <View style={styles.actions}>
       <EditorButton label={pending ? t('budgetCategory.saving') : t('budgetCategory.save')} disabled={!valid || pending} busy={pending} onPress={save} primary palette={palette} />
-      <EditorButton label={t('common.cancel')} disabled={pending} busy={false} onPress={onCancel} palette={palette} />
+      <EditorButton label={t('common.cancel')} disabled={pending} busy={false} onPress={() => void cancel()} palette={palette} />
     </View>
   </View>
 }
