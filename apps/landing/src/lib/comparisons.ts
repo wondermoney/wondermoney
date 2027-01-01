@@ -126,8 +126,8 @@ export type Comparison = Readonly<{
 	/** Open source and runs on your own server, as its own `openSource` and `hosting` cells say. */
 	selfHostable: boolean
 	/**
-	 * What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe, or
-	 * has no budgets to be a budgeting app. The roundup then says why it leaves it out.
+	 * What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe,
+	 * has no budgets to be a budgeting app, or is made for a country or two and is on their own pages. The roundup then says why it leaves it out.
 	 */
 	roundupGroup: RoundupGroup | null
 	/**
@@ -628,6 +628,79 @@ export const COMPARISONS = {
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
 		shortRoundupPrice: true,
+	},
+	compareFinanzguru: {
+		ns: "compareFinanzguru",
+		competitor: "Finanzguru",
+		// No offline or multiCurrency row: its pages say nothing about either. Price, banks, platforms
+		// and budgets are also its column on the Germany page, which prints these cells. Its site gives
+		// one price for Plus; the App Store lists several, and its help says it tests others.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks",
+			"budgeting", "rules", "reports", "investments", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Finanzguru: Free version, Plus and features (in German)", url: "https://finanzguru.de/" },
+			{ title: "Finanzguru help: What Plus adds (in German)", url: "https://hilfe.finanzguru.de/de/articles/1509506" },
+			{ title: "Finanzguru: Bank status (names of banks, in German)", url: "https://finanzguru.de/status" },
+			{ title: "Finanzguru: Security (where it's available, hosting, Macs, in German)", url: "https://finanzguru.de/sicherheit" },
+			{ title: "Finanzguru: Privacy policy (data centre, in German)", url: "https://finanzguru.de/datenschutz" },
+			{ title: "Finanzguru: Terms (transfers, in German)", url: "https://finanzguru.de/agb" },
+			{ title: "Finanzguru: Press (since 2017, in German)", url: "https://finanzguru.de/presse" },
+			{ title: "Finanzguru: Legal notice (company, in German)", url: "https://finanzguru.de/impressum" },
+			{ title: "Finanzguru on the German App Store (features, languages)", url: "https://apps.apple.com/de/app/finanzguru-konten-vertr%C3%A4ge/id1214803607" },
+			{ title: "Finanzguru on Google Play (contracts, insurance advice)", url: "https://play.google.com/store/apps/details?id=de.dwins.financeguru" },
+			{ title: "Finanzguru help: Linking accounts (in German)", url: "https://hilfe.finanzguru.de/de/articles/1558594" },
+			{ title: "Finanzguru help: Approving bank access again (in German)", url: "https://hilfe.finanzguru.de/de/articles/1491970" },
+			{ title: "Finanzguru help: Banks in Austria (in German)", url: "https://hilfe.finanzguru.de/de/articles/1558338" },
+			{ title: "Finanzguru help: Use on a Mac (in German)", url: "https://hilfe.finanzguru.de/de/articles/11678786" },
+			{ title: "Finanzguru help: How budgets work (in German)", url: "https://hilfe.finanzguru.de/de/articles/1527874" },
+			{ title: "Finanzguru help: Setting up a budget (in German)", url: "https://hilfe.finanzguru.de/de/articles/1527426" },
+			{ title: "Finanzguru help: What is left until your next salary (in German)", url: "https://hilfe.finanzguru.de/de/articles/1535426" },
+			{ title: "Finanzguru help: Changing a category (in German)", url: "https://hilfe.finanzguru.de/de/articles/1332930" },
+			{ title: "Finanzguru help: Your own categories (in German)", url: "https://hilfe.finanzguru.de/de/articles/1333186" },
+			{ title: "Finanzguru help: Splitting a transaction (in German)", url: "https://hilfe.finanzguru.de/de/articles/1333634" },
+			{ title: "Finanzguru help: Creating an analysis (in German)", url: "https://hilfe.finanzguru.de/de/articles/1518146" },
+			{ title: "Finanzguru help: Net worth over time (in German)", url: "https://hilfe.finanzguru.de/de/articles/1518466" },
+			{ title: "Finanzguru help: Investment accounts in analyses (in German)", url: "https://hilfe.finanzguru.de/de/articles/3130498" },
+			{ title: "Finanzguru help: Joint accounts (in German)", url: "https://hilfe.finanzguru.de/de/articles/1333698" },
+			{ title: "Finanzguru help: Several devices (in German)", url: "https://hilfe.finanzguru.de/de/articles/1516738" },
+			{ title: "Finanzguru help: Excel export, and no import (in German)", url: "https://hilfe.finanzguru.de/de/articles/1491650" },
+		],
+		// Made for Germany and Austria: the Germany page lists it, the roundup doesn't.
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: null,
+	},
+	compareBankin: {
+		ns: "compareBankin",
+		competitor: "Bankin'",
+		// No offline or multiCurrency row: its pages say nothing about either. Its blog and its help
+		// centre refuse automated reading, so nothing here rests on them. Price, banks, platforms and
+		// budgets are also its column on the France page, which prints these cells. Its two store
+		// listings disagree on the countries (four or five), so the cell gives no number.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks",
+			"budgeting", "rules", "reports", "investments", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Bankin': Plus and Pro (in French)", url: "https://bankin.com/fr/pluspro.html" },
+			{ title: "Bankin': Terms of use (free services, its website, transfers, source code, in French)", url: "https://bankin.com/fr/cgu.html" },
+			{ title: "Bankin': Commitments (history, servers, in French)", url: "https://bankin.com/fr/nos-engagements.html" },
+			{ title: "Bankin': Legal notice (company, hosting, in French)", url: "https://bankin.com/public/cgu/cgu-ml.html" },
+			{ title: "Bankin' on the French App Store (prices, banks, features)", url: "https://apps.apple.com/fr/app/bankin-g%C3%A9rer-son-budget/id447040033" },
+			{ title: "Bankin' on Google Play (ads, cashback, countries)", url: "https://play.google.com/store/apps/details?id=com.bankeen" },
+		],
+		// Made for France, with banks in a few other countries: the France page lists it, the roundup doesn't.
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: null,
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

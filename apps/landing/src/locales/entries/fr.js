@@ -11399,7 +11399,7 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "europeanBanks": {
           "label": "Synchronisation des banques européennes",
-          "wonderMoney": "Open Banking en lecture seule via Enable Banking, avec une clé Enable Banking gratuite que vous enregistrez une fois"
+          "wonderMoney": "Open Banking en lecture seule via Enable Banking, avec une clé Enable Banking gratuite que vous enregistrez une fois. Vous approuvez à nouveau l'accès auprès de votre banque quand il prend fin, au moins tous les 180 jours"
         },
         "northAmericanBanks": {
           "label": "Synchronisation des banques américaines et canadiennes",
@@ -11720,7 +11720,9 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "leftOut": {
         "compareMonarch": "Monarch Money ne figure pas dans cette liste : il n'est disponible qu'aux États-Unis et au Canada.",
-        "compareGhostfolio": "Ghostfolio ne figure pas dans cette liste : il suit les investissements et le patrimoine net, et ses pages ne mentionnent pas de budgets."
+        "compareGhostfolio": "Ghostfolio ne figure pas dans cette liste : il suit les investissements et le patrimoine net, et ses pages ne mentionnent pas de budgets.",
+        "compareFinanzguru": "Finanzguru ne figure pas dans cette liste : elle est faite pour l'Allemagne et l'Autriche, en allemand et en anglais. Elle est sur notre page des applis en Allemagne.",
+        "compareBankin": "Bankin' ne figure pas dans cette liste : elle est faite pour la France, avec des banques dans quelques autres pays. Elle est sur notre page des applis en France."
       },
       "tableTitle": "Côte à côte",
       "tableSubtitle": "Chaque application telle que ses propres pages la décrivent ; la vérification la plus ancienne date du {{date}}. Quand les pages d'une application ne tranchent pas une ligne, la case le dit.",
@@ -12582,12 +12584,8 @@ self.__WM_TRANSLATIONS__.fr = {
           "chooseIf": "Vous voulez relier vos banques françaises sans payer ni enregistrer de clé, BNP Paribas comprise, ou du cashback sur vos achats.",
           "skipIf": "Vous voulez vos propres catégories, vos comptes d'épargne reliés ou un export sans payer.",
           "rows": {
-            "price": "Gratuit, avec des publicités. Sur l'App Store français, Plus coûte 4,99 € par mois ou 39,99 € par an et ajoute les comptes d'épargne et de bourse, vos propres catégories et un export. Pro, pour les comptes professionnels, coûte 19,99 € par mois ou 99,99 € par an",
-            "banks": "Dans l'offre gratuite. Elle cite plus de 350 banques dans plusieurs pays, dont BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank et Nickel",
             "language": "Français, dans l'appli et sur son site",
-            "local": "Une société française, indépendante des banques. Du cashback chez des marques comme la Fnac et Franprix",
-            "platforms": "iPhone, iPad et Android. Ses conditions disent que vous pouvez aussi l'utiliser sur son site, sans préciser ce qui y fonctionne",
-            "budgeting": "Un budget que vous fixez pour chaque catégorie de dépenses, une prévision du solde de fin de mois et une alerte avant le découvert. Les budgets passés sont dans Plus"
+            "local": "Une société française, indépendante des banques. Du cashback chez des marques comme la Fnac et Franprix"
           }
         },
         "linxo": {
@@ -12719,12 +12717,8 @@ self.__WM_TRANSLATIONS__.fr = {
           "chooseIf": "Vous voulez que vos contrats et assurances soient repérés à partir de vos paiements et résiliés depuis l'appli ou, avec Plus, voir ce qu'il vous reste jusqu'au prochain salaire.",
           "skipIf": "Vous voulez fixer vos propres budgets ou remonter à plus de trois mois sans payer, ou une appli sur le web.",
           "rows": {
-            "price": "Gratuit pour vos comptes, dépenses et contrats, sur trois mois au plus. Plus, avec vos propres budgets, des prévisions et tout l'historique, coûte 0,99 € par semaine sur son site",
-            "banks": "Dans l'offre gratuite. Elle cite plus de 4000 banques et prestataires, dont Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Allemand, dans l'appli et sur son site",
-            "local": "Une appli allemande, supervisée par la BaFin. Elle reconnaît vos contrats et assurances et peut les résilier. Elle propose aussi du conseil en assurance gratuit et sert d'intermédiaire pour un compte d'épargne retraite aidé par l'État (Altersvorsorgedepot)",
-            "platforms": "iPhone, iPad, Android et Mac avec puce Apple",
-            "budgeting": "Des budgets que vous fixez, avec Plus. L'offre gratuite montre vos revenus, vos dépenses et vos contrats"
+            "local": "Une appli allemande, supervisée par la BaFin. Elle reconnaît vos contrats et assurances et peut les résilier. Elle propose aussi du conseil en assurance gratuit et sert d'intermédiaire pour un compte d'épargne retraite aidé par l'État (Altersvorsorgedepot)"
           }
         },
         "outbank": {
@@ -12801,6 +12795,62 @@ self.__WM_TRANSLATIONS__.fr = {
           "spending": "Entrées et sorties analysées dans un livre de comptes numérique, dans les banques participantes"
         }
       }
+    },
+    "compareFinanzguru": {
+      "metaTitle": "Finanzguru vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Finanzguru relie les banques allemandes et résilie vos contrats, avec des budgets payants ; WonderMoney est gratuit et open source. Prix, banques, partage.",
+      "heroTitle": "WonderMoney vs Finanzguru",
+      "heroSubtitle": "Finanzguru est une appli allemande qui relie vos comptes, repère vos contrats et assurances et peut les résilier pour vous. Les budgets et tout l'historique viennent avec son offre Plus. WonderMoney est gratuit et open source, avec des budgets pour tout le foyer et vos investissements à côté, et vous pouvez l'installer sur votre propre serveur. Votre banque, et le fait que les contrats comptent plus pour vous que les budgets, décident de l'essentiel de cette comparaison.",
+      "rows": {
+        "price": "Gratuit pour vos comptes, dépenses et contrats, sur trois mois au plus. Plus, avec vos propres budgets, des prévisions et tout l'historique, coûte 0,99 € par semaine sur son site",
+        "openSource": "Non mentionné : les pages que nous avons lues ne parlent pas de code source",
+        "since": "Depuis au moins 2017, l'année jusqu'à laquelle remonte sa page presse ; par dwins GmbH, une entreprise de Francfort",
+        "hosting": "Uniquement le service de Finanzguru, dans un centre de données à Francfort",
+        "platforms": "iPhone, iPad, Android et Mac avec puce Apple ; aucune appli web mentionnée",
+        "europeanBanks": "Dans l'offre gratuite, sans rien enregistrer au préalable : vous saisissez les identifiants de votre banque. Elle cite plus de 4000 banques et prestataires, dont Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, et relie les comptes courants de la plupart des banques autrichiennes. La plupart des comptes courants demandent une nouvelle autorisation tous les 90 jours",
+        "budgeting": "Avec Plus : des budgets que vous fixez par catégorie, bénéficiaire ou compte, réalimentés chaque mois ou à l'arrivée du salaire, avec ou sans report de ce qui reste, et un montant de ce que vous pouvez encore dépenser jusqu'au prochain salaire. L'offre gratuite montre vos revenus, vos dépenses et vos contrats",
+        "rules": "Classe elle-même les opérations par catégorie. Quand vous en changez une, elle propose de changer les autres du même bénéficiaire. Vous pouvez ajouter des catégories et diviser une opération ; aucune règle à écrire soi-même mentionnée",
+        "reports": "Des graphiques en barres et en secteurs que vous réglez et nommez, filtrés par catégorie, bénéficiaire ou compte, et votre patrimoine dans le temps. Les revenus face aux dépenses, la dépense moyenne par mois, une prévision du solde et tout ce qui a plus de trois mois demandent Plus, tout comme les graphiques illimités",
+        "investments": "Relie des comptes d'investissement dans des banques et des plateformes de cryptomonnaies, et laisse leurs opérations hors de ses graphiques et de son export ; ni positions ni performance mentionnées",
+        "household": "Aucun foyer partagé mentionné. Plusieurs personnes peuvent relier le même compte, chacune avec ses identifiants bancaires, ou utiliser un même compte Finanzguru sur plusieurs appareils",
+        "importExport": "Exporte toutes vos opérations vers Excel, avec Plus. N'importe pas de fichiers",
+        "api": "Aucune mentionnée"
+      },
+      "chooseThem1": "Vos banques sont en Allemagne et vous voulez les relier sans rien enregistrer au préalable, comdirect, Postbank et Trade Republic compris",
+      "chooseThem2": "Vous voulez que l'appli repère contrats et assurances dans vos paiements et les résilie sans frais, ou du conseil en assurance gratuit",
+      "chooseThem3": "Vous voulez des budgets réalimentés à l'arrivée du salaire, ou faire des virements depuis l'appli, et une appli mobile vous suffit",
+      "chooseUs1": "Vous voulez vos propres budgets, ou remonter à plus de trois mois, sans payer : WonderMoney est gratuit sur wonder.money et sur votre propre serveur, sans offre payante",
+      "chooseUs2": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit, et vous pouvez tenir un budget ensemble",
+      "chooseUs3": "Vous avez des investissements, ou voulez voir vos finances dans le navigateur : WonderMoney valorise chaque jour les positions que vous ajoutez ou importez, les compte dans votre patrimoine net et a une appli web",
+      "verdict": "Finanzguru a l'avantage si vos banques sont en Allemagne et que vous voulez les relier sans rien enregistrer : son offre gratuite comprend aussi comdirect, Postbank et Trade Republic. Elle repère vos contrats et assurances et peut les résilier sans frais, fait des virements et existe depuis au moins 2017. Les budgets, ce qu'il vous reste jusqu'au prochain salaire et tout ce qui a plus de trois mois demandent Plus, et aucune appli web n'est mentionnée. WonderMoney montre vos paiements récurrents, mais ne résilie pas de contrat et ne fait pas de virement. Sa connexion bancaire vous demande d'enregistrer une fois une clé Enable Banking gratuite, et comdirect, Postbank et Trade Republic ne figurent pas dans la liste de banques d'Enable Banking : pour elles, vous importez un fichier. En échange, il est gratuit et open source, avec des budgets, des comptes partagés, des investissements valorisés chaque jour et des règles que vous écrivez vous-même, et vous pouvez l'installer sur votre propre serveur. Là, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
+    },
+    "compareBankin": {
+      "metaTitle": "Bankin' vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Bankin' est une appli française qui relie vos banques gratuitement, avec des publicités ; WonderMoney est gratuit et open source. Prix, banques, partage.",
+      "heroTitle": "WonderMoney vs Bankin'",
+      "heroSubtitle": "Bankin' est une appli française qui relie vos comptes dans son offre gratuite, avec des publicités, et vous verse du cashback sur vos achats. Vos propres catégories, les comptes d'épargne et un export viennent avec son offre Plus. WonderMoney est gratuit et open source, avec des budgets pour tout le foyer et vos investissements à côté, et vous pouvez l'installer sur votre propre serveur. Votre banque, et ce que vous voulez adapter vous-même, décident de l'essentiel de cette comparaison.",
+      "rows": {
+        "price": "Gratuit, avec des publicités. Sur l'App Store français, Plus coûte 4,99 € par mois ou 39,99 € par an et ajoute les comptes d'épargne et de bourse, vos propres catégories et un export. Pro, pour les comptes professionnels, coûte 19,99 € par mois ou 99,99 € par an",
+        "openSource": "Non : ses conditions interdisent l'accès à son code source",
+        "since": "Depuis 2011, par Bankin' SAS, une entreprise de Paris",
+        "hosting": "Uniquement le service de Bankin', chez Amazon Web Services, avec des serveurs en Europe",
+        "platforms": "iPhone, iPad, Android et web : vous pouvez vous connecter sur son site, où ses conditions prévoient la vue d'ensemble des comptes et les virements",
+        "europeanBanks": "Dans l'offre gratuite, sans rien enregistrer au préalable : vous saisissez les identifiants de votre banque. Elle cite plus de 350 banques en France et dans quelques autres pays européens, dont BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank et Nickel",
+        "budgeting": "Un budget que vous fixez pour chaque catégorie de dépenses, une prévision du solde de fin de mois et une notification avant le découvert. Les budgets passés sont dans Plus",
+        "rules": "Classe elle-même les opérations par catégorie. Vos propres catégories, l'association d'un remboursement à une dépense et le pointage des opérations viennent avec Plus ; aucune règle à écrire soi-même mentionnée",
+        "reports": "Des graphiques interactifs de vos dépenses. Le mois en cours face au précédent, l'historique du budget et la variation des comptes d'épargne viennent avec Plus ; aucun rapport à enregistrer mentionné",
+        "investments": "Plus relie les comptes d'épargne et de bourse, et son site annonce les cryptos pour bientôt ; ni positions ni performance mentionnées",
+        "household": "Aucun partage mentionné",
+        "importExport": "Exporte toutes vos opérations, avec Plus ; aucun import mentionné",
+        "api": "Aucune mentionnée"
+      },
+      "chooseThem1": "Vos banques sont en France et vous voulez les relier sans rien enregistrer au préalable, BNP Paribas, Hello bank!, BforBank et Nickel compris",
+      "chooseThem2": "Vous voulez du cashback sur vos achats, chez des marques comme la Fnac et Franprix",
+      "chooseThem3": "Vous voulez une notification avant le découvert, ou faire des virements depuis l'appli vers des bénéficiaires déjà enregistrés dans votre banque, et les publicités de l'offre gratuite ne vous gênent pas",
+      "chooseUs1": "Vous voulez vos propres catégories, vos budgets passés et un export sans payer, et sans publicité : WonderMoney est gratuit sur wonder.money et sur votre propre serveur, sans offre payante",
+      "chooseUs2": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit, et vous pouvez tenir un budget ensemble",
+      "chooseUs3": "Vous avez des investissements : WonderMoney valorise chaque jour les positions que vous ajoutez ou importez, et les compte dans votre patrimoine net",
+      "verdict": "Bankin' a l'avantage si vos banques sont en France et que vous voulez les relier sans rien enregistrer : son offre gratuite comprend aussi BNP Paribas, Hello bank!, BforBank et Nickel. Elle existe depuis 2011, vous envoie une notification avant le découvert, fait des virements vers des bénéficiaires déjà enregistrés dans votre banque et verse du cashback. L'offre gratuite affiche des publicités, et vos propres catégories, les comptes d'épargne et de bourse, les budgets passés et un export demandent Plus. WonderMoney ne fait que lire vos comptes et n'a pas de cashback. Sa connexion bancaire vous demande d'enregistrer une fois une clé Enable Banking gratuite, et ces quatre banques ne figurent pas dans la liste de banques d'Enable Banking : pour elles, vous importez un fichier. En échange, il est gratuit et open source, sans publicité, avec des comptes et des budgets partagés, des investissements valorisés chaque jour et des règles que vous écrivez vous-même, et vous pouvez l'installer sur votre propre serveur. Là, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
     }
   },
   "article": {

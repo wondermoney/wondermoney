@@ -59,8 +59,8 @@ describe("the roundup", () => {
 		expect(listed.filter((id) => id === null)).toHaveLength(1)
 		expect(listed.filter((id) => id !== null).sort()).toEqual([...roundupComparisons()].sort())
 		expect([...roundupComparisons(), ...leftOutComparisons()].sort()).toEqual([...COMPARISON_ROUTE_IDS].sort())
-		// Monarch isn't sold in Europe; Ghostfolio is, but lists no budgets.
-		expect(leftOutComparisons()).toEqual(["compareMonarch", "compareGhostfolio"])
+		// Monarch isn't sold in Europe; Ghostfolio is, but lists no budgets; Finanzguru is made for Germany and Bankin' for France.
+		expect(leftOutComparisons()).toEqual(["compareMonarch", "compareGhostfolio", "compareFinanzguru", "compareBankin"])
 	})
 
 	it("lists apps alphabetically, never WonderMoney first by default", () => {

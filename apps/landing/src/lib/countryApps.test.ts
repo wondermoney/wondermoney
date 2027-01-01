@@ -18,6 +18,7 @@ import {
 	countryAppsOldestChecked,
 	countryBankCellKey,
 	countryBankCount,
+	type CountryAppsRow,
 } from "./countryApps"
 import { FRANCE_APPS } from "./franceApps"
 import { GERMANY_APPS } from "./germanyApps"
@@ -228,6 +229,13 @@ describe.each(EXPECTED)("$page.ns", ({ page, ownPages, banks, missingBank, local
 		expect(countryAppsCellKey(page, app("spendee"), "budgeting")).toBe("lp.compareSpendee.rows.budgeting")
 		expect(countryAppsCellKey(page, app("spendee"), "price")).toBe(k("apps.spendee.rows.price"))
 		expect(countryAppsCellKey(page, app("toshl"), "local")).toBeNull()
+		for (const listing of listings) {
+			for (const [row, compared] of Object.entries(listing.competitor?.comparisonCells ?? {})) {
+				const { ns, rows } = getComparison(listing.competitor!.routeId!)
+				expect(rows).toContain(compared)
+				expect(countryAppsCellKey(page, listing, row as CountryAppsRow)).toBe(`lp.${ns}.rows.${compared}`)
+			}
+		}
 		expect(countryAppsCellKey(page, wonderMoney, "price")).toBe("lp.comparison.rows.price.wonderMoney")
 		expect(countryAppsCellKey(page, wonderMoney, "banks")).toBe(k("apps.wonderMoney.rows.banks"))
 		expect(countryAppsCellKey(page, wonderMoney, "budgeting")).toBe(`lp.${COUNTRY_APPS_NS}.wonderMoney.budgeting`)
