@@ -551,7 +551,7 @@ describe('a portfolio', () => {
     await press('Review portfolio')
     await scrollDown()
     await update(create(null, { name: 'Future', currencyId: 1 }))
-    expectShown(/may have reached the server/)
+    expectShown(/portfolio may have been created/)
   })
 
   it('brings refused settings into view, but not when they are changed and reviewed again', async () => {
@@ -562,7 +562,7 @@ describe('a portfolio', () => {
   })
 
   it('brings into view that its settings may have been saved', () => expectAnswerShown(
-    (unknownPayload: { name: string } | null) => settings({ unknownPayload }), { name: 'Renamed' }, /submitted values are retained/,
+    (unknownPayload: { name: string } | null) => settings({ unknownPayload }), { name: 'Renamed' }, /changes may have been saved/,
   ))
 
   it('brings a refused delete into view, but not when its settings are reviewed after', async () => {
