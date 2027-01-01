@@ -260,12 +260,12 @@ test("one control, in the page's header, drives the filter: choosing a member pu
   assert.equal(within(performance).queryByRole("combobox"), null);
 
   const user = userEvent.setup();
-  await user.click(controls[0]!);
+  await user.click(controls[0]);
   await user.click(await screen.findByRole("option", { name: "Rui" }));
 
   assert.equal(state.replace.mock.calls.length, 1);
   const params = new URLSearchParams(
-    String(state.replace.mock.calls[0]![0]).slice(1),
+    String(state.replace.mock.calls[0][0]).slice(1),
   );
   assert.equal(params.get("member"), "2");
 });

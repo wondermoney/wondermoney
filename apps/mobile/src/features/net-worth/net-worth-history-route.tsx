@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
@@ -28,7 +28,7 @@ export function NetWorthHistoryRoute() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/' as unknown as Href)
+    else router.replace('/')
   }
 
   return (

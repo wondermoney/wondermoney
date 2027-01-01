@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { mapGoals } from '@/features/goals/goals-view-model'
 import { useGoals } from '@/features/goals/use-goals'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
@@ -31,8 +31,8 @@ export function BudgetMonthRoute() {
   // read the year route makes (shared query key), so switching views reuses it.
   const yearQuery = useBudgetYear(budgetId, year)
   const goals = useGoals()
-  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
-  const canWrite = roleKnown && !readOnly
+  const { access, refetch: refetchRole } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const suggestionsQuery = useBudgetSuggestions(budgetId, year, month)
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
@@ -81,7 +81,7 @@ export function BudgetMonthRoute() {
     state={state}
     pushOffer={(
       <FirstBudgetPushOffer budgetId={budgetId ?? undefined}>
-        {canWrite && budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
+        {budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
           <FirstBudgetReview
             budget={state.budget}
             suggestions={suggestions}
@@ -109,7 +109,8 @@ export function BudgetMonthRoute() {
     onOpenGoals={() => router.push('/goals')}
     suggestions={suggestions}
     categoryPending={anyCategoryMutationPending}
-    onSaveCategory={canWrite ? saveCategory : undefined}
+    categoriesReadOnly={!canWrite}
+    onSaveCategory={saveCategory}
     overrunReview={reviewBudget && !query.isRefreshing ? (
         <BudgetOverrunReview budget={reviewBudget} pending={anyCategoryMutationPending} suggestions={suggestions} onSave={saveCategory} />
       ) : null}

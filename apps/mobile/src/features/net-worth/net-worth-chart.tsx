@@ -39,7 +39,7 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
       const value = plot.at(point.value)
       return {
         x: timeAxis ? Date.parse(point.date) : index,
-        value: value as number | null,
+        value: value,
         ...(markedDates ? { marked: markedDates.has(point.date) ? value : null } : {}),
         ...(projected.length > 0 ? { projected: projectedOn.get(point.date) ?? null } : {}),
       }
@@ -63,7 +63,7 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
       scale={scale}
       testID="net-worth-chart"
       xAxis={pastShare !== null && timeAxis ? (
-        <ProjectionLabels end={timeAxis.formatLabel(projected.at(-1)!.date)} pastShare={pastShare} start={timeAxis.formatLabel(points[0]!.date)} today={projection!.startLabel} />
+        <ProjectionLabels end={timeAxis.formatLabel(projected.at(-1)!.date)} pastShare={pastShare} start={timeAxis.formatLabel(points[0].date)} today={projection!.startLabel} />
       ) : xLabels.map((index, position) => (
           <Text
             key={index}

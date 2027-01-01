@@ -63,7 +63,7 @@ describe('merchant avatar palette', () => {
   it.each(HALVES)('commits the sRGB conversion of every OKLCH source (%s)', (half) => {
     const drift: string[] = []
     merchantAvatarSources[half].forEach((source, index) => {
-      const committed = merchantAvatarColors[half][index]!
+      const committed = merchantAvatarColors[half][index]
       for (const role of ['background', 'foreground'] as const) {
         const hex = convert(source[role])
         if (committed[role] !== hex) drift.push(`${source.hue} ${role}: committed ${committed[role]}, oklch(${source[role]}) converts to ${hex}`)
@@ -97,7 +97,7 @@ describe('merchant avatar palette', () => {
 
   it('keeps each slot on one hue across the themes', () => {
     merchantAvatarSources.light.forEach((light, index) => {
-      const dark = merchantAvatarSources.dark[index]!
+      const dark = merchantAvatarSources.dark[index]
       for (const role of ['background', 'foreground'] as const) {
         expect(dark[role].split(' ')[2]).toBe(light[role].split(' ')[2])
       }

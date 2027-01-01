@@ -139,7 +139,7 @@ test("checks ID and complete key locally, then accepts a labelled ID and RSA key
   const submit = screen.getByRole("button", { name: "Test & Save" });
   await user.type(id, "incomplete");
   await user.click(key);
-  await user.paste(PRIVATE_KEY.split("-----END")[0]!);
+  await user.paste(PRIVATE_KEY.split("-----END")[0]);
   await user.click(submit);
   await screen.findByText(/doesn't look like an application ID/);
   screen.getByText(/BEGIN and END/);
@@ -195,11 +195,11 @@ test("a code the server asks for gets its field, and a wrong one is cleared and 
 
   assert.ok(await screen.findByText("That authenticator code is not valid."));
   assert.equal(
-    (screen.getByLabelText("Authenticator code") as HTMLInputElement).value,
+    screen.getByLabelText<HTMLInputElement>("Authenticator code").value,
     "",
   );
   assert.equal(
-    (screen.getByLabelText("Application ID") as HTMLInputElement).value,
+    screen.getByLabelText<HTMLInputElement>("Application ID").value,
     APPLICATION_ID,
   );
   assert.equal(

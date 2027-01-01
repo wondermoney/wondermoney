@@ -63,7 +63,7 @@ describe('ConnectionsScreen disconnect', () => {
     const onDisconnect = jest.fn().mockResolvedValue(undefined)
     const view = await renderScreen({ state: loadedState([row()]), onDisconnect })
     await fireEvent.press(view.getByRole('button', { name: 'Disconnect Real Bank' }))
-    const buttons = alert.mock.calls[0]![2]!
+    const buttons = alert.mock.calls[0][2]!
     await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
     expect(onDisconnect).toHaveBeenCalledWith({ connectionId: 42, provider: 'GoCardless' })
   })
@@ -73,7 +73,7 @@ describe('ConnectionsScreen disconnect', () => {
     const onDisconnect = jest.fn().mockResolvedValue(undefined)
     const view = await renderScreen({ state: loadedState([row()]), onDisconnect })
     await fireEvent.press(view.getByRole('button', { name: 'Disconnect Real Bank' }))
-    const buttons = alert.mock.calls[0]![2]!
+    const buttons = alert.mock.calls[0][2]!
     await act(() => buttons[0]?.onPress?.())
     expect(onDisconnect).not.toHaveBeenCalled()
   })
@@ -141,7 +141,7 @@ describe('ConnectionsScreen reconnect', () => {
       onReconnect,
       reconnectFailure: { connectionId: 43, failure: 'not-found' },
     })
-    await fireEvent.press(view.getAllByRole('button', { name: 'Reconnect Real Bank' })[1]!)
+    await fireEvent.press(view.getAllByRole('button', { name: 'Reconnect Real Bank' })[1])
     expect(onReconnect).toHaveBeenCalledWith({ bankId: 'UFQ6OlJlYWwgQmFuaw', connectionId: 43 })
     expect(view.getAllByRole('alert')).toHaveLength(1)
   })
@@ -262,7 +262,7 @@ describe('ConnectionsScreen with SimpleFIN', () => {
     expect(onViewHistory).toHaveBeenCalledWith({ connectionId: 7, provider: 'SimpleFIN' }, 'Credit Union')
 
     await fireEvent.press(view.getByRole('button', { name: 'Disconnect Credit Union' }))
-    await act(async () => { alert.mock.calls[0]![2]![1]?.onPress?.(); await Promise.resolve() })
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
     expect(onDisconnect).toHaveBeenCalledWith({ connectionId: 7, provider: 'SimpleFIN' })
     alert.mockRestore()
   })

@@ -59,7 +59,7 @@ describe('ExpectedBalance', () => {
   })
 
   it('keeps a credit card’s sign, as its balance does', async () => {
-    const view = await renderLine({ bankBalance: -300, expected: { appuserCurrencyBalance: null, balance: -375, entries: [expected.entries[0]!] } })
+    const view = await renderLine({ bankBalance: -300, expected: { appuserCurrencyBalance: null, balance: -375, entries: [expected.entries[0]] } })
     await fireEvent.press(view.getByRole('button', { name: `Expected balance, ${usd(-375)}` }))
     expect(view.getByLabelText(`Bank’s balance, ${usd(-300)}`)).toBeOnTheScreen()
   })
@@ -74,7 +74,7 @@ describe('ExpectedBalance', () => {
   })
 
   it('names an entry with no name of its own', async () => {
-    const view = await renderLine({ expected: { ...expected, entries: [{ ...expected.entries[0]!, description: ' ', merchantName: null }] } })
+    const view = await renderLine({ expected: { ...expected, entries: [{ ...expected.entries[0], description: ' ', merchantName: null }] } })
     await fireEvent.press(view.getByTestId('account-expected-balance'))
     expect(view.getByLabelText(/^Transaction, /)).toBeOnTheScreen()
   })
@@ -82,12 +82,12 @@ describe('ExpectedBalance', () => {
   it('says and shows the same sum at large text, each amount on its own line', async () => {
     const window = Dimensions.get('window')
     const view = await renderLine({ ownerCurrency: 'EUR' })
-    await act(async () => { Dimensions.set({ window: { ...window, fontScale: 2.3 } } as never) })
+    await act(async () => { Dimensions.set({ window: { ...window, fontScale: 2.3 } }) })
     await fireEvent.press(view.getByTestId('account-expected-balance'))
     expect(view.getByText('Bank\u2019s balance')).toBeOnTheScreen()
     expect(view.getByLabelText(`Bank\u2019s balance, ${usd(1000)}`)).toBeOnTheScreen()
     expect(view.getByTestId('expected-balance-total').props.accessibilityLabel).toBe(`Expected balance, ${usd(940)}, ${eur(846)}`)
-    await act(async () => { Dimensions.set({ window } as never) })
+    await act(async () => { Dimensions.set({ window }) })
   })
 
   it('shows and says no amount in privacy mode', async () => {

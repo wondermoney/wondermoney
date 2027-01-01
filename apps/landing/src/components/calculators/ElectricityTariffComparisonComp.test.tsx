@@ -385,11 +385,11 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     const tick = (card: HTMLElement) => fireEvent.click(within(card).getByRole("checkbox", { name: /^Compare / }));
     tick(a);
     expect(screen.getByRole("region", { name: "Offers to compare" }).textContent).toContain("1 offer picked");
-    expect((screen.getByRole("button", { name: "Compare side by side" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Compare side by side" }).disabled).toBe(true);
     tick(b);
     tick(c);
     // A fourth cannot be added.
-    expect((within(d).getByRole("checkbox", { name: /^Compare / }) as HTMLInputElement).disabled).toBe(true);
+    expect(within(d).getByRole<HTMLInputElement>("checkbox", { name: /^Compare / }).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Compare side by side" }));
     const table = screen.getByRole("table", { name: "Compare side by side" });
     expect(within(table).getAllByRole("columnheader")).toHaveLength(3);
@@ -418,8 +418,8 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     // Opened from the link: the form takes the values, and the fragment leaves the address bar.
     window.history.replaceState(null, "", `/en/tools/electricity-tariff-comparison${link.hash}`);
     await renderPage();
-    expect((screen.getByLabelText("Contracted power (kVA)") as HTMLSelectElement).value).toBe("6.9");
-    expect((screen.getByLabelText("Monthly bill") as HTMLInputElement).value).toBe("85");
+    expect(screen.getByLabelText<HTMLSelectElement>("Contracted power (kVA)").value).toBe("6.9");
+    expect(screen.getByLabelText<HTMLInputElement>("Monthly bill").value).toBe("85");
     expect(window.location.hash).toBe("#calculator");
   });
 

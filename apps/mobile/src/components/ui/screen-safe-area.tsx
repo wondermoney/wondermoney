@@ -39,5 +39,5 @@ export function FullScreenSafeAreaView(props: SafeAreaViewProps) {
 function withoutEdge(edges: SafeAreaViewProps['edges'], owned: Edge): SafeAreaViewProps['edges'] {
   if (edges === undefined) return ALL_EDGES.filter((edge) => edge !== owned)
   if (Array.isArray(edges)) return (edges as readonly Edge[]).filter((edge) => edge !== owned)
-  return { ...(edges as Record<Edge, unknown>), [owned]: 'off' } as SafeAreaViewProps['edges']
+  return { ...edges, [owned]: 'off' } as SafeAreaViewProps['edges']
 }

@@ -22,6 +22,9 @@ jest.mock('./use-budgets', () => ({ useBudgets: () => mockUseBudgets() }))
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: mockRole !== 'pending', refetch: jest.fn(), readOnly: mockRole === 'viewer' }),
 }))
+jest.mock('@/features/household/use-write-access', () => ({
+  useHouseholdWriteAccess: () => ({ access: { member: 'allowed', viewer: 'refused', pending: 'checking' }[mockRole], refetch: jest.fn() }),
+}))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: (...args: unknown[]) => mockUseBudgetMonth(...args) }))
 jest.mock('./use-budget-year', () => ({ useBudgetYear: () => ({ data: undefined, refetch: jest.fn() }) }))
 jest.mock('./use-budget-suggestions', () => ({ useBudgetSuggestions: () => ({ data: undefined }) }))
@@ -36,7 +39,7 @@ jest.mock('./budgets-screen', () => ({
   },
 }))
 jest.mock('./budget-month-screen', () => ({
-  BudgetMonthScreen: ({ state, onPrevious, onNext, onAddCategory, onSaveCategory, onRemoveCategory, onOpenIncome, onManageAccounts, onEdit }: BudgetMonthScreenProps) => {
+  BudgetMonthScreen: ({ state, onPrevious, onNext, onAddCategory, onSaveCategory, onRemoveCategory, categoriesReadOnly, onOpenIncome, onManageAccounts, onEdit }: BudgetMonthScreenProps) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const budget = 'budget' in state ? state.budget : undefined
     return <>
@@ -46,7 +49,7 @@ jest.mock('./budget-month-screen', () => ({
       {onManageAccounts && <Native.Pressable accessibilityRole="button" accessibilityLabel="Accounts" onPress={onManageAccounts} />}
       {onEdit && <Native.Pressable accessibilityRole="button" accessibilityLabel="Edit budget" onPress={onEdit} />}
       {onAddCategory && <Native.Pressable accessibilityRole="button" accessibilityLabel="Add category" onPress={onAddCategory} />}
-      {onSaveCategory && <Native.Pressable accessibilityRole="button" accessibilityLabel="Save child route" onPress={() => void onSaveCategory(11, { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false })} />}
+      {onSaveCategory && !categoriesReadOnly && <Native.Pressable accessibilityRole="button" accessibilityLabel="Save child route" onPress={() => void onSaveCategory(11, { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false })} />}
       {onRemoveCategory && <Native.Pressable accessibilityRole="button" accessibilityLabel="Remove child route" onPress={() => void onRemoveCategory(11, 'forward')} />}
       {onOpenIncome ? <>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Open income" onPress={() => onOpenIncome(4)} />

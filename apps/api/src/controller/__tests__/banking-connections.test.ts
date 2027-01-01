@@ -1,6 +1,6 @@
-import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
 import { decodeEnableBankingInstitutionId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
@@ -40,7 +40,7 @@ const baseAccount = (overrides: Partial<{ deletedAt: Date | null; institutionDis
 });
 
 const baseReq = (overrides: Partial<{ expiresAt: Date | null; status: NordigenRequisitionStatus }> = {}): RequisitionInput => ({
-  accounts: { getItems: () => [] as BankingAccount[] },
+  accounts: { getItems: () => [] },
   expiresAt: overrides.expiresAt ?? null,
   status: overrides.status ?? NordigenRequisitionStatus.LN,
 });
@@ -138,12 +138,10 @@ describe('institution name resolution', () => {
   });
 
   it("does not reveal the institution of another member's private account", () => {
-    const accounts = [
-      baseAccount({ institutionDisplayName: 'Real Bank', ownerAppuserKey: 1 }),
-      baseAccount({ institutionDisplayName: 'Secret Bank', isPrivate: true, ownerAppuserKey: 2 }),
-    ];
+    const privateAccount = baseAccount({ institutionDisplayName: 'Secret Bank', isPrivate: true, ownerAppuserKey: 2 });
+    const accounts = [baseAccount({ institutionDisplayName: 'Real Bank', ownerAppuserKey: 1 }), privateAccount];
     expect(resolveInstitutionName(accounts, 1)).toBe('Real Bank');
-    expect(resolveInstitutionName([accounts[1]!], 1)).toBeNull();
+    expect(resolveInstitutionName([privateAccount], 1)).toBeNull();
   });
 
   it("names the viewer's own private account", () => {
@@ -228,7 +226,7 @@ describe('DTO mapping (forbidden identifiers are never present)', () => {
 
 const baseEnableBankingConnection = (overrides: Partial<{ accessValidUntil: Date | null; aspspName: null | string; enableBankingConnectionKey: number; sessionId: null | string; state: string; status: EnableBankingConnectionStatus }> = {}): EnableBankingInput => ({
   accessValidUntil: overrides.accessValidUntil ?? null,
-  accounts: { getItems: () => [] as BankingAccount[] },
+  accounts: { getItems: () => [] },
   aspspCountry: 'PT',
   aspspName: 'aspspName' in overrides ? overrides.aspspName ?? null : 'Test Bank',
   enableBankingConnectionKey: overrides.enableBankingConnectionKey ?? 42,
@@ -337,7 +335,7 @@ describe('Enable Banking DTO mapping', () => {
 });
 
 describe('getBankConnections', () => {
-  const buildReq = () => ({ tenant: { tenantKey: 99 }, user: { appuserKey: 1 } }) as unknown as Request;
+  const buildReq = () => mockReq({ tenant: { tenantKey: 99 }, user: { appuserKey: 1 } });
 
   const mockFind = (input: { enableBankingConnections?: unknown[]; nordigenRequisitions?: unknown[] }) => {
     mocks.find.mockImplementation((entity: unknown) => {
@@ -362,16 +360,14 @@ describe('getBankConnections', () => {
     mockFind({ nordigenRequisitions: [requisition] });
     const json = vi.fn();
 
-    await getBankConnections(buildReq(), { json } as unknown as Response);
+    await getBankConnections(buildReq(), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({ connections: [mapRequisition(requisition)] });
   });
 
   it("names a GoCardless connection without the caller's partner's private account", async () => {
-    const accounts = [
-      baseAccount({ institutionDisplayName: 'Real Bank', ownerAppuserKey: 1 }),
-      baseAccount({ institutionDisplayName: 'Secret Bank', isPrivate: true, ownerAppuserKey: 2 }),
-    ];
+    const privateAccount = baseAccount({ institutionDisplayName: 'Secret Bank', isPrivate: true, ownerAppuserKey: 2 });
+    const accounts = [baseAccount({ institutionDisplayName: 'Real Bank', ownerAppuserKey: 1 }), privateAccount];
     const requisition: RequisitionInput = {
       accounts: { getItems: () => accounts },
       expiresAt: new Date('2026-08-30T12:00:00.000Z'),
@@ -380,7 +376,7 @@ describe('getBankConnections', () => {
     mockFind({ nordigenRequisitions: [requisition] });
     const json = vi.fn();
 
-    await getBankConnections(buildReq(), { json } as unknown as Response);
+    await getBankConnections(buildReq(), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({ connections: [expect.objectContaining({ institutionName: 'Real Bank' })] });
   });
@@ -394,7 +390,7 @@ describe('getBankConnections', () => {
     mockFind({ enableBankingConnections: [connection] });
     const json = vi.fn();
 
-    await getBankConnections(buildReq(), { json } as unknown as Response);
+    await getBankConnections(buildReq(), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({
       connections: [
@@ -428,7 +424,7 @@ describe('getBankConnections', () => {
     mockFind({ enableBankingConnections: [connection], nordigenRequisitions: [requisition] });
     const json = vi.fn();
 
-    await getBankConnections(buildReq(), { json } as unknown as Response);
+    await getBankConnections(buildReq(), mockRes({ json }));
 
     expect(json).toHaveBeenCalledWith({
       connections: [
@@ -442,7 +438,7 @@ describe('getBankConnections', () => {
     mockFind({ enableBankingConnections: [], nordigenRequisitions: [] });
     const json = vi.fn();
 
-    await getBankConnections(buildReq(), { json } as unknown as Response);
+    await getBankConnections(buildReq(), mockRes({ json }));
 
     expect(mocks.find).toHaveBeenCalledWith(
       EnableBankingConnection,

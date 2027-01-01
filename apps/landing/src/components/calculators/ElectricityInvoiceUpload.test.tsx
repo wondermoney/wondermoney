@@ -69,14 +69,14 @@ describe("reading an invoice into the comparator", () => {
 
     fireEvent.click(within(review).getByRole("button", { name: "Fill in the form" }));
     expect(screen.getByText(/The form now holds your invoice's figures/)).toBeTruthy();
-    expect((screen.getByLabelText("Contracted power (kVA)") as HTMLSelectElement).value).toBe("4.6");
-    expect((screen.getByLabelText("Full") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("The consumption covers") as HTMLSelectElement).value).toBe("days");
-    expect((screen.getByLabelText("Number of days") as HTMLInputElement).value).toBe("30");
-    expect((screen.getByLabelText("Energy") as HTMLInputElement).value).toBe("160");
-    expect((screen.getByLabelText("Use my prices") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("Power price") as HTMLInputElement).value).toBe("0.29");
-    expect((screen.getByLabelText("Energy price") as HTMLInputElement).value).toBe("0.19");
+    expect(screen.getByLabelText<HTMLSelectElement>("Contracted power (kVA)").value).toBe("4.6");
+    expect(screen.getByLabelText<HTMLInputElement>("Full").checked).toBe(true);
+    expect(screen.getByLabelText<HTMLSelectElement>("The consumption covers").value).toBe("days");
+    expect(screen.getByLabelText<HTMLInputElement>("Number of days").value).toBe("30");
+    expect(screen.getByLabelText<HTMLInputElement>("Energy").value).toBe("160");
+    expect(screen.getByLabelText<HTMLInputElement>("Use my prices").checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("Power price").value).toBe("0.29");
+    expect(screen.getByLabelText<HTMLInputElement>("Energy price").value).toBe("0.19");
   });
 
   it("leaves the form as it was on an unsupported invoice, and on discard", async () => {

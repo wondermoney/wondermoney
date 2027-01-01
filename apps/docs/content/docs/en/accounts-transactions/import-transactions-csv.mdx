@@ -9,6 +9,10 @@ CSV import brings a bank statement into an account when a bank connection is not
 
 Any bank's statement export works, as CSV (any delimiter), Excel (`.xls`, `.xlsx`), OFX/QFX (`.ofx`, `.qfx`), QIF (`.qif`) or CAMT.053 (`.xml`). Download it from your bank's website and leave it as the bank wrote it: rows above the column names and totals below the transactions are fine. The file's content decides how it is read, so an OFX or QIF file saved under another extension, such as `.txt`, still imports as what it is.
 
+For a spreadsheet, keep one transaction per row. WonderMoney recognises month names and abbreviations in English, Portuguese, Spanish, Italian, French and German, including dates like *15-Jan-26* and *January 15, 2026*. Check the date order in the preview when a date like *03/04/2026* could mean either day.
+
+If you use one amount column with positive numbers, choose the **Type** column under **Money in or out** in **Adjust columns**. An *Expense* of 25 becomes −25 and *Income* of 25 stays positive. You can also use separate **Income** and **Expenses** columns. If the preview asks about an unfamiliar type, check the signs in the file. With a type column selected, rows with an unsigned amount and an unknown type are skipped. If an earlier import recorded an expense as income, check possible duplicates before adding it again. The import leaves existing transactions unchanged.
+
 OFX and QFX are the formats most banks and Quicken offer as a download. WonderMoney reads both OFX 1.x (SGML) and OFX 2.x (XML), and decodes the file by the encoding it declares, so accented payee names stay intact even when the bank wrote Windows-1252 or ISO-8859-1. An amount is in the statement's currency, unless the bank marks the transaction as being in another one (`CURRENCY`). Each transaction's bank id (`FITID`) is what marks it as already imported, so re-importing the same file adds nothing. A transaction with no id, or with an id another row of the same account repeats, falls back to its date and amount. A file with several accounts asks which of your accounts each one goes to. Investment statements (`INVSTMTRS`) and statements that hold only a balance are skipped, with a note in the import.
 
 QIF is an older format that Quicken still exports. WonderMoney reads bank, credit-card, cash and other QIF files, and keeps each record's sign: money out is negative, money in positive. A record with split lines imports as one transaction with the record's own total; the breakdown goes into the transaction's description. QIF has no transaction id, so a re-import of the same file finds each row by its date and amount. QIF dates have no standard format either: WonderMoney reads every date in the file to tell day first from month first, and when the file cannot say (every day and month is 12 or less) it asks you to choose before importing. A category in the file (`L`) is kept with the row, and a transfer to another account (`L[Account]`) imports as a transfer. A file with transactions for several accounts (`!Account` blocks) asks which of your accounts each one goes to. Investment records (`!Type:Invst`) are skipped, with a note in the import.
@@ -82,6 +86,7 @@ Imported rows are categorized using the same deterministic categorizer as synced
 
 ## Related links
 
+- [From a spreadsheet to an app](https://wonder.money/en/from-spreadsheet-to-app)
 - [Transaction import problems](/en/docs/troubleshooting/transaction-import-problems)
 - [Import from YNAB](/en/docs/accounts-transactions/import-from-ynab)
 - [Import from Actual Budget](/en/docs/accounts-transactions/import-from-actual-budget)

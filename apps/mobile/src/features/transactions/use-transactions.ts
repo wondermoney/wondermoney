@@ -26,9 +26,9 @@ export function useTransactions(filters: TransactionFilters, accountId: number |
       ? accountTransactionsKey(runtime.epochId, validAccount ? accountId : 0, filters)
       : transactionsKey(runtime.epochId, filters)), 'pages'],
     queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(isAccountQuery
-      ? createAccountTransactionsEndpoint(accountId!, filters, undefined, pageParam)
+      ? createAccountTransactionsEndpoint(accountId, filters, undefined, pageParam)
       : createAggregateTransactionsEndpoint(filters, undefined, pageParam)),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: undefined,
     // A nullish cursor (or an older server without one) means there is no next page.
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: validAccount,

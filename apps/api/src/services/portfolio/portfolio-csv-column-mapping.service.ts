@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
-import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { type PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { getLimitedCsvObjectText, parseCsvRows } from '@service/account/csv-upload-boundary.service';
 import type { AiNotUsedReason } from '@service/ai/ai-availability';
@@ -128,7 +128,7 @@ class PortfolioCsvColumnMappingService {
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
     for (const [index, rawRow] of rows.entries()) {
       const rowNumber = index + 1;
-      const normalizedJson = { ...rawRow } as Record<string, unknown>;
+      const normalizedJson: Record<string, unknown> = { ...rawRow };
       // A cash, fee, tax, split or transfer row is left out, as a duplicate is: it is not a trade, so
       // it is neither read nor counted as invalid, and it carries nothing to asset matching.
       const skip = positions ? undefined : this.nonTradeSkip(rawRow, confirmed.columnMapping);
@@ -187,9 +187,9 @@ class PortfolioCsvColumnMappingService {
     const userSkippedRows = 0;
     // As the asset resolution counts them: rows left out stop the session being wholly ready, never its confirmation.
     const blockingRows = duplicateRows + invalidRows + skippedRows;
-    // Consolidated: canonical status derivation + transitions confirm rule live in
-    // portfolio-import-session-state. This module has no asset groups yet.
-    const status = recomputeImportSessionStatus(persistedRows, []);
+    // A row whose columns are ready still has no asset. A second request must not be able to
+    // confirm it while asset lookup runs outside the transaction.
+    const status = readyRows > 0 ? PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW : recomputeImportSessionStatus(persistedRows, []);
     session.status = status;
     // The kinds of row left out, most first, so the preview can say what was left out and why.
     const skippedRowReasons = [...skippedRowKinds].map(([reason, count]) => ({ reason, rows: count })).sort((a, b) => b.rows - a.rows);
@@ -197,22 +197,26 @@ class PortfolioCsvColumnMappingService {
     // Compute after the summary is in place so the predicate can read row counts.
     const confirmable = canConfirm(session);
     session.summaryJson = { ...session.summaryJson, canConfirm: confirmable };
-    await DI.em.persist([session, ...previousRows, ...persistedRows]).flush();
+    await saveMappingAnswer(session, [...previousRows, ...persistedRows]);
+    // The assets are searched for without a lock as well, so each later write asks where the import is again.
+    let storedStatus = status;
     const resolveImportSessionAssets = deps.resolveImportSessionAssets ?? defaultResolveImportSessionAssets;
     if (readyRows > 0) {
       try {
         const resolution = await resolveImportSessionAssets({ importSessionId: session.portfolioImportSessionKey });
+        storedStatus = resolution.status;
         session.status = resolution.status === PortfolioImportSessionStatus.READY_TO_IMPORT && (duplicateRows > 0 || invalidRows > 0 || skippedRows > 0) ? PortfolioImportSessionStatus.PARTIAL : resolution.status;
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), canConfirm: resolvedCanConfirm, status: session.status };
-        await DI.em.persist(session).flush();
+        await portfolioImportSessionService.saveIfStill(session, storedStatus, [session]);
         await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
-      } catch {
+      } catch (error) {
+        if (error instanceof ConflictError) throw error;
         session.status = PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW;
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: ASSET_FAILURE }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
-        await DI.em.persist(session).flush();
+        await portfolioImportSessionService.saveIfStill(session, storedStatus, [session]);
         await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       }
@@ -245,18 +249,18 @@ class PortfolioCsvColumnMappingService {
         // A layout without a direction for this file is offered with the columns, so the app asks for it too.
         const columns = isCompletePortfolioColumnMapping(normalizedSuggestion) ? undefined : candidate.headers;
         session.columnMappingJson = { parserSpecContentHash: activeSpec?.contentHash, parserSpecKey: specSuggestion.parserSpecKey, source: 'spec', suggestion: normalizedSuggestion, version: 1 };
-        await DI.em.persist(session).flush();
+        await saveMappingAnswer(session);
         return { columnMapping: normalizedSuggestion, columns, importSessionId: session.portfolioImportSessionKey, mappingSource: 'saved_spec', status: session.status };
       }
       if (knownLayout) {
         session.columnMappingJson = { source: 'spec', suggestion: knownLayout, version: 1 };
-        await DI.em.persist(session).flush();
+        await saveMappingAnswer(session);
         return { columnMapping: knownLayout, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
       }
       const heuristicSuggestion = buildLocalHeuristicSuggestion(candidate.headers);
       if (heuristicSuggestion) {
         session.columnMappingJson = { source: 'spec', suggestion: heuristicSuggestion, version: 1 };
-        await DI.em.persist(session).flush();
+        await saveMappingAnswer(session);
         return { columnMapping: heuristicSuggestion, columns: candidate.headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
       }
     }
@@ -264,7 +268,7 @@ class PortfolioCsvColumnMappingService {
     const leaveToUser = async (aiNotUsedReason?: AiNotUsedReason) => {
       session.columnMappingJson = { source: 'error', version: 1, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       session.summaryJson = { ...(session.summaryJson ?? {}), columnMappingWarning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
-      await DI.em.persist(session).flush();
+      await saveMappingAnswer(session);
       return { aiNotUsedReason, columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
     };
     if (input.allowModel === false) return leaveToUser(input.modelNotUsedReason);
@@ -275,9 +279,10 @@ class PortfolioCsvColumnMappingService {
       const { suggestion } = await requestPortfolioColumnMappingSuggestion(promptInput);
       const normalizedSuggestion = withReadableDirection(normalizePortfolioColumnMappingSuggestion(suggestion, headers), rawRows, rows);
       session.columnMappingJson = { source: 'llm', suggestion: normalizedSuggestion, version: 1 };
-      await DI.em.persist(session).flush();
+      await saveMappingAnswer(session);
       return { columnMapping: normalizedSuggestion, columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'llm', status: session.status };
     } catch (error) {
+      if (error instanceof ConflictError) throw error;
       logger.warn({ error, importSessionId: session.portfolioImportSessionKey }, 'Portfolio CSV column mapping LLM suggestion failed');
       return leaveToUser();
     }
@@ -425,11 +430,11 @@ class PortfolioCsvColumnMappingService {
       if (!suggestion) continue;
       const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion({ ...suggestion, layout: candidate.layout }, candidate.headers);
       session.columnMappingJson = { source: 'spec', suggestion: normalizedSuggestion, version: 1 };
-      await DI.em.persist(session).flush();
+      await saveMappingAnswer(session);
       return { columnMapping: normalizedSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
     }
     session.columnMappingJson = { source: 'error', version: 1, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
-    await DI.em.persist(session).flush();
+    await saveMappingAnswer(session);
     return { columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled', status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
   }
 
@@ -614,7 +619,7 @@ class PortfolioCsvColumnMappingService {
     return { ...transformations, dateFormat: 'dd/MM/yyyy' };
   }
 
-  private async saveConfirmedParserSpecIfPossible(input: { appuser: Appuser; confirmed: { columnMapping: PortfolioColumnMapping; derivedValues: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }; confirmedInput: ConfirmPortfolioColumnMappingInput; positions?: boolean; rawRows: PortfolioImportCell[][] | undefined; readyRows: number; rows: PortfolioImportRecord[]; session: { columnMappingJson?: Record<string, unknown>; financialBrokerKey?: { financialBrokerKey: number } }; suggestionSource: 'llm' | 'spec' | 'user'; unreadableRows: number }) {
+  private async saveConfirmedParserSpecIfPossible(input: { appuser: Appuser; confirmed: { columnMapping: PortfolioColumnMapping; derivedValues: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }; confirmedInput: ConfirmPortfolioColumnMappingInput; positions?: boolean; rawRows: PortfolioImportCell[][] | undefined; readyRows: number; rows: PortfolioImportRecord[]; session: PortfolioImportSession; suggestionSource: 'llm' | 'spec' | 'user'; unreadableRows: number }) {
     if (input.readyRows <= 0 && input.unreadableRows <= 0) return;
     // A saved spec is a trade-history layout; a positions mapping must never be offered for one.
     if (input.positions) return;
@@ -632,7 +637,7 @@ class PortfolioCsvColumnMappingService {
       }
       const spec = await portfolioImportParserSpecService.saveConfirmedSpec({ appuser: input.appuser, broker: input.session.financialBrokerKey, columnMapping: input.confirmed.columnMapping, derivedValues: input.confirmed.derivedValues, fixedValues: input.confirmed.fixedValues, headers, layout: input.confirmedInput.layout, suggestionSource: input.suggestionSource, tenant: input.confirmedInput.tenant, transformations: input.confirmed.transformations });
       input.session.columnMappingJson = { ...(input.session.columnMappingJson ?? {}), candidateParserSpecContentHash: spec.contentHash, candidateParserSpecKey: spec.portfolioImportParserSpecKey, parserSpecKey: spec.portfolioImportParserSpecKey, parserSpecPromotion: { candidateParserSpecKey: spec.portfolioImportParserSpecKey, status: 'awaiting_finalization' } };
-      await DI.em.persist(input.session).flush();
+      await portfolioImportSessionService.saveIfStill(input.session, input.session.status, [input.session]);
     } catch (error) {
       logger.warn({ brokerId: input.session.financialBrokerKey?.financialBrokerKey, error, importSessionId: input.confirmedInput.importSessionId, tenantId: input.confirmedInput.tenant.tenantKey }, 'Portfolio import parser spec candidate save failed');
     }
@@ -645,7 +650,7 @@ class PortfolioCsvColumnMappingService {
     const suggestion = session.columnMappingJson?.['suggestion'] as Partial<PortfolioColumnMappingSuggestion> | undefined;
     if (!suggestion) return;
     session.columnMappingJson = { ...session.columnMappingJson, suggestion: withoutChosenDirection(suggestion) };
-    await DI.em.persist(session).flush();
+    await saveMappingAnswer(session);
   }
 }
 
@@ -847,6 +852,11 @@ function resolveConfirmColumnMappingResult(session: { portfolioImportSessionKey:
     totalRows: count('totalRows', fallback.totalRows),
     unsupportedAssets: summary['unsupportedAssets'],
   };
+}
+
+/** Saves what a mapping answer changed: nothing, and a 409, once the import no longer waits for one. */
+function saveMappingAnswer(session: PortfolioImportSession, rows: PortfolioImportRow[] = []) {
+  return portfolioImportSessionService.saveIfStill(session, PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, [session, ...rows]);
 }
 
 /**

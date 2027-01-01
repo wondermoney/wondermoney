@@ -35,5 +35,5 @@ export function projectionAfter(
 /** Local noon of a `YYYY-MM-DD` day. */
 function localNoon(date: string): number {
   const [year, month, day] = date.split('-').map(Number)
-  return new Date(year!, month! - 1, day!, 12).getTime()
+  return new Date(year, month - 1, day, 12).getTime()
 }

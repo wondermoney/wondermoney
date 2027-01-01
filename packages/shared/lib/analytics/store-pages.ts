@@ -1,13 +1,13 @@
 /** Exact page IDs the website puts in Play links. Checked against every page of the site by storeLinks.test.ts. */
 export const STORE_PAGE_IDS = [
-  'adFragmentation', 'adNetWorth', 'adOpenBanking', 'alternativaExcel', 'appFinancasPortugal', 'compareActualBudget',
-  'compareFinary', 'compareFireflyIii', 'compareGhostfolio', 'compareGnucash', 'compareLunchMoney', 'compareMonarch', 'compareSpendee',
+  'adFragmentation', 'adNetWorth', 'adOpenBanking', 'alternativaExcel', 'appFinancasPortugal', 'compareActualBudget', 'compareBankin',
+  'compareFinanzguru', 'compareFinary', 'compareFireflyIii', 'compareGhostfolio', 'compareGnucash', 'compareLunchMoney', 'compareMonarch', 'compareSpendee',
   'compareSure', 'compareToshl', 'compareWalletBudgetbakers', 'compareYnab', 'controloGastos', 'featureAccounts', 'featureAssistant', 'featureBudgeting', 'featureCategorization',
   'featureCredits', 'featureFinancialMarkets', 'featureGoals', 'featureHousehold', 'featureImports', 'featureMultiCurrency',
   'featureNetWorth', 'featurePortfolio', 'featurePrivacy', 'featureRecurring', 'featureReports', 'featureSelfHosting',
   'gestaoFinanceira', 'guideMoneyCheckin', 'pageAbout', 'pageBestAppsFrance', 'pageBestAppsGermany', 'pageBestAppsItaly', 'pageBestAppsPortugal', 'pageBestAppsSpain', 'pageBestBudgetingApps', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
   'pageHome', 'pageHowToCalculateNetWorth', 'pageLearn', 'pageNetWorthTracker', 'pageOpenBankingApp', 'pagePersonalFinanceApp',
-  'pagePortfolioTracker', 'pageResources', 'pageSavingsGuide', 'pageSelfHostedApps', 'pageSupportUs', 'pageToolsHub', 'pageYnabAlternatives', 'resourceBooks', 'resourceCourses', 'resourceEvents',
+  'pagePortfolioTracker', 'pageResources', 'pageSavingsGuide', 'pageSelfHostedApps', 'pageSpreadsheetGuide', 'pageSupportUs', 'pageToolsHub', 'pageYnabAlternatives', 'resourceBooks', 'resourceCourses', 'resourceEvents',
   'resourceForums', 'resourceNewsletters', 'resourcePodcasts', 'resourceYoutube', 'toolApplianceCost', 'toolBorrowingCapacity',
   'toolBrokerFees', 'toolBuyVsRent', 'toolCarLoan', 'toolCategoryBRegime', 'toolChildcare', 'toolChristmasAllowance',
   'toolCompoundInterest', 'toolCryptoTax', 'toolDebtToIncome', 'toolDepositRateIndex', 'toolDismissalCompensation',

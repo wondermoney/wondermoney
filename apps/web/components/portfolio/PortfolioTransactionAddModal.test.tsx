@@ -130,7 +130,7 @@ test.each([true, false])(
 function renderModal(locale = "en", localeMessages: object = messages) {
   render(
     <QueryClientProvider client={queryClientWithInstance()}>
-      <NextIntlClientProvider locale={locale} messages={localeMessages as typeof messages}>
+      <NextIntlClientProvider locale={locale} messages={localeMessages}>
         <PortfolioTransactionAddModal isOpen setOpen={() => {}} />
       </NextIntlClientProvider>
     </QueryClientProvider>,

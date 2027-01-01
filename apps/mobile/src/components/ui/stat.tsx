@@ -63,7 +63,7 @@ export function Stat({
 }: StatProps) {
   const palette = usePalette()
   const hasDelta = deltaPercent !== null && deltaPercent !== undefined && Number.isFinite(deltaPercent) && deltaPercent !== 0
-  const rose = hasDelta ? (deltaPercent as number) > 0 : trend === 'up'
+  const rose = hasDelta ? deltaPercent > 0 : trend === 'up'
   const good = positiveDirection === 'up' ? rose : !rose
   const deltaTone = good ? 'success' : 'destructive'
   const deltaColor = good ? palette.successText : palette.destructiveText
@@ -81,7 +81,7 @@ export function Stat({
           <View style={styles.delta}>
             <Icon color={deltaColor} name={rose ? 'trending-up' : 'trending-down'} size={themeTokens.size.iconMeta} />
             <Text style={styles.deltaText} tone={deltaTone} variant="label">
-              {formatPercent(Math.abs(deltaPercent as number), locale)}
+              {formatPercent(Math.abs(deltaPercent), locale)}
             </Text>
           </View>
         ) : trend ? (

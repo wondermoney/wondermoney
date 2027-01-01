@@ -26,6 +26,7 @@ import type { GetBudgetTemplateByYearAndMonthResponse } from "@/lib/api/budget/u
 import { budgetMonthOf, budgetPeriodLabel } from "@/lib/budget/period";
 import { overPlanLines } from "@/lib/home/month-overview";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
@@ -52,6 +53,8 @@ export default function BudgetMonthClient({
   const router = useRouter();
   const { canWrite } = useHouseholdWriteAccess();
   const [isAddingCategory, setIsAddingCategory] = useState(false);
+  // Only the button below opens it, which a past year and a viewer don't have.
+  const showAddCategory = useWriterForm(isAddingCategory);
 
   const budgetDate = year && month ? new Date(year, month - 1, 1) : null;
 
@@ -235,7 +238,7 @@ export default function BudgetMonthClient({
           month={month}
           currency={currencyCode}
         />
-        {canAddCategory && isAddingCategory ? (
+        {showAddCategory ? (
           <BudgetAddCategorySheet
             budgetKey={budgetKey}
             currentMonth={currentMonth}

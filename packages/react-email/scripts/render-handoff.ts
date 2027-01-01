@@ -142,7 +142,7 @@ const UNMARKED_PROPS = new Set(["privacyUrl", "settingsUrl", "unsubscribeUrl"]);
 
 /** What is wrong with the campaigns on an email's links. */
 function campaignProblems(template: string, html: string, props: Record<string, unknown>, language: TransactionalEmailLanguage): string[] {
-  const hrefs = [...html.matchAll(/href="(https?:[^"]*)"/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
+  const hrefs = [...html.matchAll(/href="(https?:[^"]*)"/g)].map((match) => match[1].replaceAll("&amp;", "&"));
   const optional = typeof props.unsubscribeUrl === "string";
   const campaign = CAMPAIGNS[template];
   if (optional && !campaign) return ["an optional email needs its campaign: mark its links with campaignUrl and add it to CAMPAIGNS in scripts/render-handoff.ts"];
@@ -259,7 +259,7 @@ for (const file of previewFiles) {
 // What every preview sends, in every language, matches its committed snapshot.
 if (!isCheck && !updateSnapshots) snapshots.clear();
 if (updateSnapshots) await mkdir(snapshotDirectory, { recursive: true });
-const existingSnapshots = new Set((await readdir(snapshotDirectory).catch(() => [] as string[])).filter((file) => file.endsWith(".txt")));
+const existingSnapshots = new Set((await readdir(snapshotDirectory).catch(() => [])).filter((file) => file.endsWith(".txt")));
 for (const [name, sections] of snapshots) {
   const file = `${name}.txt`;
   existingSnapshots.delete(file);

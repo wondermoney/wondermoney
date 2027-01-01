@@ -91,7 +91,7 @@ beforeAll(() => {
 });
 
 const nameField = () =>
-  screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+  screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
 const currencyField = () => screen.getByRole("combobox", { name: "Currency" });
 const pickCurrency = async (
   user: ReturnType<typeof userEvent.setup>,

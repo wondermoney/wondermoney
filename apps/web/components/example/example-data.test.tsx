@@ -278,7 +278,7 @@ beforeEach(() => {
         "ERR",
         config,
         null,
-        respond(status, {}) as never,
+        respond(status, {}),
       );
     }
     return respond(200, EXAMPLE_ANSWERS[url]);
@@ -366,7 +366,7 @@ for (const { path } of PAGES) {
     const bar = screen.getByRole("region", { name: copy.label });
     const said = screen.getByRole("status");
     assert.ok(bar.contains(said));
-    assert.ok(said.textContent!.startsWith(copy.bar));
+    assert.ok(said.textContent.startsWith(copy.bar));
     assert.ok(screen.getByTestId("example-frame").contains(bar));
     // Outside what scrolls, so it is there at the end of a long screen too.
     assert.equal(screen.getByRole("main").contains(bar), false);
@@ -395,7 +395,7 @@ for (const { path } of PAGES) {
       JSON.stringify(keys.map((q) => q.state)).includes("Example"),
       false,
     );
-    assert.equal(document.body.textContent!.includes("77,777"), false);
+    assert.equal(document.body.textContent.includes("77,777"), false);
 
     for (const link of screen.queryAllByRole("link"))
       assert.match(link.getAttribute("href")!, /^\/example(?:\/|$)/u);

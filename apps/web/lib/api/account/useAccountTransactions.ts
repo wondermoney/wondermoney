@@ -110,7 +110,7 @@ export function useInfiniteAccountTransactions(
     queryKey: ["account-transactions", "infinite", params],
     queryFn: ({ pageParam }: { pageParam?: string }) =>
       getAccountTransactions({ ...params, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: undefined,
     // A nullish cursor (or an older API without one) means there is no next page.
     getNextPageParam: (lastPage: GetAccountTransactionsResponse) =>
       lastPage.nextCursor ?? undefined,

@@ -330,11 +330,15 @@ test('fails closed on a wrong API, capture, comparison or cleanup error and neve
 })
 
 test('one transient iOS driver failure rechecks ownership and retries before any capture', async () => {
-  for (const stderr of ['iOS driver not ready in time', 'XCTest connection refused']) {
+  for (const failure of [
+    { stderr: 'iOS driver not ready in time' },
+    { stderr: 'XCTest connection refused' },
+    { timedOut: true, killed: true, signal: 'SIGTERM', code: null },
+  ]) {
     let attempts = 0
     const { passed, calls, stages } = await exercise({
       change({ action }) {
-        if (action === 'maestro' && ++attempts === 1) throw Object.assign(Error(privateText), { stderr })
+        if (action === 'maestro' && ++attempts === 1) throw Object.assign(Error(privateText), failure)
       },
     })
     assert.equal(passed, true)
@@ -348,11 +352,72 @@ test('one transient iOS driver failure rechecks ownership and retries before any
   }
 })
 
+const discoveryFailure = () =>
+  Object.assign(Error(privateText), { stderr: 'Command failed: xcrun simctl list devices --json' })
+
+test('a cold simctl status failure gets one fresh lease check before the full first driver probe', async () => {
+  let first = true
+  const { passed, calls } = await exercise({
+    change({ action, result }) {
+      if (action === 'status' && result.phase === 'ready' && first) {
+        first = false
+        throw discoveryFailure()
+      }
+    },
+  })
+  assert.equal(passed, true)
+  assert.deepEqual(
+    calls.slice(3, 8).map((c) => c.action),
+    ['status', 'status', 'maestro', 'status', 'capture'],
+  )
+})
+
+test('simulator discovery and Maestro share one preflight retry, always on the same lease', async () => {
+  for (const mode of ['persistent', 'replaced', 'unrelated', 'driver timeout']) {
+    let checks = 0
+    const { passed, calls, message } = await exercise({
+      change({ action, result, lease }) {
+        if (action === 'maestro')
+          throw Object.assign(Error(privateText), {
+            timedOut: true,
+            killed: true,
+            signal: 'SIGTERM',
+            code: null,
+          })
+        if (action !== 'status' || result.phase !== 'ready') return
+        checks++
+        if (mode === 'replaced') lease.pid++
+        if (mode === 'unrelated') throw Object.assign(Error(privateText), { stderr: 'connection refused' })
+        if (checks === 1 || mode === 'persistent') throw discoveryFailure()
+      },
+    })
+    assert.equal(passed, false)
+    assert.equal(checks, mode === 'persistent' || mode === 'driver timeout' ? 2 : 1)
+    assert.equal(calls.filter((c) => c.action === 'maestro').length, mode === 'driver timeout' ? 1 : 0)
+    assert.equal(
+      calls.some((c) => c.action === 'down'),
+      mode !== 'replaced',
+    )
+    assert.equal(
+      calls.some((c) => c.action === 'capture'),
+      false,
+    )
+    if (mode === 'driver timeout') assert.match(message, /iOS driver retry \(command timeout\)/)
+  }
+})
+
 test('the driver retry is bounded and cannot follow an ownership change or an unknown failure', async () => {
-  for (const mode of ['persistent', 'changed lease', 'unknown']) {
+  for (const mode of ['persistent', 'changed lease', 'unknown', 'terminated']) {
     const { passed, calls } = await exercise({
       change({ action, lease }) {
         if (action !== 'maestro') return
+        if (mode === 'terminated')
+          throw Object.assign(Error(privateText), {
+            timedOut: false,
+            killed: true,
+            signal: 'SIGTERM',
+            code: null,
+          })
         if (mode === 'changed lease') lease.pid++
         const stderr = mode === 'unknown' ? privateText : 'DriverTimeout'
         throw Object.assign(Error(privateText), { stderr })
@@ -444,7 +509,10 @@ test('says which known screen showed instead of the expected one', async () => {
     change: ({ action, current }) => {
       if (action !== 'capture') return
       const { tree } = current.review.rows[0].captures[0]
-      writeFileSync(tree, JSON.stringify({ children: [{ text: 'I already have an account' }, { text: privateText }] }))
+      writeFileSync(
+        tree,
+        JSON.stringify({ children: [{ text: 'I already have an account' }, { text: privateText }] }),
+      )
       const error = 'Landed on the wrong screen: "Continue" is missing.'
       const step = { index: 1, result: 'failed', ms: 41200, error, tree }
       const trazo = JSON.stringify({ flows: [{ steps: [step] }] }, null, 2)

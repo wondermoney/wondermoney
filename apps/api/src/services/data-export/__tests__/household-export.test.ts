@@ -3,11 +3,13 @@ import { PassThrough } from 'node:stream';
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { strFromU8, unzipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { addAccount, addCategory, addMerchant, addOwnership, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
+import { requireRow } from '@app/__tests__/__helpers__/require-row';
 import { linkToSimplefin } from '@app/__tests__/__helpers__/restore-fixtures';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import type { Account } from '@entity/Account';
@@ -45,6 +47,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
 import { Watchlist } from '@entity/Watchlist';
+import { manifestSchema } from '@service/data-restore/restore-format';
 import { LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
@@ -63,28 +66,35 @@ import { type ExportScope, writeHouseholdExport } from '../household-export';
 describe('household export', () => {
   const db = useTestDatabase();
 
-  interface Archive {
-    csv: Record<string, string>;
-    data: Record<string, Record<string, unknown>[]>;
-    entries: Record<string, Uint8Array>;
-    manifest: { exportedBy: { memberId: number }; files: { bytes: number; path: string; rows: number; sha256: string }[]; formatVersion: string; household: { id: number; ownerMemberId: null | number } };
-    text: string;
-  }
-
-  async function exportFor(scope: ExportScope, deps: Parameters<typeof writeHouseholdExport>[3] = {}): Promise<Archive> {
+  async function exportFor(scope: ExportScope, deps: Parameters<typeof writeHouseholdExport>[3] = {}) {
     const output = new PassThrough();
     const chunks: Buffer[] = [];
     output.on('data', (chunk: Buffer) => chunks.push(chunk));
     await writeHouseholdExport(db.em(), scope, output, { now: () => new Date('2026-11-08T10:00:00Z'), ...deps });
     const entries = unzipSync(new Uint8Array(Buffer.concat(chunks)));
-    const archive: Archive = { csv: {}, data: {}, entries, manifest: JSON.parse(strFromU8(entries['manifest.json']!)) as Archive['manifest'], text: '' };
+    function file(path: string) {
+      const bytes = entries[path];
+      assert.isDefined(bytes, `Missing export file ${path}`);
+      return bytes;
+    }
+    const manifest = manifestSchema.extend({
+      household: z.object({ ownerMemberId: z.number().nullable() }),
+    }).parse(JSON.parse(strFromU8(file('manifest.json'))));
+    const rowSchema = z.array(z.record(z.string(), z.unknown()));
+    const tables = new Map<string, Record<string, unknown>[]>();
+    const contents: string[] = [];
     for (const [path, bytes] of Object.entries(entries)) {
       const text = strFromU8(bytes);
-      archive.text += `\n${text}`;
-      if (path.startsWith('data/')) archive.data[path.slice(5, -5)] = JSON.parse(text) as Record<string, unknown>[];
-      if (path.startsWith('csv/')) archive.csv[path.slice(4, -4)] = text;
+      contents.push(text);
+      if (path.startsWith('data/')) tables.set(path.slice(5, -5), rowSchema.parse(JSON.parse(text)));
     }
-    return archive;
+    function data(name: string) {
+      const rows = tables.get(name);
+      assert.isDefined(rows, `Missing export table ${name}`);
+      return rows;
+    }
+    const csv = (name: string) => strFromU8(file(`csv/${name}.csv`));
+    return { csv, data, entries, file, manifest, text: contents.join('\n') };
   }
 
   const scopeOf = (household: Household, member: Appuser = household.appuser): ExportScope => ({ appuserKey: member.appuserKey, tenantKey: household.tenant.tenantKey });
@@ -204,19 +214,19 @@ describe('household export', () => {
       const archive = await exportFor(scopeOf(owner, partner));
 
       expect(archive.text).not.toContain('SECRET');
-      expect(archive.data['accounts']!.map((row) => row['name'])).toEqual(['Joint current account']);
-      expect(archive.data['transactions']!.map((row) => row['description']).sort()).toEqual(['Partner coffee', 'SHARED-DESCRIPTION']);
-      expect(archive.data['transaction-splits']).toHaveLength(2);
-      expect(archive.data['transaction-tags']).toHaveLength(1);
-      expect(archive.data['recurring-series']!.map((row) => row['displayName'])).toEqual(['SHARED-SERIES']);
-      expect(archive.data['recurring-occurrences']).toHaveLength(1);
-      expect(archive.data['rules']!.map((row) => row['name'])).toEqual(['SHARED-RULE']);
-      expect(archive.data['goal-transaction-fundings']).toHaveLength(1);
+      expect(archive.data('accounts').map((row) => row['name'])).toEqual(['Joint current account']);
+      expect(archive.data('transactions').map((row) => row['description']).sort()).toEqual(['Partner coffee', 'SHARED-DESCRIPTION']);
+      expect(archive.data('transaction-splits')).toHaveLength(2);
+      expect(archive.data('transaction-tags')).toHaveLength(1);
+      expect(archive.data('recurring-series').map((row) => row['displayName'])).toEqual(['SHARED-SERIES']);
+      expect(archive.data('recurring-occurrences')).toHaveLength(1);
+      expect(archive.data('rules').map((row) => row['name'])).toEqual(['SHARED-RULE']);
+      expect(archive.data('goal-transaction-fundings')).toHaveLength(1);
       // The private card's settings and plans go with it.
-      expect(archive.data['credit-cards']).toHaveLength(1);
-      expect(archive.data['installment-plans']!.map((row) => row['description'])).toEqual(['SHARED-PLAN']);
-      expect(archive.data['installments']).toHaveLength(2);
-      expect(archive.data['transactions']!.filter((row) => row['installmentPlanId'] !== null)).toEqual([expect.objectContaining({ description: 'SHARED-DESCRIPTION', installmentNumber: 1, installmentPlanId: 1 })]);
+      expect(archive.data('credit-cards')).toHaveLength(1);
+      expect(archive.data('installment-plans').map((row) => row['description'])).toEqual(['SHARED-PLAN']);
+      expect(archive.data('installments')).toHaveLength(2);
+      expect(archive.data('transactions').filter((row) => row['installmentPlanId'] !== null)).toEqual([expect.objectContaining({ description: 'SHARED-DESCRIPTION', installmentNumber: 1, installmentPlanId: 1 })]);
     });
 
     it('keeps household rows that link to it, without the link', async () => {
@@ -224,12 +234,13 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner, partner));
 
-      const [joint] = archive.data['accounts']!;
-      expect(archive.data['goals']!.map((row) => row['name'])).toEqual(['Holiday']);
-      expect(archive.data['goal-account-links']).toEqual([{ accountId: joint!['id'], goalId: 1 }]);
-      expect(archive.data['goal-activities']).toEqual([expect.objectContaining({ note: 'Holiday pay', transactionId: null })]);
-      expect(archive.data['budget-categories']!.map((row) => row['accountIds'])).toEqual([[joint!['id']]]);
-      expect(archive.data['portfolios']).toEqual([expect.objectContaining({ accountBalanceMode: null, linkedAccountId: null, name: 'Shares' })]);
+      const [joint] = archive.data('accounts');
+      assert.isDefined(joint);
+      expect(archive.data('goals').map((row) => row['name'])).toEqual(['Holiday']);
+      expect(archive.data('goal-account-links')).toEqual([{ accountId: joint['id'], goalId: 1 }]);
+      expect(archive.data('goal-activities')).toEqual([expect.objectContaining({ note: 'Holiday pay', transactionId: null })]);
+      expect(archive.data('budget-categories').map((row) => row['accountIds'])).toEqual([[joint['id']]]);
+      expect(archive.data('portfolios')).toEqual([expect.objectContaining({ accountBalanceMode: null, linkedAccountId: null, name: 'Shares' })]);
     });
 
     it("is all there in its owner's export", async () => {
@@ -237,14 +248,14 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      expect(archive.data['accounts']!.map((row) => row['name'])).toEqual(['Joint current account', 'SECRET-ACCOUNT']);
-      expect(archive.data['transactions']!.map((row) => row['description'])).toEqual(expect.arrayContaining(['SECRET-DESCRIPTION', 'SHARED-DESCRIPTION', 'Partner coffee']));
-      expect(archive.data['rules']!.map((row) => row['name'])).toEqual(['SHARED-RULE', 'SECRET-RULE']);
-      expect(archive.data['transaction-splits']).toHaveLength(4);
-      expect(archive.data['goal-transaction-fundings']).toHaveLength(2);
-      expect(archive.data['loan-repayments']).toHaveLength(1);
-      expect(archive.data['merchant-categories']).toHaveLength(1);
-      expect(archive.data['portfolios']).toEqual([expect.objectContaining({ accountBalanceMode: 'includes_holdings', linkedAccountId: 2 })]);
+      expect(archive.data('accounts').map((row) => row['name'])).toEqual(['Joint current account', 'SECRET-ACCOUNT']);
+      expect(archive.data('transactions').map((row) => row['description'])).toEqual(expect.arrayContaining(['SECRET-DESCRIPTION', 'SHARED-DESCRIPTION', 'Partner coffee']));
+      expect(archive.data('rules').map((row) => row['name'])).toEqual(['SHARED-RULE', 'SECRET-RULE']);
+      expect(archive.data('transaction-splits')).toHaveLength(4);
+      expect(archive.data('goal-transaction-fundings')).toHaveLength(2);
+      expect(archive.data('loan-repayments')).toHaveLength(1);
+      expect(archive.data('merchant-categories')).toHaveLength(1);
+      expect(archive.data('portfolios')).toEqual([expect.objectContaining({ accountBalanceMode: 'includes_holdings', linkedAccountId: 2 })]);
     });
   });
 
@@ -254,12 +265,12 @@ describe('household export', () => {
       await addShare(db.em(), owner, privateAccount, partner, 'read');
 
       const theirs = await exportFor(scopeOf(owner, partner));
-      expect(theirs.data['accounts']!.map((row) => row['name'])).toEqual(['Joint current account', 'SECRET-ACCOUNT']);
-      expect(theirs.data['transactions']!.map((row) => row['description'])).toContain('SECRET-DESCRIPTION');
+      expect(theirs.data('accounts').map((row) => row['name'])).toEqual(['Joint current account', 'SECRET-ACCOUNT']);
+      expect(theirs.data('transactions').map((row) => row['description'])).toContain('SECRET-DESCRIPTION');
 
       const mine = await exportFor(scopeOf(owner));
-      const partnerId = mine.data['members']!.find((row) => row['id'] !== mine.manifest.exportedBy.memberId)!['id'];
-      expect(mine.data['accounts']!.map((row) => ({ name: row['name'], shares: row['shares'] }))).toEqual([
+      const partnerId = requireRow(mine.data('members'), (row) => row['id'] !== mine.manifest.exportedBy.memberId)['id'];
+      expect(mine.data('accounts').map((row) => ({ name: row['name'], shares: row['shares'] }))).toEqual([
         { name: 'Joint current account', shares: [] },
         { name: 'SECRET-ACCOUNT', shares: [{ access: 'read', memberId: partnerId }] },
       ]);
@@ -272,15 +283,15 @@ describe('household export', () => {
     const ownExport = await exportFor(scopeOf(owner));
     const partnerExport = await exportFor(scopeOf(owner, partner));
 
-    expect(ownExport.data['budgets']!.map((row) => ({ name: row['name'], ownerMemberId: row['ownerMemberId'] }))).toEqual([
+    expect(ownExport.data('budgets').map((row) => ({ name: row['name'], ownerMemberId: row['ownerMemberId'] }))).toEqual([
       { name: 'Home', ownerMemberId: null },
       { name: 'SECRET-BUDGET', ownerMemberId: ownExport.manifest.exportedBy.memberId },
     ]);
-    expect(ownExport.data['budget-categories']).toHaveLength(2);
-    expect(ownExport.data['budget-incomes']!.map((row) => row['name'])).toEqual(['SECRET-INCOME']);
-    expect(partnerExport.data['budgets']!.map((row) => ({ name: row['name'], ownerMemberId: row['ownerMemberId'] }))).toEqual([{ name: 'Home', ownerMemberId: null }]);
-    expect(partnerExport.data['budget-categories']).toHaveLength(1);
-    expect(partnerExport.data['budget-incomes']).toEqual([]);
+    expect(ownExport.data('budget-categories')).toHaveLength(2);
+    expect(ownExport.data('budget-incomes').map((row) => row['name'])).toEqual(['SECRET-INCOME']);
+    expect(partnerExport.data('budgets').map((row) => ({ name: row['name'], ownerMemberId: row['ownerMemberId'] }))).toEqual([{ name: 'Home', ownerMemberId: null }]);
+    expect(partnerExport.data('budget-categories')).toHaveLength(1);
+    expect(partnerExport.data('budget-incomes')).toEqual([]);
   });
 
   it('carries each member\'s ownership share of an account, a former member\'s as Shared', async () => {
@@ -291,11 +302,12 @@ describe('household export', () => {
 
     const mine = await exportFor(scopeOf(owner));
     const ownerId = mine.manifest.exportedBy.memberId;
-    const partnerId = mine.data['members']!.find((row) => row['id'] !== ownerId)!['id'];
+    const partnerId = requireRow(mine.data('members'), (row) => row['id'] !== ownerId)['id'];
 
-    expect(Object.fromEntries(mine.data['accounts']!.map((row) => [row['name'], row['ownership']]))).toEqual({
+    assert.ok(privateAccount.accountName);
+    expect(Object.fromEntries(mine.data('accounts').map((row) => [row['name'], row['ownership']]))).toEqual({
       'Joint current account': [{ basisPoints: 5000, memberId: ownerId }, { basisPoints: 3000, memberId: partnerId }, { basisPoints: 2000, memberId: null }],
-      [privateAccount.accountName!]: [],
+      [privateAccount.accountName]: [],
     });
   });
 
@@ -306,9 +318,9 @@ describe('household export', () => {
 
     expect(archive.text).not.toContain('OWNER-LOAN');
     expect(archive.text).not.toContain('OWNERWATCH');
-    expect(archive.data['loans']).toEqual([]);
-    expect(archive.data['loan-repayments']).toEqual([]);
-    expect(archive.data['watchlist']).toEqual([]);
+    expect(archive.data('loans')).toEqual([]);
+    expect(archive.data('loan-repayments')).toEqual([]);
+    expect(archive.data('watchlist')).toEqual([]);
   });
 
   describe('app preferences', () => {
@@ -329,11 +341,11 @@ describe('household export', () => {
       const mine = await exportFor(scopeOf(owner));
       const theirs = await exportFor(scopeOf(owner, partner));
 
-      expect(mine.data['preferences']).toEqual([expect.objectContaining({ appPreferences: ownerPreferences, memberId: mine.manifest.exportedBy.memberId })]);
+      expect(mine.data('preferences')).toEqual([expect.objectContaining({ appPreferences: ownerPreferences, memberId: mine.manifest.exportedBy.memberId })]);
       expect(mine.text).not.toContain('SECRET-PARTNER-SECTION');
       expect(mine.text).not.toContain('secret_goal');
       expect(mine.text).not.toContain('NEIGHBOUR-SECTION');
-      expect(theirs.data['preferences']).toEqual([expect.objectContaining({ appPreferences: { aiHidden: false, dashboardLayout: [{ hidden: false, id: 'SECRET-PARTNER-SECTION' }], onboardingGoals: ['secret_goal'], previewFeatures: false } })]);
+      expect(theirs.data('preferences')).toEqual([expect.objectContaining({ appPreferences: { aiHidden: false, dashboardLayout: [{ hidden: false, id: 'SECRET-PARTNER-SECTION' }], onboardingGoals: ['secret_goal'], previewFeatures: false } })]);
       expect(theirs.text).not.toContain('OWNER-SECTION');
     });
 
@@ -343,7 +355,7 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      expect(archive.data['preferences']![0]!['appPreferences']).toEqual({ aiHidden: false, dashboardLayout: [], onboardingGoals: ['budget'], previewFeatures: false });
+      expect(requireRow(archive.data('preferences'))['appPreferences']).toEqual({ aiHidden: false, dashboardLayout: [], onboardingGoals: ['budget'], previewFeatures: false });
       expect(archive.text).not.toContain('SECRET-RETIRED');
     });
 
@@ -353,7 +365,7 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      expect(archive.data['preferences']![0]!['appPreferences']).toBeNull();
+      expect(requireRow(archive.data('preferences'))['appPreferences']).toBeNull();
       expect(archive.text).not.toContain('SECRET-DAMAGED');
     });
   });
@@ -364,9 +376,9 @@ describe('household export', () => {
     const archive = await exportFor(scopeOf(owner));
 
     const expected = [{ createdByMemberId: 2, date: '2026-07-01', fromCurrency: 'USD', rate: '0.92', toCurrency: 'EUR' }];
-    expect(archive.data['exchange-rate-overrides']).toEqual(expected);
+    expect(archive.data('exchange-rate-overrides')).toEqual(expected);
     // The partner sees the same household rate, set by themselves (member 1 of their export).
-    expect((await exportFor(scopeOf(owner, partner))).data['exchange-rate-overrides']).toEqual([{ ...expected[0], createdByMemberId: 1 }]);
+    expect((await exportFor(scopeOf(owner, partner))).data('exchange-rate-overrides')).toEqual([{ ...expected[0], createdByMemberId: 1 }]);
   });
 
   describe('manual assets', () => {
@@ -375,11 +387,11 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      expect(archive.data['manual-assets']).toEqual([
+      expect(archive.data('manual-assets')).toEqual([
         expect.objectContaining({ archivedAt: null, currency: 'EUR', growthAnnualRatePercent: '2.5', growthStartDate: null, id: 1, isPrivate: false, kind: 'property', name: 'SHARED-HOME', ownerMemberId: 1, purchaseDate: '2020-03-01', purchasePrice: '180000' }),
         expect.objectContaining({ id: 2, isPrivate: true, kind: 'valuable', name: 'SECRET-WATCH', purchasePrice: null }),
       ]);
-      expect(archive.data['manual-asset-valuations']).toEqual([
+      expect(archive.data('manual-asset-valuations')).toEqual([
         { date: '2020-03-01', manualAssetId: 1, note: null, value: '180000' },
         { date: '2026-05-10', manualAssetId: 1, note: 'SHARED-ESTIMATE', value: '240000.5' },
         { date: '2026-02-01', manualAssetId: 2, note: 'SECRET-APPRAISAL', value: '4000' },
@@ -396,11 +408,11 @@ describe('household export', () => {
       await em.flush();
 
       const archive = await exportFor(scopeOf(owner));
-      expect(archive.data['crypto-wallet-addresses']).toEqual([{ address: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', chain: 'bitcoin', id: 1, kind: 'address', label: 'Cold', manualAssetId: 3 }]);
-      expect(archive.data['crypto-wallet-tokens']).toEqual([{ addressId: 1, balance: '125000000', contractAddress: null, decimals: 8, name: 'Bitcoin', symbol: 'BTC', tracked: true }]);
+      expect(archive.data('crypto-wallet-addresses')).toEqual([{ address: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', chain: 'bitcoin', id: 1, kind: 'address', label: 'Cold', manualAssetId: 3 }]);
+      expect(archive.data('crypto-wallet-tokens')).toEqual([{ addressId: 1, balance: '125000000', contractAddress: null, decimals: 8, name: 'Bitcoin', symbol: 'BTC', tracked: true }]);
 
       const theirs = await exportFor(scopeOf(owner, partner));
-      expect(theirs.data['crypto-wallet-addresses']).toEqual([]);
+      expect(theirs.data('crypto-wallet-addresses')).toEqual([]);
       expect(theirs.text).not.toContain('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
     });
 
@@ -409,7 +421,7 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      expect(archive.data['loans']).toEqual([expect.objectContaining({ name: 'OWNER-LOAN', securedAssetId: 1 })]);
+      expect(archive.data('loans')).toEqual([expect.objectContaining({ name: 'OWNER-LOAN', securedAssetId: 1 })]);
     });
 
     it("leaves the other member's private asset and its valuations out", async () => {
@@ -417,12 +429,12 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner, partner));
 
-      expect(archive.data['manual-assets']!.map((row) => row['name'])).toEqual(['SHARED-HOME']);
-      expect(archive.data['manual-asset-valuations']).toHaveLength(2);
+      expect(archive.data('manual-assets').map((row) => row['name'])).toEqual(['SHARED-HOME']);
+      expect(archive.data('manual-asset-valuations')).toHaveLength(2);
       expect(archive.text).not.toContain('SECRET-WATCH');
       expect(archive.text).not.toContain('SECRET-APPRAISAL');
       // The shared home is the owner's: the partner's export names them as its owner, not the partner.
-      expect(archive.data['manual-assets']![0]!['ownerMemberId']).toBe(2);
+      expect(requireRow(archive.data('manual-assets'))['ownerMemberId']).toBe(2);
     });
   });
 
@@ -435,7 +447,7 @@ describe('household export', () => {
     const theirs = await exportFor(scopeOf(neighbour));
     expect(theirs.text.toUpperCase()).not.toContain('SHARED-');
     expect(theirs.text.toUpperCase()).not.toContain('SECRET');
-    expect(theirs.data['accounts']!.map((row) => row['name'])).toEqual(['NEIGHBOUR-ACCOUNT']);
+    expect(theirs.data('accounts').map((row) => row['name'])).toEqual(['NEIGHBOUR-ACCOUNT']);
   });
 
   /*
@@ -465,14 +477,14 @@ describe('household export', () => {
     const mine = await exportFor(scopeOf(owner));
     const partners = await exportFor(scopeOf(owner, partner));
 
-    expect(mine.data['merchants']!.map((row) => [row['name'], row['global']]).sort()).toEqual([['Global Mart', false], ['SECRET-PAYEE', false]]);
-    expect(partners.data['merchants']!.map((row) => row['name'])).toEqual(['Global Mart']);
+    expect(mine.data('merchants').map((row) => [row['name'], row['global']]).sort()).toEqual([['Global Mart', false], ['SECRET-PAYEE', false]]);
+    expect(partners.data('merchants').map((row) => row['name'])).toEqual(['Global Mart']);
     expect(mine.text.toUpperCase()).not.toContain('NEIGHBOUR');
     expect(partners.text.toUpperCase()).not.toContain('NEIGHBOUR');
     expect(partners.text.toUpperCase()).not.toContain('SECRET');
     // The learned categories need the merchant, so they go.
-    expect(mine.data['merchant-categories']).toEqual([]);
-    expect(partners.data['merchant-categories']).toEqual([]);
+    expect(mine.data('merchant-categories')).toEqual([]);
+    expect(partners.data('merchant-categories')).toEqual([]);
   });
 
   /*
@@ -498,13 +510,13 @@ describe('household export', () => {
     const { data } = await exportFor(scopeOf(owner));
     const partners = await exportFor(scopeOf(owner, partner));
 
-    const nameOf = new Map(data['merchants']!.map((row) => [row['id'], row['name']]));
+    const nameOf = new Map(data('merchants').map((row) => [row['id'], row['name']]));
     expect([...nameOf.values()].sort()).toEqual(['Bakery', 'Learned Gym', 'Ruled Gym']);
-    expect(data['transactions']!.map((row) => nameOf.get(row['merchantId']))).toEqual(['Bakery']);
-    expect(data['merchant-categories']!.map((row) => nameOf.get(row['merchantId']))).toEqual(['Learned Gym']);
-    expect(data['rules']!.flatMap((row) => row['actions'] as { merchantId: number }[]).map((action) => nameOf.get(action.merchantId))).toEqual(['Ruled Gym']);
+    expect(data('transactions').map((row) => nameOf.get(row['merchantId']))).toEqual(['Bakery']);
+    expect(data('merchant-categories').map((row) => nameOf.get(row['merchantId']))).toEqual(['Learned Gym']);
+    expect(data('rules').flatMap((row) => row['actions'] as { merchantId: number }[]).map((action) => nameOf.get(action.merchantId))).toEqual(['Ruled Gym']);
     // The learned category is the owner's own; the rule is the household's.
-    expect(partners.data['merchants']!.map((row) => row['name']).sort()).toEqual(['Bakery', 'Ruled Gym']);
+    expect(partners.data('merchants').map((row) => row['name']).sort()).toEqual(['Bakery', 'Ruled Gym']);
   });
 
   it('refuses a member of another household', async () => {
@@ -522,8 +534,8 @@ describe('household export', () => {
       expect(archive.text).not.toContain(secret);
     }
     // A formerly bank-linked account says so, without the connection.
-    expect(archive.data['accounts']![0]).toEqual(expect.objectContaining({ bankLinked: true, name: 'Joint current account' }));
-    expect(archive.data['transactions']!.find((row) => row['description'] === 'SHARED-DESCRIPTION')).toEqual(expect.objectContaining({ bankSynced: true }));
+    expect(archive.data('accounts')[0]).toEqual(expect.objectContaining({ bankLinked: true, name: 'Joint current account' }));
+    expect(archive.data('transactions').find((row) => row['description'] === 'SHARED-DESCRIPTION')).toEqual(expect.objectContaining({ bankSynced: true }));
   });
 
   it('says a SimpleFIN account was linked to a bank', async () => {
@@ -534,7 +546,7 @@ describe('household export', () => {
 
     const { data } = await exportFor(scopeOf(owner));
 
-    expect(data['accounts']!.map((row) => [row['name'], row['bankLinked']])).toEqual([['Current account', true], ['Cash', false]]);
+    expect(data('accounts').map((row) => [row['name'], row['bankLinked']])).toEqual([['Current account', true], ['Cash', false]]);
   });
 
   it('says a transaction is bank-synced only when the bank sent it, as the app does', async () => {
@@ -560,7 +572,7 @@ describe('household export', () => {
     const { data } = await exportFor(scopeOf(owner));
 
     const expected = cases.map(([description, synced]) => [description, synced]);
-    expect(data['transactions']!.map((row) => [row['description'], row['bankSynced']])).toEqual(expected);
+    expect(data('transactions').map((row) => [row['description'], row['bankSynced']])).toEqual(expected);
     const rows = await em.find(Transaction, { tenantKey: owner.tenant }, { filters: false, orderBy: { transactionKey: 'asc' }, populate: ['accountKey'] });
     expect(rows.map((row) => [row.description, isBankSyncedTransaction(row)])).toEqual(expected);
   });
@@ -578,7 +590,7 @@ describe('household export', () => {
       gone.deletedAt = new Date();
       partnerGone.deletedAt = new Date();
       await em.flush();
-      return (await exportFor(scopeOf(owner))).data['rules']!;
+      return (await exportFor(scopeOf(owner))).data('rules');
     }
 
     it.each(['in', 'not_in'] as const)('is exported for its live accounts (%s)', async (operator) => {
@@ -605,7 +617,7 @@ describe('household export', () => {
     const archive = await exportFor(scopeOf(owner, partner));
 
     expect(archive.manifest.exportedBy.memberId).toBe(1);
-    expect(archive.data['members']).toEqual([
+    expect(archive.data('members')).toEqual([
       expect.objectContaining({ email: partner.emailAddress, id: 1, isExporter: true }),
       { email: null, firstName: 'Owner', id: 2, isExporter: false, lastName: null, role: 'owner' },
     ]);
@@ -623,10 +635,10 @@ describe('household export', () => {
       const paths = Object.keys(archive.entries).filter((path) => path !== 'manifest.json').sort();
       expect(archive.manifest.files.map((file) => file.path).sort()).toEqual(paths);
       for (const file of archive.manifest.files) {
-        const bytes = archive.entries[file.path]!;
+        const bytes = archive.file(file.path);
         expect(file.sha256).toBe(createHash('sha256').update(bytes).digest('hex'));
         expect(file.bytes).toBe(bytes.length);
-        const rows = file.path.endsWith('.json') ? archive.data[file.path.slice(5, -5)]!.length : archive.csv[file.path.slice(4, -4)]!.trim().split('\n').length - 1;
+        const rows = file.path.endsWith('.json') ? archive.data(file.path.slice(5, -5)).length : archive.csv(file.path.slice(4, -4)).trim().split('\n').length - 1;
         expect(file.rows).toBe(rows);
       }
     });
@@ -636,15 +648,15 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      const transaction = archive.data['transactions']!.find((row) => row['description'] === 'SECRET-DESCRIPTION')!;
-      const account = archive.data['accounts']!.find((row) => row['id'] === transaction['accountId'])!;
+      const transaction = requireRow(archive.data('transactions'), (row) => row['description'] === 'SECRET-DESCRIPTION');
+      const account = requireRow(archive.data('accounts'), (row) => row['id'] === transaction['accountId']);
       expect(account['name']).toBe('SECRET-ACCOUNT');
-      const merchant = archive.data['merchants']!.find((row) => row['id'] === transaction['merchantId'])!;
+      const merchant = requireRow(archive.data('merchants'), (row) => row['id'] === transaction['merchantId']);
       expect(merchant['name']).toBe('SECRET-MERCHANT');
-      const splits = archive.data['transaction-splits']!.filter((row) => row['transactionId'] === transaction['id']);
-      const category = archive.data['categories']!.find((row) => row['id'] === splits[0]!['categoryId'])!;
+      const splits = archive.data('transaction-splits').filter((row) => row['transactionId'] === transaction['id']);
+      const category = requireRow(archive.data('categories'), (row) => row['id'] === requireRow(splits)['categoryId']);
       expect(category['name']).toBe('category-secret');
-      const rule = archive.data['rules']!.find((row) => row['name'] === 'SECRET-RULE')!;
+      const rule = requireRow(archive.data('rules'), (row) => row['name'] === 'SECRET-RULE');
       expect(rule['conditions']).toEqual([{ field: 'account', operator: 'in', values: [account['id']] }]);
       expect(rule['actions']).toEqual([{ categoryId: category['id'], type: 'set_category' }]);
       expect(Object.keys(transaction)).not.toContain('transactionKey');
@@ -655,11 +667,11 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      const transaction = archive.data['transactions']!.find((row) => row['description'] === 'SHARED-DESCRIPTION')!;
+      const transaction = requireRow(archive.data('transactions'), (row) => row['description'] === 'SHARED-DESCRIPTION');
       expect(transaction).toEqual(expect.objectContaining({ date: '2026-07-11T12:00:00.000Z', settlementAmount: '-42.5', settlementCurrency: 'EUR' }));
-      const lines = archive.csv['transactions']!.replace(/^\ufeff/u, '').trim().split('\n');
+      const lines = archive.csv('transactions').replace(/^\ufeff/u, '').trim().split('\n');
       expect(lines[0]).toBe('id,date,account,description,merchant,category,tags,amount,currency,original_amount,original_currency,type,status,notes,hidden');
-      const row = lines.find((line) => line.includes('SHARED-DESCRIPTION'))!.split(',');
+      const row = requireRow(lines, (line) => line.includes('SHARED-DESCRIPTION')).split(',');
       expect(row[1]).toBe('2026-07-11');
       expect(row[5]).toBe('category-shared | ');
       expect(row[6]).toBe('tag-shared');
@@ -675,9 +687,9 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      expect(archive.data['transactions']).toEqual([expect.objectContaining({ editedSettlementAmount: '0', settlementAmount: '-42.5' })]);
-      const csvRows = archive.csv['transactions']?.trim().split('\n');
-      expect(csvRows?.[1]?.split(',')[7]).toBe('0');
+      expect(archive.data('transactions')).toEqual([expect.objectContaining({ editedSettlementAmount: '0', settlementAmount: '-42.5' })]);
+      const csvRows = archive.csv('transactions').trim().split('\n');
+      expect(csvRows[1]?.split(',')[7]).toBe('0');
     });
 
     it('writes portfolio transactions with assets by symbol and holdings from the portfolio service', async () => {
@@ -693,9 +705,9 @@ describe('household export', () => {
         holdings: ({ portfolioKey }) => Promise.resolve(portfolioKey === portfolio.portfolioKey ? [{ averageBuyPrice: 150.25, currency: 'EUR', currentPrice: 160, currentValue: 480, financialAssetName: 'Apple', financialAssetSymbol: 'AAPL', financialAssetType: 'Stock', quantity: 3 }] : []),
       });
 
-      expect(archive.data['portfolio-transactions']).toEqual([expect.objectContaining({ asset: expect.objectContaining({ isin: 'US0378331005', symbol: 'AAPL' }), portfolioId: 1, quantity: '3', settlementAmount: '450.75', type: 'BUY' })]);
+      expect(archive.data('portfolio-transactions')).toEqual([expect.objectContaining({ asset: expect.objectContaining({ isin: 'US0378331005', symbol: 'AAPL' }), portfolioId: 1, quantity: '3', settlementAmount: '450.75', type: 'BUY' })]);
       expect(archive.text).not.toContain('internal-ft-1');
-      expect(archive.csv['holdings']!.replace(/^\ufeff/u, '').trim().split('\n')).toEqual([
+      expect(archive.csv('holdings').replace(/^\ufeff/u, '').trim().split('\n')).toEqual([
         'portfolio,symbol,asset,asset_type,quantity,average_buy_price,current_price,current_value,currency',
         'Shares,AAPL,Apple,Stock,3,150.25,160,480,EUR',
       ]);
@@ -709,7 +721,7 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner), { holdings: () => Promise.resolve([coin, { ...coin, currentPrice: null }]) });
 
-      expect(archive.csv['holdings']!.trim().split('\n').slice(1)).toEqual([
+      expect(archive.csv('holdings').trim().split('\n').slice(1)).toEqual([
         'Shares,COIN,Coin,Crypto,0.00000001,0.00000011,0.00000012,0,EUR',
         'Shares,COIN,Coin,Crypto,0.00000001,0.00000011,,0,EUR',
       ]);
@@ -739,7 +751,7 @@ describe('household export', () => {
         holdings: () => Promise.resolve(prices.map(([currentPrice, currentPriceInAssetCurrency]) => ({ ...holding, currentPrice, currentPriceInAssetCurrency }))),
       });
 
-      expect(archive.csv['holdings']!.trim().split('\n').slice(1).map((line) => line.split(',')[6])).toEqual(prices.map(([, , written]) => written));
+      expect(archive.csv('holdings').trim().split('\n').slice(1).map((line) => line.split(',')[6])).toEqual(prices.map(([, , written]) => written));
     });
 
     it('leaves an average buy price whose trades miss an exchange rate empty, never a mixed figure', async () => {
@@ -752,7 +764,7 @@ describe('household export', () => {
         holdings: ({ portfolioKey }) => Promise.resolve(portfolioKey === portfolio.portfolioKey ? [{ ...holding, completeness: { isComplete: false } }] : []),
       });
 
-      expect(archive.csv['holdings']!.replace(/^\ufeff/u, '').trim().split('\n')[1]).toBe('Shares,AAPL,Apple,Stock,3,,160,480,EUR');
+      expect(archive.csv('holdings').replace(/^\ufeff/u, '').trim().split('\n')[1]).toBe('Shares,AAPL,Apple,Stock,3,,160,480,EUR');
     });
 
     it('streams a household larger than one read batch', async () => {
@@ -765,10 +777,10 @@ describe('household export', () => {
 
       const archive = await exportFor(scopeOf(owner));
 
-      const ids = archive.data['transactions']!.map((row) => row['id']);
+      const ids = archive.data('transactions').map((row) => row['id']);
       expect(ids).toHaveLength(1205);
       expect(new Set(ids).size).toBe(1205);
-      expect(archive.manifest.files.find((file) => file.path === 'csv/transactions.csv')!.rows).toBe(1205);
+      expect(requireRow(archive.manifest.files, (file) => file.path === 'csv/transactions.csv').rows).toBe(1205);
     });
   });
 

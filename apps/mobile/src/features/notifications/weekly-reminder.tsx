@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isDevice } from 'expo-device'
-import { type Href, useIsFocused, useRouter } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, Linking, StyleSheet, View } from 'react-native'
@@ -171,7 +171,7 @@ export function ReminderPanel({
             disabled={busy}
             variant="link"
             label={t('weeklyReminder.manage')}
-            onPress={() => router.push('/settings/notifications' as Href)}
+            onPress={() => router.push('/settings/notifications')}
           />
         )}
       </View>

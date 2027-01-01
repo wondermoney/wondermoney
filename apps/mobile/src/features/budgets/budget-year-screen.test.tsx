@@ -129,7 +129,7 @@ describe('BudgetYearScreen', () => {
   })
 
   it('sets the categories with no plan and no spending aside, until they are asked for', async () => {
-    const idle = { ...full.categories[0]!, id: 99, name: 'Gifts', budgeted: 0, rolledOver: 0, spent: 0, children: [] }
+    const idle = { ...full.categories[0], id: 99, name: 'Gifts', budgeted: 0, rolledOver: 0, spent: 0, children: [] }
     const { view } = await renderScreen({ status: 'loaded', year: { ...full, categories: [idle, ...full.categories] }, toDate })
     const aside = within(view.getByTestId('budget-unplanned'))
     expect(aside.getByText('Gifts')).toBeOnTheScreen()
@@ -140,7 +140,7 @@ describe('BudgetYearScreen', () => {
   })
 
   it('shows every category when none has a plan', async () => {
-    const idle = { ...full.categories[0]!, id: 99, name: 'Gifts', budgeted: 0, rolledOver: 0, spent: 0, children: [] }
+    const idle = { ...full.categories[0], id: 99, name: 'Gifts', budgeted: 0, rolledOver: 0, spent: 0, children: [] }
     const { view } = await renderScreen({ status: 'loaded', year: { ...full, categories: [idle] }, toDate })
     expect(view.getByText('Gifts')).toBeOnTheScreen()
     expect(view.queryByTestId('budget-unplanned')).toBeNull()

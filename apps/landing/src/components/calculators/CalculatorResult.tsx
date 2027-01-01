@@ -11,10 +11,6 @@ interface ResultItem {
   id?: string;
 }
 
-interface Props {
-  items: ResultItem[];
-}
-
 /**
  * A calculator's figures as a ledger: each line its label on the left and its value on the
  * right, a hairline between lines, in the order given. The `highlight` item is the answer:
@@ -22,7 +18,7 @@ interface Props {
  * it (a total under its parts), or as the headline when it comes first. A `text` item's value
  * is set in the body face instead of the financial one.
  */
-export default function CalculatorResult({ items }: Props) {
+export default function CalculatorResult({ items }: { items: ResultItem[] }) {
   return (
     <dl className="calculator-result">
       {items.map((item, index) =>

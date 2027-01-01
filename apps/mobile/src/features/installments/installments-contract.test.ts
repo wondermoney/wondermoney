@@ -50,7 +50,7 @@ describe('installment plan responses', () => {
     const { unmatchedCount: _unmatched, nextInstallment: _next, categoryKey: _category, accountName: _name, ...plan } = planDetailFixture
     const installments: { installmentNumber: number; amount: number; scheduledDate: string; status: string | null }[] = plan.installments
       .map(({ installmentNumber, amount, scheduledDate, status }) => ({ installmentNumber, amount, scheduledDate, status }))
-    installments[3] = { ...installments[3]!, status: 'skipped' }
+    installments[3] = { ...installments[3], status: 'skipped' }
     const parsed = installmentPlanDetailResponseSchema.parse({ installmentPlan: { ...plan, installments } })
     expect(parsed.installmentPlan.unmatchedCount).toBeUndefined()
     expect(parsed.installmentPlan.installments[3]?.status).toBeNull()
@@ -136,7 +136,7 @@ describe('the installment split', () => {
       expect(sum(cents)).toBe(Math.round(total * 100))
       // Only the last one can differ from the rest.
       expect(new Set(cents.slice(0, -1)).size).toBeLessThanOrEqual(1)
-      expect(cents.at(-1)!).toBeGreaterThanOrEqual(cents[0]!)
+      expect(cents.at(-1)!).toBeGreaterThanOrEqual(cents[0])
     }
   })
 

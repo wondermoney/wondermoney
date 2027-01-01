@@ -119,7 +119,7 @@ describe("refreshing the gold snapshot", () => {
         if (String(url).startsWith(NBP_URL)) return new Response(JSON.stringify(nbp));
         const lines = [...series("2026-11-19", 20).rates].map(([date, rate]) => `EXR.D.PLN.EUR.SP00.A,D,PLN,EUR,SP00,A,${date},${rate}`);
         return new Response(`KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\n${lines.join("\n")}`);
-      }) as typeof fetch;
+      });
 
     await expect(refresh({ fetchImpl: answer([{ data: "2026-11-19", cena: "487" }]), fetchedOn: "2026-11-20", out })).rejects.toThrow();
     expect(readFileSync(out, "utf8")).toBe("old");

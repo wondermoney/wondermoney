@@ -74,7 +74,7 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
   })
   const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }, index) => {
     const selected = id === active
-    const label = labels[index]!
+    const label = labels[index]
 
     return (
       <Pressable

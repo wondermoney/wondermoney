@@ -1,44 +1,35 @@
-/**
- * Typed pg-boss job payload builders for worker tests.
- *
- * Replaces `{ data: payload, id, retryCount, retryLimit } as never` literals with
- * a `pgBossJob<T>(payload, options?)` helper that returns the correct
- * `PgBoss.Job<T>` shape with sane defaults.
- */
-import type { Job, JobWithMetadata } from 'pg-boss';
-import { vi } from 'vitest';
+import type { JobWithMetadata } from 'pg-boss';
 
-export interface PgBossJobOptions {
-  expireInSeconds?: number;
-  id?: string;
-  name?: string;
-  retryCount?: number;
-  retryLimit?: number;
-  singletonKey?: string;
-}
-
-export function pgBossJob<T>(payload: T, options: PgBossJobOptions = {}): Job<T> {
+/** Workers that request metadata and workers that only read the payload can use the same job. */
+export function pgBossJob<T>(
+  data: T,
+  options: Partial<Pick<JobWithMetadata, 'expireInSeconds' | 'id' | 'name' | 'retryCount' | 'retryLimit' | 'singletonKey'>> = {},
+): JobWithMetadata<T> {
+  const now = new Date();
   return {
-    data: payload,
-    expire: new Date(Date.now() + 60_000),
-    expireInSeconds: options.expireInSeconds ?? null,
+    completedOn: null,
+    createdOn: now,
+    data,
+    deadLetter: '',
+    deleteAfterSeconds: 86400,
+    expireInSeconds: options.expireInSeconds ?? 60,
+    heartbeatOn: null,
+    heartbeatSeconds: null,
     id: options.id ?? `job-${Math.random().toString(36).slice(2, 10)}`,
-    insertedon: new Date(),
-    keepUntil: new Date(Date.now() + 86_400_000),
+    keepUntil: new Date(now.getTime() + 86_400_000),
     name: options.name ?? 'job',
+    output: {},
+    policy: 'standard',
+    priority: 0,
+    retryBackoff: false,
     retryCount: options.retryCount ?? 0,
-    retryleft: options.retryLimit ?? 0,
+    retryDelay: 0,
     retryLimit: options.retryLimit ?? 0,
+    signal: new AbortController().signal,
     singletonKey: options.singletonKey ?? null,
+    singletonOn: null,
+    startAfter: now,
+    startedOn: now,
     state: 'created',
-  } as unknown as Job<T>;
-}
-
-export function pgBossJobMock(handler: ReturnType<typeof vi.fn>) {
-  return { data: undefined, handler } as unknown as Job;
-}
-
-/** As `pgBossJob`, typed as a worker registered with `includeMetadata: true` receives it (`retryCount`, `retryLimit`). */
-export function pgBossJobWithMetadata<T>(payload: T, options: PgBossJobOptions = {}): JobWithMetadata<T> {
-  return pgBossJob(payload, options) as unknown as JobWithMetadata<T>;
+  };
 }

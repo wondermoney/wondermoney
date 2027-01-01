@@ -26,7 +26,7 @@ class IosNumberFormat {
   constructor(locale?: string, options: Intl.NumberFormatOptions = {}) {
     const known: Record<string, unknown> = { ...options }
     for (const name of IGNORED) delete known[name]
-    this.native = new Native(locale, known as Intl.NumberFormatOptions)
+    this.native = new Native(locale, known)
     this.percent = options.style === 'percent'
   }
 

@@ -65,8 +65,8 @@ beforeEach(() => {
   AppState.currentState = 'active'
   jest.spyOn(Date, 'now').mockReturnValue(now)
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
-    emit = listener as (state: AppStateStatus) => void
-    return { remove: jest.fn() } as never
+    emit = listener
+    return { remove: jest.fn() }
   })
 })
 afterEach(() => { AppState.currentState = initial; jest.restoreAllMocks() })

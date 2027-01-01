@@ -33,7 +33,7 @@ describe('BalanceGrowthChart', () => {
     ['JPY', -5, '-¥5'],
     ['KWD', -0.375, '-KWD 0.375'],
   ])('reads %s with the decimals it has', async (currency, balance, text) => {
-    const view = await renderChart({ currency, projection: [projection[0]!, { ...projection[1]!, balance }] })
+    const view = await renderChart({ currency, projection: [projection[0], { ...projection[1], balance }] })
     expect(view.getByRole('image', { name: new RegExp(`${text.replace(' ', '\\s')}$`) })).toBeOnTheScreen()
   })
 

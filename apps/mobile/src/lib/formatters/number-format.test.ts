@@ -16,7 +16,7 @@ describe('formatNumber on an iPhone', () => {
     const own = (value: number, options: Intl.NumberFormatOptions) => new Intl.NumberFormat('en', options).format(value)
     expect([0.125, 0.375, 1.005, -10.125, 1234.565].map((value) => own(value, { maximumFractionDigits: 2, minimumFractionDigits: 2 }))).toEqual(['0.12', '0.38', '1.00', '-10.12', '1,234.56'])
     expect([0.125, 0.575].map((value) => own(value, { style: 'percent', maximumFractionDigits: 0 }))).toEqual(['12%', '57%'])
-    expect(own(0.125, { maximumFractionDigits: 2, roundingMode: 'halfExpand' } as Intl.NumberFormatOptions)).toBe('0.12')
+    expect(own(0.125, { maximumFractionDigits: 2, roundingMode: 'halfExpand' })).toBe('0.12')
   })
 
   it('rounds an exact half away from zero, also below zero', () => {

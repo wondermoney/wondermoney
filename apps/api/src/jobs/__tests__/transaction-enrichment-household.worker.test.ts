@@ -72,7 +72,7 @@ describe('transaction enrichment in a household', () => {
       await options.whileThinking?.();
       return suggestionOf(suggested);
     });
-    const job = pgBossJob({ correlationId: 'corr', idempotencyKey: enrichment.idempotencyKey, modelVersion: writeConfig.modelVersion, promptVersion: writeConfig.promptVersion, transactionEnrichmentKey: enrichment.transactionEnrichmentKey }, { id: 'job-1' }) as Parameters<typeof handleTransactionEnrichmentGptJob>[0];
+    const job = pgBossJob({ correlationId: 'corr', idempotencyKey: enrichment.idempotencyKey, modelVersion: writeConfig.modelVersion, promptVersion: writeConfig.promptVersion, transactionEnrichmentKey: enrichment.transactionEnrichmentKey }, { id: 'job-1' });
     await handleTransactionEnrichmentGptJob(job, { config: writeConfig, logger, requestSuggestion, reserveBudget: vi.fn().mockResolvedValue(true) });
     return db.em().findOneOrFail(TransactionEnrichment, { transactionEnrichmentKey: enrichment.transactionEnrichmentKey }, { filters: false });
   }
@@ -196,7 +196,7 @@ describe('transaction enrichment in a household', () => {
       return jobs.length;
     };
     const work = (suggested: Category, whileThinking?: () => Promise<void>) =>
-      handleTransactionEnrichmentGptJob(pgBossJob(jobs[0], { id: 'job-1' }) as Parameters<typeof handleTransactionEnrichmentGptJob>[0], {
+      handleTransactionEnrichmentGptJob(pgBossJob(jobs[0], { id: 'job-1' }), {
         config: writeConfig,
         logger,
         requestSuggestion: async () => {
@@ -313,7 +313,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transaction enrichment beside 
 
   /** The worker on its own session, as the worker process runs it. */
   const runJob = ({ idempotencyKey, transactionEnrichmentKey }: TransactionEnrichment, suggested: Category) => {
-    const job = pgBossJob({ correlationId: 'corr', idempotencyKey, modelVersion: writeConfig.modelVersion, promptVersion: writeConfig.promptVersion, transactionEnrichmentKey }, { id: 'job-1' }) as Parameters<typeof handleTransactionEnrichmentGptJob>[0];
+    const job = pgBossJob({ correlationId: 'corr', idempotencyKey, modelVersion: writeConfig.modelVersion, promptVersion: writeConfig.promptVersion, transactionEnrichmentKey }, { id: 'job-1' });
     return RequestContext.create(db.orm.em, () => handleTransactionEnrichmentGptJob(job, { config: writeConfig, logger, requestSuggestion: () => Promise.resolve(suggestionOf(suggested)), reserveBudget: () => Promise.resolve(true) }));
   };
 

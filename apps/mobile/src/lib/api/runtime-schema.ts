@@ -68,7 +68,7 @@ export function tolerantEnum<const Values extends readonly [string, ...string[]]
 ) {
   const known: ReadonlySet<string> = new Set(values)
   return z.string().transform((value): Values[number] | Fallback => (
-    known.has(value) ? value as Values[number] : fallback
+    known.has(value) ? value : fallback
   ))
 }
 

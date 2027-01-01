@@ -1,6 +1,7 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { sqlQuery } from '@app/database/sql';
 import type { MarketDataProviderId } from '@config/market-data-providers';
 import { Appuser } from '@entity/Appuser';
@@ -54,11 +55,6 @@ export interface AssetPricePoint {
 }
 
 export type PriceSource = 'manual' | 'market';
-
-interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
 
 interface Deps {
   enqueue?: Enqueue;
@@ -122,7 +118,7 @@ export async function getAssetPriceOnDay(em: EntityManager, tenantKey: number, f
 /** Set (create or replace) the household's price for the asset on the day. */
 export async function setAssetPriceOverride(
   em: EntityManager,
-  actor: Actor,
+  actor: TenantContext,
   financialAssetKey: number,
   day: string,
   input: { currency: string; note?: null | string; price: number },
@@ -158,7 +154,7 @@ export async function setAssetPriceOverride(
 }
 
 /** Remove the household's price for the asset on the day; the market price applies again. */
-export async function deleteAssetPriceOverride(em: EntityManager, actor: Actor, financialAssetKey: number, day: string, deps: Deps = {}): Promise<void> {
+export async function deleteAssetPriceOverride(em: EntityManager, actor: TenantContext, financialAssetKey: number, day: string, deps: Deps = {}): Promise<void> {
   await findAsset(em, financialAssetKey);
   const override = await findLive(em, actor.tenantKey, financialAssetKey, day);
   if (!override) throw new NotFoundError('Price override not found');
@@ -192,7 +188,7 @@ function findLive(em: EntityManager, tenantKey: number, financialAssetKey: numbe
  * covers the whole history rather than starting at `day`: the one it joins may have been queued
  * for a later day.
  */
-async function queueSnapshotRebuild(em: EntityManager, actor: Actor, financialAssetKey: number, day: string, deps: Deps): Promise<void> {
+async function queueSnapshotRebuild(em: EntityManager, actor: TenantContext, financialAssetKey: number, day: string, deps: Deps): Promise<void> {
   const context = { day, financialAssetKey, tenantKey: actor.tenantKey };
   if (!deps.enqueue) {
     logger.error(context, 'No queue to rebuild portfolio snapshots after a price override change');

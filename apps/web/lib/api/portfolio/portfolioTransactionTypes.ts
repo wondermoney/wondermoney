@@ -18,10 +18,6 @@ interface FinancialBroker {
   name: string;
 }
 
-interface FinancialAssetType {
-  name: string;
-}
-
 interface FinancialAssetExchange {
   name: string;
   acronym: string;
@@ -38,7 +34,7 @@ interface FinancialAsset {
   financialAssetExchangeKey: number;
   deletedAt?: string;
   currencyKey?: Currency;
-  financialAssetTypeKey?: FinancialAssetType;
+  financialAssetTypeKey?: { name: string };
   logoUrl?: string;
   esgScore?: string;
 }

@@ -39,11 +39,10 @@ describe('household members model', () => {
     expect(householdMembersModel(household(2)).multiMember).toBe(true)
   })
 
-  it('names members by first name, else email, and marks a viewer read-only', () => {
+  it('names members by first name, else email, and knows a viewer', () => {
     const model = householdMembersModel(household(2, 'viewer'))
     expect(model.members.map((member) => member.name)).toEqual(['Ana', 'bruno@example.test'])
-    expect(model.readOnly).toBe(true)
-    expect(householdMembersModel(household(2)).readOnly).toBe(false)
+    expect(model.viewerRole).toBe('viewer')
   })
 
   it('offers everyone, each member, then Shared', () => {

@@ -36,10 +36,10 @@ describe('budgets contracts', () => {
     }] })
     const [budget] = parsed.budgets
     expect(budget).not.toHaveProperty('hidden')
-    expect(budget!.categories[0]).not.toHaveProperty('hidden')
+    expect(budget.categories[0]).not.toHaveProperty('hidden')
     // The same "recurrence unavailable" state a legacy category already has.
-    expect(budget!.categories[1]!.category_recurrency).toBeNull()
-    expect(budget!.incomes[0]!.recurrency).toBeNull()
+    expect(budget.categories[1].category_recurrency).toBeNull()
+    expect(budget.incomes[0].recurrency).toBeNull()
   })
 
   it('reads each category\'s rollover, and defaults it for a server without rollover', () => {
@@ -201,11 +201,11 @@ describe('budgets contracts', () => {
     const { visibility: _visibility, ...legacy } = budgetFixture
     const { visibility: _yearVisibility, ...legacyYear } = budgetYearFixture
     const month = (budget: object) => budgetMonthResponseSchema.parse({ budget, hasPreviousMonth: false, hasNextMonth: false }).budget.visibility
-    const inventory = (item: object) => budgetInventoryResponseSchema.parse({ budgets: [{ budgetKey: 7, budgetTemplates: [], name: 'Plan', ...item }] }).budgets[0]!.visibility
+    const inventory = (item: object) => budgetInventoryResponseSchema.parse({ budgets: [{ budgetKey: 7, budgetTemplates: [], name: 'Plan', ...item }] }).budgets[0].visibility
     const detail = (item: object) => budgetDetailResponseSchema.parse({ budget: { budgetKey: 7, name: 'Plan', ...item } }).budget.visibility
 
-    expect(budgetsResponseSchema.parse({ budgets: [legacy] }).budgets[0]!.visibility).toBe('household')
-    expect(budgetsResponseSchema.parse({ budgets: [{ ...legacy, visibility: 'personal' }] }).budgets[0]!.visibility).toBe('personal')
+    expect(budgetsResponseSchema.parse({ budgets: [legacy] }).budgets[0].visibility).toBe('household')
+    expect(budgetsResponseSchema.parse({ budgets: [{ ...legacy, visibility: 'personal' }] }).budgets[0].visibility).toBe('personal')
     expect(month(legacy)).toBe('household')
     expect(month({ ...legacy, visibility: 'personal' })).toBe('personal')
     expect(budgetYearResponseSchema.parse({ budget: legacyYear }).budget.visibility).toBe('household')

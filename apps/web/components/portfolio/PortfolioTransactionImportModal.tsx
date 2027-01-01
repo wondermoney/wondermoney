@@ -57,7 +57,7 @@ import {
   getPortfolioPositionsTemplateMapping,
 } from "@/lib/portfolio/import-session-column-mapping";
 import {
-  isPostImportPartialResult,
+  hasPartialImportEnded,
   resolvePortfolioImportVisibleStep,
 } from "@/lib/portfolio/import-session-flow";
 
@@ -856,8 +856,10 @@ const PortfolioTransactionImportModal: React.FC<
     ].includes(preview.status);
     const isFinalPartial =
       preview.status === "partial" &&
-      (observedImportingFinalizationSessionId === activeImportSessionId ||
-        isPostImportPartialResult(preview.summary));
+      hasPartialImportEnded(
+        observedImportingFinalizationSessionId === activeImportSessionId,
+        preview.summary,
+      );
 
     if (!isFinalStatus && !isFinalPartial) return;
 

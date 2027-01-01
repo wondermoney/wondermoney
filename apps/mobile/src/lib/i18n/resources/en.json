@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} rows couldn't be read and will be skipped.",
       "decimalComma": "The amounts could use either number format. We’re using a decimal comma. Check the preview and change the number format below if needed.",
       "decimalPoint": "The amounts could use either number format. We’re using a decimal point. Check the preview and change the number format below if needed.",
+      "ambiguousDirection": "We can’t tell which amounts are expenses. Choose the column that says whether money came in or went out, or check the signs in the file.",
       "ambiguousDates": {
         "DMY": "These dates could be day first or month first. We're reading them day first. If they look wrong, change the date format below.",
         "MDY": "These dates could be day first or month first. We're reading them month first. If they look wrong, change the date format below.",
@@ -1830,11 +1831,12 @@
         "date": "Date",
         "description": "Description",
         "amount": "Amount",
+        "direction": "Money in or out",
         "debit": "Money out",
         "credit": "Money in"
       },
       "amountLayout": "Amounts",
-      "amountOne": "One column, signed",
+      "amountOne": "One amount column",
       "amountTwo": "Money in and money out",
       "dateFormat": "Date format",
       "yearFirst": "Year first (2026-01-31)",
@@ -7159,10 +7161,14 @@
     }
   },
   "rulePresets": {
+    "browse": "Presets",
+    "choose": "Country",
     "names": {
       "pt-PT": "Portugal",
       "es-ES": "Spain",
       "it-IT": "Italy",
+      "fr-FR": "France",
+      "de-DE": "Germany",
       "pt-BR": "Brazil",
       "en": "the UK and US"
     },
@@ -7175,7 +7181,7 @@
     },
     "dialog": {
       "title": "Rules for {{name}}",
-      "description": "Each rule recognizes a merchant or a salary in the bank's description, then sets its category or merchant. Spending rules only match money going out and salary rules only money coming in, so income never gets a spending category. Transfers and anything you set by hand are never changed. The rules are added after yours, and you can edit or delete them afterwards.",
+      "description": "Each rule recognizes a merchant or a salary in the bank's description, then sets its category or merchant. Spending rules only match money going out and salary rules only money coming in, so income never gets a spending category. Transfers and anything you set by hand are never changed. Your rules take priority for categories. These rules only fill in missing categories. You can edit or delete them later.",
       "loading": "Loading the rules…",
       "error": "The rules could not be loaded.",
       "matches": "Description contains “{{values}}”",

@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { queryOne } from '@app/database/query-one';
 import type { RenderedEmailOutcome } from '@service/email/email';
 import { isWithinOptionalEmailWeeklyCap, withEmailRecipientLock } from '@service/email/recent-optional-email';
 
@@ -61,36 +62,34 @@ export class FinancialEmailReservationService {
 
   async inspectMonthlyEnvelope(appuserKey: number, year: number, month: number) {
     const key = monthlyEnvelopeKey(year, month);
-    const result = await this.em.getConnection().execute<ClaimState>(
+    const row = await queryOne<ClaimState>(
+      this.em.getConnection(),
       'select "status", "retryable", "attempt_count" as "attemptCount", "provider_request_started_at" as "providerRequestStartedAt", "updated_at" as "updatedAt" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ?',
       [appuserKey, key],
-      'get',
     );
-    const row = result as ClaimState | undefined;
     if (!row) return { reason: 'new_envelope' as const };
     return { reason: isReclaimable(row) ? 'retryable' as const : 'already_claimed' as const };
   }
 
   async inspectWeeklyEnvelope(appuserKey: number, isoWeekYear: number, isoWeek: number) {
     const key = weeklyEnvelopeKey(isoWeekYear, isoWeek);
-    const result = await this.em.getConnection().execute<ClaimState>(
+    const row = await queryOne<ClaimState>(
+      this.em.getConnection(),
       'select "status", "retryable", "attempt_count" as "attemptCount", "provider_request_started_at" as "providerRequestStartedAt", "updated_at" as "updatedAt" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ?',
       [appuserKey, key],
-      'get',
     );
-    const row = result as ClaimState | undefined;
     if (!row) return { reason: 'new_envelope' as const };
     return { reason: isReclaimable(row) ? 'retryable' as const : 'already_claimed' as const };
   }
 
   async loadRetrySnapshot(appuserKey: number, deliveryKey: string): Promise<null | Record<string, unknown>> {
-    const result = await this.em.getConnection().execute<{ metadata: null | Record<string, unknown> }>(
+    const result = await queryOne<{ metadata: null | Record<string, unknown> }>(
+      this.em.getConnection(),
       `select "metadata" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ?
          and "status" = 'failed' and "retryable" = true and "attempt_count" < 3`,
       [appuserKey, deliveryKey],
-      'get',
     );
-    return (result as undefined | { metadata: null | Record<string, unknown> })?.metadata ?? null;
+    return result?.metadata ?? null;
   }
 
   async persistRenderedSnapshot(appuserKey: number, deliveryKey: string, snapshot: Record<string, unknown>) {
@@ -108,15 +107,15 @@ export class FinancialEmailReservationService {
 
   async recordProviderStart(appuserKey: number, deliveryKey: string, startedAt = new Date()) {
     return withEmailRecipientLock(this.em, appuserKey, async (tx) => {
-      const envelopeResult = await tx.getConnection().execute<{ status: string }>(
+      const envelopeResult = await queryOne<{ status: string }>(
+        tx.getConnection(),
         `select "status" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ?
          and "status" = 'sending' and "provider_request_started_at" is null
          and "terminal_reason" is distinct from ? for update`,
         [appuserKey, deliveryKey, 'crossing_claim_taken_over'],
-        'get',
         tx.getTransactionContext(),
       );
-      if (!(envelopeResult as undefined | { status: string })) return false;
+      if (!envelopeResult) return false;
       // A crossing an earlier attempt of this envelope used up stays failed under it, and is not in this email.
       const claims = await tx.getConnection().execute<{ providerRequestStartedAt: Date | null }[]>(
         `select "provider_request_started_at" as "providerRequestStartedAt"
@@ -194,13 +193,13 @@ export class FinancialEmailReservationService {
     return withEmailRecipientLock(this.em, appuserKey, async (tx) => {
       let retryLimitExhausted = false;
       if (outcome.type === 'rejected' && outcome.retryable) {
-        const attemptResult = await tx.getConnection().execute<{ attemptCount: number }>(
+        const attemptResult = await queryOne<{ attemptCount: number }>(
+          tx.getConnection(),
           'select "attempt_count" as "attemptCount" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? for update',
           [appuserKey, deliveryKey],
-          'get',
           tx.getTransactionContext(),
         );
-        retryLimitExhausted = ((attemptResult as undefined | { attemptCount: number })?.attemptCount ?? 3) >= 3;
+        retryLimitExhausted = (attemptResult?.attemptCount ?? 3) >= 3;
       }
       const transition = outcome.type === 'accepted'
         ? { providerOutcome: 'accepted', result: 'accepted' as const, retryable: false, status: 'sent', terminalReason: null }
@@ -255,13 +254,12 @@ async function acquireSentEmail(
 ): Promise<{ acquired: boolean; snapshot?: Record<string, unknown> }> {
   const inserted = await insertSentEmail(em, appuserKey, emailType, metadata);
   if (inserted) return { acquired: true, snapshot: metadata };
-  const existingResult = await em.getConnection().execute<ClaimState & { metadata: null | Record<string, unknown> }>(
+  const existing = await queryOne<ClaimState & { metadata: null | Record<string, unknown> }>(
+    em.getConnection(),
     'select "status", "retryable", "metadata", "attempt_count" as "attemptCount", "provider_request_started_at" as "providerRequestStartedAt", "updated_at" as "updatedAt" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? and "terminal_reason" is distinct from ? for update',
     [appuserKey, emailType, 'crossing_claim_taken_over'],
-    'get',
     em.getTransactionContext(),
   );
-  const existing = existingResult as (ClaimState & { metadata: null | Record<string, unknown> }) | undefined;
   if (!existing || !isReclaimable(existing)) return { acquired: false };
   const formerOwner = typeof existing.metadata?.['ownerDeliveryKey'] === 'string' ? existing.metadata['ownerDeliveryKey'] : undefined;
   if (newOwnerDeliveryKey && formerOwner && formerOwner !== newOwnerDeliveryKey) {
@@ -301,15 +299,15 @@ async function claimCrossings(crossings: readonly CrossingReservation[], claim: 
 }
 
 async function insertSentEmail(em: EntityManager, appuserKey: number, emailType: string, metadata: Record<string, unknown>) {
-  const result = await em.getConnection().execute<{ sentEmailKey: number }>(
+  const result = await queryOne<{ sentEmailKey: number }>(
+    em.getConnection(),
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "metadata", "created_at", "updated_at")
      values (?, ?, now(), 'sending', 1, ?::jsonb, now(), now())
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [appuserKey, emailType, JSON.stringify(metadata)],
-    'get',
     em.getTransactionContext(),
   );
-  return result as undefined | { sentEmailKey: number };
+  return result;
 }
 
 /** Whether a recorded email surely never left and may be tried again: its worker stopped before the send, or the provider refused it for now. */

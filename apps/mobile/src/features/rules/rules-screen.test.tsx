@@ -153,14 +153,15 @@ describe('RulesScreen', () => {
   it('names the limit once the household has every rule it can have, and offers no more', async () => {
     const create = jest.fn()
     const full = Array.from({ length: 200 }, (_, index) => rule({ id: index + 1, name: `Rule ${index + 1}` }))
-    const view = await renderScreen({ offer: <Text>Ready-made rules</Text>, onCreate: create, state: { status: 'loaded', rules: full } })
+    const view = await renderScreen({ offer: (atLimit) => <Text>{atLimit ? 'Presets' : 'Ready-made rules'}</Text>, onCreate: create, state: { status: 'loaded', rules: full } })
     expect(view.getByText('A household can have up to 200 rules. Delete one to add another.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Create rule' })).toBeDisabled()
+    expect(view.getByText('Presets')).toBeOnTheScreen()
     expect(view.queryByText('Ready-made rules')).toBeNull()
   })
 
   it('shows someone who can only view the rules and nothing to change', async () => {
-    const view = await renderScreen({ offer: <Text>Ready-made rules</Text>, readOnly: true, state: { ...three, rules: [...three.rules, rule({ id: 4, name: 'Old', active: false })] } })
+    const view = await renderScreen({ offer: (atLimit) => <Text>{atLimit ? 'Presets' : 'Ready-made rules'}</Text>, readOnly: true, state: { ...three, rules: [...three.rules, rule({ id: 4, name: 'Old', active: false })] } })
     expect(view.getByText('Coffee')).toBeOnTheScreen()
     expect(view.getByText('Off')).toBeOnTheScreen()
     expect(view.getByLabelText('Search rules')).toBeOnTheScreen()

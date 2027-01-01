@@ -22,9 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Colon } from "@/components/ui/Marks";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
-import { getApiErrorCode } from "@/lib/api/errors";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/api/errors";
 import useEnableBankingCredential, {
-  type EnableBankingCredentialApiError,
   type EnableBankingCredentialStatus,
   useDeleteEnableBankingCredential,
 } from "@/lib/api/user/useEnableBankingCredential";
@@ -44,9 +43,6 @@ import {
   useSensitiveSession,
   useSignInAgain,
 } from "./sign-in-again";
-
-const apiMessage = (error: unknown): string | undefined =>
-  (error as EnableBankingCredentialApiError)?.response?.data?.message;
 
 function Shell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("bankProvider");
@@ -108,6 +104,7 @@ export default function EnableBankingKeySettings() {
   const showTotp = twoFactorEnabled || totpAsked;
   // Back from signing in again to remove the key: ask again.
   useReopenAfterSignIn("remove", () => setConfirmOpen(true));
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [bankListOpen, setBankListOpen] = useState(false);
 
@@ -171,7 +168,7 @@ export default function EnableBankingKeySettings() {
           setRemoveError(t(`generated.${enableBankingErrorKey(err)}`));
           return;
         }
-        toast.error(apiMessage(err) ?? t("toastRemoveError"));
+        toast.error(getApiErrorMessage(err) ?? t("toastRemoveError"));
       },
     });
   };
@@ -219,7 +216,7 @@ export default function EnableBankingKeySettings() {
 
       <div className="flex flex-wrap items-center gap-2">
         {/* A viewer cannot link a bank, so neither the setup nor a key is offered. */}
-        <WritersOnly>
+        <WritersOnly formOpen={pasteOpen}>
           <Button
             className="h-9 rounded-md px-3 md:h-10 md:px-4 md:py-2"
             onClick={() => setWizardOpen(true)}
@@ -227,6 +224,8 @@ export default function EnableBankingKeySettings() {
             {pendingExpiresAt ? t("continueSetup") : t("createKeyCta")}
           </Button>
           <EnableBankingKeySetupDialog
+            open={pasteOpen}
+            onOpenChange={setPasteOpen}
             triggerLabel={hasKey ? t("updateKey") : t("haveKeyCta")}
             isUpdate={hasKey}
             triggerVariant="outline"

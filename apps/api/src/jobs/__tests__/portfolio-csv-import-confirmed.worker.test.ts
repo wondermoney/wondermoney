@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { finalizeImportSessionMock, triggerPostImportMaintenanceMock } = vi.hoisted(() => ({
@@ -29,8 +31,8 @@ import { handlePortfolioCsvImportConfirmedJob } from '@app/jobs/portfolio-csv-im
 import { pgBossJob } from '../../__tests__/__helpers__/pgboss-job';
 
 type ConfirmedJob = Parameters<typeof handlePortfolioCsvImportConfirmedJob>[0];
-const confirmedJob = (data: unknown, id: string): ConfirmedJob =>
-  pgBossJob(data, { id }) as unknown as ConfirmedJob;
+const confirmedJob = (data: unknown, id: string) =>
+  pgBossJob(data as ConfirmedJob['data'], { id });
 
 describe('portfolio csv import confirmed worker', () => {
   const enqueue = { send: vi.fn(), sendAfter: vi.fn() };
@@ -64,7 +66,8 @@ describe('portfolio csv import confirmed worker', () => {
       { importSessionId: 42 },
       { triggerMaintenance: expect.any(Function) },
     );
-    const firstCall = finalizeImportSessionMock.mock.calls[0]!;
+    const [firstCall] = finalizeImportSessionMock.mock.calls;
+    assert.ok(firstCall);
     const deps = firstCall[1] as { triggerMaintenance: (input: { portfolioId: number }) => Promise<void> };
     await deps.triggerMaintenance({ portfolioId: 42 });
     expect(triggerPostImportMaintenanceMock).toHaveBeenCalledWith({ portfolioId: 42 }, { enqueue });

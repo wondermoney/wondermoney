@@ -1,4 +1,4 @@
-import { API_ERROR_CODE, type ApiErrorResponse, getApiErrorCode } from "@/lib/api/errors";
+import { API_ERROR_CODE, getApiErrorCode, getApiErrorDetails } from "@/lib/api/errors";
 
 export type AddedEntryAnswer = "delete" | "keep" | "update";
 
@@ -34,22 +34,20 @@ export function addedEntryQuestion(
   if (getApiErrorCode(error) !== API_ERROR_CODE.TRANSFER_DECISION_REQUIRED)
     return undefined;
   // Every detail is a text.
-  const details = (error as ApiErrorResponse).response?.data?.details as
-    | Record<string, string>
-    | undefined;
-  if (!details?.question) return null;
+  const details = getApiErrorDetails(error);
+  if (typeof details?.question !== "string" || !details.question) return null;
   const all: AddedEntryAnswer[] = ["update", "keep", "delete"];
-  const offered = (details.answers ?? "").split(",");
+  const offered = typeof details.answers === "string" ? details.answers.split(",") : [];
   const money = (side: "entry" | "payment"): Money => ({
     amount: Math.abs(Number(details[`${side}Amount`])),
-    currency: details[`${side}Currency`] ?? "",
+    currency: String(details[`${side}Currency`] ?? ""),
   });
   return {
     answers: all.filter((answer) => offered.includes(answer)),
     entry: money("entry"),
     payment: money("payment"),
     question: details.question,
-    reason: details.reason ?? "",
+    reason: typeof details.reason === "string" ? details.reason : "",
     suggested: details.suggestedAmount ? Number(details.suggestedAmount) : null,
   };
 }

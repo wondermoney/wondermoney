@@ -11,10 +11,6 @@ import { Heading, Text } from "@/components/ui/Typography";
 import { useSupportEmail } from "@/lib/api/instance/useInstance";
 import { cn } from "@/lib/utils";
 
-type NotFoundStateProps = {
-  className?: string;
-};
-
 // Shared 404 content for every `not-found.tsx` boundary in the app. Deliberately
 // contains no `<html>`/`<body>` tags: the nearest ancestor layout that owns those
 // (either `app/[locale]/layout.tsx` or, for the invalid-locale fallback,
@@ -22,7 +18,7 @@ type NotFoundStateProps = {
 // produces React's "nested <html>" mounting error. Keep any future
 // not-found.tsx additions rendering only this component, never their own
 // `<html>`/`<body>`.
-export function NotFoundState({ className }: NotFoundStateProps) {
+export function NotFoundState({ className }: { className?: string }) {
   const t = useTranslations();
   const supportEmail = useSupportEmail();
   const titleId = React.useId();

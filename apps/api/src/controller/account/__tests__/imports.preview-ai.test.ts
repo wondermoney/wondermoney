@@ -1,6 +1,8 @@
 import { csv, importReasonFromReadCode } from '@wondermoney/shared';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({
   detectStatement: vi.fn(),
@@ -31,12 +33,12 @@ import { previewAccountCsvImport } from '../imports';
 const user = { appuserKey: 71 };
 
 function request(preferences: Record<string, unknown>) {
-  return {
+  return mockReq({
     body: { key: 'account-41-upload.csv' },
     params: { accountId: '41' },
     tenant: { tenantKey: 113 },
     user: { ...user, preferences },
-  } as unknown as Request;
+  });
 }
 
 /*
@@ -61,7 +63,7 @@ describe('account CSV preview with AI hidden', () => {
   it('reads the file without a model call and still previews it', async () => {
     const json = vi.fn();
 
-    await previewAccountCsvImport(request({ aiHidden: true }), { json } as unknown as Response, vi.fn());
+    await previewAccountCsvImport(request({ aiHidden: true }), mockRes({ json }), vi.fn());
 
     expect(mocks.detectStatement).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ allowed: false }) }));
     expect(json).toHaveBeenCalledWith({ format: 'statement', source: 'none', totalRows: 0 });
@@ -70,7 +72,7 @@ describe('account CSV preview with AI hidden', () => {
   it('allows the model again once the switch is off', async () => {
     const json = vi.fn();
 
-    await previewAccountCsvImport(request({ aiHidden: false }), { json } as unknown as Response, vi.fn());
+    await previewAccountCsvImport(request({ aiHidden: false }), mockRes({ json }), vi.fn());
 
     expect(mocks.detectStatement).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ allowed: true }) }));
     expect(json).toHaveBeenCalled();
@@ -81,7 +83,7 @@ describe('account CSV preview with AI hidden', () => {
     vi.stubEnv('AI_MODEL', '');
     const json = vi.fn();
 
-    await previewAccountCsvImport(request({ aiHidden: false }), { json } as unknown as Response, vi.fn());
+    await previewAccountCsvImport(request({ aiHidden: false }), mockRes({ json }), vi.fn());
 
     expect(mocks.detectStatement).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ allowed: false }) }));
     expect(json).toHaveBeenCalledWith({ format: 'statement', source: 'none', totalRows: 0 });
@@ -90,7 +92,7 @@ describe('account CSV preview with AI hidden', () => {
   it('tells an unverified account why AI was not asked, but not one that hid AI', async () => {
     vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
     const unverified = (preferences: Record<string, unknown>) => ({ ...request(preferences), authUser: { user: { emailVerified: false } } }) as unknown as Request;
-    const response = { json: vi.fn() } as unknown as Response;
+    const response = mockRes({ json: vi.fn() });
 
     await previewAccountCsvImport(unverified({ aiHidden: false }), response, vi.fn());
     await previewAccountCsvImport(unverified({ aiHidden: true }), response, vi.fn());
@@ -106,7 +108,7 @@ describe('account CSV preview with AI hidden', () => {
     mocks.detectStatement.mockRejectedValue(new SpreadsheetBusyError());
     const next = vi.fn();
 
-    await previewAccountCsvImport(request({ aiHidden: false }), { json: vi.fn() } as unknown as Response, next);
+    await previewAccountCsvImport(request({ aiHidden: false }), mockRes({ json: vi.fn() }), next);
 
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ retryAfter: expect.any(Number), status: 429 }));
   });
@@ -115,7 +117,7 @@ describe('account CSV preview with AI hidden', () => {
     const preview = async () => {
       const next = vi.fn();
       const warn = vi.spyOn(logger, 'warn');
-      await previewAccountCsvImport(request({ aiHidden: false }), { json: vi.fn() } as unknown as Response, next);
+      await previewAccountCsvImport(request({ aiHidden: false }), mockRes({ json: vi.fn() }), next);
       const logged = warn.mock.calls.filter(([, message]) => message === 'Import file could not be read').map(([line]) => line);
       warn.mockRestore();
       return { error: next.mock.calls[0]?.[0] as { code: string; message: string; status: number }, logged };

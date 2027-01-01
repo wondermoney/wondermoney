@@ -23,7 +23,7 @@ import { getTranslations } from "./translations"
 export type LlmsGuide = Readonly<{ slug: string; title: string; excerpt: string }>
 
 /** Languages docs.wonder.money is written in; the rest read the English docs. */
-const DOCS_LANGS: ReadonlyArray<Lang> = ["en", "pt", "es", "de"]
+const DOCS_LANGS: ReadonlyArray<Lang> = ["en", "pt", "es", "de", "fr"]
 
 const LANGUAGE_NAMES: Record<Lang, string> = {
 	pt: "Português",
@@ -86,6 +86,11 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 					t("lp.ynabAlternatives.heroTitle"),
 					copyOf(toLocalizedPath("pageYnabAlternatives", locale)),
 					t("lp.ynabAlternatives.metaDescription"),
+				),
+				link(
+					t("lp.spreadsheetGuide.heroTitle"),
+					copyOf(toLocalizedPath("pageSpreadsheetGuide", locale)),
+					t("lp.spreadsheetGuide.metaDescription"),
 				),
 				...COMPARISON_ROUTE_IDS.map((routeId) => {
 					const { ns } = getComparison(routeId)

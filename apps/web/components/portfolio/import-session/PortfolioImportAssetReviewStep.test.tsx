@@ -103,7 +103,7 @@ test("shows what a typed ticker stands for, and saves the listing that was confi
     currency: "EUR",
     isin: "NL0000235190",
   });
-  await user.type(fields()[0]!, "air");
+  await user.type(fields()[0], "air");
   await screen.findByText(messages["ticker-search-unavailable-type-it"]);
   await screen.findByText("aar corp.");
   expect(screen.getByText("XPAR · EUR")).toBeTruthy();
@@ -131,7 +131,7 @@ test("refuses a listing with another ISIN than the file's", async () => {
     brokerAssetName: "Airbus",
     isin: "NL0000235190",
   });
-  await user.type(fields()[0]!, "air");
+  await user.type(fields()[0], "air");
   await user.click(await screen.findByText("aar corp."));
   expect(screen.getByRole("alert").textContent).toBe(
     "AIR has the ISIN US0003611052, but the file says NL0000235190. Choose another ticker.",
@@ -148,7 +148,7 @@ test.each(["portfolio-import-use-candidate", "portfolio-import-skip-group"] as c
         identity: { brokerAssetName: "Airbus", isin: "NL0000235190" },
       },
     ]);
-    await user.type(fields()[0]!, "air");
+    await user.type(fields()[0], "air");
     await user.click(await screen.findByText("aar corp."));
     expect(screen.getByRole("alert")).toBeTruthy();
 
@@ -160,7 +160,7 @@ test.each(["portfolio-import-use-candidate", "portfolio-import-skip-group"] as c
 
 test("takes pence and pounds as one currency", async () => {
   const { user } = renderReview({ brokerAssetName: "London", currency: "GBP" });
-  await user.type(fields()[0]!, "lse.l");
+  await user.type(fields()[0], "lse.l");
   await user.click(await screen.findByText("london example plc"));
   expect(screen.getByText("London Example plc · GBX")).toBeTruthy();
   expect(screen.queryByText(/trades in/)).toBeNull();
@@ -168,7 +168,7 @@ test("takes pence and pounds as one currency", async () => {
 
 test("warns about another currency, and takes a pick back when the text changes", async () => {
   const { user } = renderReview({ brokerAssetName: "Airbus", currency: "USD" });
-  await user.type(fields()[0]!, "air.pa");
+  await user.type(fields()[0], "air.pa");
   await user.click(await screen.findByText("airbus se"));
   expect(
     screen.getByText(
@@ -176,7 +176,7 @@ test("warns about another currency, and takes a pick back when the text changes"
     ),
   ).toBeTruthy();
   expect(save()).toHaveProperty("disabled", false);
-  await user.type(fields()[0]!, "{Backspace}");
+  await user.type(fields()[0], "{Backspace}");
   await waitFor(() => expect(save()).toHaveProperty("disabled", true));
   expect(screen.queryByText(/trades in/)).toBeNull();
 });
@@ -186,11 +186,11 @@ test("keeps an unknown ticker on its asset with the reason when the connection i
     { brokerAssetName: "Mystery Corp" },
     { brokerAssetName: "Airbus" },
   );
-  await user.type(fields()[0]!, "nopex");
+  await user.type(fields()[0], "nopex");
   await screen.findByText(messages["ticker-unknown-without-market-data"]);
 
   get.mockRejectedValue(new Error("Network Error"));
-  await user.type(fields()[1]!, "air");
+  await user.type(fields()[1], "air");
   await screen.findByText(
     messages["portfolio-import-external-symbol-search-error"],
   );

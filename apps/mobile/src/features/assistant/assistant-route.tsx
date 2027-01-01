@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type Href, Redirect, useRouter } from 'expo-router'
+import { Redirect, useRouter } from 'expo-router'
 
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { mapProposal } from '@/features/assistant-proposals/proposals-view-model'
@@ -18,7 +18,7 @@ export function AssistantRoute() {
   const known = useInstanceKnown()
   const offered = useConfirmedFeature((features) => features.ai.assistant)
   // A link can open this page on a server that has no assistant.
-  if (known && !offered) return <Redirect href={'/more' as Href} />
+  if (known && !offered) return <Redirect href={'/more'} />
   return <OfferedAssistant />
 }
 
@@ -43,7 +43,7 @@ function OfferedAssistant() {
 
   const close = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/more' as Href)
+    else router.replace('/more')
   }
 
   const run = (proposalId: number, decision: ProposalDecision) => {

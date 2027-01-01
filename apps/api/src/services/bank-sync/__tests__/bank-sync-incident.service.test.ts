@@ -179,7 +179,7 @@ describe('BankSyncIncidentService', () => {
     await expect(h.service.allocateIncident({ ...identity, requisitionId: 'req-2' })).rejects.toThrow('identity');
     expect(h.incidents).toHaveLength(1);
     expect(h.tx.upsert).toHaveBeenCalledTimes(2);
-    for (const [, candidate] of h.tx.upsert.mock.calls as [unknown, { createdAt?: unknown; updatedAt?: unknown }][]) {
+    for (const [, candidate] of h.tx.upsert.mock.calls) {
       expect(candidate.createdAt).toBeInstanceOf(Date);
       expect(candidate.updatedAt).toBe(candidate.createdAt);
       expect((candidate.createdAt as Date).toISOString()).toBe('2026-07-16T10:00:00.000Z');

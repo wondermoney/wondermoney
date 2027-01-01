@@ -1,4 +1,4 @@
-import { type Href, usePreventRemove, useRouter } from 'expo-router'
+import { usePreventRemove, useRouter } from 'expo-router'
 
 import { useAccountDeletion } from '@/features/security/use-account-deletion'
 import { useDataExportSection } from '@/features/security/use-data-export-section'
@@ -19,7 +19,7 @@ export function PrivacyRoute() {
       deletion={deletion}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more' as unknown as Href)
+        else router.replace('/more')
       }}
     />
   )

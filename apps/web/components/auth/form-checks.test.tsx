@@ -87,7 +87,7 @@ async function checksOf(
     >
       <NextIntlClientProvider
         locale={locale}
-        messages={messages as typeof enMessages}
+        messages={messages}
       >
         {form}
       </NextIntlClientProvider>
@@ -169,7 +169,7 @@ for (const [action, enabled] of [
     render(
       <NextIntlClientProvider
         locale="pt"
-        messages={ptMessages as unknown as typeof enMessages}
+        messages={ptMessages}
       >
         <TwoFactorAuth />
       </NextIntlClientProvider>,

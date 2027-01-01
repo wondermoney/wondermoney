@@ -240,6 +240,27 @@ describe('evaluateRules', () => {
     });
   });
 
+  describe('ready-made rules', () => {
+    const out: RuleCondition = { field: 'direction', operator: 'is', value: 'out' };
+
+    it.each([1, 3])('keeps the personal category with the preset at position %i', (position) => {
+      const personal = rule([out], [SET_CATEGORY_42], { position: 2 });
+      const preset = rule([out], [setCategory(71), { merchantName: 'Netflix.com', type: 'set_merchant' }], { position, preset: true });
+      const result = evaluateRules([preset, personal], facts());
+      expect(result.changes).toEqual({
+        category: { categoryKey: 42, ruleKey: personal.ruleKey },
+        merchant: { merchantName: 'Netflix.com', ruleKey: preset.ruleKey },
+      });
+    });
+
+    it('can fill an empty category but keeps the existing category even when run by itself', () => {
+      const preset = rule([out], [SET_CATEGORY_42, { merchantName: 'Netflix.com', type: 'set_merchant' }], { preset: true });
+      expect(evaluateRules([preset], facts()).changes.category).toEqual({ categoryKey: 42, ruleKey: preset.ruleKey });
+      expect(evaluateRules([preset], facts({ categoryKey: 17 })).changes).toEqual({ merchant: { merchantName: 'Netflix.com', ruleKey: preset.ruleKey } });
+      expect(evaluateRules([preset], facts({ userEdited: { category: true, description: false, merchant: false } })).changes.category).toBeUndefined();
+    });
+  });
+
   describe('order and stop processing', () => {
     const netflix: RuleCondition = { field: 'merchant', operator: 'contains', value: 'netflix' };
 

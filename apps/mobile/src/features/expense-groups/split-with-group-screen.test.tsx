@@ -32,7 +32,7 @@ const dinner = mapTransactions({ transactions: [{
   transactionMerchantKey: { name: 'Tasca' },
   settlementAmount: 60,
   appuserSettlementAmount: 60,
-}] })[0]!
+}] })[0]
 
 const sharedLine = (key: number, memberKey: number, name: string, position: number) => ({
   transactionSplitKey: key,
@@ -50,7 +50,7 @@ const sharedDinner = mapTransactions({ transactions: [{
   settlementAmount: 60,
   appuserSettlementAmount: 60,
   splits: [sharedLine(5, 1, 'Ana', 0), sharedLine(6, 2, 'Rui', 1), sharedLine(7, 3, 'Sam', 2)],
-}] })[0]!
+}] })[0]
 
 const category = (categoryKey: number, name: string, isSystemCategory: boolean) => ({ categoryKey, name, textColor: '#000000', bgColor: '#FFFFFF', icon: 'coffee', isSystemCategory })
 /** A built-in main category with a child, and one the household made. */
@@ -256,7 +256,7 @@ describe('Split with group', () => {
 
   it('says that the shares replace a split by category, which stopping does not bring back', async () => {
     const byCategory = (key: number, amount: number) => ({ transactionSplitKey: key, amount, appuserAmount: amount, category: null, notes: null, position: key })
-    const splitDinner = mapTransactions({ transactions: [{ ...transactionFixture, transactionKey: 41, settlementAmount: 60, appuserSettlementAmount: 60, splits: [byCategory(1, 20), byCategory(2, 40)] }] })[0]!
+    const splitDinner = mapTransactions({ transactions: [{ ...transactionFixture, transactionKey: 41, settlementAmount: 60, appuserSettlementAmount: 60, splits: [byCategory(1, 20), byCategory(2, 40)] }] })[0]
     const warning = 'Its current split is replaced by the shares.'
     serve()
     const split = await renderScreen(splitDinner)
@@ -301,7 +301,7 @@ describe('the category of the shares', () => {
     appuserSettlementAmount: 60,
     appuserTransactionCategories: [category(categoryKey, name, true)],
     ...extra,
-  }] })[0]!
+  }] })[0]
   const groceries = assigned(3, 'GROCERIES')
   const uncategorized = { ...groceries, category: null, categoryId: null }
 
@@ -312,7 +312,7 @@ describe('the category of the shares', () => {
     expect(view.getByText('Every share goes in this category. Leave it to keep the current one.')).toBeOnTheScreen()
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+    expect(writes()[0].body).not.toHaveProperty('categoryId')
   })
 
   it('is saved when another is chosen, among the ones web offers', async () => {
@@ -324,7 +324,7 @@ describe('the category of the shares', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Trips' }))
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(writes()[0]!.body).toMatchObject({ categoryId: 8 })
+    expect(writes()[0].body).toMatchObject({ categoryId: 8 })
   })
 
   it('starts on a split transaction\'s own category, the one its largest line gave it', async () => {
@@ -347,7 +347,7 @@ describe('the category of the shares', () => {
     expect(await view.findByRole('button', { name: 'Category, Uncategorized' })).toBeOnTheScreen()
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+    expect(writes()[0].body).not.toHaveProperty('categoryId')
   })
 
   it('can be changed on shares already saved, and is not offered to a viewer', async () => {
@@ -357,7 +357,7 @@ describe('the category of the shares', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Lisbon' }))
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(writes()[0]!.body).toMatchObject({ categoryId: 9 })
+    expect(writes()[0].body).toMatchObject({ categoryId: 9 })
     await view.unmount()
 
     const viewer = await renderScreen(groceries, false)
@@ -384,7 +384,7 @@ describe('the category of the shares', () => {
     expect(await view.findByRole('button', { name: 'Category, Old trips' })).toBeOnTheScreen()
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(writes()[0]!.body).not.toHaveProperty('categoryId')
+    expect(writes()[0].body).not.toHaveProperty('categoryId')
   })
 
   it('says a chosen category is gone and goes back to the one of the transaction', async () => {
@@ -395,7 +395,7 @@ describe('the category of the shares', () => {
     // Someone deletes it before the shares are saved.
     const read = mockRead.getMockImplementation()!
     mockRead.mockImplementation(async (endpoint: { path: string }) => (
-      endpoint.path === '/v1/category' ? { categories: [categories[0], { ...categories[1]!, childCategory: [] }] } : read(endpoint)
+      endpoint.path === '/v1/category' ? { categories: [categories[0], { ...categories[1], childCategory: [] }] } : read(endpoint)
     ))
     mockWrite.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
     await fireEvent.press(view.getByTestId('split-with-group-save'))
@@ -403,7 +403,7 @@ describe('the category of the shares', () => {
     expect(await view.findByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
     await fireEvent.press(view.getByTestId('split-with-group-save'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(writes()[1]!.body).not.toHaveProperty('categoryId')
+    expect(writes()[1].body).not.toHaveProperty('categoryId')
   })
 })
 
@@ -411,7 +411,7 @@ it('asks before changed shares are lost, for a new share and for one being edite
   serve()
   for (const transaction of [dinner, sharedDinner]) {
     const { view, onClose, client } = await renderScreen(transaction)
-    const back = () => fireEvent(view.getAllByTestId('native-window')[0]!, 'requestClose')
+    const back = () => fireEvent(view.getAllByTestId('native-window')[0], 'requestClose')
     const close = () => fireEvent.press(view.getByRole('button', { name: 'Close' }))
     const isOpen = () => onClose.mock.calls.length === 0
     const sam = await view.findByTestId('split-with-group-include-2')

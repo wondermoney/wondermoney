@@ -95,7 +95,7 @@ function expectNoBrokenFigures() {
 }
 
 describe.each(CALCULATORS)("%s calculator", (_name, Calculator, only: FieldFilter = () => true) => {
-  const numberFields = () => (screen.getAllByRole("spinbutton") as HTMLInputElement[]).filter(only);
+  const numberFields = () => screen.getAllByRole<HTMLInputElement>("spinbutton").filter(only);
 
   it("keeps every cleared field empty, one at a time, without a broken figure", async () => {
     const user = userEvent.setup();
@@ -167,7 +167,7 @@ describe("compound interest calculator", () => {
     render(<CompoundInterestCalculatorComp locale="en" />);
     await user.clear(screen.getByRole("spinbutton", { name: "Investment period" }));
     await user.tab();
-    expect((screen.getByRole("spinbutton", { name: "Investment period" }) as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Investment period" }).value).toBe("");
     expect(
       screen.getByText("Enter an expected annual return and an investment period to see it grow."),
     ).toBeTruthy();
@@ -344,7 +344,7 @@ describe("debt-to-income payment rows", () => {
     const user = userEvent.setup();
     render(<DebtToIncomeCalculatorComp locale="en" />);
     const list = screen.getByRole("list");
-    const [amount] = within(list).getAllByRole("spinbutton") as HTMLInputElement[];
+    const [amount] = within(list).getAllByRole<HTMLInputElement>("spinbutton");
     await user.clear(amount);
     expect(amount.value).toBe("");
     await user.type(amount, "12.5");
@@ -492,7 +492,7 @@ describe("mortgage transfer calculator", () => {
     const user = userEvent.setup();
     render(<MortgageTransferCalculatorComp locale="en" />);
     const timeLeftYears = group("Time left on the loan").getByRole("spinbutton", { name: "Years" });
-    const newYears = group("New loan term").getByRole("spinbutton", { name: "Years" }) as HTMLInputElement;
+    const newYears = group("New loan term").getByRole<HTMLInputElement>("spinbutton", { name: "Years" });
     expect(newYears.value).toBe("25");
     await user.clear(timeLeftYears);
     await user.type(timeLeftYears, "20");
@@ -560,7 +560,7 @@ describe("rate revision calculator", () => {
   it("sets the new index from a stress button, and offers none while the index is empty", async () => {
     const user = userEvent.setup();
     render(<RateRevisionCalculatorComp locale="en" />);
-    const newIndex = screen.getByRole("spinbutton", { name: "New index rate" }) as HTMLInputElement;
+    const newIndex = screen.getByRole<HTMLInputElement>("spinbutton", { name: "New index rate" });
     const plusThree = screen.getByRole("button", { name: "+3 points" });
     await user.click(plusThree);
     expect(newIndex.value).toBe("5");
@@ -602,7 +602,7 @@ describe("trip cost calculator", () => {
 describe("simplified regime or organised accounting calculator", () => {
   it("starts with the accountant's fee empty and says the comparison leaves it out", () => {
     render(<CategoryBRegimeCalculatorComp locale="en" />);
-    expect((screen.getByLabelText("Accountant's annual fee") as HTMLInputElement).value).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("Accountant's annual fee").value).toBe("");
     expect(screen.getByText("No accountant's fee entered: organised accounting is shown without one.")).toBeTruthy();
     expect(document.getElementById("categoryB-organised-accountant")?.textContent).toBe("€0.00");
   });
@@ -632,7 +632,7 @@ describe("appliance cost calculator", () => {
       const user = userEvent.setup();
       render(<ApplianceCostCalculatorComp locale="en" />);
       await user.clear(screen.getByLabelText(label));
-      expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("");
+      expect(screen.getByLabelText<HTMLInputElement>(label).value).toBe("");
       expect(document.getElementById("appliance-month-cost")).toBeNull();
       expect(screen.getByText("Check the highlighted fields to see the cost.")).toBeTruthy();
       expectNoBrokenFigures();
@@ -647,7 +647,7 @@ describe("appliance cost calculator", () => {
       await user.click(screen.getByRole("radio", { name: "Energy label" }));
       await user.click(screen.getByRole("button", { name: "Washing machine" }));
       await user.clear(screen.getByLabelText(label));
-      expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("");
+      expect(screen.getByLabelText<HTMLInputElement>(label).value).toBe("");
       expect(document.getElementById("appliance-month-cost")).toBeNull();
       expectNoBrokenFigures();
     },

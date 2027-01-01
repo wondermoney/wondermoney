@@ -57,7 +57,7 @@ describe('MarketDataGate', () => {
     })
     await act(async () => { router.push('/markets/AAPL.US') })
     await waitFor(() => expect(app.getPathname()).toBe('/more'))
-    const stack = app.getRouterState()!.routes[0]!.state!
+    const stack = app.getRouterState()!.routes[0].state!
     expect(stack.routes.map(({ name }) => name)).toEqual(['(tabs)'])
     await act(async () => { router.back() })
     expect(app.getPathname()).toBe('/')

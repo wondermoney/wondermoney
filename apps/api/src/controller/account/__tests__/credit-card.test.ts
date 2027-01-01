@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { AccountType } from '@entity/AccountType';
@@ -24,7 +25,7 @@ const utc = (value: string) => new Date(`${value}T12:00:00.000Z`);
 async function call(handler: Handler, req: Request): Promise<{ body: unknown; error: unknown; status: number }> {
   const next = vi.fn();
   let status = 200;
-  const res = {
+  const res = mockRes({
     json: (body: unknown) => {
       (res as unknown as { body: unknown }).body = body;
       return res;
@@ -37,7 +38,7 @@ async function call(handler: Handler, req: Request): Promise<{ body: unknown; er
       status = code;
       return res;
     },
-  } as unknown as Response;
+  });
   try {
     await handler(req, res, next);
   } catch (error) {
@@ -47,7 +48,7 @@ async function call(handler: Handler, req: Request): Promise<{ body: unknown; er
 }
 
 function request(input: { body?: unknown; params: Record<string, string>; query?: Record<string, unknown>; tenant: Household['tenant']; user: Household['appuser'] }): Request {
-  return { body: input.body ?? {}, headers: {}, params: input.params, query: input.query ?? {}, tenant: input.tenant, user: input.user } as unknown as Request;
+  return mockReq({ body: input.body ?? {}, headers: {}, params: input.params, query: input.query ?? {}, tenant: input.tenant, user: input.user });
 }
 
 async function saveSettings(household: Household, body: Record<string, unknown>, accountId = household.account.accountKey) {

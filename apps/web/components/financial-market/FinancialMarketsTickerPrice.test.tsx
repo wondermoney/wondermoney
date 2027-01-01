@@ -12,8 +12,13 @@ const history = vi.hoisted(() =>
 vi.mock("@/lib/api/financial-markets/useTickerHistoryPrice", () => ({
   default: history,
 }));
+const companyInfo = vi.hoisted(() =>
+  vi.fn<() => { data: { companyInformation: { currency: string } | null } }>(
+    () => ({ data: { companyInformation: { currency: "USD" } } }),
+  ),
+);
 vi.mock("@/lib/api/financial-markets/useTickerInfo", () => ({
-  default: () => ({ data: { companyInformation: { currency: "USD" } } }),
+  default: companyInfo,
 }));
 vi.mock("@/components/dashboard/TimeframeSelect", () => ({
   default: ({
@@ -40,6 +45,18 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   history.mockReset().mockReturnValue({ data: [] });
+});
+
+it("shows the unavailable message when the provider has no company profile", () => {
+  companyInfo.mockReturnValueOnce({ data: { companyInformation: null } });
+  history.mockReturnValue({ data: [{ x: "2026-09-10", close: 32 }] });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <FinancialMarketsTickerPrice ticker="ACME" />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText(messages["market-data-unavailable"])).toBeTruthy();
+  expect(screen.queryByTestId("price-chart")).toBeNull();
 });
 
 it("keeps the period selector usable when one price-history request fails", () => {

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -27,8 +27,8 @@ export function useAccountOwnership(accountId: number | null, { enabled }: { ena
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: accountOwnershipKey(runtime.epochId, validId ? accountId : 0),
-    queryFn: () => runtime.apiClient.read(createAccountOwnershipEndpoint(accountId!)),
-    enabled: enabled && validId,
+    queryFn: validId ? () => runtime.apiClient.read(createAccountOwnershipEndpoint(accountId)) : skipToken,
+    enabled,
     // Someone else may have changed it since the last visit.
     refetchOnMount: 'always',
     retry: false,

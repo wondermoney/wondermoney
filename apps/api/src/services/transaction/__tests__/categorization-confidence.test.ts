@@ -27,19 +27,19 @@ describe('categorizationConfidenceFor', () => {
 
 describe('applyCategorizationOutcome', () => {
   it('sets fields and auto-clears review for high confidence', () => {
-    const t = { reviewed: false } as { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean };
+    const t: { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean } = { reviewed: false };
     applyCategorizationOutcome(t, 'user_mapping');
     expect(t).toMatchObject({ categorizationConfidence: CategorizationConfidence.HIGH, categorizationReason: 'user_mapping', reviewed: true });
   });
 
   it('sets fields but leaves reviewed untouched for non-high', () => {
-    const t = { reviewed: false } as { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean };
+    const t: { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean } = { reviewed: false };
     applyCategorizationOutcome(t, 'stats_top_count');
     expect(t).toMatchObject({ categorizationConfidence: CategorizationConfidence.MEDIUM, categorizationReason: 'stats_top_count', reviewed: false });
   });
 
   it('writes nothing for a no-op reason', () => {
-    const t = { reviewed: false } as { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean };
+    const t: { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean } = { reviewed: false };
     applyCategorizationOutcome(t, 'already_categorized');
     expect(t.categorizationConfidence).toBeUndefined();
     expect(t.categorizationReason).toBeUndefined();
@@ -49,7 +49,7 @@ describe('applyCategorizationOutcome', () => {
 
 describe('markUserCategorized', () => {
   it('stamps high/user_edit and leaves reviewed untouched', () => {
-    const t = { reviewed: false } as { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean };
+    const t: { categorizationConfidence?: CategorizationConfidence; categorizationReason?: string; reviewed: boolean } = { reviewed: false };
     markUserCategorized(t);
     expect(t).toMatchObject({ categorizationConfidence: CategorizationConfidence.HIGH, categorizationReason: 'user_edit' });
     expect(t.reviewed).toBe(false);

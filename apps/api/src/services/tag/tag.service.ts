@@ -1,6 +1,7 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { Tag } from '@entity/Tag';
@@ -32,11 +33,6 @@ export interface TagDto {
   tagKey: number;
 }
 
-interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 export const toTagDto = (tag: Tag): TagDto => ({ color: tag.color, name: tag.name, tagKey: tag.tagKey });
 
 /** By name ignoring case, then by key, so the order is stable. */
@@ -44,7 +40,7 @@ export const compareTags = (a: TagDto, b: TagDto) => a.name.localeCompare(b.name
 
 const ascending = (a: number, b: number) => a - b;
 
-export async function createTag(em: EntityManager, actor: Actor, input: { color?: string; name: string }): Promise<TagDto> {
+export async function createTag(em: EntityManager, actor: TenantContext, input: { color?: string; name: string }): Promise<TagDto> {
   await assertNameFree(em, actor.tenantKey, input.name);
   const tag = new Tag();
   tag.color = input.color ?? DEFAULT_TAG_COLOR;
@@ -61,7 +57,7 @@ export async function listTags(em: EntityManager, tenantKey: number): Promise<Ta
   return tags.map(toTagDto).sort(compareTags);
 }
 
-export async function updateTag(em: EntityManager, actor: Actor, tagKey: number, input: { color?: string; name?: string }): Promise<TagDto> {
+export async function updateTag(em: EntityManager, actor: TenantContext, tagKey: number, input: { color?: string; name?: string }): Promise<TagDto> {
   const tag = await findLiveTag(em, actor.tenantKey, tagKey);
   if (input.name !== undefined && input.name !== tag.name) {
     await assertNameFree(em, actor.tenantKey, input.name, tag.tagKey);
@@ -77,7 +73,7 @@ export async function updateTag(em: EntityManager, actor: Actor, tagKey: number,
  * deleting member cannot see (the other member's private accounts): a deleted tag must not
  * linger anywhere. Each affected transaction gets an audit entry.
  */
-export async function deleteTag(em: EntityManager, actor: Actor, tagKey: number): Promise<void> {
+export async function deleteTag(em: EntityManager, actor: TenantContext, tagKey: number): Promise<void> {
   await findLiveTag(em, actor.tenantKey, tagKey);
   await em.transactional(async (txEm) => {
     const tenant = getRef(txEm, Tenant, actor.tenantKey);
@@ -125,7 +121,7 @@ export function linkTags(em: EntityManager, transaction: Transaction, tags: Tag[
  * Replace a transaction's tags with exactly `tagKeys`. 404 when the member cannot see the
  * transaction or a tag is not one of the household's live tags. Audited when anything changed.
  */
-export async function setTransactionTags(em: EntityManager, actor: Actor, transactionKey: number, tagKeys: number[]): Promise<TagDto[]> {
+export async function setTransactionTags(em: EntityManager, actor: TenantContext, transactionKey: number, tagKeys: number[]): Promise<TagDto[]> {
   return em.transactional(async (tx) => {
     const tenant = getRef(tx, Tenant, actor.tenantKey);
     // Lock before reading the current set so competing writes each replace the entire list.
@@ -167,7 +163,7 @@ export async function setTransactionTags(em: EntityManager, actor: Actor, transa
  */
 export async function changeTransactionTags(
   em: EntityManager,
-  actor: Actor,
+  actor: TenantContext,
   transactions: Transaction[],
   change: { add: number[]; remove: number[] },
 ): Promise<Map<number, { from: number[]; to: number[] }>> {
@@ -210,7 +206,7 @@ export async function changeTransactionTags(
   return changes;
 }
 
-function auditEntry(actor: Actor, transaction: Transaction, from: number[], to: number[], source: string) {
+function auditEntry(actor: TenantContext, transaction: Transaction, from: number[], to: number[], source: string) {
   return {
     accountKey: transaction.accountKey?.accountKey ?? null,
     actorAppuserKey: actor.appuserKey,

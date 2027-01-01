@@ -24,7 +24,6 @@ export interface PortfolioHistoryStatusResponse {
 
 interface BuyRangeRow { asset_type: null | string; earliest_buy_date: Date | string; financial_asset_key: number; latest_created_at: Date | string; }
 interface PriceRow { date: Date | string; financial_asset_key: number; }
-interface SnapshotRangeRow { earliest_snapshot_date: Date | null | string; latest_snapshot_date: Date | null | string; }
 
 const EDGE_TOLERANCE_DAYS = 1;
 const MIN_COVERAGE_RATIO = 0.95;
@@ -107,7 +106,7 @@ class PortfolioHistoryStatusService {
       ])
       .where('deleted_at', 'is', null)
       .where('portfolio_key', '=', portfolioId)
-      .execute()) as SnapshotRangeRow[];
+      .execute());
 
     const earliestSnapshotDate = normalizeNullableDate(snapshots[0]?.earliest_snapshot_date ?? null);
     const latestSnapshotDate = normalizeNullableDate(snapshots[0]?.latest_snapshot_date ?? null);

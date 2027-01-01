@@ -28,14 +28,8 @@ import { authClient } from "@/lib/auth/client";
 
 const createPasswordFormSchema = (t: (key: string) => string) =>
   z.object({ password: z.string().min(1, t("invalid-password")) });
-type PasswordFormSchemaType = z.infer<
-  ReturnType<typeof createPasswordFormSchema>
->;
-
 const makeOtpFormSchema = (lengthError: string) =>
   z.object({ pin: z.string().min(6, { message: lengthError }) });
-type OtpFormSchemaType = z.infer<ReturnType<typeof makeOtpFormSchema>>;
-
 export type TwoFactorEnrollmentStep = "password" | "setup" | "verify";
 
 export interface UseTwoFactorEnrollmentFlowOptions {
@@ -80,7 +74,7 @@ export function useTwoFactorEnrollmentFlow({
     otpForm.reset({ pin: "" });
   };
 
-  const onSubmitPassword = async ({ password }: PasswordFormSchemaType) => {
+  const onSubmitPassword = passwordForm.handleSubmit(async ({ password }) => {
     const { data, error } = await authClient.twoFactor.enable({ password });
     if (error || !data) {
       passwordForm.setError("password", { message: t("invalid-password") });
@@ -94,7 +88,7 @@ export function useTwoFactorEnrollmentFlow({
       setBackupCodes(data.backupCodes);
     }
     setStep("setup");
-  };
+  });
 
   const onCopyBackupCodes = async () => {
     if (!backupCodes) return;
@@ -102,7 +96,7 @@ export function useTwoFactorEnrollmentFlow({
     toast.success(t("backup-codes-copied"));
   };
 
-  const onSubmitOtp = async ({ pin }: OtpFormSchemaType) => {
+  const onSubmitOtp = otpForm.handleSubmit(async ({ pin }) => {
     const { error } = await authClient.twoFactor.verifyTotp({ code: pin });
     if (error) {
       otpForm.setError("pin", { message: t("toast-mfa-error") });
@@ -113,7 +107,7 @@ export function useTwoFactorEnrollmentFlow({
 
     toast.success(t("toast-enable-2fa-success"));
     onEnrolled?.();
-  };
+  });
 
   const title = t("enable-2fa");
   // Each step describes what is on screen: the QR code is on the setup step, so the scan
@@ -160,7 +154,7 @@ export function useTwoFactorEnrollmentFlow({
       {step === "password" && (
         <Form {...passwordForm}>
           <form method="post"
-            onSubmit={passwordForm.handleSubmit(onSubmitPassword)}
+            onSubmit={onSubmitPassword}
             className="space-y-6"
             id="2fa-password-form"
           >
@@ -218,7 +212,7 @@ export function useTwoFactorEnrollmentFlow({
       {step === "verify" && (
         <Form {...otpForm}>
           <form method="post"
-            onSubmit={otpForm.handleSubmit(onSubmitOtp)}
+            onSubmit={onSubmitOtp}
             className="w-2/3 space-y-6"
             id="2fa-verify-form"
           >
@@ -238,7 +232,7 @@ export function useTwoFactorEnrollmentFlow({
                       containerClassName="justify-center"
                       autoComplete="one-time-code"
                       onComplete={() => {
-                        otpForm.handleSubmit(onSubmitOtp)();
+                        onSubmitOtp();
                       }}
                     >
                       <InputOTPGroup>

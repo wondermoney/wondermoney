@@ -12,7 +12,7 @@ vi.mock('@service/bank-providers/registry', async (importOriginal) => ({
   isBankProviderEnabled: vi.fn(() => true),
 }));
 
-const SMTP = { SMTP_HOST: 'smtp.example.com' } as unknown as NodeJS.ProcessEnv;
+const SMTP: NodeJS.ProcessEnv = { SMTP_HOST: 'smtp.example.com' };
 
 describe('whether the server can email the bank key setup link', () => {
   afterEach(() => vi.mocked(isBankProviderEnabled).mockReturnValue(true));

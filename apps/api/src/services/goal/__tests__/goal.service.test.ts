@@ -800,7 +800,8 @@ describe('GoalService', () => {
     expect(em.persist.mock.calls[0]?.[0][1].transactionKey).toBe(transaction);
     expect(em.transactional).toHaveBeenCalled();
     const fundingLookup = em.findOne.mock.calls.find(([Entity]) => Entity === GoalTransactionFunding);
-    expect(fundingLookup?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+    // Read again under the goal's lock, which is the one that holds off a second undo.
+    expect(fundingLookup?.[2]).toEqual(expect.objectContaining({ refresh: true }));
   });
 
   it('rejects undoing funding on archived goals', async () => {

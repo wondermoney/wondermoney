@@ -1,4 +1,4 @@
-import { type Href, useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 
 import { useFeature } from '@/lib/server/use-instance'
@@ -16,6 +16,6 @@ export function MarketDataGate({ children }: { children: React.ReactNode }) {
 /** Goes back to the tabs already open. A `<Redirect>` would put a second set on top of them. */
 function ToMore() {
   const router = useRouter()
-  useFocusEffect(useCallback(() => { router.dismissTo('/more' as Href) }, [router]))
+  useFocusEffect(useCallback(() => { router.dismissTo('/more') }, [router]))
   return null
 }

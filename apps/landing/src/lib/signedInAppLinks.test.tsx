@@ -138,7 +138,7 @@ describe("in-calculator links into the app", () => {
 		for (const locale of SUPPORTED_LANGS) {
 			document.body.dataset.landingSource = source
 			render(<Tool locale={locale} />)
-			const link = screen.getByRole("link", { name: getTranslations(locale)(key) }) as HTMLAnchorElement
+			const link = screen.getByRole<HTMLAnchorElement>("link", { name: getTranslations(locale)(key) })
 			expect(link.getAttribute("href"), locale).toBe(appLinks.appSignupUrl(locale))
 
 			link.click()

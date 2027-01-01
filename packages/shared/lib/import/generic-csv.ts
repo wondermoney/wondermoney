@@ -73,7 +73,7 @@ export const genericCsvImportAdapter: ImportAdapter<GenericCsvAdapterOptions> = 
         info: true,
         skip_empty_lines: true,
         trim: true,
-      }) as TemplateRecord[];
+      });
     } catch {
       throw new GenericCsvUnreadableError('unreadable');
     }

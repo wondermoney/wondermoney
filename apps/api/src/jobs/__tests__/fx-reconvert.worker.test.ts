@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
@@ -38,7 +38,7 @@ describe('fx re-conversion job', () => {
   it('records its counts on a background operation the admin list shows', async () => {
     await seedMissingRow();
 
-    await expect(handleFxReconvertJob(pgBossJobWithMetadata({ correlationId: 'fx.reconvert:test-1' }, { id: 'job-1' }))).resolves.toBe(true);
+    await expect(handleFxReconvertJob(pgBossJob({ correlationId: 'fx.reconvert:test-1' }, { id: 'job-1' }))).resolves.toBe(true);
 
     const [operation] = await backgroundOperationService.listAdminOperations({ limit: 10, offset: 0, type: 'fx.reconvert' });
     expect(operation).toMatchObject({ correlationId: 'fx.reconvert:test-1', status: BackgroundOperationStatus.SUCCEEDED });
@@ -48,7 +48,7 @@ describe('fx re-conversion job', () => {
   it('runs once per correlation id', async () => {
     await seedMissingRow();
     const reconvert = vi.fn().mockResolvedValue({ accountsFailed: 0, accountsRebuilt: 0, accountsRevalued: 0, accountsScanned: 0, dryRun: false, transactionsReconverted: 0, transactionsScanned: 0 });
-    const job = pgBossJobWithMetadata({ correlationId: 'fx.reconvert:test-2' }, { id: 'job-2' });
+    const job = pgBossJob({ correlationId: 'fx.reconvert:test-2' }, { id: 'job-2' });
 
     await handleFxReconvertJob(job, { reconvert });
     await expect(handleFxReconvertJob(job, { reconvert })).resolves.toBe(false);
@@ -62,7 +62,7 @@ describe('fx re-conversion job', () => {
     // The first delivery claimed the run and its worker died: the operation stays running under the job.
     await backgroundOperationService.claimJobLease('fx.reconvert:test-dead', 'job-6', 1);
 
-    await expect(handleFxReconvertJob(pgBossJobWithMetadata({ correlationId: 'fx.reconvert:test-dead' }, { id: 'job-6', retryCount: 1, retryLimit: 2 }), { reconvert })).resolves.toBe(true);
+    await expect(handleFxReconvertJob(pgBossJob({ correlationId: 'fx.reconvert:test-dead' }, { id: 'job-6', retryCount: 1, retryLimit: 2 }), { reconvert })).resolves.toBe(true);
 
     expect(reconvert).toHaveBeenCalledOnce();
     expect(await backgroundOperationService.findByCorrelation('fx.reconvert:test-dead')).toMatchObject({ queueAttempt: 2, status: BackgroundOperationStatus.SUCCEEDED });
@@ -71,7 +71,7 @@ describe('fx re-conversion job', () => {
   it('shows a run with failed accounts as partial', async () => {
     const reconvert = vi.fn().mockResolvedValue({ accountsFailed: 2, accountsRebuilt: 5, accountsRevalued: 5, accountsScanned: 7, dryRun: false, transactionsReconverted: 9, transactionsScanned: 12 });
 
-    await handleFxReconvertJob(pgBossJobWithMetadata({ correlationId: 'fx.reconvert:test-4' }, { id: 'job-4' }), { reconvert });
+    await handleFxReconvertJob(pgBossJob({ correlationId: 'fx.reconvert:test-4' }, { id: 'job-4' }), { reconvert });
 
     expect(await backgroundOperationService.findByCorrelation('fx.reconvert:test-4')).toMatchObject({ progress: { accountsFailed: 2 }, status: BackgroundOperationStatus.PARTIAL });
   });
@@ -100,7 +100,7 @@ describe('fx re-conversion job', () => {
     await em.flush();
 
     const payload = { correlationId: 'fx.reconvert:override-1', override: { fromCurrency: 'XOF', tenantKey: household.tenant.tenantKey, toCurrency: 'EUR' } };
-    await expect(handleFxReconvertJob(pgBossJobWithMetadata(payload, { id: 'job-5' }))).resolves.toBe(true);
+    await expect(handleFxReconvertJob(pgBossJob(payload, { id: 'job-5' }))).resolves.toBe(true);
 
     const reload = (row: Transaction) => db.em().findOneOrFail(Transaction, { transactionKey: row.transactionKey }, { filters: false });
     expect(await reload(mine)).toMatchObject({ appuserSettlementAmount: -15, fxStatus: FxStatus.EXACT });
@@ -111,7 +111,7 @@ describe('fx re-conversion job', () => {
   it('leaves the operation retryable and rethrows when the run fails', async () => {
     const reconvert = vi.fn().mockRejectedValue(new Error('database went away'));
 
-    await expect(handleFxReconvertJob(pgBossJobWithMetadata({ correlationId: 'fx.reconvert:test-3' }, { id: 'job-3' }), { reconvert })).rejects.toThrow('database went away');
+    await expect(handleFxReconvertJob(pgBossJob({ correlationId: 'fx.reconvert:test-3' }, { id: 'job-3' }), { reconvert })).rejects.toThrow('database went away');
 
     const operation = await backgroundOperationService.findByCorrelation('fx.reconvert:test-3');
     expect(operation).toMatchObject({ errorCode: 'fx_reconvert_failed', status: BackgroundOperationStatus.QUEUED });

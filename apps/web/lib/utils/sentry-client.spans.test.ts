@@ -58,7 +58,7 @@ beforeAll(async () => {
       return new Response("{}", { status: 200 });
     }
     return realFetch(input, init);
-  }) as typeof fetch;
+  });
 
   // The invite email's link opens /join with its token.
   history.replaceState({}, "", "/en/join?token=secret-join");

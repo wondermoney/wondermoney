@@ -102,7 +102,7 @@ export function TransactionSplitScreen({
   }
   const evenly = () => {
     const amounts = splitEvenly(totalUnits, lines.length, currency)
-    setLines((current) => current.map((line, index) => ({ ...line, amount: formatUnitsForInput(amounts[index]!, locale) })))
+    setLines((current) => current.map((line, index) => ({ ...line, amount: formatUnitsForInput(amounts[index], locale) })))
   }
 
   const save = () => {

@@ -27,8 +27,8 @@ describe('sankey report view model', () => {
   })
 
   it('marks the nodes the API folds the smallest flows into, whose label it sends in English', () => {
-    const nodes = [data.nodes[0]!, { id: '__other_expense', label: 'Other', kind: 'expense' as const }]
-    const result = mapSankeyReport({ data: { nodes, links: [{ source: nodes[0]!.id, target: '__other_expense', value: 10 }] } })
+    const nodes = [data.nodes[0], { id: '__other_expense', label: 'Other', kind: 'expense' as const }]
+    const result = mapSankeyReport({ data: { nodes, links: [{ source: nodes[0].id, target: '__other_expense', value: 10 }] } })
     expect(result.links[0]).toMatchObject({ targetIsOther: true })
     expect(result.links[0]).not.toHaveProperty('sourceIsOther')
   })

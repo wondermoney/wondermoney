@@ -59,10 +59,10 @@ import type { GetAccountResponse } from "@/lib/api/account/useAccount";
 import useAccount from "@/lib/api/account/useAccount";
 import type { GetAccountForecastResponse } from "@/lib/api/account/useAccountForecast";
 import useAccountForecast from "@/lib/api/account/useAccountForecast";
-import type { GetAccountMetricsResponse } from "@/lib/api/account/useAccountMetrics";
 import useAccountMetrics from "@/lib/api/account/useAccountMetrics";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
+import type { GetAccountsMetricsResponse } from "@/lib/api/account/useAccountsMetrics";
 import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
 import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
 import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
@@ -77,6 +77,7 @@ import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useStaysOpen, useWriterForm } from "@/lib/household/useStaysOpen";
 import { serverSeed } from "@/lib/query/server-seed";
 
 // Code-split heavy chart component
@@ -97,7 +98,7 @@ interface AccountClientProps {
   initialAccountsData: GetAccountsResponse;
   initialTransactionsData: GetAccountTransactionsResponse;
   initialConfigsData: GetConfigsResponse;
-  initialAccountMetricsData: GetAccountMetricsResponse;
+  initialAccountMetricsData: GetAccountsMetricsResponse;
   initialForecastData: GetAccountForecastResponse;
   /** `?tab=statements` opens a credit card's statements tab (the reminder email links there). */
   initialTab?: string;
@@ -295,6 +296,16 @@ export default function AccountClient({
     url.searchParams.delete("start");
     window.history.replaceState(null, "", url);
   }, [startHandled, initialStart]);
+
+  const staysOpen = useStaysOpen(
+    isAddManualTransactionModalOpen ||
+      isImportTransactionModalOpen ||
+      isEditOpen ||
+      isRecalculateOpen,
+    canEditAccount(loadedAccount),
+  );
+  const showEdit = useWriterForm(isEditOpen);
+  const showRecalculate = useWriterForm(isRecalculateOpen);
 
   if (isLoadingAccountsData || isLoadingAccountsList) {
     return <PageLeadSkeleton />;
@@ -633,7 +644,7 @@ export default function AccountClient({
           </section>
         }
         actions={
-          transactionAccount && canEdit ? (
+          transactionAccount && (canEdit || staysOpen) ? (
             <>
               <PageActionsMenu
                 actions={[
@@ -671,14 +682,14 @@ export default function AccountClient({
                   />
                 }
               />
-              {isEditOpen && canWrite ? (
+              {showEdit ? (
                 <AccountEditSheet
                   {...accountEditSheetProps(transactionAccount)}
                   isOpen
                   onOpenChange={setIsEditOpen}
                 />
               ) : null}
-              {isRecalculateOpen && canWrite ? (
+              {showRecalculate ? (
                 <AccountRecalculateDialog
                   accountKey={transactionAccount.accountKey}
                   accountName={accountName}

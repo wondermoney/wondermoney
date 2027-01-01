@@ -19,7 +19,7 @@ import {
 
 const PERSON = { externalUserId: '6b1d5f0e-8f4a-4c55-9d2e-3a7b9c0d1e2f' };
 const OTHER = { externalUserId: '0c9a8b7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d' };
-const LIVE = { ANALYTICS_OUTBOX_MODE: 'live' } as NodeJS.ProcessEnv;
+const LIVE: NodeJS.ProcessEnv = { ANALYTICS_OUTBOX_MODE: 'live' };
 
 /** An outbox that keeps the first row per event id, like the unique `event_id` index. */
 function fakeOutbox() {
@@ -86,11 +86,11 @@ describe('service events', () => {
   });
 
   it('never fails the change it follows, when the write fails or the catalogue refuses it', async () => {
-    const failing = { upsert: vi.fn().mockRejectedValue(new Error('connection lost')) } as unknown as Pick<EntityManager, 'upsert'>;
+    const failing: Pick<EntityManager, 'upsert'> = { upsert: vi.fn().mockRejectedValue(new Error('connection lost')) };
     await expect(recordGoalCreated(failing, PERSON, { type: 'save_up' }, LIVE)).resolves.toBeUndefined();
 
     const outbox = fakeOutbox();
-    const untyped = recordServiceEvent as unknown as (...args: unknown[]) => Promise<void>;
+    const untyped = recordServiceEvent as (...args: unknown[]) => Promise<void>;
     await expect(untyped(outbox.em, PERSON, 'budget_created', { amount: 120 }, { env: LIVE })).resolves.toBeUndefined();
     expect(outbox.upsert).not.toHaveBeenCalled();
   });

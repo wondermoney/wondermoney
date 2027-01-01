@@ -1,5 +1,6 @@
 import { type EntityManager, wrap } from '@mikro-orm/core';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
@@ -68,11 +69,6 @@ export interface TransactionDeletionResult {
   skipped: { reason: typeof BANK_SYNCED_SKIP_REASON; transactionIds: number[] }[];
 }
 
-interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 /**
  * Whether the bank sent this row, so it cannot be deleted. An Enable Banking id always says so. The
  * legacy provider column is shared: SimpleFIN stores its rows there under `simplefin:<id>`, the
@@ -115,7 +111,7 @@ const amount = (value: null | number | string | undefined) => (value == null ? n
  * populated), skipping the bank-synced ones. See the module comment for the rules. `rematch: false`
  * leaves transfer matching to a caller still writing the deleted rows' pairs in its own transaction.
  */
-export async function deleteTransactions(em: EntityManager, actor: Actor, transactions: Transaction[], pairedEntry?: PairedEntryChoice, options: { rematch: boolean } = { rematch: true }): Promise<TransactionDeletionResult> {
+export async function deleteTransactions(em: EntityManager, actor: TenantContext, transactions: Transaction[], pairedEntry?: PairedEntryChoice, options: { rematch: boolean } = { rematch: true }): Promise<TransactionDeletionResult> {
   const synced = transactions.filter(isBankSyncedTransaction).map((row) => row.transactionKey).sort(ascending);
   const deletable = transactions.filter((row) => !isBankSyncedTransaction(row));
   const skipped: TransactionDeletionResult['skipped'] = synced.length > 0 ? [{ reason: BANK_SYNCED_SKIP_REASON, transactionIds: synced }] : [];

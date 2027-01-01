@@ -38,7 +38,7 @@ function scriptTags(): HTMLScriptElement[] {
 function onlyTag(): HTMLScriptElement {
   const tags = scriptTags();
   assert.equal(tags.length, 1, `expected one reCAPTCHA tag, found ${tags.length}`);
-  return tags[0]!;
+  return tags[0];
 }
 
 test("a reload while the script is still downloading adds no second tag", () => {

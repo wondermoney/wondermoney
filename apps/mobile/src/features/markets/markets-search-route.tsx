@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import type { MarketsSearchScreenState } from './markets-search-screen'
@@ -48,7 +48,7 @@ export function MarketsSearchRoute() {
 
   return (
     <MarketsSearchScreen
-      companies={COMPANIES.map(([, name], index) => ({ name, row: rows[index]! }))}
+      companies={COMPANIES.map(([, name], index) => ({ name, row: rows[index] }))}
       state={resolveViewState(query, search)}
       query={query}
       onQueryChange={setQuery}
@@ -56,10 +56,10 @@ export function MarketsSearchRoute() {
       onSelectSymbol={(symbol) => router.push({ pathname: '/markets/[symbol]', params: { symbol } })}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more' as Href)
+        else router.replace('/more')
       }}
-      onOpenWatchlist={() => router.push('/markets/watchlist' as Href)}
-      onOpenScreener={() => router.push('/markets/screener' as Href)}
+      onOpenWatchlist={() => router.push('/markets/watchlist')}
+      onOpenScreener={() => router.push('/markets/screener')}
     />
   )
 }

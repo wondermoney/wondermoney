@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { transactionImport } from '@wondermoney/shared';
 import { z } from 'zod';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
@@ -27,11 +28,10 @@ const sessionAccount = z.object({
 export type LegacyBankMigrationDecision =
   | { accountKey: number; action: 'link'; candidate: number; historyThrough: null | string }
   | { action: 'add' | 'skip'; candidate: number };
-interface MigrationScope { appuserKey: number; tenantKey: number }
 type SessionAccount = z.output<typeof sessionAccount>;
 
 /** Commits the chosen links and consumes the pending review together, before the first sync. */
-export async function completeLegacyBankMigration(em: EntityManager, scope: MigrationScope, key: number, decisions: readonly LegacyBankMigrationDecision[]) {
+export async function completeLegacyBankMigration(em: EntityManager, scope: TenantContext, key: number, decisions: readonly LegacyBankMigrationDecision[]) {
   return em.transactional(async (tx) => {
     // Before the connection and the accounts, as everyone who puts an account on a connection does.
     await lockTenant(tx, scope.tenantKey);
@@ -78,7 +78,7 @@ export async function completeLegacyBankMigration(em: EntityManager, scope: Migr
   });
 }
 
-export async function getLegacyBankMigration(em: EntityManager, scope: MigrationScope, key: number) {
+export async function getLegacyBankMigration(em: EntityManager, scope: TenantContext, key: number) {
   const connection = await findConnection(em, scope, key);
   if (connection.status === EnableBankingConnectionStatus.LINKED) {
     return { accounts: [], bankName: connection.aspspName, status: 'linked' as const };
@@ -88,7 +88,7 @@ export async function getLegacyBankMigration(em: EntityManager, scope: Migration
   return { accounts, bankName: connection.aspspName, status: 'review' as const };
 }
 
-export async function legacyBankMigrationOverview(em: EntityManager, scope: MigrationScope) {
+export async function legacyBankMigrationOverview(em: EntityManager, scope: TenantContext) {
   const [accounts, reviews] = await Promise.all([
     legacyAccounts(em, scope),
     em.find(EnableBankingConnection, {
@@ -181,13 +181,14 @@ async function buildReview(em: EntityManager, legacy: Account[], incoming: Sessi
   });
 }
 
-function connectionScope(scope: MigrationScope) {
+function connectionScope(scope: TenantContext) {
   return { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, tenantKey: { tenantKey: scope.tenantKey } };
 }
 
-async function findConnection(em: EntityManager, scope: MigrationScope, key: number, lock = false) {
+async function findConnection(em: EntityManager, scope: TenantContext, key: number, lock = false) {
   const connection = await em.findOne(EnableBankingConnection, { ...connectionScope(scope), enableBankingConnectionKey: key }, {
     ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true } : {}),
+    // eslint-disable-next-line no-restricted-syntax -- Locked on purpose: the two rows are one link, changed together here, and only its own accounts and syncs point at them.
     populate: ['bankConnectionKey'],
     strategy: 'select-in',
   });
@@ -195,7 +196,7 @@ async function findConnection(em: EntityManager, scope: MigrationScope, key: num
   return connection;
 }
 
-async function legacyAccounts(em: EntityManager, scope: MigrationScope, refresh = false) {
+async function legacyAccounts(em: EntityManager, scope: TenantContext, refresh = false) {
   return em.find(Account, {
     accountOwnerAppuserKey: { appuserKey: scope.appuserKey }, closed: false, deletedAt: null, enableBankingConnectionKey: null,
     nordigenRequisitionKey: { $ne: null }, tenantKey: { tenantKey: scope.tenantKey },

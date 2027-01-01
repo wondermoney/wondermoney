@@ -124,7 +124,7 @@ function renderField(transaction = row()) {
 }
 
 const amountField = () =>
-  screen.getByRole("textbox", { name: "Amount to link" }) as HTMLInputElement;
+  screen.getByRole<HTMLInputElement>("textbox", { name: "Amount to link" });
 
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {
   const mark = await screen.findByRole("button", {

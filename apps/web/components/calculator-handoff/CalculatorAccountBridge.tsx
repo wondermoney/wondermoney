@@ -11,11 +11,10 @@ import { useRouter } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/track";
 import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
 import useAccounts from "@/lib/api/account/useAccounts";
-import useHousehold from "@/lib/api/household/useHousehold";
 import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import { useUser } from "@/lib/auth/user-context";
 import { clearCalculatorHandoffCookie } from "@/lib/calculator-handoff/client";
-import { findMe } from "@/lib/household/permissions";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { keepOpenedLinkPage } from "@/lib/onboarding/opened-link";
 
 interface ReviewResult {
@@ -50,16 +49,13 @@ export function CalculatorAccountBridge({
   const heading = useRef<HTMLHeadingElement>(null);
   const accounts = useAccounts();
   const empty = accounts.isSuccess && accounts.data.accounts.length === 0;
-  const household = useHousehold({ enabled: empty });
-  const role = household.isSuccess
-    ? findMe(household.data, user?.email)?.role
-    : undefined;
+  const { canWrite, checking } = useHouseholdWriteAccess();
   const bankAvailable = useConfirmedFeature((features) => features.bankSync);
   const importAvailable = useConfirmedFeature(
     (features) => features.fileStorage,
   );
-  const visible = empty && !!role && role !== "viewer";
-  const waiting = accounts.isPending || (empty && household.isPending);
+  const visible = empty && canWrite;
+  const waiting = accounts.isPending || (empty && checking);
 
   useTrackNudgeShown("calculator_bridge", visible);
   useEffect(() => {

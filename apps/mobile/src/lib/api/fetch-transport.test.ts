@@ -60,7 +60,7 @@ describe('createFetchTransport', () => {
     const { headers, ...init } = requestInit(fetchImpl)
     expect(headers).toMatchObject({ 'Idempotency-Key': key })
     expect(headers).not.toHaveProperty('X-Else')
-    expect(JSON.stringify([(fetchImpl.mock.calls as unknown[][])[0]![0], init])).not.toContain(key)
+    expect(JSON.stringify([(fetchImpl.mock.calls as unknown[][])[0][0], init])).not.toContain(key)
   })
 
   it('preserves the query and sends the exact safe request init', async () => {
@@ -150,7 +150,7 @@ describe('createFetchTransport', () => {
 
     await transport.request(request({
       method: 'POST',
-      headers: { Authorization: 'Bearer private-token', 'x-totp-code': '123456', 'x-other': 'dropped' } as HttpRequest['headers'],
+      headers: { Authorization: 'Bearer private-token', 'x-totp-code': '123456', 'x-other': 'dropped' },
     }))
     expect(requestInit(fetchImpl).headers).toEqual({
       Authorization: 'Bearer private-token',

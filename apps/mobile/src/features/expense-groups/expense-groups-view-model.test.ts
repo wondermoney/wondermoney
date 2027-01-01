@@ -13,7 +13,6 @@ import {
   groupExpenseChoices,
   groupShareOf,
   householdCandidates,
-  isHouseholdViewer,
   previewShares,
   readSettlementAmount,
   startShareDraft,
@@ -44,7 +43,7 @@ describe('sharing an amount', () => {
     expect(previewShares('equal', units(equalTotal), people('', '', ''), 'en', currency).lines.map((line) => line.units)).toEqual(equal.map(units))
     expect(previewShares('percentages', units(percentTotal), people('50', '25', '25'), 'en', currency).lines.map((line) => line.units)).toEqual(percent.map(units))
     // Not at 100 yet: each share as it would be.
-    expect(previewShares('percentages', units(equalTotal), people('33.33'), 'en', currency).lines[0]?.units).toBe(units(equal[1] === '333' ? '333' : equal[1]!))
+    expect(previewShares('percentages', units(equalTotal), people('33.33'), 'en', currency).lines[0]?.units).toBe(units(equal[1] === '333' ? '333' : equal[1]))
   })
 
   it('shares yen between more people than divide it one yen apart, never refused', () => {
@@ -117,7 +116,7 @@ describe('share drafts', () => {
 })
 
 describe('transactions and groups', () => {
-  const row = (overrides: Partial<typeof transactionFixture> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, transactionTypeKey: { name: 'debit' }, settlementAmount: 60, ...overrides }] })[0]!
+  const row = (overrides: Partial<typeof transactionFixture> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, transactionTypeKey: { name: 'debit' }, settlementAmount: 60, ...overrides }] })[0]
 
   it('offers "Split with group" on an ordinary row with an amount', () => {
     expect(canSplitWithGroup(row())).toBe(true)
@@ -218,13 +217,6 @@ describe('the household', () => {
     pendingInvites: [],
     viewerAppuserKey: 11,
   }
-
-  it('knows a viewer, who changes nothing', () => {
-    expect(isHouseholdViewer(household)).toBe(true)
-    expect(isHouseholdViewer({ ...household, viewerAppuserKey: 10 })).toBe(false)
-    expect(isHouseholdViewer({ ...household, viewerAppuserKey: null })).toBe(false)
-    expect(isHouseholdViewer(undefined)).toBe(false)
-  })
 
   it('offers the other household members not yet in the group, by their full name', () => {
     expect(householdCandidates({ ...household, viewerAppuserKey: 10 })).toEqual([

@@ -106,7 +106,7 @@ test("shows each suggestion beside its current amount and flags short history", 
 test("Apply sends one category, and Apply all sends every suggested category", async () => {
   const onApply = renderCard();
 
-  await userEvent.click(screen.getAllByRole("button", { name: enMessages["budget-suggestions-apply"] })[0]!);
+  await userEvent.click(screen.getAllByRole("button", { name: enMessages["budget-suggestions-apply"] })[0]);
   assert.deepEqual(onApply.mock.calls[0]?.[0], [{ amount: 105, categoryKey: 10 }]);
 
   await userEvent.click(screen.getByRole("button", { name: enMessages["budget-suggestions-apply-all"] }));
@@ -121,7 +121,7 @@ test("a category that is not monthly is offered, applied and applied with all as
 
   assert.ok(screen.getByText("Current: €30.00 a year"));
   assert.ok(screen.getByText(/€480\.00 a year \(€40\.00 a month\)/));
-  await userEvent.click(screen.getAllByRole("button", { name: enMessages["budget-suggestions-apply"] })[1]!);
+  await userEvent.click(screen.getAllByRole("button", { name: enMessages["budget-suggestions-apply"] })[1]);
   assert.deepEqual(onApply.mock.calls[0]?.[0], [{ amount: 480, categoryKey: 11 }]);
 
   await userEvent.click(screen.getByRole("button", { name: enMessages["budget-suggestions-apply-all"] }));
@@ -139,7 +139,7 @@ for (const [kind, isSystemCategory, shown] of [
 ] as const) {
   test(`names ${kind} category`, () => {
     state.categories = [
-      { ...suggestions[0]!, categoryName: "Food", isSystemCategory },
+      { ...suggestions[0], categoryName: "Food", isSystemCategory },
     ];
     render(
       <QueryClientProvider client={new QueryClient()}>

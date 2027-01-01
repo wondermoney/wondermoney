@@ -72,7 +72,7 @@ test("a move sent again after a lost answer has the same key, and the next one i
   assert.equal(await move(4), "moved");
   assert.equal(await move(4), "moved");
   const [first, second, third] = keys();
-  assert.match(first!, /^[\w-]{16,100}$/);
+  assert.match(first, /^[\w-]{16,100}$/);
   assert.equal(second, first);
   assert.notEqual(third, first);
 });

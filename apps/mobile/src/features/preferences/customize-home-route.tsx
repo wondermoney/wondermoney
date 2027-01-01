@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 
 import {
@@ -46,7 +46,7 @@ export function CustomizeHomeRoute() {
       isRefreshing={isRefreshing}
       isSaving={isSaving}
       layout={layout}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       onMove={onMove}
       onReset={() => commit([])}
       onRetryLoad={retryLoad}

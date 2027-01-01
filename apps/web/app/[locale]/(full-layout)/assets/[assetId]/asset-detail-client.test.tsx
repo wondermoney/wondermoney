@@ -810,9 +810,9 @@ test("adding an address refuses a recovery phrase before sending it", async () =
   await user.click(screen.getByRole("button", { name: w.actions.addAddress }));
   const dialog = screen.getByRole("dialog");
   within(dialog).getByText(w.publicOnly.title);
-  const input = within(dialog).getByLabelText(
+  const input = within(dialog).getByLabelText<HTMLInputElement>(
     new RegExp(w.fields.addressOrXpub),
-  ) as HTMLInputElement;
+  );
   await user.click(input);
   await user.paste(seed);
   await user.click(

@@ -11,7 +11,7 @@ import loans from "../../messages/en/loans.json";
 import LoanRepaymentsTable from "./LoanRepaymentsTable";
 
 const household = vi.hoisted(() => ({
-  access: "writer" as "writer" | "viewer" | "loading",
+  access: "writer",
 }));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({

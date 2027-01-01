@@ -3,6 +3,7 @@ import { Readable } from 'node:stream';
 
 import nodemailer, { type Transporter } from 'nodemailer';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { instanceName } from '@config/instance-name';
 import logger from '@utils/logger';
 
@@ -47,14 +48,12 @@ export interface OutgoingEmail {
   to: string;
 }
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** What nodemailer puts on an error: its own code, and the command and reply when the server refused one. */
 interface SmtpError { code?: string; command?: string; response?: string; responseCode?: number }
 
-const read = (env: Env, key: string): null | string => env[key]?.trim() || null;
+const read = (env: ConfigurationSource, key: string): null | string => env[key]?.trim() || null;
 
-export function resolveEmailDriver(env: Env = process.env): EmailDriver {
+export function resolveEmailDriver(env: ConfigurationSource = process.env): EmailDriver {
   const explicit = read(env, 'EMAIL_DRIVER');
   if (explicit === 'log' || explicit === 'resend' || explicit === 'smtp') return explicit;
   if (read(env, 'RESEND_API_KEY')) return 'resend';
@@ -67,15 +66,15 @@ export function resolveEmailDriver(env: Env = process.env): EmailDriver {
  * writes the whole message to the API log. Background reminders that nobody asked for are
  * skipped there — the log is not an inbox.
  */
-export function isEmailConfigured(env: Env = process.env): boolean {
+export function isEmailConfigured(env: ConfigurationSource = process.env): boolean {
   return resolveEmailDriver(env) !== 'log';
 }
 
 /** `SMTP_USER` without `SMTP_PASSWORD`. Only a server that asks for no login takes email then. */
-const isSmtpPasswordMissing = (env: Env) => resolveEmailDriver(env) === 'smtp' && Boolean(read(env, 'SMTP_USER')) && !env['SMTP_PASSWORD'];
+const isSmtpPasswordMissing = (env: ConfigurationSource) => resolveEmailDriver(env) === 'smtp' && Boolean(read(env, 'SMTP_USER')) && !env['SMTP_PASSWORD'];
 
 /** Warns at start-up, in the API and the worker, about email settings that don't add up. Names settings, never their values. */
-export function logEmailSettings(env: Env = process.env, log: { warn: (message: string) => void } = logger): void {
+export function logEmailSettings(env: ConfigurationSource = process.env, log: { warn: (message: string) => void } = logger): void {
   if (isSmtpPasswordMissing(env)) {
     log.warn('SMTP_USER is set but SMTP_PASSWORD is not, so no email goes out through a mail server that asks for a login. Set SMTP_PASSWORD, or clear SMTP_USER if the server needs no login.');
   }
@@ -88,7 +87,7 @@ export function logEmailSettings(env: Env = process.env, log: { warn: (message: 
  * `RESEND_FROM_EMAIL`/`RESEND_FROM_NAME` are deprecated aliases, read only as fallbacks because
  * the hosted instance still sets them. Drop them once its environment uses the canonical names.
  */
-export function emailSender(env: Env = process.env): { email: string; name: string } {
+export function emailSender(env: ConfigurationSource = process.env): { email: string; name: string } {
   const email = read(env, 'EMAIL_FROM') ?? read(env, 'RESEND_FROM_EMAIL') ?? 'wondermoney@localhost';
   const name = read(env, 'EMAIL_FROM_NAME') ?? read(env, 'RESEND_FROM_NAME') ?? instanceName(env);
   return { email, name };
@@ -99,7 +98,7 @@ export function emailSender(env: Env = process.env): { email: string; name: stri
  * when unset: those alerts are then logged rather than sent, because there is nobody to send
  * them to.
  */
-export function supportInbox(env: Env = process.env): null | string {
+export function supportInbox(env: ConfigurationSource = process.env): null | string {
   return read(env, 'SUPPORT_EMAIL');
 }
 
@@ -108,17 +107,17 @@ export function supportInbox(env: Env = process.env): null | string {
  * configured. With the `log` driver the message would only reach the API log, which nobody is
  * told to read, so the feedback form is not offered at all.
  */
-export function feedbackInbox(env: Env = process.env): null | string {
+export function feedbackInbox(env: ConfigurationSource = process.env): null | string {
   return resolveEmailDriver(env) === 'log' ? null : supportInbox(env);
 }
 
 /** Sends through the `log` or `smtp` driver. Resend has its own path in `services/email.ts`. */
-export async function sendWithTransport(message: OutgoingEmail, options: { signal?: AbortSignal } = {}, env: Env = process.env): Promise<EmailOutcome> {
+export async function sendWithTransport(message: OutgoingEmail, options: { signal?: AbortSignal } = {}, env: ConfigurationSource = process.env): Promise<EmailOutcome> {
   if (resolveEmailDriver(env) === 'smtp') return sendViaSmtp(message, options, env);
   return sendViaLog(message);
 }
 
-function createSmtpTransport(env: Env): Transporter {
+function createSmtpTransport(env: ConfigurationSource): Transporter {
   const host = read(env, 'SMTP_HOST') ?? 'localhost';
   const port = Number(read(env, 'SMTP_PORT') ?? '587');
   const user = read(env, 'SMTP_USER');
@@ -146,7 +145,7 @@ function sendViaLog(message: OutgoingEmail): EmailOutcome {
   return { providerMessageIds: [id], type: 'accepted' };
 }
 
-async function sendViaSmtp(message: OutgoingEmail, options: { signal?: AbortSignal }, env: Env): Promise<EmailOutcome> {
+async function sendViaSmtp(message: OutgoingEmail, options: { signal?: AbortSignal }, env: ConfigurationSource): Promise<EmailOutcome> {
   if (options.signal?.aborted) return { type: 'unknown' };
   // Nodemailer's errors don't say how far a lost connection got, so this send watches its message:
   // nodemailer reads it only after the server has accepted DATA, and writes the final dot only

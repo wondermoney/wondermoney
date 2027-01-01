@@ -26,13 +26,9 @@ const STAGE_STATUS_CLASS: Record<StageStatus, string> = {
   unavailable: "text-muted-foreground",
 };
 
-interface PortfolioHistoryStatusBannerProps {
-  status?: PortfolioHistoryStatusResponse;
-}
-
 export default function PortfolioHistoryStatusBanner({
   status,
-}: PortfolioHistoryStatusBannerProps) {
+}: { status?: PortfolioHistoryStatusResponse }) {
   const t = useTranslations();
   const bannerState: BannerState = status?.status ?? "unknown";
 

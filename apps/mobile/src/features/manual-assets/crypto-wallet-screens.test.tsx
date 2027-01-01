@@ -215,7 +215,7 @@ describe('Crypto wallet page', () => {
     ['the wallet being edited', 'Edit wallet', 'wallet-edit', 'Name', 'Ledger'],
   ])('asks before what was typed for %s is lost', async (_form, open, sheet, field, typed) => {
     const view = await renderScreen(detail(actions()))
-    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
     const isOpen = () => view.queryByTestId(sheet) !== null
     await fireEvent.press(view.getByRole('button', { name: open }))
     await expectClosedAtOnce(leave, isOpen)
@@ -232,7 +232,7 @@ describe('Crypto wallet page', () => {
     await view.rerender(page(wallet))
     const open = () => fireEvent.press(view.getByRole('button', { name: 'Add address' }))
     await open()
-    await expectClosedAtOnce(() => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!), () => view.queryByTestId('wallet-add-address') !== null)
+    await expectClosedAtOnce(() => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]), () => view.queryByTestId('wallet-add-address') !== null)
     await open()
     const sheet = within(view.getByTestId('wallet-add-address'))
     await fireEvent.changeText(sheet.getByLabelText('Address'), BTC_ADDRESS)

@@ -99,7 +99,7 @@ describe('comms telemetry service events', () => {
       getReceipts: vi.fn(),
       send: vi.fn().mockResolvedValue([{ id: 'ticket-1', status: 'ok' }]),
     };
-    const enqueue = { send: vi.fn(), sendAfter: vi.fn().mockResolvedValue('job-1') } as unknown as Enqueue;
+    const enqueue: Enqueue = { send: vi.fn(), sendAfter: vi.fn().mockResolvedValue('job-1') };
 
     const outcome = await sendPushNotification(
       { appuserKey: 7, notification: { accountKey: 4, daysUntilDue: 2, kind: 'credit_card_due' } },

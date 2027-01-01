@@ -142,7 +142,7 @@ function AssetKinds({ assets, currency, locale }: { assets: readonly ManualAsset
   const { t } = useTranslation()
   const kinds = valueByKind(assets)
   if (kinds.length < 2) return null
-  const most = kinds[0]!.value
+  const most = kinds[0].value
   return (
     <View style={styles.kinds} testID="asset-kinds">
       {kinds.map(({ kind, value }) => (

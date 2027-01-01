@@ -287,7 +287,7 @@ export function createEnableBankingSyncAdapter(connection: EnableBankingConnecti
       },
       getDetails: async () => {
         const account = await findAccount(accountId);
-        const currencyKey = account?.currencyKey as undefined | { code?: string };
+        const currencyKey: undefined | { code?: string } = account?.currencyKey;
         return { account: { currency: currencyKey?.code, name: account?.accountName, ownerName: account?.holderName } };
       },
       getMetadata: async () => {
@@ -388,7 +388,7 @@ function getDefaultEm(): EnableBankingSyncAdapterEm {
 
 async function loadAccountEntity() {
   const { Account } = await import('@entity/Account');
-  return Account as unknown as new (...args: never[]) => Account;
+  return Account;
 }
 
 function mapTransaction(row: RawEnableBankingTransaction): AdaptedTransaction {

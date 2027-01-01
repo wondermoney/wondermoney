@@ -65,18 +65,18 @@ describe("realizedGainsCsvRows", () => {
         labels,
       );
 
-      assert.equal(row![labels.portfolio], `'${payload}`);
-      assert.equal(row![labels.asset], `'${payload}`);
-      assert.equal(row![labels.name], `'${payload}`);
+      assert.equal(row[labels.portfolio], `'${payload}`);
+      assert.equal(row[labels.asset], `'${payload}`);
+      assert.equal(row[labels.name], `'${payload}`);
     }
   });
 
   test("preserves legitimate negative realized gains as plain decimal strings", () => {
     const [row] = realizedGainsCsvRows([disposal({ realizedGain: -123.45 })], labels);
 
-    assert.equal(row![labels.realizedGain], "-123.45");
-    assert.equal(row![labels.proceeds], "540.00");
-    assert.equal(row![labels.costBasis], "600.00");
+    assert.equal(row[labels.realizedGain], "-123.45");
+    assert.equal(row[labels.proceeds], "540.00");
+    assert.equal(row[labels.costBasis], "600.00");
   });
 
   test("preserves column order and handles nullable fields", () => {
@@ -97,17 +97,17 @@ describe("realizedGainsCsvRows", () => {
       [disposal({ currencyCode: null, holdingPeriodStart: null })],
       labels,
     );
-    assert.equal(row![labels.currency], "");
-    assert.equal(row![labels.heldSince], "");
+    assert.equal(row[labels.currency], "");
+    assert.equal(row[labels.heldSince], "");
   });
 });
 
 
 test("omitted sales export unknown costs and gains as empty cells", () => {
   const [row] = realizedGainsCsvRows([disposal({ costBasis: null, realizedGain: null })], labels);
-  assert.equal(row![labels.costBasis], "");
-  assert.equal(row![labels.realizedGain], "");
-  assert.equal(row![labels.proceeds], "540.00");
+  assert.equal(row[labels.costBasis], "");
+  assert.equal(row[labels.realizedGain], "");
+  assert.equal(row[labels.proceeds], "540.00");
 });
 
 test("fractional disposals export as plain decimals even below a millionth", () => {
@@ -122,7 +122,7 @@ test.each([
   [null, { costBasis: 1.5, proceeds: 3.25, realizedGain: 1.75 }, ["3.25", "1.50", "1.75"]],
 ])("amounts in %s have the decimals of the currency", (currencyCode, figures, expected) => {
   const [row] = realizedGainsCsvRows([disposal({ currencyCode, ...figures })], labels);
-  const cells = [labels.proceeds, labels.costBasis, labels.realizedGain].map((label) => row![label]!);
+  const cells = [labels.proceeds, labels.costBasis, labels.realizedGain].map((label) => row[label]);
 
   assert.deepEqual(cells, expected);
   // Still a plain dot decimal, which our own readers take.
@@ -139,5 +139,5 @@ test.each([
 ])("a loss too small to show in %s is written without a sign", (currencyCode, realizedGain, expected) => {
   const [row] = realizedGainsCsvRows([disposal({ currencyCode, realizedGain })], labels);
 
-  assert.equal(row![labels.realizedGain], expected);
+  assert.equal(row[labels.realizedGain], expected);
 });

@@ -3,6 +3,7 @@ import { roundDownToCurrency } from '@wondermoney/shared';
 import Big from 'big.js';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
@@ -34,11 +35,11 @@ import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-sum
 
 export interface ActivityPageInput extends AccountActor { goalKey: number; limit: number; offset: number }
 
-export interface ArchiveGoalInput extends GoalContext { goalKey: number }
+export interface ArchiveGoalInput extends TenantContext { goalKey: number }
 /** `amount` is in the goal's currency, whatever the person's own is; a `currency` that is sent has to be that one. */
-export interface AssignMoneyToGoalInput extends GoalContext { amount: number; currency?: string; goalKey: number; note?: string }
-export interface AvailableToAssignInput extends GoalContext { currency?: string }
-export interface CreateGoalInput extends DebtGoalFields, GoalContext { currencyKey: number; description?: null | string; monthlyContributionTarget?: null | number; name: string; priority?: number; targetAmount: number; targetDate?: Date | null }
+export interface AssignMoneyToGoalInput extends TenantContext { amount: number; currency?: string; goalKey: number; note?: string }
+export interface AvailableToAssignInput extends TenantContext { currency?: string }
+export interface CreateGoalInput extends DebtGoalFields, TenantContext { currencyKey: number; description?: null | string; monthlyContributionTarget?: null | number; name: string; priority?: number; targetAmount: number; targetDate?: Date | null }
 export interface DebtGoalFields {
   annualInterestRateBps?: null | number;
   currentBalance?: null | number;
@@ -50,17 +51,16 @@ export interface DebtGoalFields {
   type?: GoalType;
 }
 /** `amount` is in the goal's currency. */
-export interface FundTransactionFromGoalInput extends GoalContext { amount: number; goalKey: number; transactionKey: number }
-export interface GetGoalInput extends GoalContext { goalKey: number; now?: Date }
-export interface GoalContext { appuserKey: number; tenantKey: number }
+export interface FundTransactionFromGoalInput extends TenantContext { amount: number; goalKey: number; transactionKey: number }
+export interface GetGoalInput extends TenantContext { goalKey: number; now?: Date }
 export interface LeftToPayInput extends AccountActor { transactionKey: number }
-export interface LinkGoalAccountInput extends GoalContext { accountKey: number; goalKey: number }
-export interface ListGoalsInput extends GoalContext { includeArchived?: boolean }
+export interface LinkGoalAccountInput extends TenantContext { accountKey: number; goalKey: number }
+export interface ListGoalsInput extends TenantContext { includeArchived?: boolean }
 /** `amount` is in the goal's currency, whatever the person's own is; a `currency` that is sent has to be that one. */
-export interface MoveMoneyOutOfGoalInput extends GoalContext { amount: number; currency?: string; goalKey: number; note?: string }
-export interface RestoreGoalInput extends GoalContext { goalKey: number }
-export interface UndoTransactionFundingInput extends GoalContext { goalKey: number; goalTransactionFundingKey: number }
-export interface UpdateGoalInput extends DebtGoalFields, GoalContext { currencyKey?: number; description?: null | string; goalKey: number; monthlyContributionTarget?: null | number; name?: string; priority?: number; targetAmount?: number; targetDate?: Date | null }
+export interface MoveMoneyOutOfGoalInput extends TenantContext { amount: number; currency?: string; goalKey: number; note?: string }
+export interface RestoreGoalInput extends TenantContext { goalKey: number }
+export interface UndoTransactionFundingInput extends TenantContext { goalKey: number; goalTransactionFundingKey: number }
+export interface UpdateGoalInput extends DebtGoalFields, TenantContext { currencyKey?: number; description?: null | string; goalKey: number; monthlyContributionTarget?: null | number; name?: string; priority?: number; targetAmount?: number; targetDate?: Date | null }
 
 /** What a goal paid for still left it when the transaction is hidden. Who may see its account still applies. */
 const HIDDEN_TOO = { filters: { [HIDDEN_FILTER]: false } };
@@ -238,7 +238,7 @@ export class GoalService {
    * (lowest balance first) across the user's active debt-paydown goals, sharing a pooled
    * extra budget (the sum of each debt goal's extra payment).
    */
-  async getDebtStrategy(input: GoalContext) {
+  async getDebtStrategy(input: TenantContext) {
     const viewer = await this.em.findOneOrFail(Appuser, { appuserKey: input.appuserKey }, { populate: ['currencyKey'] });
     const currencyCode = viewer.currencyKey.code;
     const goals = await this.em.find(Goal, {
@@ -411,7 +411,10 @@ export class GoalService {
     return this.em.transactional(async (em) => {
       const goal = await this.lockGoal(em, input, []);
       this.assertGoalIsMutable(goal);
-      const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['currencyKey'], strategy: 'select-in' });
+      // Read without a lock of its own, which would take the goal and the transaction it joins `for update`
+      // (`transaction-lock.ts`). Whoever spends from the goal or returns its money holds the goal, as this
+      // does; matching a payment with the bank's moves only a funding already reversed.
+      const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, populate: ['currencyKey'], refresh: true });
       if (!funding) throw new NotFoundError('Goal transaction funding not found');
       if (funding.reversedAt) throw new BadRequestError('Goal transaction funding already reversed');
       reverseFunding(em, input, funding, new Date());
@@ -480,7 +483,7 @@ export class GoalService {
     if (!isGoalMutable(goal)) throw new BadRequestError('Goal cannot be modified');
   }
 
-  private buildGoalActivity(em: EntityManager, goal: Goal, input: GoalContext & { note?: string }, type: GoalActivityType, amount: number) {
+  private buildGoalActivity(em: EntityManager, goal: Goal, input: TenantContext & { note?: string }, type: GoalActivityType, amount: number) {
     const activity = new GoalActivity();
     activity.amount = this.normalizeAmount(amount);
     activity.appuserKey = getRef(em, Appuser, input.appuserKey);
@@ -493,7 +496,7 @@ export class GoalService {
     return activity;
   }
 
-  private async buildSummary(goal: Goal, activities: GoalActivity[], now: Date, input: GoalContext, em: EntityManager = this.em, spending?: SpendingByGoal) {
+  private async buildSummary(goal: Goal, activities: GoalActivity[], now: Date, input: TenantContext, em: EntityManager = this.em, spending?: SpendingByGoal) {
     const thisMonth = activities.filter(({ occurredAt }) => occurredAt.getUTCFullYear() === now.getUTCFullYear() && occurredAt.getUTCMonth() === now.getUTCMonth());
     const isDebt = goal.type === GoalType.DEBT_PAYDOWN;
     return buildGoalSummary({
@@ -537,14 +540,14 @@ export class GoalService {
     goal.currentBalanceIncludesUntil = balance == null ? undefined : balanceIncludesUntil(now, options);
   }
 
-  private async findGoal(goalKey: number, input: GoalContext, populate: string[] = [], em: EntityManager = this.em, refresh = false): Promise<Goal> {
+  private async findGoal(goalKey: number, input: TenantContext, populate: string[] = [], em: EntityManager = this.em, refresh = false): Promise<Goal> {
     const goal = await em.findOne(Goal, { deletedAt: undefined, goalKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { populate: Array.from(new Set(['currencyKey', ...populate])) as ('currencyKey' | keyof Goal)[], refresh });
     if (!goal) throw new NotFoundError('Goal not found');
     return goal;
   }
 
   /** The transaction as it is now, held for the rest of the database transaction. */
-  private async lockTransaction(transactionKey: number, input: GoalContext, em: EntityManager): Promise<Transaction> {
+  private async lockTransaction(transactionKey: number, input: TenantContext, em: EntityManager): Promise<Transaction> {
     const transaction = await em.findOne(Transaction, { deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey), transactionKey }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
     if (!transaction) throw new NotFoundError('Transaction not found');
     // Apart from the query that locks, which would lock these rows too: the account comes before its
@@ -554,13 +557,13 @@ export class GoalService {
   }
 
   /** The goal as it is once nobody else is changing it, held for the rest of the database transaction. */
-  private async lockGoal(em: EntityManager, input: GoalContext & { goalKey: number }, populate: string[] = []): Promise<Goal> {
+  private async lockGoal(em: EntityManager, input: TenantContext & { goalKey: number }, populate: string[] = []): Promise<Goal> {
     await lockGoals(em, input.tenantKey, [input.goalKey]);
     return this.findGoal(input.goalKey, input, populate, em, true);
   }
 
   /** Transactions on this page that this goal still funds (unreversed) and that have expired. */
-  private async getExpiredFundedTransactionKeys(goal: Goal, activities: GoalActivity[], input: GoalContext): Promise<Set<number>> {
+  private async getExpiredFundedTransactionKeys(goal: Goal, activities: GoalActivity[], input: TenantContext): Promise<Set<number>> {
     const transactionKeys = [...new Set(activities.flatMap((activity) => (activity.type === GoalActivityType.SPENT_FROM_GOAL && activity.transactionKey ? [activity.transactionKey.transactionKey] : [])))];
     if (transactionKeys.length === 0) return new Set();
     const fundings = await this.em.find(GoalTransactionFunding, {
@@ -573,7 +576,7 @@ export class GoalService {
     return new Set(fundings.map((funding) => funding.transactionKey.transactionKey));
   }
 
-  private async getGoalActivities(goal: Goal, input: GoalContext, em: EntityManager = this.em): Promise<GoalActivity[]> {
+  private async getGoalActivities(goal: Goal, input: TenantContext, em: EntityManager = this.em): Promise<GoalActivity[]> {
     return em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, orderBy: { occurredAt: 'desc' } });
   }
 
@@ -604,7 +607,7 @@ export class GoalService {
   }
 
   /** What goals paid toward a transaction and did not take back. */
-  private async getStandingFundings(transaction: Transaction, input: GoalContext, em: EntityManager = this.em): Promise<PaidByGoal[]> {
+  private async getStandingFundings(transaction: Transaction, input: TenantContext, em: EntityManager = this.em): Promise<PaidByGoal[]> {
     const fundings = await em.find(GoalTransactionFunding, {
       deletedAt: undefined,
       reversedAt: null,
@@ -625,7 +628,7 @@ export class GoalService {
   }
 
   /** Whether anything the goal paid still counts. */
-  private async hasSpending(goal: Goal, input: GoalContext, em: EntityManager): Promise<boolean> {
+  private async hasSpending(goal: Goal, input: TenantContext, em: EntityManager): Promise<boolean> {
     const spending = (await loadGoalSpending(em, input.tenantKey, [goal.goalKey])).get(goal.goalKey) ?? [];
     return sumMoney(spending.map(({ amount }) => amount)) > 0;
   }
@@ -638,7 +641,7 @@ export class GoalService {
    * `exchangeRateMissing` says that a rate is what is missing: an account without a balance yet
    * makes the pool incomplete too.
    */
-  private async loadAssignablePool(input: GoalContext, em: EntityManager, poolCurrency?: string): Promise<{ available: number; currency: string; exchangeRateMissing: boolean; isComplete: boolean; unconvertedAccounts: number }> {
+  private async loadAssignablePool(input: TenantContext, em: EntityManager, poolCurrency?: string): Promise<{ available: number; currency: string; exchangeRateMissing: boolean; isComplete: boolean; unconvertedAccounts: number }> {
     // Household members each keep their own currency, and a goal the one it was created in, so every
     // account balance and every goal's assigned money is converted into one before anything is added.
     const viewerCurrency = (await em.findOneOrFail(Appuser, { appuserKey: input.appuserKey }, { populate: ['currencyKey'] })).currencyKey.code;
@@ -696,7 +699,7 @@ export class GoalService {
     return normalized;
   }
 
-  private async resolveLoan(loanKey: null | number | undefined, input: GoalContext, em: EntityManager = this.em): Promise<Loan | undefined> {
+  private async resolveLoan(loanKey: null | number | undefined, input: TenantContext, em: EntityManager = this.em): Promise<Loan | undefined> {
     if (loanKey == null) return undefined;
     const facility = await em.findOne(Loan, {
       deletedAt: undefined,
@@ -713,7 +716,7 @@ export class GoalService {
       accountLinks?: { getItems?: () => GoalAccountLink[] };
       currencyKey?: { code?: string };
     }
-    const serializedGoal = goal as unknown as SerializedGoalShape;
+    const serializedGoal: SerializedGoalShape = goal;
     const accountLinks = serializedGoal.accountLinks?.getItems?.().filter((link) => !link.deletedAt) ?? [];
     return {
       accountLinks: accountLinks.map((link) => ({ accountKey: { accountKey: link.accountKey.accountKey, accountName: accountNameOrNull(link.accountKey.accountName) }, goalAccountLinkKey: link.goalAccountLinkKey })),

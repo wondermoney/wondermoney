@@ -37,7 +37,7 @@ it.each(SUPPORTED_LANGS)("leads with the monthly set-aside and shows the year in
   expect(screen.getByText(t("tools.householdBudget.freelancer.refund", { year: 2028 }))).toBeTruthy();
   expect(text("freelancer-openingBuffer")).toBe(money(2525.6));
   expect(text("freelancer-balance")).toBe(money(result.balance));
-  expect((screen.getByRole("radio", { name: label("withholdings.full") }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: label("withholdings.full") }).checked).toBe(true);
   // The 23% may change in 2027: the page says it doesn't know the new rules yet.
   expect(text("freelancer-withholding-note")).toBe(label("withholdingNote"));
   // The headline is the first figure in the section.
@@ -69,12 +69,12 @@ it("recomputes on the withholding, the exemption, the coefficient and the quarte
   expect(text("freelancer-settlement")).toBe(money(1735.2));
   fireEvent.click(screen.getByRole("button", { name: "Restore freelancer example" }));
   expect(text("freelancer-setAside")).toBe(money(299.6));
-  expect((screen.getByRole("radio", { name: "23%" }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "23%" }).checked).toBe(true);
   // One quarterly figure fills all twelve months and the quarter before the year.
   fireEvent.change(screen.getByRole("spinbutton", { name: "Receipts per quarter" }), { target: { value: "9000" } });
   fireEvent.click(screen.getByRole("button", { name: "Fill the 12 months" }));
-  expect((screen.getByRole("spinbutton", { name: "Jan" }) as HTMLInputElement).value).toMatch(/^3,?000$/);
-  expect((screen.getByRole("spinbutton", { name: "Oct–Dec 2026" }) as HTMLInputElement).value).toMatch(/^9,?000$/);
+  expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Jan" }).value).toMatch(/^3,?000$/);
+  expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Oct–Dec 2026" }).value).toMatch(/^9,?000$/);
   expect(within(document.getElementById("freelancer-row-1")!).getAllByText(money(449.4)).length).toBe(1);
   expect(text("freelancer-openingBuffer")).toBe(money(0));
 });
@@ -97,7 +97,7 @@ it("keeps the 2026 plan when the year is 2026", () => {
 it("follows the €15,000 opt-out limit and the activity until a withholding is chosen", () => {
   render(<ReactTranslationsProvider locale="en"><FreelancerBudgetPlanner onUseMonth={vi.fn()} onEdit={vi.fn()} /></ReactTranslationsProvider>);
   const money = (value: number) => formatMoney("en", value, { decimals: 2 });
-  const checked = (name: string) => (screen.getByRole("radio", { name }) as HTMLInputElement).checked;
+  const checked = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name }).checked;
   fireEvent.click(screen.getByRole("radio", { name: "Other services (0.35)" }));
   expect(checked("11.5%")).toBe(true);
   fireEvent.click(screen.getByRole("radio", { name: "Art. 151 profession (0.75)" }));

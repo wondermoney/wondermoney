@@ -283,7 +283,7 @@ export function securityAlerts(handlers: SecurityAlertsHandlers): BetterAuthPlug
                     event: enabled ? 'two_factor_enabled' : 'two_factor_disabled',
                     eventKey: String(written.getTime()),
                     occurredAt: written,
-                    userAgent: userAgentOf(context as { headers?: Headers; request?: Request }),
+                    userAgent: userAgentOf(context),
                   }), { task: 'securityTwoFactor' });
                   return Promise.resolve();
                 },

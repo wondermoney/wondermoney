@@ -1,5 +1,6 @@
-import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
@@ -20,7 +21,7 @@ vi.mock('@app/app', () => ({
 function fakeRes() {
   const json = vi.fn();
   const sendStatus = vi.fn();
-  return { json, res: { json, sendStatus } as unknown as Response, sendStatus };
+  return { json, res: mockRes({ json, sendStatus }), sendStatus };
 }
 
 const appuser = { appuserKey: 42 };
@@ -37,7 +38,7 @@ describe('watchlist controller', () => {
       const { getWatchlist } = await import('../watchlist');
       mocks.find.mockResolvedValueOnce([{ symbol: 'AAPL' }, { symbol: 'MSFT' }]).mockResolvedValueOnce([]);
       const { json, res } = fakeRes();
-      const req = { user: appuser } as unknown as Request;
+      const req = mockReq({ user: appuser });
 
       await getWatchlist(req, res);
 
@@ -56,7 +57,7 @@ describe('watchlist controller', () => {
         .mockResolvedValueOnce([{ logoUrl: 'https://cdn.example/aapl.png', symbol: 'AAPL' }]);
       const { json, res } = fakeRes();
 
-      await getWatchlist({ user: appuser } as unknown as Request, res);
+      await getWatchlist(mockReq({ user: appuser }), res);
 
       expect(json).toHaveBeenCalledWith({
         items: [
@@ -72,7 +73,7 @@ describe('watchlist controller', () => {
       mocks.find.mockResolvedValueOnce([]);
       const { json, res } = fakeRes();
 
-      await getWatchlist({ user: appuser } as unknown as Request, res);
+      await getWatchlist(mockReq({ user: appuser }), res);
 
       expect(mocks.find).toHaveBeenCalledTimes(1);
       expect(json).toHaveBeenCalledWith({ items: [], symbols: [] });
@@ -83,7 +84,7 @@ describe('watchlist controller', () => {
     it('hard-deletes the scoped row (uppercased) and 204s', async () => {
       const { removeFromWatchlist } = await import('../watchlist');
       const { res, sendStatus } = fakeRes();
-      const req = { params: { symbol: 'aapl' }, user: appuser } as unknown as Request;
+      const req = mockReq({ params: { symbol: 'aapl' }, user: appuser });
 
       await removeFromWatchlist(req, res);
 

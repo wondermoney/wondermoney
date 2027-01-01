@@ -17,8 +17,8 @@ beforeEach(() => {
   mockStore.clear()
   jest.useFakeTimers({ now: new Date(2026, 11, 1, 12) })
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-    goTo = listener as typeof goTo
-    return { remove: () => { goTo = () => undefined } } as never
+    goTo = listener
+    return { remove: () => { goTo = () => undefined } }
   })
 })
 afterEach(() => {

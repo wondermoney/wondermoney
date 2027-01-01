@@ -32,7 +32,7 @@ it("shows the dated latest prices, the worked example, edge cases and metadata-o
   expect(pushGtmEvent).not.toHaveBeenCalled();
 
   // The price follows the fuel until the visitor types one.
-  const price = screen.getByLabelText("Price per litre") as HTMLInputElement;
+  const price = screen.getByLabelText<HTMLInputElement>("Price per litre");
   expect(Number(price.value)).toBe(latestFuelPrice("diesel"));
   fireEvent.change(screen.getByLabelText("Fuel"), { target: { value: "lpg" } });
   expect(Number(price.value)).toBe(latestFuelPrice("lpg"));

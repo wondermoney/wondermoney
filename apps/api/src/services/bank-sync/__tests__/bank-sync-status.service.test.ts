@@ -1,14 +1,15 @@
 import type { EntityManager } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Appuser } from '@entity/Appuser';
+import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
+import { Appuser } from '@entity/Appuser';
 import { BankSyncFinality, BankSyncResult } from '@entity/BankSyncIncident';
 import { NotFoundError } from '@utils/errors';
 
 import { BankSyncStatusService } from '../bank-sync-status.service';
 
 const INCIDENT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const owner = { appuserKey: 7 };
+const owner = entityFixture(Appuser, { appuserKey: 7 });
 
 function harness(incident: null | Record<string, unknown>) {
   const em = { findOne: vi.fn().mockResolvedValue(incident) };
@@ -37,7 +38,7 @@ describe('bank sync public status', () => {
     };
     const { service } = harness(incident);
 
-    const dto = await service.getStatus(INCIDENT_ID, owner as unknown as Appuser);
+    const dto = await service.getStatus(INCIDENT_ID, owner);
 
     expect(dto).toEqual({
       attempts: 2,
@@ -74,7 +75,7 @@ describe('bank sync public status', () => {
     };
     const { service } = harness(incident);
 
-    const dto = await service.getStatus(INCIDENT_ID, owner as unknown as Appuser);
+    const dto = await service.getStatus(INCIDENT_ID, owner);
 
     expect(dto).toEqual({
       attempts: 2,
@@ -88,7 +89,7 @@ describe('bank sync public status', () => {
 
   it('owner-scopes the lookup and returns 404 when absent or cross-user', async () => {
     const { em, service } = harness(null);
-    await expect(service.getStatus(INCIDENT_ID, owner as unknown as Appuser)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(service.getStatus(INCIDENT_ID, owner)).rejects.toBeInstanceOf(NotFoundError);
     expect(em.findOne).toHaveBeenCalledWith(expect.anything(), {
       appuserKey: owner,
       deletedAt: undefined,
@@ -110,6 +111,6 @@ describe('bank sync public status', () => {
     { attempts: 1, errorCategory: 'raw provider stack!', errorCode: 'anything', finality: BankSyncFinality.TERMINAL_FAILURE, result: BankSyncResult.FAILURE },
   ])('fails closed for malformed or inconsistent aggregate %#', async (values) => {
     const { service } = harness({ appuserKey: owner, incidentId: INCIDENT_ID, ...values });
-    await expect(service.getStatus(INCIDENT_ID, owner as unknown as Appuser)).rejects.toThrow(/inconsistent/i);
+    await expect(service.getStatus(INCIDENT_ID, owner)).rejects.toThrow(/inconsistent/i);
   });
 });

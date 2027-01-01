@@ -52,7 +52,7 @@ const row = (fields: Partial<Transaction>): Transaction =>
     hidden: false,
     fxStatus: "exact",
     ...fields,
-  }) as Transaction;
+  });
 
 function renderWithIntl(node: ReactNode) {
   return render(

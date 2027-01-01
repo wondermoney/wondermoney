@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
@@ -13,9 +13,8 @@ export function useBudgetAccounts(budgetId: number | null) {
   const valid = budgetId !== null && isValidBudgetId(budgetId)
   const query = useBudgetQueryState(useQuery({
     queryKey: budgetAccountsKey(runtime.epochId, budgetId ?? 0),
-    queryFn: () => runtime.apiClient.read(createBudgetAccountsEndpoint(budgetId!)),
+    queryFn: valid ? () => runtime.apiClient.read(createBudgetAccountsEndpoint(budgetId)) : skipToken,
     meta: DROP_WHEN_REFUSED,
-    enabled: valid,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

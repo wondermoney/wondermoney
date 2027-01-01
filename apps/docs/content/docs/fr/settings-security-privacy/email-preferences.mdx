@@ -1,0 +1,138 @@
+---
+title: Préférences d’e-mails
+description: Décidez des catégories d’e-mails que WonderMoney envoie et arrêtez-les toutes d’un coup.
+---
+
+Le centre de préférences d’e-mails décide des e-mails que WonderMoney envoie à votre compte. Vous pouvez activer ou désactiver chaque catégorie séparément, et utiliser un interrupteur général pour arrêter d’un coup tous les e-mails non essentiels.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/email-preferences-notifications.png"
+  alt="Préférences de notification par e-mail avec l’interrupteur Suspendre tous les e-mails facultatifs et chaque catégorie avec son propre interrupteur."
+  caption="Le centre de préférences liste toutes les catégories d’e-mails avec leur interrupteur, et un interrupteur général qui les suspend toutes."
+  width={888}
+  height={1420}
+/>
+
+## Catégories d’e-mails [#email-categories]
+
+Vous pouvez activer ou désactiver chaque catégorie séparément. Elles sont toutes activées au départ.
+
+- **Alertes de budget** : un e-mail quand une catégorie du budget atteint 80 % ou 100 % de ce dont elle dispose pour le mois, y compris l’argent reporté des mois précédents. Chaque catégorie vous prévient au plus une fois par seuil et par mois, et vous recevez au plus un e-mail de budget par jour. Elles couvrent tous les budgets que vous pouvez voir : ceux du foyer, quelle que soit la personne qui les a créés, et vos budgets personnels.
+- **Résumé de la semaine** : un résumé de la semaine écoulée, le lundi. Une semaine sans dépense n’en envoie pas.
+- **Résumé du mois** : un résumé du mois écoulé, le 1er : vos revenus et vos dépenses comparés à vos habitudes, ce qui a le plus changé, les paiements récurrents, les budgets, le taux d’épargne et le patrimoine net. Tant qu’il n’y a pas trois mois antérieurs pour comparer, il raconte le mois lui-même. Il faut au moins une transaction visible qui ne soit pas un virement. Si le serveur a un fournisseur d’IA, un modèle peut reformuler les premières phrases ; quand **Réglages > Confidentialité > Masquer les fonctionnalités d’IA** est activé, il ne le fait pas.
+- **E-mails sur les synchronisations incomplètes** : un e-mail environ une heure après l’échec de la première synchronisation d’une banque que vous avez connectée, ou quand elle n’apporte qu’une partie de vos données, si connecter à nouveau la banque peut aider, avec un bouton qui ouvre vos comptes, où vous pouvez le faire. Si vous quittez la page de la banque avant la fin, aucun e-mail n’est envoyé. Si votre premier import échoue ou reste inachevé, vous pouvez recevoir un e-mail avec des conseils sur le CSV après une heure sans progrès et avant que 48 heures ne soient passées. Il faut un stockage de fichiers et le droit de modifier. Annuler, terminer un import, réussir une synchronisation ou ajouter vos propres données l’arrête.
+- **Alertes de connexion bancaire** : elles préviennent le membre qui a connecté la banque par Enable Banking qu’il faut s’en occuper :
+  - environ 7 jours avant la fin de l’accès à la banque, et à nouveau le dernier jour ;
+  - de 3 à 6 jours après la fin de l’accès si vous ne l’avez pas reconnectée. Cette alerte n’arrive que par e-mail, sans notification push.
+  - quand la banque met fin à l’accès plus tôt ;
+  - quand les synchronisations échouent depuis deux jours, à cause d’une chose que vous pouvez corriger, comme une autorisation ou une clé Enable Banking refusée, ou parce que la banque ne répond toujours pas.
+
+  Les problèmes plus courts, et ceux pour lesquels vous ne pouvez rien faire, n’envoient pas d’e-mail. Vous recevez chaque alerte une fois à chaque occurrence : un accès renouvelé ou une nouvelle série d’échecs peut donc vous alerter à nouveau. Pour un accès terminé, vous recevez un seul e-mail, et aucun si la banque y avait mis fin plus tôt et qu’une alerte vous l’avait déjà signalé.
+- **Rappels de relevé de carte à payer** : une fois par relevé clôturé avec un solde restant dû sur votre carte, à la date d’échéance ou jusqu’à trois jours avant.
+- **Rappels d’import** : un e-mail entre le 4 et le 8 si un compte que vous tenez en important des relevés n’a pas le mois écoulé. Avec une adresse e-mail confirmée, vous recevez un lien pour chaque compte, avec son nom. Sinon, le lien ouvre les comptes. Aucune des deux versions ne montre de montant.
+  - Un compte est pris en compte si vous êtes la dernière personne à y avoir importé un relevé, au cours des trois derniers mois, et s’il est ouvert, que vous pouvez le modifier, que ce n’est pas une carte de crédit et qu’aucune connexion bancaire en état de marche ne le synchronise.
+  - Il a le mois dès que quelqu’un y importe un fichier après la fin du mois, ou dès qu’un fichier ou une banque y apporte quelque chose de daté du 16 ou après. Ouvrir un fichier qui ne contient rien de nouveau compte aussi.
+  - Vous en recevez au plus un par mois, et aucun dans les trois jours qui suivent un autre e-mail de ces catégories ni dans les 30 jours qui suivent **Deux minutes pour faire le point sur le mois** ou **Pendant votre absence** (ci-dessous).
+  - Après deux rappels sans import dans aucun des comptes nommés, ces comptes sont laissés de côté jusqu’à ce que vous importiez dans l’un d’eux. Si vous n’importez rien du tout, les rappels s’arrêtent jusqu’à ce que vous le fassiez.
+- **Conseils de prise en main** : cette catégorie peut comprendre ces e-mails.
+  - **Un premier rappel**, environ une heure après votre inscription et jamais après vos quatre premiers jours, si votre foyer n’a pas de compte, ou seulement des comptes manuels vides dont vous pouvez modifier au moins un. Il montre l’étape suivante : ajouter un compte, terminer la configuration de votre clé Enable Banking ou ajouter vos premières transactions. Il attend que vous ayez arrêté la configuration. Si votre clé est en attente et qu’un stockage de fichiers est disponible, l’e-mail de configuration propose aussi d’importer un relevé sans clé.
+  - **Un dernier rappel**, de deux à cinq jours après le premier et au moins trois jours après votre inscription, si vous n’avez toujours pas de transactions et n’en voyez aucune dans votre foyer. Aucun des deux rappels n’est envoyé à un lecteur du foyer.
+  - **Vos premières transactions sont arrivées**, quand une synchronisation bancaire ou votre propre import de fichier apporte pour la première fois des transactions ou des ordres dans vos comptes ou vos portefeuilles. Il attend une heure calme et ne part plus après quatre jours. Des saisies manuelles seules ne le déclenchent jamais.
+  - **Deux minutes pour faire le point sur le mois** peut arriver après 14 à 21 jours d’absence si vous saisissez ou importez des transactions, n’avez pas de synchronisation bancaire et n’avez pas de nouvelle transaction. Il ouvre l’accueil sans donner de détail sur votre activité. Cet e-mail et **Pendant votre absence** partagent une limite d’un message tous les six mois. Il laisse la priorité à un rappel d’import prévu aujourd’hui ou dans les cinq prochains jours.
+  - **Pendant votre absence**, de 21 à 35 jours après votre dernière visite, si des transactions visibles datées des 60 derniers jours ont été comptabilisées depuis sur vos propres comptes. Ces deux e-mails laissent de côté les lecteurs et toute personne dont une connexion bancaire demande une action. Tous deux attendent trois jours après tout autre e-mail facultatif.
+  - **Votre clé Enable Banking en attente a expiré** vous est envoyé si sept jours passent sans activation et que votre foyer n’a ni transactions ni ordres. Vous pouvez importer un relevé quand un stockage de fichiers est disponible, ou recommencer avec une nouvelle clé. Les lecteurs ne le reçoivent jamais. Il part au plus une fois en 90 jours, et laisse de côté toute personne qui a reçu un e-mail facultatif dans les trois derniers jours, ou trois dans les sept derniers.
+  - De trois à cinq jours après la première transaction comptabilisée sur un compte qui vous appartient, vous pouvez recevoir une suggestion pour un premier plan. Il faut pouvoir modifier des données, n’avoir ni budget, ni objectif, ni portefeuille, au moins un jour sans activité et aucun e-mail facultatif depuis trois jours. Elle ne suit jamais un dernier rappel.
+
+  Les trois premiers ne sont envoyés qu’une seule fois. Aucun d’eux ne montre de montant ni de solde.
+
+Pour les conseils et les rappels d’import, seule une adresse confirmée qui correspond à votre connexion reçoit des détails personnels comme les noms des comptes, le nombre de transactions ou l’avancement de la configuration. Sinon, vous recevez un conseil général, sans votre nom ni liens vers des comptes précis. Le point de deux minutes et les conseils pour reprendre un import sont généraux pour tout le monde.
+
+Après trois e-mails facultatifs en sept jours, les e-mails non urgents sont suspendus. Les alertes bancaires, les e-mails sur les synchronisations incomplètes et les rappels de carte peuvent encore arriver et comptent dans cette limite. Quand le lundi tombe le premier du mois, le résumé du mois remplace celui de la semaine.
+
+Les alertes de budget, le résumé de la semaine et le résumé du mois partent à 09:00, heure de Lisbonne. Ils comptent les mêmes transactions que les rapports : toutes celles que vous pouvez voir dans le foyer, y compris celles en attente et celles sans catégorie, et jamais une transaction masquée ni un compte privé qu’un autre membre n’a pas partagé avec vous. Aucun des trois n’est envoyé tant que votre foyer a un compte ouvert encore connecté par GoCardless, car ses chiffres ne seraient pas à jour : [reconnectez-le](/fr/docs/accounts-transactions/manage-bank-connections#reconnect-an-account-from-gocardless).
+
+Les e-mails partent dans la langue de votre compte. Chaque catégorie indique si elle est **Activé**, **Suspendu** ou **Désactivé**. Suspendre tous les e-mails facultatifs suspend les catégories que vous aviez laissées activées. Les alertes de budget et les deux résumés peuvent aussi apparaître comme suspendus si votre adresse n’est pas valide.
+
+Les alertes de connexion bancaire apparaissent aussi dans une bannière sur l’accueil, sur le web et dans l’application mobile, avec un lien pour reconnecter la banque. Fermer la bannière masque cette alerte jusqu’à la suivante. Une fois un accès terminé, la bannière reste jusqu’à ce que vous reconnectiez la banque, supprimiez la connexion, clôturiez ses comptes ou la fermiez.
+
+### Arrêter un e-mail [#stop-an-email]
+
+Vous pouvez arrêter ces e-mails de trois façons, et chacune ne désactive que la catégorie concernée :
+
+- le bouton de désabonnement que votre application de messagerie affiche pour l’e-mail ;
+- le lien de désabonnement en bas de l’e-mail. Il ouvre une page qui nomme les e-mails qu’il arrête, et rien ne change avant que vous n’y sélectionniez **Se désabonner**. Vous n’avez pas besoin d’ouvrir une session ;
+- l’interrupteur de la catégorie dans les réglages, vers lequel chaque e-mail a aussi un lien.
+
+Les liens de désabonnement fonctionnent pendant 30 jours après l’envoi de l’e-mail. Ensuite, le lien ouvre une page qui vous mène aux réglages.
+
+### Ce que le serveur conserve pour ces e-mails [#what-the-server-keeps-for-these-emails]
+
+- Pour **Deux minutes pour faire le point sur le mois** et **Pendant votre absence** : le jour de votre dernière utilisation de WonderMoney, sur le web, dans l’application mobile, par l’API ou par un client d’IA que vous avez connecté, jamais l’heure ni ce que vous avez fait. Il est supprimé après 35 jours sans utilisation, ou dès que vous désactivez **Conseils de prise en main** ou suspendez tous les e-mails facultatifs, et n’est alors plus enregistré. La date à laquelle cet e-mail vous a été envoyé pour la dernière fois est conservée six mois.
+- Pour les rappels d’import : les comptes qu’ils ont nommés et quand, et les comptes que chaque import a touchés avec la date la plus récente dans chacun, pendant trois mois. Pour un fichier que vous n’avez pas importé parce qu’il n’avait rien de nouveau, les comptes sont conservés jusqu’au 9 du mois, ou du mois suivant si vous y avez travaillé pour la dernière fois le 9 ou après, et au moins une semaine à partir du début de l’import.
+
+Supprimer votre compte supprime tout cela aussitôt.
+
+## Interrupteur général [#master-switch]
+
+L’interrupteur général (**Suspendre tous les e-mails facultatifs**) arrête d’un coup toutes les catégories ci-dessus. Votre choix pour chaque catégorie est conservé, et s’applique à nouveau quand vous désactivez l’interrupteur général. Il n’arrête ni les e-mails toujours envoyés, ni les notifications push.
+
+## E-mails toujours envoyés [#emails-that-are-always-sent]
+
+Certains e-mails concernent votre compte lui-même : aucune catégorie ni aucun interrupteur général ne les arrête, et ils n’ont pas de lien de désabonnement :
+
+- l’e-mail de bienvenue, une fois, quand vous créez votre compte (aussi quand vous rejoignez un foyer par une invitation) ;
+- le lien de vérification, quand vous le demandez pour une fonctionnalité d’IA qui exige une adresse confirmée, ou quand vous devez confirmer votre adresse pour reconnecter un compte plus ancien.
+- l’e-mail de réinitialisation du mot de passe, quand vous le demandez ;
+- l’e-mail qui annonce que l’export de données demandé est prêt. Sans stockage de fichiers, téléchargez-le directement depuis l’application web. Aucun e-mail n’est envoyé.
+- le lien vers la configuration de la clé Enable Banking, quand vous le demandez dans l’application mobile ;
+- l’avertissement qu’un de vos jetons d’API expire dans la semaine ;
+- une invitation à un foyer, envoyée à l’adresse que vous invitez, dans la langue de votre compte ;
+- la confirmation que quelqu’un a accepté votre invitation, ou un avis si un propriétaire ou un administrateur vous retire du foyer ;
+- un e-mail quand un autre membre associe le même compte bancaire et choisit de voir votre compte privé existant. Le partager dans les réglages n’en envoie aucun.
+- la confirmation de la suppression de votre compte, une fois, à l’adresse qu’il avait ;
+- les e-mails de sécurité ci-dessous.
+
+Chacun indique en bas pourquoi vous l’avez reçu. Quand un e-mail vous invite à répondre, votre réponse arrive à l’équipe qui gère le serveur.
+
+### E-mails de sécurité [#security-emails]
+
+Vous recevez un e-mail quand quelque chose change dans la façon de se connecter à votre compte :
+
+- **Nouvelle connexion** : une connexion à votre compte a eu lieu depuis un appareil sur lequel il n’a pas été utilisé au cours des 30 derniers jours. Un appareil désigne ici une sorte de navigateur sur un système, comme Firefox sur Windows, ou l’application mobile sur iOS ou Android : une mise à jour du navigateur n’est donc pas un nouvel appareil. Le premier appareil que vous utilisez n’en envoie pas. Ensuite, un navigateur ou une application non identifiés déclenchent toujours une alerte.
+- **Mot de passe modifié** : votre mot de passe a été changé dans les réglages ou réinitialisé depuis la page de connexion ;
+- **Mot de passe ajouté** : un compte qui ne se connectait qu’avec Google, Apple ou l’authentification unique a reçu un mot de passe par une réinitialisation ;
+- **Authentification à deux facteurs activée** ou **désactivée** ;
+- **Clé d’accès ajoutée** ou **supprimée**.
+
+Chacun indique quand cela s’est passé, à la minute près en UTC, et le type d’appareil, pour autant que le navigateur le révèle. Il ne contient jamais votre mot de passe, un code, un lien de connexion ou votre adresse IP. Si ce n’était pas vous, réinitialisez aussitôt votre mot de passe depuis la page de connexion, puis ouvrez **Réglages** et choisissez **Sécurité** (dans l’application mobile, **Plus > Réglages > Sécurité**) pour fermer vos sessions sur les appareils que vous ne reconnaissez pas et vérifier votre authentification à deux facteurs et vos clés d’accès. Le bouton de l’e-mail ouvre cette page. Si le serveur a une adresse d’assistance, vous pouvez répondre à l’e-mail pour demander de l’aide. Le compte de démonstration ne reçoit pas d’e-mails de sécurité.
+
+## Où le trouver [#where-to-find-it]
+
+1. Ouvrez **Réglages** et choisissez **Notifications**. Dans l’application mobile, ouvrez **Plus > Réglages** et choisissez **Notifications**.
+2. Activez ou désactivez chaque catégorie. Un changement est enregistré aussitôt.
+
+Si vous ne voyez pas le centre de préférences d’e-mails, vérifiez que votre session est ouverte avec le bon compte et que la page des réglages est entièrement chargée.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/email-preferences-notifications-mobile.png"
+  alt="Rappels d’import activés dans les notifications par e-mail de l’application mobile."
+  caption="Dans l’application mobile, faites défiler jusqu’à Rappels d’import pour activer ou désactiver ces e-mails."
+  width={402}
+  height={874}
+/>
+
+## Notifications push dans l’application mobile [#push-notifications-in-the-mobile-app]
+
+L’application mobile peut aussi montrer les alertes de budget, les rappels de relevé de carte et les alertes de connexion bancaire sous forme de notifications push. Dans **Plus > Réglages > Notifications**, sous **Notifications push**, chacune est désactivée jusqu’à ce que vous l’activiez, et le téléphone demande l’autorisation la première fois. Choisissez **Envoyer une notification de test** et vérifiez qu’elle arrive sur votre téléphone.
+
+Après la configuration, l’application peut proposer les alertes bancaires quand vous connectez une banque, si tous les interrupteurs push sont désactivés. Elle peut proposer les alertes de budget après votre premier budget, et les rappels de carte quand vous consultez un relevé ou importez des transactions sur votre propre carte. Chaque proposition est facultative et n’apparaît qu’une fois par téléphone. Vérifiez le réglage d’e-mail correspondant à côté de chaque interrupteur push. Si les deux sont activés, vous pouvez recevoir les deux.
+
+Le rappel du bilan hebdomadaire n’a pas d’interrupteur ici. Il s’active ou se désactive sous [Fonctionnalités expérimentales](/fr/docs/settings-security-privacy/preview-features#weekly-review).
+
+Les notifications push ne donnent ni montants ni détails sur les commerçants. Une alerte de budget pour une seule catégorie peut montrer son nom sur l’écran verrouillé. Les notifications arrivent sur les téléphones enregistrés tant que votre session y reste ouverte, indépendamment des e-mails. Si vous gérez votre propre serveur, consultez [Notifications push](/fr/docs/self-hosting/mobile-app#push-notifications).
+
+## Pages liées [#related-pages]
+
+- [Profil et préférences](/fr/docs/settings-security-privacy/profile-preferences)
+- [Confidentialité des données](/fr/docs/settings-security-privacy/data-privacy)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)

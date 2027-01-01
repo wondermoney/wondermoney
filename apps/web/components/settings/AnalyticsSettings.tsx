@@ -34,8 +34,6 @@ import {
 } from "@/lib/utils/analytics-enabled";
 import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
 
-type Choice = Exclude<AnalyticsConsent, null>;
-
 /**
  * Settings › Privacy: usage analytics and crash reports, both on until the person turns them off,
  * and Google Tag Manager, off until they turn it on. The first two are saved on the account
@@ -78,7 +76,7 @@ export default function AnalyticsSettings() {
   const saveOnAccount = (
     which: TelemetrySwitch,
     next: boolean,
-    setLocal: (value: Choice) => void,
+    setLocal: (value: Exclude<AnalyticsConsent, null>) => void,
     body: ServiceAnalyticsUpdate,
     onSettled?: () => void,
   ) => {

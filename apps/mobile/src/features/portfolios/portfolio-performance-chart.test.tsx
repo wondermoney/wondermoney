@@ -122,7 +122,7 @@ describe('PortfolioPerformanceChart', () => {
     expect(view.getByText(t('portfolioDetail.performance.flowMarkers'))).toBeOnTheScreen()
     // The day of the deposit is marked on the line; the others are not.
     const plotted = capturedChartData as { value: number; marked: number | null }[]
-    expect(plotted.map((point) => point.marked)).toEqual([null, plotted[1]!.value])
+    expect(plotted.map((point) => point.marked)).toEqual([null, plotted[1].value])
     view.unmount()
 
     const still = await renderChart({ status: 'loaded', data: { ...ready, flows: [] } })

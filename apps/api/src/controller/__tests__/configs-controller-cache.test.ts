@@ -1,5 +1,6 @@
-import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
@@ -53,11 +54,11 @@ function entityName(entity: unknown) {
 }
 
 function makeReq(appuserKey: number) {
-  return { user: { appuserKey } } as unknown as Request;
+  return mockReq({ user: { appuserKey } });
 }
 
 function makeRes() {
-  return { json: vi.fn() } as unknown as Response;
+  return mockRes({ json: vi.fn() });
 }
 
 function makeStaticResponse(): StaticResponse {

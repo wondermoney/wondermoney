@@ -5,13 +5,9 @@ import type { ReactNode } from "react";
 
 import { ExplorerCompanyCards } from "./ExplorerCompanyCards";
 
-interface FinancialMarketsExplorerEmptyStateProps {
-  children?: ReactNode;
-}
-
 export default function FinancialMarketsExplorerEmptyState({
   children,
-}: FinancialMarketsExplorerEmptyStateProps) {
+}: { children?: ReactNode }) {
   const t = useTranslations();
 
   return (

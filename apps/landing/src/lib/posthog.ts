@@ -216,12 +216,12 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
           const referrerClass = consentedReferrerClass();
           if (event && referrerClass) event.properties.referrer_class = referrerClass;
           const url = event?.properties.$current_url;
-          if (typeof url === "string" && url.includes("#")) event!.properties.$current_url = url.slice(0, url.indexOf("#"));
+          if (typeof url === "string" && url.includes("#")) event.properties.$current_url = url.slice(0, url.indexOf("#"));
           return event;
         },
         debug: import.meta.env.DEV,
       });
-      client = posthog as unknown as PostHogClient;
+      client = posthog;
       flushPending();
       for (const connect of clientReady) connect(client);
       clientReady.clear();

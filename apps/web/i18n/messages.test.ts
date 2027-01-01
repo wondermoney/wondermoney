@@ -110,7 +110,7 @@ function icuArguments(message: string) {
 
 async function loadedMessages(locale: string) {
   const config = await (
-    getRequestConfig as unknown as (params: {
+    getRequestConfig as (params: {
       requestLocale: Promise<string | undefined>;
     }) => Promise<{ locale: string; messages: Messages }>
   )({ requestLocale: Promise.resolve(locale) });
@@ -282,7 +282,7 @@ test("the monthly review in Reports and the monthly email have different names",
       assert.ok(typeof value === "string", `${locale}: "${path}"`);
       return value.toLocaleLowerCase(locale);
     };
-    const title = text("reports.monthReview.title").split(" · ")[0]!;
+    const title = text("reports.monthReview.title").split(" · ")[0];
     const review = title.replace(MONTHLY, "").trim();
     assert.ok(review && review !== title, `${locale}: no word for the month in "${title}"`);
 
@@ -318,7 +318,7 @@ test("a text that points to a settings tab uses the menu's own names", async () 
     for (const key of leafKeys(english)) {
       const direction = /Settings [→›>] (.*)/.exec(String(valueAt(english, key)));
       if (!direction) continue;
-      const tab = tabs.find(([, name]) => direction[1]!.startsWith(name))?.[0];
+      const tab = tabs.find(([, name]) => direction[1].startsWith(name))?.[0];
       assert.ok(tab, `${key}: no settings tab is called "${direction[1]}"`);
 
       const text = String(valueAt(messages, key));

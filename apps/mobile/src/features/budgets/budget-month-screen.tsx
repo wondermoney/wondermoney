@@ -51,6 +51,8 @@ export type BudgetMonthScreenProps = {
   onEdit?: () => void
   onAddCategory?: () => void
   categoryPending?: boolean
+  /** The person may only look: no edit is offered, and one that is open stays. */
+  categoriesReadOnly?: boolean
   onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>
   onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void>
   accountsReadOnly?: boolean
@@ -73,7 +75,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, accountsReadOnly, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, yearRolloverIncomplete = false, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, categoriesReadOnly = false, onSaveCategory, onRemoveCategory, accountsReadOnly, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, yearRolloverIncomplete = false, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [viewport] = useState(planningViewport)
@@ -145,7 +147,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
                   <Text tone="muted" variant="meta">{t('budgetMonth.noCategories')}</Text>
                 </View>
               ) : visible.map((category, index) => (
-                <CategoryGroup key={category.id} separated={index > 0} category={category} year={budget.year} month={budget.month} currency={budget.currencyCode} locale={locale} pending={categoryPending} suggestions={suggestions} onSaveCategory={onSaveCategory} onRemoveCategory={onRemoveCategory} />
+                <CategoryGroup key={category.id} separated={index > 0} category={category} year={budget.year} month={budget.month} currency={budget.currencyCode} locale={locale} pending={categoryPending} suggestions={suggestions} readOnly={categoriesReadOnly} onSaveCategory={onSaveCategory} onRemoveCategory={onRemoveCategory} />
               ))}
               {hasOver ? <View style={styles.key}><MeasureKey /></View> : null}
               {unplanned.length > 0 ? <UnplannedCategories categories={unplanned} onToggle={() => setShowUnplanned((shown) => !shown)} shown={showUnplanned} /> : null}
@@ -165,15 +167,15 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
   )
 }
 
-/** A category and its subcategories; read-only without `onSaveCategory` and `onRemoveCategory`. */
-export function CategoryGroup({ category, separated, year, month, currency, locale, pending, suggestions, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; year: number; month: number; currency: string; locale: string; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
+/** A category and its subcategories; read-only without `onSaveCategory` and `onRemoveCategory`. With `readOnly` an editor that is open stays. */
+export function CategoryGroup({ category, separated, year, month, currency, locale, pending, suggestions, readOnly = false, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; readOnly?: boolean; year: number; month: number; currency: string; locale: string; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [changed, setChanged] = useState(false)
   const discardBefore = useDiscardBefore({ dirty: changed })
   return (
     <>
       <BudgetLine category={category} currency={currency} locale={locale} separated={separated} view="month" />
-      {category.children.map((child) => <ChildCategory key={child.id} child={child} year={year} month={month} currency={currency} locale={locale} editing={editingId === child.id} pending={pending} suggestion={suggestions?.get(child.id)} onEdit={onSaveCategory ? () => void discardBefore(() => setEditingId(child.id)) : undefined} onCancel={() => setEditingId(null)} onDirtyChange={setChanged} onSave={onSaveCategory ? (value) => onSaveCategory(child.id, value) : undefined} onRemove={onRemoveCategory ? (scope) => onRemoveCategory(child.id, scope) : undefined} />)}
+      {category.children.map((child) => <ChildCategory key={child.id} child={child} year={year} month={month} currency={currency} locale={locale} editing={editingId === child.id} pending={pending} suggestion={suggestions?.get(child.id)} onEdit={onSaveCategory && !readOnly ? () => void discardBefore(() => setEditingId(child.id)) : undefined} onCancel={() => setEditingId(null)} onDirtyChange={setChanged} onSave={onSaveCategory ? (value) => onSaveCategory(child.id, value) : undefined} onRemove={onRemoveCategory ? (scope) => onRemoveCategory(child.id, scope) : undefined} />)}
     </>
   )
 }

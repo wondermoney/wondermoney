@@ -1,3 +1,4 @@
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import type { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
 import { AccountShare } from '@entity/AccountShare';
@@ -21,12 +22,6 @@ interface EntityManagerLike {
   flush(): Promise<void>;
 }
 
-/** The member a match is for: who links, in which household. */
-export interface LinkingMember {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 /** An IBAN as two sources may write it differently: spaces dropped, upper case. */
 export function comparableIban(iban: null | string | undefined): string {
   return (iban ?? '').replace(/\s+/g, '').toUpperCase();
@@ -41,7 +36,7 @@ export function comparableIban(iban: null | string | undefined): string {
  */
 export async function findHouseholdAccountWithIban(
   em: EntityManagerLike,
-  query: { currency: Currency; iban: string | undefined; institution: AccountFinancialInstitution; member: LinkingMember },
+  query: { currency: Currency; iban: string | undefined; institution: AccountFinancialInstitution; member: TenantContext },
 ): Promise<Account | null> {
   const iban = comparableIban(query.iban);
   if (!iban) return null;
@@ -67,7 +62,7 @@ export async function findHouseholdAccountWithIban(
  * the household, or a live share of theirs), or its owner is still an active member. A private
  * account of someone who left is seen by nobody new (`account-access.ts`), so it is never offered.
  */
-export async function mayBeOffered(em: EntityManagerLike, account: Account, member: LinkingMember): Promise<boolean> {
+export async function mayBeOffered(em: EntityManagerLike, account: Account, member: TenantContext): Promise<boolean> {
   if (!account.isPrivate) return true;
   if (await em.findOne(AccountShare, { accountKey: account.accountKey, appuserKey: member.appuserKey, deletedAt: null }, { filters: false })) return true;
   const ownerKey = account.accountOwnerAppuserKey?.appuserKey;

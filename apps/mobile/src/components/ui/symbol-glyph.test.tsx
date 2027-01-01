@@ -24,7 +24,7 @@ describe('icons on Android', () => {
   it('keeps category artwork inside its box at every system font size', async () => {
     const view = await render(<CategoryIcon color="#111111" icon="utensils" size={16} />)
     const glyph = await waitFor(() => {
-      const text = find(view.toJSON() as Node, 'Text')
+      const text = find(view.toJSON(), 'Text')
       expect(text).not.toBeNull()
       return text!
     })

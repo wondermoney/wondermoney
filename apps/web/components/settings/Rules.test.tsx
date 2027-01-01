@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
 }));
 
 const household = vi.hoisted(() => ({
-  access: "writer" as "writer" | "viewer" | "loading",
+  access: "writer",
 }));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({
@@ -280,19 +280,19 @@ test("waits for the pending order before accepting another drag", async () => {
 
   const [first, second, third] = screen.getAllByRole("listitem");
   const dataTransfer = { effectAllowed: "none" };
-  fireEvent.dragStart(first!, { dataTransfer });
-  fireEvent.drop(second!);
+  fireEvent.dragStart(first, { dataTransfer });
+  fireEvent.drop(second);
   assert.deepEqual(state.reorder.mock.calls, [[[2, 1, 3]]]);
 
-  fireEvent.dragStart(third!, { dataTransfer });
-  fireEvent.drop(first!);
+  fireEvent.dragStart(third, { dataTransfer });
+  fireEvent.drop(first);
   assert.equal(state.reorder.mock.calls.length, 1);
   assert.equal(third?.getAttribute("draggable"), "false");
 
   finish([spotify, netflix, market]);
   await waitFor(() => assert.equal(third?.getAttribute("draggable"), "true"));
-  fireEvent.dragStart(third!, { dataTransfer });
-  fireEvent.drop(first!);
+  fireEvent.dragStart(third, { dataTransfer });
+  fireEvent.drop(first);
   assert.deepEqual(state.reorder.mock.calls[1], [[2, 3, 1]]);
   finish([spotify, market, netflix]);
 });

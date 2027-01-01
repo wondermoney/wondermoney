@@ -83,13 +83,13 @@ test("keeps filtered server totals and selects sold assets by ID with exchange l
   assert.ok(screen.getByText("0 of 120"));
   assert.ok(screen.getAllByRole("button", { name: "SAME · XNAS" }).length);
   await userEvent.click(
-    screen.getAllByRole("button", { name: "SAME · XLON" })[0]!,
+    screen.getAllByRole("button", { name: "SAME · XLON" })[0],
   );
   assert.deepEqual(onTickerFilterChange.mock.calls[0], [["9"]]);
   await userEvent.click(
-    screen.getAllByRole("button", { name: messages.offer })[0]!,
+    screen.getAllByRole("button", { name: messages.offer })[0],
   );
   assert.deepEqual(onTypeFilterChange.mock.calls[0], [["OFFER"]]);
-  await userEvent.click(screen.getAllByRole("button", { name: "Pension" })[0]!);
+  await userEvent.click(screen.getAllByRole("button", { name: "Pension" })[0]);
   assert.deepEqual(onPortfolioFilterChange.mock.calls[0], [["7"]]);
 });

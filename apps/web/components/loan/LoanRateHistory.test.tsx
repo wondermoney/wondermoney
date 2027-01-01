@@ -197,7 +197,7 @@ it("edits a listed rate change and passes on what a server without the code says
   expect(screen.getByRole("listitem").textContent).toMatch(/4\.25%/);
 
   fireEvent.click(screen.getByRole("button", { name: "Edit rate change" }));
-  expect((screen.getByLabelText("Pick a date") as HTMLInputElement).value).toBe(
+  expect(screen.getByLabelText<HTMLInputElement>("Pick a date").value).toBe(
     "2026-01-01",
   );
   fireEvent.change(screen.getByLabelText(/Annual interest rate/), {

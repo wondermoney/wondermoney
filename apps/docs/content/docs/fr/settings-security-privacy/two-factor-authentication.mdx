@@ -1,0 +1,75 @@
+---
+title: Authentification à deux facteurs
+description: Ajoutez une seconde étape à la connexion avec une application d’authentification.
+---
+
+L’authentification à deux facteurs ajoute un contrôle à la connexion : après votre mot de passe, vous saisissez le code à 6 chiffres d’une application d’authentification, ou l’un de vos codes de secours. La connexion avec Google ou Apple demande aussi le code ; l’application mobile le fait dans les versions après la 1.0.24.
+
+Elle est surtout utile quand vous voulez une protection de plus que votre mot de passe.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/two-factor-authentication-mfa.png"
+  alt="Section de l’authentification à deux facteurs avec l’état Désactivé et un bouton Activer l’authentification à deux facteurs."
+  caption="Tant que vous ne l’avez pas configurée, la section montre l’état Désactivé et un bouton Activer l’authentification à deux facteurs."
+  width={888}
+  height={249}
+/>
+
+## L’activer [#turn-it-on]
+
+Sur le web :
+
+1. Ouvrez **Réglages**, choisissez **Sécurité** et trouvez **Authentification à deux facteurs**.
+2. Sélectionnez **Activer l’authentification à deux facteurs** et saisissez le mot de passe de votre compte.
+3. Scannez le code QR avec une application d’authentification.
+4. Enregistrez les codes de secours affichés sous le code QR. Sélectionnez **Copier les codes** pour les copier, et gardez-les à un endroit accessible sans votre téléphone. Ils ne s’affichent que cette fois-ci.
+5. Sélectionnez **Continuer**, saisissez le code à 6 chiffres qu’affiche l’application et sélectionnez **Envoyer**.
+
+Dans l’application mobile, dans les versions après la 1.0.25 :
+
+1. Ouvrez **Plus > Réglages > Sécurité**, sélectionnez **Activer l’authentification à deux facteurs** et saisissez le mot de passe de votre compte.
+2. Sélectionnez **Continuer** et ajoutez la clé de configuration à votre application d’authentification.
+3. Enregistrez les codes de secours affichés sous la clé. **Copier les codes** les copie, et ils ne s’affichent que cette fois-ci.
+4. Saisissez le code à 6 chiffres qu’affiche l’application d’authentification et sélectionnez **Confirmer le code**.
+
+La version 1.0.25 et les versions antérieures ne peuvent ni activer ni désactiver l’authentification à deux facteurs : utilisez le web. L’application montre sa version sur l’écran **Plus**.
+
+Si vous vous connectez seulement avec Google ou Apple, votre compte n’a pas encore de mot de passe. Définissez-en d’abord un avec le lien de mot de passe oublié de la page de connexion : consultez [Se connecter et récupérer le mot de passe](/fr/docs/start-here/sign-in-password-recovery).
+
+## La désactiver [#turn-it-off]
+
+Sur le web, sélectionnez **Désactiver l’authentification à deux facteurs** dans la même section et saisissez le mot de passe de votre compte. Dans l’application mobile, dans les versions après la 1.0.25, sélectionnez **Désactiver l’authentification à deux facteurs** et saisissez le mot de passe de votre compte.
+
+## Se connecter avec un code de secours [#sign-in-with-a-backup-code]
+
+Si vous n’avez pas votre application d’authentification, sélectionnez **Utiliser un code de secours** à l’étape de vérification et saisissez l’un de vos codes enregistrés. Chaque code fonctionne une fois. Consultez [Authentification multifacteur](/fr/docs/start-here/multi-factor-authentication) pour les détails.
+
+## Si vous perdez votre application d’authentification [#if-you-lose-your-authenticator-app]
+
+1. Connectez-vous avec l’un de vos codes de secours.
+2. Ouvrez **Réglages → Sécurité** et désactivez l’authentification à deux facteurs.
+3. Activez-la à nouveau avec le nouvel appareil. Vous recevez alors une nouvelle série de codes de secours ; les anciens cessent de fonctionner.
+
+## Problèmes courants [#common-issues]
+
+- Le code a expiré.
+- L’application d’authentification utilise le mauvais compte.
+- L’heure de l’appareil n’est pas juste.
+- Un code de secours a déjà servi, ou a été tapé avec les mauvaises majuscules et minuscules.
+
+## À essayer [#what-to-try]
+
+- Saisissez le code le plus récent de votre application d’authentification.
+- Vérifiez l’heure de l’appareil qui crée les codes.
+- Contrôlez que vous utilisez la bonne ligne dans l’application d’authentification.
+
+Si vous ne pouvez toujours pas vous connecter, utilisez l’un des codes de secours enregistrés lors de l’activation.
+
+## Pages liées [#related-pages]
+
+- [Authentification multifacteur](/fr/docs/start-here/multi-factor-authentication)
+- [Clés d’accès](/fr/docs/settings-security-privacy/passkeys)
+- [Verrouillage de l’application](/fr/docs/settings-security-privacy/app-lock)
+- [Changer de mot de passe](/fr/docs/settings-security-privacy/change-password)
+- [Réglages de l’assistant](/fr/docs/settings-security-privacy/assistant-settings)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)

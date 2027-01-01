@@ -136,7 +136,7 @@ describe('financial formatters with native Intl', () => {
 
   it('requires explicit currency and locale control', () => {
     expect(() => formatCurrency(10, { locale: 'en-US', currency: undefined as never })).toThrow()
-    expect(() => formatCurrency(10, { locale: 'en-US', currency: '' as never })).toThrow()
+    expect(() => formatCurrency(10, { locale: 'en-US', currency: '' })).toThrow()
   })
 
   it('keeps negative zero unsigned for signed numbers and percent', () => {

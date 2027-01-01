@@ -57,7 +57,7 @@ vi.mock("@/components/ui/charts", async (importOriginal) => ({
   }) =>
     tooltipContent({
       active: true,
-      payload: [{ payload: data[0]! }],
+      payload: [{ payload: data[0] }],
     }),
 }));
 

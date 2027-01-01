@@ -61,6 +61,8 @@ let mockHouseholdMembers: unknown = null
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => mockHouseholdMembers ?? jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS,
 }))
+let mockWriteAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockWriteAccess, demo: false }) }))
 jest.mock('./use-net-worth', () => ({ useNetWorth: (member?: string) => { mockMemberArgs.netWorth = member; return mocks.netWorth } }))
 jest.mock('./use-net-worth-history', () => ({ useNetWorthHistory: (_months: number, member?: string) => { mockMemberArgs.history = member; return mocks.history } }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mocks.accounts }))
@@ -210,6 +212,7 @@ describe('NetWorthRoute', () => {
     mockLinkMutate.mockReset()
     mockMonths = []
     mockHouseholdMembers = null
+    mockWriteAccess = 'allowed'
     mocks = {
       netWorth: loaded(netWorthData),
       history: loaded({ currencyCode: 'EUR', granularity: 'monthly', readiness: 'ready', points: [] }),
@@ -235,7 +238,7 @@ describe('NetWorthRoute', () => {
     const viewed = ['first_account_choices_viewed', { presentation: 'list', choices: ['bank', 'import', 'manual'], ...tags }]
     const events = () => capture.mock.calls.filter(([event]) => event.startsWith('first_account_'))
     const initial = AppState.currentState
-    const owner = { multiMember: false, readOnly: false, viewerRole: 'owner', roleConfirmed: true }
+    const owner = { multiMember: false, viewerRole: 'owner', roleConfirmed: true }
     beforeEach(() => {
       AppState.currentState = 'active'
       mockHouseholdMembers = owner
@@ -387,7 +390,7 @@ describe('NetWorthRoute', () => {
       ['unknown instance', () => { mockInstanceKnown = false }],
       ['unknown profile', () => { mockDemo = undefined }],
       ['demo', () => { mockDemo = true }],
-      ['stale accounts', () => { mocks.accounts = { ...mocks.accounts!, isSuccess: false, isRefreshFailure: true } }],
+      ['stale accounts', () => { mocks.accounts = { ...mocks.accounts, isSuccess: false, isRefreshFailure: true } }],
       ['failed portfolio query', () => { mocks.portfolios = { ...idle(), error: new Error() } }],
       ['disabled analytics', () => setAnalyticsEnabled(false)],
       ['no analytics client', () => resetAnalytics()],
@@ -406,7 +409,7 @@ describe('NetWorthRoute', () => {
       ['existing portfolio', () => { mocks.portfolios = loaded({ portfolios: [{ portfolioKey: 3, name: 'Portfolio', balance: 0 }] }) }],
       ['waiting key', () => { mockBankKey = { status: 'pending', pending: { expiresAt: null } } }],
       ['loading budgets', () => { mocks.budgets = { ...idle(), isLoading: true } }],
-      ['viewer', () => { mockHouseholdMembers = { ...owner, viewerRole: 'viewer', readOnly: true } }],
+      ['viewer', () => { mockHouseholdMembers = { ...owner, viewerRole: 'viewer' }; mockWriteAccess = 'refused' }],
       ['accounts loading', () => { mocks.accounts = { ...idle(), isLoading: true } }],
       ['accounts failed', () => { mocks.accounts = { ...idle(), error: new Error() } }],
       ['existing account', () => { mocks.accounts = loaded({ accounts: [{ accountKey: 1 }] }) }],
@@ -514,14 +517,14 @@ describe('NetWorthRoute', () => {
     expect(view.getByTestId('home-credit-cards')).toBeOnTheScreen()
     expect(within(view.getByTestId('home-credit-cards')).getByText('Visa')).toBeOnTheScreen()
     await pullToRefresh()
-    expect(mocks.creditCards!.refetch).toHaveBeenCalled()
+    expect(mocks.creditCards.refetch).toHaveBeenCalled()
   })
 
   it('asks every section again on pull to refresh, the top spending category included', async () => {
     await renderRoute()
     await pullToRefresh()
     for (const name of ['netWorth', 'history', 'accounts', 'budgets', 'cashflow', 'cashflowComparison', 'loans', 'latest', 'reviewSummary', 'insight', 'insights']) {
-      expect(mocks[name]!.refetch).toHaveBeenCalled()
+      expect(mocks[name].refetch).toHaveBeenCalled()
     }
   })
 
@@ -531,8 +534,8 @@ describe('NetWorthRoute', () => {
     beforeEach(() => {
       listeners = []
       jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-        listeners.push(listener as (state: AppStateStatus) => void)
-        return { remove: jest.fn() } as never
+        listeners.push(listener)
+        return { remove: jest.fn() }
       })
       jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'hrtime', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'] })
       jest.setSystemTime(new Date(2026, 10, 30, 21, 0))
@@ -546,7 +549,7 @@ describe('NetWorthRoute', () => {
       await renderRoute()
       expect(mockTodayArgs.cashflow?.getMonth()).toBe(10)
       expect(mockTodayArgs.insight?.getMonth()).toBe(10)
-      expect(mocks.insights!.refetch).not.toHaveBeenCalled()
+      expect(mocks.insights.refetch).not.toHaveBeenCalled()
 
       jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
       await act(() => { listeners.forEach((listener) => listener('active')) })
@@ -555,24 +558,24 @@ describe('NetWorthRoute', () => {
       expect(mockTodayArgs.cashflowComparison?.getMonth()).toBe(11)
       expect(mockTodayArgs.insight?.getMonth()).toBe(11)
       // What the server answers for "now" under keys without a date is asked again.
-      expect(mocks.history!.refetch).toHaveBeenCalled()
-      expect(mocks.budgets!.refetch).toHaveBeenCalled()
-      expect(mocks.insights!.refetch).toHaveBeenCalled()
+      expect(mocks.history.refetch).toHaveBeenCalled()
+      expect(mocks.budgets.refetch).toHaveBeenCalled()
+      expect(mocks.insights.refetch).toHaveBeenCalled()
     })
 
     it('moves this month to the new one on pull to refresh, and waits for the new month', async () => {
       await renderRoute()
       jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
       let finishHistory!: () => void
-      mocks.history!.refetch.mockReturnValue(new Promise<void>((resolve) => { finishHistory = resolve }))
+      mocks.history.refetch.mockReturnValue(new Promise<void>((resolve) => { finishHistory = resolve }))
       let settled = false
       let refresh!: Promise<void>
       await act(async () => { refresh = Promise.resolve(mockScreenProps!.onRefresh()).then(() => { settled = true }) })
       expect(mockTodayArgs.cashflow?.getMonth()).toBe(11)
       expect(mockTodayArgs.insight?.getMonth()).toBe(11)
       // Yesterday's windows are not fetched again: they load under their new keys.
-      for (const name of ['cashflow', 'cashflowComparison', 'insight']) expect(mocks[name]!.refetch).not.toHaveBeenCalled()
-      for (const name of ['netWorth', 'accounts', 'loans', 'latest', 'reviewSummary', 'budgets', 'insights']) expect(mocks[name]!.refetch).toHaveBeenCalledTimes(1)
+      for (const name of ['cashflow', 'cashflowComparison', 'insight']) expect(mocks[name].refetch).not.toHaveBeenCalled()
+      for (const name of ['netWorth', 'accounts', 'loans', 'latest', 'reviewSummary', 'budgets', 'insights']) expect(mocks[name].refetch).toHaveBeenCalledTimes(1)
       // The spinner holds until the new month's history (asked again on the new day) is in.
       expect(settled).toBe(false)
       await act(async () => { finishHistory(); await refresh })
@@ -632,7 +635,8 @@ describe('NetWorthRoute', () => {
       mockDismissed = reason !== 'setup'
       mockHideLatest = reason === 'hidden'
       mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: reason !== 'unknown role',
-        readOnly: reason === 'viewer', viewerRole: reason === 'viewer' ? 'viewer' : 'member' }
+        viewerRole: reason === 'viewer' ? 'viewer' : 'member' }
+      mockWriteAccess = reason === 'viewer' ? 'refused' : 'allowed'
       mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: reason === 'no access' ? 'read' : 'write',
         syncStatus: reason === 'failed sync' ? { staleness: 'error' } : reason === 'stale sync' ? { staleness: 'stale' } : null }] })
       mocks.latest = loaded({ transactions: [{
@@ -656,7 +660,8 @@ describe('NetWorthRoute', () => {
     'the return review waits for write access and bank recovery (%s)', async reason => {
       if (reason === 'key loading') mockBankLink = { status: 'loading' }
       mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: reason !== 'unknown role',
-        readOnly: reason === 'viewer', viewerRole: reason === 'viewer' ? 'viewer' : 'member' }
+        viewerRole: reason === 'viewer' ? 'viewer' : 'member' }
+      mockWriteAccess = reason === 'viewer' ? 'refused' : 'allowed'
       mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: reason === 'read only' ? 'read' : 'write' }] })
       mockReturning = true
       mocks.latest = loaded({ transactions: [{
@@ -733,6 +738,7 @@ describe('NetWorthRoute', () => {
         pendingInvites: [],
         viewerAppuserKey: 12,
       })
+      mockWriteAccess = 'refused'
       mockBankKey = waiting
       const view = await renderRoute()
       expect(view.queryByTestId('home-setup-checklist')).toBeNull()
@@ -845,7 +851,7 @@ describe('NetWorthRoute', () => {
       mockWeekly = mockPreview = true
       mockGoals = ['spending']
       mockHideLatest = reason === 'hidden'
-      mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: true, readOnly: false, viewerRole: 'member' }
+      mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: true, viewerRole: 'member' }
       mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write',
         syncStatus: reason === 'stale sync' ? { staleness: 'stale' } : null }] })
       mocks.reviewSummary = loaded({ count: reason === 'empty inbox' ? 0 : 2, currency: 'EUR', totalAbs: 90 })
@@ -859,7 +865,7 @@ describe('NetWorthRoute', () => {
   it('keeps the weekly summary while a refresh runs or finds no server', async () => {
     mockWeekly = mockPreview = true
     mockGoals = ['spending']
-    const member = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    const member = { members: [], multiMember: false, roleConfirmed: true, viewerRole: 'member' }
     mockHouseholdMembers = member
     mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
     const i18n = await initMobileI18n('en')
@@ -870,14 +876,15 @@ describe('NetWorthRoute', () => {
     mocks.accounts = Object.assign({}, known, { isFetching: true })
     await view.rerender(page())
     expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
-    mocks.accounts = { ...known!, isSuccess: false, isRefreshFailure: true }
+    mocks.accounts = { ...known, isSuccess: false, isRefreshFailure: true }
     mockHouseholdMembers = { ...member, roleConfirmed: false }
     await view.rerender(page())
     expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
-    mockHouseholdMembers = { ...member, roleConfirmed: false, roleKnown: false }
+    mockWriteAccess = 'checking'
     await view.rerender(page())
     expect(view.queryByText('Weekly spending preview')).toBeNull()
-    mockHouseholdMembers = { ...member, readOnly: true, viewerRole: 'viewer' }
+    mockHouseholdMembers = { ...member, viewerRole: 'viewer' }
+    mockWriteAccess = 'refused'
     await view.rerender(page())
     expect(view.queryByText('Weekly spending preview')).toBeNull()
   })
@@ -889,7 +896,7 @@ describe('NetWorthRoute', () => {
   ])('shows no weekly summary while a refresh runs or fails with %s', async (_case, arrange) => {
     mockWeekly = mockPreview = true
     mockGoals = ['spending']
-    const member = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    const member = { members: [], multiMember: false, roleConfirmed: true, viewerRole: 'member' }
     mockHouseholdMembers = member
     mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
     arrange()
@@ -908,7 +915,7 @@ describe('NetWorthRoute', () => {
   it('takes the weekly summary away as soon as a read says it does not belong, others still running', async () => {
     mockWeekly = mockPreview = true
     mockGoals = ['spending']
-    mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: true, viewerRole: 'member' }
     mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
     const i18n = await initMobileI18n('en')
     const page = () => <I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>

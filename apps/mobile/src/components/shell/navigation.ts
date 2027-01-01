@@ -1,3 +1,5 @@
+import type { RoutePath } from 'expo-router'
+
 /**
  * The product sections that have sibling pages, as web's
  * `components/layout/navigation.ts` lists them, mapped onto the mobile routes.
@@ -9,7 +11,7 @@
 export type ShellSectionPage = {
   id: string
   labelKey: string
-  href: string
+  href: RoutePath
   tabRoot?: boolean
   nestedPath?: RegExp
 }
@@ -17,7 +19,7 @@ export type ShellSectionPage = {
 export type ShellSection = {
   id: string
   labelKey: string
-  href: string
+  href: RoutePath
   pages: ShellSectionPage[]
 }
 

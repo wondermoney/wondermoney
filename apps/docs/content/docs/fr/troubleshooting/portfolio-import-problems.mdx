@@ -1,0 +1,44 @@
+---
+title: Problèmes d’import de portefeuille
+description: Les étapes pour comprendre un problème d’import de portefeuille dans WonderMoney.
+---
+
+Un fichier de courtier non valide est refusé avant tout changement des données, avec un message d’erreur clair et la possibilité de réessayer.
+
+<DocsImage
+  src="/images/docs/troubleshooting/portfolio-import-problems-error-state.png"
+  alt="Fenêtre d’import de transactions à l’étape de vérification, indiquant que les colonnes obligatoires n’ont pas été reconnues, avec tous les champs du portefeuille encore sans association."
+  width={1440}
+  height={900}
+  caption="Un fichier de courtier dont les colonnes ne sont pas reconnues s’arrête à l’étape d’association, pour que vous les associiez avant l’import."
+/>
+
+## Symptômes [#symptoms]
+
+- Un fichier de portefeuille ne s’envoie pas.
+- Les positions importées montrent la mauvaise quantité ou le mauvais prix.
+- Les transactions semblent incomplètes après l’import.
+- L’import signale une colonne ou un format de date non pris en charge.
+
+## À vérifier [#what-to-check]
+
+- Si le fichier a le format attendu.
+- Si la date et la devise du portefeuille sont correctes.
+- Si le fichier contient des positions divisées ou des ajustements qui demandent un traitement particulier.
+- Si l’export de la source est complet.
+
+## À essayer [#what-to-try]
+
+1. Exportez à nouveau le fichier depuis la plateforme d’origine.
+2. Contrôlez que les colonnes correspondent au modèle d’import.
+3. Supprimez les lignes en trop, les notes ou les cellules fusionnées.
+4. Essayez d’abord avec un fichier plus petit.
+
+## Quand contacter l’assistance [#when-to-contact-support]
+
+Contactez l’assistance si le fichier est valide mais que le portefeuille s’importe encore avec de mauvaises valeurs, ou si l’import échoue sur des données qui semblent correctes.
+
+
+## Pages liées [#related-pages]
+
+- [Contacter l’assistance](/fr/docs/troubleshooting/contact-support)

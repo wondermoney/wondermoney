@@ -16,9 +16,7 @@ const data = [
 
 describe("landing chart series", () => {
   it("draw at once unless a chart asks for the animation", () => {
-    for (const Series of [Line, Area, Bar, Pie]) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const Component = Series as (props: any) => React.ReactElement<{ isAnimationActive?: unknown }>;
+    for (const Component of [Line, Area, Bar, Pie]) {
       expect(Component({ dataKey: "value" }).props.isAnimationActive).toBe(false);
       expect(Component({ dataKey: "value", isAnimationActive: true }).props.isAnimationActive).toBe(true);
     }

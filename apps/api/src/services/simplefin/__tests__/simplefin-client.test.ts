@@ -71,7 +71,7 @@ describe('claimSetupToken', () => {
   });
 
   it('reports SimpleFIN as unreachable when the request fails', async () => {
-    const fetch = (() => Promise.reject(new TypeError(`fetch failed for ${CLAIM_URL}`))) as typeof globalThis.fetch;
+    const fetch: typeof globalThis.fetch = (() => Promise.reject(new TypeError(`fetch failed for ${CLAIM_URL}`)));
     const error = await caught(claimSetupToken(SETUP_TOKEN, { fetch, resolver: publicResolver }));
     expect(error).toMatchObject({ reason: 'unavailable' });
     expect(secretsIn(error)).toEqual([]);

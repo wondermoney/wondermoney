@@ -308,7 +308,7 @@ test("uploads the receipt as multipart form data with the file in the file field
     sent.data instanceof FormData,
     "the body reaches the adapter as FormData",
   );
-  const uploaded = (sent.data as FormData).get("file");
+  const uploaded = sent.data.get("file");
   assert.ok(uploaded instanceof File);
   assert.equal(uploaded.name, "receipt.png");
   assert.match(String(sent.headers.getContentType()), /^multipart\/form-data/);

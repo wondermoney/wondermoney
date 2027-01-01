@@ -83,7 +83,7 @@ describe('errorHandler', () => {
     const refused = Object.assign(uniqueViolation(), { constraint: 'tag_name_unique', detail: 'Key (name)=(Holiday with Ana) already exists.' });
     await request(appThrowing(new UniqueConstraintViolationException(refused))).get('/boom');
 
-    const reports = [sentry.captureException.mock.calls[0]?.[0], (log.error.mock.calls[0]?.[0] as { error: unknown }).error] as Error[];
+    const reports: Error[] = [sentry.captureException.mock.calls[0]?.[0], (log.error.mock.calls[0]?.[0] as { error: unknown }).error];
     for (const report of reports) {
       expect(report.message).toBe('Database error: UniqueConstraintViolationException, code 23505, constraint tag_name_unique');
       expect(`${report.stack} ${JSON.stringify(report)}`).not.toContain('Ana');

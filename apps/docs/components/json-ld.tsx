@@ -1,8 +1,4 @@
-type JsonLdProps = {
-  data: Record<string, unknown>;
-};
-
-export function JsonLd({ data }: JsonLdProps) {
+export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
       type="application/ld+json"

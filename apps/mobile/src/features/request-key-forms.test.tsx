@@ -117,7 +117,7 @@ const serve = (path: string, fails = false) => {
   mockApiClient = createApiClient({
     transport: {
       request: async ({ body, headers, method, path: full }): Promise<HttpResponse> => {
-        const asked = full.split('?')[0]!
+        const asked = full.split('?')[0]
         if (method === 'POST' && asked === path) {
           sent.push({ path: asked, key: headers[REQUEST_KEY_HEADER], body: JSON.stringify(body) })
           if (fails) return { status: 500, body: { error: 'Internal error', code: 'internal_error' } }
@@ -264,7 +264,7 @@ const FORMS: Record<string, FormCase> = {
   },
   'a person of a group': {
     form: GroupDetail,
-    fill: async () => { await fireEvent.press(screen.getAllByRole('button', { name: 'Add person' })[0]!); await type('Name', 'Maria') },
+    fill: async () => { await fireEvent.press(screen.getAllByRole('button', { name: 'Add person' })[0]); await type('Name', 'Maria') },
     submit: 'Add person',
     path: '/v1/expense-groups/4/members',
     close: () => pressLast('Close'),
@@ -276,7 +276,7 @@ const FORMS: Record<string, FormCase> = {
     path: '/v1/expense-groups/4/settlements',
   },
   'a payment from a goal': {
-    form: () => <FundFromGoalScreen locale="en" onClose={noop} onOpenGoals={noop} transaction={mapTransactions({ transactions: [{ ...transactionFixture, settlementAmount: -50, appuserSettlementAmount: -50 }] })[0]!} />,
+    form: () => <FundFromGoalScreen locale="en" onClose={noop} onOpenGoals={noop} transaction={mapTransactions({ transactions: [{ ...transactionFixture, settlementAmount: -50, appuserSettlementAmount: -50 }] })[0]} />,
     fill: async () => { await screen.findByLabelText('Amount'); await type('Amount', '20') },
     submit: 'Fund transaction',
     path: '/v1/goals/3/fund-transaction',
@@ -329,7 +329,7 @@ const ONE_TRY: Record<string, Readonly<{ path: string; /** With `read`, as after
   },
   'a goal': {
     path: '/v1/goals',
-    useSave: () => { const { mutateAsync } = useCreateGoal(); return () => mutateAsync({ name: 'Trip', targetAmount: 900 } as never) },
+    useSave: () => { const { mutateAsync } = useCreateGoal(); return () => mutateAsync({ name: 'Trip', targetAmount: 900 }) },
   },
   'money for a goal': {
     path: '/v1/goals/2/assign',
@@ -378,7 +378,7 @@ describe.each(Object.entries(FORMS))('%s', (_name, { close, fill, form, params =
     await screen.findByText("We didn't find it")
     await save()
     await waitFor(() => expect(sent).toHaveLength(2))
-    expect(sent[0]!.key).toMatch(KEY)
+    expect(sent[0].key).toMatch(KEY)
     expect(sent[1]).toEqual(sent[0])
 
     await press('Check now')
@@ -394,7 +394,7 @@ describe.each(Object.entries(FORMS))('%s', (_name, { close, fill, form, params =
     await waitFor(() => expect(sent).toHaveLength(3))
     // The same thing entered a second time, and not the first one once more.
     expect(sent[2]).toEqual({ ...sent[0], key: expect.stringMatching(KEY) })
-    expect(sent[2]!.key).not.toBe(sent[0]!.key)
+    expect(sent[2].key).not.toBe(sent[0].key)
   })
 })
 
@@ -424,7 +424,7 @@ describe.each(Object.entries(ONE_TRY))('%s', (_name, { cache, path, useSave }) =
     expect(sent).toHaveLength(tries + 1)
     expect(sent.at(-1)!.key).toMatch(KEY)
     expect(sent.map(({ key }) => key).indexOf(sent.at(-1)!.key)).toBe(tries)
-    expect(sent.at(-1)!.body).toBe(sent[0]!.body)
+    expect(sent.at(-1)!.body).toBe(sent[0].body)
   })
 })
 
@@ -444,7 +444,7 @@ describe.each(Object.entries(ONE_TRY).flatMap(([name, { staysOpenOver, ...form }
     expect(sent[1]).toEqual(sent[0])
     await act(async () => { await queryClient.invalidateQueries({ queryKey: staysOpenOver }) })
     await attempt()
-    expect(sent[2]!.key).not.toBe(sent[0]!.key)
+    expect(sent[2].key).not.toBe(sent[0].key)
   })
 })
 
@@ -469,7 +469,7 @@ describe.each(Object.entries(ONE_TRY).flatMap(([name, { seenAs, ...form }]) => (
     await read()
     await attempt()
     expect(sent[2]).toEqual({ ...sent[0], key: expect.stringMatching(KEY) })
-    expect(sent[2]!.key).not.toBe(sent[0]!.key)
+    expect(sent[2].key).not.toBe(sent[0].key)
   })
 })
 
@@ -478,7 +478,7 @@ describe('the requests that add something each time', () => {
   const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|test-fixtures/.test(file))
     .map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
-  const template = (path: string) => path.split('?')[0]!.replace(/\$\{[^}]*\}|(?<=\/)\d+/g, ':id')
+  const template = (path: string) => path.split('?')[0].replace(/\$\{[^}]*\}|(?<=\/)\d+/g, ':id')
   const posts = (factory: string) => sources.flatMap(({ file, text }) => (
     [...text.matchAll(new RegExp(`(?<![A-Za-z])${factory}\\(\\{[\\s\\S]*?\\n? *\\}\\)`, 'g'))]
       .filter(([call]) => /method: 'POST'/.test(call))

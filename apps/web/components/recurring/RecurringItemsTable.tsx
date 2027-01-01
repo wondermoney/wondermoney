@@ -245,7 +245,7 @@ export function RecurringItemsTable({
       <div className="max-lg:hidden">
         <Table
           // The shared table types its columns loosely; every caller casts.
-          columns={columns as never}
+          columns={columns}
           data={orderedItems}
           variant="ledger"
           withScrollAffordance

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -99,7 +99,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
       state={state}
       preview={loanId === null ? undefined : { extra, onPreview: setExtra }}
       tools={loanId !== null && loanQuery.data?.loan.loanKey === loanId ? <LoanHistory
-        key={`${access}:${loanQuery.data.loan.currency.code}`}
+        key={loanQuery.data.loan.currency.code}
         loanId={loanId}
         currency={loanQuery.data.loan.currency.code}
         editable={canWrite && loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
@@ -110,12 +110,13 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
         onWrite={async (change) => { await loanMutation.mutateAsync({ loanId, ...change }) }}
       /> : null}
       onBack={() => void guard.leave(() => router.replace('/loans'))}
-      onEdit={canWrite ? () => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) } : undefined}
+      onEdit={canWrite ? () => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } }) } : undefined}
       onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory(), refetchAccess()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
       onReopen={canWrite ? async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) } : undefined}
       onRetryProjection={async () => { await projectionQuery.refetch() }}
-      repaymentWorkflow={!canWrite ? undefined : {
+      // What was typed there stays, whoever may change the loan now: the refused save says why.
+      repaymentWorkflow={!canWrite && !repaymentDirty ? undefined : {
         candidates,
         pending: repaymentPending || loanPending,
         refreshing: repaymentsOutOfDate,

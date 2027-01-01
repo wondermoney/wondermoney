@@ -97,7 +97,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   const add = () => {
     if (!onAddTransaction) return
     if (!aggregate) onAddTransaction()
-    else if (portfolioOptions.length === 1) onAddTransaction(portfolioOptions[0]!.value)
+    else if (portfolioOptions.length === 1) onAddTransaction(portfolioOptions[0].value)
     else setPicking(true)
   }
   const visibleRows = state.rows
@@ -131,7 +131,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
               {groups.map((group, index) => (
                 <View key={group.key}>
                   <ListGroupHeading first={index === 0} title={group.title} variant="heading" />
-                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId ?? row.portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]!) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={onDeleteTransaction} onEdit={onEditTransaction} />)}
+                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId ?? row.portfolioId} row={row} locale={locale} palette={palette} dayStart={rowIndex === 0 || dayOf(group.rows[rowIndex - 1]) !== dayOf(row)} aggregate={aggregate} separated={rowIndex > 0} onDelete={onDeleteTransaction} onEdit={onEditTransaction} />)}
                 </View>
               ))}
             </View>
@@ -181,13 +181,14 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
   const [deleting, setDeleting] = useState(false)
   const [failure, setFailure, turn] = useRefusal<DeletePortfolioTransactionFailure>()
   // As it was when its form was opened: an untouched field is none the person changed, whatever the list has by now.
-  const [editing, setEditing] = useState<PortfolioActivityRow | null>(null)
+  // The save is the one it was opened with, so that losing the right to write doesn't take the form away.
+  const [editing, setEditing] = useState<{ row: PortfolioActivityRow; onSave: (draft: PortfolioTransactionEditDraft) => Promise<void> } | null>(null)
   const timestamp = formatPortfolioActivityTimestamp(row.timestamp, locale, t('portfolioActivity.unavailable'))
   const type = row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.stockSplit') : (row.type ? t(`portfolioActivity.types.${row.type}`, { defaultValue: row.typeLabel ?? row.type }) : t('portfolioActivity.unknownType'))
   const amount = row.amount === null ? null : row.currency ? formatMoney(row.amount, { locale, currency: row.currency }) : formatMoney(row.amount, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
   const quantity = row.quantity === null ? null : formatQuantity(row.quantity, { locale })
   const completeRatio = row.split !== null && row.split.numerator !== null && row.split.denominator !== null && row.split.ratio !== null
-  const ratio = completeRatio ? t('portfolioActivity.splitRatio', { numerator: row.split!.numerator, denominator: row.split!.denominator }) : null
+  const ratio = completeRatio ? t('portfolioActivity.splitRatio', { numerator: row.split.numerator, denominator: row.split.denominator }) : null
   const ratioDetails = row.itemType === 'STOCK_SPLIT' ? ratio ?? t('portfolioActivity.splitRatioUnavailable') : null
   const identity = row.cashCurrency ? t('portfolioActivity.cash', { currency: row.cashCurrency }) : [row.ticker, row.name].filter(Boolean).join(' · ') || t('portfolioActivity.assetUnavailable')
   const day = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('portfolioActivity.unavailable')
@@ -206,7 +207,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
         { text: t('portfolioActivity.delete'), style: 'destructive', onPress: () => {
           setDeleting(true)
           setFailure(null)
-          void onDelete!(trade!)
+          void onDelete(trade)
             .catch((error: unknown) => { setFailure(classifyDeletePortfolioTransactionFailure(error)) })
             .finally(() => setDeleting(false))
         } },
@@ -222,7 +223,10 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
     ...(canEdit && !editing && !deleting ? [{ value: 'edit' as const, label: t('portfolioActivity.edit') }] : []),
     ...(canDelete && !editing && !deleting ? [{ value: 'delete' as const, label: t('portfolioActivity.delete'), destructive: true }] : []),
   ]
-  const runMenu = (value: 'edit' | 'delete') => (value === 'edit' ? setEditing(row) : deleteTransaction())
+  const runMenu = (value: 'edit' | 'delete') => {
+    if (value === 'delete') deleteTransaction()
+    else if (onEdit && trade) setEditing({ row, onSave: (draft) => onEdit(trade, draft) })
+  }
   return (
     <View style={[styles.row, separated && { borderTopWidth: 1, borderTopColor: palette.border }]}>
       {/* The day, the asset and what was done beneath it; the settlement amount right with the
@@ -248,7 +252,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
         {row.itemType === 'STOCK_SPLIT' ? <UiText tone="muted" variant="metaStrong">{ratioDetails} · {t('portfolioActivity.splitReadOnly')}</UiText> : null}
       </ListRow>
       {failure ? <Notice key={turn} scrollIntoView message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
-      {editing && canEdit ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(null)} onSave={(draft) => onEdit!(trade!, draft)} row={editing} /> : null}
+      {editing ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(null)} onSave={editing.onSave} row={editing.row} /> : null}
       {deleting ? <UiText tone="muted" variant="meta">{t('portfolioActivity.deleting')}</UiText> : null}
       <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={menuTitle} visible={menuOpen} />
     </View>

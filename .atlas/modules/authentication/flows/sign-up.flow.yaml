@@ -3,6 +3,8 @@ title: Choose a goal and register with email
 steps:
   - on: app
     open: /welcome
+    do:
+      - wait: { for: Get started, timeout: 30000 }
     screen: sign-up-welcome
     landmarks: [Get started]
   - on: app
@@ -18,11 +20,14 @@ steps:
   - on: app
     do:
       - tap: How we protect your data
+      - wait: { for: Got it, timeout: 30000 }
     screen: sign-up-security
     landmarks: [Read-only Open Banking]
   - on: app
     do:
       - tap: Got it
+      - wait: { for: Continue with email, timeout: 30000 }
       - tap: Continue with email
+      - wait: { for: Join now, timeout: 30000 }
     screen: sign-up
     landmarks: [Join now]

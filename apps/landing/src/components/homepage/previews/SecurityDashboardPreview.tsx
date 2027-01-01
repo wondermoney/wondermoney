@@ -1,9 +1,7 @@
 import { Lock } from "lucide-react";
 import { useTranslations } from "@/lib/reactTranslations";
 
-type Props = { size?: "compact" | "hero" };
-
-export default function SecurityDashboardPreview({ size = "compact" }: Props) {
+export default function SecurityDashboardPreview({ size = "compact" }: { size?: "compact" | "hero" }) {
 	const { t } = useTranslations();
 	const isHero = size === "hero";
 	const statusRows = [

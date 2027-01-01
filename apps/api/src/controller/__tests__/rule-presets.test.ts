@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addCategory, addMerchant, addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { CategorySeeder } from '@app/database/seeders/CategorySeeder';
@@ -16,6 +16,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import ruleRoutes from '@route/rule';
+import { loadRuleSet, loadSingleRule } from '@service/rules/rule-application.service';
 import { RULE_DEFINITION_VERSION } from '@service/rules/rule-schema';
 import { MAX_RULES_PER_HOUSEHOLD } from '@service/rules/rule.service';
 
@@ -70,9 +71,43 @@ describe('rule presets', () => {
       const result = await install(household.appuser, preset.preset.code);
 
       expect(result.unresolved).toEqual([]);
+      const loaded = await loadRuleSet(db.em(), household.tenant.tenantKey);
+      expect(loaded.filter((rule) => rule.preset)).toHaveLength(preset.rules.length);
       expect(result.created).toHaveLength(preset.rules.length);
       expect((await liveRules(household)).map((rule) => rule.name)).toEqual(preset.rules.map((rule) => rule.name));
     }
+  });
+
+  it('recognizes stored preset definitions with merchant ids and treats same-name edits as personal', async () => {
+    await seedSystemCategories();
+    const household = await seedHousehold(db.em());
+    const merchant = await addMerchant(db.em(), household, 'CONTINENTE');
+    const custom = await addCategory(db.em(), household, 'GROCERIES');
+    await install(household.appuser, 'pt-PT');
+    const [rule] = await liveRules(household);
+    expect(rule?.name).toBe('Continente');
+    expect(rule?.actions).toContainEqual({ merchantId: merchant.transactionMerchantKey, type: 'set_merchant' });
+    const read = () => loadSingleRule(db.em(), household.tenant.tenantKey, rule!.ruleKey);
+    expect((await read())?.preset).toBe(true);
+    await db.em().nativeUpdate(Rule, { ruleKey: rule!.ruleKey }, {
+      actions: rule!.actions.map((action) => action.type === 'set_category' ? { ...action, categoryId: custom.categoryKey } : action),
+    });
+    expect((await read())?.preset).toBeFalsy();
+    await db.em().nativeUpdate(Rule, { ruleKey: rule!.ruleKey }, { actions: rule!.actions, conditions: [{ field: 'direction', operator: 'is', value: 'out' }] });
+    expect((await read())?.preset).toBeFalsy();
+  });
+
+  it.each([{ name: 'Weekly groceries' }, { stopProcessing: true }])('keeps preset priority after a metadata edit %j', async (changes) => {
+    await seedSystemCategories();
+    const household = await seedHousehold(db.em());
+    await install(household.appuser, 'pt-PT');
+    const [rule] = await liveRules(household);
+    const ruleKey = rule!.ruleKey;
+    await db.em().nativeUpdate(Rule, { ruleKey }, changes);
+    const single = await loadSingleRule(db.em(), household.tenant.tenantKey, ruleKey);
+    const all = await loadRuleSet(db.em(), household.tenant.tenantKey);
+    expect(single).toMatchObject({ preset: true, stopProcessing: changes.stopProcessing ?? false });
+    expect(all.find((row) => row.ruleKey === ruleKey)).toEqual(single);
   });
 
   it('only ever sets a selectable category: spending on money out, income on money in', async () => {
@@ -195,8 +230,8 @@ describe('rule presets', () => {
   it('answers 404 for a preset that does not exist, and 400 for a malformed code', async () => {
     const household = await seedHousehold(db.em());
 
-    expect((await rules.as(household.appuser).get('/v1/rule/presets/fr-FR')).status).toBe(404);
-    expect((await rules.as(household.appuser).post('/v1/rule/presets/fr-FR/install').send({})).status).toBe(404);
+    expect((await rules.as(household.appuser).get('/v1/rule/presets/nl-NL')).status).toBe(404);
+    expect((await rules.as(household.appuser).post('/v1/rule/presets/nl-NL/install').send({})).status).toBe(404);
     expect((await rules.as(household.appuser).get('/v1/rule/presets/not a code')).status).toBe(400);
   });
 
@@ -258,16 +293,20 @@ describe('rule presets', () => {
       expect((await list(household.appuser)).suggested).toBe('pt-BR');
     });
 
-    it('offers an Italian account the Italian preset', async () => {
+    it.each([
+      [SupportedLanguages.IT, 'it', 'it-IT'],
+      [SupportedLanguages.FR, 'fr', 'fr-FR'],
+      [SupportedLanguages.DE, 'de', 'de-DE'],
+    ])('offers a %s account in euros its country\'s preset', async (accountLanguage, language, code) => {
       const household = await seedHousehold(db.em());
       const em = db.em();
       const appuser = await em.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey });
-      appuser.language = SupportedLanguages.IT;
+      appuser.language = accountLanguage;
       appuser.currencyKey = await currencyFor(em, 'EUR');
       await em.flush();
 
-      expect((await list(household.appuser)).suggested).toBe('it-IT');
-      expect((await list(household.appuser, '?language=it')).suggested).toBe('it-IT');
+      expect((await list(household.appuser)).suggested).toBe(code);
+      expect((await list(household.appuser, `?language=${language}`)).suggested).toBe(code);
     });
 
     it('prefers the country the person banks in', async () => {

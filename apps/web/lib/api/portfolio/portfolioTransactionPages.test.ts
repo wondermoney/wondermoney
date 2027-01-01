@@ -61,7 +61,7 @@ test("asks for the tax year in the calendar the browser shows trades in", async 
   vi.stubGlobal("window", {});
   const get = vi.fn().mockResolvedValue({ data: {} });
   await getRealizedGains(7, 2026, { get } as unknown as AxiosInstance);
-  assert.deepEqual(get.mock.calls[0]![1].params, {
+  assert.deepEqual(get.mock.calls[0][1].params, {
     portfolioId: 7,
     year: 2026,
     timezone: "Europe/Madrid",

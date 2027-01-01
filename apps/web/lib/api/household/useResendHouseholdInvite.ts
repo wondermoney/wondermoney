@@ -6,32 +6,30 @@ import {
 } from "@tanstack/react-query";
 
 import api from "../api";
+import type { ApiError } from "../errors";
 import { householdQueryKeys } from "./queryKeys";
 import type {
   CreateHouseholdInviteResponse,
-  HouseholdApiError,
 } from "./types";
 
-export interface HouseholdResendClient {
-  post: <T>(url: string) => Promise<{ data: T }>;
+interface HouseholdResendClient {
+  post: (url: string) => Promise<{ data: CreateHouseholdInviteResponse }>;
 }
 
 export async function resendHouseholdInvite(
   householdInviteKey: number,
   apiClient: HouseholdResendClient = api,
 ): Promise<CreateHouseholdInviteResponse> {
-  const { data } = await apiClient.post<CreateHouseholdInviteResponse>(
+  const { data } = await apiClient.post(
     `/v1/household/invites/${householdInviteKey}/resend`,
   );
   return data;
 }
 
-type HouseholdCache = Pick<QueryClient, "invalidateQueries">;
-
 function getResendHouseholdInviteMutationOptions(
-  queryClient: HouseholdCache,
+  queryClient: Pick<QueryClient, "invalidateQueries">,
   apiClient: HouseholdResendClient = api,
-): UseMutationOptions<CreateHouseholdInviteResponse, HouseholdApiError, number> {
+): UseMutationOptions<CreateHouseholdInviteResponse, ApiError, number> {
   return {
     mutationFn: (householdInviteKey) =>
       resendHouseholdInvite(householdInviteKey, apiClient),

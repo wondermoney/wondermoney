@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { filterSearchItems, normalizeSearchText } from "./contentSearch";
 import { SUPPORTED_LANGS, toLocalizedPath } from "./routes";
 import { TOOLS_CATALOG, TOOLS_IN_DISPLAY_ORDER, toolAnalyticsName } from "./toolsCatalog";
-import { TOOL_SEARCH_ALIASES, buildToolsHubSearchItems, getToolSearchKeywords, type ToolCatalogKey } from "./toolsSearch";
+import { TOOL_SEARCH_ALIASES, buildToolsHubSearchItems, getToolSearchKeywords } from "./toolsSearch";
 import { getTranslations } from "./translations";
 
 function keysForQuery(locale: (typeof SUPPORTED_LANGS)[number], query: string): string[] {
@@ -32,7 +32,7 @@ describe("tools search catalog coverage", () => {
 		expect(aliasKeys).toEqual(catalogKeys);
 
 		for (const tool of TOOLS_CATALOG) {
-			const key = tool.key as ToolCatalogKey;
+			const key = tool.key;
 			for (const lang of SUPPORTED_LANGS) {
 				const aliases = TOOL_SEARCH_ALIASES[key].byLocale[lang];
 				expect(aliases.length, `${lang} aliases for ${key}`).toBeGreaterThan(0);

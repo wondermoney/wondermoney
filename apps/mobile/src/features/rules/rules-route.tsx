@@ -82,7 +82,7 @@ export function RulesRoute() {
   return (
     <>
       <RulesScreen
-        offer={<RulePresetOffer onInstalled={() => setApplying({ target: 'all', offer: true })} />}
+        offer={(atLimit) => <RulePresetOffer atLimit={atLimit} onInstalled={() => setApplying({ target: 'all', offer: true })} />}
         onApplyAll={() => setApplying({ target: 'all', offer: false })}
         onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }}
         onCreate={() => showEditor({ rule: null })}

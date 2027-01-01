@@ -129,7 +129,7 @@ test("the password step shows the email, Forgot your password and nothing else",
     true,
   );
   // The email stays in the form as the username a password manager saves with the password.
-  const username = screen.getByLabelText(enMessages.email) as HTMLInputElement;
+  const username = screen.getByLabelText<HTMLInputElement>(enMessages.email);
   assert.equal(username.value, "a@example.com");
   assert.equal(username.readOnly, true);
   assert.equal(username.autocomplete, "username webauthn");
@@ -152,7 +152,7 @@ test("Use a different email goes back to the email step", async () => {
   assert.ok(continueButton());
   assert.equal(passwordField() === null, true);
   assert.equal(
-    (screen.getByLabelText(enMessages.email) as HTMLInputElement).readOnly,
+    screen.getByLabelText<HTMLInputElement>(enMessages.email).readOnly,
     false,
   );
 });

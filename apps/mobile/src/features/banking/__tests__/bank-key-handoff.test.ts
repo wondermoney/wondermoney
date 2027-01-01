@@ -40,7 +40,7 @@ describe('isBankKeyWaiting', () => {
   })
 
   it('is false with no waiting key, or with an active one', () => {
-    expect(isBankKeyWaiting(null as never)).toBe(false)
+    expect(isBankKeyWaiting(null)).toBe(false)
     expect(isBankKeyWaiting(undefined)).toBe(false)
     expect(isBankKeyWaiting({ applicationId: 'app', pending, status: 'active' })).toBe(false)
     expect(isBankKeyWaiting({ applicationId: 'app', pending: null, status: 'active' })).toBe(false)

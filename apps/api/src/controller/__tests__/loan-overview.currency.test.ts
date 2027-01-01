@@ -1,7 +1,7 @@
-import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
@@ -25,8 +25,8 @@ describe('loan overview currencies', () => {
 
   async function overview(household: Household) {
     let body: Record<string, unknown> | undefined;
-    const res = { json: (payload: Record<string, unknown>) => { body = payload; return res; } } as unknown as Response;
-    await getLoanOverview({ headers: {}, params: {}, query: {}, user: household.appuser } as unknown as Request, res);
+    const res = mockRes({ json: (payload: Record<string, unknown>) => { body = payload; return res; } });
+    await getLoanOverview(mockReq({ headers: {}, params: {}, query: {}, user: household.appuser }), res);
     return body?.['overview'];
   }
 

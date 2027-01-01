@@ -79,10 +79,10 @@ describe("an option's text", () => {
   // Two ways to read a quantity, as long in French that one line ends before they differ (#2730).
   const signs = ['Déduire du signe de la quantité', 'Déduire du signe du montant']
   const window = Dimensions.get('window')
-  afterEach(() => { Dimensions.set({ window } as never) })
+  afterEach(() => { Dimensions.set({ window }) })
 
   it.each([[1, 1], [0.9, 1], [1.353, undefined], [3.571, undefined]])('at %s times the normal size takes %s line(s), and all it needs where there is no number', async (fontScale, lines) => {
-    Dimensions.set({ window: { ...window, fontScale } } as never)
+    Dimensions.set({ window: { ...window, fontScale } })
     const { view } = await setup({ options: signs.map((label, value) => ({ label, value })), searchable: false, value: 0 })
     for (const label of signs) expect(view.getByText(label).props.numberOfLines).toBe(lines)
   })

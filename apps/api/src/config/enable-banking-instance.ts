@@ -1,5 +1,6 @@
 import { createPrivateKey, type KeyObject } from 'node:crypto';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { readSecretFile } from '@utils/read-secret-file';
 
 /**
@@ -12,8 +13,6 @@ import { readSecretFile } from '@utils/read-secret-file';
  * contents. The start-up check (`config/env.ts`) refuses a broken one; the running process reads
  * it through `services/enable-banking/instance-credential.ts`.
  */
-
-export type InstanceCredentialSource = Readonly<Record<string, string | undefined>>;
 
 export interface InstanceEnableBankingCredential {
   applicationId: string;
@@ -36,7 +35,7 @@ export class InstanceEnableBankingCredentialError extends Error {
  * holds.
  */
 export function loadInstanceEnableBankingCredential(
-  source: InstanceCredentialSource,
+  source: ConfigurationSource,
   readFile: (path: string) => string = readSecretFile,
 ): InstanceEnableBankingCredential | null {
   const applicationId = source['ENABLE_BANKING_APP_ID']?.trim() || undefined;
@@ -75,7 +74,7 @@ export function loadInstanceEnableBankingCredential(
 }
 
 /** Every problem with the configured instance credential, for the start-up check. Empty when it is fine or off. */
-export function instanceEnableBankingCredentialProblems(source: InstanceCredentialSource, readFile?: (path: string) => string): string[] {
+export function instanceEnableBankingCredentialProblems(source: ConfigurationSource, readFile?: (path: string) => string): string[] {
   try {
     loadInstanceEnableBankingCredential(source, readFile);
     return [];
@@ -90,7 +89,7 @@ export function instanceEnableBankingCredentialProblems(source: InstanceCredenti
  * full production contract, so it may link anyone's accounts and the single-household limit is
  * lifted. Off unless set to a true value.
  */
-export function hasEnableBankingProductionContract(env: InstanceCredentialSource = process.env): boolean {
+export function hasEnableBankingProductionContract(env: ConfigurationSource = process.env): boolean {
   const value = env['ENABLE_BANKING_PRODUCTION_CONTRACT']?.trim().toLowerCase();
   return value === 'true' || value === '1' || value === 'yes' || value === 'on';
 }
@@ -100,7 +99,7 @@ export function hasEnableBankingProductionContract(env: InstanceCredentialSource
  * credential, for developing against Enable Banking's mock banks. Off unless set to a true value:
  * a Sandbox application never reaches a real bank, so it is refused by default.
  */
-export function isEnableBankingSandboxAllowed(env: InstanceCredentialSource = process.env): boolean {
+export function isEnableBankingSandboxAllowed(env: ConfigurationSource = process.env): boolean {
   const value = env['ENABLE_BANKING_ALLOW_SANDBOX']?.trim().toLowerCase();
   return value === 'true' || value === '1' || value === 'yes' || value === 'on';
 }

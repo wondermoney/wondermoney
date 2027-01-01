@@ -56,7 +56,7 @@ describe.each(FIELDS)('%s on Android', (_name, field) => {
 
   it('gets the focus from a tap while the form has its touches', async () => {
     const ref = createRef<TextInputInstance>()
-    const view = await show(field({ ref, value: LONG } as Input))
+    const view = await show(field({ ref, value: LONG }))
     const focus = jest.spyOn(ref.current!, 'focus').mockClear()
     expect(view.getByTestId('field-box').props.onStartShouldSetResponder()).toBe(false)
     await moveText(view, 134)

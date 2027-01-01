@@ -71,7 +71,7 @@ beforeAll(() => {
     observe() {}
     unobserve() {}
     disconnect() {}
-  } as unknown as typeof ResizeObserver;
+  };
 });
 afterEach(cleanup);
 
@@ -100,7 +100,7 @@ const row = (
     reviewed: true,
     hidden: false,
     fxStatus: "exact",
-  }) as Transaction;
+  });
 
 function renderTable(
   readOnlyAccountKeys?: ReadonlySet<number>,
@@ -319,7 +319,7 @@ describe("filter choices", () => {
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getAllByRole("button", { name: "Filters" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Filters" })[0]);
     await user.click(await screen.findByText("Select category"));
     assert.ok(await screen.findByText("Books"));
     assert.ok(screen.getByText("Uncategorized"));

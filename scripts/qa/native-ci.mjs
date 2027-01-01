@@ -91,6 +91,8 @@ const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8')
 // Subprocess errors may contain credentials, paths, or text from the device.
 // Only report fixed categories. Never interpolate a match or the command.
 function failureHint(error) {
+  // execFile can time out before the client writes a diagnostic.
+  if (error?.timedOut === true) return 'command timeout'
   const output = String(error?.stderr ?? '') + '\n' + String(error?.stdout ?? '')
   // The quotes are escaped once for each JSON text the message is wrapped in.
   const missing = /Landed on the wrong screen: \\*"([^"\\]+)\\*" is missing/.exec(output)
@@ -225,10 +227,21 @@ export async function nativeCI(
         // Start XCTest on the fresh simulator before the first timed Trazo
         // call. Read only the home screen and discard the result in memory.
         check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(info.device.id))
-        for (const [attempt, timeout] of [600000, 120000].entries()) {
-          stage = attempt === 0 ? 'iOS driver preflight' : 'iOS driver retry'
+        let timeout = 600000
+        for (const [attempt, label] of ['iOS driver preflight', 'iOS driver retry'].entries()) {
+          stage = label
           progress(stage)
-          const status = await qa('status')
+          check(leaseIdentity(info, lease()) === identity)
+          let status
+          try {
+            status = await qa('status')
+          } catch (error) {
+            // A cold simctl list can fail before Maestro has even started.
+            // Spend the one retry here, keeping the full first probe budget.
+            cancel.signal.throwIfAborted()
+            if (attempt > 0 || failureHint(error) !== 'simulator discovery') throw error
+            continue
+          }
           check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
           env.MAESTRO_DRIVER_STARTUP_TIMEOUT = String(timeout)
           try {
@@ -239,8 +252,11 @@ export async function nativeCI(
             // A slow XCTest startup can outlive the first client. Reconnect
             // once to the same leased simulator. Never replay a journey.
             cancel.signal.throwIfAborted()
-            const transient = ['driver startup timeout', 'driver connection'].includes(failureHint(error))
+            const transient = ['driver startup timeout', 'driver connection', 'command timeout'].includes(
+              failureHint(error),
+            )
             if (attempt > 0 || !transient) throw error
+            timeout = 120000
           }
         }
       }

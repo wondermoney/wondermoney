@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} filas no se pudieron leer y se omitirán.",
       "decimalComma": "Los importes admiten dos formatos. Usamos la coma decimal. Revisa la vista previa y cambia el formato de los números abajo si es necesario.",
       "decimalPoint": "Los importes admiten dos formatos. Usamos el punto decimal. Revisa la vista previa y cambia el formato de los números abajo si es necesario.",
+      "ambiguousDirection": "No sabemos qué importes son gastos. Elige la columna que indica si el dinero entró o salió o comprueba los signos en el archivo.",
       "ambiguousDates": {
         "DMY": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el día primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
         "MDY": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el mes primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
@@ -1830,11 +1831,12 @@
         "date": "Fecha",
         "description": "Descripción",
         "amount": "Importe",
+        "direction": "Entrada o salida",
         "debit": "Salidas",
         "credit": "Entradas"
       },
       "amountLayout": "Importes",
-      "amountOne": "Una columna, con signo",
+      "amountOne": "Una columna de importes",
       "amountTwo": "Entradas y salidas",
       "dateFormat": "Formato de fecha",
       "yearFirst": "Año primero (2026-01-31)",
@@ -7159,10 +7161,14 @@
     }
   },
   "rulePresets": {
+    "browse": "Predefinidas",
+    "choose": "País",
     "names": {
       "pt-PT": "Portugal",
       "es-ES": "España",
       "it-IT": "Italia",
+      "fr-FR": "Francia",
+      "de-DE": "Alemania",
       "pt-BR": "Brasil",
       "en": "el Reino Unido y EE. UU."
     },
@@ -7175,7 +7181,7 @@
     },
     "dialog": {
       "title": "Reglas para {{name}}",
-      "description": "Cada regla reconoce un comercio o una nómina en la descripción del banco y fija su categoría o su comercio. Las reglas de gasto solo se aplican al dinero que sale y las de nómina solo al que entra, así que un ingreso nunca recibe una categoría de gasto. Las transferencias y lo que hayas fijado a mano nunca cambian. Las reglas se añaden después de las tuyas y puedes editarlas o eliminarlas después.",
+      "description": "Cada regla reconoce un comercio o una nómina en la descripción del banco y fija su categoría o su comercio. Las reglas de gasto solo se aplican al dinero que sale y las de nómina solo al que entra, así que un ingreso nunca recibe una categoría de gasto. Las transferencias y lo que hayas fijado a mano nunca cambian. Tus reglas tienen prioridad al asignar la categoría. Estas reglas solo asignan categorías cuando faltan. Puedes editarlas o eliminarlas después.",
       "loading": "Cargando las reglas…",
       "error": "No se pudieron cargar las reglas.",
       "matches": "La descripción contiene «{{values}}»",

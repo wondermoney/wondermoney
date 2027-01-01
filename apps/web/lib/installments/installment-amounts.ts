@@ -50,5 +50,5 @@ export function installmentPreview(
 ): { regular: number; last: number; count: number } | null {
   const amounts = installmentAmounts(total, count, currency);
   if (amounts.length === 0) return null;
-  return { regular: amounts[0]!, last: amounts.at(-1)!, count: amounts.length };
+  return { regular: amounts[0], last: amounts.at(-1)!, count: amounts.length };
 }

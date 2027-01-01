@@ -353,6 +353,87 @@ describe('positions import', () => {
       expect(preview.summary.terminalKind).toBeUndefined();
     });
 
+    it('holds back a row whose asset got trades after the preview, and writes the rest', async () => {
+      const { importSessionId, result } = await importAfter(() => buy(msft, '2023-07-01', 1, 100), { include: true });
+
+      // AAPL had its trades in the preview, and the person included it.
+      expect(result).toMatchObject({ failedRows: 0, importedRows: 1, skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL, terminalKind: 'partial_success' });
+      await expect(lotsOf(aapl)).resolves.toMatchObject({ openQuantity: 12 });
+      await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 1 });
+      const preview = await previewOf(importSessionId);
+      expect(preview.summary).toMatchObject({ existingTradeSkippedRows: 1, failedRows: 0, failureReason: 'Some rows were not imported', importedRows: 1 });
+      expect(preview.rows.existingTrades).toEqual([expect.objectContaining({ normalized: expect.objectContaining({ ticker: 'MSFT' }), skipReason: EXISTING_TRADES_SKIP_REASON, status: PortfolioImportRowStatus.SKIPPED })]);
+    });
+
+    it('goes back to review when that leaves nothing to write, and writes what the person then includes', async () => {
+      const { importSessionId, result } = await importAfter(() => buy(msft, '2023-07-01', 1, 100));
+
+      expect(result).toMatchObject({ failedRows: 0, importedRows: 0, status: PortfolioImportSessionStatus.PARTIAL });
+      const preview = await previewOf(importSessionId);
+      expect(preview.summary).toMatchObject({ canConfirm: false, existingTradeRows: 2, existingTradeSkippedRows: 2 });
+      expect(preview.summary.terminalKind).toBeUndefined();
+
+      const included = await includeHeldBack(importSessionId);
+      expect(included.summary.canConfirm).toBe(true);
+      await expect(finalize(importSessionId)).resolves.toMatchObject({ importedRows: 2, status: PortfolioImportSessionStatus.SUCCEEDED });
+      await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 6 });
+    });
+
+    it('goes back to review when another row fails and nothing is written, and then writes the row held back', async () => {
+      const create = vi.spyOn(portfolioTransactionService, 'createPortfolioTransaction');
+      const { importSessionId, result } = await importAfter(async () => {
+        await buy(msft, '2023-07-01', 1, 100);
+        // Only the included AAPL row fails. MSFT already has a trade.
+        create.mockRejectedValueOnce(new Error('Invalid quantity'));
+      }, { include: true }).finally(() => { create.mockRestore(); });
+
+      expect(result).toMatchObject({ failedRows: 1, importedRows: 0, skippedRows: 1, status: PortfolioImportSessionStatus.PARTIAL });
+      expect(result.terminalKind).toBeUndefined();
+      const preview = await previewOf(importSessionId);
+      expect(preview.summary).toMatchObject({ canConfirm: false, existingTradeSkippedRows: 1, failedRows: 1 });
+      expect(preview.summary.terminalKind).toBeUndefined();
+
+      const msftRow = preview.rows.existingTrades.find((row) => row.status === PortfolioImportRowStatus.SKIPPED);
+      if (!msftRow) throw new Error('Expected a skipped position');
+      const included = await updatePositionRowInclusion({ appuser: setup.appuser, importSessionId, rows: [{ include: true, rowId: msftRow.id }], tenant: tenant() });
+      expect(included.summary.canConfirm).toBe(true);
+      await expect(finalize(importSessionId)).resolves.toMatchObject({ failedRows: 1, importedRows: 1, status: PortfolioImportSessionStatus.PARTIAL, terminalKind: 'partial_success' });
+      await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 6 });
+    });
+
+    it('leaves a row skipped in the preview skipped, though its asset has no trades any more', async () => {
+      const { result } = await importAfter(() => DI.em.nativeUpdate(FinancialTransaction, { financialAssetKey: aapl }, { deletedAt: new Date() }));
+
+      expect(result).toMatchObject({ importedRows: 1, skippedRows: 1 });
+      await expect(DI.em.fork().count(FinancialTransaction, { deletedAt: null, financialAssetKey: aapl })).resolves.toBe(0);
+    });
+
+    it('takes the same file confirmed twice for the trades it already wrote, not for others', async () => {
+      const onlyMsft = csvOf(['Symbol', 'ISIN', 'Quantity', 'Average cost', 'Currency', 'Acquired'], [['MSFT', 'US5949181045', 5, 200, 'USD', '2024-01-02'], ['MSFT', 'US5949181045', 3, 210, 'USD', '2024-02-02']]);
+      const first = await startSession(onlyMsft);
+      await mapColumns(first, onlyMsft);
+      const second = await startSession(onlyMsft);
+      await mapColumns(second, onlyMsft);
+
+      await finalize(first);
+
+      await expect(finalize(second)).resolves.toMatchObject({ failedRows: 0, skippedRows: 0 });
+      await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 8 });
+    });
+
+    const includeHeldBack = (importSessionId: number) => updatePositionRowInclusion({ allExistingTrades: true, appuser: setup.appuser, importSessionId, tenant: tenant() });
+
+    const previewOf = (importSessionId: number) => portfolioImportSessionPreviewService.getPreview({ appuser: setup.appuser, importSessionId, limit: 25, tenant: tenant() });
+
+    /** Writes the file after `change`, which happens once the person has seen the preview (and included AAPL). */
+    async function importAfter(change: () => Promise<unknown>, { include = false } = {}) {
+      const importSessionId = await startSession(csv);
+      await mapColumns(importSessionId, csv);
+      if (include) await includeHeldBack(importSessionId);
+      await change();
+      return { importSessionId, result: await finalize(importSessionId) };
+    }
+
     it('refuses to include a row that has no existing trades', async () => {
       const importSessionId = await startSession(csv);
       await mapColumns(importSessionId, csv);

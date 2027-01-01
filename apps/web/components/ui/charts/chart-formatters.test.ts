@@ -70,7 +70,7 @@ describe("the labels of a money axis", () => {
           [-size / 3, size],
           [-size, -size * 0.999],
         ]) {
-          const labels = niceTicks(low!, high!).map((tick) =>
+          const labels = niceTicks(low, high).map((tick) =>
             label(tick, locale, currency),
           );
           expect(new Set(labels).size).toBe(labels.length);

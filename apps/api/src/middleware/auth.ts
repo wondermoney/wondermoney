@@ -11,11 +11,6 @@ import { errorText } from '@utils/database-error';
 import { ERROR_CODE, ForbiddenError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 
-interface ApiKeyMatch {
-  id?: string;
-  matched: boolean;
-}
-
 type ApiKeyRecord = ParsedApiKeyRecordWithHash | ParsedApiKeyRecordWithRaw;
 
 interface ParsedApiKeyRecordBase {
@@ -48,7 +43,7 @@ function logApiKeyFailure(kind: 'admin' | 'service', reason: string, req: Reques
   logger.warn({ apiKeyId: keyId, ip: req.ip, kind, path: req.path, reason }, 'API key authentication failed');
 }
 
-function matchApiKey(providedKey: string, envValue: string | undefined): ApiKeyMatch {
+function matchApiKey(providedKey: string, envValue: string | undefined): { id?: string; matched: boolean } {
   const records = readApiKeyRecords(envValue);
   let matchedRecord: ApiKeyRecord | undefined;
 

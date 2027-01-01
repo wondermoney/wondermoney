@@ -27,10 +27,10 @@ describe('/v1/user/me/push-*', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
   const sent: { payload: unknown; queue: string }[] = [];
-  const enqueue = {
+  const enqueue: Enqueue = {
     send: (queue: string, payload: unknown) => { sent.push({ payload, queue }); return Promise.resolve('job-id'); },
     sendAfter: () => Promise.resolve('job-id'),
-  } as unknown as Enqueue;
+  };
   const http = tenantHttp('/v1/user', userRoutes, { enqueue });
 
   afterEach(() => {

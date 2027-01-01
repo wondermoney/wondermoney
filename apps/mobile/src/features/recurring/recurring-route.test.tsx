@@ -45,6 +45,13 @@ describe('RecurringRoute', () => {
     expect(mockRefetchAccess).toHaveBeenCalled()
     mockAccess = 'allowed'
   })
+  it('tells the list which accounts are shared as view only', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, myAccess: 'read' }, { accountKey: 3, myAccess: 'write' }, { accountKey: 4 }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
+    await render(<RecurringRoute />)
+    expect([...mockScreenProps.readOnlyAccounts as Set<number>]).toEqual([2])
+  })
   it('counts acknowledged Budget queue decisions separately from opening, failing or editing history', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2 }] } })
     mockItems.mockReturnValue({ ...base, data: { items: [

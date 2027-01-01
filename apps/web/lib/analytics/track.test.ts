@@ -6,7 +6,7 @@ import { track } from "./track";
 vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 
 /** `track` as an untyped caller would reach it: only a cast gets an unknown event this far. */
-const untypedTrack = track as unknown as (event: string, properties?: Record<string, unknown>) => void;
+const untypedTrack = track as (event: string, properties?: Record<string, unknown>) => void;
 
 describe("track", () => {
   afterEach(() => vi.clearAllMocks());

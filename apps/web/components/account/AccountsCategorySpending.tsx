@@ -16,14 +16,10 @@ import {
 } from "@/components/ui/Table";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useTransactionsCategorySpending from "@/lib/api/account/useTransactionsCategorySpending";
+import type { DateRange } from "@/lib/api/date-range";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import { getCategoryLabel } from "@/lib/utils/categories";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
-
-interface AccountsCategorySpendingProps {
-  fromDate?: Date;
-  toDate?: Date;
-}
 
 /**
  * The accounts overview's spending by category for the period: the six biggest top-level
@@ -40,7 +36,7 @@ interface AccountsCategorySpendingProps {
 export default function AccountsCategorySpending({
   fromDate,
   toDate,
-}: AccountsCategorySpendingProps) {
+}: DateRange) {
   const t = useTranslations();
   const formatPercentage = useFormatPercentage();
   const { memberKeys } = useMemberFilter();

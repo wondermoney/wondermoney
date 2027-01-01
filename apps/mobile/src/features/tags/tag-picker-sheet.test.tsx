@@ -73,7 +73,7 @@ describe('TagPickerSheet', () => {
 
 it('asks before another choice or a typed name is lost, and not about the tags it opened with', async () => {
   const { view, onClose } = await renderSheet({ initial: [2] })
-  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
   const isOpen = () => onClose.mock.calls.length === 0
   await fireEvent.press(view.getByRole('checkbox', { name: 'Trip' }))
   await expectAskedBeforeClosing(leave, isOpen)

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { type Href, router, Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
 import { I18nextProvider } from 'react-i18next'
 import { AccessibilityInfo, AppState, type AppStateStatus, BackHandler, Dimensions, Text } from 'react-native'
@@ -42,7 +42,7 @@ let appCache: QueryClient
 let changeAppState: (state: AppStateStatus) => void
 
 const read = jest.fn(async (endpoint: ReadEndpoint<unknown>) => {
-  const path = endpoint.path.split('?')[0]!
+  const path = endpoint.path.split('?')[0]
   if (path.startsWith('/v1/example/')) {
     const answer = answers[path]
     if (answer instanceof Error) throw answer
@@ -53,7 +53,7 @@ const read = jest.fn(async (endpoint: ReadEndpoint<unknown>) => {
   throw new Error(`the person's own ${path} was read`)
 })
 const write = jest.fn()
-const runtime = (epochId: number): Runtime => ({ epochId, apiClient: { read: read as jest.Mock, write } })
+const runtime = (epochId: number): Runtime => ({ epochId, apiClient: { read: read, write } })
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -136,7 +136,7 @@ describe('every example screen', () => {
 
     // Everything pressable in the example but the way out.
     for (let index = 0; index < screen.queryAllByRole('button').length; index += 1) {
-      const button = screen.queryAllByRole('button')[index]!
+      const button = screen.queryAllByRole('button')[index]
       if (button.props.testID === 'example-own-data') continue
       await fireEvent.press(button)
       await settle()
@@ -151,10 +151,10 @@ describe('every example screen', () => {
 
   it.each([[1, 'row'], [2.3, 'column']] as const)('at text size %d the bar is a %s, so it never crowds out the screen', async (fontScale, flexDirection) => {
     const window = Dimensions.get('window')
-    await act(async () => { Dimensions.set({ window: { ...window, fontScale } } as never) })
+    await act(async () => { Dimensions.set({ window: { ...window, fontScale } }) })
     await lookAround()
     expect(screen.getByTestId('example-bar')).toHaveStyle({ flexDirection })
-    await act(async () => { Dimensions.set({ window } as never) })
+    await act(async () => { Dimensions.set({ window }) })
   })
 
   it('says the example has no budget yet, under the usual headings, when the month has none', async () => {
@@ -219,7 +219,7 @@ describe('leaving the example', () => {
 
   it('ends when a link or a tapped notification opens something, and going back is the person’s own', async () => {
     const app = await lookAround()
-    await act(async () => router.push('/goals' as Href))
+    await act(async () => router.push('/goals'))
     await settle()
     expect(screen.getByText('own goals')).toBeOnTheScreen()
     expect(screen.queryByTestId('example-frame', { includeHiddenElements: true })).toBeNull()

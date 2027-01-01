@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -71,8 +71,7 @@ export function useExpenseGroup(groupId: number | null) {
   const { runtime } = useRuntime('useExpenseGroup')
   return useQuery({
     queryKey: expenseGroupKey(runtime.epochId, groupId ?? 0),
-    queryFn: () => runtime.apiClient.read(createExpenseGroupDetailEndpoint(groupId!)),
-    enabled: validId(groupId),
+    queryFn: validId(groupId) ? () => runtime.apiClient.read(createExpenseGroupDetailEndpoint(groupId)) : skipToken,
     ...readOptions,
   })
 }
@@ -81,8 +80,7 @@ export function useGroupBalances(groupId: number | null) {
   const { runtime } = useRuntime('useGroupBalances')
   return useQuery({
     queryKey: expenseGroupBalancesKey(runtime.epochId, groupId ?? 0),
-    queryFn: () => runtime.apiClient.read(createGroupBalancesEndpoint(groupId!)),
-    enabled: validId(groupId),
+    queryFn: validId(groupId) ? () => runtime.apiClient.read(createGroupBalancesEndpoint(groupId)) : skipToken,
     ...readOptions,
   })
 }
@@ -91,8 +89,7 @@ export function useGroupExpenses(groupId: number | null) {
   const { runtime } = useRuntime('useGroupExpenses')
   return useQuery({
     queryKey: expenseGroupExpensesKey(runtime.epochId, groupId ?? 0),
-    queryFn: () => runtime.apiClient.read(createGroupExpensesEndpoint(groupId!)),
-    enabled: validId(groupId),
+    queryFn: validId(groupId) ? () => runtime.apiClient.read(createGroupExpensesEndpoint(groupId)) : skipToken,
     ...readOptions,
   })
 }
@@ -102,8 +99,9 @@ export function useGroupExpense(groupId: number | null, transactionId: number) {
   const { runtime } = useRuntime('useGroupExpense')
   return useQuery({
     queryKey: expenseGroupExpenseKey(runtime.epochId, groupId ?? 0, transactionId),
-    queryFn: () => runtime.apiClient.read(createGroupExpenseEndpoint(groupId!, transactionId)),
-    enabled: validId(groupId) && validId(transactionId),
+    queryFn: validId(groupId) && validId(transactionId)
+      ? () => runtime.apiClient.read(createGroupExpenseEndpoint(groupId, transactionId))
+      : skipToken,
     ...readOptions,
   })
 }
@@ -112,8 +110,7 @@ export function useGroupSettlements(groupId: number | null) {
   const { runtime } = useRuntime('useGroupSettlements')
   return useQuery({
     queryKey: expenseGroupSettlementsKey(runtime.epochId, groupId ?? 0),
-    queryFn: () => runtime.apiClient.read(createGroupSettlementsEndpoint(groupId!)),
-    enabled: validId(groupId),
+    queryFn: validId(groupId) ? () => runtime.apiClient.read(createGroupSettlementsEndpoint(groupId)) : skipToken,
     ...readOptions,
   })
 }
@@ -121,16 +118,14 @@ export function useGroupSettlements(groupId: number | null) {
 /** Transactions that could be the money behind a settlement; off until both people are chosen. */
 export function useSettlementSuggestions(groupId: number, query: Readonly<{ fromMemberId: number | null; toMemberId: number | null; currencyCode: string; search: string }>, enabled: boolean) {
   const { runtime } = useRuntime('useSettlementSuggestions')
-  const ready = enabled && validId(query.fromMemberId) && validId(query.toMemberId) && query.fromMemberId !== query.toMemberId
+  const { fromMemberId, toMemberId, currencyCode, search } = query
+  const ready = validId(fromMemberId) && validId(toMemberId) && fromMemberId !== toMemberId
   return useQuery({
-    queryKey: settlementSuggestionsKey(runtime.epochId, groupId, { fromMemberId: query.fromMemberId ?? 0, toMemberId: query.toMemberId ?? 0, currencyCode: query.currencyCode, search: query.search }),
-    queryFn: () => runtime.apiClient.read(createSettlementSuggestionsEndpoint(groupId, {
-      fromMemberId: query.fromMemberId!,
-      toMemberId: query.toMemberId!,
-      currencyCode: query.currencyCode,
-      search: query.search,
-    })),
-    enabled: ready,
+    queryKey: settlementSuggestionsKey(runtime.epochId, groupId, { fromMemberId: fromMemberId ?? 0, toMemberId: toMemberId ?? 0, currencyCode, search }),
+    queryFn: ready
+      ? () => runtime.apiClient.read(createSettlementSuggestionsEndpoint(groupId, { fromMemberId, toMemberId, currencyCode, search }))
+      : skipToken,
+    enabled,
     ...readOptions,
     placeholderData: (previous) => previous,
   })

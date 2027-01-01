@@ -10,9 +10,9 @@ import enMessages from "../../messages/en/common.json";
 import PreviewFeatures from "./PreviewFeatures";
 
 const state = vi.hoisted(() => ({
-  query: {} as Record<string, unknown>,
+  query: {},
   mutate: vi.fn(),
-  variables: undefined as { previewFeatures?: boolean } | undefined,
+  variables: undefined,
 }));
 
 vi.mock("@/components/activation/FirstAnswer", () => ({

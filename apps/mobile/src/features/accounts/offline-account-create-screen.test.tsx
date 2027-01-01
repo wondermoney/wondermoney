@@ -205,7 +205,7 @@ describe('OfflineAccountCreateScreen', () => {
   })
 
   it('does not guess a quick-account currency when the established default is unavailable', async () => {
-    const { view } = await setup({ quickAdd: true, currencies: [currencies[1]!] })
+    const { view } = await setup({ quickAdd: true, currencies: [currencies[1]] })
     expect(view.getByRole('button', { name: 'Review account' })).toBeDisabled()
   })
 

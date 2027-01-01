@@ -348,14 +348,14 @@ const FORMS: Record<string, FormCase> = {
     submit: loans.loans.actions.add,
   },
   "a loan's adjustment": {
-    form: ({ open, setOpen }) => <LoanAdjustmentDialog open={open} onOpenChange={setOpen} loan={loan as never} />,
+    form: ({ open, setOpen }) => <LoanAdjustmentDialog open={open} onOpenChange={setOpen} loan={loan} />,
     fill: () => type(/Balance on this date/, "900"),
     closed: "stays",
     path: "/v1/loan/5/adjustments",
     submit: "Add adjustment",
   },
   "a loan's rate": {
-    form: () => <LoanRateHistory loan={loan as never} />,
+    form: () => <LoanRateHistory loan={loan} />,
     fill: async () => {
       await press("pick 1 June");
       await type(/Annual interest rate/, "3.75");
@@ -524,7 +524,7 @@ const FORMS: Record<string, FormCase> = {
   "a portfolio": {
     form: ({ open, setOpen }) => <PortfolioCreateDialog isOpen={open} setOpen={setOpen} showTrigger={false} />,
     fill: async () => {
-      fireEvent.change((await screen.findAllByRole("textbox"))[0]!, {
+      fireEvent.change((await screen.findAllByRole("textbox"))[0], {
         target: { value: "Broker" },
       });
     },
@@ -864,14 +864,14 @@ function ListOnPage({
 }
 
 test.each([
-  ["a transaction", transactionListKeys[0]!],
+  ["a transaction", transactionListKeys[0]],
   ["a trade", ["portfolio-transactions"]],
   ["a loan's adjustment", loanKeys.detail(5)],
   ["money for a goal", goalsQueryKey],
 ])(
   "%s: opened again while the list behind it cannot be read, nothing is sent until it is",
   async (name, queryKey) => {
-    const form = FORMS[name]!;
+    const form = FORMS[name];
     const read = vi.fn<() => Promise<string>>().mockResolvedValue("list");
     h.api.post.mockRejectedValue(networkError());
     const { close, press, reopen, save, sent } = await show(
@@ -899,7 +899,7 @@ test.each([
 );
 
 test("a form stays busy while the API still works on an earlier request", async () => {
-  const form = FORMS["a loan"]!;
+  const form = FORMS["a loan"];
   h.api.post.mockRejectedValueOnce(
     Object.assign(new Error("409"), {
       response: { data: { code: "request_key_in_progress" }, status: 409 },
@@ -918,7 +918,7 @@ test("a form stays busy while the API still works on an earlier request", async 
 });
 
 test("a form that stays after it saved gives the next entry a key of its own", async () => {
-  const form = FORMS["a loan's rate"]!;
+  const form = FORMS["a loan's rate"];
   h.api.post
     .mockRejectedValueOnce(networkError())
     .mockResolvedValue({ data: {} });

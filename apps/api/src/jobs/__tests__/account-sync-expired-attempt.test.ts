@@ -92,8 +92,8 @@ describe('a bank sync attempt that outlives its job expiry', () => {
     const sent: { id: string; payload: unknown }[] = [];
     const send = vi.fn((_queue: string, payload: unknown) => { sent.push({ id: 'job-1', payload }); return Promise.resolve('job-1'); });
     const { operation } = await inWorker(() => accountInitialSyncEnqueueService.enqueue(connection, { enqueue: { send, sendAfter: vi.fn() } }));
-    const payload = sent[0]?.payload;
-    const delivery = (retryCount: number) => pgBossJob(payload, { id: 'job-1', retryCount, retryLimit: 3 }) as unknown as InitialSyncJob;
+    const payload = sent[0]?.payload as InitialSyncJob['data'];
+    const delivery = (retryCount: number) => pgBossJob(payload, { id: 'job-1', retryCount, retryLimit: 3 });
     return { correlationId: operation.correlationId, delivery };
   }
 
@@ -102,7 +102,8 @@ describe('a bank sync attempt that outlives its job expiry', () => {
     const sent: unknown[] = [];
     const send = vi.fn((_queue: string, payload: unknown) => { sent.push(payload); return Promise.resolve('job-1'); });
     await inWorker(() => accountAutoSyncScheduler.enqueueDueAccountSyncs({ scheduleRunId: 'run-1', send }));
-    const delivery = (retryCount: number) => pgBossJob(sent[0], { id: 'job-1', retryCount, retryLimit: 1 }) as unknown as AutoSyncJob;
+    const payload = sent[0] as AutoSyncJob['data'];
+    const delivery = (retryCount: number) => pgBossJob(payload, { id: 'job-1', retryCount, retryLimit: 1 });
     return { correlationId: `account.auto-sync.requisition:run-1:${connection.bankConnectionKey}`, delivery };
   }
 
@@ -256,7 +257,7 @@ describe('a bank sync attempt that outlives its job expiry', () => {
     expect((await recoveryOf(correlationId)).treatment).toBeFalsy();
 
     // The rebuilt job's only delivery fails for good.
-    const recovered = pgBossJob(send.mock.calls[0]?.[1], { id: 'recovered-job', retryCount: 3, retryLimit: 3 }) as unknown as InitialSyncJob;
+    const recovered = pgBossJob(send.mock.calls[0]?.[1], { id: 'recovered-job', retryCount: 3, retryLimit: 3 });
     await expect(runInitialSync(recovered, { accountInitialSyncAccountService: bank(failed) as unknown as InitialSyncDeps['accountInitialSyncAccountService'], accountInitialSyncTransactionService: transactions() as unknown as InitialSyncDeps['accountInitialSyncTransactionService'], logger: logger() })).resolves.toBe(false);
     slow.answer();
     await expect(first).resolves.toBe(false);

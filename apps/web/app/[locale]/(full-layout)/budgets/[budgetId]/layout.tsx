@@ -30,6 +30,7 @@ import useEditBudgetTemplateAccounts from "@/lib/api/budget/useEditBudgetTemplat
 import { budgetYearViewMonth } from "@/lib/budget/period";
 import { budgetVisibilityOf } from "@/lib/budget/visibility";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 import {
   invalidateAccounts,
   invalidateBudgets,
@@ -60,6 +61,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
   const [accountAddOfflineModalIsOpen, setAccountAddOfflineModalIsOpen] =
     useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const showEdit = useWriterForm(isEditOpen);
   const { canWrite } = useHouseholdWriteAccess();
   const [accountAddSyncModalIsOpen, setAccountAddSyncModalIsOpen] =
     useState(false);
@@ -244,7 +246,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
             </p>
           ) : null}
           {children}
-            {isEditOpen && canWrite ? (
+            {showEdit ? (
               <BudgetEditModal
                 isOpen
                 onOpenChange={setIsEditOpen}

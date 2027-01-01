@@ -60,7 +60,7 @@ describe('weekly spending reminders', () => {
     await pay('2026-01-08T12:00Z');
     const jobs: unknown[] = [];
     const receipts: unknown[] = [];
-    const enqueue = {
+    const enqueue: Enqueue = {
       send: (_: string, payload: unknown) => {
         jobs.push(payload);
         return Promise.resolve('id');
@@ -69,7 +69,7 @@ describe('weekly spending reminders', () => {
         receipts.push(payload);
         return Promise.resolve('id');
       },
-    } as unknown as Enqueue;
+    };
     const send = vi.fn(() => Promise.resolve([{ id: 'ticket', status: 'ok' as const }]));
     const run = (data: unknown, now = monday) =>
       handlePushSendJob({ data, id: 'job' } as Job<unknown>, {

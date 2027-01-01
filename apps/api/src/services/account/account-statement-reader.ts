@@ -134,14 +134,28 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const DATE_PATTERN = /^(\d{1,4})[./\-\s](\d{1,2})[./\-\s](\d{1,4})(?:[ T].*)?$/;
 const COMPACT_DATE_PATTERN = /^(\d{4})(\d{2})(\d{2})$/;
 
+// Month names and abbreviations from the six supported locales. A few common Excel
+// abbreviations differ from the short names in Intl (for example German "Mrz").
+const MONTHS = new Map<string, number>([['mrz', 3], ['sept', 9]]);
+const WEEKDAYS = new Set<string>();
+for (const locale of ['en', 'pt', 'es', 'it', 'fr', 'de']) {
+  for (const width of ['long', 'short'] as const) {
+    const months = new Intl.DateTimeFormat(locale, { month: width, timeZone: 'UTC' });
+    const weekdays = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: width });
+    for (let i = 0; i < 12; i++) MONTHS.set(normalizeHeader(months.format(Date.UTC(2026, i))), i + 1);
+    for (let i = 1; i <= 7; i++) WEEKDAYS.add(normalizeHeader(weekdays.format(Date.UTC(2026, 0, i))));
+  }
+}
+
 export function isDateLike(value: StatementCell) {
   return (['DMY', 'MDY'] as const).some((format) => parseStatementDate(cellText(value), format) !== undefined);
 }
 
 export function parseStatementDate(value: string, format: StatementDateFormat): Date | undefined {
-  const parts = dateParts(value);
+  const written = writtenDate(value);
+  const parts = written ?? dateParts(value);
   if (!parts) return undefined;
-  const yearFirst = /^\d{4}/.test(value.trim());
+  const yearFirst = written !== undefined || /^\d{4}/.test(value.trim());
   const [year, month, day] = yearFirst || format === 'YMD' ? parts : format === 'MDY' ? [parts[2], parts[0], parts[1]] : [parts[2], parts[1], parts[0]];
   const fullYear = year < 100 ? 2000 + year : year;
   if (month < 1 || month > 12 || day < 1 || day > 31 || fullYear < 1970 || fullYear > 2100) return undefined;
@@ -154,25 +168,43 @@ function dateParts(value: string): [number, number, number] | undefined {
   if (compact) return [Number(compact[1]), Number(compact[2]), Number(compact[3])];
   const match = DATE_PATTERN.exec(value.trim());
   if (!match) return undefined;
-  const [first, second, third] = [match[1]!, match[2]!, match[3]!];
+  const [, first, second, third] = match;
+  if (!first || !second || !third) return undefined;
   if (first.length === 3 || third.length === 3) return undefined;
   if (first.length === 4 && third.length === 4) return undefined;
   return [Number(first), Number(second), Number(third)];
+}
+
+// A month written in words settles this date alone, never another row's numeric date.
+function writtenDate(value: string): [number, number, number] | undefined {
+  if (value.length > 64 || !/\p{L}/u.test(value)) return undefined;
+  const text = value.normalize('NFC').trim().replace(/\s+de\s+/gi, ' ');
+  // "Mar" may be March or an abbreviated weekday. Only a complete date can follow a weekday.
+  const match = /^(?:([\p{L}-]+)\.?,?\s+)?(?:(\d{1,2})[ ./-]+(\p{L}+)|(\p{L}+)[ ./-]+(\d{1,2}))[.,]?[ ./-]+(\d{4}|\d{2})$/u.exec(text);
+  if (!match || (match[1] && !WEEKDAYS.has(normalizeHeader(match[1])))) return undefined;
+  const month = MONTHS.get(normalizeHeader(match[3] ?? match[4] ?? ''));
+  return month ? [Number(match[6]), month, Number(match[2] ?? match[5])] : undefined;
 }
 
 /** DMY unless a day past 12 says otherwise; `ambiguous` when no value decides it. */
 export function inferDateFormat(values: string[]): { ambiguous: boolean; format: StatementDateFormat } {
   let dayFirst = false;
   let monthFirst = false;
+  let written = false;
+  let numeric = false;
   for (const value of values) {
     if (/^\d{4}/.test(value.trim())) return { ambiguous: false, format: 'YMD' };
     const parts = dateParts(value);
-    if (!parts) continue;
+    if (!parts) {
+      written ||= writtenDate(value) !== undefined;
+      continue;
+    }
+    numeric = true;
     if (parts[0] > 12) dayFirst = true;
     if (parts[1] > 12) monthFirst = true;
   }
   if (monthFirst && !dayFirst) return { ambiguous: false, format: 'MDY' };
-  return { ambiguous: !dayFirst && !monthFirst, format: 'DMY' };
+  return { ambiguous: !dayFirst && !monthFirst && (numeric || !written), format: 'DMY' };
 }
 
 const NUMBER_BODY = String.raw`[\s',.]*\d[\s\d',.]*`;
@@ -180,6 +212,26 @@ const NUMBER_PATTERN = new RegExp(String.raw`^(?:[+-]?${NUMBER_BODY}|\(${NUMBER_
 
 const DIRECTION_OUT = new Set(['cargo', 'd', 'deb', 'debit', 'debito', 'dr', 'out', 'saida']);
 const DIRECTION_IN = new Set(['abono', 'c', 'cr', 'cre', 'cred', 'credit', 'credito', 'entrada', 'in']);
+
+// What people call spending and income in a spreadsheet's column of types, in English, Portuguese,
+// Spanish, Italian, French and German, as `normalizeHeader` writes them. Only a whole cell of such a
+// column counts, never a word beside an amount.
+const TYPE_OUT = new Set([
+  'addebiti', 'addebito', 'ausgabe', 'ausgaben', 'ausgang', 'auszahlung', 'belastung', 'debits', 'depense', 'depenses', 'despesa', 'despesas',
+  'egreso', 'egresos', 'expense', 'expenses', 'gasto',
+  'gastos', 'money out', 'outflow', 'outgoing',
+  'outgoings', 'paid out', 'prelievo', 'retrait', 'saidas', 'salida', 'salidas',
+  'soll', 'sortie', 'sorties', 'spending', 'spent',
+  'spesa', 'spese', 'uscita', 'uscite', 'withdrawal', 'withdrawals',
+]);
+const TYPE_IN = new Set([
+  'accrediti', 'accredito', 'credits', 'deposit', 'deposito', 'depositos', 'deposits', 'depot', 'earnings', 'eingang',
+  'einkommen', 'einkunfte', 'einnahme', 'einnahmen', 'einzahlung', 'entradas', 'entrata',
+  'entrate', 'entree',
+  'entrees', 'gutschrift', 'haben', 'income',
+  'incoming', 'inflow', 'ingreso', 'ingresos', 'money in', 'paid in', 'receita', 'receitas', 'recette',
+  'recettes', 'rendimento', 'rendimentos', 'rentree', 'rentrees', 'revenu', 'revenue', 'revenus',
+]);
 
 /** Which way a debit or credit word says the money went. */
 function wordDirection(word: string): -1 | 1 | undefined {
@@ -279,7 +331,7 @@ const HEADER_NAMES: Record<Exclude<StatementColumnField, 'direction'>, string[]>
   currency: ['moeda', 'currency', 'divisa', 'wahrung', 'waehrung', 'devise', 'ccy', 'moneda'],
   date: ['data movimento', 'data mov', 'data de movimento', 'data lancamento', 'data operacao', 'data da operacao', 'data operazione', 'booking date', 'transaction date', 'date', 'data', 'fecha', 'fecha operacion', 'datum', 'buchungstag', 'started date', 'completed date', 'posting date', 'date operation', 'data valor', 'value date', 'fecha valor', 'valuta'],
   debit: ['debito', 'debit', 'cargo', 'cargos', 'money out', 'paid out', 'saidas', 'saida', 'soll', 'debit amount', 'debitos', 'gastos', 'despesas'],
-  description: ['descricao', 'description', 'descripcion', 'descritivo', 'movimento', 'concepto', 'details', 'detalhes', 'narrative', 'memo', 'payee', 'beneficiary', 'libelle', 'verwendungszweck', 'buchungstext', 'merchant', 'designacao', 'observacoes', 'texto', 'name', 'transaction', 'counterparty', 'causale', 'descrizione'],
+  description: ['descricao', 'description', 'descripcion', 'descritivo', 'movimento', 'concepto', 'details', 'detalhes', 'narrative', 'memo', 'payee', 'beneficiary', 'libelle', 'verwendungszweck', 'buchungstext', 'merchant', 'designacao', 'observacoes', 'texto', 'name', 'transaction', 'counterparty', 'causale', 'descrizione', 'beschreibung'],
   // Only names for the bank's own line id: a payment reference ("Salary", an MB reference) repeats from month to month.
   reference: ['transaction id', 'id', 'n operacao', 'numero operacao', 'numero de operacao', 'referencia operacao', 'id transacao', 'id operacion'],
 };
@@ -292,16 +344,28 @@ function headerScore(header: string, field: Exclude<StatementColumnField, 'direc
   const names = HEADER_NAMES[field];
   const exact = names.indexOf(normalized);
   if (exact >= 0) return 100 - exact;
+  // The new spreadsheet names only count on their own. "Income tax" is not money in.
+  if ((field === 'credit' && TYPE_IN.has(normalized)) || (field === 'debit' && TYPE_OUT.has(normalized))) return 60;
   const words = ` ${normalized} `;
   const partial = names.findIndex((name) => name.length > 2 && words.includes(` ${name} `));
   return partial >= 0 ? 50 - partial : 0;
 }
 
+const TYPE_HEADERS = new Set(['art', 'buchungsart', 'direcao', 'direccion', 'direction', 'direzione', 'richtung', 'sens', 'tipo', 'tipologia', 'transaktionsart', 'transaktionstyp', 'typ', 'type', 'umsatzart']);
+const ACCOUNT_WORDS = new Set(['account', 'compte', 'conta', 'conto', 'cuenta', 'konto']);
+
+/** Whether a column is named for the type of each transaction: "Type", "Tipo de movimento", "Income/Expense". */
+function isTypeHeader(header: string): boolean {
+  const words = normalizeHeader(header).split(' ');
+  const directions = words.map(typeDirection);
+  return (words.some((word) => TYPE_HEADERS.has(word)) && !words.some((word) => ACCOUNT_WORDS.has(word))) || (directions.includes(-1) && directions.includes(1));
+}
+
 /** The row of column names: the one in the first rows whose cells most look like statement headers. */
 export function findHeaderRow(grid: StatementGrid): number {
   let best = { index: -1, score: 0 };
-  for (let index = 0; index < Math.min(HEADER_SCAN_ROWS, grid.length); index++) {
-    const row = grid[index]!;
+  for (const [index, row] of grid.entries()) {
+    if (index >= HEADER_SCAN_ROWS) break;
     if (row.some((cell) => isDateLike(cell) || isNumericCell(cell))) continue;
     const fields = new Set<string>();
     for (const cell of row) {
@@ -313,7 +377,8 @@ export function findHeaderRow(grid: StatementGrid): number {
 
   // No recognisable names: the text-only row just above the first transaction-looking row.
   const firstData = grid.findIndex((row) => row.some(isDateLike) && row.some((cell) => !isDateLike(cell) && isNumericCell(cell)));
-  if (firstData > 0 && grid[firstData - 1]!.filter((cell) => cell !== '').length >= 2 && !grid[firstData - 1]!.some(isNumericCell)) return firstData - 1;
+  const header = grid[firstData - 1];
+  if (header && header.filter((cell) => cell !== '').length >= 2 && !header.some(isNumericCell)) return firstData - 1;
   return -1;
 }
 
@@ -357,10 +422,76 @@ function directionOf(value: string): -1 | 1 | undefined {
   return text === '-' ? -1 : text === '+' ? 1 : wordDirection(text);
 }
 
+/** Which way a cell of a column of types says the money went: "Expense", "Einnahme", "D". */
+function typeDirection(value: string): -1 | 1 | undefined {
+  const normalized = normalizeHeader(value);
+  if (TYPE_OUT.has(normalized)) return -1;
+  if (TYPE_IN.has(normalized)) return 1;
+  return directionOf(value);
+}
+
+/** The rows with a date and an amount: what a title, a total or a footer says proves nothing. */
+function transactionRows(grid: StatementGrid, headerRowIndex: number, date: number | undefined, amount: number) {
+  return dataRows(grid, headerRowIndex).filter((row) => (date === undefined || isDateLike(row[date] ?? '')) && isNumericCell(row[amount] ?? ''));
+}
+
+/** Whether the amounts state their own signs: most of those a column of types calls spending are negative already. */
+function amountsAreSigned(rows: StatementGrid, amount: number, type: number): boolean {
+  const negative = (row: StatementCell[]) => writtenNegative(row[amount] ?? '');
+  const spending = rows.filter((row) => typeDirection(cellText(row[type])) === -1);
+  const negatives = spending.filter(negative).length;
+  return rows.some(negative) && negatives >= spending.length - negatives;
+}
+
 /**
- * Columns their names did not settle, judged by their values alone: a lone column of dates, a lone
- * column of numbers (two could be the amount and the balance, which only the names or the model can
- * tell apart), and the longest text column as the description.
+ * A type column names the direction or has words for both income and spending. Check every
+ * transaction before trusting it. A single unknown type leaves the decision to the person.
+ * Keep using the amount's own signs in signed statements, including refunds of an expense.
+ */
+function findTypeColumn(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, marker?: number): 'unclear' | number | undefined {
+  const { amount, balance, date, description } = columns;
+  if (amount === undefined) return undefined;
+  const headers = statementHeaders(grid, headerRowIndex);
+  const taken = new Set([amount, balance, columns.currency, columns.reference, date]);
+  const candidates = headers.map((header, index) => ({ index, named: isTypeHeader(header) }))
+    .filter(({ index, named }) => !taken.has(index) && (named || index !== description));
+  if (!candidates.length) return undefined;
+
+  const rows = transactionRows(grid, headerRowIndex, date, amount);
+  if (!rows.length) return undefined;
+  // A marker column discovered in the sample has to hold a marker on the later rows too.
+  if (marker !== undefined && rows.every((row) => directionOf(cellText(row[marker])) !== undefined)) return marker;
+  const negative = rows.some((row) => writtenNegative(row[amount] ?? ''));
+  for (const { index, named } of candidates.sort((a, b) => Number(b.named) - Number(a.named))) {
+    const directions = rows.map((row) => typeDirection(cellText(row[index])));
+    if (!named && marker !== index && !(directions.includes(-1) && directions.includes(1))) continue;
+    if (negative && amountsAreSigned(rows, amount, index)) continue;
+    if (negative || directions.includes(undefined)) return 'unclear';
+    return index;
+  }
+  return undefined;
+}
+
+/** A manual choice can leave out a recognised type column. Warn if that would turn spending into income. */
+export function isDirectionUnclear(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, manualSeparator?: ',' | '.'): boolean {
+  const { amount, date } = columns;
+  if (amount === undefined) return false;
+  // Even a column of only D markers can have signed every row before the person cleared it.
+  const marker = manualSeparator === undefined ? undefined : markerColumn(profileColumns(grid, headerRowIndex), new Set(Object.values(columns)));
+  const type = findTypeColumn(grid, headerRowIndex, columns, marker);
+  if (type === 'unclear') return true;
+  if (type === undefined || manualSeparator === undefined) return false;
+  return transactionRows(grid, headerRowIndex, date, amount).some((row) => {
+    if (typeDirection(cellText(row[type])) !== -1) return false;
+    const reading = readAmountCell(row[amount] ?? '', manualSeparator);
+    return reading !== undefined && !reading.stated && reading.amount > 0;
+  });
+}
+
+/**
+ * Columns their names did not settle, judged by their values alone: a lone column of dates and a
+ * lone column of numbers (two could be the amount and the balance, which only the names or the model
+ * can tell apart).
  */
 function fillColumnsByValues(grid: StatementGrid, headerRowIndex: number, profiles: StatementColumnProfile[], columns: Partial<StatementColumns>, taken: Set<number>, language?: string) {
   if (columns.date === undefined) {
@@ -369,19 +500,26 @@ function fillColumnsByValues(grid: StatementGrid, headerRowIndex: number, profil
   }
   if (columns.amount === undefined && columns.debit === undefined && columns.credit === undefined) {
     const numbers = profiles.filter((profile) => !taken.has(profile.index) && profile.numberShare >= 0.9 && profile.emptyShare < 0.1);
-    if (numbers.length === 1) { columns.amount = numbers[0]!.index; taken.add(numbers[0]!.index); }
-    if (numbers.length === 2) {
-      const pair = runningBalancePair(dataRows(grid, headerRowIndex), numbers[0]!.index, numbers[1]!.index, language);
+    const [first, second, third] = numbers;
+    if (!first || third) return;
+    if (!second) {
+      columns.amount = first.index;
+      taken.add(first.index);
+    } else {
+      const pair = runningBalancePair(dataRows(grid, headerRowIndex), first.index, second.index, language);
       if (pair) { columns.amount = pair.amount; columns.balance = pair.balance; taken.add(pair.amount); taken.add(pair.balance); }
     }
   }
-  if (columns.description === undefined) {
-    const rows = dataRows(grid, headerRowIndex).slice(0, DATA_SCAN_ROWS);
-    const candidates = profiles.filter((profile) => !taken.has(profile.index) && fitsKind(profile, 'description') && profile.emptyShare < 0.5 && !profile.distinctValues);
-    const averageLength = (index: number) => rows.reduce((sum, row) => sum + cellText(row[index]).length, 0) / Math.max(1, rows.length);
-    const longest = candidates.sort((a, b) => averageLength(b.index) - averageLength(a.index))[0];
-    if (longest) { columns.description = longest.index; taken.add(longest.index); }
-  }
+}
+
+/** Without a column named for it, the longest text column as the description. */
+function fillDescriptionByValues(grid: StatementGrid, headerRowIndex: number, profiles: StatementColumnProfile[], columns: Partial<StatementColumns>, taken: Set<number>) {
+  if (columns.description !== undefined) return;
+  const rows = dataRows(grid, headerRowIndex).slice(0, DATA_SCAN_ROWS);
+  const candidates = profiles.filter((profile) => !taken.has(profile.index) && fitsKind(profile, 'description') && profile.emptyShare < 0.5 && !profile.distinctValues);
+  const averageLength = (index: number) => rows.reduce((sum, row) => sum + cellText(row[index]).length, 0) / Math.max(1, rows.length);
+  const longest = candidates.sort((a, b) => averageLength(b.index) - averageLength(a.index))[0];
+  if (longest) { columns.description = longest.index; taken.add(longest.index); }
 }
 
 function fitsKind(profile: StatementColumnProfile, field: StatementColumnField) {
@@ -391,6 +529,20 @@ function fitsKind(profile: StatementColumnProfile, field: StatementColumnField) 
   if (field === 'description') return profile.numberShare < 0.5 && profile.dateShare < 0.5;
   // A reference, currency or debit/credit marker is never the column of dates.
   return profile.dateShare < 0.6;
+}
+
+// A type header such as "Tipo de movimento" can initially look like a description.
+function placeTypeColumn(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, taken: Set<number>, marker?: number) {
+  const lone = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
+  const amount = lone !== undefined && namesBothDirections(cellText(grid[headerRowIndex]?.[lone])) ? lone : columns.amount;
+  const type = findTypeColumn(grid, headerRowIndex, { ...columns, amount }, marker);
+  if (typeof type === 'number') {
+    if (columns.description === type) delete columns.description;
+    columns.direction = type;
+    taken.add(type);
+  }
+  placeCombinedColumn(grid, headerRowIndex, columns, typeof type === 'number');
+  return type;
 }
 
 /**
@@ -473,8 +625,10 @@ function balanceSteps(amounts: (number | undefined)[], balances: (number | undef
   return Math.max(oldestFirst, newestFirst);
 }
 
-/** Whether a column holds only debit and credit markers ("D"/"C"). */
-const isMarkerColumn = (profile: StatementColumnProfile | undefined) => profile?.distinctValues?.every((value) => directionOf(value) !== undefined) ?? false;
+/** The first unused column whose sample holds only debit and credit markers ("D"/"C"). */
+function markerColumn(profiles: StatementColumnProfile[], taken: ReadonlySet<number>): number | undefined {
+  return profiles.find(({ distinctValues, index }) => !taken.has(index) && distinctValues?.every((value) => directionOf(value) !== undefined))?.index;
+}
 
 /** The only one of the debit and credit columns, when the other is missing. */
 function loneMoneyColumn({ credit, debit }: Partial<StatementColumns>): number | undefined {
@@ -522,7 +676,8 @@ export function reconcileColumns(grid: StatementGrid, headerRowIndex: number, gu
     if (columns[field] === undefined && !(isMoney && guessedMoney)) place(field, fallback[field]);
   }
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
-  placeCombinedColumn(grid, headerRowIndex, columns, columns.direction !== undefined && isMarkerColumn(profiles[columns.direction]));
+  placeTypeColumn(grid, headerRowIndex, columns, taken, columns.direction);
+  fillDescriptionByValues(grid, headerRowIndex, profiles, columns, taken);
   return columns;
 }
 
@@ -546,26 +701,33 @@ export function matchStatementColumns(grid: StatementGrid, headerRowIndex: numbe
     }
     if (best) { columns[field] = best.index; taken.add(best.index); }
   }
-  if (columns.amount !== undefined && (columns.debit !== undefined || columns.credit !== undefined)) {
-    // "Valor" beside "Débito"/"Crédito" is usually the balance or a value date; the split columns are the money.
+  if (columns.debit !== undefined && columns.credit !== undefined) {
+    // "Valor" beside "Débito"/"Crédito" is usually the balance or a value date.
     delete columns.amount;
+  } else if (columns.amount !== undefined) {
+    // A lone name like "Depot" can be a portfolio number in German or a deposit in French.
+    delete columns.credit;
+    delete columns.debit;
   }
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
-  const direction = profiles.find((profile) => !taken.has(profile.index) && isMarkerColumn(profile));
-  placeCombinedColumn(grid, headerRowIndex, columns, direction !== undefined);
+  const direction = placeTypeColumn(grid, headerRowIndex, columns, taken, markerColumn(profiles, taken));
+  fillDescriptionByValues(grid, headerRowIndex, profiles, columns, taken);
   placeSignedLoneColumn(grid, headerRowIndex, columns, language);
-  if (direction && columns.amount !== undefined) columns.direction = direction.index;
+  // An incomplete mapping opens the column pickers and prevents importing unsigned amounts as income.
+  const ambiguousDirection = direction === 'unclear';
+  if (ambiguousDirection) ties.add('amount');
   // A second equally plausible column needs a choice, not a tie-break by file order.
   // Leave both halves of a split amount open so a partial choice cannot drop money in or out.
   if (ties.has('debit') || ties.has('credit')) {
     ties.add('debit');
     ties.add('credit');
     ties.add('amount');
+    ties.add('direction');
   }
-  if (ties.has('amount')) ties.add('direction');
+  // With two equally named amounts, keep the known direction beside the empty amount picker.
   const settled: Partial<StatementColumns> = Object.fromEntries(Object.entries(columns).filter(([field]) => !ties.has(field)));
   const competingDates = settled.date === undefined && profiles.filter((profile) => profile.dateShare >= 0.9).length > 1;
-  return { columns: settled, needsChoice: competingDates || (ties.size > 0 && !isMappingComplete(settled)) };
+  return { ambiguousDirection, columns: settled, needsChoice: ambiguousDirection || competingDates || (ties.size > 0 && !isMappingComplete(settled)) };
 }
 
 export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number, language?: string): Partial<StatementColumns> {
@@ -598,7 +760,7 @@ export function inferFormats(grid: StatementGrid, headerRowIndex: number, column
  * transaction and is passed over. A dated row whose amount cell holds something unreadable ("n/a")
  * is listed wherever it stands: it can be a transaction. Other incomplete rows past the last
  * transaction (an undated total, a closing balance with no amount) are the footer.
- * `invertAmounts` turns every amount round except one whose debit or credit word states its direction.
+ * `invertAmounts` turns every amount round except one whose debit, credit or type word states its direction.
  */
 export function applyStatementMapping(grid: StatementGrid, mapping: StatementMapping): AppliedStatement {
   const { columns } = mapping;
@@ -610,25 +772,32 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     .filter((row) => parseStatementDate(cellText(row[columns.date]), mapping.dateFormat))
     .map((row) => cellText(row[referenceColumn]));
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
-  const occurrences = new Map<string, number>();
+  const lineId = lineIds();
+  const categoryId = lineIds();
+  const priorSigns: { fingerprint: string; identity: transactionImport.SharedImportIdentity }[] = [];
+  const headers = grid[mapping.headerRowIndex];
+  // Before "Beschreibung" was recognised, the longer category often stood in for it.
+  const category = normalizeHeader(cellText(headers?.[columns.description])) === 'beschreibung'
+    ? headers?.findIndex((header) => normalizeHeader(cellText(header)) === 'kategorie')
+    : undefined;
   const amountColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
   const lone = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
   const combined = lone !== undefined && namesBothDirections(cellText(grid[mapping.headerRowIndex]?.[lone]));
+  const sign: SignSource = { combined, type: typeReading(grid, mapping) };
   // Only small numbers may be a count of the rows; one id that is not shows the column is the bank's.
   // A summary row says nothing of it: its id has no digit (`TOTAL`, `-`), or it has no amount.
   const ids = referenceColumn === undefined ? [] : grid.slice(mapping.headerRowIndex + 1)
-    .filter((cells) => parseStatementDate(cellText(cells[columns.date]), mapping.dateFormat) && readAmount((column) => (column === undefined ? '' : cells[column] ?? ''), mapping, combined) !== undefined)
+    .filter((cells) => parseStatementDate(cellText(cells[columns.date]), mapping.dateFormat) && readAmount((column) => (column === undefined ? '' : cells[column] ?? ''), mapping, sign) !== undefined)
     .map((cells) => cellText(cells[referenceColumn]))
     .filter((id) => /\d/.test(id));
   const mayBeCount = ids.length > 0 && ids.every(isSmallNumber);
   let lastTransactionRow = 0;
 
-  for (let index = mapping.headerRowIndex + 1; index < grid.length; index++) {
-    const cells = grid[index]!;
-    if (cells.every((cell) => cell === '')) continue;
+  for (const [index, cells] of grid.entries()) {
+    if (index <= mapping.headerRowIndex || cells.every((cell) => cell === '')) continue;
     const cell = (column: number | undefined) => (column === undefined ? '' : cells[column] ?? '');
     const date = parseStatementDate(cellText(cell(columns.date)), mapping.dateFormat);
-    const amount = readAmount(cell, mapping, combined);
+    const amount = readAmount(cell, mapping, sign);
     const sourceRow = index + 1;
     if (date && (amount !== undefined || amountColumns.some((column) => isNumericCell(cell(column))))) lastTransactionRow = sourceRow;
     if (!date && amount === undefined) continue;
@@ -637,27 +806,57 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
       incomplete.push({ listed, reason: !date ? 'Unreadable date' : 'Unreadable amount', row: sourceRow });
       continue;
     }
-    const description = cellText(cell(columns.description)).replace(/\s+/g, ' ').trim() || (amount < 0 ? 'Payment' : 'Deposit');
+    const describe = (index: number, signed: number) => cellText(cell(index)).replace(/\s+/g, ' ').trim() || (signed < 0 ? 'Payment' : 'Deposit');
+    const description = describe(columns.description, amount);
     const currencyCell = cellText(cell(columns.currency)).toUpperCase();
     const reference = referencesUnique ? cellText(cell(columns.reference)) : '';
-    const fingerprint = `${date.toISOString().slice(0, 10)}|${amount.toFixed(2)}|${description.toLowerCase()}`;
-    const occurrence = occurrences.get(fingerprint) ?? 0;
-    occurrences.set(fingerprint, occurrence + 1);
+    const fingerprint = fingerprintOf(date, amount, description);
     const referenceId = reference ? `ref:${reference.slice(0, 200)}` : undefined;
-    const ownId = `stmt:${hashOf(`${fingerprint}|${occurrence}`)}`;
+    const ownId = lineId(fingerprint);
+    let sharedIdentity: transactionImport.SharedImportIdentity | undefined;
+    if (!referenceId || mayBeCount) {
+      sharedIdentity = { basis: 'line', id: `line:${hashOf(fingerprint)}`, ...(referenceId ? { numberId: referenceId } : {}), ownId };
+      if (sign.type === 'words' && amount !== 0) {
+        priorSigns.push({ fingerprint: fingerprintOf(date, -amount, describe(columns.description, -amount)), identity: sharedIdentity });
+      }
+      if (category !== undefined && category >= 0) {
+        const previousAmount = parseAmountCell(cell(columns.amount), mapping.decimalSeparator) ?? amount;
+        const previousId = categoryId(fingerprintOf(date, previousAmount, describe(category, previousAmount)));
+        if (previousId !== ownId) sharedIdentity.formerIds = [previousId];
+      }
+    }
     rows.push({
       amount,
       currency: /^[A-Z]{3}$/.test(currencyCell) ? currencyCell : undefined,
       date,
       description: description.slice(0, 500),
       internalTransactionId: referenceId ?? ownId,
-      ...(!referenceId || mayBeCount ? { sharedIdentity: { basis: 'line' as const, id: `line:${hashOf(fingerprint)}`, ...(referenceId ? { numberId: referenceId } : {}), ownId } } : {}),
+      ...(sharedIdentity ? { sharedIdentity } : {}),
       sourceRow,
     });
   }
 
+  // The old reader treated every unsigned amount as money in (or out with invertAmounts).
+  // Count exact matches first. A payment and a refund of the same amount were two deposits,
+  // so only the second deposit can now be the payment.
+  for (const { fingerprint, identity } of priorSigns) {
+    (identity.formerIds ??= []).push(lineId(fingerprint));
+  }
+
   const invalid = incomplete.filter(({ listed, row }) => listed || row <= lastTransactionRow).map(({ reason, row }) => ({ reason, row }));
   return { invalid, rows };
+}
+
+const fingerprintOf = (date: Date, amount: number, description: string) => `${date.toISOString().slice(0, 10)}|${amount.toFixed(2)}|${description.toLowerCase()}`;
+
+/** Ids of lines by what they say, in the file's order: each line that says the same gets its own. */
+function lineIds(): (fingerprint: string) => string {
+  const occurrences = new Map<string, number>();
+  return (fingerprint) => {
+    const occurrence = occurrences.get(fingerprint) ?? 0;
+    occurrences.set(fingerprint, occurrence + 1);
+    return `stmt:${hashOf(`${fingerprint}|${occurrence}`)}`;
+  };
 }
 
 const hashOf = (text: string) => createHash('sha256').update(text).digest('base64url').slice(0, 32);
@@ -667,13 +866,32 @@ function isAmountPlaceholder(cell: StatementCell): boolean {
   return typeof cell === 'string' && /^[–—-]?$/.test(cell.trim());
 }
 
-function readAmount(cell: (column: number | undefined) => StatementCell, mapping: StatementMapping, combined: boolean): number | undefined {
+/** What else signs an amount, decided once for the file. */
+interface SignSource {
+  /** One column for both directions. */
+  combined: boolean;
+  type: TypeReading;
+}
+
+/**
+ * How the direction column signs the amounts. `markers`: a debit or credit marker says each sign,
+ * whatever the amount has. `words`: a type ("Expense") signs an amount written without one; no known
+ * type, no sign, so the row is not read. `written`: the amounts state their signs, and the types
+ * only repeat them.
+ */
+type TypeReading = 'markers' | 'words' | 'written';
+
+function readAmount(cell: (column: number | undefined) => StatementCell, mapping: StatementMapping, { combined, type }: SignSource): number | undefined {
   const { columns, decimalSeparator, invertAmounts } = mapping;
   const turn = (amount: number) => transactionImport.roundAmount(invertAmounts ? -amount : amount);
   if (columns.amount !== undefined) {
     const reading = readAmountCell(cell(columns.amount), decimalSeparator);
     if (!reading) return undefined;
-    const direction = columns.direction === undefined ? undefined : directionOf(cellText(cell(columns.direction)));
+    if (type === 'words' && reading.stated === undefined) {
+      const direction = typeDirection(cellText(cell(columns.direction)));
+      return direction === undefined ? undefined : transactionImport.roundAmount(reading.amount * direction);
+    }
+    const direction = columns.direction === undefined || type !== 'markers' ? undefined : directionOf(cellText(cell(columns.direction)));
     if (direction !== undefined) return turn(Math.abs(reading.amount) * direction);
     return reading.stated === 'word' ? transactionImport.roundAmount(reading.amount) : turn(reading.amount);
   }
@@ -689,6 +907,14 @@ function readAmount(cell: (column: number | undefined) => StatementCell, mapping
   if (lone?.stated === 'word') return transactionImport.roundAmount(lone.amount);
   if (combined && lone?.stated) return turn(lone.amount);
   return turn(Math.abs(credit?.amount ?? 0) - Math.abs(debit?.amount ?? 0));
+}
+
+function typeReading(grid: StatementGrid, { columns, headerRowIndex }: StatementMapping): TypeReading {
+  const { amount, date, direction } = columns;
+  if (amount === undefined || direction === undefined) return 'markers';
+  const rows = transactionRows(grid, headerRowIndex, date, amount);
+  if (rows.every((row) => directionOf(cellText(row[direction])) !== undefined)) return 'markers';
+  return amountsAreSigned(rows, amount, direction) ? 'written' : 'words';
 }
 
 /** The first rows as one letter per cell (D date, N number, T text, _ empty): their shape without their content. */

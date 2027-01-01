@@ -1,4 +1,4 @@
-import { type EntityManager, LockMode, raw } from '@mikro-orm/core';
+import { type EntityManager, raw } from '@mikro-orm/core';
 import type { EntityManager as PostgreSqlEntityManager } from '@mikro-orm/postgresql';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -96,8 +96,6 @@ export interface TransactionReimbursementsDto {
   role: null | ReimbursementRole;
 }
 
-type Actor = AccountActor;
-
 /** How far apart a reimbursement and its expense are suggested: the refund within 60 days after the expense. */
 export const SUGGESTION_WINDOW_DAYS = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -134,7 +132,7 @@ function isTransfer(transaction: Transaction): boolean {
 }
 
 /** Whether the member may see the transaction: same household, live, and on an account they see (`sharedAccountKeys`: the accounts shared with them). */
-function isVisibleTo(transaction: Transaction, actor: Actor, sharedAccountKeys: ReadonlySet<number>): boolean {
+function isVisibleTo(transaction: Transaction, actor: AccountActor, sharedAccountKeys: ReadonlySet<number>): boolean {
   const account = transaction.accountKey;
   return (
     transaction.tenantKey?.tenantKey === actor.tenantKey &&
@@ -155,7 +153,7 @@ async function appliedAmounts(em: PostgreSqlEntityManager, tenantKey: number, li
   return new Map(rows.map((row) => [row.transaction_reimbursement_key, toNumber(big(row.applied_amount), AMOUNT_SCALE)]));
 }
 
-async function audit(em: EntityManager, actor: Actor, transaction: Transaction, source: string, change: { from: unknown; to: unknown }): Promise<void> {
+async function audit(em: EntityManager, actor: AccountActor, transaction: Transaction, source: string, change: { from: unknown; to: unknown }): Promise<void> {
   await TransactionAuditService.log(em, {
     accountKey: transaction.accountKey?.accountKey ?? null,
     actorAppuserKey: actor.appuserKey,
@@ -178,7 +176,7 @@ function auditValue(link: TransactionReimbursement) {
   };
 }
 
-async function findVisible(em: EntityManager, actor: Actor, transactionKey: number, options: { refresh?: boolean } = {}): Promise<Transaction> {
+async function findVisible(em: EntityManager, actor: AccountActor, transactionKey: number, options: { refresh?: boolean } = {}): Promise<Transaction> {
   const transaction = await em.findOne(
     Transaction,
     { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
@@ -251,7 +249,7 @@ function toLinkedTransactionDto(transaction: Transaction): LinkedTransactionDto 
  * Link `reimbursementTransactionKey` (money in) to `input.expenseTransactionKey` (money out) for
  * `input.amount`. See the module comment for every rule; 404 for anything the member cannot see.
  */
-export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Actor, reimbursementTransactionKey: number, input: { amount: number; expenseTransactionKey: number }): Promise<ReimbursementLinkDto> {
+export async function linkReimbursement(em: PostgreSqlEntityManager, actor: AccountActor, reimbursementTransactionKey: number, input: { amount: number; expenseTransactionKey: number }): Promise<ReimbursementLinkDto> {
   const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.REIMBURSEMENT_INVALID);
   const amount = big(input.amount);
   if (amount.lte(0) || !amount.round(AMOUNT_SCALE).eq(amount)) throw invalid(`The amount must be positive, with at most ${AMOUNT_SCALE} decimals`);
@@ -310,19 +308,19 @@ export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Acto
  * Remove the link `transactionReimbursementKey` from `transactionKey` (either side). 404 when the
  * member cannot see the transaction, or the link is not on it.
  */
-export async function unlinkReimbursement(em: EntityManager, actor: Actor, transactionKey: number, transactionReimbursementKey: number): Promise<void> {
+export async function unlinkReimbursement(em: EntityManager, actor: AccountActor, transactionKey: number, transactionReimbursementKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const transaction = await findVisible(tx, actor, transactionKey);
-    const findLink = (options: { lockMode?: LockMode.PESSIMISTIC_WRITE; refresh?: boolean } = {}) => tx.findOne(
+    const findLink = (options: { refresh?: boolean } = {}) => tx.findOne(
       TransactionReimbursement,
       { $or: [{ expenseTransactionKey: transaction }, { reimbursementTransactionKey: transaction }], deletedAt: null, tenantKey: getRef(tx, Tenant, actor.tenantKey), transactionReimbursementKey },
       { filters: { [HIDDEN_FILTER]: false }, ...options },
     );
-    // A link's two sides never change, so they can be read before they are locked. Deleting either
-    // side ends the link with these locks held: read it again once they are ours.
+    // A link's two sides never change, so they can be read before they are locked. Removing the link and
+    // deleting either side hold these locks too, so read it again once they are ours: it needs none itself.
     const found = await findLink();
     if (found) await lockTransactionRows(tx, actor.tenantKey, [found.expenseTransactionKey.transactionKey, found.reimbursementTransactionKey.transactionKey]);
-    const link = found && await findLink({ lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+    const link = found && await findLink({ refresh: true });
     if (!link) throw new NotFoundError('Reimbursement link not found');
     const other = link.expenseTransactionKey.transactionKey === transaction.transactionKey ? link.reimbursementTransactionKey : link.expenseTransactionKey;
     const counterpart = await tx.findOne(Transaction, { transactionKey: other.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: ['accountKey'] });
@@ -336,7 +334,7 @@ export async function unlinkReimbursement(em: EntityManager, actor: Actor, trans
 }
 
 /** The links of one transaction, either role, and how much is left to link on it. */
-export async function getTransactionReimbursements(em: PostgreSqlEntityManager, actor: Actor, transactionKey: number): Promise<TransactionReimbursementsDto> {
+export async function getTransactionReimbursements(em: PostgreSqlEntityManager, actor: AccountActor, transactionKey: number): Promise<TransactionReimbursementsDto> {
   const transaction = await findVisible(em, actor, transactionKey);
   const role = isTransfer(transaction) ? null : reimbursementRoleOf(transaction);
   const links = (await loadReimbursementLinks(em, actor, [transaction])).get(transaction.transactionKey) ?? [];
@@ -355,7 +353,7 @@ export async function getTransactionReimbursements(em: PostgreSqlEntityManager, 
  * The live links on `transactions` (either side) whose other side the member can also see, keyed by
  * transaction. One query for a page of rows.
  */
-export async function loadReimbursementLinks(em: PostgreSqlEntityManager, actor: Actor, transactions: Transaction[]): Promise<Map<number, ReimbursementLinkDto[]>> {
+export async function loadReimbursementLinks(em: PostgreSqlEntityManager, actor: AccountActor, transactions: Transaction[]): Promise<Map<number, ReimbursementLinkDto[]>> {
   const byTransaction = new Map<number, ReimbursementLinkDto[]>();
   if (transactions.length === 0) return byTransaction;
   const links = await em.find(
@@ -387,7 +385,7 @@ export async function loadReimbursementLinks(em: PostgreSqlEntityManager, actor:
  * and the merchant-or-amount rule give way to the text, matched in the description or the
  * merchant's name. Same merchant first, then the closest in time.
  */
-export async function suggestReimbursementCounterparts(em: EntityManager, actor: Actor, transactionKey: number, options: { limit: number; search?: string }): Promise<ReimbursementSuggestionDto[]> {
+export async function suggestReimbursementCounterparts(em: EntityManager, actor: AccountActor, transactionKey: number, options: { limit: number; search?: string }): Promise<ReimbursementSuggestionDto[]> {
   const anchor = await findVisible(em, actor, transactionKey);
   const role = reimbursementRoleOf(anchor);
   if (role === null || isTransfer(anchor) || !anchor.settlementCurrencyKey || !anchor.accountKey) return [];
@@ -476,7 +474,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
  * counting a link whose side is deleted anyway (`reimbursement-sql.ts`); this keeps the stored
  * links true too, so the other side can be linked again in full.
  */
-export async function removeReimbursementLinksOf(em: EntityManager, actor: Actor, transactions: Transaction[], now: Date): Promise<void> {
+export async function removeReimbursementLinksOf(em: EntityManager, actor: AccountActor, transactions: Transaction[], now: Date): Promise<void> {
   if (transactions.length === 0) return;
   const links = await em.find(
     TransactionReimbursement,

@@ -22,13 +22,9 @@ import { instanceEnableBankingCredentialProblems } from './enable-banking-instan
 import { signupGuardProblems } from './signup-guard';
 import { parseTrustProxy, type TrustProxySetting } from './trust-proxy';
 
-export type ApiEnv = Readonly<Record<string, string>>;
-
-export type AppEnv = ApiEnv | WorkerEnv;
+export type AppEnv = Readonly<Record<string, string>>;
 export type AppEnvironment = 'development' | 'production' | 'staging' | 'test';
 export type AppRole = Extract<ConfigurationRole, 'api' | 'worker'>;
-
-export type WorkerEnv = Readonly<Record<string, string>>;
 
 export class EnvValidationError extends Error {
   readonly problems: string[];

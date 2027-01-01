@@ -4,7 +4,7 @@ const changeToError = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const changeToLinked = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const changeToNoAccountsShared = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const findByState = vi.hoisted(() => vi.fn());
-const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ changeToError, changeToLinked, changeToNoAccountsShared, findByState })), transactional: vi.fn() }));
+const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ changeToError, changeToLinked, changeToNoAccountsShared, findByState, lockByState: findByState })), transactional: vi.fn() }));
 const revokeDeletedEnableBankingSession = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 const recordServiceEvent = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const decryptForConnection = vi.hoisted(() => vi.fn());
@@ -34,6 +34,7 @@ vi.mock('@service/enable-banking/enable-banking-credential.service', () => ({
 vi.mock('@service/enable-banking/enable-banking-initial-accounts.service', () => ({ createInitialEnableBankingAccounts }));
 vi.mock('@service/enable-banking/enable-banking-revocation', () => ({ revokeDeletedEnableBankingSession }));
 vi.mock('@service/analytics/service-events.service', async (importOriginal) => ({ ...await importOriginal<typeof import('@service/analytics/service-events.service')>(), recordServiceEvent }));
+vi.mock('@service/household/household-membership.service', () => ({ lockTenant: vi.fn() }));
 vi.mock('@service/enable-banking/legacy-bank-migration.service', () => ({ stageLegacyBankMigration }));
 vi.mock('@service/account/account-initial-sync-enqueue.service', () => ({ AccountInitialSyncQueueError, default: { enqueue } }));
 vi.mock('@utils/logger', () => ({ default: logger }));
@@ -66,7 +67,7 @@ describe('enableBankingCallback', () => {
     changeToNoAccountsShared.mockReset().mockResolvedValue(undefined);
     revokeDeletedEnableBankingSession.mockReset().mockResolvedValue(true);
     recordServiceEvent.mockReset().mockResolvedValue(undefined);
-    em.getRepository.mockReset().mockReturnValue({ changeToError, changeToLinked, changeToNoAccountsShared, findByState });
+    em.getRepository.mockReset().mockReturnValue({ changeToError, changeToLinked, changeToNoAccountsShared, findByState, lockByState: findByState });
     em.findOneOrFail.mockReset().mockResolvedValue({ bankConnectionKey: 42 });
     em.transactional.mockImplementation((work: (manager: typeof em) => unknown) => work(em));
     // The person who started the link is still a member who may change the household.

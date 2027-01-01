@@ -96,4 +96,8 @@ api.interceptors.response.use(
   },
 );
 
+export interface GetClient<T> {
+  get(url: string): Promise<{ data: T }>;
+}
+
 export default api;

@@ -566,7 +566,7 @@ for (const language of EMAIL_LANGUAGES) {
     const replying = await renderFirstDataEmail({ ...props, replyEnabled: true });
     const older = await renderFirstDataEmail({ ...props, arrivedIn: "portfolios", ctaShows: "portfolio" });
     const button = { en: ["See your transactions", "See your portfolio"], pt: ["Ver as transações", "Ver a carteira"], es: ["Ver las transacciones", "Ver la cartera"], it: ["Vedi le transazioni", "Vedi il portafoglio"], fr: ["Voir vos transactions", "Voir votre portefeuille"], de: ["Transaktionen ansehen", "Portfolio ansehen"] }[language];
-    assert.ok(portfolio.text.includes(button[0]!) && older.text.includes(button[1]!) && !older.text.includes(button[0]!), `first-data's button must name what it opens in ${language}`);
+    assert.ok(portfolio.text.includes(button[0]) && older.text.includes(button[1]) && !older.text.includes(button[0]), `first-data's button must name what it opens in ${language}`);
     subjects.add(email.subject).add(portfolio.subject);
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `first-data must declare ${language}`);
     for (const fact of [count, day]) {

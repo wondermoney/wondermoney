@@ -43,7 +43,7 @@ jest.mock('@/lib/telemetry/analytics', () => ({
   captureAnalyticsEvent: (...args: unknown[]) => mockCapture(...args),
 }))
 
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: false }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('@/features/example-data/example-data-option', () => ({ ExampleDataOption: () => null }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => false }))
 
@@ -237,7 +237,7 @@ describe('the fallback to the intro\'s answer', () => {
   it('the draft prefers the account\'s goals, then the intro\'s', async () => {
     const draft = await renderHook(
       ({ account, intro }: { account?: readonly string[]; intro: readonly OnboardingGoal[] }) => useGoalsDraft(account, intro),
-      { initialProps: { account: [] as readonly string[], intro: ['financial_freedom'] as readonly OnboardingGoal[] } },
+      { initialProps: { account: [], intro: ['financial_freedom'] } },
     )
     expect(draft.result.current[0]).toEqual(['financial_freedom'])
 

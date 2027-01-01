@@ -73,7 +73,7 @@ export function PortfolioImportConfirmStep({
     preview?.summary?.userSkippedRows ?? preview?.summary?.skippedRows ?? 0;
   const visibleSkippedRows = skippedRows || counts.skipped;
   const hasVisibleCounts =
-    counts.ready > 0 || counts.duplicates > 0 || counts.invalid > 0 || visibleSkippedRows > 0;
+    counts.ready > 0 || counts.duplicates > 0 || counts.invalid > 0 || counts.failed > 0 || visibleSkippedRows > 0;
 
   const readyTrades = preview?.summary.readyTrades;
   const direction = getPortfolioImportDirectionSource(preview);
@@ -122,6 +122,9 @@ export function PortfolioImportConfirmStep({
           ) : null}
           {counts.invalid > 0 ? (
             <SummaryLine label={t("portfolio-import-ledger-invalid")} value={counts.invalid} />
+          ) : null}
+          {counts.failed > 0 ? (
+            <SummaryLine label={t("portfolio-import-ledger-failed")} value={counts.failed} />
           ) : null}
           {visibleSkippedRows > 0 ? (
             <SummaryLine label={t("portfolio-import-ledger-skipped")} value={visibleSkippedRows} />

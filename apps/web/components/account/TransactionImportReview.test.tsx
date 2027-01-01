@@ -1081,9 +1081,9 @@ test("a PDF statement with no balances to check says so, and commits without ask
   );
   assert.equal(
     (
-      screen.getByRole("button", {
+      screen.getByRole<HTMLButtonElement>("button", {
         name: "Import 3 transactions",
-      }) as HTMLButtonElement
+      })
     ).disabled,
     false,
   );

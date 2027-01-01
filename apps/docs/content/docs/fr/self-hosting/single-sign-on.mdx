@@ -1,0 +1,120 @@
+---
+title: Authentification unique
+description: Permettez de se connecter avec votre propre fournisseur d’identité, comme Authentik ou Keycloak, et laissez ses groupes décider qui entre et qui est administrateur.
+---
+
+Si vous utilisez déjà un fournisseur d’identité pour vos autres services, WonderMoney peut s’en servir par OpenID Connect (OIDC). Les pages de connexion et d’inscription, sur le web et dans l’application mobile, proposent alors **Se connecter avec &lt;nom&gt;**, et les groupes de votre fournisseur décident qui peut se connecter et qui est administrateur du serveur.
+
+Les exemples ci-dessous utilisent `money.example.com` pour l’application web, `api.money.example.com` pour l’API, et `sso.example.com` ou `auth.example.com` pour le fournisseur d’identité. Sur une installation à un seul nom d’hôte, l’adresse de l’API est celle de l’application web.
+
+## Comment cela fonctionne [#how-it-works]
+
+1. La personne choisit **Se connecter avec &lt;nom&gt;** et se connecte sur la page de votre fournisseur, avec le second facteur et les règles que vous y avez définis.
+2. Le fournisseur la renvoie vers `<API_URL>/api/auth/callback/oidc`. L’API échange le code contre un jeton d’identité, avec PKCE et le secret du client, et vérifie la signature du jeton avec les clés que publie le fournisseur.
+3. WonderMoney lit l’adresse e-mail, l’attribut `email_verified` et celui des groupes, puis ouvre la session de la personne.
+
+L’API trouve le fournisseur par `<OIDC_ISSUER>/.well-known/openid-configuration` : le fournisseur doit donc être joignable en HTTPS depuis le conteneur de l’API.
+
+## Configurer votre fournisseur [#set-up-your-provider]
+
+### Authentik [#authentik]
+
+1. Dans l’interface d’administration, ouvrez **Applications → Providers → Create** et choisissez **OAuth2/OpenID Provider**.
+2. Réglez **Client type** sur **Confidential** et ajoutez l’URI de redirection `https://api.money.example.com/api/auth/callback/oidc` (strict).
+3. Sous **Signing Key**, choisissez un certificat. WonderMoney vérifie les jetons signés en RS256 avec les clés publiées du fournisseur ; sans clé de signature, Authentik signe avec le secret du client et la connexion échoue.
+4. Gardez les scopes `openid`, `email` et `profile`. Le scope `profile` d’Authentik comprend l’attribut `groups`.
+5. Ouvrez **Applications → Applications → Create**, nommez-la WonderMoney, donnez-lui le slug `wondermoney` et sélectionnez le fournisseur. Associez les groupes qui peuvent l’utiliser sous **Policy / Group / User Bindings** si vous voulez qu’Authentik lui-même refuse tous les autres.
+
+Copiez l’identifiant et le secret du client depuis le fournisseur. L’émetteur est l’URL de l’application, terminée par une barre oblique :
+
+```sh
+OIDC_ISSUER=https://sso.example.com/application/o/wondermoney/
+OIDC_CLIENT_ID=<client ID from Authentik>
+OIDC_CLIENT_SECRET=<client secret from Authentik>
+OIDC_DISPLAY_NAME=Authentik
+```
+
+### Keycloak [#keycloak]
+
+1. Dans votre realm (ici `home`), ouvrez **Clients → Create client**, gardez **OpenID Connect** et réglez **Client ID** sur `wondermoney`.
+2. Activez **Client authentication** et gardez **Standard flow**. Ajoutez `https://api.money.example.com/api/auth/callback/oidc` sous **Valid redirect URIs** et `https://money.example.com` sous **Web origins**.
+3. Copiez le secret depuis l’onglet **Credentials** du client.
+4. Par défaut, Keycloak ne met pas les groupes dans le jeton d’identité. Ouvrez **Client scopes → wondermoney-dedicated → Configure a new mapper → Group Membership**, réglez **Token Claim Name** sur `groups`, désactivez **Full group path** (sinon les groupes s’écrivent `/family` au lieu de `family`) et gardez **Add to ID token** activé.
+5. Keycloak envoie `email_verified` d’après le réglage **Email verified** de chaque utilisateur. Activez-le pour les personnes qui se connecteront, ou laissez Keycloak vérifier leurs adresses.
+
+```sh
+OIDC_ISSUER=https://auth.example.com/realms/home
+OIDC_CLIENT_ID=wondermoney
+OIDC_CLIENT_SECRET=<secret from the Credentials tab>
+OIDC_DISPLAY_NAME=Keycloak
+```
+
+### Autres fournisseurs [#other-providers]
+
+Tout fournisseur qui publie un document de découverte et signe les jetons d’identité avec une clé publiée fonctionne de la même façon : Authelia, Zitadel, Pocket ID et d’autres. Enregistrez `<API_URL>/api/auth/callback/oidc` comme URI de redirection et vérifiez que le jeton d’identité porte `email`, `email_verified` et, si vous utilisez des groupes, l’attribut des groupes.
+
+## Configurer WonderMoney [#configure-wondermoney]
+
+Ajoutez les variables au fichier `.env` à côté de `docker-compose.yml` et lancez `docker compose up -d`. Définissez-les sur l’API ; l’application web et l’application mobile apprennent l’existence du fournisseur par l’API. Si une variable `OIDC_` est définie sans l’émetteur, l’identifiant et le secret du client, l’API refuse de démarrer et nomme ce qui manque.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `OIDC_ISSUER` | L’URL de l’émetteur du fournisseur. Elle doit être en HTTPS ; `http` simple n’est accepté que sur `localhost` ou `127.0.0.1` |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Le client que vous avez enregistré |
+| `OIDC_DISPLAY_NAME` | Le nom sur le bouton : **Se connecter avec &lt;nom&gt;**. `SSO` par défaut ; 60 caractères au plus |
+| `OIDC_SCOPES` | Les scopes, séparés par des espaces ; ils doivent comprendre `openid`. `openid email profile` par défaut. Ajoutez le scope dont votre fournisseur a besoin pour les groupes, s’il en a un |
+| `OIDC_GROUPS_CLAIM` | L’attribut du jeton d’identité qui liste les groupes de la personne. `groups` par défaut |
+| `OIDC_ALLOWED_GROUPS` | Les groupes qui peuvent se connecter, séparés par des virgules |
+| `OIDC_ADMIN_GROUPS` | Les groupes, séparés par des virgules, dont les membres sont administrateurs du serveur |
+| `OIDC_AUTO_SIGNUP` | `true` crée des comptes à la première connexion même quand l’inscription est fermée |
+| `OIDC_ONLY` | `true` désactive la connexion par mot de passe |
+| `OIDC_TRUST_IDP_MFA` | `true` saute le code de l’application d’authentification de WonderMoney après une connexion OIDC |
+| `OIDC_ALLOW_UNVERIFIED_EMAIL` | `true` accepte une adresse e-mail que le fournisseur n’a pas vérifiée |
+
+## Qui peut se connecter [#who-may-sign-in]
+
+Avec `OIDC_ALLOWED_GROUPS=family,friends`, seuls les membres de `family` ou de `friends` peuvent se connecter par le fournisseur. Les membres d’un groupe d’administrateurs le peuvent toujours. Le contrôle a lieu à chaque connexion : une personne que vous retirez des groupes est donc refusée la fois suivante, avec un message qui indique que son compte n’est pas dans un groupe autorisé à utiliser ce serveur. Ses sessions déjà ouvertes continuent jusqu’à sa déconnexion ou leur expiration ; supprimez son compte WonderMoney pour lui couper l’accès aussitôt.
+
+Les nouveaux comptes suivent `SIGNUP_MODE` comme toute autre inscription : avec `invite`, seules les adresses invitées que votre fournisseur a vérifiées entrent, et avec `closed`, personne de nouveau. Définissez `OIDC_AUTO_SIGNUP=true` pour laisser plutôt votre fournisseur décider : toute personne qui peut s’y connecter reçoit un compte à sa première connexion. L’inscription par mot de passe suit toujours `SIGNUP_MODE`. Le premier compte d’un serveur vide est toujours permis, quel que soit le mode.
+
+## Administrateurs [#admins]
+
+Avec `OIDC_ADMIN_GROUPS=wondermoney-admins`, les membres de ce groupe sont administrateurs du serveur. WonderMoney lit les groupes à chaque connexion par le fournisseur et accorde ou retire ce droit en conséquence : retirer quelqu’un du groupe lui enlève donc ce droit à sa prochaine connexion. Seule cette réponse par oui ou par non est gardée ; WonderMoney ne conserve ni les jetons du fournisseur ni la liste des groupes. Sans `OIDC_ADMIN_GROUPS`, la connexion ne touche pas à ce droit.
+
+Sur un nouveau serveur, le premier compte est l’administrateur du serveur. Si `OIDC_ADMIN_GROUPS` est défini, cette règle ne s’applique pas : les groupes décident pour tous les comptes, le premier compris, quelle que soit la façon dont il a été créé. Un compte créé avec un mot de passe ou Google est alors un compte ordinaire jusqu’à ce que vous lui accordiez ce droit à la main. Placez-vous dans un groupe d’administrateurs avant de créer le premier compte.
+
+Les administrateurs peuvent ouvrir la page [État de la synchronisation bancaire](/fr/docs/self-hosting/bank-sync-health). Cette page montre aussi comment rendre quelqu’un administrateur sans l’authentification unique.
+
+## Adresses e-mail et comptes existants [#email-addresses-and-existing-accounts]
+
+Le jeton d’identité doit indiquer que l’adresse est vérifiée (`email_verified: true`) ; sinon, la connexion est refusée. Si votre fournisseur ne vérifie pas les adresses, `OIDC_ALLOW_UNVERIFIED_EMAIL=true` laisse entrer ces personnes, avec de nouveaux comptes dont l’adresse n’est pas vérifiée.
+
+Quand quelqu’un a déjà un compte WonderMoney avec la même adresse, par exemple créé avec un mot de passe avant que vous n’ajoutiez l’authentification unique, la première connexion par le fournisseur s’y rattache, mais seulement si les deux côtés ont vérifié l’adresse : l’attribut `email_verified` du fournisseur, et le lien de vérification du compte lui-même. Sinon, la connexion est refusée, pour que personne ne puisse s’emparer d’un compte en enregistrant son adresse ailleurs. Pour rattacher un compte dont l’adresse n’a jamais été vérifiée, connectez-vous d’abord avec le mot de passe et suivez un lien de vérification (l’avis de vérification des fonctionnalités d’IA en envoie un ; avec le pilote d’e-mail log, le lien est écrit dans le journal de l’API), puis connectez-vous par le fournisseur.
+
+## Authentification à deux facteurs [#two-factor-authentication]
+
+Un compte qui a une application d’authentification configurée dans WonderMoney doit en saisir le code après une connexion par le fournisseur, comme après une connexion avec Google. Si votre fournisseur exige déjà un second facteur, définissez `OIDC_TRUST_IDP_MFA=true` pour sauter le code de WonderMoney lors des connexions par le fournisseur. Les connexions par mot de passe et avec Google le demandent toujours.
+
+## Authentification unique seulement [#single-sign-on-only]
+
+Une fois que l’authentification unique fonctionne, `OIDC_ONLY=true` désactive sur le serveur la connexion, l’inscription et la réinitialisation par mot de passe, et les applications web et mobile masquent ces formulaires. Vérifiez que vous pouvez vous connecter par le fournisseur avant de le définir ; pour revenir en arrière, supprimez la variable et redémarrez.
+
+Les clés d’accès continuent de fonctionner avec `OIDC_ONLY`. Une clé d’accès ne peut être ajoutée que dans une session déjà ouverte, elle ne peut pas être hameçonnée, et elle permet d’entrer quand le fournisseur est en panne. Si vous retirez du fournisseur une personne qui avait une clé d’accès, supprimez aussi son compte WonderMoney.
+
+## L’application mobile [#the-mobile-app]
+
+L’application ouvre la page de connexion de votre fournisseur dans un navigateur intégré, comme elle le fait pour l’autorisation d’une banque, et revient à l’application une fois terminé. Pour cela, l’adresse de votre fournisseur doit utiliser HTTPS. Quand la connexion est refusée, la raison s’affiche dans cette fenêtre de navigateur.
+
+## Quand la connexion échoue [#when-sign-in-fails]
+
+L’application web montre la raison sur sa page d’erreur de connexion. La valeur `error` dans l’adresse de cette page la nomme :
+
+| `error` | Signification |
+|---|---|
+| `OIDC_GROUP_NOT_ALLOWED` | La personne n’est ni dans `OIDC_ALLOWED_GROUPS` ni dans `OIDC_ADMIN_GROUPS`. Vérifiez le nom de l’attribut des groupes et, sur Keycloak, **Full group path** |
+| `OIDC_EMAIL_NOT_VERIFIED` | `email_verified` dans le jeton d’identité ne vaut pas `true` |
+| `account_not_linked` | Un compte avec cette adresse existe, mais l’une des deux adresses n’est pas vérifiée |
+| `SIGNUP_DISABLED` | Un nouveau compte, et `SIGNUP_MODE` ne le permet pas. Voyez `OIDC_AUTO_SIGNUP` |
+| `invalid_code`, `unable_to_get_user_info` | L’échange du code ou la vérification du jeton d’identité a échoué. Vérifiez le secret du client, l’URI de redirection et, sur Authentik, la clé de signature. Le journal de l’API a les détails |
+
+Si le bouton n’apparaît pas, ouvrez `<API_URL>/v1/instance` : `features.oidc` vaut null jusqu’à ce que les trois variables obligatoires soient définies. Si l’API ne peut pas joindre le fournisseur au démarrage, elle réessaie à la connexion suivante.

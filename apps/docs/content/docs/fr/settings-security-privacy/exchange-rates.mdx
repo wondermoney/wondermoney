@@ -1,0 +1,16 @@
+---
+title: Taux de change automatiques
+description: Comment WonderMoney garde les conversions de devises à jour sans configuration.
+---
+
+WonderMoney récupère automatiquement les taux de référence de la Banque centrale européenne les jours ouvrés. Vous n’avez pas à saisir de taux de change dans l’application web.
+
+## Ce qui se met à jour automatiquement [#what-updates-automatically]
+
+Après une mise à jour réussie des taux, le worker recalcule en arrière-plan les montants estimés ou non convertis des transactions et les soldes des comptes dans une autre devise. Les rapports et le patrimoine net utilisent les taux disponibles au moment où vous les demandez.
+
+## Quand un taux manque [#when-a-rate-is-missing]
+
+La source couvre [30 devises](/fr/docs/accounts-transactions/currencies-exchange-rates#currencies-that-convert). Une devise ou une date passée absente peut laisser un montant sans conversion ; le montant d’origine reste visible et le total explique ce qui a été laissé de côté. Un taux disponible plus ancien peut être marqué comme estimé.
+
+[En savoir plus sur les mentions de conversion](/fr/docs/accounts-transactions/currencies-exchange-rates)

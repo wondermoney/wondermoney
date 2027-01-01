@@ -44,7 +44,7 @@ test("RadioCardGroup renders labelled cards and calls onChange with the selected
     />,
   );
 
-  const avg = screen.getByRole("radio", { name: /Average/ }) as HTMLInputElement;
+  const avg = screen.getByRole<HTMLInputElement>("radio", { name: /Average/ });
   assert.equal(avg.checked, false);
   await user.click(avg);
   assert.deepEqual(onChange.mock.calls, [["average"]]);

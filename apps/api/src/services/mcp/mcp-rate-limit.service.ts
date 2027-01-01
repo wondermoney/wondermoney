@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * Per-token cap on MCP tool calls.
  *
@@ -30,7 +32,7 @@ interface ToolCallWindow {
 /** Credential key to its window, in the order the windows started. */
 const windows = new Map<string, ToolCallWindow>();
 
-export function mcpToolCallsPerMinute(env: Readonly<Record<string, string | undefined>> = process.env): number {
+export function mcpToolCallsPerMinute(env: ConfigurationSource = process.env): number {
   const configured = Number.parseInt(env['MCP_TOOL_CALLS_PER_MINUTE'] ?? '', 10);
   return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_MCP_TOOL_CALLS_PER_MINUTE;
 }

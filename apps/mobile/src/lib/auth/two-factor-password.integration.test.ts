@@ -55,7 +55,7 @@ describe('two-factor and the account password', () => {
 
   const start = (accountPassword: string | null) => {
     const server = createServer(accountPassword)
-    globalThis.fetch = server.fetchImpl as typeof fetch
+    globalThis.fetch = server.fetchImpl
     const values = new Map<string, string>()
     const storage: BetterAuthExpoStorage = {
       getItem: (key) => values.get(key) ?? null,

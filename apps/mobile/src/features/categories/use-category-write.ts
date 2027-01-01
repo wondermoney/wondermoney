@@ -162,11 +162,11 @@ export function useCategoryWrite() {
       }
       if (input.type === 'edit') {
         const current = findVisibleCategory(categories, input.categoryId)
-        if (!current || !isEditAllowed(current, parsed as CategoryEditWrite)) throw new CategoryWriteBlockedError('Only visible user categories can be edited; a system category only takes countsAsSpending.')
+        if (!current || !isEditAllowed(current, parsed)) throw new CategoryWriteBlockedError('Only visible user categories can be edited; a system category only takes countsAsSpending.')
       }
       const frozen = Object.freeze(input.type === 'create'
         ? { type: 'create' as const, payload: parsed as CategoryCreateWrite }
-        : { type: 'edit' as const, categoryId: input.categoryId, payload: parsed as CategoryEditWrite })
+        : { type: 'edit' as const, categoryId: input.categoryId, payload: parsed })
       inFlight.current = true
       try {
         if (frozen.type === 'create') await lost.beforeCreate()

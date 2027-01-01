@@ -28,7 +28,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
     },
   );
   const formatCurrency = useFormatCurrency();
-  const quoteCurrency = companyInfo?.companyInformation.currency;
+  const quoteCurrency = companyInfo?.companyInformation?.currency;
   const isQuoteCurrencyUnavailable = isCompanyInfoError || (!isCompanyInfoLoading && !quoteCurrency);
 
   if (isLoading) {
@@ -98,7 +98,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
                 {t("target-low")}
               </Text>
               <Text className="font-mono text-base font-semibold text-foreground">
-                <Amount value={data.priceTarget.targetLow} currency={quoteCurrency!} {...unitPriceDigits(data.priceTarget.targetLow, quoteCurrency)} />
+                <Amount value={data.priceTarget.targetLow} currency={quoteCurrency} {...unitPriceDigits(data.priceTarget.targetLow, quoteCurrency)} />
               </Text>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
@@ -106,7 +106,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
                 {t("consensus-target")}
               </Text>
               <Text className="font-mono text-base font-semibold text-foreground">
-                <Amount value={data.priceTarget.targetConsensus} currency={quoteCurrency!} {...unitPriceDigits(data.priceTarget.targetConsensus, quoteCurrency)} />
+                <Amount value={data.priceTarget.targetConsensus} currency={quoteCurrency} {...unitPriceDigits(data.priceTarget.targetConsensus, quoteCurrency)} />
               </Text>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
@@ -114,7 +114,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
                 {t("target-high")}
               </Text>
               <Text className="font-mono text-base font-semibold text-foreground">
-                <Amount value={data.priceTarget.targetHigh} currency={quoteCurrency!} {...unitPriceDigits(data.priceTarget.targetHigh, quoteCurrency)} />
+                <Amount value={data.priceTarget.targetHigh} currency={quoteCurrency} {...unitPriceDigits(data.priceTarget.targetHigh, quoteCurrency)} />
               </Text>
             </div>
           </div>

@@ -17,7 +17,7 @@ const mockDetail = { data: { portfolio: saved }, error: null, isAccessTransition
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ portfolioId: '7' }), usePreventRemove: (prevent: boolean) => { mockPreventRemove(prevent); return jest.fn() }, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { write: mockWrite } }, blockAccess: jest.fn(), signOut: jest.fn() }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: false }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [] } }) }))
 jest.mock('./use-portfolio-metadata', () => ({ usePortfolioMetadata: () => mockDetail }))
 

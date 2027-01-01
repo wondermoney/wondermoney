@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { DI } from '@app/database/di';
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
@@ -109,14 +110,14 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // Households before the person's row, as every change to who is in a household takes them.
     await lockHouseholdsOf(txEm, appuser.appuserKey);
     // On the transaction's own connection: anywhere else the row lock ends before the deletion starts.
-    const locked = await txEm.getConnection().execute<LockedAccount>(
+    const locked = await queryOne<LockedAccount>(
+      txEm.getConnection(),
       `select "account_type" as "accountType", "deleted_at" as "deletedAt", "email_address" as "emailAddress",
               "external_user_id" as "externalUserId", "first_name" as "firstName", "language"
          from "appuser" where "appuser_key" = ? for update`,
       [appuser.appuserKey],
-      'get',
       txEm.getTransactionContext(),
-    ) as LockedAccount | undefined;
+    );
     if (locked?.deletedAt) return { alreadyDeleted: true };
     const externalUserId = locked?.externalUserId ?? appuser.externalUserId;
     // Commit the retry with the anonymisation. If the process stops after commit, the daily

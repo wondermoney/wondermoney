@@ -128,7 +128,7 @@ describe('analytics outbox worker', () => {
       expect.objectContaining({ limit: expect.any(Number), lockMode: LockMode.PESSIMISTIC_PARTIAL_WRITE }),
     );
     expect(harness.execute).toHaveBeenCalledWith(
-      expect.stringMatching(/for update of outbox, appuser skip locked/i),
+      expect.stringMatching(/for update of outbox skip locked\s+for no key update of appuser skip locked/i),
       [expect.any(Number)],
       'all',
       DELIVERY_TRANSACTION,
@@ -412,7 +412,7 @@ describe('analytics outbox worker', () => {
     const nativeDelete = vi.fn().mockResolvedValue(0);
 
     await expect(handleAnalyticsOutboxJob({
-      em: { ...harness.em, nativeDelete } as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      em: { ...harness.em, nativeDelete },
       env: { ANALYTICS_OUTBOX_MODE: 'off' },
       logger: harness.logger,
       posthogClient: harness.posthog,

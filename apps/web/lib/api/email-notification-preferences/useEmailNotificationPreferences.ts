@@ -1,20 +1,16 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 
-import api from "../api";
+import api, { type GetClient } from "../api";
+import type { ApiError } from "../errors";
 import { emailNotificationPreferenceQueryKeys } from "./queryKeys";
 import type {
-  EmailNotificationPreferencesApiError,
   EmailNotificationPreferencesResponse,
 } from "./types";
 
-export interface EmailNotificationPreferencesGetClient {
-  get: <T>(url: string) => Promise<{ data: T }>;
-}
-
 export async function getEmailNotificationPreferences(
-  apiClient: EmailNotificationPreferencesGetClient = api,
+  apiClient: GetClient<EmailNotificationPreferencesResponse> = api,
 ): Promise<EmailNotificationPreferencesResponse> {
-  const { data } = await apiClient.get<EmailNotificationPreferencesResponse>(
+  const { data } = await apiClient.get(
     "/v1/user/me/email-notification-preferences",
   );
   return data;
@@ -26,7 +22,7 @@ export default function useEmailNotificationPreferences<
   options?: Omit<
     UseQueryOptions<
       EmailNotificationPreferencesResponse,
-      EmailNotificationPreferencesApiError,
+      ApiError,
       R
     >,
     "queryKey" | "queryFn"

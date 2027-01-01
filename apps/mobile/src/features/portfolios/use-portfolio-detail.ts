@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -29,28 +29,27 @@ export function usePortfolioDetail(portfolioId: number | null, period: Portfolio
   if (!runtime) throw new Error('usePortfolioDetail requires an authenticated runtime')
   const validId = portfolioId !== null && isValidPortfolioId(portfolioId)
   const keyId = validId ? portfolioId : 0
-  const readPortfolioDashboard = () => readDashboard(
-    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!, period)),
-    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!, period, LEGACY_DASHBOARD_INCLUDE)),
+  const readPortfolioDashboard = (portfolioId: number) => readDashboard(
+    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId, period)),
+    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId, period, LEGACY_DASHBOARD_INCLUDE)),
   )
 
   const metadata = useQuery({
     queryKey: portfolioKey(runtime.epochId, keyId),
-    queryFn: () => runtime.apiClient.read(createPortfolioEndpoint(portfolioId!)),
-    enabled: validId,
+    queryFn: validId ? () => runtime.apiClient.read(createPortfolioEndpoint(portfolioId)) : skipToken,
     ...conservativePortfolioQueryOptions,
   })
   const canLoadFinancialData = validId && metadata.data !== undefined
   const dashboard = useQuery({
     queryKey: portfolioDashboardKey(runtime.epochId, keyId, period),
-    queryFn: () => readPortfolioDashboard(),
+    queryFn: validId ? () => readPortfolioDashboard(portfolioId) : skipToken,
     enabled: canLoadFinancialData,
     placeholderData: keepWhilePeriodChanges(portfolioDashboardKey(runtime.epochId, keyId, period)),
     ...conservativePortfolioQueryOptions,
   })
   const holdings = useQuery({
     queryKey: portfolioHoldingsKey(runtime.epochId, keyId),
-    queryFn: () => runtime.apiClient.read(createPortfolioHoldingsEndpoint(portfolioId!)),
+    queryFn: validId ? () => runtime.apiClient.read(createPortfolioHoldingsEndpoint(portfolioId)) : skipToken,
     enabled: canLoadFinancialData,
     ...conservativePortfolioQueryOptions,
   })
@@ -78,7 +77,7 @@ export function usePortfolioDetail(portfolioId: number | null, period: Portfolio
     isRefreshing: hasData && (metadata.isFetching || dashboard.isFetching || holdings.isFetching),
     refetch: async () => {
       const metadataResult = await metadata.refetch()
-      if (metadataResult.data !== undefined) {
+      if (validId && metadataResult.data !== undefined) {
         // Metadata gates these queries. Fetch through the client explicitly so
         // a retry made while they are disabled still recovers both datasets;
         // calling their refetch functions here can be a no-op before React has
@@ -86,13 +85,13 @@ export function usePortfolioDetail(portfolioId: number | null, period: Portfolio
         await Promise.all([
           queryClient.fetchQuery({
             queryKey: portfolioDashboardKey(runtime.epochId, keyId, period),
-            queryFn: () => readPortfolioDashboard(),
+            queryFn: () => readPortfolioDashboard(portfolioId),
             ...conservativePortfolioQueryOptions,
             staleTime: 0,
           }),
           queryClient.fetchQuery({
             queryKey: portfolioHoldingsKey(runtime.epochId, keyId),
-            queryFn: () => runtime.apiClient.read(createPortfolioHoldingsEndpoint(portfolioId!)),
+            queryFn: () => runtime.apiClient.read(createPortfolioHoldingsEndpoint(portfolioId)),
             ...conservativePortfolioQueryOptions,
             staleTime: 0,
           }),

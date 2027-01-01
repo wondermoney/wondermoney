@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type AutocompleteSource,
   type AutocompleteState,
   createAutocomplete,
 } from "@algolia/autocomplete-core";
@@ -210,7 +209,7 @@ export function useTickerAutocomplete({
                 onSelectedRef.current(item.symbol, item);
               },
             },
-          ] as AutocompleteSource<TickerAutocompleteHit>[];
+          ];
         },
       }),
     [acceptsTypedTicker, autocompleteId, lookUp, search, t],

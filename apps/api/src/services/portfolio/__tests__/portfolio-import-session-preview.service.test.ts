@@ -199,6 +199,23 @@ describe('portfolio import session preview service', () => {
     expect(result.summary.failureClass).toBe(failureClass);
   });
 
+  // A file mapped by hand keeps the `parserError` of its first read, and can have the other notes too.
+  it.each([
+    ['partly imported', PortfolioImportSessionStatus.PARTIAL, { importedRows: 1, readyRows: 0, skippedRows: 1, terminalKind: 'partial_success' }, 'Some rows were not imported'],
+    ['partly imported, after assets that were matched by hand', PortfolioImportSessionStatus.PARTIAL, { assetResolutionError: {}, readyRows: 0, terminalKind: 'partial_success' }, 'Some rows were not imported'],
+    ['partly imported, with a row that failed', PortfolioImportSessionStatus.PARTIAL, { failureReason: 'First failed row: Invalid date', readyRows: 0, terminalKind: 'partial_success' }, 'First failed row: Invalid date'],
+    ['all there already', PortfolioImportSessionStatus.FAILED, { duplicateRows: 2, readyRows: 0, terminalKind: 'duplicate_only' }, undefined],
+    ['ready to import', PortfolioImportSessionStatus.READY_TO_IMPORT, { readyRows: 2 }, undefined],
+    ['still to be mapped', PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, { totalRows: 2 }, 'The file could not be read'],
+  ])('doesn\'t say that a file it read could not be read: %s', async (_case, status, summaryJson, failureReason) => {
+    getOwnedSession.mockResolvedValueOnce({ ...session, status, summaryJson: { parserError: 'UNSUPPORTED_SHAPE', ...summaryJson } });
+    mockEmptyRelatedData();
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.summary.failureReason).toBe(failureReason);
+  });
+
   it.each([
     { parseWorkerError: { code: 'WORKER_FAILED', message: 'PRIVATE storage message' } },
     { failureReason: 'PRIVATE database detail' },

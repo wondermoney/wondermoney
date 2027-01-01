@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -371,7 +371,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     if (openedFrom) {
       // The report is still there underneath, as it was left; a link opened on its own has none.
       if (router.canGoBack()) router.back()
-      else router.replace('/reports' as Href)
+      else router.replace('/reports')
     } else router.replace(perAccount && accountId ? `/accounts/${accountId}` : '/accounts')
   }
 
@@ -395,9 +395,9 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     freshness={perAccount ? null : freshness}
     reportSource={source}
     onBack={() => void guard.leave(goBack)}
-    onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
-    onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
-    onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
+    onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) })}
+    onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) })}
+    onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan')}
     onFiltersChange={setFilters}
     onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch(), keptRow.check(), refetchAccess()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}
@@ -436,9 +436,10 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     focusTransactionId={focusTransactionId}
     readOnlyAccountIds={readOnlyAccountIds}
     members={members}
+    canWrite={access === 'allowed'}
     accountAttributions={accountAttributions}
     onSaveOpeningBalance={saveOpeningBalance}
-    onSetSpentBy={members.multiMember && !members.readOnly ? runSetSpentBy : undefined}
+    onSetSpentBy={members.multiMember && access === 'allowed' ? runSetSpentBy : undefined}
   />
   {reimburseRow ? (
     <TransactionReimbursementScreen

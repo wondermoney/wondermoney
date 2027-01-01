@@ -18,7 +18,7 @@ const SUPPORTED_BY_COMPACT_NAME = new Map<string, csv.SupportedBanks>(csv.SUPPOR
 
 export function resolveAccountCsvImportFormat(institutionName: null | string | undefined): AccountCsvImportFormat {
   if (!institutionName) return { format: 'generic' };
-  if (csv.SUPPORTED_BANKS_CSV_IMPORT.includes(institutionName.toLowerCase() as csv.SupportedBanks)) {
+  if (csv.SUPPORTED_BANKS_CSV_IMPORT.includes(institutionName.toLowerCase())) {
     return { bankName: institutionName, format: 'bank' };
   }
   const supported = SUPPORTED_BY_COMPACT_NAME.get(compact(institutionName));

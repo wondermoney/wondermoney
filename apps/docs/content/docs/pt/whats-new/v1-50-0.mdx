@@ -1,0 +1,30 @@
+---
+title: WonderMoney 1.50.0
+description: Volta a guardar se a ligação falhar, anula um pagamento feito com um objetivo e revê os investimentos antes de os importares.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.50.0)
+
+## Atualizar
+
+Atualiza a API e o processo em segundo plano antes da aplicação web ou ao mesmo tempo. Ao arrancar, a API cria uma tabela para as chaves dos pedidos. O processo em segundo plano elimina as chaves expiradas. Esta migração dispensa novas definições, passos manuais e uma cópia de segurança adicional.
+
+## Novo
+
+- Se a ligação falhar antes de receberes uma resposta, podes voltar a guardar na aplicação web sem duplicar o registo.
+- Antes de confirmares a importação de investimentos, vê quantas compras, vendas e dividendos o ficheiro vai adicionar.
+- Partilha uma conta com todo o agregado, incluindo quem entrar mais tarde.
+- Ao [pagar uma despesa com um objetivo](/pt/docs/goals-loans/create-fund-goal), vê quanto falta pagar. Anula o pagamento na atividade do objetivo para lhe devolveres o dinheiro.
+- Consulta os dados e os principais indicadores da empresa na página do mercado.
+- Lê a ajuda em alemão e as primeiras secções em francês.
+
+## Correções
+
+- Ao guardares um formulário, manténs as alterações que outra pessoa fez aos campos em que não mexeste.
+- A importação de investimentos deixou de bloquear as operações de outros agregados que usam a mesma moeda.
+- Se a Enable Banking recusar a tua chave, a sessão mantém-se aberta e a aplicação indica onde podes substituir a chave.
+- Os orçamentos com vários anos de saldos transitados abrem mais depressa.
+
+## Agradecimentos
+
+- @nip10

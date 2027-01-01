@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addCategory, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -18,8 +19,8 @@ async function categorySpending(household: Household) {
 
 async function categorySpendingResponse(household: Household, query: Record<string, string> = {}) {
   let body: unknown;
-  const res = { json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) } as unknown as Response;
-  const req = { body: {}, headers: {}, params: {}, query, tenant: household.tenant, user: household.appuser } as unknown as Request;
+  const res = mockRes({ json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) });
+  const req = mockReq({ body: {}, headers: {}, params: {}, query, tenant: household.tenant, user: household.appuser });
   await (getCategorySpending as Handler)(req, res, () => undefined);
   return body as { categorySpending: unknown[]; totalSpending?: number };
 }

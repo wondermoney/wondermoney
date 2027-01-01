@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import type { EntityManager } from '@mikro-orm/core';
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -21,7 +23,7 @@ function createEm(overrides: Partial<{ accountType: unknown; currency: unknown; 
   flush.mockResolvedValue(undefined);
   const em = {
     count: vi.fn().mockResolvedValue(0),
-    create: vi.fn((_entity: unknown, data: unknown) => data),
+    create: vi.fn((_entity: unknown, data: Record<string, unknown>) => data),
     find: vi.fn().mockResolvedValue([]),
     // No other account is on, or served by, a connection it retires.
     findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
@@ -63,7 +65,8 @@ describe('createInitialEnableBankingAccounts', () => {
 
   it('skips a session account its owner holds in another household, and links the rest', async () => {
     const em = createEm({ heldElsewhere: { accountKey: 7, tenantKey: { tenantKey: 4 } } });
-    const findOne = em.findOne.getMockImplementation()!;
+    const findOne = em.findOne.getMockImplementation();
+  assert.ok(findOne);
     em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => (where['accountId'] === 'acc-2' && (where['tenantKey'] as undefined | { $ne?: unknown })?.$ne !== undefined ? null : findOne(entity, where)));
 
     const result = await createInitialEnableBankingAccounts(em as unknown as EntityManager, connection(), [{ currency: 'EUR', uid: 'acc-1' }, { currency: 'EUR', uid: 'acc-2' }]);
@@ -79,7 +82,7 @@ describe('createInitialEnableBankingAccounts', () => {
     ]);
 
     expect(result).toMatchObject({ accountsCreated: 1, accountsSkipped: 0 });
-    const createdInstitution = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([entity]) => (entity as { name?: string }).name === 'AccountFinancialInstitution')?.[1];
+    const createdInstitution = em.create.mock.calls.find(([entity]) => (entity as { name?: string }).name === 'AccountFinancialInstitution')?.[1];
     expect(createdInstitution).toMatchObject({ id: 'enable_banking:pt:test-bank', provider: 'enable_banking' });
     expect(result.accounts[0]).toMatchObject({ accountId: 'acc-1', accountName: 'Checking', accountNumber: 'PT50000000000000000000000' });
     expect(result.accounts[0]?.enableBankingConnectionKey).toEqual(connection());
@@ -153,7 +156,7 @@ describe('createInitialEnableBankingAccounts', () => {
   it('reuses an already-created institution rather than creating a second one', async () => {
     const em = createEm({ institution: { accountFinancialInstitutionKey: 1 } });
     await createInitialEnableBankingAccounts(em as unknown as EntityManager, connection(), [{ currency: 'EUR', uid: 'acc-1' }, { currency: 'EUR', uid: 'acc-2' }]);
-    const institutionCreateCalls = (em.create as unknown as { mock: { calls: [unknown, unknown][] } }).mock.calls.filter(([entity]) => (entity as { name?: string }).name === 'AccountFinancialInstitution');
+    const institutionCreateCalls = (em.create as { mock: { calls: [unknown, unknown][] } }).mock.calls.filter(([entity]) => (entity as { name?: string }).name === 'AccountFinancialInstitution');
     expect(institutionCreateCalls).toHaveLength(0);
   });
 

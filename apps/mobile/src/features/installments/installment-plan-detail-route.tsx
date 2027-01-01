@@ -66,7 +66,8 @@ export function InstallmentPlanDetailRoute() {
         onRetry={async () => { await query.refetch() }}
         state={state}
       />
-      {editing && state.status === 'loaded' && writablePlan?.installmentPlanKey === editing.installmentPlanKey ? (
+      {/* Open, it stays when the card becomes view only: the refused save says why. */}
+      {editing && state.status === 'loaded' && state.plan.installmentPlanKey === editing.installmentPlanKey ? (
         <InstallmentPlanEditor key={editing.installmentPlanKey} plan={editing} onClose={() => setEditing(null)} />
       ) : null}
     </>

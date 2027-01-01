@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * The largest PDF statement an import reads (`services/transaction-import/pdf-statement/`):
  * `STATEMENT_IMPORT_MAX_BYTES` (10 MB by default) and `STATEMENT_IMPORT_MAX_PAGES` (20 pages by
@@ -14,9 +16,7 @@ export interface StatementImportLimits {
 export const DEFAULT_STATEMENT_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_STATEMENT_IMPORT_MAX_PAGES = 20;
 
-type Env = Readonly<Record<string, string | undefined>>;
-
-export function statementImportLimits(env: Env = process.env): StatementImportLimits {
+export function statementImportLimits(env: ConfigurationSource = process.env): StatementImportLimits {
   return {
     maxBytes: positiveWhole(env['STATEMENT_IMPORT_MAX_BYTES']) ?? DEFAULT_STATEMENT_IMPORT_MAX_BYTES,
     maxPages: positiveWhole(env['STATEMENT_IMPORT_MAX_PAGES']) ?? DEFAULT_STATEMENT_IMPORT_MAX_PAGES,

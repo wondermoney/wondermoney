@@ -305,8 +305,8 @@ test("rollover can be turned on without a starting balance", async () => {
 
 test("a saved adjustment opens as it is, and saving without a change sends nothing", async () => {
   renderSheet({ adjustment: -30.5, rolloverEnabled: true });
-  assert.equal((screen.getByRole("textbox", { name: texts.label }) as HTMLInputElement).value, "30.5");
-  assert.equal((screen.getByRole("radio", { name: texts["take-out"] }) as HTMLInputElement).checked, true);
+  assert.equal(screen.getByRole<HTMLInputElement>("textbox", { name: texts.label }).value, "30.5");
+  assert.equal(screen.getByRole<HTMLInputElement>("radio", { name: texts["take-out"] }).checked, true);
   await save();
 
   await vi.waitFor(() => expect(mocks.onOpenChange).toHaveBeenCalledWith(false));

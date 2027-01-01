@@ -208,7 +208,7 @@ export async function findTransactionsSharingIds(em: Pick<EntityManager, 'find'>
     Transaction,
     {
       $or: [
-        excludeExpired({ $or: [{ internalTransactionId: { $in: unique } }, madeOf('internal_transaction_id')] } as FilterQuery<Transaction>),
+        excludeExpired({ $or: [{ internalTransactionId: { $in: unique } }, madeOf('internal_transaction_id')] }),
         { nordigenInternalTransactionId: { $in: unique } },
         madeOf('nordigen_internal_transaction_id'),
       ],
@@ -218,7 +218,11 @@ export async function findTransactionsSharingIds(em: Pick<EntityManager, 'find'>
     { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionMerchantKey', 'transactionStatusKey'] },
   );
   const [wanted, wantedBases] = [new Set(ids), new Set(bases)];
-  const isWanted = (id: null | string | undefined): id is string => Boolean(id) && (wanted.has(id!) || wantedBases.has(id!.split(csv.OWN_ID_SEPARATOR, 1)[0]!));
+  const isWanted = (id: null | string | undefined): id is string => {
+    if (!id) return false;
+    const [base] = id.split(csv.OWN_ID_SEPARATOR, 1);
+    return wanted.has(id) || (base !== undefined && wantedBases.has(base));
+  };
   return rows.flatMap((transaction) => {
     const fingerprint = isExpiredStatusName(transaction.transactionStatusKey?.name) ? undefined : transaction.internalTransactionId;
     const id = [transaction.nordigenInternalTransactionId, fingerprint].find(isWanted);
@@ -243,7 +247,7 @@ export async function findTransactionsUnderLineIds(em: Pick<EntityManager, 'find
   ) as unknown as Transaction[];
   return rows.flatMap((transaction) => {
     const fingerprint = isExpiredStatusName(transaction.transactionStatusKey?.name) ? undefined : transaction.internalTransactionId;
-    const id = [transaction.nordigenInternalTransactionId, fingerprint].find((candidate) => Boolean(candidate) && wanted.has(candidate!));
+    const id = [transaction.nordigenInternalTransactionId, fingerprint].find((candidate) => candidate && wanted.has(candidate));
     return id ? [{ id, transaction }] : [];
   });
 }
@@ -270,7 +274,11 @@ export async function findStatementLines(em: Pick<EntityManager, 'find'>, accoun
     } as FilterQuery<Transaction>),
     { fields: LINE_FIELDS, filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionStatusKey'] },
   ) as unknown as Transaction[];
-  return rows.map((transaction) => ({ id: transaction.nordigenInternalTransactionId!, transaction }));
+  return rows.map((transaction) => {
+    const id = transaction.nordigenInternalTransactionId;
+    if (!id) throw new Error('Missing transaction reference');
+    return { id, transaction };
+  });
 }
 
 /**

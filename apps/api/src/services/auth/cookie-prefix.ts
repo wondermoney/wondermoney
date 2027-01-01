@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 const HOSTED_PRODUCTION_API_ORIGIN = 'https://api.wonder.money';
 
 /**
@@ -9,7 +11,7 @@ const HOSTED_PRODUCTION_API_ORIGIN = 'https://api.wonder.money';
  * clients look for. `AUTH_COOKIE_PREFIX` overrides both.
  */
 export function resolveAuthCookiePrefix(
-  env: Readonly<Record<string, string | undefined>>,
+  env: ConfigurationSource,
   instance: { apiUrl: string; isProduction: boolean },
 ): string | undefined {
   const explicit = env['AUTH_COOKIE_PREFIX']?.trim();

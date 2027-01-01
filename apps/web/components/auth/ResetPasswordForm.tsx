@@ -35,8 +35,6 @@ const createFormSchema = (t: ReturnType<typeof useTranslations>) =>
       path: ["confirmPassword"],
     });
 
-type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
-
 export default function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -62,7 +60,7 @@ export default function ResetPasswordForm() {
     router.replace(INVALID_RESET_LINK_REDIRECT);
   }, [resetToken, router]);
 
-  const onSubmit = async (values: FormSchema) => {
+  const onSubmit = async (values: z.infer<ReturnType<typeof createFormSchema>>) => {
     form.clearErrors();
     if (!resetToken) {
       toast.error(t("toast-reset-pw-error"));

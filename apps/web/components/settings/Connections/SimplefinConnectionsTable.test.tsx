@@ -81,7 +81,7 @@ function renderTable(connections: SimplefinBankConnection[]) {
 test("names a connection without an institution SimpleFIN, and offers no reconnect", () => {
   renderTable([connection({ institutionName: null })]);
 
-  const row = screen.getAllByRole("row")[1]!;
+  const row = screen.getAllByRole("row")[1];
   within(row).getByText(m.name);
   within(row).getByText(m.status.connected);
   assert.equal(
@@ -103,18 +103,18 @@ test("lists the accounts each connection feeds by name", () => {
 
   const [, first, second] = screen.getAllByRole("row");
   assert.deepEqual(
-    within(first!)
+    within(first)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
     ["Everyday checking", "Rewards card"],
   );
-  within(second!).getByText(m["no-accounts"]);
+  within(second).getByText(m["no-accounts"]);
 });
 
 test("says there are no accounts yet on an API that does not list them", () => {
   renderTable([connection()]);
 
-  within(screen.getAllByRole("row")[1]!).getByText(m["no-accounts"]);
+  within(screen.getAllByRole("row")[1]).getByText(m["no-accounts"]);
 });
 
 test("says a revoked access needs a new setup token", () => {

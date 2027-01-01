@@ -22,7 +22,7 @@ afterEach(() => {
 const eur = (value: number, decimals = 2) =>
   new Intl.NumberFormat("en", { style: "currency", currency: "EUR", minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
 const text = (id: string) => document.getElementById(id)?.textContent;
-const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 
 it("leads with the cost per person for one traveller at DGEG's dated diesel average", () => {

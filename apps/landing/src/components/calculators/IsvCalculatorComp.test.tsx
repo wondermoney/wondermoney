@@ -17,7 +17,7 @@ const preset = (name: string) => fireEvent.click(screen.getByRole("button", { na
 it("opens on a five-and-a-half-year-old EU diesel, itemised, with the next age band", () => {
   render(<IsvCalculatorComp locale="en" />);
   expect(screen.getByRole("button", { name: "EU diesel, 5 years" }).getAttribute("aria-pressed")).toBe("true");
-  expect((screen.getByLabelText("Date of first registration") as HTMLInputElement).value).toBe("2021-06-03");
+  expect(screen.getByLabelText<HTMLInputElement>("Date of first registration").value).toBe("2021-06-03");
   expect(text("isv-total")).toBe(euros(1746.68));
   expect(text("isv-result-engine")).toBe(euros(2769.9));
   expect(text("isv-result-co2")).toBe(euros(369.01));

@@ -10,15 +10,11 @@ import {
 } from "@/lib/portfolio/import-session-flow";
 import { cn } from "@/lib/utils";
 
-interface PortfolioImportStepperProps {
-  currentStep: PortfolioImportStep;
-}
-
 const PHASES: PortfolioImportPhase[] = ["upload", "review", "import"];
 
 export function PortfolioImportStepper({
   currentStep,
-}: PortfolioImportStepperProps) {
+}: { currentStep: PortfolioImportStep }) {
   const t = useTranslations();
   const currentPhase = getPortfolioImportPhase(currentStep);
   const activeIndex = PHASES.indexOf(currentPhase);

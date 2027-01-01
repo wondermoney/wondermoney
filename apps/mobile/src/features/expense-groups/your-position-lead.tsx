@@ -35,7 +35,7 @@ export function YourPositionLead({ groups, locale }: { groups: readonly ExpenseG
   }
 
   const total = totals[0]
-  const currency = total?.currencyCode ?? groups[0]!.currencyCode
+  const currency = total?.currencyCode ?? groups[0].currencyCode
   return (
     <View style={styles.lead} testID="your-position">
       <View style={styles.figure}>

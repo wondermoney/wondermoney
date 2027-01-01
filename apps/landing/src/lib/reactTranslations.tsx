@@ -10,12 +10,7 @@ type ReactTranslationsContextValue = {
 
 const ReactTranslationsContext = createContext<ReactTranslationsContextValue | null>(null);
 
-type ReactTranslationsProviderProps = {
-	locale: Lang;
-	children: ReactNode;
-};
-
-export function ReactTranslationsProvider({ locale, children }: ReactTranslationsProviderProps) {
+export function ReactTranslationsProvider({ locale, children }: { locale: Lang; children: ReactNode }) {
 	const value = useMemo(
 		() => ({
 			locale,

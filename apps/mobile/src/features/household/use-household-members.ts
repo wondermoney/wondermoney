@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
 
-import { refusedByApi } from '@/lib/api/errors'
-
 import { householdMembersModel, type HouseholdMembersModel } from './member-attribution'
 import { useHousehold } from './use-household'
 
@@ -12,15 +10,12 @@ import { useHousehold } from './use-household'
 export function useHouseholdMembers(): HouseholdMembersModel & Readonly<{
   /** The last read of the role worked: for what must not act on an older one, such as a prompt. */
   roleConfirmed: boolean
-  /** The role was read, and not refused since: enough to offer a button, as the server decides anyway. */
-  roleKnown: boolean
   refetch: () => Promise<unknown>
 }> {
   const household = useHousehold()
   return useMemo(() => ({
     ...householdMembersModel(household.data),
     roleConfirmed: household.isSuccess,
-    roleKnown: household.data !== undefined && !refusedByApi(household.error),
     refetch: household.refetch,
-  }), [household.data, household.error, household.isSuccess, household.refetch])
+  }), [household.data, household.isSuccess, household.refetch])
 }

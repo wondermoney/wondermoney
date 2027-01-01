@@ -11171,6 +11171,7 @@ self.__WM_TRANSLATIONS__.es = {
       "ctaBody": "Invita a las personas con las que vives y elige qué comparte cada cuenta."
     },
     "featureImports": {
+      "compareLine": "¿Ya llevas tus gastos en una hoja de cálculo?",
       "eyebrow": "Importación",
       "metaTitle": "Importa extractos bancarios: CSV, Excel, OFX — WonderMoney",
       "metaDescription": "Importa transacciones en CSV, Excel, OFX, QIF o CAMT.053 de cualquier banco, o trae tu historial de YNAB o Actual Budget. Revisa cada fila antes de añadirla.",
@@ -11399,7 +11400,7 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "europeanBanks": {
           "label": "Sincronización con bancos europeos",
-          "wonderMoney": "Open Banking de solo lectura a través de Enable Banking, con una clave gratuita de Enable Banking que registras una vez"
+          "wonderMoney": "Open Banking de solo lectura a través de Enable Banking, con una clave gratuita de Enable Banking que registras una vez. Vuelves a aprobar el acceso en tu banco cuando termina, al menos cada 180 días"
         },
         "northAmericanBanks": {
           "label": "Sincronización con bancos de EE. UU. y Canadá",
@@ -11710,17 +11711,19 @@ self.__WM_TRANSLATIONS__.es = {
         "compareToshl": {
           "bestFor": "Dinero en muchas divisas: unas 200, a tipos actualizados cada hora o a uno que fijas tú, con presupuestos para casi cualquier periodo. Su plan Medici conecta bancos de más de 30 países europeos sin nada que registrar.",
           "skipIf": "Quieres más de dos cuentas o dos presupuestos, o conexión bancaria, sin suscripción, o un acceso propio para cada persona: en Toshl todos usan el mismo.",
-          "price": "Gratis para dos cuentas y dos presupuestos. En EE. UU., Pro cuesta 2,99 USD al mes o 19,99 USD al año, y Medici, que tiene la conexión bancaria, 4,99 USD o 39,99 USD. En la App Store portuguesa cuestan 2,99 € y 4,99 € al mes; los precios dependen del país"
+          "price": "Gratis para dos cuentas y dos presupuestos. En EE. UU., Pro cuesta 2,99 USD al mes o 19,99 USD al año, y Medici, que tiene la conexión bancaria, 4,99 USD o 39,99 USD. En la App Store portuguesa cuestan 2,99 € y 4,99 € al mes; los precios dependen del país"
         },
         "compareSpendee": {
           "bestFor": "Carteras en monedas distintas con un solo total, tu propio tipo de cambio en una compra, y un presupuesto que muestra lo que te queda por gastar cada día. Premium conecta bancos de 31 países europeos sin nada que registrar antes.",
           "skipIf": "Quieres conexión bancaria, más de una cartera o más de un presupuesto sin suscripción, o compartir una cuenta bancaria conectada o un presupuesto: Spendee solo comparte carteras de efectivo.",
-          "price": "Gratis para una cartera de efectivo y un presupuesto. En la página de precios de Spendee, en los países del euro que hemos mirado, Plus cuesta 2,99 € al mes o 29,99 € al año, y Premium, que tiene la conexión bancaria, 6,99 € o 7,99 € al mes o 39,99 € al año; los precios dependen del país y de la tienda"
+          "price": "Gratis para una cartera de efectivo y un presupuesto. En la página de precios de Spendee, en los países del euro que hemos mirado, Plus cuesta 2,99 € al mes o 29,99 € al año, y Premium, que tiene la conexión bancaria, 6,99 € o 7,99 € al mes o 39,99 € al año; los precios dependen del país y de la tienda"
         }
       },
       "leftOut": {
         "compareMonarch": "Monarch Money no está en esta lista: solo está disponible en Estados Unidos y Canadá.",
-        "compareGhostfolio": "Ghostfolio no está en esta lista: sigue inversiones y patrimonio neto, y sus páginas no mencionan presupuestos."
+        "compareGhostfolio": "Ghostfolio no está en esta lista: sigue inversiones y patrimonio neto, y sus páginas no mencionan presupuestos.",
+        "compareFinanzguru": "Finanzguru no está en esta lista: está hecha para Alemania y Austria, en alemán e inglés. Está en nuestra página sobre apps en Alemania.",
+        "compareBankin": "Bankin' no está en esta lista: está hecha para Francia, con bancos en algunos otros países. Está en nuestra página sobre apps en Francia."
       },
       "tableTitle": "Lado a lado",
       "tableSubtitle": "Cada app tal como la describen sus propias páginas; la comprobación más antigua fue el {{date}}. Cuando las páginas de una app no aclaran una fila, la celda lo indica.",
@@ -11841,6 +11844,45 @@ self.__WM_TRANSLATIONS__.es = {
       "installBody": "La guía explica la instalación, el HTTPS, las actualizaciones, las copias de seguridad y la sincronización bancaria.",
       "installLink": "Lee la guía de autoalojamiento",
       "sourcesNote": "Todo lo que esta página dice sobre las demás apps se leyó en sus propias páginas, enlazadas aquí con la fecha. Las funciones y los precios cambian, así que compruébalos allí antes de decidir."
+    },
+    "spreadsheetGuide": {
+      "metaTitle": "De la hoja de cálculo a una app — WonderMoney",
+      "metaDescription": "Pasa tus transacciones de Excel, Google Sheets o Numbers a WonderMoney con un CSV. Descubre qué se conserva y cómo volver a la hoja de cálculo.",
+      "heroTitle": "De la hoja de cálculo a una app",
+      "answer": "Si dedicas más tiempo a copiar movimientos del banco que a ver en qué gastas el dinero, merece la pena cambiar. WonderMoney puede sincronizar los bancos compatibles, categorizar compras y comparar gastos con tu presupuesto. Un CSV te permite traer tu historial.",
+      "keep": "Quédate con la hoja de cálculo si dependes de tus propias fórmulas o quieres organizar los datos a tu gusto. Con un archivo local y un editor que funcione sin conexión, puedes trabajar sin internet y sin crear una cuenta.",
+      "prepareTitle": "Empieza con una cuenta",
+      "prepare": "Guarda el original. En una copia, pon una transacción por fila con fecha, descripción e importe. Si tienes una columna por mes, pasa primero los movimientos a filas con fecha. Quita los totales y los saldos iniciales.",
+      "example": "Ejemplo de una compra y un reembolso",
+      "date": "Fecha",
+      "description": "Descripción",
+      "amount": "Importe",
+      "bus": "Billete de autobús",
+      "refund": "Reembolso",
+      "formats": "Incluye el año. Usa el signo menos para los gastos e importes positivos para los ingresos. Usa siempre el mismo separador decimal, punto o coma. Si usas coma decimal, separa las columnas con punto y coma para mantener cada importe en una celda.",
+      "directions": "También puedes usar columnas separadas para Ingresos y Gastos. Si todos los importes son positivos, añade una columna Tipo con Ingreso o Gasto. En Ajustar columnas, selecciona Tipo en Entrada o salida. Con esta columna seleccionada se omiten los importes sin signo de tipo desconocido.",
+      "limits": "Cada archivo admite hasta 5 MB, 10 000 filas, incluida la cabecera, y 100 columnas. WonderMoney lee los primeros 1000 caracteres de cada celda.",
+      "exportTitle": "Guarda un archivo CSV",
+      "formulas": "Muestra los resultados de las fórmulas antes de exportar. WonderMoney lee los valores del CSV. Las fórmulas, los gráficos, el formato y los vínculos entre hojas se quedan en el original.",
+      "excel": "Abre la hoja que necesitas. En Archivo, elige Guardar como o Guardar una copia y selecciona CSV. Excel solo guarda la hoja activa.",
+      "excelLink": "Qué conserva Excel en un CSV",
+      "sheets": "Abre la hoja y elige Archivo y luego Descargar. Selecciona el formato de valores separados por comas (.csv).",
+      "numbers": "En un Mac, elige Archivo, Exportar a y CSV. Si hay varias tablas, exporta un archivo por tabla y usa el de esta cuenta.",
+      "importTitle": "Revisa las filas en WonderMoney",
+      "account": "Abre la cuenta en la moneda correcta o crea una cuenta manual con el saldo actual. Elige Importar transacciones y añade el CSV.",
+      "preview": "Comprueba las primeras fechas e importes. Si 03/04/2026 significa 3 de abril, asegúrate de que el día va primero. En Ajustar columnas puedes cambiar el orden de la fecha, el formato numérico o las columnas. Compara los signos con la hoja.",
+      "duplicates": "Elige Revisar transacciones. Se omiten las transacciones ya importadas. Un movimiento con el mismo importe y moneda hasta tres días antes o después puede aparecer como posible duplicado. Inclúyelo solo si fue otro pago.",
+      "confirm": "Corrige las filas ilegibles en el archivo antes de volver a intentarlo. Comprueba las filas seleccionadas y elige Importar. Volver a importar deja intactas las transacciones existentes.",
+      "importLink": "Ver los pasos de la importación y la detección de duplicados",
+      "checkTitle": "Qué comprobar después de importar",
+      "categories": "La columna Categoría de una hoja común no recrea tus categorías. WonderMoney categoriza estos movimientos igual que los del banco. Revisa las sugerencias y corrige juntas las compras similares.",
+      "balances": "Una columna de saldo puede ayudar a identificar los importes, pero no fija el saldo de la cuenta. Compara el saldo final y el número de transacciones con el original. En el ejemplo, las dos filas aumentan el saldo inicial en 96,25.",
+      "investments": "Usa la importación de la cartera para operaciones o posiciones actuales. Registrar una compra en la cuenta bancaria por sí solo no crea una posición.",
+      "portfolioLink": "Importar inversiones",
+      "leaveTitle": "Volver a la hoja de cálculo",
+      "leave": "Ve a Configuración › Privacidad › Exportar todos los datos. Descarga el ZIP y abre la carpeta csv. Encontrarás archivos separados para las cuentas, transacciones, operaciones de cartera y posiciones actuales que puedes ver.",
+      "contents": "Abre transactions.csv para consultar fechas, cuentas, descripciones, comercios, categorías, etiquetas, importes, monedas y notas. Las fechas tienen el formato YYYY-MM-DD y los importes usan el punto decimal. Guarda el original para conservar tus fórmulas.",
+      "leaveLink": "Ver todo lo que incluye la exportación"
     },
     "ynabAlternatives": {
       "metaTitle": "Alternativas gratis a YNAB en Europa — WonderMoney",
@@ -12582,12 +12624,8 @@ self.__WM_TRANSLATIONS__.es = {
           "chooseIf": "Quieres tus bancos franceses conectados sin pagar ni registrar una clave, BNP Paribas incluido, o cashback en lo que compras.",
           "skipIf": "Quieres tus propias categorías, las cuentas de ahorro conectadas o una exportación sin pagar.",
           "rows": {
-            "price": "Gratis, con anuncios. En la App Store francesa, Plus cuesta 4,99 € al mes o 39,99 € al año y añade cuentas de ahorro y de inversión, tus propias categorías y una exportación. Pro, para cuentas profesionales, cuesta 19,99 € al mes o 99,99 € al año",
-            "banks": "En el plan gratuito. Cita más de 350 bancos en varios países, entre ellos BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank y Nickel",
             "language": "Francés, en la app y en su sitio",
-            "local": "Una empresa francesa, independiente de los bancos. Cashback en marcas como Fnac y Franprix",
-            "platforms": "iPhone, iPad y Android. Sus condiciones dicen que también puedes usarla en su sitio, sin decir qué funciona ahí",
-            "budgeting": "Un presupuesto que fijas para cada categoría de gasto, una previsión del saldo a fin de mes y un aviso antes de quedarte en descubierto. Los presupuestos pasados vienen con Plus"
+            "local": "Una empresa francesa, independiente de los bancos. Cashback en marcas como Fnac y Franprix"
           }
         },
         "linxo": {
@@ -12640,7 +12678,7 @@ self.__WM_TRANSLATIONS__.es = {
           "rows": {
             "banks": "Gratis, de solo lectura, a través de Enable Banking, con una clave gratuita que registras una vez. Vuelves a aprobar el acceso en tu banco cuando termina, al menos cada 180 días. Su lista tiene {{count}} nombres para Francia, más de la mitad bancos regionales de Crédit Agricole, Banque Populaire y Caisse d'Epargne, e incluye Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; no incluye BNP Paribas, Hello bank!, BforBank ni Nickel",
             "language": "Francés, en la web y en las apps móviles",
-            "local": "Todavía nada: sus reglas de categorías ya hechas no cubren tiendas francesas"
+            "local": "Reglas para 25 tiendas, servicios y pagos en Francia, como Carrefour, SNCF, EDF y tu nómina"
           }
         }
       },
@@ -12719,12 +12757,8 @@ self.__WM_TRANSLATIONS__.es = {
           "chooseIf": "Quieres que encuentre tus contratos y seguros a partir de tus pagos y los cancele desde la app o, con Plus, ver cuánto te queda hasta la próxima nómina.",
           "skipIf": "Quieres fijar tus propios presupuestos o mirar más de tres meses atrás sin pagar, o una app en la web.",
           "rows": {
-            "price": "Gratis para tus cuentas, gastos y contratos, hasta tres meses atrás. Plus, con presupuestos propios, previsiones y todo el historial, cuesta 0,99 € a la semana en su sitio",
-            "banks": "En el plan gratuito. Cita más de 4000 bancos y proveedores, entre ellos Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Alemán, en la app y en su sitio",
-            "local": "Una app alemana, supervisada por la BaFin. Reconoce tus contratos y seguros y puede cancelarlos. También ofrece asesoramiento de seguros gratuito y hace de intermediaria para una cuenta de jubilación con ayuda del Estado (Altersvorsorgedepot)",
-            "platforms": "iPhone, iPad, Android y Macs con Apple silicon",
-            "budgeting": "Presupuestos que fijas tú, con Plus. El plan gratuito muestra tus ingresos, gastos y contratos"
+            "local": "Una app alemana, supervisada por la BaFin. Reconoce tus contratos y seguros y puede cancelarlos. También ofrece asesoramiento de seguros gratuito y hace de intermediaria para una cuenta de jubilación con ayuda del Estado (Altersvorsorgedepot)"
           }
         },
         "outbank": {
@@ -12777,7 +12811,7 @@ self.__WM_TRANSLATIONS__.es = {
           "rows": {
             "banks": "Gratis, de solo lectura, a través de Enable Banking, con una clave gratuita que registras una vez. Vuelves a aprobar el acceso en tu banco cuando termina, al menos cada 180 días. Su lista tiene {{count}} nombres para Alemania, la mayoría Sparkassen, Volksbanken y Raiffeisenbanken, e incluye Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; no incluye comdirect, Postbank ni Trade Republic",
             "language": "Alemán, en la web y en las apps móviles",
-            "local": "Todavía nada: sus reglas de categorías ya hechas no cubren tiendas alemanas"
+            "local": "Reglas para 25 tiendas, servicios y pagos en Alemania, como REWE, Deutsche Bahn, Vattenfall y tu nómina"
           }
         }
       },
@@ -12801,6 +12835,62 @@ self.__WM_TRANSLATIONS__.es = {
           "spending": "Entradas y salidas analizadas en un libro de cuentas digital, en los bancos participantes"
         }
       }
+    },
+    "compareFinanzguru": {
+      "metaTitle": "Finanzguru vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Finanzguru conecta bancos alemanes y cancela contratos, con presupuestos en un plan de pago; WonderMoney es gratis y de código abierto. Precio y bancos.",
+      "heroTitle": "WonderMoney vs Finanzguru",
+      "heroSubtitle": "Finanzguru es una app alemana que conecta tus cuentas, encuentra tus contratos y seguros y puede cancelarlos por ti. Los presupuestos y todo el historial vienen con su plan Plus. WonderMoney es gratis y de código abierto, con presupuestos para todo el hogar y tus inversiones al lado, y puedes instalarlo en tu propio servidor. Qué banco usas, y si los contratos te importan más que los presupuestos, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis para tus cuentas, gastos y contratos, hasta tres meses atrás. Plus, con presupuestos propios, previsiones y todo el historial, cuesta 0,99 € a la semana en su sitio",
+        "openSource": "No hay código fuente mencionado en las páginas que leímos",
+        "since": "Desde al menos 2017, el año hasta el que se remonta su página de prensa; de dwins GmbH, una empresa de Fráncfort",
+        "hosting": "Solo en el servicio de Finanzguru, en un centro de datos en Fráncfort",
+        "platforms": "iPhone, iPad, Android y Macs con Apple silicon; no indica una app web",
+        "europeanBanks": "En el plan gratuito, sin nada que registrar antes: introduces los datos de acceso de tu banco. Cita más de 4000 bancos y proveedores, entre ellos Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, y conecta cuentas corrientes de la mayoría de los bancos austriacos. La mayoría de las cuentas corrientes piden una nueva autorización cada 90 días",
+        "budgeting": "Con Plus: presupuestos que fijas por categoría, destinatario o cuenta, que se recargan cada mes o cuando llega tu nómina, pasando o no lo que sobra, y una cifra de lo que puedes gastar hasta la próxima nómina. El plan gratuito muestra tus ingresos, gastos y contratos",
+        "rules": "Pone sola una categoría a los movimientos. Cuando cambias uno, te propone cambiar los demás del mismo destinatario. Puedes añadir categorías y dividir un movimiento; no indica reglas que escribas tú",
+        "reports": "Gráficos de barras y circulares que configuras y a los que pones nombre, filtrados por categoría, destinatario o cuenta, y tu patrimonio en el tiempo. Ingresos frente a gastos, el gasto medio al mes, una previsión del saldo y todo lo que tenga más de tres meses necesitan Plus, igual que los gráficos sin límite",
+        "investments": "Conecta cuentas de inversión en bancos y plataformas de criptomonedas, y deja sus movimientos fuera de los gráficos y de la exportación; no indica posiciones ni rentabilidad",
+        "household": "No indica un hogar compartido. Varias personas pueden conectar la misma cuenta, cada una con su propio acceso al banco, o usar una cuenta de Finanzguru en varios dispositivos",
+        "importExport": "Exporta todos tus movimientos a Excel, con Plus. No importa archivos",
+        "api": "Ninguna indicada"
+      },
+      "chooseThem1": "Tienes cuentas en bancos de Alemania y quieres conectarlas sin registrar nada antes, también en comdirect, Postbank y Trade Republic",
+      "chooseThem2": "Quieres que encuentre contratos y seguros en tus pagos y los cancele sin coste desde la app, o asesoramiento de seguros gratuito",
+      "chooseThem3": "Quieres que tus presupuestos se recarguen cuando llega la nómina, o hacer transferencias desde la app, y una app en el móvil te basta",
+      "chooseUs1": "Quieres presupuestos propios, o mirar más de tres meses atrás, sin pagar: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, y podéis llevar un presupuesto en común",
+      "chooseUs3": "Tienes inversiones, o quieres ver tus finanzas en el navegador: WonderMoney valora cada día las posiciones que añades o importas, las suma a tu patrimonio neto y tiene una app web",
+      "verdict": "Finanzguru va por delante si tienes cuentas en bancos de Alemania y quieres conectarlas sin nada que registrar: su plan gratuito incluye también comdirect, Postbank y Trade Republic. Encuentra tus contratos y seguros y puede cancelarlos sin coste, hace transferencias y existe desde al menos 2017. Los presupuestos, lo que te queda hasta la próxima nómina y todo lo que tenga más de tres meses necesitan Plus, y no indica una app web. WonderMoney muestra tus pagos recurrentes, pero no cancela contratos ni hace transferencias. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y comdirect, Postbank y Trade Republic no están en la lista de bancos de Enable Banking: para esos importas un archivo. A cambio, es gratis y de código abierto, con presupuestos, cuentas compartidas, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareBankin": {
+      "metaTitle": "Bankin' vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Bankin' es una app francesa que conecta tus bancos gratis, con anuncios; WonderMoney es gratis y de código abierto. Precio, bancos y hogar comparados.",
+      "heroTitle": "WonderMoney vs Bankin'",
+      "heroSubtitle": "Bankin' es una app francesa que conecta tus cuentas en su plan gratuito, con anuncios, y te da cashback en lo que compras. Tus propias categorías, las cuentas de ahorro y una exportación vienen con su plan Plus. WonderMoney es gratis y de código abierto, con presupuestos para todo el hogar y tus inversiones al lado, y puedes instalarlo en tu propio servidor. Qué banco usas, y cuánto quieres cambiar a tu manera, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis, con anuncios. En la App Store francesa, Plus cuesta 4,99 € al mes o 39,99 € al año y añade cuentas de ahorro y de inversión, tus propias categorías y una exportación. Pro, para cuentas profesionales, cuesta 19,99 € al mes o 99,99 € al año",
+        "openSource": "No: sus condiciones prohíben el acceso a su código fuente",
+        "since": "Desde 2011, de Bankin' SAS, una empresa de París",
+        "hosting": "Solo en el servicio de Bankin', en Amazon Web Services, con servidores en Europa",
+        "platforms": "iPhone, iPad, Android y web: puedes iniciar sesión en su sitio, donde sus condiciones incluyen la vista general de las cuentas y las transferencias",
+        "europeanBanks": "En el plan gratuito, sin nada que registrar antes: introduces los datos de acceso de tu banco. Cita más de 350 bancos en Francia y en algunos otros países europeos, entre ellos BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank y Nickel",
+        "budgeting": "Un presupuesto que fijas para cada categoría de gasto, una previsión del saldo a fin de mes y una notificación antes de quedarte en descubierto. Los presupuestos pasados vienen con Plus",
+        "rules": "Pone sola una categoría a los movimientos. Tus propias categorías, vincular un reembolso a un gasto y marcar movimientos como revisados vienen con Plus; no indica reglas que escribas tú",
+        "reports": "Gráficos interactivos de tus gastos. Este mes frente al anterior, el historial del presupuesto y la variación de las cuentas de ahorro vienen con Plus; no indica informes guardados",
+        "investments": "Plus conecta cuentas de ahorro y de inversión, y su sitio dice que las criptomonedas llegarán pronto; no indica posiciones ni rentabilidad",
+        "household": "Ninguna indicada",
+        "importExport": "Exporta todos tus movimientos, con Plus; no indica importación",
+        "api": "Ninguna indicada"
+      },
+      "chooseThem1": "Tienes cuentas en bancos de Francia y quieres conectarlas sin registrar nada antes, también en BNP Paribas, Hello bank!, BforBank y Nickel",
+      "chooseThem2": "Quieres cashback en lo que compras, en marcas como Fnac y Franprix",
+      "chooseThem3": "Quieres una notificación antes de quedarte en descubierto, o hacer transferencias desde la app a beneficiarios ya guardados en tu banco, y no te molestan los anuncios del plan gratuito",
+      "chooseUs1": "Quieres categorías propias, presupuestos pasados y una exportación sin pagar, y sin anuncios: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, y podéis llevar un presupuesto en común",
+      "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "verdict": "Bankin' va por delante si tienes cuentas en bancos de Francia y quieres conectarlas sin nada que registrar: su plan gratuito incluye también BNP Paribas, Hello bank!, BforBank y Nickel. Existe desde 2011, te envía una notificación antes de quedarte en descubierto, hace transferencias a beneficiarios ya guardados en tu banco y paga cashback. El plan gratuito muestra anuncios, y tus propias categorías, las cuentas de ahorro y de inversión, los presupuestos pasados y una exportación necesitan Plus. WonderMoney solo lee tus cuentas y no tiene cashback. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y esos cuatro bancos no están en la lista de bancos de Enable Banking: para ellos importas un archivo. A cambio, es gratis y de código abierto, sin anuncios, con cuentas y presupuestos compartidos, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     }
   },
   "article": {

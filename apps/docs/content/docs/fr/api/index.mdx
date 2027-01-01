@@ -1,0 +1,68 @@
+---
+title: Guide de l’API
+description: Authentifiez-vous auprès de l’API REST de WonderMoney, choisissez l’accès d’un jeton et traitez les réponses.
+---
+
+L’API REST de WonderMoney est destinée aux intégrations qui doivent lire ou modifier les données d’un compte WonderMoney. La [référence de l’API](/fr/docs/api/reference) liste les opérations disponibles, l’accès requis du jeton, les paramètres et les schémas de réponse.
+
+## URL de base [#base-url]
+
+L’URL de base de l’API hébergée est `https://api.wonder.money`. Si vous auto-hébergez, utilisez l’origine de votre propre instance WonderMoney ; la référence de l’API vous permet de définir l’URL d’un serveur. Les chemins de la référence sont relatifs à cette origine.
+
+## Créer un jeton [#create-a-token]
+
+Dans WonderMoney, ouvrez **Réglages → Jetons d’API** et créez un jeton d’API personnel. Ne choisissez que l’accès dont votre intégration a besoin. Le jeton ne s’affiche qu’une fois ; copiez-le à ce moment-là et conservez-le comme un secret. Les jetons commencent par `wm_pat_`.
+
+Chaque opération de la référence indique l’autorisation requise. La plupart utilisent `read` ou `write` ; le point d’accès MCP utilise `mcp:read` ou `mcp:propose`. Aucune autorisation ne permet d’appliquer une proposition de l’assistant. Certaines opérations acceptent `read` ou `write`. Un jeton est limité aux routes que couvrent ses autorisations. Ne placez pas un jeton dans du code de navigateur, une URL, un dépôt de code ou des journaux.
+
+## S’authentifier [#authenticate]
+
+Envoyez le jeton dans l’en-tête HTTP `Authorization` avec le schéma Bearer :
+
+```bash
+export WONDERMONEY_API_TOKEN='wm_pat_replace-with-your-token'
+curl --fail-with-body \
+  -H "Authorization: Bearer $WONDERMONEY_API_TOKEN" \
+  -H 'Accept: application/json' \
+  https://api.wonder.money/v1/account
+```
+
+L’exemple demande les comptes ; consultez [Accounts dans la référence](/fr/docs/api/reference#accounts). Gardez le jeton dans un gestionnaire de secrets ou une variable d’environnement plutôt que de l’inscrire dans une application.
+
+## Limites de débit [#rate-limits]
+
+Chaque jeton peut faire 1 200 requêtes toutes les 15 minutes. Si une requête dépasse la limite, l’API renvoie `429`. Respectez l’en-tête de réponse `Retry-After` avant de réessayer. Évitez les boucles de nouvelles tentatives immédiates ; limitez leur nombre.
+
+## Renvoyer un changement sans risque [#send-a-change-again-safely]
+
+Quand une réponse ne vous parvient pas, vous ne pouvez pas savoir si le changement a été fait. Pour pouvoir le renvoyer, donnez à la première requête un en-tête `Idempotency-Key` : une nouvelle valeur pour chaque changement, comme un UUID, de 16 à 100 lettres, chiffres, traits d’union ou tirets bas. Envoyez chaque nouvelle tentative avec la même clé et le même corps.
+
+```bash
+curl --fail-with-body -X POST \
+  -H "Authorization: Bearer $WONDERMONEY_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"name": "Holiday", "targetAmount": "1500"}' \
+  https://api.wonder.money/v1/goals
+```
+
+Dans un script, gardez la clé dans une variable, pour que la nouvelle tentative envoie la même.
+
+- Pendant 24 heures, la même requête avec la même clé fait le changement une seule fois et reçoit la première réponse.
+- Une requête refusée ou en échec n’épuise pas sa clé. Corrigez-la et renvoyez-la avec la même clé.
+- Si la première requête est encore en cours de traitement, la répétition l’attend jusqu’à 10 secondes. Ensuite, elle reçoit `409` avec le code `request_key_in_progress` : renvoyez-la après `Retry-After`.
+- Une clé déjà utilisée pour un autre corps ou une autre opération renvoie `422` avec le code `request_key_reused`, et une clé mal formée `400` avec `request_key_invalid`.
+
+La référence montre l’en-tête sur chaque opération qui l’accepte. Les autres opérations l’ignorent. Sans l’en-tête, chaque requête fait son changement.
+
+## Erreurs [#errors]
+
+La référence documente les codes de réponse et les schémas de chaque opération. Un échec d’authentification ou d’autorisation peut renvoyer `401` ou `403` ; vérifiez que le jeton est valable et qu’il comprend l’autorisation indiquée pour l’opération. Un jeton qui appartient à un lecteur du foyer peut lire mais pas écrire, et une écriture renvoie `403` avec le code `household_read_only`. Un `422` indique que la requête n’a pas passé la validation. Pour `429`, suivez `Retry-After`. Utilisez le schéma de réponse propre à l’opération au lieu de supposer que toutes les erreurs ont le même corps.
+
+## Pagination [#pagination]
+
+Ne paginez que les points d’accès qui documentent la pagination. Pour les réponses paginées par clé, transmettez la valeur `nextCursor` reçue comme `cursor` de la requête suivante ; arrêtez quand il n’y a plus de curseur suivant. La taille des pages et la prise en charge des curseurs varient selon l’opération : utilisez donc les paramètres et le schéma de réponse de cette opération dans la [référence](/fr/docs/api/reference).
+
+## Référence de l’API [#api-reference]
+
+Parcourez la [référence de l’API](/fr/docs/api/reference) pour voir les opérations et leurs schémas de requête et de réponse. Les descriptions des opérations sont actuellement en anglais dans toutes les langues.

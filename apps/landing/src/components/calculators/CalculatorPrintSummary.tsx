@@ -165,7 +165,7 @@ function SummaryTable({ section }: { section: PrintSummarySection }) {
   const columns = section.columns ?? [];
   const valueCount = Math.max(1, columns.length);
   const values = (row: PrintSummaryRow) =>
-    typeof row.value === "string" ? [row.value] : (row.value as readonly string[]);
+    typeof row.value === "string" ? [row.value] : row.value;
   if (section.rows.length === 0) {
     return (
       <div className="mt-2">

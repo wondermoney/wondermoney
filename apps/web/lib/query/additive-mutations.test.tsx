@@ -137,7 +137,7 @@ test.each(ADDITIVE)(
 
     await save();
     const [first, second] = api.post.mock.calls;
-    assert.match(first![2].headers["Idempotency-Key"], /^[\w-]{16,100}$/);
+    assert.match(first[2].headers["Idempotency-Key"], /^[\w-]{16,100}$/);
     assert.deepEqual(second, first);
   },
 );

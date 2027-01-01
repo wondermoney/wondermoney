@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -51,7 +51,7 @@ export function PushOffer({ category, contextKey, confirmation }: { category: Pu
       )}
       <Button
         label={t('notifications.push.offer.settings')}
-        onPress={() => router.push(SETTINGS_HREF.notifications as Href)}
+        onPress={() => router.push(SETTINGS_HREF.notifications)}
         style={styles.link}
         variant="link"
       />

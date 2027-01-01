@@ -102,7 +102,7 @@ describe("tool page end cards' signup links", () => {
 			for (const locale of SUPPORTED_LANGS) {
 				// A card with no `ctaHref`, as every end card above is or links another tool page.
 				render(createElement(CTABanner, { locale, variant: "card", headline: "Next", ctaText: "Start" }))
-				const link = screen.getByRole("link", { name: "Start" }) as HTMLAnchorElement
+				const link = screen.getByRole<HTMLAnchorElement>("link", { name: "Start" })
 				expect(link.getAttribute("href"), locale).toBe(appSignupUrl(locale))
 				expect(isAppSignupUrl(new URL(link.href)), locale).toBe(true)
 

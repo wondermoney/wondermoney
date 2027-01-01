@@ -71,7 +71,7 @@ it('shows how much of a reduced settlement counted on the group balance', async 
 
 it.each([[2, false], [0.4, true]])('says everyone is settled up only when they are (owed %d yen, no payments)', async (balance, settled) => {
   const entry = { currencyCode: 'JPY', members: [{ memberKey: 1, balance, paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 }, { memberKey: 2, balance: -0.3, paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 }], payments: [] }
-  const { view } = await renderScreen(true, { ...loaded, balances: { expenseGroupKey: 4, currencies: [entry] } } as ExpenseGroupDetailState)
+  const { view } = await renderScreen(true, { ...loaded, balances: { expenseGroupKey: 4, currencies: [entry] } })
 
   expect(view.queryAllByText('Everyone is settled up.')).toHaveLength(settled ? 1 : 0)
   expect(view.queryAllByText('Suggested payments')).toHaveLength(settled ? 1 : 0)
@@ -95,7 +95,7 @@ describe('Add shared expense', () => {
   it('opens the list of transactions to choose from', async () => {
     mockRead.mockImplementation(() => new Promise(() => undefined))
     const { view } = await renderScreen(true)
-    await fireEvent.press(view.getAllByRole('button', add)[0]!)
+    await fireEvent.press(view.getAllByRole('button', add)[0])
     expect(view.getByRole('header', { name: 'Choose a transaction' })).toBeOnTheScreen()
   })
 
@@ -253,7 +253,7 @@ describe('Leaving the group', () => {
 
 it('shows every share under an expense in full, on as many lines as it takes', async () => {
   const names = ['Maximiliana Schwarzenberger', 'Bartholomeus van den Heuvel', 'Anna-Katharina Obermeier', 'Constantino Albuquerque']
-  const members = names.map((name, index) => ({ ...groupFixture.members[0]!, expenseGroupMemberKey: index + 1, name, isYou: index === 0, position: index }))
+  const members = names.map((name, index) => ({ ...groupFixture.members[0], expenseGroupMemberKey: index + 1, name, isYou: index === 0, position: index }))
   const shares = members.map((member) => ({ expenseGroupMemberKey: member.expenseGroupMemberKey, amount: -1234.5 }))
   const { view } = await renderScreen(true, { ...loaded, group: { ...groupFixture, members }, expenses: [expenseFixture({ shares })] })
   const line = view.getByText(names.map((name) => `${name} €1,234.50`).join(', '))
@@ -370,7 +370,7 @@ it.each([
   ['the group being edited', 'Edit group', async (view: Awaited<ReturnType<typeof renderScreen>>['view']) => fireEvent.press(view.getByRole('button', { name: 'Edit group' }))],
 ])('asks before what was typed for %s is lost', async (_form, title, open) => {
   const { view, client } = await renderScreen(true)
-  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
   const isOpen = () => view.queryByRole('header', { name: title }) !== null
   await open(view)
   await expectClosedAtOnce(leave, isOpen)
@@ -382,7 +382,7 @@ it.each([
 
 it('keeps a typed name when a household member is added beside it, and says who was added', async () => {
   const { view, client } = await renderScreen(true, loaded, 'en', [{ appuserKey: 9, name: 'Ines' }, { appuserKey: 10, name: 'Tom' }])
-  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
   const isOpen = () => view.queryByRole('header', { name: 'Add person' }) !== null
   await fireEvent.press(view.getByRole('button', { name: 'Add person' }))
   await fireEvent.changeText(view.getByLabelText('Name'), 'Somebody else')

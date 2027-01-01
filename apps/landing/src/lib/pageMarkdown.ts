@@ -90,7 +90,7 @@ const shownAs = (value: string): HastElement => ({ type: "element", tagName: "sp
 
 function textOf(node: HastNode): string {
 	if (node.type === "text") return node.value
-	return "children" in node ? node.children.map((child) => textOf(child as HastNode)).join("") : ""
+	return "children" in node ? node.children.map((child) => textOf(child)).join("") : ""
 }
 
 /**
@@ -105,7 +105,7 @@ function prune(node: HastParent): void {
 	node.children = kept.flatMap((child, index) => {
 		const spaced = [child, ...outerSpace(child)]
 		return index > 0 && child.type === "element" && kept[index - 1]?.type === "element" ? [{ type: "text" as const, value: " " }, ...spaced] : spaced
-	}) as typeof node.children
+	})
 	for (const child of node.children) if (child.type === "element") prune(child)
 }
 
@@ -147,7 +147,7 @@ type MdastNode = ReturnType<typeof toMdast> | { type: string; spread?: boolean |
 /** Lists without a blank line between items, as the page shows them. */
 function tighten(node: MdastNode): void {
 	if ((node.type === "list" || node.type === "listItem") && "spread" in node) node.spread = false
-	if ("children" in node && Array.isArray(node.children)) for (const child of node.children) tighten(child as MdastNode)
+	if ("children" in node && Array.isArray(node.children)) for (const child of node.children) tighten(child)
 }
 
 /** The `<main>` of the page at `path` as GitHub-flavoured Markdown; throws when the page has none. */
@@ -192,7 +192,7 @@ export function wordsMissingFromPage(markdown: string, html: string): string[] {
 	// Inline tags read both as nothing (a word split by `<b>`) and as a space (two touching spans);
 	// any other tag ends a word.
 	// A field shows its value; a drop-down's options are text of the page already.
-	const values = [...text.matchAll(/<input\b[^>]*?\svalue="([^"]*)"/gu)].map((match) => match[1]!).join(" ")
+	const values = [...text.matchAll(/<input\b[^>]*?\svalue="([^"]*)"/gu)].map((match) => match[1]).join(" ")
 	const shown = new Set([
 		...wordsOf(decode(text.replace(INLINE_TAG, "").replace(/<[^>]+>/gu, " "))),
 		...wordsOf(decode(text.replace(/<[^>]+>/gu, " "))),
@@ -220,10 +220,10 @@ export function buildLlmsFullTxt(
 	llmsTxt: string,
 	markdownOf: (path: string) => string | undefined,
 ): { text: string; paths: string[]; missing: string[] } {
-	const head = llmsTxt.split(/\n## /u)[0]!.trimEnd()
+	const head = llmsTxt.split(/\n## /u)[0].trimEnd()
 	const copyUrl = new RegExp(`\\]\\(${MARKDOWN_SITE_URL.replaceAll(".", "\\.")}(/[^)\\s]+\\.md)\\)`, "gu")
 	const isHome = (path: string) => /^\/[^/]+\.md$/u.test(path)
-	const paths = [...new Set([...llmsTxt.matchAll(copyUrl)].map((match) => match[1]!))].filter((path) => !isHome(path))
+	const paths = [...new Set([...llmsTxt.matchAll(copyUrl)].map((match) => match[1]))].filter((path) => !isHome(path))
 	const missing: string[] = []
 	const parts = paths.flatMap((path) => {
 		const markdown = markdownOf(path)

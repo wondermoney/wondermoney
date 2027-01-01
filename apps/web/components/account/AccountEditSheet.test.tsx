@@ -323,13 +323,13 @@ describe("credit card settings in the account edit sheet", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect((toggle as HTMLButtonElement).disabled).toBe(true);
     expect(
-      (screen.getByLabelText("Statement closes on") as HTMLInputElement).value,
+      screen.getByLabelText<HTMLInputElement>("Statement closes on").value,
     ).toBe("25");
     expect(
-      (screen.getByLabelText("Payment due on") as HTMLInputElement).value,
+      screen.getByLabelText<HTMLInputElement>("Payment due on").value,
     ).toBe("10");
     expect(
-      (screen.getByLabelText("Credit limit") as HTMLInputElement).value,
+      screen.getByLabelText<HTMLInputElement>("Credit limit").value,
     ).toBe("1500");
   });
 
@@ -782,7 +782,7 @@ function ownership(
 }
 
 const shareFor = (name: string) =>
-  screen.getByRole("textbox", { name: `Share for ${name}, in percent` }) as HTMLInputElement;
+  screen.getByRole<HTMLInputElement>("textbox", { name: `Share for ${name}, in percent` });
 
 describe("ownership in the account edit sheet", () => {
   beforeEach(() => {
@@ -1278,7 +1278,7 @@ describe("after a save without an answer", () => {
     expect(api.updateOwnership).toHaveBeenCalledTimes(1);
     // The card is tried first: the sharing can take away the right to change it.
     expect(api.updateCard.mock.invocationCallOrder[1]).toBeLessThan(
-      api.updateShares.mock.invocationCallOrder[0]!,
+      api.updateShares.mock.invocationCallOrder[0],
     );
 
     // The split is stored, and someone else has hidden the account from Rui since.

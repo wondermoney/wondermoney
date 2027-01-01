@@ -1,4 +1,4 @@
-import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 
@@ -87,7 +87,7 @@ export function ConnectBankRoute() {
 
   const leave = () => {
     if (router.canGoBack()) router.back()
-    else router.replace((onboardingVersion === null ? '/more/banking' : '/onboarding') as Href)
+    else router.replace(onboardingVersion === null ? '/more/banking' : '/onboarding')
   }
 
   // A statement goes into an account: with none to write to, the manual form comes first. Importing
@@ -95,12 +95,12 @@ export function ConnectBankRoute() {
   async function importInstead() {
     if (hasWritableAccount) {
       if (onboardingVersion !== null) await completeOnboarding(onboardingVersion)
-      router.replace('/accounts/transactions/import' as Href)
+      router.replace('/accounts/transactions/import')
       return
     }
     router.replace((onboardingVersion === null
       ? '/accounts/create?then=import'
-      : `/onboarding/create-account?version=${onboardingVersion}&then=import&from=account`) as Href)
+      : `/onboarding/create-account?version=${onboardingVersion}&then=import&from=account`))
   }
 
   if (credential.status === 'loading') return <BankSetupLoading onBack={leave} onboardingVersion={onboardingVersion} />
@@ -116,7 +116,7 @@ export function ConnectBankRoute() {
         onBack={leave}
         onChooseManual={() => router.replace((onboardingVersion === null
           ? '/accounts/create'
-          : `/onboarding/create-account?version=${onboardingVersion}&from=account`) as Href)}
+          : `/onboarding/create-account?version=${onboardingVersion}&from=account`))}
         onChooseImport={importAvailable ? () => { void importInstead() } : undefined}
         onStepShown={reportSetupStep}
         onActivated={() => setActivated(true)}
@@ -136,7 +136,7 @@ export function ConnectBankRoute() {
 
   function backToOnboarding() {
     if (router.canGoBack()) router.back()
-    else router.replace('/onboarding' as Href)
+    else router.replace('/onboarding')
   }
 
   return (
@@ -174,16 +174,16 @@ export function ConnectBankRoute() {
               const connection = readBankConnectionResult(result)
               if (onboardingVersion !== null) {
                 if (connection !== 'error' && connection !== 'no_accounts' && await completeOnboarding(onboardingVersion)) {
-                  router.replace(bankConnectionsHref(connection) as Href)
+                  router.replace(bankConnectionsHref(connection))
                 } else {
                   backToOnboarding()
                 }
               } else {
-                router.replace(bankConnectionsHref(connection) as Href)
+                router.replace(bankConnectionsHref(connection))
               }
             } catch {
               if (onboardingVersion !== null) backToOnboarding()
-              else router.replace('/more/banking' as Href)
+              else router.replace('/more/banking')
             } finally {
               finish()
             }

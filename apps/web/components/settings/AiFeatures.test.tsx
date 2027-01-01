@@ -10,9 +10,9 @@ import enMessages from "../../messages/en/common.json";
 import AiFeatures from "./AiFeatures";
 
 const state = vi.hoisted(() => ({
-  query: {} as Record<string, unknown>,
+  query: {},
   mutate: vi.fn(),
-  variables: undefined as { aiHidden?: boolean } | undefined,
+  variables: undefined,
 }));
 
 vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({

@@ -63,7 +63,7 @@ describe('resilientCimdDiscovery', () => {
     const ctx = (path: string) => ({ context: { adapter: { update } }, path }) as unknown as Ctx;
     return { ctx, inner, update, wrapped: resilientCimdDiscovery(inner) };
   }
-  const stored = (validatedAt: Date) => ({ clientId: CLIENT_ID, updatedAt: validatedAt }) as unknown as Stored;
+  const stored = (validatedAt: Date) => ({ clientId: CLIENT_ID, updatedAt: validatedAt }) as Stored;
 
   it('looks up no client the API may not fetch, and no unstored one outside the authorization endpoint', async () => {
     const { ctx, inner, wrapped } = setUp(() => Promise.resolve(null));

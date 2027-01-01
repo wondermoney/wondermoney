@@ -145,14 +145,14 @@ describe('ListRow', () => {
 
   it.each([[1, 1], [1.3, 1], [2, undefined]])('lets a long name take a second line beside its figure, and at text size %d no more than %s meta line', async (fontScale, metaLines) => {
     const window = Dimensions.get('window')
-    await act(async () => { Dimensions.set({ window: { ...window, fontScale } } as never) })
+    await act(async () => { Dimensions.set({ window: { ...window, fontScale } }) })
     try {
       const meta = 'A very long institution name that would otherwise wrap'
       const view = await render(<ListRow meta={[meta]} title="Mensualité du prêt" />)
       expect(view.getByText('Mensualité du prêt').props.numberOfLines).toBe(2)
       expect(view.getByText(meta).props.numberOfLines).toBe(metaLines)
     } finally {
-      await act(async () => { Dimensions.set({ window } as never) })
+      await act(async () => { Dimensions.set({ window }) })
     }
   })
 

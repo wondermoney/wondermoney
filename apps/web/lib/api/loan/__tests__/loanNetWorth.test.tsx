@@ -48,7 +48,7 @@ const LOAN_5_CHANGES: LoanMutation[] = [
   [
     "edit a loan",
     (client) =>
-      runMutation(client, useUpdateLoan, { loanId: 5, payload: {} } as never),
+      runMutation(client, useUpdateLoan, { loanId: 5, payload: {} }),
   ],
   [
     "add a balance adjustment",
@@ -81,7 +81,7 @@ const REPAYMENT_CHANGES: LoanMutation[] = [
         loanId: 5,
         repaymentLinkId: 9,
         payload: {},
-      } as never),
+      }),
   ],
   [
     "unlink a repayment",

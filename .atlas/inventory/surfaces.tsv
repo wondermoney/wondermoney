@@ -101,7 +101,7 @@ apps/mobile/src/features/budgets/budget-overrun-review.tsx	states	BudgetOverrunR
 apps/mobile/src/features/budgets/budget-parts.tsx	dialogs	OptionSheet	budget-adjustment, budget-starting-balance, native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-parts.tsx	navigation	PageHeader	budget-adjustment, budget-starting-balance, native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-sections.tsx	states	nearLimitEmpty	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-write-access.tsx	states	BudgetLoading, isPending	role-viewer
+apps/mobile/src/features/budgets/budget-write-access.tsx	states	BudgetLoading	role-viewer
 apps/mobile/src/features/budgets/budget-year-route.tsx	states	isLoading, isNotFound	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-year-screen.tsx	navigation	BudgetDetailHeader	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-year-screen.tsx	states	BudgetLoading, Notice, StaleBanner, toDateLoading	native-budget, native-empty, native-income, plan, role-viewer

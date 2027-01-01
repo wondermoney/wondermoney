@@ -182,11 +182,11 @@ test("Create rule opens the editor filled in with the suggested rule, and previe
 
   await screen.findByRole("dialog");
   assert.equal(
-    (screen.getByLabelText("Name") as HTMLInputElement).value,
+    screen.getByLabelText<HTMLInputElement>("Name").value,
     "TRF MB WAY",
   );
   assert.equal(
-    (screen.getByLabelText("Value for condition 1") as HTMLInputElement).value,
+    screen.getByLabelText<HTMLInputElement>("Value for condition 1").value,
     "TRF MB WAY",
   );
   await waitFor(() =>

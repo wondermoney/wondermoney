@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} Zeilen konnten nicht gelesen werden und werden übersprungen.",
       "decimalComma": "Beide Zahlenformate sind möglich. Wir lesen das Komma als Dezimalzeichen. Prüfen Sie die Vorschau und ändern Sie bei Bedarf unten das Zahlenformat.",
       "decimalPoint": "Beide Zahlenformate sind möglich. Wir lesen den Punkt als Dezimalzeichen. Prüfen Sie die Vorschau und ändern Sie bei Bedarf unten das Zahlenformat.",
+      "ambiguousDirection": "Wir können die Ausgaben nicht erkennen. Wählen Sie die Spalte für Einnahmen und Ausgaben oder prüfen Sie die Vorzeichen in der Datei.",
       "ambiguousDates": {
         "DMY": "Bei diesen Datumsangaben könnte der Tag oder der Monat zuerst stehen. Wir lesen den Tag zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat.",
         "MDY": "Bei diesen Datumsangaben könnte der Tag oder der Monat zuerst stehen. Wir lesen den Monat zuerst. Wenn das falsch aussieht, ändern Sie unten das Datumsformat.",
@@ -1830,11 +1831,12 @@
         "date": "Datum",
         "description": "Beschreibung",
         "amount": "Betrag",
+        "direction": "Einnahme oder Ausgabe",
         "debit": "Ausgänge",
         "credit": "Eingänge"
       },
       "amountLayout": "Beträge",
-      "amountOne": "Eine Spalte mit Vorzeichen",
+      "amountOne": "Eine Spalte für Beträge",
       "amountTwo": "Eingänge und Ausgänge getrennt",
       "dateFormat": "Datumsformat",
       "yearFirst": "Jahr zuerst (2026-01-31)",
@@ -7159,10 +7161,14 @@
     }
   },
   "rulePresets": {
+    "browse": "Regelvorlagen",
+    "choose": "Land",
     "names": {
       "pt-PT": "Portugal",
       "es-ES": "Spanien",
       "it-IT": "Italien",
+      "fr-FR": "Frankreich",
+      "de-DE": "Deutschland",
       "pt-BR": "Brasilien",
       "en": "Großbritannien und die USA"
     },
@@ -7175,7 +7181,7 @@
     },
     "dialog": {
       "title": "Regeln für {{name}}",
-      "description": "Jede Regel erkennt einen Händler oder ein Gehalt im Text der Bank und setzt dann die Kategorie oder den Händler. Regeln für Ausgaben greifen nur bei Geld, das abgeht, Regeln für Gehälter nur bei Geld, das eingeht. Einnahmen bekommen so nie eine Ausgabenkategorie. Umbuchungen und alles, was Sie selbst festgelegt haben, bleiben unverändert. Die Regeln kommen hinter Ihre eigenen, und Sie können sie danach bearbeiten oder löschen.",
+      "description": "Jede Regel erkennt einen Händler oder ein Gehalt im Text der Bank und setzt dann die Kategorie oder den Händler. Regeln für Ausgaben greifen nur bei Geld, das abgeht, Regeln für Gehälter nur bei Geld, das eingeht. Einnahmen bekommen so nie eine Ausgabenkategorie. Umbuchungen und alles, was Sie selbst festgelegt haben, bleiben unverändert. Bei der Kategorie haben Ihre eigenen Regeln Vorrang. Diese Regeln ergänzen nur fehlende Kategorien. Sie können sie später bearbeiten oder löschen.",
       "loading": "Regeln werden geladen…",
       "error": "Die Regeln konnten nicht geladen werden.",
       "matches": "Beschreibung enthält „{{values}}“",

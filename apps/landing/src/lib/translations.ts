@@ -133,5 +133,5 @@ export function t(
 	keyPath: string,
 	options?: TranslationOptions,
 ): string | TranslationValue {
-	return getTranslations(toLang(locale))(keyPath, options as TranslationOptions & ReturnObjectsTranslationOptions);
+	return getTranslations(toLang(locale))(keyPath, options);
 }

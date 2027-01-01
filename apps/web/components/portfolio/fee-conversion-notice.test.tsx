@@ -63,7 +63,7 @@ const summary: DashboardSummary = {
   unrealizedGains: 50,
 };
 
-const holding = {
+const holding: PortfolioHolding = {
   allocation: 100,
   averageBuyPrice: 100,
   currency: "EUR",
@@ -76,7 +76,7 @@ const holding = {
   quantity: 1,
   unrealizedGains: 10,
   unrealizedGainsPercentage: 10,
-} as unknown as PortfolioHolding;
+};
 
 function renderIn(
   locale: string,

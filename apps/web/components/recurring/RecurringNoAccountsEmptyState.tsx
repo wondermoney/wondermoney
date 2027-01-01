@@ -26,12 +26,6 @@ interface RecurringNoAccountsEmptyStateProps {
   referenceTime: number;
 }
 
-interface RecurringPaymentsPreviewProps {
-  className?: string;
-  currencyCode?: string;
-  referenceTime: number;
-}
-
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 const sampleRecurringItemDefinitions = [
@@ -90,7 +84,7 @@ export function RecurringPaymentsPreview({
   className,
   currencyCode = "EUR",
   referenceTime,
-}: RecurringPaymentsPreviewProps) {
+}: { className?: string; currencyCode?: string; referenceTime: number }) {
   const routeLocale = useLocale();
   const locale = normalizeFinancialLocale(routeLocale) ?? routeLocale;
   const t = useTranslations("recurring");

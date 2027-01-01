@@ -4,6 +4,8 @@
       "pt-PT": "Portugal",
       "es-ES": "Spain",
       "it-IT": "Italy",
+      "fr-FR": "France",
+      "de-DE": "Germany",
       "pt-BR": "Brazil",
       "en": "the UK and US"
     },
@@ -17,7 +19,7 @@
     "browse-hint": "Ready-made rules for well-known merchants in a country",
     "dialog": {
       "title": "Rules for {name}",
-      "description": "Each rule recognizes a merchant or a salary in the bank's description, then sets its category or merchant. Spending rules only match money going out and salary rules only money coming in, so income never gets a spending category. Transfers and anything you set by hand are never changed. The rules are added after yours, and you can edit or delete them afterwards.",
+      "description": "Each rule recognizes a merchant or a salary in the bank's description, then sets its category or merchant. Spending rules only match money going out and salary rules only money coming in, so income never gets a spending category. Transfers and anything you set by hand are never changed. Your rules take priority for categories. These rules only fill in missing categories. You can edit or delete them later.",
       "choose": "Country",
       "list-label": "Rules for {name}",
       "loading": "Loading the rules…",

@@ -72,7 +72,7 @@ describe('createLiveAppDependencies', () => {
       EXPO_PUBLIC_APP_ENV: 'production',
       EXPO_PUBLIC_API_BASE_URL: 'https://api.wonder.money',
       EXPO_PUBLIC_POSTHOG_KEY: 'phc_test',
-    }, appState, jest.fn() as never, 'https://money.example.com')
+    }, appState, jest.fn(), 'https://money.example.com')
 
     expect(createApiAuthClient).toHaveBeenCalledWith({ baseUrl: 'https://money.example.com', scheme: 'wondermoney' })
     expect(result).toMatchObject({ dependencies: { apiBaseUrl: 'https://money.example.com', usesDefaultServer: false }, status: 'available' })
@@ -93,7 +93,7 @@ describe('createLiveAppDependencies', () => {
       EXPO_PUBLIC_APP_ENV: 'production',
       EXPO_PUBLIC_API_BASE_URL: 'https://api.wonder.money',
       EXPO_PUBLIC_POSTHOG_KEY: 'phc_test',
-    }, appState, jest.fn() as never, 'https://money.example.com/api')
+    }, appState, jest.fn(), 'https://money.example.com/api')
 
     expect(createApiAuthClient).toHaveBeenCalledWith({ baseUrl: 'https://api.wonder.money', scheme: 'wondermoney' })
     expect(result).toMatchObject({ dependencies: { apiBaseUrl: 'https://api.wonder.money', usesDefaultServer: true }, status: 'available' })

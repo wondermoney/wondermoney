@@ -21,13 +21,7 @@ const CERTIFICADO_AFORRO_SERIES = [
 export class FinancialAssetSeeder extends Seeder {
   async run(em: EntityManager, ctx: Dictionary): Promise<void> {
     const random = createSeedRandom('financial-assets');
-    const stockListParsed = stockList as {
-      exchangeShortName: string;
-      name: string;
-      symbol: string;
-      type: string;
-    }[];
-    ctx.financialAssets = stockListParsed.map((stock) =>
+    ctx.financialAssets = stockList.map((stock) =>
       em.create(FinancialAsset, {
         currencyKey: ctx.financialAssetExchanges.find((c) => c.acronym === stock.exchangeShortName)?.currencyKey,
         esgScore: randomInt(random, 0, 99),

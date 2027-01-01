@@ -27,6 +27,8 @@ const LP_PAGES = [
 	"budgeting",
 	"categorization",
 	"compareActualBudget",
+	"compareBankin",
+	"compareFinanzguru",
 	"compareFinary",
 	"compareFireflyIii",
 	"compareGhostfolio",
@@ -71,6 +73,7 @@ const LP_PAGES = [
 	"privacy",
 	"selfHostedApps",
 	"spainApps",
+	"spreadsheetGuide",
 	"ynabAlternatives",
 ] as const
 

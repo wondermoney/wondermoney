@@ -9,7 +9,7 @@ import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
 import type { AmountsCompleteness } from "../completeness";
-import { transactionDateRangeParams } from "../date-range";
+import { type DateRange, transactionDateRangeParams } from "../date-range";
 
 export interface AccountMetrics {
   type: "inflow" | "outflow";
@@ -32,11 +32,6 @@ export interface AccountMetrics {
   transactionCountDeltaPercentage: number;
 }
 
-export interface GetAccountsMetricsRequest {
-  fromDate?: Date;
-  toDate?: Date;
-}
-
 export type GetAccountsMetricsResponse = {
   completeness?: AmountsCompleteness;
   currencyCode?: string;
@@ -44,7 +39,7 @@ export type GetAccountsMetricsResponse = {
 };
 
 export async function getAccountsMetrics(
-  params: GetAccountsMetricsRequest,
+  params: DateRange,
   apiClient: AxiosInstance = api,
 ): Promise<GetAccountsMetricsResponse> {
   const _params = transactionDateRangeParams(params);
@@ -58,7 +53,7 @@ export async function getAccountsMetrics(
 }
 
 export default function useAccountsMetrics<R = GetAccountsMetricsResponse>(
-  params: { fromDate?: Date; toDate?: Date },
+  params: DateRange,
   options?: Omit<
     UseQueryOptions<GetAccountsMetricsResponse, Error, R>,
     "queryKey" | "queryFn"

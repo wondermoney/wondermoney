@@ -287,11 +287,11 @@ test.each([
       }),
     )
     .mockResolvedValueOnce({ deletedTransactionIds: [11, 12, 21, 22], skipped: [] });
-  const transfer = {
+  const transfer: Partial<Transaction> = {
     settlementAmount: -50,
     settlementCurrencyKey: { code: "EUR" },
     transactionTypeKey: { name: "TRANSFER_OUT" },
-  } as Partial<Transaction>;
+  };
   renderControl([row(11, transfer), row(12, several ? transfer : {})]);
 
   await user.click(screen.getByRole("button", { name: "Delete" }));

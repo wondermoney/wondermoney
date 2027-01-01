@@ -20,6 +20,7 @@ import { mapGoalListItem } from '@/features/goals/goals-view-model'
 import { useGoals } from '@/features/goals/use-goals'
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useLoans } from '@/features/loans/use-loans'
 import { classifyPortfolioLinkFailure, useLinkPortfolioAccount } from '@/features/portfolios/use-portfolio-account-link'
 import { useOnboardingBootstrap } from '@/features/onboarding/use-onboarding-bootstrap'
@@ -88,6 +89,8 @@ export function NetWorthRoute() {
   // The member filter (households of more than one): net worth, its history, cash flow, the top
   // category, the latest transactions and the credit cards follow it; budgets stay the household's.
   const members = useHouseholdMembers()
+  const { access } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const [memberChoice, setMemberChoice] = useState<MemberFilter>(null)
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const member = memberKeysParam(memberFilter)
@@ -198,7 +201,7 @@ export function NetWorthRoute() {
   // "Up to today": a transaction dated ahead is not in it yet.
   const tomorrow = addDaysTo(today, 1)
   const latestState = sectionOf(latest, (data) => ({
-    review: reviewPromoted || members.readOnly || reviewSummary.isError ||
+    review: reviewPromoted || !canWrite || reviewSummary.isError ||
       accounts.data?.accounts.every(account => account.myAccess === 'read') ? null : reviewSummary.data ?? null,
     transactions: data.transactions.filter((row) => transactionDisplayDate(row.transactionDate) < tomorrow).slice(0, LATEST_SHOWN),
   }))
@@ -250,12 +253,12 @@ export function NetWorthRoute() {
 
   const freshness = accounts.data ? oldestRefresh(accounts.data.accounts, new Date()) : null
 
-  const canSetUp = !members.readOnly && accounts.data !== undefined
+  const canSetUp = canWrite && accounts.data !== undefined
   // "Hide for now" puts away the checklist only, never the spending card.
   const setupReady = canSetUp && !setupDismissal.dismissed
   const hasTransactions = hasRealTransaction(latest.data?.transactions)
   const saveGoals = useSaveOnboardingGoals()
-  const noAccounts = noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage })
+  const noAccounts = noAccountsCard({ accounts: accounts.data?.accounts, readOnly: !canWrite, fileStorage })
   // A fast Finish later can arrive before the first preference upload. Only the principal
   // who claimed the phone's answer can use it while waiting for the account to have one.
   const introGoals = useIntroOnboardingGoals(Boolean(noAccounts && !onboardingGoals?.length))
@@ -289,14 +292,14 @@ export function NetWorthRoute() {
   else if (insights.error) insightsState = { status: 'error' }
   else insightsState = { status: 'hidden' }
 
-  const waiting = bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: enableBanking && bankLink.status === 'credential-required', readOnly: members.readOnly })
+  const waiting = bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: enableBanking && bankLink.status === 'credential-required', readOnly: !canWrite })
   const visible = (id: string) => dashboardLayout.layout.some(entry => entry.id === id && !entry.hidden)
   // The summary is household-wide. The card can only take the place of a visible review row.
   const reviewReady = instanceKnown && dashboardLayout.settled && members.roleConfirmed && bankAlerts.settled &&
     onboarding.isSuccess && !onboarding.isFetching && accounts.isSuccess && !accounts.isFetching &&
     (!enableBanking || (bankKey.isSuccess && !bankKey.isFetching && bankLink.status !== 'loading'))
   const reviewUnfit = onboarding.data?.onboarding.completed !== true || !canPromoteReview(members.viewerRole, accounts.data?.accounts)
-  const homeBlocked = !!noAccounts || members.readOnly || dashboardLayout.isLoadError ||
+  const homeBlocked = !!noAccounts || !canWrite || dashboardLayout.isLoadError ||
     bankAlerts.failed || !!bankAlerts.banner || !!waiting || !visible('latest-transactions')
   const reviewBlocked = !focused || memberChoice !== null || homeBlocked || (reviewReady && reviewUnfit)
   // While a read runs or after one failed, the weekly summary stays only if it belonged on the page when
@@ -315,14 +318,14 @@ export function NetWorthRoute() {
   // What decides which parts stand on the page, and in what order. An empty Home and the setup
   // checklist read a few more answers than a Home with data and no checklist.
   const arranged = useFirstArrangement(!(
-    query.isLoading || accounts.isLoading || dashboardLayout.isLoading || !bankAlerts.settled || !setupDismissal.loaded
+    query.isLoading || accounts.isLoading || access === 'checking' || dashboardLayout.isLoading || !bankAlerts.settled || !setupDismissal.loaded
     || bankKey.isLoading || bankLink.status === 'loading'
     || (noAccounts && (introGoals === undefined || portfolios.isLoading || budgets.isLoading || goals.isLoading || loans.isLoading || occurrences.isLoading))
     || (setup && (latest.isLoading || budgets.isLoading || portfolios.isLoading || goals.isLoading))
   ))
   const sections: HomeSections = {
     firstAnswer: showAnswer,
-    weeklySummaryBlocked: reviewBlocked || !weeklyFits || !(reviewReady || (weeklyFitted && members.roleKnown)),
+    weeklySummaryBlocked: reviewBlocked || !weeklyFits || !(reviewReady || (weeklyFitted && members.viewerRole !== null)),
     catchUp: returning?.offeredAt || (!spendingPreview && returning?.weekly) ? {
       visit: returning.visit,
       role: members.viewerRole,
@@ -436,9 +439,9 @@ export function NetWorthRoute() {
       onRetryTimeline={() => void daily.refetch()}
       onRetryLoans={() => void loans.refetch()}
       onRetryCreditCards={() => void creditCards.refetch()}
-      onViewHistory={() => router.push('/net-worth/history' as unknown as Href)}
+      onViewHistory={() => router.push('/net-worth/history')}
       layout={dashboardLayout.layout}
-      onCustomize={() => router.push('/home/customize' as Href)}
+      onCustomize={() => router.push('/home/customize')}
       sections={sections}
       state={state}
       today={today}

@@ -12,7 +12,7 @@ import messages from "../../messages/en/loans.json";
 import LoanDetailHeader from "./LoanDetailHeader";
 
 const household = vi.hoisted(() => ({
-  access: "writer" as "writer" | "viewer" | "loading",
+  access: "writer",
 }));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({

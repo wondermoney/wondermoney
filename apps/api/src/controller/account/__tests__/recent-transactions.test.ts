@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import type { Account } from '@entity/Account';
 import type { Transaction } from '@entity/Transaction';
 
@@ -22,10 +23,10 @@ interface Row {
   transfer?: boolean;
 }
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 const request = (accountId = '41') =>
-  ({ params: { accountId }, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } }) as unknown as Request;
+  mockReq({ params: { accountId }, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } });
 
 const account = (overrides: Partial<Account> = {}) =>
   ({

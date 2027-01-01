@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * The public demo's instance switch.
  *
@@ -8,7 +10,7 @@
  * where a signed-in person without an account reads the same household (`exampleData`). Off by default because the
  * endpoint hands out a session to anyone who asks.
  */
-export function isDemoSignInEnabled(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+export function isDemoSignInEnabled(env: ConfigurationSource = process.env): boolean {
   const value = env['DEMO_SIGN_IN_ENABLED']?.trim().toLowerCase();
   return value === '1' || value === 'true' || value === 'on' || value === 'yes';
 }

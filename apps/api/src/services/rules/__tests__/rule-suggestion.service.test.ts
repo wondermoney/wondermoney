@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -73,7 +75,13 @@ describe('rule suggestions after manual recategorization', () => {
     const dining = await addCategory(em, owner, 'Dining');
     const lidl = await addMerchant(em, owner, 'Lidl');
     // Card descriptors carry a card number and a city, so learned categorization never recognises them.
-    const lidlRows = await Promise.all(['COMPRA 1192 LIDL LISBOA', 'COMPRA 1192 LIDL PORTO', 'COMPRA 4589 LIDL BRAGA', 'COMPRA 1192 LIDL FARO'].map((description) => row(owner, description, { merchant: lidl })));
+    const purchase = (description: string) => row(owner, description, { merchant: lidl });
+    const lidlRows = await Promise.all([
+      purchase('COMPRA 1192 LIDL LISBOA'),
+      purchase('COMPRA 1192 LIDL PORTO'),
+      purchase('COMPRA 4589 LIDL BRAGA'),
+      purchase('COMPRA 1192 LIDL FARO'),
+    ]);
     return { dining, groceries, lidl, lidlRows, owner };
   }
 
@@ -81,9 +89,9 @@ describe('rule suggestions after manual recategorization', () => {
     it('suggests a rule on the third matching change, and not on the first two', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
 
-      expect(await recategorize(owner, owner.appuser, [first!], groceries)).toBeNull();
-      expect(await recategorize(owner, owner.appuser, [second!], groceries)).toBeNull();
-      const suggestion = await recategorize(owner, owner.appuser, [third!], groceries);
+      expect(await recategorize(owner, owner.appuser, [first], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [second], groceries)).toBeNull();
+      const suggestion = await recategorize(owner, owner.appuser, [third], groceries);
 
       expect(suggestion).toEqual({
         category: { categoryKey: groceries.categoryKey, isSystemCategory: false, name: 'Groceries' },
@@ -99,11 +107,15 @@ describe('rule suggestions after manual recategorization', () => {
       const em = db.em();
       const owner = await seedHousehold(em);
       const family = await addCategory(em, owner, 'Family');
-      const transfers = await Promise.all(['TRF MB WAY 912345678 JOAO', 'TRF MB WAY 913333333 ANA', 'TRF MB WAY 961111111 RUI'].map((description) => row(owner, description)));
+      const transfers = await Promise.all([
+        row(owner, 'TRF MB WAY 912345678 JOAO'),
+        row(owner, 'TRF MB WAY 913333333 ANA'),
+        row(owner, 'TRF MB WAY 961111111 RUI'),
+      ]);
 
-      await recategorize(owner, owner.appuser, [transfers[0]!], family);
-      await recategorize(owner, owner.appuser, [transfers[1]!], family);
-      const suggestion = await recategorize(owner, owner.appuser, [transfers[2]!], family);
+      await recategorize(owner, owner.appuser, [transfers[0]], family);
+      await recategorize(owner, owner.appuser, [transfers[1]], family);
+      const suggestion = await recategorize(owner, owner.appuser, [transfers[2]], family);
 
       expect(suggestion).toMatchObject({ kind: 'description', matchCount: 3, rule: { conditions: [{ field: 'description', operator: 'starts_with', source: 'cleaned', value: 'TRF MB WAY' }], name: 'TRF MB WAY' } });
     });
@@ -111,36 +123,36 @@ describe('rule suggestions after manual recategorization', () => {
     it('counts a bulk change once per transaction', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
 
-      expect(await recategorize(owner, owner.appuser, [first!, second!], groceries)).toBeNull();
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toMatchObject({ matchCount: 3 });
+      expect(await recategorize(owner, owner.appuser, [first, second], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toMatchObject({ matchCount: 3 });
     });
 
     it('suggests straight away when one bulk change moves three matching transactions', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
 
-      expect(await recategorize(owner, owner.appuser, [first!, second!, third!], groceries)).toMatchObject({ kind: 'merchant', matchCount: 3 });
+      expect(await recategorize(owner, owner.appuser, [first, second, third], groceries)).toMatchObject({ kind: 'merchant', matchCount: 3 });
     });
 
     it('counts each transaction once, by its latest change, and only into the same category', async () => {
       const { dining, groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
-      await recategorize(owner, owner.appuser, [first!], groceries);
-      await recategorize(owner, owner.appuser, [first!], dining);
-      await recategorize(owner, owner.appuser, [first!], groceries);
-      await recategorize(owner, owner.appuser, [second!], dining);
+      await recategorize(owner, owner.appuser, [first], groceries);
+      await recategorize(owner, owner.appuser, [first], dining);
+      await recategorize(owner, owner.appuser, [first], groceries);
+      await recategorize(owner, owner.appuser, [second], dining);
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toBeNull();
     });
 
     it('counts a change made exactly 90 days ago, but not one made a moment before that', async () => {
       const { groceries, lidlRows: [first, second, third, fourth], owner } = await lidlHousehold();
       const now = new Date();
       const edge = new Date(now.getTime() - RULE_SUGGESTION_POLICY.windowDays * 24 * 60 * 60 * 1000);
-      await recategorize(owner, owner.appuser, [first!, second!], groceries);
-      await backdate(first!, edge);
-      await backdate(second!, new Date(edge.getTime() - 1000));
+      await recategorize(owner, owner.appuser, [first, second], groceries);
+      await backdate(first, edge);
+      await backdate(second, new Date(edge.getTime() - 1000));
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries, { now })).toBeNull();
-      expect(await recategorize(owner, owner.appuser, [fourth!], groceries, { now })).toMatchObject({ matchCount: 3 });
+      expect(await recategorize(owner, owner.appuser, [third], groceries, { now })).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [fourth], groceries, { now })).toMatchObject({ matchCount: 3 });
     });
   });
 
@@ -148,18 +160,18 @@ describe('rule suggestions after manual recategorization', () => {
     it('does not suggest what an active rule already does', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
       await addRule(owner, [{ field: 'merchant', operator: 'contains', value: 'lidl' }], groceries);
-      await recategorize(owner, owner.appuser, [first!, second!], groceries);
+      await recategorize(owner, owner.appuser, [first, second], groceries);
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toBeNull();
     });
 
     it('still suggests when the matching rule is switched off or sets another category', async () => {
       const { dining, groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
       await addRule(owner, [{ field: 'merchant', operator: 'contains', value: 'lidl' }], groceries, false);
       await addRule(owner, [{ field: 'merchant', operator: 'contains', value: 'lidl' }], dining);
-      await recategorize(owner, owner.appuser, [first!, second!], groceries);
+      await recategorize(owner, owner.appuser, [first, second], groceries);
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toMatchObject({ kind: 'merchant' });
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toMatchObject({ kind: 'merchant' });
     });
 
     it('does not suggest what the learned merchant mapping already does', async () => {
@@ -168,11 +180,12 @@ describe('rule suggestions after manual recategorization', () => {
       const groceries = await addCategory(em, owner, 'Groceries');
       const continente = await addMerchant(em, owner, 'Continente');
       // The description is the merchant's name: learned categorization recognises the next one.
-      const rows = await Promise.all([1, 2, 3].map(() => row(owner, 'Continente', { merchant: continente })));
-      await recategorize(owner, owner.appuser, [rows[0]!, rows[1]!], groceries);
+      const purchase = () => row(owner, 'Continente', { merchant: continente });
+      const [first, second, third] = await Promise.all([purchase(), purchase(), purchase()]);
+      await recategorize(owner, owner.appuser, [first, second], groceries);
 
       expect(await em.count(AppuserMerchantCategory, { appuserKey: owner.appuser, categoryKey: groceries, deletedAt: null })).toBe(1);
-      expect(await recategorize(owner, owner.appuser, [rows[2]!], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toBeNull();
     });
 
     it('does not suggest what the newer of two active merchant mappings already does', async () => {
@@ -181,28 +194,30 @@ describe('rule suggestions after manual recategorization', () => {
       const groceries = await addCategory(em, owner, 'Groceries');
       const dining = await addCategory(em, owner, 'Dining');
       const continente = await addMerchant(em, owner, 'Continente');
-      const rows = await Promise.all([1, 2, 3].map(() => row(owner, 'Continente', { merchant: continente })));
-      await recategorize(owner, owner.appuser, [rows[0]!, rows[1]!], groceries);
+      const purchase = () => row(owner, 'Continente', { merchant: continente });
+      const [first, second, third] = await Promise.all([purchase(), purchase(), purchase()]);
+      await recategorize(owner, owner.appuser, [first, second], groceries);
       // Older data can hold a second active mapping for the merchant; the change just made is the newer one.
       const staleMapping = () => db.em().execute(
         `insert into "appuser_merchant_category" ("created_at", "updated_at", "appuser_key", "transaction_merchant_key", "category_key", "source") values (?, ?, ?, ?, ?, 'user')`,
         [march(1), march(1), owner.appuser.appuserKey, continente.transactionMerchantKey, dining.categoryKey],
       ).then(() => undefined);
 
-      expect(await recategorize(owner, owner.appuser, [rows[2]!], groceries, { beforeSuggesting: staleMapping })).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries, { beforeSuggesting: staleMapping })).toBeNull();
     });
 
     it('does not suggest a suggestion the member dismissed', async () => {
       const { groceries, lidlRows: [first, second, third, fourth], owner } = await lidlHousehold();
-      await recategorize(owner, owner.appuser, [first!, second!], groceries);
-      const suggestion = await recategorize(owner, owner.appuser, [third!], groceries);
+      await recategorize(owner, owner.appuser, [first, second], groceries);
+      const suggestion = await recategorize(owner, owner.appuser, [third], groceries);
 
-      await dismissRuleSuggestion(db.em(), owner.appuser.appuserKey, suggestion!.fingerprint);
-      await dismissRuleSuggestion(db.em(), owner.appuser.appuserKey, suggestion!.fingerprint);
+      assert.ok(suggestion);
+      await dismissRuleSuggestion(db.em(), owner.appuser.appuserKey, suggestion.fingerprint);
+      await dismissRuleSuggestion(db.em(), owner.appuser.appuserKey, suggestion.fingerprint);
 
       // The merchant suggestion is gone; the description prefix ("LIDL" after the card header) is a separate one.
-      const next = await recategorize(owner, owner.appuser, [fourth!], groceries);
-      expect(next?.fingerprint).not.toBe(suggestion!.fingerprint);
+      const next = await recategorize(owner, owner.appuser, [fourth], groceries);
+      expect(next?.fingerprint).not.toBe(suggestion.fingerprint);
       expect(next).toMatchObject({ kind: 'description', rule: { conditions: [{ field: 'description', operator: 'contains', value: 'LIDL' }] } });
     });
   });
@@ -210,27 +225,27 @@ describe('rule suggestions after manual recategorization', () => {
   describe('whose changes count', () => {
     it('does not count categorizations from a confirmed assistant proposal', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
-      await recategorize(owner, owner.appuser, [first!, second!], groceries, { auditSource: 'assistant-proposal' });
+      await recategorize(owner, owner.appuser, [first, second], groceries, { auditSource: 'assistant-proposal' });
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toBeNull();
     });
 
     it('does not count categorizations a rule made, as on import and bank sync', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
       const rule = await addRule(owner, [{ field: 'merchant', operator: 'contains', value: 'lidl' }], groceries);
-      await applyRulesToTransactions(db.em(), owner.tenant.tenantKey, [first!.transactionKey, second!.transactionKey]);
+      await applyRulesToTransactions(db.em(), owner.tenant.tenantKey, [first.transactionKey, second.transactionKey]);
       rule.active = false;
       await db.em().flush();
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toBeNull();
     });
 
     it('counts only the member\'s own changes, not the other member\'s', async () => {
       const { groceries, lidlRows: [first, second, third], owner } = await lidlHousehold();
       const partner = await addPartner(db.em(), owner);
-      await recategorize(owner, partner, [first!, second!], groceries);
+      await recategorize(owner, partner, [first, second], groceries);
 
-      expect(await recategorize(owner, owner.appuser, [third!], groceries)).toBeNull();
+      expect(await recategorize(owner, owner.appuser, [third], groceries)).toBeNull();
     });
 
     it('never counts the other member\'s private-account transactions, even ones changed before the account went private', async () => {

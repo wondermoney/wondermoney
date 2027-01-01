@@ -7,7 +7,7 @@ import logger from '@utils/logger';
 
 import { requestStatementMapping } from './account-statement-mapping-openai';
 import type { StatementColumns, StatementMapping } from './account-statement-mapping.schema';
-import { type AppliedStatement, applyStatementMapping, findHeaderRow, inferFormats, isMappingComplete, matchStatementColumns, readStatementGrid, reconcileColumns, type StatementGrid, statementHeaders, statementMappingPromptInput, suggestColumnsByName } from './account-statement-reader';
+import { type AppliedStatement, applyStatementMapping, findHeaderRow, inferFormats, isDirectionUnclear, isMappingComplete, matchStatementColumns, readStatementGrid, reconcileColumns, type StatementGrid, statementHeaders, statementMappingPromptInput, suggestColumnsByName } from './account-statement-reader';
 
 /**
  * Works out how to read a statement file, cheapest first:
@@ -51,6 +51,8 @@ export interface StatementDetection {
   /** Every date could be day first or month first; `mapping.dateFormat` is the order they are read in. */
   ambiguousDateFormat: boolean;
   ambiguousDecimalSeparator?: boolean;
+  /** An unsigned amount has an unknown type, or the mapping omits the column identifying expenses. */
+  ambiguousDirection?: boolean;
   /** The file's transactions under `mapping`; absent when the bank parser read it. */
   applied?: AppliedStatement;
   bankName?: string;
@@ -75,6 +77,8 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
       // Choosing a column is not choosing the date order: it stays in question while the dates allow both.
       ambiguousDateFormat,
       ambiguousDecimalSeparator,
+      // Picking the amount is not saying which way the money went: that takes the column of types, or that spending is positive.
+      ambiguousDirection: columns.direction === undefined && !input.mapping.invertAmounts && isDirectionUnclear(grid, headerRowIndex, columns, input.mapping.decimalSeparator),
       applied: applyStatementMapping(grid, input.mapping),
       headers: statementHeaders(grid, headerRowIndex),
       mapping: input.mapping,
@@ -93,7 +97,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
   if (!grid.some((row, index) => index > headerRowIndex && row.length >= 3 && row.some((cell) => cell !== ''))) {
     return { ambiguousDateFormat: false, headers: [], source: 'none' };
   }
-  const { columns: byName, needsChoice } = matchStatementColumns(grid, headerRowIndex, input.language);
+  const { ambiguousDirection, columns: byName, needsChoice } = matchStatementColumns(grid, headerRowIndex, input.language);
   const fromNames = tryMapping(grid, headerRowIndex, byName, false, input.language);
   if (fromNames) return { ...fromNames, source: 'columns' };
 
@@ -107,7 +111,9 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
       // file suggests is tried with its answer checked against the values, and the one reading most rows wins.
       const headerRows = [...new Set([guess.headerRowIndex, headerRowIndex])].filter((index) => index >= -1 && index < grid.length);
       const readings = headerRows.flatMap((index) => {
-        const reading = tryMapping(grid, index, reconcileColumns(grid, index, guess.columns, suggestColumnsByName(grid, index, input.language), input.language), guess.spendingIsPositive, input.language);
+        const columns = reconcileColumns(grid, index, guess.columns, suggestColumnsByName(grid, index, input.language), input.language);
+        if (isDirectionUnclear(grid, index, columns)) return [];
+        const reading = tryMapping(grid, index, columns, guess.spendingIsPositive, input.language);
         return reading ? [reading] : [];
       });
       const best = readings.sort((a, b) => b.applied.rows.length - a.applied.rows.length)[0];
@@ -122,6 +128,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
     aiNotUsedReason,
     ambiguousDateFormat: formats.ambiguousDateFormat,
     ambiguousDecimalSeparator: formats.ambiguousDecimalSeparator,
+    ambiguousDirection,
     headers: statementHeaders(grid, headerRowIndex),
     mapping: { columns: byName, dateFormat: formats.dateFormat, decimalSeparator: formats.decimalSeparator, headerRowIndex, invertAmounts: false },
     source: 'none',
@@ -144,6 +151,7 @@ export interface StatementPreview {
   aiNotUsedReason?: AiNotUsedReason;
   ambiguousDateFormat: boolean;
   ambiguousDecimalSeparator?: boolean;
+  ambiguousDirection?: boolean;
   bankName?: string;
   firstDate?: string;
   headers: string[];
@@ -187,6 +195,7 @@ export function toStatementPreview(detection: StatementDetection, accountCurrenc
     aiNotUsedReason: detection.aiNotUsedReason,
     ambiguousDateFormat: detection.ambiguousDateFormat,
     ambiguousDecimalSeparator: detection.ambiguousDecimalSeparator,
+    ambiguousDirection: detection.ambiguousDirection,
     bankName: detection.bankName,
     firstDate: dates.length ? isoDay(Math.min(...dates)) : undefined,
     // Repeated labels must still be distinguishable in the column pickers.

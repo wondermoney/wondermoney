@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} linhas não puderam ser lidas e serão ignoradas.",
       "decimalComma": "Os montantes admitem dois formatos. Estamos a usar a vírgula decimal. Confirma a pré-visualização e altera o formato dos números abaixo se for preciso.",
       "decimalPoint": "Os montantes admitem dois formatos. Estamos a usar o ponto decimal. Confirma a pré-visualização e altera o formato dos números abaixo se for preciso.",
+      "ambiguousDirection": "Não sabemos que montantes são despesas. Escolhe a coluna que indica se o dinheiro entrou ou saiu ou confirma os sinais no ficheiro.",
       "ambiguousDates": {
         "DMY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o dia primeiro. Se parecerem erradas, altera o formato da data abaixo.",
         "MDY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o mês primeiro. Se parecerem erradas, altera o formato da data abaixo.",
@@ -1830,11 +1831,12 @@
         "date": "Data",
         "description": "Descrição",
         "amount": "Montante",
+        "direction": "Entrada ou saída",
         "debit": "Saídas",
         "credit": "Entradas"
       },
       "amountLayout": "Montantes",
-      "amountOne": "Uma coluna, com sinal",
+      "amountOne": "Uma coluna de montantes",
       "amountTwo": "Entradas e saídas",
       "dateFormat": "Formato da data",
       "yearFirst": "Ano primeiro (2026-01-31)",
@@ -7159,10 +7161,14 @@
     }
   },
   "rulePresets": {
+    "browse": "Predefinições",
+    "choose": "País",
     "names": {
       "pt-PT": "Portugal",
       "es-ES": "Espanha",
       "it-IT": "Itália",
+      "fr-FR": "França",
+      "de-DE": "Alemanha",
       "pt-BR": "Brasil",
       "en": "o Reino Unido e os EUA"
     },
@@ -7175,7 +7181,7 @@
     },
     "dialog": {
       "title": "Regras para {{name}}",
-      "description": "Cada regra reconhece um comerciante ou um salário na descrição do banco e define a categoria ou o comerciante. As regras de despesa só se aplicam a dinheiro que sai e as de salário só a dinheiro que entra, por isso uma receita nunca fica com uma categoria de despesa. Transferências e o que definiste à mão nunca mudam. As regras são adicionadas depois das tuas e podes editá-las ou eliminá-las depois.",
+      "description": "Cada regra reconhece um comerciante ou um salário na descrição do banco e define a categoria ou o comerciante. As regras de despesa só se aplicam a dinheiro que sai e as de salário só a dinheiro que entra, por isso uma receita nunca fica com uma categoria de despesa. Transferências e o que definiste à mão nunca mudam. As tuas regras têm prioridade na escolha da categoria. Estas regras só preenchem categorias em falta. Podes editá-las ou eliminá-las depois.",
       "loading": "A carregar as regras…",
       "error": "Não foi possível carregar as regras.",
       "matches": "Descrição contém “{{values}}”",

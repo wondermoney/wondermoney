@@ -82,7 +82,7 @@ export function PortfolioPerformanceChart({ state, palette, currency = null }: P
   const start = data.startDate ? formatDay(data.startDate, locale) : null
   const end = data.endDate ? formatDay(data.endDate, locale) : null
   // The canvas has nothing a screen reader can visit, so its container says where it starts and ends.
-  const summary = [t('portfolioDetail.performance.heading'), start ? `${start}: ${value(data.points[0]!.value)}` : null, end ? `${end}: ${value(data.points.at(-1)!.value)}` : null].filter(Boolean).join(', ')
+  const summary = [t('portfolioDetail.performance.heading'), start ? `${start}: ${value(data.points[0].value)}` : null, end ? `${end}: ${value(data.points.at(-1)!.value)}` : null].filter(Boolean).join(', ')
   return (
     <View style={styles.block} testID="portfolio-performance">
       <NetWorthChart

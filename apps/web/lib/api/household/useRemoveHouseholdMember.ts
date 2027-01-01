@@ -6,27 +6,22 @@ import {
 } from "@tanstack/react-query";
 
 import api from "../api";
-import type { HouseholdApiError } from "./types";
-
-export interface HouseholdMemberDeleteClient {
-  delete: <T>(url: string) => Promise<{ data: T }>;
-}
+import type { ApiError } from "../errors";
+import type { HouseholdDeleteClient } from "./types";
 
 export async function removeHouseholdMember(
   appuserKey: number,
-  apiClient: HouseholdMemberDeleteClient = api,
+  apiClient: HouseholdDeleteClient = api,
 ): Promise<void> {
-  await apiClient.delete<void>(`/v1/household/members/${appuserKey}`);
+  await apiClient.delete(`/v1/household/members/${appuserKey}`);
 }
 
 // Removing a member (or leaving) changes the whole shared picture — accounts,
 // transactions, budgets, goals, portfolios — so invalidate every query.
-type HouseholdCache = Pick<QueryClient, "invalidateQueries">;
-
 export function getRemoveHouseholdMemberMutationOptions(
-  queryClient: HouseholdCache,
-  apiClient: HouseholdMemberDeleteClient = api,
-): UseMutationOptions<void, HouseholdApiError, number> {
+  queryClient: Pick<QueryClient, "invalidateQueries">,
+  apiClient: HouseholdDeleteClient = api,
+): UseMutationOptions<void, ApiError, number> {
   return {
     mutationFn: (appuserKey) => removeHouseholdMember(appuserKey, apiClient),
     scope: { id: "household" },

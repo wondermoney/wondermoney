@@ -44,6 +44,7 @@ import { useUser } from "@/lib/auth/user-context";
 import { getDocsLink } from "@/lib/docs-links";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 import {
   cancelFirstRunHandoff,
   completeFirstRunHandoff,
@@ -108,6 +109,7 @@ const Portfolio = () => {
     useState(false);
   const [isImportTransactionModalOpen, setIsImportTransactionModalOpen] =
     useState(false);
+  const showCreatePortfolio = useWriterForm(isCreatePortfolioModalOpen);
   const importAction = useImportTransactionsAction(() =>
     setIsImportTransactionModalOpen(true),
   );
@@ -150,7 +152,7 @@ const Portfolio = () => {
       <>
         <PortfolioEmptyState onCreatePortfolio={openPortfolioCreateModal} />
         <PortfolioCreateDialog
-          isOpen={canWrite && isCreatePortfolioModalOpen}
+          isOpen={showCreatePortfolio}
           setOpen={(open) => {
             setIsCreatePortfolioModalOpen(open);
             if (!open) handleFirstRunPortfolioCancel();
@@ -210,14 +212,14 @@ const Portfolio = () => {
               />
               <PortfolioCreateDialog
                 showTrigger={false}
-                isOpen={canWrite && isCreatePortfolioModalOpen}
+                isOpen={showCreatePortfolio}
                 setOpen={(open) => {
                   setIsCreatePortfolioModalOpen(open);
                   if (!open) handleFirstRunPortfolioCancel();
                 }}
                 onPortfolioCreated={handleFirstRunPortfolioCreated}
               />
-              <WritersOnly>
+              <WritersOnly formOpen={isAddTransactionModalOpen}>
                 <PortfolioTransactionAddModal
                   isOpen={isAddTransactionModalOpen}
                   setOpen={setIsAddTransactionModalOpen}

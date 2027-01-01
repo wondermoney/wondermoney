@@ -83,6 +83,8 @@ type Props = Readonly<{
   demoReadOnly?: boolean
   /** The list, without the controls that scan, confirm, edit or add: for someone who can only view the household. */
   readOnly?: boolean
+  /** The accounts shared with this person as view only: their payments are listed without any action. */
+  readOnlyAccounts?: ReadonlySet<number>
   pending?: RecurringMutation | null
   scanNeedsRefresh?: boolean
   onScan?: () => Promise<RecurringScanResult>
@@ -95,6 +97,7 @@ type Props = Readonly<{
   onAgendaMonthChange?: (month: string) => void
 }>
 
+const NO_ACCOUNTS: ReadonlySet<number> = new Set()
 const CADENCE_PER_MONTH: Record<string, number> = { weekly: 52 / 12, biweekly: 26 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 }
 const isCurrency = (value: string | null | undefined): value is string => typeof value === 'string' && /^[A-Z]{3}$/.test(value)
 
@@ -104,7 +107,7 @@ const isCurrency = (value: string | null | undefined): value is string => typeof
  * review, the next payments by date, the month's calendar and every recurring payment. "Scan
  * again" is the title row's one glyph.
  */
-export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, readOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onEditorDirtyChange, onAgendaMonthChange }: Props) {
+export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, readOnly = false, readOnlyAccounts = NO_ACCOUNTS, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onEditorDirtyChange, onAgendaMonthChange }: Props) {
   const { hidden } = usePrivacyMode()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -179,7 +182,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
   const canRetryRead = scanNeedsRefresh || state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
   const showsSummary = summary !== null && (rows.length > 0 || state.itemsUnavailable)
-  const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
+  const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0] : itemCurrencies.length === 1 ? itemCurrencies[0] : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
   const agenda = state.agendaMonth ? (
     <Section title={t('recurring.calendar')} variant="open">
@@ -200,8 +203,9 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
 
   const refusalNotice = refusal ? <RefusalNotice key={refusalTurn} reason={refusal.reason} /> : null
   const scanRefusal = refusal?.at === 'scan' ? refusalNotice : null
+  const canChange = (row: RecurringRowViewModel) => !readOnly && !(row.accountKey && readOnlyAccounts.has(row.accountKey.accountKey))
   const rowActions = (row: RecurringRowViewModel) => {
-    if (readOnly) return undefined
+    if (!canChange(row)) return undefined
     const actions: React.ReactNode[] = []
     if (row.status === 'candidate') {
       actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(row.id, onConfirm)} size="sm" testID="recurring-confirm" />)
@@ -367,9 +371,10 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
         </View>
       </ScrollView>
     </ScrollIntoViewContext>
-    {dismissRow && !readOnly ? <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { setRefusal(null); const outcome = await onDismiss?.(dismissRow.id); if (outcome === 'success') setDismissRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow.id} row={dismissRow} /> : null}
-    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow) return null; setRefusal(null); const outcome = await onUpdate?.(editRow.id, metadata); if (outcome === 'success') setEditRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={readOnly ? null : editRow} />
-    <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setRefusal(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else refuse('scan', outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm && !readOnly} pending={scanSubmitting || scanBusy} />
+    {/* Opened by someone who could change the payment, these stay open: the refused save says why. */}
+    {dismissRow ? <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { setRefusal(null); const outcome = await onDismiss?.(dismissRow.id); if (outcome === 'success') setDismissRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow.id} row={dismissRow} /> : null}
+    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow) return null; setRefusal(null); const outcome = await onUpdate?.(editRow.id, metadata); if (outcome === 'success') setEditRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
+    <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setRefusal(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else refuse('scan', outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm} pending={scanSubmitting || scanBusy} />
   </SafeAreaView>
 }
 

@@ -31,9 +31,7 @@ const watchlistRowsFor = (fmt: PreviewFormat) => [
 	},
 ];
 
-type Props = { size?: "compact" | "hero" };
-
-export default function FinancialMarketsPreview({ size = "compact" }: Props) {
+export default function FinancialMarketsPreview({ size = "compact" }: { size?: "compact" | "hero" }) {
 	const { t } = useTranslations();
 	const fmt = usePreviewFormat();
 	const watchlistRows = watchlistRowsFor(fmt);

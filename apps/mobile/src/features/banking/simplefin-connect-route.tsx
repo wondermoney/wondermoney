@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -32,7 +32,7 @@ export function SimplefinConnectRoute() {
       failure={failure}
       onBack={() => void guard.leave(() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more/banking' as Href)
+        else router.replace('/more/banking')
       })}
       onDirtyChange={guard.setDirty}
       onOpenBridge={() => {
@@ -45,7 +45,7 @@ export function SimplefinConnectRoute() {
         connect.mutate(setupToken, {
           onSuccess: () => {
             guard.release()
-            router.replace(bankConnectionsHref('success') as Href)
+            router.replace(bankConnectionsHref('success'))
           },
           onError: (error) => {
             setFailure(classifySimplefinConnectFailure(error))

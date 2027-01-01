@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { renderFirstDataEmail } from '@wondermoney/react-email';
 
+import { queryOne } from '@app/database/query-one';
 import { AppuserAccountType } from '@entity/Appuser';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { TenantType } from '@entity/Tenant';
@@ -293,16 +294,16 @@ export async function sendFirstDataEmail(
 async function claimFirstDataEmail(em: EntityManager, { appuserKey, from }: Pick<FirstDataRecipient, 'appuserKey' | 'from'>, now: Date): Promise<EmailClaim | null> {
   const connection = em.getConnection();
   const withinCap = withinOptionalEmailWeeklyCap(now);
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `with "taken" as (
        update "appuser" "a" set "first_data_email_from" = null where "a"."appuser_key" = ? and "a"."first_data_email_from" is not null and ${withinCap.sql} returning "a"."appuser_key")
      insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "appuser_key", ?, now(), 'sending', 1, now(), now() from "taken"
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [appuserKey, ...withinCap.params, FIRST_DATA_EMAIL_TYPE],
-    'get',
     em.getTransactionContext(),
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return null;
   return {
     release: () => connection.execute(

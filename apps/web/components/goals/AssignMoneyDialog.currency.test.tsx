@@ -116,11 +116,11 @@ it("does not blame an exchange rate for an account without a balance", async () 
 
 it.each([
   ["en", en],
-  ["pt", pt as unknown as typeof en],
-  ["es", es as unknown as typeof en],
-  ["fr", fr as unknown as typeof en],
-  ["de", de as unknown as typeof en],
-  ["it", itMessages as unknown as typeof en],
+  ["pt", pt],
+  ["es", es],
+  ["fr", fr],
+  ["de", de],
+  ["it", itMessages],
 ] as const)(
   "says in %s that an exchange rate is missing",
   async (locale, messages) => {

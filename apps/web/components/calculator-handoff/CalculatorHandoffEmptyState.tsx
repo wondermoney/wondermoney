@@ -8,13 +8,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "@/components/ui/Link";
 
-interface CalculatorHandoffEmptyStateProps {
-  readonly target: "budget" | "goal";
-}
-
 export function CalculatorHandoffEmptyState({
   target,
-}: CalculatorHandoffEmptyStateProps) {
+}: { readonly target: "budget" | "goal" }) {
   const t = useTranslations();
   const isBudget = target === "budget";
 

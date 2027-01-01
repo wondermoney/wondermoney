@@ -14,7 +14,7 @@ describe('worker heartbeat worker', () => {
 
     const result = await handleWorkerHeartbeatJob({
       env: { HETRIX_WORKER_HEARTBEAT_URL: 'https://sm.hetrixtools.net/hb/?s=abc' },
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       logger: log,
     });
 
@@ -26,7 +26,7 @@ describe('worker heartbeat worker', () => {
   it('skips (never throws) when the heartbeat URL is not configured', async () => {
     const fetchMock = vi.fn();
 
-    const result = await handleWorkerHeartbeatJob({ env: {}, fetch: fetchMock as unknown as typeof fetch, logger: log });
+    const result = await handleWorkerHeartbeatJob({ env: {}, fetch: fetchMock, logger: log });
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: false, skipped: true });
@@ -38,7 +38,7 @@ describe('worker heartbeat worker', () => {
 
     const result = await handleWorkerHeartbeatJob({
       env: { HETRIX_WORKER_HEARTBEAT_URL: 'https://sm.hetrixtools.net/hb/?s=abc' },
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       logger: log,
     });
 
@@ -51,7 +51,7 @@ describe('worker heartbeat worker', () => {
 
     const result = await handleWorkerHeartbeatJob({
       env: { HETRIX_WORKER_HEARTBEAT_URL: 'https://sm.hetrixtools.net/hb/?s=abc' },
-      fetch: fetchMock as unknown as typeof fetch,
+      fetch: fetchMock,
       logger: log,
     });
 

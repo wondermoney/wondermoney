@@ -25,10 +25,10 @@ describe('bank-sync error copy', () => {
       const actionKey = BANK_SYNC_ERROR_ACTION_KEYS[copy.action]
 
       for (const resource of Object.values(resources)) {
-        expect(typeof valueAt(resource as Resource, copy.messageKey)).toBe('string')
-        expect((valueAt(resource as Resource, copy.messageKey) as string).trim()).not.toBe('')
-        expect(typeof valueAt(resource as Resource, actionKey)).toBe('string')
-        expect((valueAt(resource as Resource, actionKey) as string).trim()).not.toBe('')
+        expect(typeof valueAt(resource, copy.messageKey)).toBe('string')
+        expect((valueAt(resource, copy.messageKey) as string).trim()).not.toBe('')
+        expect(typeof valueAt(resource, actionKey)).toBe('string')
+        expect((valueAt(resource, actionKey) as string).trim()).not.toBe('')
       }
     }
   })

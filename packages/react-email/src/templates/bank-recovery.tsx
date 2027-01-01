@@ -135,7 +135,7 @@ const paragraphs = (language: TransactionalEmailLanguage, brand: string, replyEn
 export const getBankRecoverySubject = (props: Pick<BankRecoveryEmailProps, "language">) => COPY[props.language].subject;
 /** The inbox preview is the first paragraph, as the email's own preview text. */
 export const getBankRecoveryPreheader = (props: Pick<BankRecoveryEmailProps, "brandName" | "language">) =>
-  paragraphs(props.language, resolveBrandName(props.brandName))[0] as string;
+  paragraphs(props.language, resolveBrandName(props.brandName))[0];
 
 /**
  * The first sync of a bank the person connected failed or brought only part of the data; the button
@@ -151,7 +151,7 @@ export default function BankRecoveryEmail(props: BankRecoveryEmailProps) {
   return (
     <LifecycleNudgeLayout
       language={props.language}
-      preview={body[0] as string}
+      preview={body[0]}
       firstName={props.firstName}
       heading={t.heading}
       body={body}

@@ -1,3 +1,4 @@
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import type { HeldSessionAccount } from '@entity/ExistingAccountOffer';
@@ -47,12 +48,6 @@ export async function standingLookAlikes(em: EntityManagerLike, query: StandingL
   return accounts.filter((account) => connectionKeyOf(account) === askedOn.get(account.accountKey));
 }
 
-/** The person a question is for, in which household. */
-interface QuestionOwner {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 /**
  * Holds a session account back as a question. A repeated callback finds it already there. Another
  * open question of the person's about the same card (the same identification hash) is replaced: the
@@ -61,7 +56,7 @@ interface QuestionOwner {
 export async function holdUnmatchedCard(
   em: EntityManagerLike,
   connection: EnableBankingConnection,
-  owner: QuestionOwner,
+  owner: TenantContext,
   sessionAccount: HeldSessionAccount,
   lookAlikes: readonly Account[],
 ): Promise<void> {
@@ -87,7 +82,7 @@ export async function holdUnmatchedCard(
  * Deletes the person's open questions about cards with these identification hashes (other than on
  * `exceptConnectionKey`): an account of theirs stores the hash now, so the card is known.
  */
-export async function forgetQuestionsAbout(em: EntityManagerLike, owner: QuestionOwner, hashes: readonly string[], exceptConnectionKey?: number): Promise<void> {
+export async function forgetQuestionsAbout(em: EntityManagerLike, owner: TenantContext, hashes: readonly string[], exceptConnectionKey?: number): Promise<void> {
   if (hashes.length === 0) return;
   const known = new Set(hashes);
   const questions = await em.find(ReconnectCardQuestion, { appuserKey: owner.appuserKey, tenantKey: owner.tenantKey }, { filters: false });
@@ -103,7 +98,7 @@ export async function forgetQuestionsAbout(em: EntityManagerLike, owner: Questio
  * The look-alikes, still standing, of the person's open questions on `connectionKey`, and those
  * questions' keys: a Reconnect of that connection asks about its cards again with them.
  */
-export async function carriedQuestions(em: EntityManagerLike, owner: QuestionOwner, connectionKey: number): Promise<{ lookAlikeAccountKeys: number[]; questionKeys: number[] }> {
+export async function carriedQuestions(em: EntityManagerLike, owner: TenantContext, connectionKey: number): Promise<{ lookAlikeAccountKeys: number[]; questionKeys: number[] }> {
   const questions = await em.find(ReconnectCardQuestion, { appuserKey: owner.appuserKey, enableBankingConnectionKey: connectionKey, tenantKey: owner.tenantKey }, { filters: false });
   const lookAlikeAccountKeys = new Set<number>();
   for (const question of questions) {

@@ -3,6 +3,7 @@ import type { Job } from 'pg-boss';
 import { handleFinancialEmailCoordinator } from '@app/jobs/financial-emails.coordinator';
 import type { FinancialEmailCoordinatorPayload, FinancialEmailUserPayload } from '@app/jobs/financial-emails.queue';
 import { validateFinancialEmailUserPayload } from '@app/jobs/financial-emails.queue';
+import type { ConfigurationSource } from '@config/configuration';
 import { parseScheduledFor } from '@service/budget/aggregation-periods';
 import { isEmailConfigured } from '@service/email/email-transport';
 import { FinancialEmailUserWorkerService } from '@service/email/financial-email-user-worker.service';
@@ -16,7 +17,7 @@ export const handleBudgetEmailCoordinator = (job: Job<Partial<FinancialEmailCoor
 export const handleWeeklyEmailCoordinator = (job: Job<Partial<FinancialEmailCoordinatorPayload>>, boss: BossSend) => handleFinancialEmailCoordinator(job, 'weekly', { boss });
 export const handleMonthlyStoryEmailCoordinator = (job: Job<Partial<FinancialEmailCoordinatorPayload>>, boss: BossSend) => handleFinancialEmailCoordinator(job, 'monthlyStory', { boss });
 
-export async function handleFinancialEmailUser(job: Job<FinancialEmailUserPayload>, stream: 'budget' | 'monthlyStory' | 'weekly', service = new FinancialEmailUserWorkerService(), env: Readonly<Record<string, string | undefined>> = process.env) {
+export async function handleFinancialEmailUser(job: Job<FinancialEmailUserPayload>, stream: 'budget' | 'monthlyStory' | 'weekly', service = new FinancialEmailUserWorkerService(), env: ConfigurationSource = process.env) {
   validateFinancialEmailUserPayload(job.data);
   parseScheduledFor(job.data.scheduledFor);
   // A story queued before the email provider was removed: building it would spend model tokens for

@@ -1,0 +1,53 @@
+---
+title: Quand les données du portefeuille sont actualisées
+description: Pourquoi les positions apparaissent aussitôt alors que l’historique des performances et l’indice de référence prennent plus de temps, et ce que signifie chaque état d’un portefeuille.
+---
+
+Après l’ajout ou l’import de transactions, un portefeuille ne s’actualise pas d’un seul coup. Les positions et la répartition sont prêtes aussitôt ; l’historique des performances est construit en arrière-plan à partir des cours passés, et peut prendre plus de temps.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/portfolio-data-lifecycle-transactions.png"
+  alt="Liste des transactions d’un portefeuille avec deux achats et un dividende."
+  caption="Chaque transaction importée ou ajoutée à la main actualise le portefeuille par étapes."
+  width={1440}
+  height={900}
+/>
+
+## Ce qui se passe après un changement [#what-happens-after-a-change]
+
+1. Votre transaction manuelle ou votre import confirmé est enregistré.
+2. Les positions, leur valeur actuelle et la répartition s’actualisent à partir des transactions enregistrées.
+3. WonderMoney récupère les cours passés de chaque actif que vous avez acheté, depuis votre premier achat, sur dix ans au plus.
+4. L’historique jour par jour derrière le graphique des performances est reconstruit pour les dates touchées par le changement.
+5. La comparaison avec l’indice de référence et les chiffres du risque suivent une fois cet historique disponible.
+
+Les cours actuels sont actualisés en semaine.
+
+## L’état affiché sur un portefeuille [#the-status-on-a-portfolio]
+
+Tant que l’historique n’est pas complet, la page du portefeuille sur le web affiche un avis avec quatre lignes : **Positions et valeur actuelles**, **Répartition**, **Historique des performances** et **Indice de référence et risque**, chacune avec son propre état.
+
+| Avis | Ce qu’il signifie | Que faire |
+|---|---|---|
+| **Création de l’historique des performances** | Les cours passés de certains actifs sont encore en cours de récupération. Les positions et la répartition sont déjà à l’état **Prêt** ; la performance affiche **En cours** et l’indice de référence **En attente** | Rien. Cela se termine tout seul |
+| **L’historique du portefeuille est partiellement disponible** | Les cours sont arrivés, et l’historique ne couvre pas encore toute la période. La performance et l’indice de référence affichent **Partiel** | Rien. Les graphiques et les chiffres peuvent couvrir une période plus courte pour le moment |
+| **Cours passés indisponibles** | Il manque encore les cours passés de certains actifs plus de trois jours après l’enregistrement de leur dernier achat, en général parce que le fournisseur de données de marché n’a pas de cours plus anciens pour eux. Les quatre lignes indiquent **Indisponible**, alors que les positions et la répartition sont toujours affichées et à jour | Vérifiez que chaque actif est associé au bon symbole. Les positions restent à jour dans tous les cas |
+
+Quand il n’y a pas d’avis, l’historique est complet, ou le portefeuille n’a pas encore d’achats.
+
+L’application mobile n’affiche pas cet avis. Tant que l’historique a moins de deux valeurs quotidiennes, son graphique des performances affiche **Pas encore assez d’historique pour tracer la performance** à la place du graphique, ou **Pas encore d’historique des performances** quand il n’y en a pas. **Rendement et risque** indique ce qui manque encore à chaque chiffre.
+
+## À quoi s’attendre [#what-to-expect]
+
+- Les positions peuvent apparaître avant que le graphique des performances n’ait le moindre historique.
+- Un chiffre qui demande plus d’historique qu’il n’y en a s’affiche comme indisponible jusqu’à ce que l’historique soit construit.
+- Un historique absent n’est pas toujours une erreur. Souvent, les cours sont encore en cours de récupération.
+- Un import CSV ne peut être confirmé qu’une fois résolue chaque ligne dont l’actif est à vérifier, ou son groupe ignoré. Les lignes d’un groupe ignoré ne sont pas importées. Consultez [Vérifier avant tout enregistrement](/fr/docs/portfolio-investments/import-portfolio-csv#review-before-anything-is-saved).
+
+## Pages liées [#related-pages]
+
+- [Portefeuille et investissements](/fr/docs/portfolio-investments)
+- [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv)
+- [Ajouter des transactions au portefeuille](/fr/docs/portfolio-investments/add-portfolio-transactions)
+- [Performance et indices de référence](/fr/docs/portfolio-investments/performance-benchmarks)
+- [Comprendre les chiffres du portefeuille](/fr/docs/portfolio-investments/portfolio-metrics-explained)

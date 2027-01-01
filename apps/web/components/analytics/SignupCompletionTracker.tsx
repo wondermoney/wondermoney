@@ -72,13 +72,9 @@ function removePendingSignupCompletion() {
   }
 }
 
-interface SignupCompletionTrackerProps {
-  analyticsEnabled: boolean;
-}
-
 export function SignupCompletionTracker({
   analyticsEnabled,
-}: SignupCompletionTrackerProps) {
+}: { analyticsEnabled: boolean }) {
   const user = useUser();
   const pathname = usePathname();
   const completingSignup = useRef(false);

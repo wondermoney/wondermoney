@@ -268,8 +268,8 @@ describe('Section variant open', () => {
 describe('form row labels', () => {
   // Jest's window has text at twice the size, where a value goes below its label instead.
   const window = Dimensions.get('window')
-  beforeEach(() => { Dimensions.set({ window: { ...window, fontScale: 1 } } as never) })
-  afterEach(() => { Dimensions.set({ window } as never) })
+  beforeEach(() => { Dimensions.set({ window: { ...window, fontScale: 1 } }) })
+  afterEach(() => { Dimensions.set({ window }) })
 
   it('never truncate: the label keeps its natural width and the value shrinks', async () => {
     const view = await render(

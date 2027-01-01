@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { skipToken, useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -28,8 +28,10 @@ export function usePortfolioActivity(
   const enabled = validRequest && options.enabled !== false
   const query = useInfiniteQuery({
     queryKey: portfolioActivityKey(runtime.epochId, portfolioId ?? 0, filters?.fromDate, filters?.toDate, ticker, assetId, type, portfolio),
-    queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(createPortfolioActivityEndpoint(portfolioId === 'aggregate' ? null : portfolioId!, filters!, { cursor: pageParam, ticker, assetId, type, portfolio })),
-    initialPageParam: undefined as string | undefined,
+    queryFn: validRequest
+      ? ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(createPortfolioActivityEndpoint(portfolioId === 'aggregate' ? null : portfolioId, filters, { cursor: pageParam, ticker, assetId, type, portfolio }))
+      : skipToken,
+    initialPageParam: undefined,
     // A nullish cursor ends the list: the last page, or an API that does not page.
     getNextPageParam: (lastPage: PortfolioActivityDto) => lastPage.nextCursor ?? undefined,
     enabled,

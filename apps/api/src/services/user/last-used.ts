@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { queryOne } from '@app/database/query-one';
 import { type Appuser, AppuserAccountType } from '@entity/Appuser';
 import logger from '@utils/logger';
 
@@ -33,7 +34,8 @@ export async function recordLastUsed(
   if (appuser.accountType === AppuserAccountType.DEMO || (appuser.lastUsedOn && appuser.lastUsedOn >= today)) return;
   if (appuser.marketingOptOut || (tipsOff.day === today && tipsOff.people.has(appuser.appuserKey))) return;
   try {
-    const person = await em.getConnection().execute<{ tipsOff: boolean }>(
+    const person = await queryOne<{ tipsOff: boolean }>(
+      em.getConnection(),
       `with "person" as (
          select "a"."appuser_key", "a"."marketing_opt_out" is not null or exists (
                   select 1 from "email_notification_preference" "p"
@@ -46,8 +48,7 @@ export async function recordLastUsed(
           where "appuser"."appuser_key" = "person"."appuser_key" and not "person"."tips_off")
        select "tips_off" as "tipsOff" from "person"`,
       [appuser.appuserKey, today, today],
-      'get',
-    ) as undefined | { tipsOff: boolean };
+    );
     if (!person?.tipsOff) return;
     if (tipsOff.day !== today) {
       tipsOff.day = today;

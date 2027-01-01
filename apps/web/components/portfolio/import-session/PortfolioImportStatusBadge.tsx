@@ -15,16 +15,9 @@ export type PortfolioImportStatusBadgeStatus =
   | PortfolioImportAssetGroupStatus
   | PortfolioImportRowStatus;
 
-interface PortfolioImportStatusBadgeProps {
-  className?: string;
-  status: PortfolioImportStatusBadgeStatus;
-}
-
-type BadgeVariant = NonNullable<BadgeProps["variant"]>;
-
 const STATUS_META: Record<
   PortfolioImportStatusBadgeStatus,
-  { labelKey: string; variant: BadgeVariant }
+  { labelKey: string; variant: NonNullable<BadgeProps["variant"]> }
 > = {
   waiting_for_upload: {
     labelKey: "portfolio-import-status-waiting-for-upload",
@@ -99,7 +92,7 @@ const STATUS_META: Record<
 export function PortfolioImportStatusBadge({
   className,
   status,
-}: PortfolioImportStatusBadgeProps) {
+}: { className?: string; status: PortfolioImportStatusBadgeStatus }) {
   const t = useTranslations();
   const meta = STATUS_META[status];
 

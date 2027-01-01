@@ -1,6 +1,6 @@
 import { RequestContext } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -99,7 +99,7 @@ describe('the demo household\'s balances', () => {
       const tenant = await DI.em.findOneOrFail(Tenant, { tenantKey });
       const next = vi.fn();
       const req = { body: { updatedAmount: -30.35 }, householdRole: HouseholdRole.OWNER, params: { transactionId: String(created.transactionKey) }, query: {}, tenant, user };
-      await updateTransaction(req as unknown as Request, { json: vi.fn() } as unknown as Response, next as NextFunction);
+      await updateTransaction(req as unknown as Request, { json: vi.fn() } as unknown as Response, next);
       expect(next).not.toHaveBeenCalled();
     });
     expect(await balance()).toBeCloseTo(start - 30.35, 4);

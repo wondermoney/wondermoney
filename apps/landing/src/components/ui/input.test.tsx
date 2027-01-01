@@ -68,7 +68,7 @@ describe("Input", () => {
         <Input id="years" type="number" inputMode="numeric" min={1} max={40} step={1} value="30" onChange={onChange} />
       </>,
     );
-    const input = screen.getByLabelText("Years") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Years");
 
     // When
     fireEvent.change(input, { target: { value: "25" } });

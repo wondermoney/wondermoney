@@ -1,0 +1,106 @@
+---
+title: HTTPS et domaines
+description: Servez votre instance en HTTPS sur un seul nom d’hôte, ou donnez un domaine à l’application web et un autre à l’API.
+---
+
+Avant d’utiliser votre instance en dehors de votre réseau, servez-la en HTTPS. Un seul nom d’hôte suffit : le proxy fourni sert l’application web et l’API à la même adresse.
+
+## Un seul nom d’hôte [#one-hostname]
+
+Ajoutez `proxy` à `COMPOSE_PROFILES` dans `.env` et réglez les deux adresses sur le même nom d’hôte :
+
+```sh
+APP_URL=https://money.example.com
+API_URL=https://money.example.com
+COMPOSE_PROFILES=proxy
+TRUST_PROXY=1
+BIND_ADDRESS=127.0.0.1
+```
+
+Lancez ensuite `docker compose up -d` et faites pointer le DNS du nom d’hôte vers la machine. Le proxy est [Caddy](https://caddyserver.com) : il obtient et renouvelle lui-même le certificat, envoie `/v1/*` et `/api/auth/*` à l’API, et tout le reste à l’application web.
+
+Les ports 80 et 443 doivent être accessibles depuis Internet, car Caddy répond à la vérification du certificat sur le port 80. `PROXY_HTTP_PORT` et `PROXY_HTTPS_PORT` changent les ports publiés.
+
+Aucun domaine de cookie n’est nécessaire : le cookie de connexion appartient à ce seul nom d’hôte. Laissez `AUTH_COOKIE_DOMAIN` et `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` vides.
+
+`BIND_ADDRESS=127.0.0.1` garde sur la machine les ports en HTTP simple (l’application web, l’API, et le stockage et Mailpit facultatifs) : seul le proxy est donc accessible de l’extérieur.
+
+Pour essayer en local, définissez `APP_URL=http://localhost` et `API_URL=http://localhost` : le proxy sert alors en HTTP simple sur le port 80.
+
+## Un autre reverse proxy [#another-reverse-proxy]
+
+Tout autre reverse proxy convient : donnez-lui un nom d’hôte et dirigez les mêmes préfixes de chemin vers l’API (`/.well-known/oauth-*` ne compte qu’avec `MCP_OAUTH_ENABLED`, et `/.well-known/openai-apps-challenge` qu’avec `OPENAI_APPS_CHALLENGE`). Avec Caddy sur la machine :
+
+```
+money.example.com {
+  handle /v1/* {
+    reverse_proxy localhost:3001
+  }
+  handle /api/auth/* {
+    reverse_proxy localhost:3001
+  }
+  handle /.well-known/oauth-* {
+    reverse_proxy localhost:3001
+  }
+  handle /.well-known/openai-apps-challenge {
+    reverse_proxy localhost:3001
+  }
+  handle {
+    reverse_proxy localhost:3000
+  }
+}
+```
+
+## Deux noms d’hôte [#two-hostnames]
+
+Un nom d’hôte pour chacun fonctionne toujours. Donnez à l’application web et à l’API leur propre nom :
+
+```
+money.example.com {
+  reverse_proxy localhost:3000
+}
+
+api.money.example.com {
+  reverse_proxy localhost:3001
+}
+```
+
+Puis, dans `.env` :
+
+```sh
+APP_URL=https://money.example.com
+API_URL=https://api.money.example.com
+AUTH_COOKIE_DOMAIN=.example.com
+NEXT_PUBLIC_AUTH_COOKIE_DOMAIN=.example.com
+TRUST_PROXY=1
+```
+
+Le domaine de cookie permet à l’application web de lire la session de connexion créée par l’API, car elles sont sur des sous-domaines différents du même domaine. Le profil `proxy` fourni ne sert qu’un seul nom d’hôte ; laissez-le désactivé.
+
+## Signaler le proxy à l’API [#tell-the-api-about-the-proxy]
+
+L’API limite le nombre de tentatives de connexion de chaque visiteur, et distingue les visiteurs par leur adresse IP. Derrière un proxy, toutes les requêtes arrivent de l’adresse du proxy, et celle du visiteur se trouve dans l’en-tête `X-Forwarded-For`. `TRUST_PROXY` indique à combien de proxys l’API peut se fier :
+
+| Installation | `TRUST_PROXY` |
+|---|---|
+| Pas de proxy : les navigateurs se connectent directement au port de l’API | laissez-le vide |
+| Un reverse proxy (le profil `proxy` fourni, Caddy, nginx, Traefik, un tunnel Cloudflare) | `1` |
+| Le proxy de Cloudflare devant votre propre reverse proxy | `2` |
+
+Vous pouvez aussi donner les adresses des proxys au lieu d’un nombre, sous forme d’une liste d’adresses IP ou de plages séparées par des virgules (par exemple `172.16.0.0/12`).
+
+Laissez-le vide quand il n’y a pas de proxy : sinon, n’importe qui peut écrire son propre `X-Forwarded-For` et contourner les limites. Définissez-le quand il y en a un : sinon, tout le monde partage l’adresse du proxy, et une seule personne qui réessaie un mauvais mot de passe peut empêcher toutes les autres de se connecter pendant un moment.
+
+## Garder les ports privés [#keep-the-ports-private]
+
+Quand le proxy tourne sur la même machine, définissez `BIND_ADDRESS=127.0.0.1` dans `.env` et lancez `docker compose up -d`. Les ports publiés (l’application web, l’API, et le stockage et Mailpit facultatifs) n’écoutent alors que sur localhost : ils ne sont donc accessibles que par le proxy. `WEB_PORT`, `API_PORT`, `S3_PORT` et `MAILPIT_PORT` changent ces ports sur la machine (`3000`, `3001`, `9000` et `8025` par défaut).
+
+## En-têtes de sécurité [#security-headers]
+
+L’application web envoie ses propres en-têtes de sécurité, quel que soit le proxy devant elle : une Content-Security-Policy avec un nouveau nonce à chaque page, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` et `Permissions-Policy`. Le proxy n’a besoin d’aucun réglage d’en-tête pour eux.
+
+N’ajoutez pas de `Content-Security-Policy` dans le proxy. Un navigateur applique toutes les politiques qu’il reçoit, et une politique écrite dans le proxy ne peut pas contenir le nonce de la page : une règle sur les scripts y bloquerait donc ceux de l’application.
+
+Désactivez pour le nom d’hôte de l’application les fonctions de proxy et de CDN qui insèrent leurs propres scripts dans les pages, comme Rocket Loader ou le masquage des adresses e-mail de Cloudflare : la politique bloque ces scripts.
+
+`Strict-Transport-Security` ne couvre que le nom d’hôte de l’application, pas ses sous-domaines. Les navigateurs l’ignorent en HTTP simple : une instance en `http://` n’est donc pas concernée. Une fois qu’un navigateur l’a vu en HTTPS, il refuse le HTTP simple sur ce nom d’hôte pendant deux ans : ramener le même nom d’hôte à `http://` n’y fonctionnera donc pas.

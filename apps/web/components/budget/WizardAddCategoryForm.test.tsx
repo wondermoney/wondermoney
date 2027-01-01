@@ -75,7 +75,7 @@ test("switching back to no parent clears the budget, so the category can still b
   await userEvent.type(screen.getByRole("textbox", { name: new RegExp(enMessages.name) }), "Rent");
 
   await choose(parentSelect(), "Housing");
-  const amount = screen.getByRole("textbox", { name: enMessages["budget-amount"] }) as HTMLInputElement;
+  const amount = screen.getByRole<HTMLInputElement>("textbox", { name: enMessages["budget-amount"] });
   await userEvent.clear(amount);
   await userEvent.type(amount, "50");
 

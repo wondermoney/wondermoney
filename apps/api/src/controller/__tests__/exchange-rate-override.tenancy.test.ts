@@ -23,13 +23,13 @@ describe('exchange-rate overrides', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
   const sent: { data: unknown; options: unknown; queue: string }[] = [];
-  const enqueue = {
+  const enqueue: Enqueue = {
     send: (queue: string, data: unknown, options: unknown) => {
       sent.push({ data, options, queue });
       return Promise.resolve('job-id');
     },
     sendAfter: () => Promise.resolve('job-id'),
-  } as unknown as Enqueue;
+  };
   const http = tenantHttp('/v1/currency', currencyRoutes, { enqueue });
 
   interface OverrideDto { date: string; fromCurrency: string; id: number; rate: number; toCurrency: string }

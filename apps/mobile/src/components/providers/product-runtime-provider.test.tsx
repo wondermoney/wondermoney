@@ -6,11 +6,12 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { Text } from 'react-native'
 import { z } from 'zod'
 
+import type { AppAuthAdapter, AuthSession } from '@/lib/auth/app-auth'
 import { readEndpoint } from '@/lib/api/runtime-schema'
 import { setPendingFromDemoSignup, takePendingFromDemoSignup } from '@/lib/auth/sign-up-after-sign-out'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
-import { provisionAppUser } from '@/lib/auth/provision-app-user'
+import { provisionAppUser, type ProvisionOutcome } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
@@ -33,10 +34,10 @@ jest.mock('@/lib/auth/provision-app-user', () => ({
   authCallbackEndpoint: { method: 'POST', path: '/v1/auth/callback' },
 }))
 
-const session = (id: string, token = `token-${id}`) => ({
+const session = (id: string, token = `token-${id}`): AuthSession => ({
   user: { id },
   accessToken: token,
-}) as never
+})
 
 const deferred = <Value,>() => {
   let resolve!: (value: Value) => void
@@ -49,16 +50,24 @@ const deferred = <Value,>() => {
 }
 
 const createAuth = () => ({
+  getState: jest.fn(),
+  signInWithBrowser: jest.fn(),
+  signInWithPasskey: jest.fn(),
+  listPasskeys: jest.fn(),
+  sessionStartedAt: jest.fn(),
+  addPasskey: jest.fn(),
+  deletePasskey: jest.fn(),
+  signUp: jest.fn(),
   signInWithPassword: jest.fn(),
   signInWithIdToken: jest.fn(),
-  signOutLocal: jest.fn(async () => ({ error: null })),
-  getSession: jest.fn(async () => ({ data: { session: null }, error: null })),
+  signOutLocal: jest.fn<ReturnType<AppAuthAdapter['signOutLocal']>, []>().mockResolvedValue({ error: null }),
+  getSession: jest.fn<ReturnType<AppAuthAdapter['getSession']>, []>().mockResolvedValue({ data: { session: null }, error: null }),
   onAuthStateChange: jest.fn(),
   startAutoRefresh: jest.fn(),
   stopAutoRefresh: jest.fn(),
   refreshSession: jest.fn(),
   getAuthenticatorAssuranceLevel: jest.fn(),
-  classifyAuthError: jest.fn(() => 'transient'),
+  classifyAuthError: jest.fn(() => 'transient' as const),
   mfaEnrollTotp: jest.fn(),
   mfaChallenge: jest.fn(),
   mfaVerify: jest.fn(),
@@ -106,8 +115,8 @@ async function createHarness(initialSession = session('a'), options: HarnessOpti
     <QueryClientProvider client={queryClient}>
       <AppSessionProvider session={value}>
         <ProductRuntimeProvider
-          auth={auth as never}
-          transport={{ request: jest.fn() } as never}
+          auth={auth}
+          transport={{ request: jest.fn() }}
           operationScope={options.operationScope}
           beforeSignOut={options.beforeSignOut}
           createRuntime={options.createRuntime}
@@ -278,7 +287,7 @@ describe('ProductRuntimeProvider integration', () => {
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={auth as never} transport={transport as never}>
+          <ProductRuntimeProvider auth={auth} transport={transport}>
             <Probe capture={(value) => { latest = value }} />
             <AuthenticatedRouteBoundary><RevokingQuery /></AuthenticatedRouteBoundary>
           </ProductRuntimeProvider>
@@ -320,7 +329,7 @@ describe('ProductRuntimeProvider integration', () => {
 
   it('treats a sign-out error with a null verified session as signed out', async () => {
     const auth = createAuth()
-    auth.signOutLocal.mockResolvedValue({ error: { code: 'unavailable' } } as never)
+    auth.signOutLocal.mockResolvedValue({ error: { code: 'unavailable' } })
     auth.getSession.mockResolvedValue({ data: { session: null }, error: null })
     const harness = await createHarness(session('a'), { auth })
 
@@ -335,7 +344,7 @@ describe('ProductRuntimeProvider integration', () => {
   it('fails closed when the session remains after sign-out and permits a successful retry', async () => {
     const auth = createAuth()
     auth.signOutLocal
-      .mockResolvedValueOnce({ error: { code: 'unavailable' } } as never)
+      .mockResolvedValueOnce({ error: { code: 'unavailable' } })
       .mockResolvedValueOnce({ error: null })
     auth.getSession.mockResolvedValue({ data: { session: session('a') }, error: null })
     const harness = await createHarness(session('a'), { auth })
@@ -365,7 +374,7 @@ describe('ProductRuntimeProvider integration', () => {
     const harness = await createHarness(session('a'), { queryClient, createRuntime })
     expect(harness.view.getByText('authenticated:a:1')).toBeOnTheScreen()
 
-    ;(forgetRatingProgress as jest.Mock).mockClear()
+    jest.mocked(forgetRatingProgress).mockClear()
     await harness.rerenderSession(session('a', 'refreshed-token'))
     expect(createRuntime).toHaveBeenCalledTimes(1)
     expect(forgetRatingProgress).not.toHaveBeenCalled()
@@ -374,7 +383,7 @@ describe('ProductRuntimeProvider integration', () => {
     await waitFor(() => expect(harness.view.getByText('authenticated:b:2')).toBeOnTheScreen())
     // B has not opened the app on A's days.
     expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
-    expect(clear.mock.invocationCallOrder[0]).toBeLessThan(createRuntime.mock.invocationCallOrder[1]!)
+    expect(clear.mock.invocationCallOrder[0]).toBeLessThan(createRuntime.mock.invocationCallOrder[1])
     await harness.cleanup()
   })
 
@@ -470,7 +479,7 @@ describe('ProductRuntimeProvider integration', () => {
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={createAuth() as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={createAuth()} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
             <AuthenticatedRouteBoundary><ImmediateAccessBlock /></AuthenticatedRouteBoundary>
           </ProductRuntimeProvider>
@@ -520,7 +529,7 @@ describe('ProductRuntimeProvider integration', () => {
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
             <BoundaryHost />
           </ProductRuntimeProvider>
@@ -552,7 +561,7 @@ describe('ProductRuntimeProvider integration', () => {
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={auth as never} transport={transport as never}>
+          <ProductRuntimeProvider auth={auth} transport={transport}>
             <Probe capture={(value) => { latest = value }} />
             <AuthenticatedRouteBoundary><FinancialChild /></AuthenticatedRouteBoundary>
           </ProductRuntimeProvider>
@@ -591,7 +600,7 @@ describe('ProductRuntimeProvider integration', () => {
         return { epochId: input.epochId, principalId: input.principalId, apiClient: {} as never }
       },
     })
-    ;(forgetRatingProgress as jest.Mock).mockClear()
+    jest.mocked(forgetRatingProgress).mockClear()
 
     // Not awaited inside `act`: it waits for the signed-in screens to unmount.
     await act(() => {
@@ -618,7 +627,7 @@ describe('ProductRuntimeProvider integration', () => {
 
   it('clears the rating progress when the session is simply gone', async () => {
     const harness = await createHarness(session('a'))
-    ;(forgetRatingProgress as jest.Mock).mockClear()
+    jest.mocked(forgetRatingProgress).mockClear()
     await harness.rerenderSession(null)
     await waitFor(() => expect(harness.current().routeState.status).toBe('signed-out'))
     expect(forgetRatingProgress).toHaveBeenCalledTimes(1)
@@ -649,13 +658,13 @@ describe('ProductRuntimeProvider integration', () => {
   })
 
   it('provisions the app user before entering authenticated', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={createAuth() as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={createAuth()} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -669,15 +678,15 @@ describe('ProductRuntimeProvider integration', () => {
   })
 
   it('on provisioning failure, signs out and surfaces activationError', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('failed')
-    ;(forgetRatingProgress as jest.Mock).mockClear()
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('failed')
+    jest.mocked(forgetRatingProgress).mockClear()
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -694,14 +703,14 @@ describe('ProductRuntimeProvider integration', () => {
 
   it('on a transient provisioning failure, keeps the stored session (no sign-out)', async () => {
     resetFailures()
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('unavailable')
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('unavailable')
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -715,7 +724,7 @@ describe('ProductRuntimeProvider integration', () => {
     expect(latest.runtime).toBeNull()
     expect(auth.signOutLocal).not.toHaveBeenCalled()
 
-    ;(provisionAppUser as jest.Mock).mockResolvedValue('provisioned')
+    jest.mocked(provisionAppUser).mockResolvedValue('provisioned')
     await act(async () => { latest.retryActivation() })
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
     await view.unmount()
@@ -723,17 +732,17 @@ describe('ProductRuntimeProvider integration', () => {
   })
 
   it.each([
-    ['answers that it is down', () => Promise.resolve('unavailable')],
-    ['never answers', () => new Promise(() => undefined)],
+    ['answers that it is down', () => Promise.resolve<ProvisionOutcome>('unavailable')],
+    ['never answers', () => new Promise<never>(() => undefined)],
   ])('goes back to sign-in with a notice when the server %s right after someone signed in', async (_case, answer) => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockImplementation(answer)
+    jest.mocked(provisionAppUser).mockReset().mockImplementation(answer)
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const tree = (value: ReturnType<typeof session> | null) => (
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={value}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(captured) => { latest = captured }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -756,9 +765,9 @@ describe('ProductRuntimeProvider integration', () => {
 
   describe('an account check answered after the deadline', () => {
     const start = async () => {
-      const answers: ReturnType<typeof deferred<'provisioned' | 'failed' | 'unavailable'>>[] = []
-      ;(provisionAppUser as jest.Mock).mockReset().mockImplementation(() => {
-        const answer = deferred<'provisioned' | 'failed' | 'unavailable'>()
+      const answers: ReturnType<typeof deferred<ProvisionOutcome>>[] = []
+      jest.mocked(provisionAppUser).mockReset().mockImplementation(() => {
+        const answer = deferred<ProvisionOutcome>()
         answers.push(answer)
         return answer.promise
       })
@@ -768,7 +777,7 @@ describe('ProductRuntimeProvider integration', () => {
       const tree = (value: ReturnType<typeof session> | null) => (
         <QueryClientProvider client={queryClient}>
           <AppSessionProvider session={value}>
-            <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+            <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
               <Probe capture={(captured) => { latest = captured }} />
             </ProductRuntimeProvider>
           </AppSessionProvider>
@@ -846,7 +855,7 @@ describe('ProductRuntimeProvider integration', () => {
 
   it('does not clobber a newer activation when a failed activation finishes signOutLocal late', async () => {
     const signOutGate = deferred<{ error: null }>()
-    ;(provisionAppUser as jest.Mock)
+    jest.mocked(provisionAppUser)
       .mockReset()
       .mockResolvedValueOnce('failed')
       .mockResolvedValueOnce('provisioned')
@@ -857,7 +866,7 @@ describe('ProductRuntimeProvider integration', () => {
     const tree = (value: ReturnType<typeof session>) => (
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={value}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(captured) => { latest = captured }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -885,16 +894,16 @@ describe('ProductRuntimeProvider integration', () => {
   })
 
   it('does not let a stale provisioning result overwrite a newer activation outcome', async () => {
-    const provisioning = [deferred<'provisioned' | 'failed'>(), deferred<'provisioned' | 'failed'>()]
+    const provisioning = [deferred<ProvisionOutcome>(), deferred<ProvisionOutcome>()]
     let callIndex = 0
-    ;(provisionAppUser as jest.Mock).mockReset().mockImplementation(() => provisioning[callIndex++]!.promise)
+    jest.mocked(provisionAppUser).mockReset().mockImplementation(() => provisioning[callIndex++].promise)
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const tree = (value: ReturnType<typeof session>) => (
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={value}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(next) => { latest = next }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -914,8 +923,8 @@ describe('ProductRuntimeProvider integration', () => {
     // The newer (second) activation resolves first and fails: signs out and surfaces
     // the error. This is the correct state at this instant.
     await act(async () => {
-      provisioning[1]!.resolve('failed')
-      await provisioning[1]!.promise
+      provisioning[1].resolve('failed')
+      await provisioning[1].promise
     })
     await waitFor(() => expect(latest.routeState.status).toBe('signed-out'))
     expect(latest.activationError).toBe('provision-failed')
@@ -924,8 +933,8 @@ describe('ProductRuntimeProvider integration', () => {
     // The stale first activation resolves late with success. Without the freshness
     // guard this would resurrect access after the sign-out above.
     await act(async () => {
-      provisioning[0]!.resolve('provisioned')
-      await provisioning[0]!.promise
+      provisioning[0].resolve('provisioned')
+      await provisioning[0].promise
     })
 
     expect(latest.routeState.status).toBe('signed-out')
@@ -937,15 +946,15 @@ describe('ProductRuntimeProvider integration', () => {
   })
 
   it('does not resurrect access when the session clears while activation provisioning is still in flight', async () => {
-    const provisioning = deferred<'provisioned' | 'failed'>()
-    ;(provisionAppUser as jest.Mock).mockReset().mockImplementation(() => provisioning.promise)
+    const provisioning = deferred<ProvisionOutcome>()
+    jest.mocked(provisionAppUser).mockReset().mockImplementation(() => provisioning.promise)
     const auth = createAuth()
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const tree = (value: ReturnType<typeof session> | null) => (
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={value}>
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
             <Probe capture={(next) => { latest = next }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -1035,7 +1044,7 @@ describe('ProductRuntimeProvider sign-up language', () => {
   })
 
   async function signUpWith(preferences: { language?: LanguagePreference; deviceLocale: string } | null) {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
     const auth = { ...createAuth(), signUp: jest.fn(async () => ({ status: 'accepted' as const })) }
     const storage = memoryStorage()
     const language = memoryAppLanguage({ setting: preferences?.language ?? null }).launch()
@@ -1045,7 +1054,7 @@ describe('ProductRuntimeProvider sign-up language', () => {
       const runtime = (
         <QueryClientProvider client={queryClient}>
           <AppSessionProvider session={value}>
-            <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+            <ProductRuntimeProvider auth={auth} transport={{ request: jest.fn() }}>
               <Probe capture={(next) => { latest = next }} />
             </ProductRuntimeProvider>
           </AppSessionProvider>
@@ -1062,7 +1071,7 @@ describe('ProductRuntimeProvider sign-up language', () => {
     // The sign-up's session arrives, and activation records the new account.
     await view.rerender(tree(session('new-user')))
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    const result = { signUp: auth.signUp.mock.calls, provision: (provisionAppUser as jest.Mock).mock.calls }
+    const result = { signUp: auth.signUp.mock.calls, provision: jest.mocked(provisionAppUser).mock.calls }
     await view.unmount()
     queryClient.clear()
     return result
@@ -1146,7 +1155,7 @@ describe('ProductRuntimeProvider MFA', () => {
   })
 
   it('resumes to authenticated after a verified MFA step-up, re-provisioning the app user', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
     const auth = createAuth()
     const harness = await createHarness(session('a'), { auth })
 
@@ -1203,7 +1212,7 @@ describe('ProductRuntimeProvider signup attribution', () => {
 
 describe('ProductRuntimeProvider household invites', () => {
   it('clears return history on an in-app join, but leaves the new visit intact on dismissal', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
     const harness = await createHarness()
     const setItem = jest.spyOn(SecureStore, 'setItem').mockImplementation(() => undefined)
     await act(() => harness.current().setJoinScope('b'.repeat(64)))
@@ -1216,7 +1225,7 @@ describe('ProductRuntimeProvider household invites', () => {
   })
 
   it('threads a pending invite token into provisioning and clears it afterward', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue({ joinScope: 'a'.repeat(64) })
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue({ joinScope: 'a'.repeat(64) })
     setPendingInviteToken('invite-tok-1')
 
     let latest!: ProductRuntimeContextValue
@@ -1224,7 +1233,7 @@ describe('ProductRuntimeProvider household invites', () => {
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={createAuth() as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={createAuth()} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -1242,14 +1251,14 @@ describe('ProductRuntimeProvider household invites', () => {
   })
 
   it('provisions without an invite token when none is pending', async () => {
-    ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
 
     let latest!: ProductRuntimeContextValue
     const queryClient = new QueryClient()
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={session('a')}>
-          <ProductRuntimeProvider auth={createAuth() as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={createAuth()} transport={{ request: jest.fn() }}>
             <Probe capture={(value) => { latest = value }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>
@@ -1272,7 +1281,7 @@ describe('ProductRuntimeProvider household invites', () => {
     const view = await render(
       <QueryClientProvider client={queryClient}>
         <AppSessionProvider session={null}>
-          <ProductRuntimeProvider auth={createAuth() as never} transport={{ request } as never}>
+          <ProductRuntimeProvider auth={createAuth()} transport={{ request }}>
             <Probe capture={(value) => { latest = value }} />
           </ProductRuntimeProvider>
         </AppSessionProvider>

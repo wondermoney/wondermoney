@@ -50,7 +50,10 @@ export type { BudgetRow } from "@/lib/budget/rows";
 type LineProps = Pick<
   BudgetTableProps,
   "budgetKey" | "year" | "month" | "currency" | "noActions" | "carriedFrom"
-> & { onDelete: (row: BudgetSubRow) => void };
+> & {
+  onDelete: (row: BudgetSubRow) => void;
+  onEditing: (open: boolean) => void;
+};
 
 const tileOf = (row: BudgetSubRow) => ({
   name: row.name,
@@ -135,6 +138,7 @@ function MobileLine({
   noActions,
   carriedFrom,
   onDelete,
+  onEditing,
 }: LineProps & { row: BudgetSubRow; child?: boolean; index: number }) {
   const t = useTranslations();
   return (
@@ -209,6 +213,7 @@ function MobileLine({
           month={month}
           currency={currency}
           onDelete={() => onDelete(row)}
+          onEditing={onEditing}
         />
       ) : null}
     </div>
@@ -317,9 +322,12 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
     year,
     month,
     currency,
-    noActions = false,
+    noActions: withoutActions = false,
     carriedFrom,
   }) => {
+    // The edit sheet is part of its menu, so the menus stay while one is open.
+    const [editing, setEditing] = useState(false);
+    const noActions = withoutActions && !editing;
     const t = useTranslations();
     const notifyIfRateLimited = useRateLimitToast();
     const [data, setData] = useState(budget);
@@ -332,11 +340,13 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
       setData(budget);
     }
 
-    const deleteBudgetCategoryMutation = useDeleteBudgetCategory();
+    // Only the mutation function is stable. A new callback would rebuild the desktop
+    // action column and unmount its sheet as soon as editing starts.
+    const { mutate: deleteCategory } = useDeleteBudgetCategory();
 
     const onDeleteRow = useCallback(
       ({ key: categoryKey }: BudgetSubRow) => {
-        deleteBudgetCategoryMutation.mutate(
+        deleteCategory(
           { categoryKey, budgetKey, year, month },
           {
             onSuccess: () => {
@@ -368,7 +378,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         budgetKey,
         year,
         month,
-        deleteBudgetCategoryMutation,
+        deleteCategory,
         notifyIfRateLimited,
         t,
       ],
@@ -549,6 +559,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                       month={month}
                       currency={currency}
                       onDelete={() => onDeleteRow(row.original)}
+                      onEditing={setEditing}
                     />
                   ),
               }),
@@ -595,6 +606,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           noActions={noActions}
           carriedFrom={carriedFrom}
           onDelete={onDeleteRow}
+          onEditing={setEditing}
         />
         {hasOver ? <MeasureKey className="mt-4" /> : null}
         {unplanned.length > 0 ? (

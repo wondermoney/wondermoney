@@ -108,7 +108,7 @@ export function usePortfolioTransactionPages(
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }: { pageParam?: string }) => fetchPage(pageParam),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: undefined,
     // A nullish cursor stops paging: the last page, or an API that does not page.
     getNextPageParam: (lastPage: PortfolioTransactionsPage) =>
       lastPage.nextCursor ?? undefined,

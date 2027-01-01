@@ -1,5 +1,9 @@
+import assert from 'node:assert/strict';
+
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { requireRow } from '@app/__tests__/__helpers__/require-row';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 // Follow-up jobs after a commit; they have no bearing on the stored rows.
@@ -10,7 +14,7 @@ import type { transactionImport } from '@wondermoney/shared';
 
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { handWrittenXlsx, STATEMENT_CELLS } from '@app/__tests__/__helpers__/xlsx-fixtures';
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -132,7 +136,7 @@ describe('staged transaction import', () => {
     const key = ctx.upload(household.account, statement(lines.slice(0, 2)));
     const created = await ctx.service().create(ownerScope(), { accountId: household.account.accountKey, format: 'statement', key });
     const run = (retryCount: number) => handleTransactionImportJob(
-      pgBossJobWithMetadata({ correlationId: created.correlationId, mode: 'parse' }, { id: 'job-1', retryCount, retryLimit: 1 }),
+      pgBossJob({ correlationId: created.correlationId, mode: 'parse' }, { id: 'job-1', retryCount, retryLimit: 1 }),
       { createService: ctx.service, enqueue: ctx.enqueue },
     );
     const read = async () => (await ctx.service().get(ownerScope(), created.id, {})).session;
@@ -377,7 +381,9 @@ describe('staged transaction import', () => {
     const [first, second] = view.rows.items;
 
     await ctx.service().decide(ownerScope(), view.session.id, { decision: 'skip', status: 'new' });
-    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'import', rowIds: [first!.id, second!.id] });
+    assert.ok(first);
+    assert.ok(second);
+    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'import', rowIds: [first.id, second.id] });
     const decided = await ctx.service().get(ownerScope(), view.session.id, {});
     expect(decided.session.decisions).toEqual({ import: 2, skip: 3 });
 
@@ -388,12 +394,13 @@ describe('staged transaction import', () => {
   it('lists a line it cannot read as invalid, with the reason, and never imports it', async () => {
     const ctx = setup();
     // Columns found by name are trusted when at least four lines in five read.
-    const view = await staged(ctx, statement([lines[0]!, '31-02-2026;31-02-2026;BROKEN DATE;5,00;;952,50', ...lines.slice(1)]));
+    const view = await staged(ctx, statement([requireRow(lines), '31-02-2026;31-02-2026;BROKEN DATE;5,00;;952,50', ...lines.slice(1)]));
     expect(view.session.counts).toMatchObject({ invalid: 1, new: 5 });
     const invalid = view.rows.items.find((row) => row.status === 'invalid');
     expect(invalid).toMatchObject({ decision: null, error: 'Unreadable date', sourceRow: 5 });
 
-    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'import', rowIds: [invalid!.id] });
+    assert.ok(invalid);
+    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'import', rowIds: [invalid.id] });
     await commitAndRun(ctx, view.session.id);
     expect(await storedTransactions()).toHaveLength(5);
     expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.counts).toMatchObject({ imported: 5, invalid: 1 });
@@ -491,7 +498,7 @@ describe('staged transaction import', () => {
       await ctx.service().commit(ownerScope(), view.session.id);
       await expect(ctx.runLastJob()).rejects.toThrow('worker stopped');
       // The job has no retries left: its operation ends.
-      const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: ctx.sent.at(-1)!.data.correlationId });
+      const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: requireRow(ctx.sent, -1).data.correlationId });
       await db.em().nativeUpdate(BackgroundOperation, { backgroundOperationKey: operation.backgroundOperationKey }, { finishedAt: new Date(), status: BackgroundOperationStatus.STALE });
 
       expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.canRetry).toBe(true);
@@ -712,7 +719,7 @@ describe('staged transaction import', () => {
         expect(session).toMatchObject({ errorCode: ACCOUNT_ACCESS_ERROR, status: 'partial' });
         expect(session.committedAt).toBeInstanceOf(Date);
         expect(rows).toEqual(['imported', 'imported', 'skipped', 'skipped', 'skipped']);
-        const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: session.correlationId! }, { filters: false });
+        const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: session.correlationId }, { filters: false });
         expect(operation).toMatchObject({ errorCode: `transaction-import:${ACCOUNT_ACCESS_ERROR}`, status: BackgroundOperationStatus.PARTIAL });
         const [event] = await db.em().fork().find(AnalyticsOutbox, { eventName: 'import_committed' });
         expect(event?.properties).toMatchObject({ failed_rows: '0', failure_class: 'account_access', result: 'partial' });
@@ -1041,7 +1048,7 @@ describe('staged transaction import', () => {
     await expect(ctx.runLastJob()).resolves.toBe(true);
 
     expect(await storedTransactions()).toHaveLength(2);
-    const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: created.correlationId! });
+    const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: created.correlationId });
     expect(operation.status).toBe(BackgroundOperationStatus.SUCCEEDED);
     expect(operation.progress).toMatchObject({ failed: 0, imported: 2, skipped: 0, totalRows: 2 });
   });

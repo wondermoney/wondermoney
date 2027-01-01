@@ -166,7 +166,7 @@ describe("analytics on by default", () => {
     posthog.applyPostHogConsent({ analytics: true });
 
     await vi.waitFor(() => expect(mocked.client.onFeatureFlags).toHaveBeenCalledOnce());
-    const flagsChanged = mocked.client.onFeatureFlags.mock.calls[0]![0];
+    const flagsChanged = mocked.client.onFeatureFlags.mock.calls[0][0];
     flagsChanged(["homepage-test"], { "homepage-test": "test" }, {});
     expect(variantChanged).toHaveBeenLastCalledWith("test");
     expect(mocked.client.getFeatureFlag).not.toHaveBeenCalled();

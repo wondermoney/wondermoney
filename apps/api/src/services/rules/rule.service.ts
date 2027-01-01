@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
@@ -37,11 +38,6 @@ const CREATE_ATTEMPTS = 3;
 
 export const ruleLimitReached = () =>
   new BadRequestError(`A household can have at most ${MAX_RULES_PER_HOUSEHOLD} rules`, ERROR_CODE.RULE_LIMIT_REACHED, { max: String(MAX_RULES_PER_HOUSEHOLD) });
-
-export interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
 
 export interface RuleDto {
   actions: RuleAction[];
@@ -104,19 +100,19 @@ function matchTheSame(one: RuleMatching, other: RuleMatching): boolean {
  * that matches the same, and otherwise those whose name the actor may be told. A rule that comes to
  * match other transactions names its merchant as new.
  */
-async function findKeptMerchantKeys(em: EntityManager, actor: Actor, rules: readonly Rule[], matching: RuleMatching): Promise<number[]> {
+async function findKeptMerchantKeys(em: EntityManager, actor: TenantContext, rules: readonly Rule[], matching: RuleMatching): Promise<number[]> {
   const unchanged = rules.filter((rule) => matchTheSame(rule, matching)).flatMap((rule) => merchantKeysOf(rule.actions));
   const names = await findMerchantNames(em, actor.tenantKey, actor.appuserKey, rules.flatMap((rule) => merchantKeysOf(rule.actions)));
   return [...unchanged, ...names.keys()];
 }
 
 /** The merchants an unsaved rule can name because a live rule of the household has them ({@link findKeptMerchantKeys}). */
-export async function findKeptMerchantKeysOfDraft(em: EntityManager, actor: Actor, draft: { conditions: RuleCondition[]; match: RuleMatch }): Promise<number[]> {
+export async function findKeptMerchantKeysOfDraft(em: EntityManager, actor: TenantContext, draft: { conditions: RuleCondition[]; match: RuleMatch }): Promise<number[]> {
   return findKeptMerchantKeys(em, actor, await findLiveRules(em, actor.tenantKey), { conditions: draft.conditions, match: toMatchMode(draft.match) });
 }
 
 /** A new rule runs after every existing one. */
-export async function createRule(em: EntityManager, actor: Actor, input: CreateRuleInput): Promise<RuleDto> {
+export async function createRule(em: EntityManager, actor: TenantContext, input: CreateRuleInput): Promise<RuleDto> {
   await assertReferencesVisible(em, actor, input.conditions, input.actions);
   for (let attempt = 1; ; attempt++) {
     const existing = await findLiveRules(em, actor.tenantKey);
@@ -155,11 +151,11 @@ export async function createRule(em: EntityManager, actor: Actor, input: CreateR
  * The rule is locked while it is judged and written, so of two edits at once the second is judged
  * against what the first one left.
  */
-export async function updateRule(em: EntityManager, actor: Actor, ruleKey: number, input: UpdateRuleInput): Promise<RuleDto> {
+export async function updateRule(em: EntityManager, actor: TenantContext, ruleKey: number, input: UpdateRuleInput): Promise<RuleDto> {
   return em.transactional((txEm) => updateLockedRule(txEm, actor, ruleKey, input));
 }
 
-async function updateLockedRule(em: EntityManager, actor: Actor, ruleKey: number, input: UpdateRuleInput): Promise<RuleDto> {
+async function updateLockedRule(em: EntityManager, actor: TenantContext, ruleKey: number, input: UpdateRuleInput): Promise<RuleDto> {
   const rule = await findLiveRule(em, actor.tenantKey, ruleKey, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
   const match = input.match === undefined ? undefined : toMatchMode(input.match);
   const widens = input.conditions !== undefined
@@ -185,7 +181,7 @@ async function updateLockedRule(em: EntityManager, actor: Actor, ruleKey: number
 }
 
 /** Soft delete. The positions of the rules left keep their order; gaps are fine. */
-export async function deleteRule(em: EntityManager, actor: Actor, ruleKey: number): Promise<void> {
+export async function deleteRule(em: EntityManager, actor: TenantContext, ruleKey: number): Promise<void> {
   const rule = await findLiveRule(em, actor.tenantKey, ruleKey);
   rule.deletedAt = new Date();
   await em.flush();
@@ -196,7 +192,7 @@ export async function deleteRule(em: EntityManager, actor: Actor, ruleKey: numbe
  * Positions are unique per household, so they move in two steps inside one transaction: first
  * to negative placeholders, then to their new values, never colliding on the way.
  */
-export async function reorderRules(em: EntityManager, actor: Actor, ruleKeys: number[]): Promise<RuleDto[]> {
+export async function reorderRules(em: EntityManager, actor: TenantContext, ruleKeys: number[]): Promise<RuleDto[]> {
   return em.transactional(async (txEm) => {
     const rules = await findLiveRules(txEm, actor.tenantKey);
     const byKey = new Map(rules.map((rule) => [rule.ruleKey, rule]));
@@ -225,7 +221,7 @@ async function findLiveRule(em: EntityManager, tenantKey: number, ruleKey: numbe
  * offending condition or action, like a validation error. `keptMerchantKeys` are merchants a rule already
  * there has and can keep ({@link findKeptMerchantKeys}), so they are not looked at.
  */
-export async function assertReferencesVisible(em: EntityManager, actor: Actor, conditions: RuleCondition[], actions: RuleAction[], keptMerchantKeys: readonly number[] = []): Promise<void> {
+export async function assertReferencesVisible(em: EntityManager, actor: TenantContext, conditions: RuleCondition[], actions: RuleAction[], keptMerchantKeys: readonly number[] = []): Promise<void> {
   const refuse = (path: string, what: string) => {
     throw new BadRequestError(`Validation error: ${what} not found at "${path}"`, ERROR_CODE.RULE_REFERENCE_NOT_FOUND, { path });
   };
@@ -279,7 +275,7 @@ export async function assertReferencesVisible(em: EntityManager, actor: Actor, c
 }
 
 /** Accounts of the household the actor can change: shared ones, their own, and private ones shared with them for writing. */
-async function accountsWritable(em: EntityManager, actor: Actor, accountKeys: number[]): Promise<boolean> {
+async function accountsWritable(em: EntityManager, actor: TenantContext, accountKeys: number[]): Promise<boolean> {
   const found = await em.count(Account, {
     ...writableAccountWhere(actor.appuserKey),
     accountKey: { $in: accountKeys },

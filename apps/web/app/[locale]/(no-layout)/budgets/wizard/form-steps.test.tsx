@@ -58,7 +58,7 @@ test("a new budget is a household budget unless the user picks personal", async 
   renderStep(<VisibilityPage />);
 
   assert.equal(
-    (screen.getByRole("radio", { name: new RegExp(visibilityLabels.household) }) as HTMLInputElement).checked,
+    screen.getByRole<HTMLInputElement>("radio", { name: new RegExp(visibilityLabels.household) }).checked,
     true,
   );
   await userEvent.click(screen.getByRole("button", { name: enMessages.continue }));

@@ -24,7 +24,7 @@ const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => 
   }
   const body = url === sitemapUrl ? live.sitemap : url === `${SITE}/indexnow-key.txt` ? live.key : undefined;
   return body === undefined ? new Response("Not found", { status: 404 }) : new Response(body);
-}) as typeof fetch;
+});
 const options = () => ({ sitemapUrl, file, fetchImpl, log });
 
 beforeEach(() => {

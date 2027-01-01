@@ -30,8 +30,6 @@ import { Input } from "../ui/input";
 const createFormSchema = (t: (key: string) => string) =>
   z.object({ email: z.email(t("invalid-email")) });
 
-type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
-
 export default function ForgotPasswordForm() {
   const t = useTranslations();
   const params = useParams();
@@ -42,7 +40,7 @@ export default function ForgotPasswordForm() {
     resolver: zodResolver(createFormSchema(t)),
     defaultValues: { email: "" },
   });
-  const onSubmit = async (values: FormSchema) => {
+  const onSubmit = async (values: z.infer<ReturnType<typeof createFormSchema>>) => {
     form.clearErrors();
     const result = await authClient
       .requestPasswordReset({

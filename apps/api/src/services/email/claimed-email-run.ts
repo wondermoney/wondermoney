@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { queryOne } from '@app/database/query-one';
 import type { RenderedEmailOutcome } from '@service/email/email';
 import { withEmailRecipientLock } from '@service/email/recent-optional-email';
 import logger from '@utils/logger';
@@ -64,14 +65,14 @@ export interface EmailClaim {
  */
 export async function claimSentEmail(em: EntityManager, appuserKey: number, emailType: string, stillDue: { params: unknown[]; sql: string } = { params: [], sql: 'true' }): Promise<EmailClaim | null> {
   const connection = em.getConnection();
-  const claimed = await connection.execute<{ sentEmailKey: number }>(
+  const claimed = await queryOne<{ sentEmailKey: number }>(
+    connection,
     `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
      select "a"."appuser_key", ?, now(), 'sending', 1, now(), now() from "appuser" "a" where "a"."appuser_key" = ? and ${stillDue.sql}
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [emailType, appuserKey, ...stillDue.params],
-    'get',
     em.getTransactionContext(),
-  ) as undefined | { sentEmailKey: number };
+  );
   if (!claimed) return null;
   return {
     release: () => connection.execute('delete from "sent_email" where "sent_email_key" = ?', [claimed.sentEmailKey]),

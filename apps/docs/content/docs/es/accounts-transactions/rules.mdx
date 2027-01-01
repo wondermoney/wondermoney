@@ -13,7 +13,7 @@ En la web, ve a **Configuración → Reglas**. La lista muestra todas las reglas
 - **Reordena** arrastrando una regla, o con sus flechas arriba y abajo. Borra antes la búsqueda y el filtro: el orden siempre abarca la lista completa.
 - **Edita** o **elimina** una regla desde su fila. Eliminar una regla no deshace lo que ya cambió.
 
-En la aplicación móvil, desde la versión 1.0.31, **Configuración → Reglas** muestra la misma lista y funciona igual: creas, editas y buscas reglas, las activas o desactivas y las aplicas a las transacciones que ya tienes. Para cambiar el orden, abre el menú de una regla y elige **Subir** o **Bajar**; borra antes la búsqueda. Una regla que la aplicación marca con **Editar en la web** usa algo que tu versión de la aplicación aún no conoce: actualiza la aplicación, o edita la regla en la web. El filtro por categoría, la exportación, la importación y la lista completa de predefinidas están en la web. Las versiones anteriores solo crean una regla desde una transacción, con **Crear regla**, solo editan reglas sencillas y no cambian el orden.
+En la aplicación móvil, desde la versión 1.0.31, **Configuración → Reglas** muestra la misma lista y funciona igual: creas, editas y buscas reglas, las activas o desactivas y las aplicas a las transacciones que ya tienes. Para cambiar el orden, abre el menú de una regla y elige **Subir** o **Bajar**; borra antes la búsqueda. Una regla que la aplicación marca con **Editar en la web** usa algo que tu versión de la aplicación aún no conoce: actualiza la aplicación, o edita la regla en la web. En la web puedes filtrar por categoría e importar o exportar reglas. Las versiones anteriores solo crean una regla desde una transacción, con **Crear regla**, solo editan reglas sencillas y no cambian el orden.
 
 ## Crear una regla
 
@@ -72,7 +72,9 @@ Para ejecutar todas las reglas activas sobre las transacciones que ya tienes (po
 
 ## Orden
 
-Las reglas se ejecutan de arriba abajo. Cada regla mira la transacción tal como llegó, no como la dejaron las reglas anteriores. Cuando dos reglas asignan el mismo campo, gana la de abajo; las etiquetas de varias reglas se suman. Activa **Detenerse tras esta regla** para que las reglas de debajo no se ejecuten sobre lo que coincidió con ella.
+Las reglas se ejecutan de arriba abajo. Cada regla evalúa la transacción tal como llegó. Si dos de tus reglas asignan el mismo campo, gana la de abajo. Las etiquetas de varias reglas se suman. Activa **Detenerse tras esta regla** para omitir las reglas siguientes cuando esta se cumpla.
+
+Tus reglas tienen prioridad sobre las predefinidas al asignar la categoría, sea cual sea el orden. Una regla predefinida solo asigna una categoría si la transacción aún no tiene ninguna y ninguna de tus reglas le asigna una. Esto también se aplica a las transacciones anteriores. Si cambias las condiciones o las acciones de una regla predefinida, pasa a contar como una regla tuya.
 
 ## Exportar e importar reglas
 
@@ -121,12 +123,12 @@ Un archivo que no sea una exportación de reglas de WonderMoney, supere 1 MB o c
 
 ## Reglas predefinidas para tu país
 
-WonderMoney incluye listas cortas de reglas para tiendas y suministros conocidos de Portugal, España, Italia, Brasil, Reino Unido y Estados Unidos, para que los comercios habituales tengan categoría desde el primer día.
+WonderMoney incluye listas cortas de reglas para tiendas y suministros conocidos de Portugal, España, Italia, Francia, Alemania, Brasil, Reino Unido y Estados Unidos, para que los comercios habituales tengan categoría desde el primer día.
 
-- **Dónde se ofrecen.** Al final de la configuración inicial y arriba en **Configuración → Reglas**, WonderMoney te ofrece la predefinida que te corresponde. Mira primero los países de tus conexiones bancarias, después tu idioma y la región del navegador o del dispositivo, y por último tu moneda. En la web, **Predefinidas** arriba en **Configuración → Reglas** muestra todas. La app móvil ofrece la que corresponde en su pantalla Reglas.
+- **Dónde se ofrecen.** Al final de la configuración inicial y arriba en **Configuración → Reglas**, WonderMoney te ofrece la predefinida que te corresponde. Mira primero los países de tus conexiones bancarias, después tu idioma y la región del navegador o del dispositivo, y por último tu moneda. La oferta indica el país de los comercios y aparece mientras falte más de la mitad de las reglas. Abre **Predefinidas** en **Configuración → Reglas** en la web o en el móvil para ver todas las listas, incluso después de ocultar la oferta.
 - **Nada se añade solo.** La oferta abre una vista previa de todas las reglas de la predefinida y de lo que fija cada una. Las reglas solo se añaden cuando eliges **Añadir N reglas**, después de las tuyas. **Ahora no** oculta la oferta.
 - **Añadir dos veces no duplica.** Una regla predefinida se omite cuando ya tienes una regla con el mismo nombre, así que añadirla de nuevo, o después de eliminar algunas, solo añade lo que falta.
-- **Qué puede hacer una predefinida.** Una regla predefinida solo fija una categoría, un comercio o una descripción. Una regla que fija una categoría de gasto solo coincide con dinero que sale, y una que fija una categoría de ingreso, como la regla de la nómina de la predefinida italiana, solo con dinero que entra. Una predefinida nunca marca una transacción como transferencia, nunca la oculta, nunca da a un ingreso una categoría de gasto y nunca decide una categoría a partir de un medio de pago como MB WAY, PIX, Bizum, SEPA o una transferencia, porque por ellos circula dinero en ambos sentidos. Una prueba revisa cada predefinida antes de publicarla.
+- **Qué puede hacer una predefinida.** Una regla predefinida solo fija una categoría, un comercio o una descripción. Una regla que fija una categoría de gasto solo coincide con dinero que sale, y una que fija una categoría de ingreso, como la regla de la nómina de las predefinidas italiana, francesa y alemana, solo con dinero que entra. Una predefinida nunca marca una transacción como transferencia, nunca la oculta, nunca da a un ingreso una categoría de gasto y nunca decide una categoría a partir de un medio de pago como MB WAY, PIX, Bizum, SEPA o una transferencia, porque por ellos circula dinero en ambos sentidos. Una prueba revisa cada predefinida antes de publicarla.
 - Después de añadir una predefinida puedes aplicar sus reglas a las transacciones que ya tienes (ver arriba) y editarlas o eliminarlas como cualquier otra regla.
 
 Cada regla compara la descripción original del banco, sin distinguir mayúsculas ni acentos. Las predefinidas contienen:
@@ -207,6 +209,66 @@ Cada regla compara la descripción original del banco, sin distinguir mayúscula
 | Modello F24 | “F24” | — | Modello F24 |
 | pagoPA | “pagoPA” | — | pagoPA |
 | Stipendio | “Stipendio” | Salario | — |
+
+### Francia (`fr-FR`, 25 reglas)
+
+| Regla | La descripción contiene | Categoría | Comercio |
+| --- | --- | --- | --- |
+| Carrefour | “Carrefour” pero no “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Carrefour |
+| E.Leclerc | “E.Leclerc” pero no “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | E.Leclerc |
+| Intermarché | “Intermarché” pero no “wintermarche”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Intermarché |
+| Auchan | “Auchan” pero no “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Auchan |
+| Lidl | “Lidl” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Lidl |
+| Monoprix | “Monoprix” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Monoprix |
+| Picard Surgelés | “Picard Surgelés” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Picard Surgelés |
+| TotalEnergies | “TotalEnergies”, “Relais” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Combustible | TotalEnergies |
+| SNCF | “SNCF” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Transporte público | SNCF |
+| RATP | “RATP” pero no “stratp”, “bratp”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Transporte público | RATP |
+| Free Mobile | “Free Mobile” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | Free Mobile |
+| SFR | “SFR” pero no “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | SFR |
+| Bouygues Telecom | “Bouygues Telecom” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | Bouygues Telecom |
+| EDF | “EDF” pero no “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricidad | EDF |
+| Engie | “Engie” pero no “engievre”, “engieß”, “engier”, “engieb”, “engiess”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Engie |
+| Veolia | “Veolia” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Agua | Veolia |
+| Uber Eats | “Uber”, “Eats” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Comida a domicilio | Uber Eats |
+| Deliveroo | “Deliveroo” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Comida a domicilio | Deliveroo |
+| Netflix | “Netflix” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Servicios de streaming | Netflix |
+| Spotify | “Spotify” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Servicios de streaming | Spotify |
+| Pharmacie | “Pharmacie” pero no “pharmacien”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Salud | — |
+| MAIF | “MAIF” pero no “maiff”, “maife”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | MAIF |
+| DGFiP | “DGFIP” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | DGFiP |
+| France Travail | “France Travail” | — | France Travail |
+| Salaire | “Salaire” | Salario | — |
+
+### Alemania (`de-DE`, 25 reglas)
+
+| Regla | La descripción contiene | Categoría | Comercio |
+| --- | --- | --- | --- |
+| REWE | “REWE” pero no “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | REWE |
+| EDEKA | “EDEKA” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | EDEKA |
+| Lidl | “Lidl” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Lidl |
+| Aldi Süd | “ALDI SU” pero no “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Aldi Süd |
+| Aldi Nord | “ALDI NORD” pero no “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Aldi Nord |
+| Kaufland | “Kaufland” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Kaufland |
+| Penny | “Penny Markt” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Penny |
+| Netto Marken-Discount | “Netto Marken” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Supermercado | Netto Marken-Discount |
+| dm | “dm”, “drogerie” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Salud | dm |
+| Rossmann | “Dirk Rossmann” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Salud | Rossmann |
+| Tankstelle | “Tankstelle” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Combustible | — |
+| Deutsche Bahn | “DB Vertrieb” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Transporte público | Deutsche Bahn |
+| Telekom | “Telekom Deutschland” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | Telekom |
+| Vodafone | “Vodafone” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | Vodafone |
+| O2 | “Telefonica Germany” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | O2 |
+| E.ON | “E.ON Energie” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricidad | E.ON |
+| Vattenfall | “Vattenfall” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricidad | Vattenfall |
+| Rundfunkbeitrag | “Rundfunkbeitrag” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, teléfono e internet | Rundfunkbeitrag |
+| Lieferando | “Lieferando” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Comida a domicilio | Lieferando |
+| Netflix | “Netflix” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Servicios de streaming | Netflix |
+| Apotheke | “Apotheke” pero no “Apotheker”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Salud | — |
+| HUK-COBURG | “HUK-COBURG” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | HUK-COBURG |
+| Finanzamt | “Finanzamt” pero no “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Finanzamt |
+| Familienkasse | “Familienkasse” | — | Familienkasse |
+| Gehalt | “Gehalt” pero no “gehalten” | Salario | — |
 
 ### Brasil (`pt-BR`, 14 reglas)
 

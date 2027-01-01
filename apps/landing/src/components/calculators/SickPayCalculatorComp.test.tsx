@@ -52,9 +52,9 @@ it("asks about the disability bonus and adds the 5-point increase when the answe
   if (!expected.ok) throw new Error("input must be valid");
 
   render(<SickPayCalculatorComp locale="en" />);
-  const question = screen.getByRole("combobox", {
+  const question = screen.getByRole<HTMLSelectElement>("combobox", {
     name: "Does your household receive the disability bonus for a child or dependant?",
-  }) as HTMLSelectElement;
+  });
   expect(question.value).toBe("no");
   expect(screen.queryByText(/5-point increase .* is included/)).toBeNull();
 

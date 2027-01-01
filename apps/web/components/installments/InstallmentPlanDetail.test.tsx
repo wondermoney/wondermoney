@@ -134,7 +134,7 @@ const plan: PlanData = {
     installment({ installmentNumber: 4, scheduledDate: "2026-12-30" }),
   ],
 };
-plan.nextInstallment = plan.installments[2]!;
+plan.nextInstallment = plan.installments[2];
 
 function renderDetail(onDeleted = vi.fn()) {
   render(
@@ -164,14 +164,14 @@ describe("InstallmentPlanDetail", () => {
       rows.map((row) => row.getAttribute("data-status")),
       ["paid", "unmatched", "upcoming", "upcoming"],
     );
-    assert.match(rows[0]!.textContent ?? "", /Installment 1 of 4/);
-    assert.match(rows[0]!.textContent ?? "", /Paid/);
-    assert.match(rows[0]!.textContent ?? "", /Posted €100\.00 on/);
-    assert.match(rows[0]!.textContent ?? "", /Statement due/);
-    assert.match(rows[1]!.textContent ?? "", /Not matched/);
-    assert.doesNotMatch(rows[1]!.textContent ?? "", /Statement due|Posted/);
-    assert.match(rows[2]!.textContent ?? "", /Upcoming/);
-    assert.doesNotMatch(rows[2]!.textContent ?? "", /Posted/);
+    assert.match(rows[0].textContent ?? "", /Installment 1 of 4/);
+    assert.match(rows[0].textContent ?? "", /Paid/);
+    assert.match(rows[0].textContent ?? "", /Posted €100\.00 on/);
+    assert.match(rows[0].textContent ?? "", /Statement due/);
+    assert.match(rows[1].textContent ?? "", /Not matched/);
+    assert.doesNotMatch(rows[1].textContent ?? "", /Statement due|Posted/);
+    assert.match(rows[2].textContent ?? "", /Upcoming/);
+    assert.doesNotMatch(rows[2].textContent ?? "", /Posted/);
   });
 
   test("shows the paid and remaining amounts and counts", () => {
@@ -279,17 +279,17 @@ describe("InstallmentPlanDetail manual links", () => {
       screen.getByRole("region", { name: "Schedule" }),
     ).getAllByRole("listitem");
     assert.ok(
-      within(rows[0]!).getByRole("button", {
+      within(rows[0]).getByRole("button", {
         name: "Unlink the transaction from installment 1 of 4",
       }),
     );
     assert.equal(
-      within(rows[0]!).queryByRole("button", { name: /^Link transaction/ }),
+      within(rows[0]).queryByRole("button", { name: /^Link transaction/ }),
       null,
     );
     for (const index of [1, 2, 3]) {
       assert.ok(
-        within(rows[index]!).getByRole("button", {
+        within(rows[index]).getByRole("button", {
           name: `Link transaction to installment ${index + 1} of 4`,
         }),
       );
@@ -325,11 +325,11 @@ describe("InstallmentPlanDetail manual links", () => {
     // Closest amount first; the 60.00 charge is not about the installment's amount.
     const options = within(dialog).getAllByRole("radio");
     assert.match(
-      options[0]!.closest("label")?.textContent ?? "",
+      options[0].closest("label")?.textContent ?? "",
       /LAPTOP 2\/4/,
     );
     assert.match(
-      options[1]!.closest("label")?.textContent ?? "",
+      options[1].closest("label")?.textContent ?? "",
       /Laptop shop.*€5\.00 more than the installment/,
     );
     assert.equal(options.length, 2);

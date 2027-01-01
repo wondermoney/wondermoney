@@ -194,7 +194,7 @@ describe('rate-limit families', () => {
     it('returns 429 with Retry-After once a token exhausts its budget', async () => {
       const { createRateLimiter, RATE_LIMIT_FAMILIES } = await loadRateLimitModule(PRODUCTION_ENV);
       // The family ceiling is a code constant sized for real traffic; lower it for this test.
-      const families = RATE_LIMIT_FAMILIES as unknown as Record<string, { limit: number }>;
+      const families: Record<string, { limit: number }> = RATE_LIMIT_FAMILIES;
       const apiTokenFamily = families['apiToken'];
       if (!apiTokenFamily) throw new Error('apiToken family is missing');
       apiTokenFamily.limit = 2;
@@ -212,7 +212,7 @@ describe('rate-limit families', () => {
 
     it('gives a second token its own budget', async () => {
       const { createRateLimiter, RATE_LIMIT_FAMILIES } = await loadRateLimitModule(PRODUCTION_ENV);
-      const families = RATE_LIMIT_FAMILIES as unknown as Record<string, { limit: number }>;
+      const families: Record<string, { limit: number }> = RATE_LIMIT_FAMILIES;
       const apiTokenFamily = families['apiToken'];
       if (!apiTokenFamily) throw new Error('apiToken family is missing');
       apiTokenFamily.limit = 2;
@@ -397,7 +397,11 @@ describe('rate-limit families', () => {
 
       const paths = ['/v1/account/1/transaction/import/preview', '/V1/Account/1/Transaction/IMPORT', '/v1/account/2/TRANSACTION/import/Preview/'];
       const statuses: number[] = [];
-      for (let i = 0; i < resolveFamilyLimit('importSession'); i += 1) statuses.push((await request(app).post(paths[i % paths.length]!)).status);
+      for (let i = 0; i < resolveFamilyLimit('importSession'); i += 1) {
+        const path = paths[i % paths.length];
+        if (!path) throw new Error('Missing import route');
+        statuses.push((await request(app).post(path)).status);
+      }
 
       expect(statuses.every((status) => status === 200)).toBe(true);
       expect((await request(app).post('/V1/Account/1/Transaction/IMPORT')).status).toBe(429);

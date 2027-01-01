@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import api from "../api";
 import type {
   PortfolioImportSessionRowInclusionRequest,
-  PortfolioImportSessionRowInclusionResponse,
+  PortfolioImportSessionUpdateResponse,
 } from "./importSessionTypes";
 
 export const buildUpdatePortfolioImportRowInclusionUrl = (
@@ -17,7 +17,7 @@ export const buildUpdatePortfolioImportRowInclusionUrl = (
 export default function useUpdatePortfolioImportRowInclusion() {
   return useMutation({
     mutationFn: ({ importSessionId, ...decision }: PortfolioImportSessionRowInclusionRequest) =>
-      api.patch<PortfolioImportSessionRowInclusionResponse>(
+      api.patch<PortfolioImportSessionUpdateResponse>(
         buildUpdatePortfolioImportRowInclusionUrl(importSessionId),
         decision,
       ),

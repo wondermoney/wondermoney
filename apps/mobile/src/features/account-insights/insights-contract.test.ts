@@ -12,7 +12,7 @@ describe('account insight contracts', () => {
   })
   it('keeps parsing when the API adds fields or a metric type this build does not know', () => {
     const [metric] = metricsResponseSchema.parse({ metrics: [{ ...metricFixture, type: 'transfer', averageBalance: 3 }], extra: 1 }).metrics
-    expect(metric!.type).toBe('unknown')
+    expect(metric.type).toBe('unknown')
     expect(metric).not.toHaveProperty('averageBalance')
     const [category] = categorySpendingResponseSchema.parse({ categorySpending: [{ ...categoryFixture, budget: 5, childCategories: categoryFixture.childCategories.map((child) => ({ ...child, budget: 5 })) }] }).categorySpending
     expect(category).not.toHaveProperty('budget')

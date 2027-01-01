@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
@@ -38,8 +38,8 @@ export function HoldingDetailRoute() {
   const { signOut } = useProductRuntime()
 
   const back = () => {
-    if (portfolioId === null) { router.replace('/portfolio' as Href); return }
-    router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as Href)
+    if (portfolioId === null) { router.replace('/portfolio'); return }
+    router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } })
   }
 
   let state: HoldingDetailViewState

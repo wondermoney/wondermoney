@@ -20,11 +20,11 @@ const Drawer = ({
 );
 Drawer.displayName = "Drawer";
 
-const DrawerTrigger = DrawerPrimitive.Trigger as typeof DrawerPrimitive.Trigger;
+const DrawerTrigger = DrawerPrimitive.Trigger;
 
 const DrawerPortal = DrawerPrimitive.Portal;
 
-const DrawerClose = DrawerPrimitive.Close as typeof DrawerPrimitive.Close;
+const DrawerClose = DrawerPrimitive.Close;
 
 const DrawerOverlay: React.ForwardRefExoticComponent<
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay> &

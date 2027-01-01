@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { enqueueFxReconvertJob } from '@app/jobs/fx-reconvert.queue';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
@@ -35,11 +36,6 @@ export interface ExchangeRateOverrideDto {
   updatedAt: string;
 }
 
-interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 interface Deps {
   enqueue?: Enqueue;
 }
@@ -56,7 +52,7 @@ const toDto = (override: ExchangeRateOverride): ExchangeRateOverrideDto => ({
 /** Newest day first, then by pair. */
 const compareOverrides = (a: ExchangeRateOverrideDto, b: ExchangeRateOverrideDto) => b.date.localeCompare(a.date) || a.fromCurrency.localeCompare(b.fromCurrency) || a.toCurrency.localeCompare(b.toCurrency) || a.id - b.id;
 
-export async function createExchangeRateOverride(em: EntityManager, actor: Actor, input: { date: Date; fromCurrency: string; rate: number; toCurrency: string }, deps: Deps = {}): Promise<ExchangeRateOverrideDto> {
+export async function createExchangeRateOverride(em: EntityManager, actor: TenantContext, input: { date: Date; fromCurrency: string; rate: number; toCurrency: string }, deps: Deps = {}): Promise<ExchangeRateOverrideDto> {
   const [fromCurrency, toCurrency] = await Promise.all([findCurrency(em, input.fromCurrency), findCurrency(em, input.toCurrency)]);
   const override = await writeOrConflict(em, async (tx) => {
     const created = tx.create(ExchangeRateOverride, {
@@ -75,7 +71,7 @@ export async function createExchangeRateOverride(em: EntityManager, actor: Actor
   return toDto(override);
 }
 
-export async function deleteExchangeRateOverride(em: EntityManager, actor: Actor, overrideKey: number, deps: Deps = {}): Promise<void> {
+export async function deleteExchangeRateOverride(em: EntityManager, actor: TenantContext, overrideKey: number, deps: Deps = {}): Promise<void> {
   const override = await em.transactional(async (tx) => {
     const found = await findLive(tx, actor.tenantKey, overrideKey);
     found.deletedAt = new Date();
@@ -91,7 +87,7 @@ export async function listExchangeRateOverrides(em: EntityManager, tenantKey: nu
   return overrides.map(toDto).sort(compareOverrides);
 }
 
-export async function updateExchangeRateOverride(em: EntityManager, actor: Actor, overrideKey: number, input: { date?: Date; rate?: number }, deps: Deps = {}): Promise<ExchangeRateOverrideDto> {
+export async function updateExchangeRateOverride(em: EntityManager, actor: TenantContext, overrideKey: number, input: { date?: Date; rate?: number }, deps: Deps = {}): Promise<ExchangeRateOverrideDto> {
   const override = await writeOrConflict(em, async (tx) => {
     const found = await findLive(tx, actor.tenantKey, overrideKey);
     const changes: Record<string, { from: unknown; to: unknown }> = {};
@@ -111,7 +107,7 @@ export async function updateExchangeRateOverride(em: EntityManager, actor: Actor
   return toDto(override.found);
 }
 
-function audit(em: EntityManager, actor: Actor, override: ExchangeRateOverride, action: ExchangeRateOverrideAuditAction, changes: Record<string, { from: unknown; to: unknown }>): void {
+function audit(em: EntityManager, actor: TenantContext, override: ExchangeRateOverride, action: ExchangeRateOverrideAuditAction, changes: Record<string, { from: unknown; to: unknown }>): void {
   em.create(ExchangeRateOverrideAuditLog, {
     action,
     actorAppuserKey: getRef(em, Appuser, actor.appuserKey),
@@ -152,7 +148,7 @@ async function writeOrConflict<T>(em: EntityManager, work: (tx: EntityManager) =
  * and the computed-on-read figures already use it; a failure to queue is logged, and the stored
  * amounts follow on the pair's next change.
  */
-async function queueReconversion(actor: Actor, override: ExchangeRateOverride, deps: Deps): Promise<void> {
+async function queueReconversion(actor: TenantContext, override: ExchangeRateOverride, deps: Deps): Promise<void> {
   const pair: FxOverridePair = { fromCurrency: override.fromCurrency.code, tenantKey: actor.tenantKey, toCurrency: override.toCurrency.code };
   if (!deps.enqueue) {
     logger.error({ pair }, 'No queue to re-convert amounts after an exchange-rate override change');

@@ -24,7 +24,7 @@ import { mapEnableBankingError } from '../enable-banking.provider';
 import { BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderCredentialRefusedError, ProviderForbiddenError, ProviderTimeoutError, RequestRejectedError, UnavailableError, UserActionRequiredError } from '../errors';
 
 function answered(status: number, body: unknown = {}): AxiosError {
-  const response = { config: { headers: new AxiosHeaders() }, data: body, headers: new AxiosHeaders(), status, statusText: 'error' } as AxiosResponse;
+  const response: AxiosResponse = { config: { headers: new AxiosHeaders() }, data: body, headers: new AxiosHeaders(), status, statusText: 'error' };
   return new AxiosError(`Request failed with status code ${status}`, String(status), undefined, undefined, response);
 }
 

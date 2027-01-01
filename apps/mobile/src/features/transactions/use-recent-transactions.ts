@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -22,8 +22,7 @@ export function useRecentTransactions(accountId: number | null) {
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: recentTransactionsKey(runtime.epochId, validId ? accountId : 0),
-    queryFn: () => runtime.apiClient.read(createRecentTransactionsEndpoint(accountId!)),
-    enabled: validId,
+    queryFn: validId ? () => runtime.apiClient.read(createRecentTransactionsEndpoint(accountId)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

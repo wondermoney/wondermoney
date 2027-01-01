@@ -18,11 +18,6 @@ export interface ConfirmTransactionOcrRequest
 
 export interface ConfirmTransactionOcrResponse {}
 
-type ConfirmTransactionOcrPayload = Omit<
-  ConfirmTransactionOcrRequest,
-  "transactionOcrImportId"
->;
-
 const stringifyAmount = (value: OcrConfirmationAmount | undefined) =>
   value === undefined ? undefined : String(value);
 
@@ -45,7 +40,7 @@ export const buildConfirmTransactionOcrPayload = ({
   transactionMerchantId,
   transactionMerchantName,
   transactionTypeId,
-}: ConfirmTransactionOcrPayload) => ({
+}: Omit< ConfirmTransactionOcrRequest, "transactionOcrImportId" >) => ({
   accountId,
   categoryIds: categoryId ? [categoryId] : undefined,
   description,

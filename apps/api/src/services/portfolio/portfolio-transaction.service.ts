@@ -230,6 +230,16 @@ class PortfolioTransactionService {
     );
   }
 
+  /** Makes an import that reads which trades are there wait for this one, and no other save by hand. */
+  private async lockTradesByHand(entityManager: EntityManager, portfolioId: number): Promise<void> {
+    await entityManager.getConnection().execute(
+      'SELECT pg_advisory_xact_lock_shared(?, ?)',
+      [ADVISORY_LOCK_NAMESPACE.PORTFOLIO_TRADES_BY_HAND, portfolioId],
+      'run',
+      entityManager.getTransactionContext(),
+    );
+  }
+
   private async refreshSnapshotsFromDate(portfolioId: number, affectedDate?: Date): Promise<void> {
     await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioId, affectedDate);
   }
@@ -496,6 +506,18 @@ class PortfolioTransactionService {
   }
 
   /**
+   * Waits until the trades being saved by hand in a portfolio are committed, so that what is read next
+   * has them. One saved later is not kept out: it comes after, as any trade added after an import does.
+   * Rolling back to the savepoint lets go of the lock at once, where the transaction would keep it.
+   */
+  async waitForTradesByHand(entityManager: EntityManager, portfolioId: number): Promise<void> {
+    const run = (sql: string, params: number[] = []) => entityManager.getConnection().execute(sql, params, 'run', entityManager.getTransactionContext());
+    await run('savepoint trades_by_hand');
+    await run('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.PORTFOLIO_TRADES_BY_HAND, portfolioId]);
+    await run('rollback to savepoint trades_by_hand');
+  }
+
+  /**
    * Create a new portfolio transaction, and return it once it is committed (with its type).
    */
   async createPortfolioTransaction(
@@ -688,6 +710,8 @@ class PortfolioTransactionService {
           txEm.persist(certificadoAforroSubscriptionDetail);
         }
         await txEm.flush();
+        // After the insert, which can wait for the rows it points at: from here to the commit nothing does.
+        if (!entityManager) await this.lockTradesByHand(txEm, portfolioId);
         await deps?.saveAnswer?.(txEm);
       }, { propagation: TransactionPropagation.NESTED });
     } catch (error) {

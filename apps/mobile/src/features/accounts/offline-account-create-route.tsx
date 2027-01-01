@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
@@ -30,7 +30,7 @@ export function OfflineAccountCreateRoute() {
   if (options.isAccessTransition) return null
   if (!options.currencies.data && !create.unknownGuard && !resumed) {
     const invalid = options.error instanceof ApiError && options.error.code === 'invalid-response'
-    return <OptionsState loading={options.isLoading} invalid={invalid} onBack={() => router.replace('/accounts' as Href)} onRetry={options.refetch} />
+    return <OptionsState loading={options.isLoading} invalid={invalid} onBack={() => router.replace('/accounts')} onRetry={options.refetch} />
   }
 
   return <OfflineAccountCreateScreen
@@ -43,7 +43,7 @@ export function OfflineAccountCreateRoute() {
     pending={create.isPending}
     unknownGuard={create.unknownGuard}
     onDirtyChange={guard.setDirty}
-    onBack={() => void guard.leave(() => router.replace('/accounts' as Href))}
+    onBack={() => void guard.leave(() => router.replace('/accounts'))}
     onConfirm={async (payload) => {
       try {
         const before = created.snapshot()

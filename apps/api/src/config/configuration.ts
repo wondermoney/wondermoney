@@ -847,7 +847,7 @@ let installed: ConfigurationByRole[keyof ConfigurationByRole] | null = null;
 
 function readProcessSource(): ConfigurationSource {
   loadDotenv();
-  return Object.freeze({ ...(process.env as Record<string, string | undefined>) });
+  return Object.freeze({ ...process.env });
 }
 
 /**

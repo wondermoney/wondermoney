@@ -107,5 +107,5 @@ export function roundupCellKey(app: RoundupApp, row: ComparisonRow): string | nu
 	if (!app.routeId) return `lp.comparison.rows.${row}.wonderMoney`
 	const { ns, rows, shortRoundupPrice } = getComparison(app.routeId)
 	if (row === "price" && shortRoundupPrice) return `lp.${ROUNDUP_NS}.apps.${ns}.price`
-	return (rows as ReadonlyArray<ComparisonRow>).includes(row) ? `lp.${ns}.rows.${row}` : null
+	return rows.includes(row) ? `lp.${ns}.rows.${row}` : null
 }

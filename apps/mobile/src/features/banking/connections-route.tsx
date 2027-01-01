@@ -1,10 +1,10 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from 'react-native'
 
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { PushOffer } from '@/features/notifications/push-offer'
@@ -64,7 +64,8 @@ export function ConnectionsRoute() {
   const { questions: cardQuestions, refetch: refetchCardQuestions } = useReconnectCardQuestions()
   const answerCardQuestion = useAnswerReconnectCardQuestion()
   const [cardQuestionFailure, setCardQuestionFailure] = useState<ReconnectCardQuestionFailureState | null>(null)
-  const { readOnly } = useHouseholdMembers()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const connectionResult = parseBankConnectionResultParam(params.connection)
   const connectionFailed = connectionResult !== null && connectionResult !== 'success'
   useEffect(() => { if (connectionFailed) noteFailure() }, [connectionFailed])
@@ -77,20 +78,21 @@ export function ConnectionsRoute() {
       refreshing={Boolean(query.isRefreshing)}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more' as Href)
+        else router.replace('/more')
       }}
       onRetry={() => {
         void query.refetch()
       }}
       onRefresh={() => {
         void query.refetch()
+        void refetchAccess()
         void refetchOffers()
         void refetchCardQuestions()
       }}
-      onConnectBank={() => router.push(connectBankHref('settings'))}
-      onConnectSimplefin={offersSimplefin ? () => router.push('/more/banking/simplefin/connect' as Href) : undefined}
+      onConnectBank={!canWrite ? undefined : () => router.push(connectBankHref('settings'))}
+      onConnectSimplefin={canWrite && offersSimplefin ? () => router.push('/more/banking/simplefin/connect') : undefined}
       // A failed sync's fallback is the staged import every account has: the person picks the account there.
-      onImportStatement={importAvailable ? () => router.push('/accounts/transactions/import' as Href) : undefined}
+      onImportStatement={canWrite && importAvailable ? () => router.push('/accounts/transactions/import') : undefined}
       onViewHistory={({ connectionId, provider }, institutionName) => {
         router.push({
           pathname: '/more/banking/history',
@@ -99,9 +101,9 @@ export function ConnectionsRoute() {
             ...(provider === 'SimpleFIN' ? { provider } : {}),
             ...(institutionName ? { institutionName } : {}),
           },
-        } as Href)
+        })
       }}
-      onDisconnect={async (target) => {
+      onDisconnect={!canWrite ? undefined : async (target) => {
         setDisconnectFailure(null)
         try {
           const result = await disconnectMutation.mutateAsync(target)
@@ -120,7 +122,7 @@ export function ConnectionsRoute() {
       // Reconnecting is the connect flow for the row's bank: a new consent, opened in an auth
       // session that returns here. It names the connection it renews, whose accounts the API
       // matches the new session's to, so the user keeps their accounts and history.
-      onReconnect={({ bankId, connectionId }) => {
+      onReconnect={!canWrite ? undefined : ({ bankId, connectionId }) => {
         if (reconnectInFlight.current || start.isPending) return
         reconnectInFlight.current = true
         setConsentConnectionId(connectionId)
@@ -136,9 +138,10 @@ export function ConnectionsRoute() {
               if (!(await untilUnlocked())) return
               const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
               if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
-              router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
+              router.replace(bankConnectionsHref(readBankConnectionResult(result)))
               void query.refetch()
-              void refetchOffers()
+              void refetchAccess()
+        void refetchOffers()
               void refetchCardQuestions()
             } catch {
               noteFailure()
@@ -174,7 +177,7 @@ export function ConnectionsRoute() {
       }}
       answeringReconnectCardQuestion={answerCardQuestion.isPending ? (answerCardQuestion.variables ?? null) : null}
       reconnectCardQuestionFailure={cardQuestionFailure}
-      readOnly={readOnly}
+      readOnly={!canWrite}
       pushOffer={connectionResult === 'success' ? <PushOffer category="bankSyncAlerts" /> : undefined}
     />
   )

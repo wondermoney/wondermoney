@@ -38,7 +38,7 @@ const answers: Record<string, unknown[]> = {}
 const answerWith = (next: Record<string, unknown[]>) => { Object.assign(answers, next) }
 const answer = async ({ path }: { path: string }) => {
   const key = Object.keys(answers).find((end) => path.endsWith(end))
-  const queue = key ? answers[key]! : []
+  const queue = key ? answers[key] : []
   const value = queue.length > 1 ? queue.shift() : queue[0]
   if (value === undefined) throw new Error(`No answer for ${path}`)
   if (value instanceof Error) throw value
@@ -81,7 +81,7 @@ beforeEach(() => {
 describe('assets matched by hand', () => {
   const skipAll = async ({ view }: Awaited<ReturnType<typeof openImport>>) => {
     const open = () => view.queryAllByRole('button', { name: 'Skip this group' })
-    while (open().length > 0) await fireEvent.press(open()[0]!)
+    while (open().length > 0) await fireEvent.press(open()[0])
   }
 
   it('stay chosen after a save that never left the phone, and are sent when it is tried again', async () => {
@@ -109,9 +109,9 @@ describe('assets matched by hand', () => {
   })
 
   // More than the 100 the API takes at once, each with a recommended listing.
-  const candidates = reviewed.assetGroups[0]!.candidates
+  const candidates = reviewed.assetGroups[0].candidates
   const groups = Array.from({ length: 103 }, (_, index) => ({
-    ...reviewed.assetGroups[0]!, id: index + 1, identity: { brokerAssetName: `Fund ${index + 1}` }, candidates, recommendedCandidateId: 1,
+    ...reviewed.assetGroups[0], id: index + 1, identity: { brokerAssetName: `Fund ${index + 1}` }, candidates, recommendedCandidateId: 1,
   }))
   const many = { ...reviewed, assetGroups: groups, summary: { ...reviewed.summary, needsAssetReviewRows: 103 } }
   const rest = { ...many, assetGroups: groups.map((group) => group.id <= 100 ? { ...group, status: 'selected' } : group), summary: { ...many.summary, needsAssetReviewRows: 3 } }

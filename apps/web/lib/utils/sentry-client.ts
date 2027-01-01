@@ -118,7 +118,7 @@ export function scrubSpan(span: StreamedSpan): StreamedSpan {
       attributes[key] = { ...value, value: scrubUrlsInText(value.value) };
     }
   }
-  return { ...span, name: scrubUrlsInText(span.name), attributes: attributes as StreamedSpan["attributes"] };
+  return { ...span, name: scrubUrlsInText(span.name), attributes: attributes };
 }
 
 function isAttributeObject(value: unknown): value is { value: unknown } {
@@ -191,8 +191,6 @@ function mayReport(): boolean {
   return reporting && getCrashReportsConsent() === "granted";
 }
 
-type TransportFactory = NonNullable<Sentry.BrowserOptions["transport"]>;
-
 /**
  * The one gate on everything this client sends: errors, spans (Sentry 11 streams them, so no
  * `beforeSendTransaction` sees them), replays, sessions and client reports all leave as envelopes
@@ -201,7 +199,7 @@ type TransportFactory = NonNullable<Sentry.BrowserOptions["transport"]>;
  * before `stopClientSentry` has run, in this tab and in any other. A dropped envelope answers
  * without a status, so the SDK does not take an error as sent and start sending its replay.
  */
-export const gatedTransport: TransportFactory = (options) => {
+export const gatedTransport: NonNullable<Sentry.BrowserOptions["transport"]> = (options) => {
   const transport = Sentry.makeFetchTransport(options);
   return {
     ...transport,

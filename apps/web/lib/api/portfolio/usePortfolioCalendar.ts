@@ -14,12 +14,13 @@ import {
  * `api/src/controller/portfolio.ts`). The shape is kept here so the type system
  * is ready when the underlying plan supports earnings.
  */
-export interface EarningsEvent {
-  date: string;
-  epsEstimated?: number;
-  revenueEstimated?: number;
-  symbol: string;
-}
+const earningsEventSchema = z.object({
+  date: z.string(),
+  epsEstimated: z.number().optional(),
+  revenueEstimated: z.number().optional(),
+  symbol: z.string(),
+});
+export type EarningsEvent = z.infer<typeof earningsEventSchema>;
 
 /**
  * Upcoming dividend row as returned by EODHD's /div endpoint (verified live
@@ -53,7 +54,8 @@ export interface DividendEvent {
  * How far the server could check the holdings: a `complete` empty list means none is announced,
  * a `failed` one says nothing. Absent on an older server.
  */
-export type DividendsStatus = "complete" | "partial" | "failed";
+const knownDividendsStatus = z.enum(["complete", "partial", "failed"]);
+export type DividendsStatus = z.infer<typeof knownDividendsStatus>;
 
 export interface PortfolioCalendarResponse {
   earnings: EarningsEvent[];
@@ -65,13 +67,6 @@ export interface PortfolioCalendarResponse {
 // cannot silently break the Calendar page. We do not enforce the
 // optional dividend fields — EODHD has been observed to omit `payDate` and
 // `declarationDate` on older rows.
-const earningsEventSchema = z.object({
-  date: z.string(),
-  epsEstimated: z.number().optional(),
-  revenueEstimated: z.number().optional(),
-  symbol: z.string(),
-});
-
 const dividendEventSchema = z
   .object({
     date: z.string(),
@@ -80,8 +75,7 @@ const dividendEventSchema = z
   .loose();
 
 // A status this version does not know must not read as a full check.
-const dividendsStatusSchema = z
-  .enum(["complete", "partial", "failed"])
+const dividendsStatusSchema = knownDividendsStatus
   .optional()
   .catch("partial");
 
@@ -98,25 +92,14 @@ const portfolioCalendarResponseSchema = z.object({
  * runtime shape and fall back to the raw payload for unrecognized fields so
  * downstream consumers still receive the full row.
  */
-function parseCalendarResponse(raw: unknown): PortfolioCalendarResponse {
+function parseCalendarResponse(raw: PortfolioCalendarResponse | null): PortfolioCalendarResponse {
   const parsed = portfolioCalendarResponseSchema.safeParse(raw);
-  if (!parsed.success) {
-    return {
-      dividends: Array.isArray((raw as { dividends?: unknown[] })?.dividends)
-        ? ((raw as { dividends: unknown[] }).dividends as DividendEvent[])
-        : [],
-      earnings: Array.isArray((raw as { earnings?: unknown[] })?.earnings)
-        ? ((raw as { earnings: unknown[] }).earnings as EarningsEvent[])
-        : [],
-      dividendsStatus: dividendsStatusSchema.parse(
-        (raw as { dividendsStatus?: unknown })?.dividendsStatus,
-      ),
-    };
-  }
+  if (parsed.success) return parsed.data;
+
   return {
-    dividendsStatus: parsed.data.dividendsStatus,
-    earnings: parsed.data.earnings as EarningsEvent[],
-    dividends: parsed.data.dividends as DividendEvent[],
+    dividends: Array.isArray(raw?.dividends) ? raw.dividends : [],
+    earnings: Array.isArray(raw?.earnings) ? raw.earnings : [],
+    dividendsStatus: dividendsStatusSchema.parse(raw?.dividendsStatus),
   };
 }
 
@@ -126,7 +109,7 @@ export async function getPortfolioCalendar(
   memberKeys?: readonly string[],
 ): Promise<PortfolioCalendarResponse> {
   const params = portfolioMembersParams(memberKeys);
-  const { data } = await apiClient.get(
+  const { data } = await apiClient.get<PortfolioCalendarResponse | null>(
     "/v1/portfolio/calendar",
     params.memberKeys ? { params } : undefined,
   );

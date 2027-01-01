@@ -19,12 +19,6 @@ export interface RotatedCalendarFeedToken {
   token: string;
 }
 
-interface CalendarFeedApiClient {
-  delete: typeof api.delete;
-  get: typeof api.get;
-  post: typeof api.post;
-}
-
 const CALENDAR_FEED_KEY = ["user", "calendar-feed-token"] as const;
 
 /** The subscribe URL a calendar app fetches. The locale only changes the event text. */
@@ -34,7 +28,7 @@ export function calendarFeedUrl(token: string, locale: string): string {
 }
 
 export async function getCalendarFeedToken(
-  apiClient: CalendarFeedApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<ApiToken | null> {
   const { data } = await apiClient.get<CalendarFeedTokenStatus>(
     "/v1/user/calendar-feed-token",
@@ -44,7 +38,7 @@ export async function getCalendarFeedToken(
 
 export async function resetCalendarFeedToken(
   input: { totpCode?: string } = {},
-  apiClient: CalendarFeedApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
 ): Promise<RotatedCalendarFeedToken> {
   const { data } = await apiClient.post<RotatedCalendarFeedToken>(
     "/v1/user/calendar-feed-token",
@@ -55,7 +49,7 @@ export async function resetCalendarFeedToken(
 }
 
 export async function revokeCalendarFeedToken(
-  apiClient: CalendarFeedApiClient = api,
+  apiClient: Pick<typeof api, "delete"> = api,
 ): Promise<void> {
   await apiClient.delete("/v1/user/calendar-feed-token");
 }

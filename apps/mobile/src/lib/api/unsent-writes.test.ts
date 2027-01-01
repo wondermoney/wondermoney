@@ -104,7 +104,7 @@ it('every check for a lost connection first asks whether the save left the phone
       found.add(file)
       // The function (or other top-level declaration) the check is in, down to the check.
       let start = index
-      while (start > 0 && !/^[a-z]/.test(lines[start]!)) start -= 1
+      while (start > 0 && !/^[a-z]/.test(lines[start])) start -= 1
       if (!/\b(?:isUnsentWrite|mayHaveBeenSaved)\(/.test(lines.slice(start, index + 1).join('\n')) && !SAME_EITHER_WAY.has(file)) forgotten.push(`${file}:${index + 1}`)
     })
   }

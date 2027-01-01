@@ -20,24 +20,24 @@ describe('portfolio import asset review view model', () => {
   })
 
   it('offers only listings with a symbol, since the API refuses the others', () => {
-    expect(selectableCandidates(groups[0]!).map((candidate) => candidate.symbol)).toEqual(['EXF.AS', 'EXF.DE'])
-    expect(selectableCandidates(groups[1]!)).toEqual([])
+    expect(selectableCandidates(groups[0]).map((candidate) => candidate.symbol)).toEqual(['EXF.AS', 'EXF.DE'])
+    expect(selectableCandidates(groups[1])).toEqual([])
   })
 
   it('titles a group by what the file called the asset and lists the rest', () => {
-    expect(assetGroupTitle(groups[0]!)).toBe('Example Fund')
-    expect(assetGroupDetails(groups[0]!)).toBe('EXF · NL0000000001 · XAMS · EUR')
-    expect(assetGroupTitle(groups[1]!)).toBe('ZZZQ')
-    expect(assetGroupDetails(groups[1]!)).toBe('')
-    expect(assetGroupTitle(groups[2]!)).toBe('Provider Down Corp')
-    expect(assetGroupDetails(groups[2]!)).toBe('US0000000003')
-    expect(assetGroupTitle({ ...groups[1]!, identity: { brokerAssetName: null, brokerExchange: null, brokerTicker: null, currency: null, isin: null } })).toBeNull()
+    expect(assetGroupTitle(groups[0])).toBe('Example Fund')
+    expect(assetGroupDetails(groups[0])).toBe('EXF · NL0000000001 · XAMS · EUR')
+    expect(assetGroupTitle(groups[1])).toBe('ZZZQ')
+    expect(assetGroupDetails(groups[1])).toBe('')
+    expect(assetGroupTitle(groups[2])).toBe('Provider Down Corp')
+    expect(assetGroupDetails(groups[2])).toBe('US0000000003')
+    expect(assetGroupTitle({ ...groups[1], identity: { brokerAssetName: null, brokerExchange: null, brokerTicker: null, currency: null, isin: null } })).toBeNull()
   })
 
   it('pre-selects the server recommendation and nothing else', () => {
     expect(recommendedChoices(groupsNeedingReview(groups))).toEqual({ 1: { action: 'use_candidate', candidateId: 1, symbol: 'EXF.AS' } })
     // A recommendation pointing at a listing without a symbol cannot be sent, so it is not pre-selected.
-    const unusable = { ...groups[0]!, recommendedCandidateId: 3 }
+    const unusable = { ...groups[0], recommendedCandidateId: 3 }
     expect(recommendedChoices([unusable])).toEqual({})
   })
 

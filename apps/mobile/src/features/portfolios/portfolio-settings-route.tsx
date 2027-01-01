@@ -1,11 +1,11 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
@@ -24,7 +24,7 @@ export function PortfolioSettingsRoute() {
   const detail = usePortfolioMetadata(portfolioId)
   const mutation = usePortfolioSettings(portfolioId ?? 1)
   const deletion = useDeletePortfolio()
-  const { readOnly } = useHouseholdMembers()
+  const { access } = useHouseholdWriteAccess()
   // The accounts this member can see, for the link picker. The form opens without them.
   const accounts = useAccounts()
   const router = useRouter()
@@ -43,8 +43,8 @@ export function PortfolioSettingsRoute() {
   const guard = useDiscardGuard({ busy: mutation.isPending || deletion.isPending })
 
   const back = () => void guard.leave(() => {
-    if (portfolioId === null) router.replace('/portfolio' as Href)
-    else router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as Href)
+    if (portfolioId === null) router.replace('/portfolio')
+    else router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } })
   })
 
   const reconcile = async () => {
@@ -98,9 +98,9 @@ export function PortfolioSettingsRoute() {
       accounts={accounts.data?.accounts ?? []}
       pending={mutation.isPending || deletion.isPending}
       deleteFailed={deletion.isError}
-      onDelete={readOnly ? undefined : () => deletion.mutate(portfolio.portfolioKey, { onSuccess: () => {
+      onDelete={access !== 'allowed' ? undefined : () => deletion.mutate(portfolio.portfolioKey, { onSuccess: () => {
         guard.release()
-        router.replace('/portfolio' as Href)
+        router.replace('/portfolio')
       } })}
       failure={failure}
       linkHolder={linkHolder}
@@ -128,7 +128,7 @@ export function PortfolioSettingsRoute() {
           const response = await mutation.mutateAsync(value)
           if (response.portfolio.portfolioKey !== portfolio.portfolioKey) throw new Error('Mismatched portfolio detail')
           guard.release()
-          router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolio.portfolioKey) } } as Href)
+          router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolio.portfolioKey) } })
         } catch (error) {
           setFailure(classifyPortfolioSettingsFailure(error, value))
           setLinkHolder(classifyPortfolioLinkFailure(error).holder)

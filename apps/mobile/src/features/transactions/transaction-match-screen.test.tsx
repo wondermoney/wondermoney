@@ -39,7 +39,7 @@ const entry = (matchSuggestion: MatchTransactionDto | null, overrides: Partial<T
   transactionKey: 7,
   transactionMerchantKey: null,
   ...overrides,
-}] })[0]!
+}] })[0]
 
 async function open(matchSuggestion: MatchTransactionDto | null, hidden = false, overrides: Partial<TransactionDto> = {}) {
   const i18n = await initMobileI18n('en')

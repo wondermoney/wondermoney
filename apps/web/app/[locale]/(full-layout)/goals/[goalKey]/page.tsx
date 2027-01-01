@@ -2,11 +2,7 @@ import { notFound } from "next/navigation";
 
 import GoalDetailClient from "./goal-detail-client";
 
-interface GoalPageProps {
-  params: Promise<{ goalKey: string }>;
-}
-
-export default async function GoalPage({ params }: GoalPageProps) {
+export default async function GoalPage({ params }: { params: Promise<{ goalKey: string }> }) {
   const { goalKey: goalKeyParam } = await params;
   const goalKey = Number(goalKeyParam);
 

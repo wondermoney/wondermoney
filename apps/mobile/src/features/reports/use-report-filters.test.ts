@@ -40,7 +40,7 @@ describe('useReportFilters', () => {
     })
     const tag = (tagKey: number): TagDto => ({ tagKey, name: String(tagKey), color: '#ef4444' })
     type Known = Parameters<typeof useReportFilters>[0]
-    const hook = await renderHook((known: Known) => useReportFilters(known), { initialProps: { members: householdOf([11, 12]) } as Known })
+    const hook = await renderHook((known: Known) => useReportFilters(known), { initialProps: { members: householdOf([11, 12]) } })
     await act(async () => hook.result.current.setTagKeys(['5', '6']))
     await act(async () => hook.result.current.setMember(12))
     // The tags have not loaded: the choice stands.
@@ -88,8 +88,8 @@ describe('useReportFilters', () => {
     jest.setSystemTime(new Date(2026, 7, 31, 12))
     let onStateChange: ((state: AppStateStatus) => void) | undefined
     const subscription = jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
-      onStateChange = listener as (state: AppStateStatus) => void
-      return { remove: jest.fn() } as ReturnType<typeof AppState.addEventListener>
+      onStateChange = listener
+      return { remove: jest.fn() }
     })
     try {
       const hook = await renderHook(() => useReportFilters({}, 'thisMonth'))

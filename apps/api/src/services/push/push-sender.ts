@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { AnalyticsPushCategory } from '@wondermoney/shared';
 
 import { DI } from '@app/database/di';
+import { queryOne } from '@app/database/query-one';
 import { enqueuePushReceiptCheck, PUSH_RECEIPT_DELAY_MS, type PushSendPayload, type WeeklyPayload } from '@app/jobs/push-send.queue';
 import { AppuserAccountType, type SupportedLanguages } from '@entity/Appuser';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
@@ -59,14 +60,15 @@ export async function sendPushNotification(
   const em = deps.em ?? DI.em;
   const now = deps.now ?? (() => new Date());
 
-  const appuserRow = await em.getConnection().execute<{
+  const appuser = await queryOne<{
     accountType: AppuserAccountType;
     analyticsObjectedAt: Date | null;
     externalUserId: string;
     language: SupportedLanguages;
-  }>('select "account_type" as "accountType", "analytics_objected_at" as "analyticsObjectedAt", "external_user_id" as "externalUserId", "language" from "appuser" where "appuser_key" = ? and "record_active" = true and "deleted_at" is null', [input.appuserKey], 'get');
-  // `execute(..., 'get')` resolves to undefined when there is no row, but is typed as the row.
-  const appuser = appuserRow as typeof appuserRow | undefined;
+  }>(
+    em.getConnection(),
+    'select "account_type" as "accountType", "analytics_objected_at" as "analyticsObjectedAt", "external_user_id" as "externalUserId", "language" from "appuser" where "appuser_key" = ? and "record_active" = true and "deleted_at" is null', [input.appuserKey],
+  );
   if (!appuser) return { reason: 'user_unavailable', status: 'skipped' };
 
   const category = pushCategoryOf(input.notification);

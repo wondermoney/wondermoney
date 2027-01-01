@@ -6,7 +6,7 @@ import { invalidateGoals } from "@/lib/utils/queryInvalidation";
 import api from "../api";
 import { withBalanceTimeZone } from "./balance-timezone";
 import { goalsQueryKey } from "./keys";
-import type { CreateGoalRequest, CreateGoalResponse } from "./types";
+import type { CreateGoalRequest, GoalResponse } from "./types";
 
 const useCreateGoal = () => {
   const queryClient = useQueryClient();
@@ -14,7 +14,7 @@ const useCreateGoal = () => {
   return useAdditiveMutation({
     lists: [goalsQueryKey],
     mutationFn: (body: CreateGoalRequest, keyed) =>
-      api.post<CreateGoalResponse>("/v1/goals", withBalanceTimeZone(body), keyed),
+      api.post<GoalResponse>("/v1/goals", withBalanceTimeZone(body), keyed),
     onSuccess: () => {
       void invalidateGoals(queryClient);
     },

@@ -52,7 +52,7 @@ describe('currency names', () => {
     expect(codes.length).toBe(seeder.match(/em\.create\(Currency,/g)?.length)
     const known = (names as Record<string, Record<string, string | null>>)[locale] ?? {}
     // Missing one? Run `pnpm --filter @wondermoney/mobile currency-names`.
-    expect(codes.filter((code) => !(code! in known))).toEqual([])
+    expect(codes.filter((code) => !(code in known))).toEqual([])
     expect(Object.values(known).filter((name) => name !== null && !name.trim())).toEqual([])
   })
 

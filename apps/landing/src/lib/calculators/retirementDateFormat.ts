@@ -22,7 +22,7 @@ export function formatLongDate(lang: Lang, iso: string): string {
 
 export function formatDuration(lang: Lang, parts: DurationParts): string {
   const locale = toIntlLocale(lang);
-  const present = Object.fromEntries(Object.entries(parts).filter(([, value]) => value)) as DurationParts;
+  const present = Object.fromEntries(Object.entries(parts).filter(([, value]) => value));
   const DurationFormat = (Intl as unknown as { DurationFormat?: DurationFormatConstructor }).DurationFormat;
   if (DurationFormat) return new DurationFormat(locale, { style: "long" }).format(present);
   return joinUnits(lang, present);

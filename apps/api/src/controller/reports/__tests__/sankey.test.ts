@@ -1,6 +1,6 @@
-import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({ find: vi.fn() }));
 
@@ -20,9 +20,9 @@ vi.mock('@validators/parser', () => ({
 import { getSankeyReport } from '../sankey';
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
-  ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } }) as unknown as Request;
+  mockReq({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } });
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 const makeCategory = (overrides: Record<string, unknown> = {}) => ({
   bgColor: '#f3f3f3',
@@ -116,7 +116,7 @@ describe('getSankeyReport', () => {
     const res = makeResponse();
     await getSankeyReport(makeRequest(), res);
 
-    const { data } = (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { links: { source: string; target: string }[]; nodes: { id: string }[]; } };
+    const { data } = vi.mocked(res.json).mock.calls[0]?.[0] as { data: { links: { source: string; target: string }[]; nodes: { id: string }[]; } };
     const nodeIds = data.nodes.map((node) => node.id);
     expect(nodeIds).toContain('__other_income');
     expect(nodeIds).toContain('__other_expense');

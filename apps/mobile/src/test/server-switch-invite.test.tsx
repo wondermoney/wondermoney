@@ -66,7 +66,7 @@ function Probe() {
 function createServer(apiBaseUrl: string, signUp: SignUpOutcome): FakeServer {
   const requests: HttpRequest[] = []
   const listeners = new Set<(state: never) => void>()
-  const session = { user: { id: 'person' }, accessToken: 'bearer' } as unknown as AuthSession
+  const session: AuthSession = { user: { id: 'person' }, accessToken: 'bearer' }
   return {
     requests,
     signedIn: (next) => listeners.forEach((listener) => listener({ status: 'ready', session: next } as never)),
@@ -134,7 +134,7 @@ describe('an invite token and a server switch', () => {
       await act(async () => { await seen.runtime.signUp('person@example.test', 'pw12345678', TOKEN) })
 
       await act(async () => { await seen.server.switchServer(SECOND) })
-      await act(async () => { second.signedIn({ user: { id: 'person' }, accessToken: 'bearer' } as unknown as AuthSession) })
+      await act(async () => { second.signedIn({ user: { id: 'person' }, accessToken: 'bearer' }) })
 
       expect(second.requests.map((request) => request.path)).toEqual(['/v1/auth/callback'])
       expect(sent(second.requests)).not.toContain(TOKEN)
@@ -165,7 +165,7 @@ describe('an invite token and a server switch', () => {
     const { first } = await startOnFirst({ status: 'unavailable' })
     setPendingInviteToken(TOKEN)
     await act(async () => { await submit() })
-    await act(async () => { first.signedIn({ user: { id: 'someone-else' }, accessToken: 'bearer' } as unknown as AuthSession) })
+    await act(async () => { first.signedIn({ user: { id: 'someone-else' }, accessToken: 'bearer' }) })
     expect(sent(first.requests)).not.toContain(TOKEN)
   })
 
@@ -199,7 +199,7 @@ describe('an invite token and a server switch', () => {
     const { first } = await startOnFirst({ status: 'accepted' })
     setPendingInviteToken(TOKEN)
     await act(async () => { await seen.runtime.signUp('person@example.test', 'pw12345678', TOKEN) })
-    await act(async () => { first.signedIn({ user: { id: 'person' }, accessToken: 'bearer' } as unknown as AuthSession) })
+    await act(async () => { first.signedIn({ user: { id: 'person' }, accessToken: 'bearer' }) })
     expect(sent(first.requests)).toContain(TOKEN)
   })
 })

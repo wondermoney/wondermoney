@@ -15,15 +15,23 @@
  *   transfer matching marks transfers), never `hide`, tags, notes or reviews;
  * - a rule that sets a spending category also requires money out, so a refund, a salary or a
  *   payment from a friend is never recategorised as spending;
- * - a payment rail (MB WAY, PIX, Bizum, Satispay, SEPA, a transfer or bonifico) is never mapped
- *   to a category, because it carries income and spending alike. Securo's Brazil pack marked
- *   incoming PIX payments as transfers and silently dropped real income from reports; this is
- *   the guard against that.
+ * - a payment rail (MB WAY, PIX, Bizum, Satispay, SEPA, a transfer, bonifico, virement or
+ *   Überweisung) is never mapped to a category, because it carries income and spending alike.
+ *   Securo's Brazil pack marked incoming PIX payments as transfers and silently dropped real
+ *   income from reports; this is the guard against that.
+ *
+ * A condition finds its text anywhere in the bank's line, inside other words too ("REWE" in the
+ * surname Drewes, "SFR" in "transfrontalier"), and the engine has no whole-word operator. So a name
+ * that is short or an ordinary word needs a longer text or a `not_contains` for the known clashes,
+ * and is left out when neither works. `rule-preset-matching.test.ts` in the API holds the French and
+ * German presets to this.
  *
  * Plain data and pure functions, no dependencies.
  */
+import deDE from './de-DE.json';
 import en from './en.json';
 import esES from './es-ES.json';
+import frFR from './fr-FR.json';
 import itIT from './it-IT.json';
 import ptBR from './pt-BR.json';
 import ptPT from './pt-PT.json';
@@ -67,6 +75,20 @@ export const PAYMENT_RAIL_TERMS: readonly string[] = [
   'girofondi',
   'postagiro',
   'satispay',
+  'virement',
+  'virements',
+  'vir',
+  'prelevement',
+  'prelevements',
+  'paylib',
+  'wero',
+  'uberweisung',
+  'ueberweisung',
+  'echtzeituberweisung',
+  'lastschrift',
+  'dauerauftrag',
+  'gutschrift',
+  'giropay',
   'wire',
   'faster payment',
   'faster payments',
@@ -128,7 +150,7 @@ export interface RulePreset {
 }
 
 /** Every preset that ships, by code. */
-export const RULE_PRESETS: readonly RulePreset[] = [ptPT, esES, itIT, ptBR, en] as RulePreset[];
+export const RULE_PRESETS: readonly RulePreset[] = [ptPT, esES, itIT, frFR, deDE, ptBR, en] as RulePreset[];
 
 export function getRulePreset(code: string): RulePreset | undefined {
   const wanted = code.trim().toLowerCase();
@@ -139,7 +161,7 @@ export function getRulePreset(code: string): RulePreset | undefined {
  * The preset a language falls back to when no country settles it: the language's home market,
  * where the merchants in the list are.
  */
-const LANGUAGE_DEFAULT_PRESET: Readonly<Record<string, string>> = { en: 'en', es: 'es-ES', it: 'it-IT', pt: 'pt-PT' };
+const LANGUAGE_DEFAULT_PRESET: Readonly<Record<string, string>> = { de: 'de-DE', en: 'en', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pt: 'pt-PT' };
 
 /** Countries a currency belongs to without doubt. The euro says nothing about the country. */
 const CURRENCY_COUNTRY: Readonly<Record<string, string>> = { BRL: 'BR', GBP: 'GB', USD: 'US' };
@@ -158,12 +180,10 @@ export interface RulePresetSignals {
 /**
  * The preset to offer someone, or `undefined` when none fits.
  *
- * Countries decide first, strongest first: bank connections, the locale's own country, the
- * device region, then a currency that names one country. The first country a preset covers
- * wins; when two presets cover it, the one in the person's language does. Only when no country
- * is known does the language alone choose (Portuguese → Portugal, Spanish → Spain, Italian →
- * Italy, English → the UK/US list). A known country no preset covers (Spanish in Mexico) offers
- * nothing: a list of another country's shops would only add noise.
+ * Try each bank country, then the locale country, device region and currency. Skip countries
+ * without a set. A bank in Austria and a German browser region can therefore suggest shops in
+ * Germany. If several presets cover a country, prefer the person's language. Language alone
+ * chooses only when there are no country signals at all.
  */
 export function matchRulePreset(signals: RulePresetSignals, presets: readonly RulePreset[] = RULE_PRESETS): RulePreset | undefined {
   const [languagePart, localeRegion] = (signals.language ?? '').trim().replace('_', '-').split('-');
@@ -309,7 +329,15 @@ export function findRulePresetViolations(file: unknown): RulePresetViolation[] {
       fail('incoming-money-to-non-income-category', 'A rule that sets an income category must match all conditions, one of them money in', name);
     }
 
+    // An exclusion cannot trigger a match under "all". Require a separate, positive
+    // merchant test so the exclusion alone cannot categorise every other payment.
+    const requiresMerchant = matchAll && conditions.some((condition) =>
+      (condition['field'] === 'description' || condition['field'] === 'merchant')
+      && condition['operator'] === 'contains' && typeof condition['value'] === 'string'
+      && condition['value'].trim().length > 0 && findPaymentRailTerms(condition['value']).length === 0,
+    );
     for (const condition of conditions) {
+      if (requiresMerchant && condition['field'] === 'description' && condition['operator'] === 'not_contains') continue;
       for (const text of conditionTexts(condition)) {
         const rails = findPaymentRailTerms(text);
         if (rails.length > 0) fail('payment-rail-to-category', `"${text}" names a payment rail (${rails.join(', ')}); rails carry income and spending alike`, name);

@@ -40,12 +40,12 @@ export interface RuleWrittenFields {
  * filter applies; hidden and deleted transactions count, as the sync refreshes them too.
  */
 export async function ruleWrittenFieldsOnAccount(em: EntityManager, tenantKey: number, accountKey: number): Promise<Map<number, RuleWrittenFields>> {
-  const where = {
+  const where: FilterQuery<TransactionAuditLog> = {
     $or: [{ changes: { transactionMerchantKey: { $ne: null } } }, { changes: { description: { $ne: null } } }],
     source: RULE_AUDIT_SOURCE,
     tenantKey: { tenantKey },
     transactionKey: { accountKey: { accountKey }, tenantKey: { tenantKey } },
-  } as FilterQuery<TransactionAuditLog>;
+  };
   const entries = await em.find(TransactionAuditLog, where, { disableIdentityMap: true, fields: ['changes', 'transactionKey'], filters: false, orderBy: { transactionAuditLogKey: 'asc' } });
   const written = new Map<number, RuleWrittenFields>();
   for (const entry of entries) {

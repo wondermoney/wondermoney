@@ -29,7 +29,7 @@ const AccountsTransactionsEmptyState: React.FC<
   const formatSample = useSampleMoney();
   const transactions = useSampleTransactions();
   // They are all in the sample current account, so the newest leaves its balance.
-  const account = PREVIEW_ACCOUNTS[0]!;
+  const account = PREVIEW_ACCOUNTS[0];
   const rows = transactions.map((tx, index) => ({
     ...tx,
     balance: transactions

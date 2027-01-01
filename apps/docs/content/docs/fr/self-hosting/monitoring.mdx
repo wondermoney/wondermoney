@@ -1,0 +1,59 @@
+---
+title: Supervision
+description: Vérifiez que votre instance répond et que ses tâches en arrière-plan tournent toujours, avec un outil de surveillance comme Uptime Kuma.
+---
+
+Les synchronisations bancaires, les imports, l’actualisation des cours et les e-mails programmés tournent dans le worker en arrière-plan. Si le worker s’arrête, l’application s’ouvre toujours : rien à l’écran ne vous l’indique donc. L’API a deux points d’accès à surveiller.
+
+## Points d’accès de contrôle [#health-endpoints]
+
+| Point d’accès | Réponse | À utiliser pour |
+|---|---|---|
+| `GET /v1/health` | 200 dès que le processus de l’API tourne | Les contrôles d’état des conteneurs. Il ne touche jamais à la base de données : une base lente ne fait donc pas redémarrer l’API |
+| `GET /v1/health/ready` | 200 quand tout fonctionne, 503 quand quelque chose ne va pas | Les outils de surveillance et les alertes |
+
+Les deux sont publics et n’ont pas besoin de clé. `/v1/health/ready` vérifie trois choses, en parallèle et chacune en 3 secondes au plus :
+
+| Contrôle | Échoue quand |
+|---|---|
+| `database` | Postgres ne répond pas à une requête simple |
+| `queue` | La file des tâches ne peut pas être lue, ou une tâche attend de démarrer depuis plus de `HEALTH_MAX_JOB_AGE_MINUTES` (60 par défaut). Les envois programmés d’e-mails, qui s’étalent volontairement sur quelques heures, ont plus de temps |
+| `worker` | Le worker n’a pas terminé sa tâche de signal de vie, qui tourne toutes les 5 minutes, au cours des 15 dernières minutes |
+
+Une réponse saine ressemble à ceci :
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "database": { "status": "ok" },
+    "queue": { "status": "ok" },
+    "worker": { "status": "ok", "lastHeartbeatAt": "2026-11-07T12:00:00.000Z" }
+  },
+  "version": "1.2.0",
+  "commit": "4f1c2e0..."
+}
+```
+
+Quand quelque chose échoue, `status` vaut `degraded`, la réponse est un 503, et le contrôle en échec porte un court `reason` comme `timeout`, `unreachable`, `backlog` ou `stale_heartbeat`. Les détails sont dans les journaux : `docker compose logs api` pour le contrôle, `docker compose logs worker` pour les tâches.
+
+Juste après le démarrage, `worker` peut échouer pendant quelques secondes, jusqu’au premier signal de vie du worker.
+
+`version` et `commit` indiquent la version qui tourne sur le serveur. `GET /v1/instance` les donne aussi.
+
+## Uptime Kuma [#uptime-kuma]
+
+[Uptime Kuma](https://github.com/louislam/uptime-kuma) est un outil de surveillance auto-hébergé qui peut vous alerter par e-mail, Telegram, ntfy et bien d’autres canaux. Ajoutez une sonde :
+
+- **Monitor type** : HTTP(s) - Keyword
+- **URL** : `https://money.example.com/v1/health/ready` (votre `API_URL` suivie de `/v1/health/ready` ; sur une installation à un seul nom d’hôte, c’est l’adresse de l’application web)
+- **Keyword** : `"status":"ok"`
+- **Heartbeat interval** : 60 secondes
+
+Tout outil qui vérifie un code 200 fonctionne de la même façon. Le point d’accès garde sa réponse en cache pendant 5 secondes et permet 300 requêtes toutes les 15 minutes depuis une même adresse : interrogez-le donc toutes les 30 secondes ou moins souvent.
+
+Si Uptime Kuma tourne dans le même projet Compose, utilisez `http://api:3001/v1/health/ready`.
+
+## Conteneurs [#containers]
+
+`docker compose ps` montre chaque conteneur comme sain ou non. Le conteneur `worker` devient défaillant quand son exécuteur de tâches s’est arrêté ou qu’il ne peut pas joindre Postgres. Il ne remarque pas une tâche bloquée ; `/v1/health/ready`, si.

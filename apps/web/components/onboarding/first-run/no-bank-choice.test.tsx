@@ -389,7 +389,7 @@ test("statement import and quick manual add are available before skipping the ba
     screen.getByRole("button", { name: new RegExp(copy.account.manualCta) }),
   );
   assert.equal(
-    (screen.getByLabelText(copy.connect.manualNameLabel) as HTMLInputElement)
+    screen.getByLabelText<HTMLInputElement>(copy.connect.manualNameLabel)
       .value,
     commonMessages["my-account"],
   );

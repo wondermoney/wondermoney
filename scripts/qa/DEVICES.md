@@ -43,9 +43,29 @@ and raw capture logs stay on the runner. Only the journey names and these fixed 
 leave it, for [the failure issue](README.md#the-failure-issue). These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
-On iOS, a driver startup timeout or connection failure gets one more probe
-on the same simulator after checking ownership again. This happens before
-the first capture. A failed journey is never replayed automatically.
+On iOS, simulator discovery and driver startup share one retry before the
+first capture. A failed discovery, a driver timeout or a connection failure
+triggers a fresh ownership check on the same simulator. The flows wait up
+to 30 seconds for the expected controls after opening a link or changing
+registration screens. All screen assertions still run. A failed journey
+is never replayed automatically.
+
+### Runner availability and reliability
+
+The GitHub run summary shows the last 20 reported device batches on
+`develop`. The target is 19 passes out of 20. A batch passes when every
+selected platform succeeds. A Mac that GitHub could not assign counts
+against reliability and is listed separately. It leaves existing setup
+incidents open. Empty plans and superseded runs without a device result
+are excluded. Rerunning the current batch replaces its result.
+
+[Runner recovery](../../.github/workflows/native-runner.yml) can request
+one more Mac on the first attempt of the latest `develop` run for each
+trigger. GitHub must report a hosted allocation failure with no runner and
+zero steps, and the other jobs must have passed or skipped. The workflow
+uses only trusted default-branch code and job metadata. It requests the
+unstarted iOS job and its dependents. Newer pushes already cover changes
+since the last successful batch. PRs and failed captures are ineligible.
 
 ### Build reuse
 

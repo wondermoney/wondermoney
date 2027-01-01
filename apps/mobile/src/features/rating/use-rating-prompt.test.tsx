@@ -60,8 +60,8 @@ beforeEach(() => {
   resetFailures()
   const listeners = new Set<(state: AppStateStatus) => void>()
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-    listeners.add(listener as (state: AppStateStatus) => void)
-    return { remove: () => listeners.delete(listener as (state: AppStateStatus) => void) } as never
+    listeners.add(listener)
+    return { remove: () => listeners.delete(listener) }
   })
   goTo = (state) => listeners.forEach((listener) => listener(state))
 })

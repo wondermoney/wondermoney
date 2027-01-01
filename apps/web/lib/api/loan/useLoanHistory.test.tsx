@@ -67,7 +67,7 @@ function setup() {
   client.invalidateQueries = ((filters?: Parameters<typeof original>[0]) => {
     invalidated.push(filters?.queryKey);
     return original(filters);
-  }) as typeof client.invalidateQueries;
+  });
   render(
     <QueryClientProvider client={client}>
       <Buttons />

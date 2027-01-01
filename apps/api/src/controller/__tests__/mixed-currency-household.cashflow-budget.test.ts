@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addCategory, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Appuser } from '@entity/Appuser';
 import { Budget } from '@entity/Budget';
@@ -27,8 +28,8 @@ type Handler = (req: Request, res: Response, next: (error?: unknown) => void) =>
 async function call<T>(handler: Handler, household: Household, viewer: Appuser, params: Record<string, string> = {}, query: Record<string, string> = {}): Promise<T> {
   let body: unknown;
   let failure: unknown;
-  const res = { json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) } as unknown as Response;
-  const req = { body: {}, headers: {}, params, query, tenant: household.tenant, user: viewer } as unknown as Request;
+  const res = mockRes({ json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) });
+  const req = mockReq({ body: {}, headers: {}, params, query, tenant: household.tenant, user: viewer });
   await handler(req, res, (error) => { failure = error; });
   if (failure) throw failure as Error;
   return body as T;
@@ -99,7 +100,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('converts the partner\'s dollars for the euro owner', async () => {
       const { household } = await mixedHousehold();
 
-      const body = await call<CashflowBody>(getAccountsCashflow as Handler, household, household.appuser, {}, FROM);
+      const body = await call<CashflowBody>(getAccountsCashflow, household, household.appuser, {}, FROM);
 
       // 2000 - 100 EUR, plus (1100 - 220) USD at 0.8 = 704 EUR.
       expect(Number(julyRow(body)?.amount)).toBe(2604);
@@ -109,7 +110,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('converts the owner\'s euros for the dollar partner', async () => {
       const { household, partner } = await mixedHousehold();
 
-      const body = await call<CashflowBody>(getAccountsCashflow as Handler, household, partner, {}, FROM);
+      const body = await call<CashflowBody>(getAccountsCashflow, household, partner, {}, FROM);
 
       // (2000 - 100) EUR at 1.25 = 2375 USD, plus 1100 - 220 USD.
       expect(Number(julyRow(body)?.amount)).toBe(3255);
@@ -120,7 +121,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
       const { em, household, partner, partnerAccount, usd } = await mixedHousehold();
       await addTransaction(em, household, { account: partnerAccount, amount: -100, appuser: partner, currency: usd, date: july(22), status: 'BOOKED' });
 
-      const body = await call<CashflowBody>(getAccountsCashflow as Handler, household, household.appuser, {}, FROM);
+      const body = await call<CashflowBody>(getAccountsCashflow, household, household.appuser, {}, FROM);
 
       // The July 22 row takes the July 20 rate (0.5): -50 EUR, not -80.
       expect(Number(julyRow(body)?.amount)).toBe(2554);
@@ -129,7 +130,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('counts the partner\'s rows when no rate converts them, and leaves them out of the total', async () => {
       const { household } = await mixedHousehold({ withRates: false });
 
-      const body = await call<CashflowBody>(getAccountsCashflow as Handler, household, household.appuser, {}, FROM);
+      const body = await call<CashflowBody>(getAccountsCashflow, household, household.appuser, {}, FROM);
 
       expect(Number(julyRow(body)?.amount)).toBe(1900);
       expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 2 });
@@ -140,7 +141,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('converts the partner\'s spending into the budget\'s currency on the month view', async () => {
       const { budget, household } = await mixedHousehold();
 
-      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
       // 100 EUR + 220 USD at 0.8.
       expect(groceriesSpent(body)).toBe(276);
@@ -152,7 +153,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('shows the partner the same budget in the budget\'s currency', async () => {
       const { budget, household, partner } = await mixedHousehold();
 
-      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth as Handler, household, partner, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth, household, partner, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
       expect(groceriesSpent(body)).toBe(276);
       expect(body.completeness).toMatchObject({ currencyCode: 'EUR', isComplete: true });
@@ -162,7 +163,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
       const { budget, em, groceries, household, partner, partnerAccount, usd } = await mixedHousehold();
       await addTransaction(em, household, { account: partnerAccount, amount: -100, appuser: partner, category: groceries, currency: usd, date: july(22), status: 'BOOKED' });
 
-      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
       expect(groceriesSpent(body)).toBe(326);
     });
@@ -170,7 +171,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('counts the partner\'s rows when no rate converts them, and leaves them out of the total', async () => {
       const { budget, household } = await mixedHousehold({ withRates: false });
 
-      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+      const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
       expect(groceriesSpent(body)).toBe(100);
       expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
@@ -196,7 +197,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
       it('counts each line in its category, converted into the budget\'s currency at the day\'s rate', async () => {
         const { budget, household } = await splitHousehold();
 
-        const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+        const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
         // Groceries: 100 EUR + 165 USD at 0.8; Dining: 55 USD at 0.8. The parent counts the payment once.
         expect(groceriesSpent(body)).toBe(232);
@@ -208,7 +209,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
       it('converts the lines on the yearly view', async () => {
         const { budget, household } = await splitHousehold();
 
-        const year = await call<BudgetBody>(getBudgetTemplateByYear as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), year: '2025' });
+        const year = await call<BudgetBody>(getBudgetTemplateByYear, household, household.appuser, { budgetKey: String(budget.budgetKey), year: '2025' });
 
         expect(groceriesSpent(year)).toBe(232);
         expect(diningSpent(year)).toBe(44);
@@ -217,7 +218,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
       it('leaves every line out with no rate, and counts the split payment once', async () => {
         const { budget, household } = await splitHousehold({ withRates: false });
 
-        const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+        const body = await call<BudgetBody>(getBudgetTemplateByYearAndMonth, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
         expect(groceriesSpent(body)).toBe(100);
         expect(diningSpent(body)).toBe(0);
@@ -228,8 +229,8 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('converts on the yearly and year-until-month views', async () => {
       const { budget, household } = await mixedHousehold();
 
-      const year = await call<BudgetBody>(getBudgetTemplateByYear as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), year: '2025' });
-      const untilJuly = await call<BudgetBody>(getBudgetTemplateByYearUntilMonth as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+      const year = await call<BudgetBody>(getBudgetTemplateByYear, household, household.appuser, { budgetKey: String(budget.budgetKey), year: '2025' });
+      const untilJuly = await call<BudgetBody>(getBudgetTemplateByYearUntilMonth, household, household.appuser, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
       expect(groceriesSpent(year)).toBe(276);
       expect(groceriesSpent(untilJuly)).toBe(276);
@@ -239,7 +240,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
     it('counts unconverted rows on the yearly view', async () => {
       const { budget, household } = await mixedHousehold({ withRates: false });
 
-      const year = await call<BudgetBody>(getBudgetTemplateByYear as Handler, household, household.appuser, { budgetKey: String(budget.budgetKey), year: '2025' });
+      const year = await call<BudgetBody>(getBudgetTemplateByYear, household, household.appuser, { budgetKey: String(budget.budgetKey), year: '2025' });
 
       expect(groceriesSpent(year)).toBe(100);
       expect(year.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
@@ -252,7 +253,7 @@ describe('a household with members in two currencies: cash flow and budgets', ()
       try {
         const { household } = await mixedHousehold();
 
-        const body = await call<{ budgets: { categories: BudgetBody['budget']['categories']; completeness: Completeness }[] }>(getBudgetsFull as Handler, household, household.appuser);
+        const body = await call<{ budgets: { categories: BudgetBody['budget']['categories']; completeness: Completeness }[] }>(getBudgetsFull, household, household.appuser);
 
         const [budget] = body.budgets;
         expect(budget && groceriesSpent({ budget: { categories: budget.categories, currencyCode: 'EUR' }, completeness: budget.completeness })).toBe(276);

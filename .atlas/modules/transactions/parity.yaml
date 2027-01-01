@@ -156,6 +156,8 @@ import-actions:
       any:
         - atlas-import
 transactions-import:
+  notes:
+    - On a writable account, upload a sheet with Date, Description, Type and Amount. Check that Expense is negative and Income positive. In Adjust columns select or clear Money in or out. An unknown type asks for a choice. Stop before importing.
   checks:
     - label: Import from YNAB
       any:
@@ -176,6 +178,8 @@ portfolio-import:
       any:
         - Import transactions
 statement-import:
+  notes:
+    - On a writable account, upload a sheet with Date, Description, Type and Amount. Check that Expense is negative and Income positive. In Adjust columns select or clear Money in or out. An unknown type asks for a choice. Stop before importing.
   checks:
     - label: Import transactions
       any:
@@ -260,7 +264,7 @@ recurring-list:
         - Edit
         - Edit details
   notes:
-    - Native edits a payment from its own details sheet. A viewer is offered no change on either client. Web also leaves the actions out for a view-only account, where native explains the refusal.
+    - Native edits a payment from its own details sheet. A viewer is offered no change on either client, nor is anyone on a payment from an account shared with them as view only.
 recurring-edit:
   checks:
     - label: Name
@@ -273,6 +277,7 @@ recurring-edit:
         - Save changes
   notes:
     - Only changed details are sent. The amount type and amounts change together. Leave without saving.
+    - On native, change the name and refresh after losing edit access. The draft stays. Cancel and check that no new edit is offered.
     - On web and native, saving a payment still to be reviewed also confirms it, and the form says so. Restoring a dismissed payment confirms it too.
 merchant-results:
   checks:

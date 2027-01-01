@@ -12,14 +12,10 @@ export interface McpCall {
   toolName: string | null;
 }
 
-interface McpCallsApiClient {
-  get: typeof api.get;
-}
-
 const MCP_CALLS_KEY = ["user", "mcp-calls"] as const;
 
 export async function listMcpCalls(
-  apiClient: McpCallsApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<McpCall[]> {
   const { data } = await apiClient.get<{ calls: McpCall[] }>("/v1/user/mcp-calls");
   return data.calls;

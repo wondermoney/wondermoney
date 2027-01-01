@@ -14,7 +14,8 @@ import { type RuleAction, type RuleCondition, type RuleMatch, UNCATEGORIZED } fr
  * - Every rule is judged against the transaction as it arrived, not as earlier rules left it,
  *   so what a rule matches does not depend on the rules before it.
  * - A later rule overwrites a field an earlier rule set (tags accumulate instead). A matching
- *   rule with `stopProcessing` ends evaluation.
+ *   rule with `stopProcessing` ends evaluation. Ready-made categories only fill gaps left
+ *   by the transaction and the person's own rules. Their other actions keep the usual order.
  * - A field the user set by hand is never changed: the category (`user_edit`), the merchant
  *   and the description (their per-field markers), and notes, which only people write.
  *   The rule still counts as matched.
@@ -66,6 +67,7 @@ export interface EvaluableRule {
   /** The member the rule acts for; null once that member is gone. */
   ownerAppuserKey: null | number;
   position: number;
+  preset?: boolean;
   ruleKey: number;
   stopProcessing: boolean;
   tenantKey: number;
@@ -92,15 +94,20 @@ export interface RuleEvaluation {
 export function evaluateRules(rules: readonly EvaluableRule[], facts: TransactionFacts): RuleEvaluation {
   const ordered = rules.filter((rule) => rule.active && ruleMaySee(rule, facts)).sort((a, b) => a.position - b.position || a.ruleKey - b.ruleKey);
   const planned: PlannedChanges = {};
+  const defaults: PlannedChanges = {};
   const matchedRuleKeys: number[] = [];
 
   for (const rule of ordered) {
     if (!ruleMatches(rule, facts)) continue;
     matchedRuleKeys.push(rule.ruleKey);
-    for (const action of rule.actions) plan(planned, action, rule.ruleKey, facts);
+    for (const action of rule.actions) {
+      const target = rule.preset && action.type === 'set_category' ? defaults : planned;
+      plan(target, action, rule.ruleKey, facts);
+    }
     if (rule.stopProcessing) break;
   }
 
+  if (facts.categoryKey === null && defaults.category) planned.category ??= defaults.category;
   return { changes: withoutNoOps(planned, facts), matchedRuleKeys, transactionKey: facts.transactionKey };
 }
 

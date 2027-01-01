@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/core';
 import { currencyDecimals } from '@wondermoney/shared';
 import { pick } from 'lodash-es';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
@@ -116,11 +117,6 @@ export interface SplitTransactionDto {
   transactionKey: number;
 }
 
-interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 /** What {@link reconcileSplitsWithAmount} did. */
 export type SplitReconciliation = 'none' | 'removed' | 'rescaled' | 'unchanged';
 
@@ -176,14 +172,14 @@ export function toSplitLineDtos(transaction: Transaction): SplitLineDto[] {
  * category is not one the household can assign; 400 when the lines break the invariant; 409 for a
  * loan repayment. Sending the current lines again changes nothing.
  */
-export async function setTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number, lines: SplitLineInput[]): Promise<SplitTransactionDto> {
+export async function setTransactionSplits(em: EntityManager, actor: TenantContext, transactionKey: number, lines: SplitLineInput[]): Promise<SplitTransactionDto> {
   const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
     if (await isLoanRepayment(txEm, transaction)) {
       throw new ConflictError('A loan repayment cannot be split', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
     }
     assertValidLines(lines, effectiveSettlementAmount(transaction));
-    const categories = await resolveCategories(txEm, actor.tenantKey, lines);
+    const categoryFor = await resolveCategories(txEm, actor.tenantKey, lines);
 
     const current = await liveSplits(txEm, transaction);
     assertNotGroupSplit(current);
@@ -196,7 +192,7 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
     lines.forEach((line, position) => {
       const split = new TransactionSplit();
       split.amount = line.amount;
-      split.categoryKey = line.categoryKey === null ? null : categories.get(line.categoryKey)!;
+      split.categoryKey = categoryFor(line.categoryKey);
       split.notes = line.notes ?? null;
       split.position = position;
       split.tenantKey = getRef(txEm, Tenant, actor.tenantKey);
@@ -204,8 +200,8 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
       txEm.persist(split);
     });
 
-    const largest = lines[largestIndex(lines.map((line) => line.amount))]!;
-    const categoryChange = await mirrorAssignment(txEm, transaction, largest.categoryKey === null ? null : categories.get(largest.categoryKey)!, actor.appuserKey);
+    const largest = largestLine(lines);
+    const categoryChange = await mirrorAssignment(txEm, transaction, categoryFor(largest.categoryKey), actor.appuserKey);
     await audit(txEm, transaction, context, {
       ...categoryChange,
       ...categorizedByHand(transaction),
@@ -223,7 +219,7 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
  * Remove a transaction's split; it keeps the largest line's category. Idempotent: a transaction
  * that is not split is returned unchanged. 404 when the member cannot see the transaction.
  */
-export async function removeTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number): Promise<SplitTransactionDto> {
+export async function removeTransactionSplits(em: EntityManager, actor: TenantContext, transactionKey: number): Promise<SplitTransactionDto> {
   const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
     const current = await liveSplits(txEm, transaction);
@@ -274,6 +270,8 @@ export async function writeGroupShareLines(em: EntityManager, transaction: Trans
   const current = await liveSplits(em, transaction);
   const now = new Date();
   for (const line of current) line.deletedAt = now;
+  const tenant = transaction.tenantKey;
+  if (!tenant) throw new Error('Missing tenant for shared transaction');
   const written = shares.map((share, position) => {
     const split = new TransactionSplit();
     split.amount = share.amount;
@@ -281,12 +279,12 @@ export async function writeGroupShareLines(em: EntityManager, transaction: Trans
     split.expenseGroupMemberKey = share.member;
     split.notes = null;
     split.position = position;
-    split.tenantKey = transaction.tenantKey!;
+    split.tenantKey = tenant;
     split.transactionKey = transaction;
     em.persist(split);
     return split;
   });
-  const largest = shares[largestIndex(shares.map((share) => share.amount))]!;
+  const largest = largestLine(shares);
   const categoryChange = await mirrorAssignment(em, transaction, largest.category, context.actorAppuserKey);
   await audit(em, transaction, context, { ...categoryChange, ...categorizedByHand(transaction), splits: { from: sortLines(current).map(auditLine), to: written.map(auditLine) } });
 }
@@ -359,7 +357,9 @@ export async function reconcileSplitsWithAmount(em: EntityManager, transaction: 
 
   const from = current.map(auditLine);
   current.forEach((line, index) => {
-    line.amount = rescaled[index]!;
+    const amount = rescaled[index];
+    if (amount === undefined) throw new Error('Missing amount for rescaled split');
+    line.amount = amount;
   });
   const unreviews = transaction.reviewed && !sameMoney;
   if (unreviews) transaction.reviewed = false;
@@ -416,7 +416,7 @@ function liveSplits(em: EntityManager, transaction: Transaction): Promise<Transa
   return em.find(TransactionSplit, { transactionKey: transaction }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { position: 'asc', transactionSplitKey: 'asc' } });
 }
 
-async function loadSplitTransaction(em: EntityManager, actor: Actor, transactionKey: number): Promise<SplitTransactionDto> {
+async function loadSplitTransaction(em: EntityManager, actor: TenantContext, transactionKey: number): Promise<SplitTransactionDto> {
   const transaction = await em.findOneOrFail(
     Transaction,
     { tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
@@ -434,7 +434,7 @@ async function loadSplitTransaction(em: EntityManager, actor: Actor, transaction
 }
 
 /** The transaction, when the member sees it, locked after its account (`transaction-lock.ts`): the audit entry needs the account. */
-async function lockVisibleTransaction(em: EntityManager, actor: Actor, transactionKey: number): Promise<Transaction> {
+async function lockVisibleTransaction(em: EntityManager, actor: TenantContext, transactionKey: number): Promise<Transaction> {
   await lockTransactionRows(em, actor.tenantKey, [transactionKey]);
   // The tenant filter (and its private-account carve-out) stays on: a member can only split what
   // they can see. Only the hidden filter is off, so a revealed hidden transaction can be split.
@@ -447,7 +447,7 @@ async function lockVisibleTransaction(em: EntityManager, actor: Actor, transacti
   return transaction;
 }
 
-async function resolveCategories(em: EntityManager, tenantKey: number, lines: SplitLineInput[]): Promise<Map<number, Category>> {
+async function resolveCategories(em: EntityManager, tenantKey: number, lines: SplitLineInput[]) {
   const keys = [...new Set(lines.flatMap((line) => (line.categoryKey === null ? [] : [line.categoryKey])))];
   const categories = new Map<number, Category>();
   for (const key of keys) {
@@ -455,13 +455,19 @@ async function resolveCategories(em: EntityManager, tenantKey: number, lines: Sp
     if (!category) throw new NotFoundError('Category not found');
     categories.set(key, category);
   }
-  return categories;
+  return (key: null | number) => {
+    if (key === null) return null;
+    const category = categories.get(key);
+    if (!category) throw new NotFoundError('Category not found');
+    return category;
+  };
 }
 
 function sameLines(current: TransactionSplit[], lines: SplitLineInput[]): boolean {
   if (current.length !== lines.length) return false;
   return sortLines(current).every((split, index) => {
-    const line = lines[index]!;
+    const line = lines[index];
+    if (!line) return false;
     return big(split.amount).eq(big(line.amount)) && (split.categoryKey?.categoryKey ?? null) === line.categoryKey && (split.notes ?? null) === (line.notes ?? null);
   });
 }
@@ -471,17 +477,13 @@ function sortLines(lines: TransactionSplit[]): TransactionSplit[] {
 }
 
 /** The line that keeps the transaction's category: largest absolute amount, the first on a tie (as in `allocateProRata`). */
-function largestIndex(amounts: number[]): number {
-  let largest = 0;
-  amounts.forEach((amount, index) => {
-    if (big(amount).abs().gt(big(amounts[largest]).abs())) largest = index;
-  });
-  return largest;
+function largestLine<T extends { amount: number }>(lines: T[]): T {
+  return lines.reduce((largest, line) => big(line.amount).abs().gt(big(largest.amount).abs()) ? line : largest);
 }
 
 async function unsplit(em: EntityManager, transaction: Transaction, current: TransactionSplit[], context: AuditContext): Promise<void> {
   const ordered = sortLines(current);
-  const largest = ordered[largestIndex(ordered.map((line) => line.amount))]!;
+  const largest = largestLine(ordered);
   const now = new Date();
   for (const line of ordered) line.deletedAt = now;
   // Without its shares, a transaction is no longer in its expense group.

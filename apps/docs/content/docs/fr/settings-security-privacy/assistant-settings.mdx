@@ -1,0 +1,68 @@
+---
+title: Réglages de l’assistant
+description: Décidez si l’assistant est activé et si son bouton est visible.
+---
+
+La page des réglages de l’assistant permet de gérer votre accord et la visibilité de l’assistant IA.
+
+Utilisez-la pour mettre l’assistant en pause, masquer son bouton ou voir s’il est disponible dans votre compte.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/assistant-settings-assistant.png"
+  alt="Réglages de l’assistant avec l’interrupteur d’activation, les détails de l’accord, l’interrupteur du bouton et la section des modifications en attente."
+  caption="Les réglages de l’assistant décident s’il est activé, si son bouton est visible et ce qui apparaît dans son journal d’audit."
+  width={1192}
+  height={900}
+/>
+
+## Ce que vous pouvez changer [#what-you-can-change]
+
+- Activer ou désactiver l’assistant.
+- Masquer ou afficher le bouton de l’assistant.
+- Consulter le journal d’audit de l’assistant quand celui-ci est activé.
+- Appliquer ou refuser les modifications qui attendent sous **Modifications en attente**.
+
+Si vous désactivez l’assistant, son bouton ne devrait plus apparaître en usage normal.
+
+## Dans l’application mobile [#in-the-mobile-app]
+
+L’application mobile a l’assistant à partir de la version 1.0.31. Ouvrez **Plus > Assistant**. La première fois, l’application indique ce qui est envoyé et à qui, et rien n’est envoyé avant que vous n’activiez l’assistant. Si vous l’aviez déjà activé dans l’application web, elle ne le demande pas à nouveau.
+
+- Les réponses apparaissent à mesure qu’elles sont écrites, et vous pouvez en arrêter une.
+- La conversation est effacée quand vous quittez la page. Rien n’en est enregistré sur votre téléphone.
+- Pour désactiver l’assistant, utilisez **Plus > Réglages > Confidentialité**, sous **Fonctionnalités d’IA**. Le choix est enregistré avec votre compte : il vaut donc aussi sur le web.
+
+Le bouton et le journal d’audit n’existent que dans l’application web. **Assistant** n’apparaît pas dans **Plus** quand le serveur que vous utilisez n’a pas de modèle d’IA configuré, ou quand vous avez masqué les fonctionnalités d’IA.
+
+## Ce que signifient les réglages [#what-the-settings-mean]
+
+- L’assistant lit vos données et ne les modifie jamais de lui-même. Il peut proposer une modification à confirmer.
+- Il n’utilise des outils approuvés que s’il est activé.
+- Les conversations sont temporaires : elles ne sont pas enregistrées comme un historique permanent.
+
+
+## Propositions et modifications en attente [#proposals-and-pending-changes]
+
+L’assistant, et un client d’IA connecté par MCP avec l’autorisation de proposer, peuvent préparer trois sortes de modifications :
+
+- Attribuer une catégorie à 100 transactions au plus.
+- Marquer jusqu’à 100 transactions comme vérifiées.
+- Écrire ou effacer la note d’une transaction.
+
+Une telle préparation est une proposition : rien ne change avant que vous ne l’appliquiez. Dans la conversation, elle apparaît comme une carte avec la valeur actuelle et la valeur proposée de chaque transaction, et les boutons **Appliquer** et **Refuser**. **Réglages > Assistant > Modifications en attente** liste toutes les propositions qui attendent encore, y compris celles d’un client MCP ; dans l’application mobile, c’est sous **Plus > Modifications en attente**, avec le nombre de propositions en attente.
+
+- Appliquer fait la même modification, avec la même ligne dans l’historique de la transaction, que si vous la faisiez vous-même. Appliquer deux fois ne change rien de plus.
+- Une proposition ne porte que sur des transactions que vous pouvez voir. Si l’une d’elles a été supprimée depuis, ou se trouve maintenant sur un compte que vous ne pouvez pas voir ou que vous pouvez seulement voir, ou si la catégorie a été supprimée, l’application échoue et rien ne change.
+- Une proposition que vous n’appliquez pas expire après sept jours.
+- Une proposition ne peut être appliquée ou refusée que par vous, avec votre session ouverte dans l’application. L’assistant, un client MCP et un jeton d’API ne le peuvent pas.
+- Les propositions sont à vous : un membre du foyer ne voit pas les vôtres.
+
+## Désactiver toutes les fonctionnalités d’IA [#turn-off-every-ai-feature]
+
+Cette page règle l’assistant. Pour désactiver toutes les fonctionnalités d’IA d’un coup (l’assistant, la lecture des reçus, l’association des colonnes par l’IA et le texte du résumé du mois écrit par l’IA), utilisez **Réglages > Confidentialité > Masquer les fonctionnalités d’IA**. Les propositions et les modifications en attente sont masquées aussi, et rien de nouveau ne peut être proposé. Le réglage ne vaut que pour votre compte, et le désactiver rétablit l’assistant exactement comme vous l’aviez.
+
+## Pages liées [#related-pages]
+
+- [Accord pour l’assistant IA](/fr/docs/settings-security-privacy/ai-assistant-consent)
+- [Accès bancaire en lecture seule](/fr/docs/settings-security-privacy/read-only-bank-access)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)

@@ -31,7 +31,7 @@ describe('requestDemoSession', () => {
   })
 
   it('reports a request that never reached the server', async () => {
-    const fetchImpl = jest.fn(() => Promise.reject(new Error('offline'))) as unknown as typeof fetch
+    const fetchImpl: typeof fetch = jest.fn(() => Promise.reject(new Error('offline')))
 
     expect(await requestDemoSession(SERVER, { appVersion: '1.0.2', fetchImpl })).toEqual({ status: 'unreachable' })
   })

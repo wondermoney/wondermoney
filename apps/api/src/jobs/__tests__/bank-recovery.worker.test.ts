@@ -11,7 +11,7 @@ const { handleBankRecoveryJob } = await import('@app/jobs/bank-recovery.worker')
 const { BACKEND_URL, FRONTEND_URL } = await import('@utils/constants');
 
 type BankRecoveryJob = Parameters<typeof handleBankRecoveryJob>[0];
-const job = (data: unknown, id: string): BankRecoveryJob => pgBossJob(data, { id }) as unknown as BankRecoveryJob;
+const job = (data: unknown, id: string): BankRecoveryJob => pgBossJob(data, { id });
 
 const incidentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const payload = { deliveryKey: 60, incidentId, templateVersion: 'bank-recovery.v1' };

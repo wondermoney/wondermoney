@@ -12,12 +12,6 @@ import { formatGoalDate, formatGoalInterestRate } from "@/lib/goals/format";
 import { buildPayoffSeries } from "@/lib/goals/payoff";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 
-interface DebtPayoffPanelProps {
-  currencyCode?: string;
-  goal: Goal;
-  summary: GoalSummary;
-}
-
 function formatMonths(months: number, t: ReturnType<typeof useTranslations>) {
   const years = Math.floor(months / 12);
   const remaining = months % 12;
@@ -32,7 +26,7 @@ export default function DebtPayoffPanel({
   currencyCode,
   goal,
   summary,
-}: DebtPayoffPanelProps) {
+}: { currencyCode?: string; goal: Goal; summary: GoalSummary }) {
   const t = useTranslations();
   const { formatCompactCurrency } = useChartFormatters();
   const locale = useLocale();

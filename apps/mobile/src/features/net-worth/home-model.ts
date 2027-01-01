@@ -72,7 +72,7 @@ function comparableMonths(points: readonly ResolvedHistoryPoint[]): readonly Res
   let start = 0
   points.forEach((point, index) => {
     if (point.isComplete === false) start = index + 1
-    else if (index > 0 && monthOrdinal(point.date) - monthOrdinal(points[index - 1]!.date) > 1) start = index
+    else if (index > 0 && monthOrdinal(point.date) - monthOrdinal(points[index - 1].date) > 1) start = index
   })
   return points.slice(start)
 }

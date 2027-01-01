@@ -74,7 +74,7 @@ async function openApp(api: ReturnType<typeof fakeApi>, start: Session | null = 
           auth={auth as never}
           beforeSignOut={async () => undefined}
           installSource={playInstallSource}
-          transport={{ request: api.request } as never}
+          transport={{ request: api.request }}
         >
           <Probe capture={(value) => { latest = value }} />
         </ProductRuntimeProvider>

@@ -100,9 +100,9 @@ function renderField(transaction = purchase(), locale = "en") {
 }
 
 const amountInput = (number: number) =>
-  screen.getByRole("textbox", {
+  screen.getByRole<HTMLInputElement>("textbox", {
     name: `Amount for line ${number}`,
-  }) as HTMLInputElement;
+  });
 const save = () => screen.getByRole("button", { name: "Save" });
 const remainder = () =>
   screen.getByText(/Remaining to assign|Over by|Fully assigned/).parentElement!;
@@ -216,9 +216,9 @@ test("a split transaction opens on its lines, with Remove split, and saves nothi
   assert.equal(amountInput(2).value, "40");
   assert.equal(
     (
-      screen.getByRole("textbox", {
+      screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note for line 1",
-      }) as HTMLInputElement
+      })
     ).value,
     "Food",
   );

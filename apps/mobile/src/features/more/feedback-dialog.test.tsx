@@ -61,8 +61,8 @@ describe('FeedbackDialog', () => {
       const [around, button] = view.getAllByRole('button', { name: 'Close' })
       return {
         view,
-        around: () => fireEvent.press(around!),
-        button: () => fireEvent.press(button!),
+        around: () => fireEvent.press(around),
+        button: () => fireEvent.press(button),
         // Android Back, and any dismissal iOS makes on its own, such as a swipe down.
         system: () => fireEvent(view.getByTestId('feedback-sheet'), 'requestClose'),
         isOpen: () => open,

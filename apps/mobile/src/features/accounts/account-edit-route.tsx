@@ -1,10 +1,10 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
-import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
 import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
@@ -32,7 +32,7 @@ export function AccountEditRoute() {
   const members = useHouseholdMembers()
   const ownershipRead = useAccountOwnership(accountId, { enabled: members.multiMember })
   const ownershipMutation = useAccountOwnershipMutation()
-  const { access: writeAccess } = useHouseholdWriteAccess()
+  const writeAccess = useFormWriteAccess()
   const router = useRouter()
   const guard = useDiscardGuard({ busy: mutation.isPending || creditCardMutation.isPending || deleteMutation.isPending || sharesMutation.isPending || ownershipMutation.isPending, copy: 'accountEdit' })
   // The household owner can hide another member's account from themselves.
@@ -71,7 +71,7 @@ export function AccountEditRoute() {
       : ownershipRead.isLoading ? { status: 'loading' } : { status: 'error' }
 
   const back = () => accountId === null || hiddenFromViewer.current
-    ? router.replace('/accounts' as Href)
+    ? router.replace('/accounts')
     : router.replace({ pathname: '/accounts/[accountId]', params: { accountId: String(accountId) } })
 
   return <AccountEditScreen
@@ -106,6 +106,6 @@ export function AccountEditRoute() {
       AccessibilityInfo.announceForAccessibilityWithOptions(t('accountEdit.saved'), { queue: true })
       back()
     }}
-    onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); guard.release(); router.replace('/accounts' as Href) }}
+    onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); guard.release(); router.replace('/accounts') }}
   />
 }

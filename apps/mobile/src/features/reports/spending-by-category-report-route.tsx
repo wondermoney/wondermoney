@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -47,7 +47,7 @@ export function SpendingByCategoryReportRoute() {
       onExport={exportCsv}
       onRefresh={async () => { if (!filterState.refreshDate?.()) await query.refetch() }}
       onOpenTransactions={transactions.spendingByCategory}
-      onBack={() => router.replace('/reports' as unknown as Href)}
+      onBack={() => router.replace('/reports')}
     />
   )
 }

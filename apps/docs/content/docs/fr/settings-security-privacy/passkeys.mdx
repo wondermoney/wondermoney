@@ -1,0 +1,61 @@
+---
+title: Clés d’accès
+description: Connectez-vous avec votre empreinte, votre visage ou le code de votre appareil au lieu de taper votre adresse e-mail et votre mot de passe.
+---
+
+Une clé d’accès (passkey) vous permet de vous connecter sans taper d’adresse e-mail ni de mot de passe. Votre appareil garde la clé, et vous la déverrouillez avec votre empreinte, votre visage ou le code de l’appareil, un téléphone ou une clé de sécurité.
+
+Les clés d’accès sont une façon de plus de se connecter. Votre mot de passe, la connexion avec Google et celle avec Apple continuent de fonctionner, et vous gardez votre mot de passe. Vous ne pouvez pas créer de compte avec seulement une clé d’accès.
+
+Les clés d’accès fonctionnent dans l’application web, et dans l’application mobile sur le serveur pour lequel elle a été conçue (consultez [Clés d’accès dans l’application mobile](#passkeys-in-the-mobile-app)).
+
+## Ajouter une clé d’accès [#add-a-passkey]
+
+1. Ouvrez **Réglages → Sécurité** et trouvez la section **Clés d’accès (passkeys)**.
+2. Sélectionnez **Ajouter une clé d’accès**.
+3. Si vous utilisez l’authentification à deux facteurs, saisissez le code de votre application d’authentification et sélectionnez **Continuer**.
+4. Suivez la demande de votre navigateur. Il peut demander votre empreinte, votre visage, le code de l’appareil, un téléphone ou une clé de sécurité.
+
+Ajouter une clé d’accès demande une connexion récente et, si vous utilisez l’authentification à deux facteurs, le code de votre application d’authentification, comme pour créer un jeton d’API. Une clé d’accès connecte sans le code : il est donc demandé quand vous en ajoutez une. Si votre connexion date de plus d’un jour, l’application vous demande d’abord de vous reconnecter.
+
+Après une connexion par mot de passe, l’application propose une fois d’ajouter une clé d’accès, si votre navigateur les prend en charge et que vous n’en avez pas encore. Avec l’authentification à deux facteurs, cette proposition demande aussi le code de votre application d’authentification. Sélectionnez **Pas maintenant** pour la masquer ; ce navigateur ne la montrera plus.
+
+## Se connecter avec une clé d’accès [#sign-in-with-a-passkey]
+
+Sur la page de connexion, sélectionnez **Utiliser une clé d’accès (passkey)**. Dans les navigateurs qui savent les proposer automatiquement, vous pouvez aussi choisir une clé enregistrée parmi les suggestions du champ de l’adresse e-mail.
+
+Il n’y a ni adresse e-mail ni mot de passe à taper.
+
+## Clés d’accès et authentification à deux facteurs [#passkeys-and-two-factor-authentication]
+
+Une connexion avec une clé d’accès ne demande pas le code de votre application d’authentification. Une clé d’accès prouve déjà deux choses : vous avez l’appareil, et vous l’avez déverrouillé avec votre empreinte, votre visage ou votre code.
+
+La connexion par mot de passe demande toujours le code quand l’authentification à deux facteurs est activée, et l’ajout d’une clé d’accès aussi.
+
+## Gérer vos clés d’accès [#manage-your-passkeys]
+
+Chaque clé d’accès de **Réglages → Sécurité → Clés d’accès (passkeys)** montre son nom, la date de son ajout (**Ajoutée le** et une date) et celle de son dernier usage (**Dernière utilisation le** et une date, ou **Jamais utilisée**).
+
+Une nouvelle clé d’accès prend le nom du gestionnaire de mots de passe qui la garde quand le navigateur l’indique, comme « Google Password Manager », « Windows Hello » ou « 1Password ». Sinon, elle s’appelle « Clé d’accès ». Sélectionnez **Renommer** pour donner à chacune un nom que vous reconnaîtrez.
+
+Sélectionnez **Supprimer** pour retirer une clé d’accès. Elle cesse aussitôt de fonctionner dans WonderMoney, mais reste dans votre gestionnaire de mots de passe ou sur votre appareil jusqu’à ce que vous l’y supprimiez aussi.
+
+Les jetons d’API personnels ne peuvent ni lister, ni ajouter, ni supprimer des clés d’accès.
+
+## Clés d’accès dans l’application mobile [#passkeys-in-the-mobile-app]
+
+Les clés d’accès font partie de l’application mobile depuis la version 1.0.3. Une version antérieure n’affiche pas **Utiliser une clé d’accès (passkey)** : mettez l’application à jour et, d’ici là, connectez-vous avec votre mot de passe, Google ou Apple. L’application montre sa version sur l’écran **Plus**.
+
+Sur l’écran de connexion de l’application iOS et Android, touchez **Utiliser une clé d’accès (passkey)** et déverrouillez la clé avec votre empreinte, votre visage ou le code de l’appareil. Une clé ajoutée sur le web fonctionne dans l’application quand votre téléphone l’a aussi, par le trousseau iCloud ou Google Password Manager par exemple, et une clé ajoutée dans l’application fonctionne sur le web.
+
+Dans l’application, **Réglages → Sécurité → Clés d’accès (passkeys)** liste vos clés. Touchez **Ajouter une clé d’accès** pour en créer une sur le téléphone, ou **Supprimer** pour en retirer une. Avec l’authentification à deux facteurs, saisissez d’abord le code de votre application d’authentification dans le champ au-dessus d’**Ajouter une clé d’accès**. Le renommage se fait dans l’application web.
+
+L’application ne propose les clés d’accès que sur le serveur pour lequel elle a été conçue : pour l’application publiée, wonder.money. Connectée à un serveur auto-hébergé, elle masque **Utiliser une clé d’accès (passkey)** et **Ajouter une clé d’accès**, et vous vous connectez avec votre mot de passe, Google, Apple ou l’authentification unique. [Utiliser l’application mobile avec votre serveur](/fr/docs/self-hosting/mobile-app) explique pourquoi.
+
+## Pages liées [#related-pages]
+
+- [Authentification à deux facteurs](/fr/docs/settings-security-privacy/two-factor-authentication)
+- [Verrouillage de l’application](/fr/docs/settings-security-privacy/app-lock)
+- [Changer de mot de passe](/fr/docs/settings-security-privacy/change-password)
+- [Jetons d’API](/fr/docs/settings-security-privacy/api-tokens)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)

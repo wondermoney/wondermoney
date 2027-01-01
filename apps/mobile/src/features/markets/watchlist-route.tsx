@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 
 import type { WatchlistRow } from './markets-view-model'
@@ -44,9 +44,9 @@ export function WatchlistRoute() {
       state={resolveWatchlistState(watchlist, rows)}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/markets' as Href)
+        else router.replace('/markets')
       }}
-      onOpenExplorer={() => router.replace('/markets' as Href)}
+      onOpenExplorer={() => router.replace('/markets')}
       onRetry={() => { void watchlist.refetch() }}
       refreshFailed={watchlist.isRefreshFailure}
       onRetryQuotes={retryFailed}

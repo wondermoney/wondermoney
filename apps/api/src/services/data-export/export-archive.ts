@@ -130,7 +130,7 @@ async function writeEncryptedArchive(files: readonly ExportFileSource[], header:
     await zip.add(ENCRYPTED_EXPORT_README_PATH, new TextReader(ENCRYPTED_EXPORT_README));
     // One file at a time, in order, so the manifest below sees every count and hash.
     for (const file of files) {
-      const content = Readable.toWeb(Readable.from(fileChunks(file, (entry) => written.push(entry)))) as ReadableStream<Uint8Array>;
+      const content = Readable.toWeb(Readable.from(fileChunks(file, (entry) => written.push(entry))));
       await zip.add(file.path, content, encrypted);
     }
     const manifest: ExportManifest = { ...header, files: written };

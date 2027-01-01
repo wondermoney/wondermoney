@@ -173,7 +173,7 @@ describe('authenticated context transition', () => {
     const cancelQueries = jest.fn(async () => undefined)
     const clear = jest.fn()
     const transitionAuthenticatedContext = createTransitionAuthenticatedContext({
-      scope: { capture: jest.fn() as never, isCurrent: jest.fn() as never, invalidate },
+      scope: { capture: jest.fn(), isCurrent: jest.fn(), invalidate },
       deactivateAuthenticatedSubtree,
       queryClient: { cancelQueries, clear },
     })
@@ -201,7 +201,7 @@ describe('authenticated context transition', () => {
     })
     const deactivateAuthenticatedSubtree = jest.fn(() => unmounted.promise)
     transitionAuthenticatedContext = createTransitionAuthenticatedContext({
-      scope: { capture: jest.fn() as never, isCurrent: jest.fn() as never, invalidate },
+      scope: { capture: jest.fn(), isCurrent: jest.fn(), invalidate },
       deactivateAuthenticatedSubtree,
       queryClient: { cancelQueries: async () => undefined, clear: jest.fn() },
     })
@@ -226,7 +226,7 @@ describe('authenticated context transition', () => {
     const cancelQueries = jest.fn(async () => undefined)
     const clear = jest.fn()
     const transitionAuthenticatedContext = createTransitionAuthenticatedContext({
-      scope: { capture: jest.fn() as never, isCurrent: jest.fn() as never, invalidate },
+      scope: { capture: jest.fn(), isCurrent: jest.fn(), invalidate },
       deactivateAuthenticatedSubtree,
       queryClient: { cancelQueries, clear },
     })
@@ -267,8 +267,8 @@ describe('authenticated context transition', () => {
     const events: string[] = []
     const transitionAuthenticatedContext = createTransitionAuthenticatedContext({
       scope: {
-        capture: jest.fn() as never,
-        isCurrent: jest.fn() as never,
+        capture: jest.fn(),
+        isCurrent: jest.fn(),
         invalidate: () => events.push('invalidate'),
       },
       deactivateAuthenticatedSubtree: async (reason) => {

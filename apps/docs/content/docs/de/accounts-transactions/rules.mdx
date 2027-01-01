@@ -13,7 +13,7 @@ Im Web öffnen Sie **Einstellungen → Regeln**. Die Liste zeigt alle Regeln in 
 - **Sortieren** Sie, indem Sie eine Regel ziehen oder ihre Pfeile nach oben und unten nutzen. Leeren Sie vorher Suche und Filter: Die Reihenfolge gilt immer für die ganze Liste.
 - **Bearbeiten** oder **löschen** Sie eine Regel in ihrer Zeile. Was sie schon geändert hat, bleibt nach dem Löschen bestehen.
 
-In der mobilen App zeigt **Einstellungen → Regeln** ab Version 1.0.31 dieselbe Liste und funktioniert genauso: Regeln erstellen, bearbeiten, suchen, ein- und ausschalten und auf vorhandene Transaktionen anwenden. Um die Reihenfolge zu ändern, öffnen Sie das Menü einer Regel und wählen **Nach oben verschieben** oder **Nach unten verschieben**. Leeren Sie vorher die Suche. Steht bei einer Regel **In der Web-App bearbeiten**, verwendet sie etwas, das Ihre Version der App noch nicht kennt: Aktualisieren Sie die App oder bearbeiten Sie die Regel im Web. Den Filter nach Kategorie, Export, Import und die vollständige Liste der Regelvorlagen gibt es im Web. Frühere Versionen erstellen eine Regel nur aus einer Transaktion, mit **Regel erstellen**, bearbeiten nur einfache Regeln und können die Reihenfolge nicht ändern.
+In der mobilen App zeigt **Einstellungen → Regeln** ab Version 1.0.31 dieselbe Liste und funktioniert genauso: Regeln erstellen, bearbeiten, suchen, ein- und ausschalten und auf vorhandene Transaktionen anwenden. Um die Reihenfolge zu ändern, öffnen Sie das Menü einer Regel und wählen **Nach oben verschieben** oder **Nach unten verschieben**. Leeren Sie vorher die Suche. Steht bei einer Regel **In der Web-App bearbeiten**, verwendet sie etwas, das Ihre Version der App noch nicht kennt: Aktualisieren Sie die App oder bearbeiten Sie die Regel im Web. Im Web können Sie nach Kategorie filtern und Regeln importieren oder exportieren. Frühere Versionen erstellen eine Regel nur aus einer Transaktion, mit **Regel erstellen**, bearbeiten nur einfache Regeln und können die Reihenfolge nicht ändern.
 
 ## Eine Regel erstellen [#create-a-rule]
 
@@ -72,7 +72,9 @@ Um alle aktiven Regeln auf Ihre vorhandenen Transaktionen anzuwenden (etwa nach 
 
 ## Reihenfolge [#order]
 
-Regeln laufen von oben nach unten. Jede betrachtet die Transaktion so, wie sie angekommen ist, und nicht so, wie frühere Regeln sie hinterlassen haben. Legen zwei Regeln dasselbe Feld fest, gilt die untere. Schlagwörter aus mehreren Regeln kommen zusammen. Schalten Sie **Nach dieser Regel aufhören** ein, damit die Regeln darunter bei den erfassten Transaktionen nicht mehr laufen.
+Regeln laufen von oben nach unten. Jede prüft die Transaktion so, wie sie eingegangen ist. Legen zwei Ihrer Regeln dasselbe Feld fest, gilt die untere. Schlagwörter aus mehreren Regeln kommen zusammen. Schalten Sie **Nach dieser Regel aufhören** ein, um bei einem Treffer alle folgenden Regeln zu überspringen.
+
+Bei der Kategorie haben Ihre eigenen Regeln unabhängig von der Reihenfolge Vorrang vor den Vorlagen. Eine Vorlage weist einer Transaktion nur dann eine Kategorie zu, wenn diese noch keine hat und keine Ihrer Regeln eine zuweist. Das gilt auch für frühere Transaktionen. Ändern Sie die Bedingungen oder Aktionen einer Vorlage, zählt sie als eigene Regel.
 
 ## Regeln exportieren und importieren [#export-and-import-rules]
 
@@ -121,12 +123,12 @@ Eine Datei, die kein Export von WonderMoney-Regeln ist, größer als 1 MB ist od
 
 ## Regelvorlagen für Ihr Land [#rule-presets-for-your-country]
 
-WonderMoney bringt kurze Listen mit Regeln für bekannte Geschäfte und Versorger in Portugal, Spanien, Italien, Brasilien sowie Großbritannien und den USA mit. Häufige Händler bekommen so vom ersten Tag an eine Kategorie.
+WonderMoney bringt kurze Listen mit Regeln für bekannte Geschäfte und Versorger in Portugal, Spanien, Italien, Frankreich, Deutschland, Brasilien sowie Großbritannien und den USA mit. Häufige Händler bekommen so vom ersten Tag an eine Kategorie.
 
-- **Wo sie angeboten werden.** Am Ende des Einstiegs und oben unter **Einstellungen → Regeln** bietet WonderMoney die Vorlage an, die zu Ihnen passt. Es richtet sich zuerst nach den Ländern Ihrer Bankanbindungen, dann nach Ihrer Sprache und der Region Ihres Browsers oder Geräts und dann nach Ihrer Währung. Im Web zeigt **Regelvorlagen** oben unter **Einstellungen → Regeln** alle Vorlagen. Die mobile App bietet die passende auf ihrem Bildschirm „Regeln“ an.
+- **Wo sie angeboten werden.** Am Ende des Einstiegs und oben unter **Einstellungen → Regeln** bietet WonderMoney die Vorlage an, die zu Ihnen passt. Es richtet sich zuerst nach den Ländern Ihrer Bankanbindungen, dann nach Ihrer Sprache und der Region Ihres Browsers oder Geräts und dann nach Ihrer Währung. Der Vorschlag nennt das Land der Geschäfte und erscheint, solange mehr als die Hälfte der Regeln fehlt. Unter **Einstellungen → Regeln** finden Sie über **Regelvorlagen** im Web und auf dem Smartphone alle Vorlagen, auch wenn Sie den Vorschlag ausgeblendet haben.
 - **Nichts kommt von selbst hinzu.** Das Angebot öffnet eine Vorschau mit jeder Regel der Vorlage und dem, was sie festlegt. Hinzugefügt werden Regeln erst, wenn Sie **N Regeln hinzufügen** wählen, und zwar hinter Ihren eigenen. **Nicht jetzt** blendet das Angebot aus.
 - **Zweimal hinzufügen ändert nichts.** Eine Regel der Vorlage wird übersprungen, wenn Sie schon eine mit diesem Namen haben. Fügen Sie eine Vorlage noch einmal hinzu, auch nachdem Sie einige ihrer Regeln gelöscht haben, kommt nur hinzu, was fehlt.
-- **Was eine Vorlage darf.** Eine Regel aus einer Vorlage legt nur Kategorie, Händler oder Beschreibung fest. Weist sie eine Kategorie für Ausgaben zu, gilt sie nur für Ausgänge. Weist sie eine für Einnahmen zu, wie die Regel für das Gehalt in der italienischen Vorlage, gilt sie nur für Eingänge. Eine Vorlage macht aus einer Transaktion nie eine Umbuchung, blendet nie eine aus, gibt Einnahmen nie eine Kategorie für Ausgaben und leitet eine Kategorie nie aus einem Zahlungsweg wie MB WAY, PIX, Bizum, SEPA oder einer Überweisung ab, denn dort fließt Geld in beide Richtungen. Ein Test prüft das bei jeder Vorlage, bevor sie erscheint.
+- **Was eine Vorlage darf.** Eine Regel aus einer Vorlage legt nur Kategorie, Händler oder Beschreibung fest. Weist sie eine Kategorie für Ausgaben zu, gilt sie nur für Ausgänge. Weist sie eine für Einnahmen zu, wie die Regel für das Gehalt in der italienischen, französischen und deutschen Vorlage, gilt sie nur für Eingänge. Eine Vorlage macht aus einer Transaktion nie eine Umbuchung, blendet nie eine aus, gibt Einnahmen nie eine Kategorie für Ausgaben und leitet eine Kategorie nie aus einem Zahlungsweg wie MB WAY, PIX, Bizum, SEPA oder einer Überweisung ab, denn dort fließt Geld in beide Richtungen. Ein Test prüft das bei jeder Vorlage, bevor sie erscheint.
 - Nachdem Sie eine Vorlage hinzugefügt haben, können Sie ihre Regeln auf Ihre vorhandenen Transaktionen anwenden (siehe oben) und sie wie jede andere Regel bearbeiten oder löschen.
 
 Jede Regel vergleicht die ursprüngliche Beschreibung der Bank, ohne auf Großschreibung und Akzente zu achten. Die Vorlagen enthalten:
@@ -207,6 +209,66 @@ Jede Regel vergleicht die ursprüngliche Beschreibung der Bank, ohne auf Großsc
 | Modello F24 | „F24“ | — | Modello F24 |
 | pagoPA | „pagoPA“ | — | pagoPA |
 | Stipendio | „Stipendio“ | Gehalt | — |
+
+### Frankreich (`fr-FR`, 25 Regeln) [#france-fr-fr-25-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| Carrefour | „Carrefour“ aber nicht „du Carrefour“, „Carrefour Banque“, „le Carrefour“, „au Carrefour“, „Carrefour de“, „station“, „carburant“, „essence“, „voyage“, „assurance“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Carrefour |
+| E.Leclerc | „E.Leclerc“ aber nicht „Mme.Leclerc“, „Mlle“, „M E.Leclerc“, „M. E.Leclerc“, „ie.Leclerc“, „Mme E.Leclerc“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | E.Leclerc |
+| Intermarché | „Intermarché“ aber nicht „wintermarche“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Intermarché |
+| Auchan | „Auchan“ aber nicht „auchand“, „Auchan Banque“, „station“, „carburant“, „essence“, „voyage“, „assurance“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Auchan |
+| Lidl | „Lidl“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Lidl |
+| Monoprix | „Monoprix“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Monoprix |
+| Picard Surgelés | „Picard Surgelés“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Picard Surgelés |
+| TotalEnergies | „TotalEnergies“, „Relais“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Tanken | TotalEnergies |
+| SNCF | „SNCF“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Bus und Bahn | SNCF |
+| RATP | „RATP“ aber nicht „stratp“, „bratp“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Bus und Bahn | RATP |
+| Free Mobile | „Free Mobile“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | Free Mobile |
+| SFR | „SFR“ aber nicht „transfr“, „sfrp“, „sfra“, „sfre“, „sfri“, „sfro“, „sfru“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | SFR |
+| Bouygues Telecom | „Bouygues Telecom“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | Bouygues Telecom |
+| EDF | „EDF“ aber nicht „edfa“, „edfe“, „edfi“, „edfo“, „edfr“, „edfu“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Strom | EDF |
+| Engie | „Engie“ aber nicht „engievre“, „engieß“, „engier“, „engieb“, „engiess“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | — | Engie |
+| Veolia | „Veolia“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Wasser | Veolia |
+| Uber Eats | „Uber“, „Eats“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lieferdienste | Uber Eats |
+| Deliveroo | „Deliveroo“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lieferdienste | Deliveroo |
+| Netflix | „Netflix“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Streaming | Netflix |
+| Spotify | „Spotify“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Streaming | Spotify |
+| Pharmacie | „Pharmacie“ aber nicht „pharmacien“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Gesundheit | — |
+| MAIF | „MAIF“ aber nicht „maiff“, „maife“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | — | MAIF |
+| DGFiP | „DGFIP“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | — | DGFiP |
+| France Travail | „France Travail“ | — | France Travail |
+| Salaire | „Salaire“ | Gehalt | — |
+
+### Deutschland (`de-DE`, 25 Regeln) [#germany-de-de-25-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| REWE | „REWE“ aber nicht „brewe“, „crewe“, „drewe“, „grewe“, „krewe“, „prewe“, „trewe“, „rewer“, „hrewe“, „arewe“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | REWE |
+| EDEKA | „EDEKA“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | EDEKA |
+| Lidl | „Lidl“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Lidl |
+| Aldi Süd | „ALDI SU“ aber nicht „baldi“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Aldi Süd |
+| Aldi Nord | „ALDI NORD“ aber nicht „baldi“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Aldi Nord |
+| Kaufland | „Kaufland“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Kaufland |
+| Penny | „Penny Markt“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Penny |
+| Netto Marken-Discount | „Netto Marken“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lebensmittel | Netto Marken-Discount |
+| dm | „dm“, „drogerie“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Gesundheit | dm |
+| Rossmann | „Dirk Rossmann“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Gesundheit | Rossmann |
+| Tankstelle | „Tankstelle“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Tanken | — |
+| Deutsche Bahn | „DB Vertrieb“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Bus und Bahn | Deutsche Bahn |
+| Telekom | „Telekom Deutschland“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | Telekom |
+| Vodafone | „Vodafone“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | Vodafone |
+| O2 | „Telefonica Germany“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | O2 |
+| E.ON | „E.ON Energie“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Strom | E.ON |
+| Vattenfall | „Vattenfall“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Strom | Vattenfall |
+| Rundfunkbeitrag | „Rundfunkbeitrag“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | TV, Telefon und Internet | Rundfunkbeitrag |
+| Lieferando | „Lieferando“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Lieferdienste | Lieferando |
+| Netflix | „Netflix“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Streaming | Netflix |
+| Apotheke | „Apotheke“ aber nicht „Apotheker“, „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | Gesundheit | — |
+| HUK-COBURG | „HUK-COBURG“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | — | HUK-COBURG |
+| Finanzamt | „Finanzamt“ aber nicht „VIR“, „Wero“, „Überweisung“, „Ueberweisung“, „Transfer“ | — | Finanzamt |
+| Familienkasse | „Familienkasse“ | — | Familienkasse |
+| Gehalt | „Gehalt“ aber nicht „gehalten“ | Gehalt | — |
 
 ### Brasilien (`pt-BR`, 14 Regeln) [#brazil-pt-br-14-rules]
 

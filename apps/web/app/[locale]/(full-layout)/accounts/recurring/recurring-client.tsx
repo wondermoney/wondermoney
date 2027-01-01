@@ -129,7 +129,7 @@ export default function RecurringClient({
   const todayDay = localCalendarDay(new Date(currentTime));
   const calendarRange = useMemo(() => {
     const days = calendarDays(visibleMonth);
-    return { from: days[0]!, to: days[days.length - 1]! };
+    return { from: days[0], to: days[days.length - 1] };
   }, [visibleMonth]);
   const occurrences = useRecurringOccurrences(
     calendarRange.from,

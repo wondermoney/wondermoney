@@ -28,8 +28,8 @@ jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({
   isSuccess: true,
   data: { viewerAppuserKey: 3, members: [{ appuserKey: 1, role: 'owner' }, { appuserKey: 3, role: mockState.role }] },
 }) }))
-jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: true, refetch: jest.fn(), readOnly: mockState.role === 'viewer' }),
+jest.mock('@/features/household/use-write-access', () => ({
+  useHouseholdWriteAccess: () => ({ access: mockState.role === 'viewer' ? 'refused' : 'allowed', refetch: jest.fn() }),
 }))
 jest.mock('./first-budget-push-offer', () => ({ FirstBudgetPushOffer: () => null }))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: () => mockMonth() }))
@@ -104,6 +104,21 @@ it('keeps an open category editor and its amount when a background refresh fails
   expect(await menu(view)).not.toContain(i18n.t('budgetMove.title'))
   await refresh()
   expect(amount().props.value).toBe('137')
+})
+
+it.each([
+  ['Edit Rent budget', 'budgetCategory.amount'],
+  ['Move money', 'budgetMove.amount'],
+] as const)('keeps the typed amount in %s when a refresh makes the editor a viewer', async (entry, field) => {
+  const { i18n, view, refresh } = await setup()
+  await menu(view, field === 'budgetMove.amount' ? i18n.t('budgetMove.title') : entry)
+  const amount = () => view.getByLabelText(i18n.t(field))
+  await fireEvent.changeText(amount(), '15')
+  mockState.role = 'viewer'
+  await refresh()
+  expect(amount().props.value).toBe('15')
+  expect(view.queryByRole('button', { name: 'Actions for Rent' })).toBeNull()
+  expect(mockMutate).not.toHaveBeenCalled()
 })
 
 const plannedMonth = (rent: number, lunch: number) => {

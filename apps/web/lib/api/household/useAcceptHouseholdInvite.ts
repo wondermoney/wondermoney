@@ -3,10 +3,10 @@ import { useMutation, type UseMutationOptions } from "@tanstack/react-query";
 import { rememberJoin } from "@/lib/household/join-guide";
 
 import api from "../api";
-import type { HouseholdApiError } from "./types";
+import type { ApiError } from "../errors";
 
-export interface HouseholdAcceptClient {
-  post: <T>(url: string) => Promise<{ data: T }>;
+interface HouseholdAcceptClient {
+  post: (url: string) => Promise<{ data: { joinScope?: string } | undefined }>;
 }
 
 /**
@@ -17,7 +17,7 @@ export async function acceptHouseholdInvite(
   token: string,
   apiClient: HouseholdAcceptClient = api,
 ): Promise<string | undefined> {
-  const { data } = await apiClient.post<{ joinScope?: string } | undefined>(
+  const { data } = await apiClient.post(
     `/v1/household/invites/${encodeURIComponent(token)}/accept?guide=1`,
   );
   return data?.joinScope;
@@ -36,7 +36,7 @@ export function getAcceptHouseholdInviteMutationOptions(
   locale: string,
   apiClient: HouseholdAcceptClient = api,
   onJoined: (locale: string, scope?: string) => void = reloadIntoApp,
-): UseMutationOptions<string | undefined, HouseholdApiError, string> {
+): UseMutationOptions<string | undefined, ApiError, string> {
   return {
     mutationFn: (token) => acceptHouseholdInvite(token, apiClient),
     scope: { id: "household" },

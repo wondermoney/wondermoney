@@ -120,16 +120,16 @@ export function resolvePortfolioImportVisibleStep({
 
     if (terminalKind) return "terminal";
 
+    // A positions file whose rows are held back for existing trades is still the person's to
+    // decide on, even when nothing else is left to import, or when that was found while importing.
+    if (hasHeldBackPositionRows(summary)) return "confirm";
+
     if (
       isFinalizing &&
       (hasObservedImporting || isPostImportPartialResult(summary ?? undefined))
     ) {
       return "terminal";
     }
-
-    // A positions file whose rows are held back for existing trades is still the person's to
-    // decide on, even when nothing else is left to import.
-    if (hasHeldBackPositionRows(summary)) return "confirm";
 
     if (isDuplicateOnlyResult(summary ?? undefined)) return "terminal";
 
@@ -166,15 +166,17 @@ export function isDuplicateOnlyResult(
   );
 }
 
-/** Positions files: rows skipped because their asset already has trades, before anything imported. */
+/**
+ * Positions files: rows skipped because their asset already has trades, before anything imported.
+ * Another row can have failed by then, in an import that wrote nothing and went back to its review.
+ */
 export function hasHeldBackPositionRows(
   summary?: PortfolioImportLedgerSummary | null,
 ): boolean {
   if (!summary) return false;
   return (
     (summary.existingTradeSkippedRows ?? 0) > 0 &&
-    (summary.importedRows ?? 0) === 0 &&
-    (summary.failedRows ?? 0) === 0
+    (summary.importedRows ?? 0) === 0
   );
 }
 
@@ -183,6 +185,22 @@ export function isPostImportPartialResult(
 ): boolean {
   if (!summary) return false;
   return (summary.importedRows ?? 0) > 0 || (summary.failedRows ?? 0) > 0;
+}
+
+/**
+ * Whether a confirmed import has ended as `partial`. The preview read before the confirm can say
+ * `partial` too. One that is back in review with nothing written can't be confirmed, unlike that one.
+ */
+export function hasPartialImportEnded(
+  hasObservedImporting: boolean,
+  summary?: PortfolioImportLedgerSummary | null,
+): boolean {
+  return (
+    hasObservedImporting ||
+    isPostImportPartialResult(summary) ||
+    (hasHeldBackPositionRows(summary) &&
+      !canConfirmPortfolioImport("partial", summary))
+  );
 }
 
 export function getPortfolioImportTerminalFailureReason(preview?: {

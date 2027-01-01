@@ -31,7 +31,7 @@ vi.mock('@service/email/email', async (importOriginal) => ({
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-11-30T10:00:00.000Z');
-const LIVE_ANALYTICS = { ANALYTICS_OUTBOX_MODE: 'live' } as NodeJS.ProcessEnv;
+const LIVE_ANALYTICS: NodeJS.ProcessEnv = { ANALYTICS_OUTBOX_MODE: 'live' };
 
 /** A provider that accepts every message and keeps what it was asked to send. */
 function acceptingProvider() {

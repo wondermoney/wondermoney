@@ -18,7 +18,7 @@ const drawn = (label: string, fontSize: number) => {
 }
 
 async function measured(labels: readonly string[], trackWidth: number, props: { fill?: boolean; size?: 'sm' } = {}) {
-  await render(<SegmentedControl accessibilityLabel="Ansicht" onChange={jest.fn()} options={labels.map((label) => ({ value: label, label }))} testID="switch" value={labels[0]!} {...props} />)
+  await render(<SegmentedControl accessibilityLabel="Ansicht" onChange={jest.fn()} options={labels.map((label) => ({ value: label, label }))} testID="switch" value={labels[0]} {...props} />)
   await fireEvent(screen.getByTestId('switch'), 'layout', { nativeEvent: { layout: { width: trackWidth } } })
   const hidden = within(screen.getByTestId('switch-measure', { includeHiddenElements: true }))
   for (const label of labels) await fireEvent(hidden.getByText(label, { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { width: drawn(label, 14) } } })
@@ -63,7 +63,7 @@ describe('SegmentedControl', () => {
       expect(text.props.adjustsFontSizeToFit).toBe(false)
       expect(style.textAlign).toBe('center')
     }
-    const widest = drawn('Wertpapier', segments[0]!.style.fontSize!)
+    const widest = drawn('Wertpapier', segments[0].style.fontSize)
     expect(widest).toBeLessThanOrEqual(room)
     expect(widest).toBeGreaterThan(room - 4)
   })
@@ -87,11 +87,11 @@ describe('SegmentedControl', () => {
     const labels = ['Lawinenmethode', 'Schneeballmethode']
     const segments = await measured(labels, 328)
     const natural = labels.map((label) => drawn(label, 14) + 24)
-    const total = natural[0]! + natural[1]!
+    const total = natural[0] + natural[1]
     segments.forEach(({ style, segment }, index) => {
       expect(segment).toMatchObject({ width: natural[index], flexShrink: 1 })
-      expect(drawn(labels[index]!, style.fontSize!)).toBeLessThanOrEqual((natural[index]! / total) * 320 - 24)
+      expect(drawn(labels[index], style.fontSize)).toBeLessThanOrEqual((natural[index] / total) * 320 - 24)
     })
-    expect(segments[0]!.style.fontSize).toBe(segments[1]!.style.fontSize)
+    expect(segments[0].style.fontSize).toBe(segments[1].style.fontSize)
   })
 })

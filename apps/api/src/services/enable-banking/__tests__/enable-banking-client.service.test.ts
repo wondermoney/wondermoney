@@ -166,7 +166,7 @@ describe('createEnableBankingClient', () => {
     const noResponse = (code: string) => new AxiosError('timeout of 90000ms exceeded', code);
     const withBody = (status: number, data: unknown) => new AxiosError('Request failed', String(status), undefined, undefined, {
       config: { headers: new AxiosHeaders() }, data, headers: new AxiosHeaders(), status, statusText: 'error',
-    } as AxiosResponse);
+    });
 
     it.each([
       ['our request timed out (axios ECONNABORTED)', noResponse('ECONNABORTED')],
@@ -183,13 +183,13 @@ describe('createEnableBankingClient', () => {
   });
 
   function axiosErrorWithStatus(status: number, headers: Record<string, string> = {}): AxiosError {
-    const response = {
+    const response: AxiosResponse = {
       config: {} as AxiosResponse['config'],
       data: { error: 'provider says no' },
       headers: new AxiosHeaders(headers),
       status,
       statusText: 'error',
-    } as AxiosResponse;
+    };
     return new AxiosError('Request failed', String(status), undefined, undefined, response);
   }
 
@@ -251,7 +251,7 @@ describe('createEnableBankingClient', () => {
 
   describe('Enable Banking error bodies', () => {
     function failure(status: number, data: unknown) {
-      const response = { config: { headers: new AxiosHeaders() }, data, headers: new AxiosHeaders(), status, statusText: 'error' } as AxiosResponse;
+      const response: AxiosResponse = { config: { headers: new AxiosHeaders() }, data, headers: new AxiosHeaders(), status, statusText: 'error' };
       return new AxiosError('Request failed', String(status), undefined, undefined, response);
     }
 

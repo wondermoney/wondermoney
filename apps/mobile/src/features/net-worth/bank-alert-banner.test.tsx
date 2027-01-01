@@ -74,7 +74,7 @@ describe('BankAlertBanner', () => {
     const { alerts } = bankAlertsResponseSchema.parse({
       alerts: [{ ...alert({ kind: 'sync_failing' }), reason: 'bank-not-responding' }],
     })
-    const { view } = await renderBanner(banner(alerts[0]!))
+    const { view } = await renderBanner(banner(alerts[0]))
 
     expect(view.getByText('The bank isn’t responding. If this continues, try reconnecting.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Reconnect' })).toBeOnTheScreen()

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
@@ -17,8 +17,7 @@ export function useBudgetForecast(budgetId: number | null, months: BudgetForecas
   const valid = budgetId !== null && isValidBudgetId(budgetId)
   const query = useBudgetQueryState(useQuery({
     queryKey: budgetForecastKey(runtime.epochId, budgetId ?? 0, months),
-    queryFn: () => runtime.apiClient.read(createBudgetForecastEndpoint(budgetId!, months)),
-    enabled: valid,
+    queryFn: valid ? () => runtime.apiClient.read(createBudgetForecastEndpoint(budgetId, months)) : skipToken,
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === runtime.epochId && previousQuery.queryKey[3] === budgetId ? previous : undefined),
     retry: false,
     refetchOnReconnect: false,

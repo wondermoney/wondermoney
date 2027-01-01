@@ -30,7 +30,7 @@ describe('usePairedEntryQuestion', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
     await renderHost()
     const answer = ask(question).catch((error: unknown) => error)
-    const [title, message, buttons = []] = alert.mock.calls[0]!
+    const [title, message, buttons = []] = alert.mock.calls[0]
     return { answer, buttons: buttons.map(({ style, text }: AlertButton) => [text, style]), message, title, tap: (label: string) => buttons.find(({ text }) => text === label)?.onPress?.() }
   }
 
@@ -101,7 +101,7 @@ describe('usePairedEntryQuestion', () => {
     expect(await answer).toEqual({ pairedEntry: 'keep', pairedEntryQuestion: 'q1' })
     let again!: Promise<unknown>
     await act(async () => { again = ask(currency).catch((error: unknown) => error) })
-    await fireEvent.press(view.getAllByRole('button', { name: 'Cancel' })[0]!)
+    await fireEvent.press(view.getAllByRole('button', { name: 'Cancel' })[0])
     expect(await again).toBeInstanceOf(PairedEntryUndecided)
   })
 })

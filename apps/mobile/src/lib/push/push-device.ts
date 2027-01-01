@@ -50,7 +50,7 @@ async function ensureChannel(): Promise<void> {
 
 function projectId(): string | undefined {
   const fromEas = Constants.easConfig?.projectId
-  const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined
+  const extra = Constants.expoConfig?.extra
   return fromEas ?? extra?.eas?.projectId
 }
 

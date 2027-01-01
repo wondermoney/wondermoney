@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -25,7 +25,7 @@ export function NotFoundScreen() {
         <View style={styles.state}>
           <Text accessibilityRole="header" variant="title">{t('notFound.title')}</Text>
           <Text tone="muted" variant="body">{t('notFound.body')}</Text>
-          <Button label={t('notFound.home')} onPress={() => router.replace('/' as Href)} />
+          <Button label={t('notFound.home')} onPress={() => router.replace('/')} />
         </View>
       </ScrollView>
     </SafeAreaView>

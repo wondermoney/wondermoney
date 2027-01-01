@@ -94,7 +94,7 @@ const CATEGORY_ICON_SYMBOLS: Readonly<Record<string, { ios: SFSymbol; android: M
   wine: { ios: 'wineglass.fill', android: 'wine_bar' },
 }
 
-const FALLBACK_SYMBOL = CATEGORY_ICON_SYMBOLS.folder!
+const FALLBACK_SYMBOL = CATEGORY_ICON_SYMBOLS.folder
 
 export function resolveCategorySymbol(icon: string | null | undefined): { ios: SFSymbol; android: MaterialGlyph } {
   if (!icon) return FALLBACK_SYMBOL

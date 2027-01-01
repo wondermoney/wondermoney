@@ -21,7 +21,7 @@ const mockBlockAccess = jest.fn()
 
 const mockUseEffect = useEffect
 jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ roleKnown: true, readOnly: false, refetch: async () => undefined }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', demo: false, refetch: async () => undefined }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'EUR' }, refetch: jest.fn() }) }))
 jest.mock('./goal-contribution', () => ({ GoalContribution: () => null }))
 jest.mock('@/components/providers/product-runtime-provider', () => {

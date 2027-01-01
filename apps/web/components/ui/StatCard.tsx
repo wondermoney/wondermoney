@@ -148,7 +148,7 @@ export function StatCard({
           >
             <TrendIcon className="icon-meta" aria-hidden="true" />
             <span className="tabular-nums">
-              {formatPercentage(Math.abs(deltaPercent as number))}
+              {formatPercentage(Math.abs(deltaPercent))}
             </span>
           </div>
         ) : null}

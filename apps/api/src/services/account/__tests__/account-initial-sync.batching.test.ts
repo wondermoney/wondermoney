@@ -57,7 +57,7 @@ describe('a bank sync that stores its rows in batches', () => {
     vote(voted, home, true); vote(voted, food, false); vote(tied, home, true); vote(tied, food, true);
     const tag = em.create(Tag, { color: '#000000', name: 'weekly', tenantKey: tenant }, { partial: true });
     await em.flush();
-    const rule = (position: number, merchant: string, actions: object[]) => em.create(Rule, { actions: actions as Rule['actions'], active: true, conditions: [{ field: 'merchant', operator: 'equals', value: merchant }] as Rule['conditions'], match: RuleMatchMode.ALL, name: merchant, ownerAppuserKey: appuser, position, stopProcessing: false, tenantKey: tenant, version: 1 }, { partial: true });
+    const rule = (position: number, merchant: string, actions: object[]) => em.create(Rule, { actions, active: true, conditions: [{ field: 'merchant', operator: 'equals', value: merchant }], match: RuleMatchMode.ALL, name: merchant, ownerAppuserKey: appuser, position, stopProcessing: false, tenantKey: tenant, version: 1 }, { partial: true });
     rule(0, 'Shop 4', [{ categoryId: fun.categoryKey, type: 'set_category' }, { tagIds: [tag.tagKey], type: 'add_tags' }]);
     rule(1, 'Shop 5', [{ merchantName: 'The Fifth Shop', type: 'set_merchant' }, { type: 'set_notes', value: 'by a rule' }]);
     const credential = em.create(EnableBankingCredential, { applicationId: `app-${appuser.appuserKey}`, appuserKey: appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', tenantKey: tenant }, { partial: true });
@@ -179,7 +179,7 @@ describe('a bank sync that stores its rows in batches', () => {
       return i === 21 ? { ...row, entryReference: 'ref-new-21' } : row;
     });
     const later = [spent('Fuel', '-38.10', { bookingDate: '2026-03-19', entryReference: 'fuel-booked' }), ...Array.from({ length: 40 }, (_, i) => spent(i % 2 ? 'Shop 1' : `Payee ${i + 300}`, `-${i + 1}`, { bookingDate: '2026-03-19', entryReference: i % 3 ? `later-${i}` : undefined }))];
-    results.push(await sync({ current: { booked: [...later.slice(0, 15), twin, ...changed, twin, repeated, { ...rent, transactionAmount: { amount: '-510', currency: 'EUR' } }, ...later.slice(15)], pending: [pending[1]!] } }));
+    results.push(await sync({ current: { booked: [...later.slice(0, 15), twin, ...changed, twin, repeated, { ...rent, transactionAmount: { amount: '-510', currency: 'EUR' } }, ...later.slice(15)], pending: pending.slice(1, 2) } }));
     expect((await db.em().findOneOrFail(Transaction, { transactionKey: rentKey }, { filters: false })).settlementAmount).toBe(-510);
     await expect(`${[...results.map((result) => JSON.stringify(result)), await storedRows()].join('\n')}\n`).toMatchFileSnapshot(`expected/bank-sync.${prefix}.jsonl`);
   }, 120_000);

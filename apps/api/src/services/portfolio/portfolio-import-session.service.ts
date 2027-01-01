@@ -1,13 +1,15 @@
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 
 import { DI } from '@app/database/di';
+import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
+import { queryOne } from '@app/database/query-one';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialBroker } from '@entity/FinancialBroker';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
-import { NotFoundError } from '@utils/errors';
+import { ConflictError, NotFoundError } from '@utils/errors';
 
 import { WORKER_FAILURE } from './portfolio-import-failures';
 
@@ -131,7 +133,13 @@ class PortfolioImportSessionService {
       deletedAt: undefined,
       portfolioImportSessionKey: input.importSessionId,
       tenantKey: input.tenant,
-    }, options.lockMode === undefined ? { populate } : { lockMode: options.lockMode, refresh: true });
+    }, options.lockMode === undefined ? { populate } : {
+      // The tenant filter joins the portfolio, and the lock would take it too. The session is already
+      // asked for by its household and the person who started it.
+      filters: { [TENANT_FILTER]: false },
+      lockMode: options.lockMode,
+      refresh: true,
+    });
 
     if (!session) throw new NotFoundError('Import session not found');
     // Loaded apart: `populate` beside a `lockMode` locks the household and the portfolio as well, with
@@ -164,6 +172,30 @@ class PortfolioImportSessionService {
       await em.persist(session).flush();
       return true;
     }, { clear: true });
+  }
+
+  /**
+   * Saves what was worked out for an import without its lock (a file read, a model's answer, an asset
+   * search), unless the import has moved on from `status` since: then it saves nothing and says so.
+   */
+  async saveIfStill(session: PortfolioImportSession, status: PortfolioImportSessionStatus, entities: object[]): Promise<void> {
+    try {
+      await DI.em.transactional(async (em) => {
+        // The status alone, and not onto `session`, which has the changes to save.
+        const stored = await queryOne<{ status: PortfolioImportSessionStatus }>(
+          em.getConnection(),
+          'select status from portfolio_import_session where portfolio_import_session_key = ? and tenant_key = ? and appuser_key = ? and deleted_at is null for update',
+          [session.portfolioImportSessionKey, session.tenantKey.tenantKey, session.appuserKey.appuserKey],
+          em.getTransactionContext(),
+        );
+        if (stored?.status !== status) throw new ConflictError('Import session has moved on');
+        await em.persist(entities).flush();
+      });
+    } catch (error) {
+      // What could not be saved must not go out with the request's next write.
+      DI.em.clear();
+      throw error;
+    }
   }
 
   async updateSessionStatus(input: UpdatePortfolioImportSessionStatusInput): Promise<PortfolioImportSession> {

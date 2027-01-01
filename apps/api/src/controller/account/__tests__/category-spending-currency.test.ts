@@ -6,6 +6,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { addAccount, addCategory, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
@@ -41,8 +42,8 @@ describe('category spending in the viewer\'s currency', () => {
 
   async function categorySpending(viewer: Appuser, household: Household): Promise<CategorySpendingBody> {
     let body: unknown;
-    const res = { json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) } as unknown as Response;
-    const req = { body: {}, headers: {}, params: {}, query: RANGE, tenant: household.tenant, user: viewer } as unknown as Request;
+    const res = mockRes({ json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) });
+    const req = mockReq({ body: {}, headers: {}, params: {}, query: RANGE, tenant: household.tenant, user: viewer });
     await (getCategorySpending as Handler)(req, res, () => undefined);
     return body as CategorySpendingBody;
   }

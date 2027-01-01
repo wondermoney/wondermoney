@@ -160,7 +160,7 @@ describe('ProductNavigation', () => {
     expect(shown.map((text) => text.props.adjustsFontSizeToFit)).toEqual(labels.map(() => false))
     const sizes = shown.map((text) => Number(StyleSheet.flatten(text.props.style).fontSize))
     expect(new Set(sizes).size).toBe(1)
-    const widest = Math.max(...labels.map((label) => widthOf(label, sizes[0]!)))
+    const widest = Math.max(...labels.map((label) => widthOf(label, sizes[0])))
     const room = width / 5 - 4
     expect(widest).toBeLessThanOrEqual(room)
     expect(widest).toBeGreaterThan(room - 4)
@@ -243,7 +243,7 @@ describe('ProductNavigation', () => {
     ['/settings/subscription-status', 'subscription screen'],
   ])('keeps More selected on %s', async (path, text) => {
     await renderShell(390)
-    await act(() => router.navigate(path as never))
+    await act(() => router.navigate(path))
     expect(screen.getByText(text)).toBeOnTheScreen()
     expect(screen.getByRole('tab', { name: 'More', selected: true })).toBeOnTheScreen()
   })

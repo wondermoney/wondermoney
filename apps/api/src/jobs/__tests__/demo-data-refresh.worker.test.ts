@@ -11,8 +11,7 @@ import { handleDemoDataRefreshJob } from '@app/jobs/demo-data-refresh.worker';
 
 import { pgBossJob } from '../../__tests__/__helpers__/pgboss-job';
 
-const job = (data: unknown) =>
-  pgBossJob(data, { id: 'j' }) as unknown as Parameters<typeof handleDemoDataRefreshJob>[0];
+const job = <T>(data: T) => pgBossJob(data, { id: 'j' });
 
 beforeEach(() => refreshMock.refresh.mockReset());
 

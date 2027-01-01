@@ -11,7 +11,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { useBankLinkCredential } from '@/features/banking/use-bank-link-credential'
 import { ExampleDataOption } from '@/features/example-data/example-data-option'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { GoalChoices } from '@/features/intro/goal-choices'
 import { IntroSecurity } from '@/features/intro/intro-security'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -30,7 +30,7 @@ export function FirstActionScreen(props: Props) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { pending, completionFailure, view, progress, onProgress, accountGoals, introGoals } = props
-  const { readOnly } = useHouseholdMembers()
+  const readOnly = useHouseholdWriteAccess().access === 'refused'
   const [picked, setPicked] = useState(progress?.goals ?? null)
   const [choosing, setChoosing] = useState(progress?.step === 'goals')
   const [security, setSecurity] = useState(false)

@@ -152,7 +152,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
               <UiText tone="muted" variant="meta">{t('holdingDetail.emptyActivity')}</UiText>
             ) : (
               <View>
-                {activity.map((row, index) => <ActivityRow dayStart={index === 0 || dayOf(activity[index - 1]!) !== dayOf(row)} inHolding key={row.id} locale={locale} onDelete={onDeleteTransaction} onEdit={onEditTransaction} palette={palette} portfolioId={portfolioId} row={row} separated={index > 0} />)}
+                {activity.map((row, index) => <ActivityRow dayStart={index === 0 || dayOf(activity[index - 1]) !== dayOf(row)} inHolding key={row.id} locale={locale} onDelete={onDeleteTransaction} onEdit={onEditTransaction} palette={palette} portfolioId={portfolioId} row={row} separated={index > 0} />)}
               </View>
             )}
             {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
