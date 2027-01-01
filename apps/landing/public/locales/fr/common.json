@@ -12431,6 +12431,126 @@
           "spending": "Opérations par date ou catégorie ; aucun budget mentionné"
         }
       }
+    },
+    "italyApps": {
+      "metaTitle": "Les meilleures applis de budget en Italie — WonderMoney",
+      "metaDescription": "Six applis de budget pour l'Italie : banques italiennes reliées, italien proposé, prix, et ce que font les applis des banques. Rédigé par WonderMoney.",
+      "heroTitle": "Les meilleures applis de budget en Italie",
+      "heroSubtitle": "Six applications pour gérer votre budget en Italie : quelles banques italiennes chacune relie, si elle est en italien et ce qu'elle coûte sur place. Puis ce que fait peut-être déjà l'appli de votre banque. Elles sont classées par ordre alphabétique, sans palmarès.",
+      "answerBody": "Regardez d'abord l'appli de votre banque : celles de Banco BPM, BBVA, Sella et Webank permettent de fixer des budgets ou des plafonds de dépenses et montrent aussi vos comptes dans d'autres banques. Parmi les autres applis, deux sont faites en Italie : Fast Budget relie les banques, Poste Italiane comprise, pour 29,99 € par an, et iDindi sert à saisir vos dépenses à la main sur les appareils Apple. WonderMoney offre la connexion bancaire gratuite, mais vous enregistrez d'abord une clé gratuite chez Enable Banking, et il ne relie pas Poste Italiane. En échange, chaque personne de votre foyer a son propre accès et vous pouvez l'installer sur votre propre serveur.",
+      "tableTitle": "Les six applis en Italie",
+      "rows": {
+        "price": "Prix en Italie",
+        "banks": "Banques italiennes",
+        "language": "En italien",
+        "local": "Fait pour l'Italie"
+      },
+      "leftOut": {
+        "finary": "Finary n'est pas dans le tableau : son budget n'existe que dans les offres Plus et Pro, à partir de 149,99 € par an, et l'App Store n'indique pas l'italien parmi ses langues :",
+        "ynab": "YNAB non plus : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :",
+        "byHand": "Foresight et I Miei Soldi Deluxe non plus : ce sont deux autres applis italiennes que vous remplissez vous-même."
+      },
+      "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les sept disent afficher les comptes que vous avez dans d'autres banques.",
+      "banksNote": "Pour BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane et UniCredit, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques : regardez dans votre appli. Celles de Fineco et d'UniCredit mentionnent des budgets pour votre propre compte.",
+      "missing": {
+        "missingBank": "Il ne relie ni Poste Italiane (BancoPosta et Postepay) ni HYPE, absentes de la liste d'Enable Banking pour l'Italie. Fast Budget, Spendee et Toshl les citent ; dans WonderMoney, vous importez un fichier de vos opérations."
+      },
+      "apps": {
+        "fastBudget": {
+          "answer": "Faite en Italie, avec les banques italiennes dans son offre la plus chère",
+          "chooseIf": "Votre compte est chez Poste Italiane ou HYPE, vous voulez des budgets pour une semaine, un an ou le nombre de jours de votre choix, ou commencer avec des données gardées seulement sur votre téléphone.",
+          "skipIf": "Vous voulez la connexion bancaire sans payer, ou un accès séparé pour chaque personne du foyer.",
+          "rows": {
+            "price": "Gratuit sur un seul appareil. Sur son site, Premium coûte 19,99 € par an et ajoute l'appli web et jusqu'à cinq appareils ; Ultra, avec la connexion bancaire, coûte 29,99 € par an",
+            "banks": "Avec Ultra, en lecture seule, via Salt Edge. Sa liste compte plus de 400 noms pour l'Italie, dont Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane et HYPE",
+            "language": "Italien, dans l'appli, sur son site et dans ses guides",
+            "local": "Développée en Italie. Ses pages ne mentionnent rien d'autre de propre à l'Italie",
+            "platforms": "Android, iPhone et une appli web, comprise dans Premium et Ultra",
+            "budgeting": "Des budgets pour une ou plusieurs catégories, pour une semaine, un mois, un an ou le nombre de jours de votre choix, avec des alertes ; aucun report mentionné"
+          }
+        },
+        "idindi": {
+          "answer": "Faite en Italie, pour saisir vos dépenses à la main sur les appareils Apple",
+          "chooseIf": "Tout le foyer a un iPhone et vous préférez saisir vos dépenses à la main, à la voix ou avec une photo du ticket, en ne partageant que les comptes de votre choix.",
+          "skipIf": "Vous voulez relier votre banque, ou quelqu'un du foyer a un téléphone Android.",
+          "rows": {
+            "price": "4,99 € en une fois sur l'App Store italien. Premium, avec les comptes partagés, la synchronisation et la version web, coûte 2,99 € par mois ou 24,99 € par an, et les personnes que vous invitez ne le paient pas",
+            "banks": "Aucune mentionnée : vous saisissez vos dépenses vous-même",
+            "language": "Italien, dans l'appli",
+            "local": "Une appli italienne, sur l'App Store depuis 2009. Ses pages ne mentionnent rien d'autre de propre à l'Italie",
+            "platforms": "iPhone, iPad et Mac, et sur le web avec Premium",
+            "budgeting": "Des budgets pour une semaine, un mois, un trimestre ou un an, avec une alerte avant le dépassement ; sur un compte partagé, chacun peut avoir les siens"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget simple, avec des banques italiennes dans l'offre payante",
+          "chooseIf": "Vous voulez un seul budget simple, une appli Apple Watch ou relier Poste Italiane sans rien enregistrer, et Premium en vaut la peine pour vous.",
+          "skipIf": "Vous voulez plus d'un budget ou d'un portefeuille, ou la connexion bancaire, sans payer.",
+          "rows": {
+            "price": "Gratuit pour un portefeuille d'espèces et un budget. Sur sa page de prix pour l'Italie, Plus coûte 2,99 € par mois ou 29,99 € par an. Premium, avec la connexion bancaire, coûte 7,99 € par mois, 39,99 € par an ou 129,99 € en une fois",
+            "banks": "Avec Premium. Sa liste compte 453 noms pour l'Italie, dont Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane et HYPE",
+            "language": "Italien, dans l'appli et sur son site pour l'Italie"
+          }
+        },
+        "toshl": {
+          "answer": "Des budgets pour presque toute période, avec des banques italiennes dans l'offre la plus chère",
+          "chooseIf": "Vous voulez un budget pour un jour, une semaine, un an ou une période de votre choix, ou relier Poste Italiane : les budgets de WonderMoney sont mensuels.",
+          "skipIf": "Vous voulez plus de deux budgets, ou la connexion bancaire, sans abonnement.",
+          "rows": {
+            "price": "Gratuit pour deux comptes et deux budgets. Sur l'App Store italien, Pro coûte 2,99 € par mois et Medici, avec la connexion bancaire, 4,99 € par mois",
+            "banks": "Avec Medici. Sa liste compte 462 connexions pour l'Italie, certaines pour les entreprises, dont Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane et HYPE",
+            "language": "Italien, dans l'appli et sur son site"
+          }
+        },
+        "wallet": {
+          "answer": "Des budgets sur le téléphone, avec la connexion bancaire dans l'offre payante",
+          "chooseIf": "Vous voulez une appli qui marche aussi hors ligne, ou payer la connexion bancaire une fois plutôt que chaque mois.",
+          "skipIf": "Vous voulez vérifier que votre banque est prise en charge avant de payer, ou voir vos budgets dans l'appli web.",
+          "rows": {
+            "price": "Gratuit pour la saisie à la main. Premium ajoute la connexion bancaire ; l'App Store italien affiche Lifetime Premium à 29,99 €",
+            "banks": "Avec Premium. Sa page cite plus de 15 000 banques et n'énumère pas celles d'Italie",
+            "language": "Italien, dans l'appli et sur son site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratuit, avec les banques italiennes mais sans Poste Italiane, pour tout le foyer",
+          "chooseIf": "Vous voulez gérer le budget avec votre foyer, chacun avec son propre accès, avec vos banques italiennes et vos investissements au même endroit sans payer, et enregistrer une clé une fois vous convient.",
+          "skipIf": "Votre compte principal est chez Poste Italiane, vous préférez ne pas enregistrer de clé, ou l'une des limites ci-dessous compte pour vous.",
+          "rows": {
+            "banks": "Gratuit, en lecture seule, via Enable Banking, avec une clé gratuite que vous enregistrez une fois. Vous approuvez à nouveau l'accès auprès de votre banque quand il prend fin, au moins tous les 180 jours. Sa liste compte {{count}} noms pour l'Italie, dont plus de la moitié de banques coopératives, rurales ou Raiffeisen, et comprend Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco ; ni Poste Italiane ni HYPE",
+            "language": "Italien, sur le web et dans les applis mobiles",
+            "local": "Règles pour 23 commerces et paiements en Italie, comme Esselunga, Trenitalia, pagoPA et le formulaire fiscal F24"
+          }
+        }
+      },
+      "bankApps": {
+        "bancoBpm": {
+          "otherBanks": "Comptes et cartes dans d'autres banques, via YouConnect, avec soldes et opérations",
+          "spending": "Dépenses par catégorie avec une prévision mensuelle, et un plafond que vous fixez pour chaque catégorie"
+        },
+        "bbva": {
+          "otherBanks": "Les banques que vous reliez, avec vos comptes au même endroit",
+          "spending": "Dépenses par catégorie et budgets ; elle ne dit pas si les comptes dans d'autres banques comptent"
+        },
+        "hype": {
+          "otherBanks": "Tous vos comptes dans une seule appli, avec HYPE Next (2,90 € par mois) ou Premium"
+        },
+        "illimity": {
+          "otherBanks": "Vos comptes dans d'autres banques, dans la même appli"
+        },
+        "intesa": {
+          "otherBanks": "XME Banks, gratuit dans sa banque en ligne : comptes, cartes de crédit et cartes prépayées dans les banques qu'elle énumère, et virements depuis celles-ci. Vous saisissez les identifiants que vous utilisez dans l'autre banque",
+          "spending": "Les entrées et sorties de chaque compte relié, et des étiquettes ; aucun budget mentionné"
+        },
+        "sella": {
+          "otherBanks": "Vos comptes et cartes dans d'autres banques, dans la même appli",
+          "spending": "Entrées et sorties par catégorie et par commerce, et un plafond que vous fixez pour les catégories de votre choix"
+        },
+        "webank": {
+          "otherBanks": "Comptes et cartes dans d'autres banques, via WeConnect, avec soldes et opérations",
+          "spending": "Opérations classées par catégorie, un plafond pour chaque catégorie et une prévision mensuelle"
+        }
+      }
     }
   },
   "article": {

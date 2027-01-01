@@ -19,6 +19,7 @@ import {
 	countryBankCellKey,
 	countryBankCount,
 } from "./countryApps"
+import { ITALY_APPS } from "./italyApps"
 import { PORTUGAL_APPS } from "./portugalApps"
 import { SUPPORTED_LANGS, getLocalizedSlug, toLocalizedPath, toLocalizedPathname, type Lang } from "./routes"
 import { isSitemapPage } from "./sitemap"
@@ -88,6 +89,31 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 		missingBank: /imagin/iu,
 		local: { names: /rural/iu, share: 0.3 },
 		renewal: { tesora: "90" },
+	},
+	{
+		page: ITALY_APPS,
+		ownPages: {
+			"Fast Budget": ["fastbudget.app/", "apps.apple.com/it/app/fast-budget-gestione-spese/"],
+			iDindi: ["www.idindi.it/", "apps.apple.com/it/app/idindi-soldi-e-spese/"],
+			Spendee: ["www.spendee.com/", "apps.apple.com/it/app/budget-e-finanze-spendee/"],
+			Toshl: ["toshl.com/", "apps.apple.com/it/app/toshl-finanze-budget-facile/"],
+			"Wallet by BudgetBakers": ["budgetbakers.com/", "apps.apple.com/it/app/wallet-finanza-personale/"],
+			"Banco BPM": ["www.bancobpm.it/", "apps.apple.com/it/app/youapp-banco-bpm/"],
+			BBVA: ["apps.apple.com/it/app/bbva-italia-banca-online/"],
+			HYPE: ["apps.apple.com/it/app/hype-carta-conto-e-app/"],
+			illimity: ["apps.apple.com/it/app/illimity-banca-ifis/"],
+			"Intesa Sanpaolo": ["www.intesasanpaolo.com/"],
+			Sella: ["www.sella.it/", "apps.apple.com/it/app/sella/"],
+			Webank: ["apps.apple.com/it/app/webank-conto-online/"],
+			"BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane, UniCredit": ["apps.apple.com/it/app/"],
+			Finary: ["finary.com/", "apps.apple.com/it/app/finary/"],
+			YNAB: ["apps.apple.com/it/app/ynab/"],
+			"Foresight, I Miei Soldi Deluxe": ["apps.apple.com/it/app/foresight-finanze-personali/", "apps.apple.com/it/app/i-miei-soldi-deluxe/"],
+		},
+		banks: ["Intesa Sanpaolo", "UniCredit", "Banco BPM", "BANCA NAZIONALE DEL LAVORO S.P.A. (IN FORMA CONTRATTA BNL S.P.A.)", "BPER Banca", "FinecoBank"],
+		missingBank: /poste|bancoposta|hype/iu,
+		local: { names: /\bBCC\b|cooperativ|coperativo|rurale|raiffeisen/iu, share: 0.5 },
+		renewal: {},
 	},
 ]
 

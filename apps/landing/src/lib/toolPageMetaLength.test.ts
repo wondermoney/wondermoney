@@ -59,6 +59,7 @@ const LP_PAGES = [
 	"fireCalculator",
 	"gestaoFinanceira",
 	"howToCalculateNetWorth",
+	"italyApps",
 	"netWorthTracker",
 	"openBankingApp",
 	"personalFinanceApp",
