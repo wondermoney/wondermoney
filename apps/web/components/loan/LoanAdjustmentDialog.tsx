@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -47,6 +47,7 @@ import {
   parseDateInputValue,
 } from "@/lib/loans/calendar-day";
 import { zLocaleNumber } from "@/lib/utils/number";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 export const ADJUSTMENT_TYPES = [
   "BALANCE_CORRECTION",
@@ -56,6 +57,20 @@ export const ADJUSTMENT_TYPES = [
   "PRINCIPAL_DECREASE",
   "WRITE_OFF",
 ] as const satisfies readonly LoanAdjustmentType[];
+
+interface SavedAdjustment {
+  /** The type says what the amount is: the balance itself, or what it moves by. */
+  change: { type: LoanAdjustmentType; amount: number };
+  date: { effectiveDate: string };
+  reason: { reason: string | null };
+}
+const savedAdjustment = (
+  adjustment: Omit<LoanAdjustment, "loanAdjustmentKey">,
+): SavedAdjustment => ({
+  change: { type: adjustment.type, amount: Number(adjustment.amount) },
+  date: { effectiveDate: adjustment.effectiveDate.slice(0, 10) },
+  reason: { reason: adjustment.reason?.trim() || null },
+});
 
 /**
  * Records a lender balance correction or another change to the balance, or edits one. A
@@ -119,8 +134,14 @@ export default function LoanAdjustmentDialog({
     resolver: zodResolver(schema),
     defaultValues,
   });
+  const saved = useSavedValue<SavedAdjustment | null>(null);
+  const openSaved = useEffectEvent(() =>
+    saved.open(adjustment ? savedAdjustment(adjustment) : null),
+  );
   useEffect(() => {
-    if (open) form.reset(defaultValues);
+    if (!open) return;
+    form.reset(defaultValues);
+    openSaved();
   }, [open, defaultValues, form]);
   const type = useWatch({ control: form.control, name: "type" });
 
@@ -132,12 +153,21 @@ export default function LoanAdjustmentDialog({
       reason: values.reason.trim() || null,
     };
     try {
-      if (adjustment)
-        await mutations.update.mutateAsync({
-          key: adjustment.loanAdjustmentKey,
-          body,
-        });
-      else await mutations.create.mutateAsync(body);
+      if (adjustment) {
+        const next = savedAdjustment(body);
+        // Only what the person changed is sent (`useSavedValue`).
+        const changes = Object.assign(
+          {},
+          ...Object.values(changesFrom(saved.known, next)),
+        );
+        if (Object.keys(changes).length > 0)
+          await saved.save(next, () =>
+            mutations.update.mutateAsync({
+              key: adjustment.loanAdjustmentKey,
+              body: changes,
+            }),
+          );
+      } else await mutations.create.mutateAsync(body);
       onOpenChange(false);
     } catch (error) {
       if (isSaveUnconfirmedError(error)) return;

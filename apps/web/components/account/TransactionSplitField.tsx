@@ -78,6 +78,8 @@ export interface SplitDraft {
   changed: boolean;
   /** Changed, but the lines cannot be saved yet. */
   blocked: boolean;
+  /** A new split can be dropped: nothing of it can have been saved yet. */
+  cancellable: boolean;
   /** Runs the request that saves the lines, and remembers that they were. */
   save: <T>(send: () => Promise<T>) => Promise<T>;
   start: () => void;
@@ -122,6 +124,7 @@ export function useSplitDraft(
     totalUnits,
     changed,
     blocked: changed && summary.problem !== null,
+    cancellable: saved.known.every((known) => known === null),
     save: (send) => saved.save(lines, send),
     // Two lines to start: the current category with the whole amount, and an empty one.
     start: () => {
@@ -221,7 +224,7 @@ export function TransactionSplitField({
         <h3 id="edit-transaction-split" className="text-sm font-medium">
           {split.editing ? t("lines") : tRoot("category")}
         </h3>
-        {split.editing && !split.wasSplit ? (
+        {split.editing && split.cancellable ? (
           <Button
             type="button"
             variant="ghost"

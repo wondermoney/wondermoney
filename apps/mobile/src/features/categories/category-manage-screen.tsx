@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, StyleSheet, View } from 'react-native'
 
@@ -56,26 +56,35 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const [reviewed, setReviewed] = useState<CategoryCreateWrite | CategoryEditWrite | null>(props.initialReview ?? null)
   const [validation, setValidation] = useState(false)
   const locked = props.reconciliation !== null
-  const defaultName = props.initial?.name ?? ''
-  const defaultColor = props.initial?.color ?? '#2563EB'
-  const defaultIcon = props.initial?.icon ?? 'folder'
-  const defaultCounts = props.initial?.countsAsSpending ?? true
+  // As it was when the form was filled: what differs from that is what the person changed, whatever
+  // the category has become since.
+  const [opened, setOpened] = useState(props.initial)
+  const fill = (initial: CategoryManageScreenProps['initial']) => {
+    setOpened(initial)
+    setName(initial?.name ?? '')
+    setColor(initial?.color ?? '#2563EB')
+    setIcon(initial?.icon ?? 'folder')
+    setCounts(initial?.countsAsSpending ?? true)
+  }
+  if (!opened && props.initial) fill(props.initial)
+  const defaultName = opened?.name ?? ''
+  const defaultColor = opened?.color ?? '#2563EB'
+  const defaultIcon = opened?.icon ?? 'folder'
+  const defaultCounts = opened?.countsAsSpending ?? true
   const dirty = reviewed !== null || name !== defaultName || color.toUpperCase() !== defaultColor.toUpperCase() || icon !== defaultIcon || parent !== null || counts !== defaultCounts
   const previousResetToken = useRef(props.resetReviewToken)
   const onDirtyChange = props.onDirtyChange
+  const refill = useEffectEvent(() => fill(props.initial))
 
   useReportDirty(dirty, onDirtyChange)
   useEffect(() => {
     if (props.resetReviewToken === undefined || previousResetToken.current === props.resetReviewToken) return
     previousResetToken.current = props.resetReviewToken
-    setName(defaultName)
-    setColor(defaultColor)
-    setIcon(defaultIcon)
+    refill()
     setParent(null)
-    setCounts(defaultCounts)
     setReviewed(null)
     setValidation(false)
-  }, [defaultColor, defaultCounts, defaultIcon, defaultName, props.resetReviewToken])
+  }, [props.resetReviewToken])
 
   useEffect(() => {
     if (!props.pending) return
@@ -109,7 +118,13 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const candidate = props.mode === 'create'
     // Counting is the server's default, so only "does not count" is sent.
     ? { name, color: hex, icon, ...(effectiveCounts ? {} : { countsAsSpending: false }), ...(parent === null ? {} : { parentCategoryKey: String(parent) }) }
-    : { name, color: hex, icon, ...(counts === defaultCounts ? {} : { countsAsSpending: counts }) }
+    // Only what the person changed: a save puts back nothing that someone else changed since.
+    : {
+      ...(name.trim() === defaultName.trim() ? {} : { name }),
+      ...(hex === defaultColor.toUpperCase() ? {} : { color: hex }),
+      ...(icon === defaultIcon ? {} : { icon }),
+      ...(counts === defaultCounts ? {} : { countsAsSpending: counts }),
+    }
   const parsedCandidate = (props.mode === 'create' ? categoryCreateWriteSchema : categoryEditWriteSchema).safeParse(candidate)
   const stageReview = () => {
     if (!parsedCandidate.success) { setValidation(true); return }

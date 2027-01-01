@@ -950,4 +950,50 @@ describe("what a save sends", () => {
     expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-54", "-36"]);
     expect(state.split.mock.calls[1]).toEqual(state.split.mock.calls[0]);
   });
+
+  test("shares a new split over the amount a new date gave the transaction", async () => {
+    state.edit.mockResolvedValueOnce({ data: { transaction: { settlementAmount: -90, settlementCurrencyKey: { code: "USD" } } } });
+    renderEditor(row);
+    const user = userEvent.setup();
+    fireEvent.change(day(), { target: { value: "2026-07-10" } });
+    await user.click(screen.getByRole("button", { name: "Split" }));
+    await retype(user, "Amount for line 1", "60");
+    await user.type(field("Amount for line 2"), "40");
+    await save(user);
+    expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, transactionDate: "2026-07-10" }]]);
+    expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-54", "-36"]);
+  });
+
+  test("marks a transfer again that an earlier save ended", async () => {
+    const payment = { settlementAmount: 0, settlementCurrencyKey: { code: "USD" }, transactionTypeKey: { name: "PAYMENT" } };
+    state.edit.mockResolvedValueOnce({ data: { transaction: payment } });
+    state.tags.mockRejectedValueOnce(refused()).mockRejectedValueOnce(refused());
+    renderEditor({ ...row, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "goal", key: 8, name: "Trip" } } as Transaction);
+    const user = userEvent.setup();
+    await retype(user, "Amount", "0");
+    await user.click(screen.getByRole("button", { name: "Pick a tag" }));
+    await save(user);
+    // Nothing is a transfer of no money, so there is nothing to mark yet.
+    await save(user);
+    expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, updatedAmount: 0 }]]);
+    await retype(user, "Amount", "-100");
+    await save(user);
+    expect(state.edit).toHaveBeenLastCalledWith({
+      transactionKey: 3, updatedAmount: -100, transactionType: "TRANSFER_OUT", transferDestination: { type: "goal", key: 8 },
+    });
+  });
+
+  test("offers to cancel a new split only until a save may have made it", async () => {
+    state.split.mockRejectedValueOnce(refused()).mockRejectedValueOnce(lost());
+    renderEditor(row);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Split" }));
+    await retype(user, "Amount for line 1", "60");
+    await user.type(field("Amount for line 2"), "40");
+    const cancel = () => screen.queryByRole("button", { name: "Cancel split" });
+    await save(user);
+    expect(cancel()).not.toBeNull();
+    await save(user);
+    expect(cancel()).toBeNull();
+  });
 });

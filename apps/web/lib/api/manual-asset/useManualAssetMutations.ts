@@ -98,7 +98,8 @@ export function useSaveValuation() {
     }: {
       manualAssetId: number | string;
       valuationId?: number;
-      payload: SaveValuationRequest;
+      /** Of a valuation that exists, only what changes. */
+      payload: Partial<SaveValuationRequest>;
     }) => {
       const base = `/v1/manual-assets/${manualAssetId}/valuations`;
       const { data } =

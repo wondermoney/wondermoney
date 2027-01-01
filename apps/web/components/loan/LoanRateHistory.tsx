@@ -42,6 +42,12 @@ import {
 import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
+
+type SavedRate = Pick<
+  LoanRatePeriod,
+  "annualInterestRateBps" | "effectiveDate"
+>;
 
 /**
  * A variable loan's rate changes. Each rate applies from its date until the next one; the
@@ -58,6 +64,7 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
   );
   const mutations = useLoanRateMutations(loan.loanKey);
   const [editing, setEditing] = useState<LoanRatePeriod | null>(null);
+  const saved = useSavedValue<SavedRate | null>(null);
   const periods = data?.ratePeriods ?? [];
 
   const schema = useMemo(
@@ -95,24 +102,34 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
     form.reset(empty);
   };
   const startEditing = (period: LoanRatePeriod) => {
+    const effectiveDate = period.effectiveDate.slice(0, 10);
     setEditing(period);
+    saved.open({
+      effectiveDate,
+      annualInterestRateBps: period.annualInterestRateBps,
+    });
     form.reset({
-      effectiveDate: period.effectiveDate.slice(0, 10),
+      effectiveDate,
       ratePercent: period.annualInterestRateBps / 100,
     });
   };
   const submit = async (values: FormValues) => {
-    const body = {
+    const body: SavedRate = {
       effectiveDate: values.effectiveDate,
       annualInterestRateBps: roundedHundredths(values.ratePercent),
     };
     try {
-      if (editing)
-        await mutations.update.mutateAsync({
-          key: editing.loanRatePeriodKey,
-          body,
-        });
-      else await mutations.create.mutateAsync(body);
+      if (editing) {
+        // Only what the person changed is sent (`useSavedValue`).
+        const changes = changesFrom(saved.known, body);
+        if (Object.keys(changes).length > 0)
+          await saved.save(body, () =>
+            mutations.update.mutateAsync({
+              key: editing.loanRatePeriodKey,
+              body: changes,
+            }),
+          );
+      } else await mutations.create.mutateAsync(body);
       stopEditing();
     } catch (error) {
       if (isSaveUnconfirmedError(error)) return;

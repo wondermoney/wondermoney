@@ -34,7 +34,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
-import { useSavedValue } from "@/lib/utils/useSavedValue";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { Button } from "../ui/button";
 import { ComboBoxForm } from "../ui/combobox";
@@ -127,9 +127,6 @@ interface SavedTrade {
   /** Buy or sell. The API signs the quantity by it, whichever quantity it holds. */
   type: { financialTransactionTypeId: string };
 }
-
-const isSame = (one: object, other: object) =>
-  JSON.stringify(one) === JSON.stringify(other);
 
 const TRADE_TYPE_NAMES = new Set(["BUY", "SELL"]);
 
@@ -332,14 +329,9 @@ const PortfolioTransactionEditModal = (
     };
     // Only what the person changed is sent (`useSavedValue`): a save puts back nothing that
     // someone else changed since the form was opened.
-    const groups = Object.keys(trade) as (keyof SavedTrade)[];
     const body = Object.assign(
       {},
-      ...groups
-        .filter((group) =>
-          saved.known.some((known) => !isSame(known[group], trade[group])),
-        )
-        .map((group) => trade[group]),
+      ...Object.values(changesFrom(saved.known, trade)),
     );
     if (Object.keys(body).length === 0) {
       closeModal();

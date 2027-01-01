@@ -30,6 +30,7 @@ import type {
 import { useSaveValuation } from "@/lib/api/manual-asset/useManualAssetMutations";
 import { calendarDay, dayString } from "@/lib/manual-assets/asset-view";
 import { zLocaleNumber } from "@/lib/utils/number";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 const FORM_ID = "manual-asset-valuation-form";
 
@@ -95,7 +96,17 @@ export default function ValuationDrawer({
   });
   const assetKey = asset.manualAssetKey;
   const valuationKey = valuation?.manualAssetValuationKey;
+  const saved = useSavedValue<SaveValuationRequest | null>(null);
   const resetDraft = useEffectEvent(() => {
+    saved.open(
+      valuation
+        ? {
+            value: Number(valuation.value),
+            date: valuation.date,
+            note: valuation.note?.trim() || null,
+          }
+        : null,
+    );
     form.reset({ ...defaultValues, date: defaultValues.date || dayString(new Date()) });
   });
   useEffect(() => {
@@ -103,16 +114,25 @@ export default function ValuationDrawer({
   }, [open, assetKey, valuationKey]);
 
   const submit = async (values: FormValues) => {
+    const next: SaveValuationRequest = {
+      value: values.value,
+      date: values.date,
+      note: values.note?.trim() ? values.note.trim() : null,
+    };
+    // Of a correction, only what the person changed is sent (`useSavedValue`).
+    const payload = valuation ? changesFrom(saved.known, next) : next;
+    if (Object.keys(payload).length === 0) {
+      onOpenChange(false);
+      return;
+    }
     try {
-      await saveMutation.mutateAsync({
-        manualAssetId: asset.manualAssetKey,
-        valuationId: valuation?.manualAssetValuationKey,
-        payload: {
-          value: values.value,
-          date: values.date,
-          note: values.note?.trim() ? values.note.trim() : null,
-        },
-      });
+      await saved.save(next, () =>
+        saveMutation.mutateAsync({
+          manualAssetId: asset.manualAssetKey,
+          valuationId: valuation?.manualAssetValuationKey,
+          payload,
+        }),
+      );
       onOpenChange(false);
     } catch (error) {
       if (isDemoReadOnlyError(error)) {

@@ -8,7 +8,10 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import messages from "../../messages/en/common.json";
 import CategoryForm from "./CategoryForm";
 
-const { create } = vi.hoisted(() => ({ create: vi.fn() }));
+const { create, update } = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
+vi.mock("@/lib/api/category/useEditCategory", () => ({
+  default: () => ({ mutateAsync: update }),
+}));
 vi.mock("@/lib/api/category/useCreateCategory", () => ({
   default: () => ({ mutateAsync: create }),
 }));
@@ -44,6 +47,7 @@ function renderForm() {
 afterEach(() => {
   cleanup();
   create.mockReset();
+  update.mockReset();
 });
 
 test("the parent picker offers roots with children and excludes subcategories", async () => {
@@ -73,4 +77,58 @@ test("a failed category save explains the failure and keeps the draft", async ()
   await user.click(screen.getByRole("button", { name: "Create" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Failed to create category");
   expect((name as HTMLInputElement).value).toBe("Groceries");
+});
+
+const save = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "Update" }));
+const edit = (changes: object = {}) => {
+  const onFormReset = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <CategoryForm
+          categories={categories}
+          editingCategory={{ ...root, icon: "bus", parentCategoryKey: null, ...changes }}
+          onFormReset={onFormReset}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  return onFormReset;
+};
+const categories = [{ ...root, parentCategoryKey: null }];
+
+test("an edit sends only what was changed", async () => {
+  const user = userEvent.setup();
+  const onFormReset = edit();
+  await user.type(screen.getByRole("textbox", { name: /Name/ }), " cost");
+  await save(user);
+  expect(update.mock.calls).toEqual([[{ categoryKey: 3, name: "Transport cost" }]]);
+  expect(onFormReset).toHaveBeenCalledOnce();
+
+  cleanup();
+  edit({ countsAsSpending: false });
+  await user.click(screen.getByRole("switch"));
+  await save(user);
+  expect(update).toHaveBeenLastCalledWith({ categoryKey: 3, countsAsSpending: true });
+});
+
+test("an edit without a change sends nothing and closes", async () => {
+  const user = userEvent.setup();
+  const onFormReset = edit();
+  await save(user);
+  expect(onFormReset).toHaveBeenCalledOnce();
+  expect(update).not.toHaveBeenCalled();
+});
+
+test("a name put back after an unanswered save is sent", async () => {
+  update.mockRejectedValueOnce(new Error("Network Error"));
+  const user = userEvent.setup();
+  edit();
+  const name = screen.getByRole("textbox", { name: /Name/ });
+  await user.type(name, "s");
+  await save(user);
+  await user.type(name, "{Backspace}");
+  await save(user);
+  expect(update.mock.calls.map(([request]) => request.name)).toEqual(["Transports", "Transport"]);
 });

@@ -385,3 +385,29 @@ test("an expense in a built-in main category shows that category's tile", async 
   const row = (await screen.findByText("Pharmacy")).closest("li")!;
   await waitFor(() => assert.ok(row.querySelector(".category-tile")));
 });
+
+test("a person's edit sends only what was changed, and a value put back after an unanswered save", async () => {
+  const user = userEvent.setup();
+  const sam = { ...trip.members[0]!, appuserKey: null, email: "sam@example.com", expenseGroupMemberKey: 2, isHouseholdMember: false, isYou: false, name: "Sam" };
+  group = { ...trip, members: [...trip.members, sam] };
+  apiMock.patch.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: { member: sam } });
+  renderDetail();
+  const rename = async () => user.click(await screen.findByRole("button", { name: "Rename Sam" }));
+  const save = () => user.click(screen.getByRole("button", { name: "Save" }));
+  const name = () => screen.getByRole("textbox", { name: enExpenseGroups.expenseGroups.create["person-name"] });
+
+  await rename();
+  await save();
+  assert.equal(apiMock.patch.mock.calls.length, 0);
+
+  await rename();
+  await user.type(name(), "my");
+  await save();
+  await user.type(name(), "{Backspace}{Backspace}");
+  await save();
+  await waitFor(() => assert.equal(apiMock.patch.mock.calls.length, 2));
+  assert.deepEqual(apiMock.patch.mock.calls, [
+    ["/v1/expense-groups/4/members/2", { name: "Sammy" }],
+    ["/v1/expense-groups/4/members/2", { name: "Sam" }],
+  ]);
+});

@@ -245,17 +245,19 @@ export function AccountTransactionEditSheet({
 
   // What split lines must add up to: the amount in the field (when it reads as a non-zero
   // number), so an amount edit and a split are saved together, in the settlement currency.
-  const splitTotalUnits = useMemo(() => {
-    const typed =
-      typeof watchedAmount === "string"
-        ? parseAmountInput(watchedAmount, locale, rowCurrency)
-        : Number(watchedAmount ?? rowAmount);
-    return amountToUnits(
-      typed !== null && Number.isFinite(typed) && typed !== 0
-        ? editedAmount(transaction, typed)
-        : rowAmount,
-    );
-  }, [locale, rowAmount, rowCurrency, transaction, watchedAmount]);
+  const typed =
+    typeof watchedAmount === "string"
+      ? parseAmountInput(watchedAmount, locale, rowCurrency)
+      : Number(watchedAmount ?? rowAmount);
+  const splitTotalUnits = useMemo(
+    () =>
+      amountToUnits(
+        typed !== null && Number.isFinite(typed) && typed !== 0
+          ? editedAmount(transaction, typed)
+          : rowAmount,
+      ),
+    [rowAmount, transaction, typed],
+  );
   const split = useSplitDraft(transaction, splitTotalUnits);
   const amountFieldChanged = splitTotalUnits !== amountToUnits(rowAmount);
 
@@ -292,16 +294,18 @@ export function AccountTransactionEditSheet({
     destination: initialDestination,
     transfer: initialTransfer,
   });
-  // The amount saved before a split that failed, which that split still has to add up to.
+  // What the transaction amounts to since an earlier save, which its split has to add up to.
   const [settlement, setSettlement] = useState<{
     amount: number;
     currency: string;
   } | null>(null);
   // The row's direction is its stored amount's sign. An amount edit keeps the direction from before
   // any edit, so it changes this one only on a row an earlier edit, or the bank, turned around.
+  // No money is no transfer: the server ends one whose amount becomes 0, and there is none to mark.
+  const marksNothing = isTransfer && typed === 0 && !awaitsCharge;
   const transferEdit: TransferEdit = Object.assign(
     {},
-    ...savedRow.known.map((known) =>
+    ...(marksNothing ? [] : savedRow.known).map((known) =>
       buildTransferEdit(
         {
           amount: rowAmount,
@@ -457,11 +461,17 @@ export function AccountTransactionEditSheet({
               ...(pairedEntry && { pairedEntry }),
               ...reply,
             }),
+            (answer) => {
+              const type = answer?.data.transaction.transactionTypeKey?.name;
+              if (type === undefined || isTransferType(type)) return next;
+              return { ...next, destination: null, transfer: false };
+            },
           );
         });
         if (response === null) return;
         const row = response?.data.transaction;
-        if (row && amountChanged) {
+        // A new date can change the amount too.
+        if (row) {
           savedSettlement = {
             amount: row.settlementAmount,
             currency: row.settlementCurrencyKey.code,
@@ -479,9 +489,10 @@ export function AccountTransactionEditSheet({
           await split.save(() =>
             setTransactionSplitsMutation.mutateAsync({
               transactionKey: transaction.transactionKey,
-              // The lines were typed in the row's currency; the amount may be in the account's now.
+              // The lines were typed for the amount shown, which may be another one now, or in the
+              // account's currency.
               lines:
-                savedSettlement && savedSettlement.currency !== rowCurrency
+                savedSettlement
                   ? rescaleSplitRequest(lines, savedSettlement.amount)
                   : lines,
             }),

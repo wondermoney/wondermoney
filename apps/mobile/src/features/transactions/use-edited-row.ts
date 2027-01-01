@@ -64,16 +64,19 @@ export type EditedRow = ReturnType<typeof useEditedRow>
 export function useEditedRow(rows: readonly TransactionViewModel[] | null, listKey: string, { household, locale }: Readonly<{ household: number; locale: string }>) {
   const [edit, setEdit] = useState<Edit | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [typing, setTyping] = useState(false)
   const [shown, setShown] = useState({ household, listKey })
   const dirty = edit !== null && FIELDS.some((field) => isTouched(edit, field))
   const listed = edit === null ? undefined : rows?.find((row) => row.id === edit.row.id)
   if (shown.listKey !== listKey || shown.household !== household) {
     setShown({ household, listKey })
     if (!dirty || shown.household !== household) setEdit(null)
-  } else if (edit && listed && listed !== edit.row) setEdit(follow(edit, listed, locale))
+  // No text is replaced under the keyboard: what is newer shows once the field is left.
+  } else if (edit && listed && listed !== edit.row && !typing) setEdit(follow(edit, listed, locale))
 
   const start = useCallback((row: TransactionViewModel) => {
     const draft = openingDraft(row, locale)
+    setTyping(false)
     setEdit({ row, openedRow: row, draft, known: [draft] })
   }, [locale])
   const change = useCallback((typed: Partial<EditDraft>) => setEdit((current) => current && { ...current, draft: { ...current.draft, ...typed } }), [])
@@ -90,6 +93,8 @@ export function useEditedRow(rows: readonly TransactionViewModel[] | null, listK
     setSubmitting,
     start,
     change,
+    /** Whether a text field has the keyboard. */
+    setTyping,
     /** What has to be sent to save the draft. */
     changes: edit && editChanges(edit, locale),
     /** The save of this draft ended without an answer. */

@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { distance } from "fastest-levenshtein";
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
 import { HexColorPicker } from "react-colorful";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ import {
   isIncomeCategory,
 } from "@/lib/utils/categories";
 import { invalidateCategories } from "@/lib/utils/queryInvalidation";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -70,6 +71,18 @@ const generateRandomColor = (): string => {
   }
   return color;
 };
+
+/** What an edit can change. */
+type SavedCategory = Pick<
+  CategoryFormData,
+  "color" | "countsAsSpending" | "icon" | "name"
+>;
+const savedCategory = (category: CategoryType): SavedCategory => ({
+  name: category.name,
+  color: category.bgColor,
+  icon: category.icon || "",
+  countsAsSpending: category.countsAsSpending !== false,
+});
 
 /** A category as the form sees it: flattened, with its parent's key. */
 type FormCategory = CategoryType & { parentCategoryKey?: number | null };
@@ -188,15 +201,15 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
     });
   }, [allCategories, watchedColor, isEditing, editingCategory]);
 
+  const saved = useSavedValue<SavedCategory | null>(null);
+  const openSaved = useEffectEvent(saved.open);
   // Update form when editing category changes
   useEffect(() => {
+    openSaved(editingCategory ? savedCategory(editingCategory) : null);
     if (editingCategory) {
       reset({
-        name: editingCategory.name,
-        color: editingCategory.bgColor,
-        icon: editingCategory.icon || "",
+        ...savedCategory(editingCategory),
         parentCategoryKey: null, // Category edits cannot change the parent.
-        countsAsSpending: editingCategory.countsAsSpending !== false,
       });
     } else {
       reset({
@@ -213,16 +226,28 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
     async (data: CategoryFormData) => {
       try {
         if (isEditing && editingCategory) {
-          await useEditCategoryMutation.mutateAsync({
-            categoryKey: editingCategory.categoryKey,
+          const next: SavedCategory = {
             name: data.name,
             color: data.color,
-            icon: data.icon,
-            countsAsSpending: parentExcludesSpending
-              ? undefined
-              : data.countsAsSpending,
-          });
-          toast.success(t("toast-update-category-success"));
+            icon: data.icon ?? "",
+            countsAsSpending: data.countsAsSpending,
+          };
+          // Only what the person changed is sent (`useSavedValue`).
+          const { countsAsSpending, ...changes } = changesFrom(saved.known, next);
+          const body = {
+            ...changes,
+            ...(countsAsSpending !== undefined &&
+              !parentExcludesSpending && { countsAsSpending }),
+          };
+          if (Object.keys(body).length > 0) {
+            await saved.save(next, () =>
+              useEditCategoryMutation.mutateAsync({
+                categoryKey: editingCategory.categoryKey,
+                ...body,
+              }),
+            );
+            toast.success(t("toast-update-category-success"));
+          }
         } else {
           await useCreateCategoryMutation.mutateAsync({
             name: data.name,
@@ -264,6 +289,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
       setError,
       onFormReset,
       parentExcludesSpending,
+      saved,
       t,
     ],
   );

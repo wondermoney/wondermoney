@@ -118,20 +118,7 @@ const UserCategoriesTable: React.FC = () => {
       >
         <CategoryForm
           categories={allCategoriesFlattened}
-          editingCategory={
-            editingCategory
-              ? {
-                  name: editingCategory.name,
-                  categoryKey: editingCategory.categoryKey,
-                  textColor: editingCategory.textColor,
-                  bgColor: editingCategory.bgColor,
-                  icon: editingCategory.icon,
-                  isSystemCategory: editingCategory.isSystemCategory,
-                  countsAsSpending: editingCategory.countsAsSpending,
-                  parentCategoryKey: editingCategory.parentCategoryKey ?? null,
-                }
-              : null
-          }
+          editingCategory={editingCategory}
           onFormReset={closeForm}
         />
       </DrawerDialog>

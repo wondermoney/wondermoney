@@ -194,7 +194,7 @@ it("edits a listed rate change and passes on what a server without the code says
   await waitFor(() =>
     expect(mock.update).toHaveBeenCalledWith({
       key: 9,
-      body: { effectiveDate: "2026-01-01", annualInterestRateBps: 450 },
+      body: { annualInterestRateBps: 450 },
     }),
   );
   await waitFor(() =>
@@ -250,6 +250,9 @@ it("says the loan is closed when it was closed after the page loaded", async () 
   mock.update.mockRejectedValue(refusal(409, "loan_closed", "Cannot modify"));
   renderHistory();
   fireEvent.click(screen.getByRole("button", { name: "Edit rate change" }));
+  fireEvent.change(screen.getByLabelText(/Annual interest rate/), {
+    target: { value: "4.5" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Save rate change" }));
   await waitFor(() =>
     expect(mock.toastError).toHaveBeenCalledWith(loans.loans.detail.loanClosed),
@@ -277,6 +280,7 @@ it.each(LOCALES)(
     expect(rate.value).toBe("3");
 
     fireEvent.click(screen.getByRole("button", { name: rateHistory.edit }));
+    fireEvent.change(rate, { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: rateHistory.save }));
     await waitFor(() => expect(mock.toastError).toHaveBeenCalledTimes(2));
     expect(mock.toastError.mock.calls).toEqual([
@@ -285,3 +289,27 @@ it.each(LOCALES)(
     ]);
   },
 );
+
+it("sends only the date when only the date was changed, and nothing when nothing was", async () => {
+  mock.periods = [period];
+  renderHistory();
+  const save = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Save rate change" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit rate change" }));
+  save();
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save rate change" })).toBeNull(),
+  );
+  expect(mock.update).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit rate change" }));
+  fireEvent.change(screen.getByLabelText("Pick a date"), {
+    target: { value: "2026-02-01" },
+  });
+  save();
+  await waitFor(() =>
+    expect(mock.update.mock.calls).toEqual([
+      [{ key: 9, body: { effectiveDate: "2026-02-01" } }],
+    ]),
+  );
+});

@@ -428,6 +428,23 @@ describe('what an edit sends', () => {
     })
   })
 
+  it.each<[FieldName, (view: View) => Parameters<typeof fireEvent>[0], (view: View, text: string) => unknown]>([
+    ['amount', (view) => view.getByTestId('transaction-edit-amount'), typeAmount],
+    ['description', (view) => view.getByLabelText('Transaction description'), typeDescription],
+  ])('leaves the text of the %s alone until the field is left', async (name, field, type) => {
+    const { view, save, change } = await openManual()
+    const opened = fields[name].value(view)
+    await fireEvent(field(view), 'focus')
+    await type(view, `${opened}1`)
+    await type(view, String(opened))
+    await change(fields[name].theirs)
+    expect(fields[name].value(view)).toBe(opened)
+    await fireEvent(field(view), 'blur')
+    expect(fields[name].value(view)).not.toBe(opened)
+    await saveChanges(view)
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('has nothing to discard when what was typed was put back and the transaction is the same', async () => {
     const { view, save, dirty, change } = await openManual()
     for (const text of ['10', '12.5']) { await typeAmount(view, text); await change({}) }
