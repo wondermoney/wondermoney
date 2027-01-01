@@ -7964,7 +7964,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "title": "Calculateur de revalorisation des loyers",
       "shortName": "Revalorisation du loyer",
       "description": "Appliquez le coefficient officiel de l'année à votre loyer et voyez le nouveau loyer, la hausse, ce qu'elle pèse sur le budget et ce qui reste après l'impôt retenu.",
-      "pageTitle": "Calculateur de revalorisation du loyer 2026",
+      "pageTitle": "Calculateur de revalorisation du loyer 2027",
       "pageDescription": "Calculez le nouveau loyer avec le coefficient de l'année ou les coefficients cumulés, la hausse mensuelle et annuelle, l'impôt retenu et les limites du NRAU.",
       "subtitle": "Indiquez le loyer, sa périodicité et l'année de la revalorisation. Voyez le coefficient officiel, le nouveau loyer et ce qu'il coûte sur l'année.",
       "fields": {
@@ -8006,7 +8006,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "tenantOptions": {
         "individual": "Particulier, sans retenue",
         "company": "Société avec comptabilité organisée, retenue de 25 %",
-        "companyModerate": "Société, loyer modéré, retenue de 10 %"
+        "companyModerate": "Société, loyer modéré (10 % jusqu'en 2026 seulement)"
       },
       "capsSection": {
         "title": "Loyer antérieur à 1990 (facultatif)",
@@ -8036,6 +8036,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "yearsTitle": "Les coefficients que vous appliquez",
         "overThreeYears": "Plus de trois ans se sont écoulés depuis la première revalorisation possible. Le Code civil ne permet d'appliquer que trois années de coefficients (article 1077, n.º 2, alinéa d)), vérifiez donc ceux qui restent possibles.",
         "moderateAboveLimit": "Le loyer mensuel dépasse les {{limit}} d'un loyer modéré : la retenue de 10 % ne s'applique pas et le taux général de {{rate}} reste (Estatuto dos Benefícios Fiscais, article 45.º-C).",
+        "moderateRevoked": "La retenue est de 25 % sur les loyers payés depuis le 1er janvier 2027 : l'article 106.º, n.º 1, de la Lei n.º 71-D/2026 a abrogé le taux de 10 % des loyers modérés. Les pages de l'administration fiscale portugaise peuvent encore afficher l'ancien texte.",
+        "moderateUntil2026": "Les 10 % ne valent que pour les loyers payés jusqu'au 31 décembre 2026. Pour ceux payés depuis le 1er janvier 2027, la retenue est de 25 %, car l'article 106.º, n.º 1, de la Lei n.º 71-D/2026 a abrogé ce taux. Les pages de l'administration fiscale portugaise peuvent encore afficher l'ancien texte.",
         "rounding": "Le loyer est arrondi au centime supérieur une seule fois, à la fin du calcul, comme l'exige l'article 25.º du NRAU ; la retenue d'IRS est arrondie au centime le plus proche. Tout en euros.",
         "coverage": "Estimation pour les baux d'habitation à loyer libre avec le coefficient de {{year}}. Ce n'est pas un conseil juridique ou fiscal.",
         "oldRentReference": "Pour un loyer antérieur à 1990 resté hors du NRAU, 1/15 du VPT donne {{reference}} par mois (articles 3.º et 5.º du Decreto-Lei n.º 132/2023).",
@@ -8063,7 +8065,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "accumulated": "Si le loyer n'a pas augmenté pendant des années, les coefficients de ces années se multiplient et le produit s'applique une fois. Le Code civil permet de récupérer les coefficients de trois années, à compter de la date de la première revalorisation possible (article 1077, n.º 2, alinéa d)).",
           "rounding": "Le loyer issu de la revalorisation est arrondi au centime supérieur (article 25 du NRAU). Le calculateur fait de même et ne donne donc jamais un loyer inférieur à celui que la loi permet.",
           "periodicity": "Le coefficient est annuel. Pour un loyer trimestriel, semestriel ou annuel, le calculateur l'applique au montant de chaque période, affiche l'équivalent mensuel et compte les paiements de l'année pour le coût annuel.",
-          "withholding": "Une société avec comptabilité organisée retient l'impôt sur le loyer : 25 % en règle générale (article 101.º, n.º 1, alinéa e) du Código do IRS) et 10 % lorsque le bail est uniquement à usage d'habitation et que le loyer mensuel ne dépasse pas {{limit}} (alinéa f) et article 45.º-C de l'Estatuto dos Benefícios Fiscais, jusqu'au 31 décembre 2029). Rien n'est retenu lorsque la retenue de chaque paiement tombe sous {{threshold}} (article 101.º-B, n.º 1, alinéa d)). Dans l'exemple, avec une société comme locataire, {{withheld}} sont retenus et {{net}} reviennent au bailleur.",
+          "withholding": "Une société avec comptabilité organisée retient 25 % d'impôt lorsqu'elle paie le loyer (article 101.º, n.º 1, alinéa e) du Código do IRS). Jusqu'au 31 décembre 2026, le taux était de 10 % lorsque le bail était uniquement à usage d'habitation et que le loyer mensuel ne dépassait pas {{limit}} (alinéa f) et article 45.º-C de l'Estatuto dos Benefícios Fiscais). L'article 106.º, n.º 1, de la Lei n.º 71-D/2026 a abrogé ce taux à partir du 1er janvier 2027 ; les pages de l'administration fiscale portugaise peuvent encore afficher l'ancien texte. Rien n'est retenu lorsque la retenue de chaque paiement tombe sous {{threshold}} (article 101.º-B, n.º 1, alinéa d)). Dans l'exemple, avec une société comme locataire, {{withheld}} sont retenus et {{net}} reviennent au bailleur.",
           "annual": "L'impact sur le budget est la hausse d'une période multipliée par les paiements de l'année, et le coût annuel est le nouveau loyer multiplié par ces paiements. Les autres charges de l'année sont laissées de côté."
         },
         "oldRentTitle": "Les loyers antérieurs à 1990",
@@ -8080,7 +8082,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "sourceNrau": "Lei n.º 6/2006 (NRAU) : le coefficient, l'arrondi et les loyers anciens",
         "sourceCivilCode": "Código Civil, article 1077 : la revalorisation annuelle et les coefficients manquants",
         "sourceWithholding": "Código do IRS, article 101 : la retenue sur les loyers",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, article 45.º-C et Decreto-Lei n.º 97/2026 : le taux de 10 % et le plafond du loyer modéré",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, article 45.º-C et Decreto-Lei n.º 97/2026 : le taux de 10 % et le plafond du loyer modéré, jusqu'au 31 décembre 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, article 106.º, n.º 1 : fin du taux de 10 % le 1er janvier 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023 : la compensation aux bailleurs et les limites du loyer",
         "nextCoefficient": "Les coefficients de ce tableau vont de {{firstYear}} à {{lastYear}}. Celui de {{lastYear}}, {{lastCoefficient}}, a été publié par l'{{lastAct}} ; celui de {{nextYear}} paraît avant le 30 octobre {{lastYear}} (article 24.º, n.º 2, du NRAU).",
         "reviewed": "Coefficients et limites vérifiés le {{reviewed}}.",

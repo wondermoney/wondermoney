@@ -7964,7 +7964,7 @@
       "title": "Simulador de atualização de rendas",
       "shortName": "Atualização de rendas",
       "description": "Aplica o coeficiente oficial do ano à tua renda e vê a renda nova, o aumento, o que pesa no orçamento e o que sobra depois do IRS retido.",
-      "pageTitle": "Simulador de atualização de rendas 2026",
+      "pageTitle": "Simulador de atualização de rendas 2027",
       "pageDescription": "Calcula a renda nova com o coeficiente oficial do ano ou os coeficientes acumulados, o aumento mensal e anual, o IRS retido e os limites do NRAU.",
       "subtitle": "Indica a renda, a periodicidade e o ano da atualização. Vê o coeficiente oficial, a renda nova e o que ela custa ao longo do ano.",
       "fields": {
@@ -8006,7 +8006,7 @@
       "tenantOptions": {
         "individual": "Particular, sem retenção",
         "company": "Empresa com contabilidade organizada, retenção de 25%",
-        "companyModerate": "Empresa, renda moderada, retenção de 10%"
+        "companyModerate": "Empresa, renda moderada (10% só até 2026)"
       },
       "capsSection": {
         "title": "Renda anterior a 1990 (opcional)",
@@ -8036,6 +8036,8 @@
         "yearsTitle": "Coeficientes que estás a aplicar",
         "overThreeYears": "Passaram mais de três anos desde que podias ter atualizado pela primeira vez. O Código Civil só deixa aplicar os coeficientes de três anos (artigo 1077.º, n.º 2, alínea d)), por isso confirma quais ainda podes usar.",
         "moderateAboveLimit": "A renda mensal passa dos {{limit}} da renda moderada, por isso a retenção de 10% não se aplica e fica a taxa geral de {{rate}} (Estatuto dos Benefícios Fiscais, artigo 45.º-C).",
+        "moderateRevoked": "A retenção é de 25% nas rendas pagas desde 1 de janeiro de 2027: o artigo 106.º, n.º 1, da Lei n.º 71-D/2026 revogou a taxa de 10% das rendas moderadas. As páginas da Autoridade Tributária ainda podem mostrar o texto antigo.",
+        "moderateUntil2026": "Os 10% valem só para as rendas pagas até 31 de dezembro de 2026. Nas pagas desde 1 de janeiro de 2027 a retenção é de 25%, porque o artigo 106.º, n.º 1, da Lei n.º 71-D/2026 revogou essa taxa. As páginas da Autoridade Tributária ainda podem mostrar o texto antigo.",
         "rounding": "A renda é arredondada ao cêntimo seguinte, para cima, uma só vez no fim do cálculo, como manda o artigo 25.º do NRAU; a retenção de IRS é arredondada ao cêntimo mais próximo. Tudo em euros.",
         "coverage": "Estimativa para arrendamentos habitacionais de renda livre com o coeficiente de {{year}}. Não é aconselhamento jurídico nem fiscal.",
         "oldRentReference": "Numa renda anterior a 1990 fora do NRAU, 1/15 do VPT dá {{reference}} por mês (artigos 3.º e 5.º do Decreto-Lei n.º 132/2023).",
@@ -8063,7 +8065,7 @@
           "accumulated": "Se a renda não subiu durante anos, os coeficientes desses anos multiplicam-se e o produto aplica-se uma vez. O Código Civil deixa recuperar os coeficientes de três anos, contados da data em que podias ter atualizado pela primeira vez (artigo 1077.º, n.º 2, alínea d)).",
           "rounding": "A renda que resulta da atualização é arredondada ao cêntimo seguinte, para cima (artigo 25.º do NRAU). O simulador faz o mesmo, por isso nunca te dá uma renda abaixo da que a lei permite.",
           "periodicity": "O coeficiente é anual. Se a renda for trimestral, semestral ou anual, o simulador aplica-o ao valor de cada período, mostra o equivalente mensal e conta os pagamentos do ano para o custo anual.",
-          "withholding": "Uma empresa com contabilidade organizada retém IRS na fonte sobre a renda: 25% em regra (artigo 101.º, n.º 1, alínea e), do Código do IRS) e 10% quando o arrendamento é só para habitação e a renda mensal não passa de {{limit}} (alínea f) e artigo 45.º-C do Estatuto dos Benefícios Fiscais, até 31 de dezembro de 2029). Nada é retido quando a retenção de cada pagamento fica abaixo de {{threshold}} (artigo 101.º-B, n.º 1, alínea d)). No exemplo, com uma empresa como inquilina, a retenção é {{withheld}} e chegam {{net}} ao senhorio.",
+          "withholding": "Uma empresa com contabilidade organizada retém 25% de IRS quando paga a renda (artigo 101.º, n.º 1, alínea e), do Código do IRS). Até 31 de dezembro de 2026 a taxa era de 10% quando o arrendamento era só para habitação e a renda mensal não passava de {{limit}} (alínea f) e artigo 45.º-C do Estatuto dos Benefícios Fiscais). O artigo 106.º, n.º 1, da Lei n.º 71-D/2026 revogou essa taxa a partir de 1 de janeiro de 2027; as páginas da Autoridade Tributária ainda podem mostrar o texto antigo. Nada é retido quando a retenção de cada pagamento fica abaixo de {{threshold}} (artigo 101.º-B, n.º 1, alínea d)). No exemplo, com uma empresa como inquilina, a retenção é {{withheld}} e chegam {{net}} ao senhorio.",
           "annual": "O impacto no orçamento é o aumento de um período vezes os pagamentos do ano e o custo anual é a renda nova vezes esses pagamentos. Outros encargos do ano ficam de fora."
         },
         "oldRentTitle": "Rendas anteriores a 1990",
@@ -8080,7 +8082,8 @@
         "sourceNrau": "Lei n.º 6/2006 (NRAU): coeficiente, arredondamento e rendas antigas",
         "sourceCivilCode": "Código Civil, artigo 1077.º: atualização anual e coeficientes em falta",
         "sourceWithholding": "Código do IRS, artigo 101.º: retenção na fonte sobre rendas",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, artigo 45.º-C e Decreto-Lei n.º 97/2026: taxa de 10% e limite da renda moderada",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, artigo 45.º-C e Decreto-Lei n.º 97/2026: taxa de 10% e limite da renda moderada, até 31 de dezembro de 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, artigo 106.º, n.º 1: fim da taxa de 10% a 1 de janeiro de 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: compensação aos senhorios e limites da renda",
         "nextCoefficient": "Os coeficientes desta tabela vão de {{firstYear}} a {{lastYear}}. O de {{lastYear}}, {{lastCoefficient}}, foi publicado pelo {{lastAct}}; o de {{nextYear}} sai até 30 de outubro de {{lastYear}} (artigo 24.º, n.º 2, do NRAU).",
         "reviewed": "Coeficientes e limites revistos a {{reviewed}}.",

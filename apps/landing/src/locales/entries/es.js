@@ -7964,7 +7964,7 @@ self.__WM_TRANSLATIONS__.es = {
       "title": "Calculadora de actualización de rentas",
       "shortName": "Actualización de rentas",
       "description": "Aplica el coeficiente oficial del año a tu renta y mira la renta nueva, la subida, lo que pesa en el presupuesto y lo que queda tras el IRPF retenido.",
-      "pageTitle": "Calculadora de actualización de rentas 2026",
+      "pageTitle": "Calculadora de actualización de rentas 2027",
       "pageDescription": "Calcula la renta nueva con el coeficiente del año o los coeficientes acumulados, la subida mensual y anual, el IRPF retenido y los límites del NRAU.",
       "subtitle": "Indica la renta, cada cuánto se paga y el año de la actualización. Mira el coeficiente oficial, la renta nueva y lo que cuesta a lo largo del año.",
       "fields": {
@@ -8006,7 +8006,7 @@ self.__WM_TRANSLATIONS__.es = {
       "tenantOptions": {
         "individual": "Particular, sin retención",
         "company": "Empresa con contabilidad organizada, retención del 25%",
-        "companyModerate": "Empresa, renta moderada, retención del 10%"
+        "companyModerate": "Empresa, renta moderada (10 % solo hasta 2026)"
       },
       "capsSection": {
         "title": "Renta anterior a 1990 (opcional)",
@@ -8036,6 +8036,8 @@ self.__WM_TRANSLATIONS__.es = {
         "yearsTitle": "Coeficientes que estás aplicando",
         "overThreeYears": "Han pasado más de tres años desde que podías haber actualizado por primera vez. El Código Civil solo permite aplicar tres años de coeficientes (artículo 1077, n.º 2, alínea d)), así que comprueba cuáles puedes usar todavía.",
         "moderateAboveLimit": "La renta mensual supera los {{limit}} de la renta moderada, así que el 10 % no se aplica y queda el tipo general del {{rate}} (Estatuto dos Benefícios Fiscais, artículo 45.º-C).",
+        "moderateRevoked": "La retención es del 25 % en las rentas pagadas desde el 1 de enero de 2027: el artículo 106.º, n.º 1, de la Lei n.º 71-D/2026 revocó el tipo del 10 % de las rentas moderadas. Las páginas de la Autoridad Tributaria portuguesa pueden mostrar todavía el texto antiguo.",
+        "moderateUntil2026": "El 10 % solo vale para las rentas pagadas hasta el 31 de diciembre de 2026. En las pagadas desde el 1 de enero de 2027 la retención es del 25 %, porque el artículo 106.º, n.º 1, de la Lei n.º 71-D/2026 revocó ese tipo. Las páginas de la Autoridad Tributaria portuguesa pueden mostrar todavía el texto antiguo.",
         "rounding": "La renta se redondea al céntimo siguiente, hacia arriba, una sola vez al final del cálculo, como manda el artículo 25.º del NRAU; la retención de IRS se redondea al céntimo más próximo. Todo en euros.",
         "coverage": "Estimación para arrendamientos de vivienda de renta libre con el coeficiente de {{year}}. No es asesoramiento jurídico ni fiscal.",
         "oldRentReference": "En una renta anterior a 1990 fuera del NRAU, 1/15 del VPT da {{reference}} al mes (artículos 3.º y 5.º del Decreto-Lei n.º 132/2023).",
@@ -8063,7 +8065,7 @@ self.__WM_TRANSLATIONS__.es = {
           "accumulated": "Si la renta no subió durante años, los coeficientes de esos años se multiplican y el producto se aplica una vez. El Código Civil deja recuperar los coeficientes de tres años, contados desde la fecha en que podías haber actualizado por primera vez (artículo 1077, n.º 2, alínea d)).",
           "rounding": "La renta que resulta de la actualización se redondea al céntimo siguiente, hacia arriba (artículo 25 del NRAU). El simulador hace lo mismo, por eso nunca te da una renta por debajo de la que permite la ley.",
           "periodicity": "El coeficiente es anual. Si la renta es trimestral, semestral o anual, el simulador lo aplica al importe de cada período, muestra el equivalente mensual y cuenta los pagos del año para el coste anual.",
-          "withholding": "Una empresa con contabilidad organizada retiene IRS sobre la renta: 25 % por regla general (artículo 101.º, n.º 1, alínea e), del Código do IRS) y 10 % cuando el arrendamiento es solo para vivienda y la renta mensual no pasa de {{limit}} (alínea f) y artículo 45.º-C del Estatuto dos Benefícios Fiscais, hasta el 31 de diciembre de 2029). No se retiene nada cuando la retención de cada pago queda por debajo de {{threshold}} (artículo 101.º-B, n.º 1, alínea d)). En el ejemplo, con una empresa como inquilina, la retención es {{withheld}} y llegan {{net}} al arrendador.",
+          "withholding": "Una empresa con contabilidad organizada retiene un 25 % de IRS cuando paga la renta (artículo 101.º, n.º 1, alínea e), del Código do IRS). Hasta el 31 de diciembre de 2026 el tipo era del 10 % cuando el arrendamiento era solo para vivienda y la renta mensual no pasaba de {{limit}} (alínea f) y artículo 45.º-C del Estatuto dos Benefícios Fiscais). El artículo 106.º, n.º 1, de la Lei n.º 71-D/2026 revocó ese tipo a partir del 1 de enero de 2027; las páginas de la Autoridad Tributaria portuguesa pueden mostrar todavía el texto antiguo. No se retiene nada cuando la retención de cada pago queda por debajo de {{threshold}} (artículo 101.º-B, n.º 1, alínea d)). En el ejemplo, con una empresa como inquilina, la retención es {{withheld}} y llegan {{net}} al arrendador.",
           "annual": "El impacto en el presupuesto es la subida de un período por los pagos del año y el coste anual es la renta nueva por esos pagos. Otros gastos del año quedan fuera."
         },
         "oldRentTitle": "Rentas anteriores a 1990",
@@ -8080,7 +8082,8 @@ self.__WM_TRANSLATIONS__.es = {
         "sourceNrau": "Lei n.º 6/2006 (NRAU): coeficiente, redondeo y rentas antiguas",
         "sourceCivilCode": "Código Civil, artículo 1077: actualización anual y coeficientes pendientes",
         "sourceWithholding": "Código do IRS, artículo 101: retención sobre rentas",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, artículo 45.º-C y Decreto-Lei n.º 97/2026: el 10 % y el límite de la renta moderada",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, artículo 45.º-C y Decreto-Lei n.º 97/2026: el 10 % y el límite de la renta moderada, hasta el 31 de diciembre de 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, artículo 106.º, n.º 1: fin del tipo del 10 % el 1 de enero de 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: compensación a los arrendadores y límites de la renta",
         "nextCoefficient": "Los coeficientes de esta tabla van de {{firstYear}} a {{lastYear}}. El de {{lastYear}}, {{lastCoefficient}}, lo publicó el {{lastAct}}; el de {{nextYear}} sale antes del 30 de octubre de {{lastYear}} (artículo 24.º, n.º 2, del NRAU).",
         "reviewed": "Coeficientes y límites revisados el {{reviewed}}.",

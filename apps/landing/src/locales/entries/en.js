@@ -7964,7 +7964,7 @@ self.__WM_TRANSLATIONS__.en = {
       "title": "Rent update calculator",
       "shortName": "Rent update",
       "description": "Apply the year's official coefficient to your rent and see the new rent, the increase, what it adds to the year's budget and what is left after the IRS withheld.",
-      "pageTitle": "Portugal rent update calculator 2026",
+      "pageTitle": "Portugal rent update calculator 2027",
       "pageDescription": "Work out the new rent with the year's coefficient or the accumulated ones, the monthly and yearly increase, the IRS withheld and the NRAU limits.",
       "subtitle": "Enter the rent, how often it is paid and the year of the update. See the official coefficient, the new rent and what it costs over the year.",
       "fields": {
@@ -8006,7 +8006,7 @@ self.__WM_TRANSLATIONS__.en = {
       "tenantOptions": {
         "individual": "Private individual, no withholding",
         "company": "Company with organised accounting, 25% withheld",
-        "companyModerate": "Company, moderate rent, 10% withheld"
+        "companyModerate": "Company, moderate rent (10% until 2026 only)"
       },
       "capsSection": {
         "title": "A rent from before 1990 (optional)",
@@ -8036,6 +8036,8 @@ self.__WM_TRANSLATIONS__.en = {
         "yearsTitle": "The coefficients you are applying",
         "overThreeYears": "More than three years have gone by since you could first have updated. The Civil Code only allows the coefficients of three years (article 1077, no. 2, alínea d)), so check which ones still apply.",
         "moderateAboveLimit": "The monthly rent is above the {{limit}} of a moderate rent, so the 10% rate does not apply and the general {{rate}} rate stands (Estatuto dos Benefícios Fiscais, article 45.º-C).",
+        "moderateRevoked": "25% is withheld from rent paid since 1 January 2027: article 106.º, no. 1, of Lei n.º 71-D/2026 revoked the 10% rate for moderate rents. The tax authority's own pages may still show the old text.",
+        "moderateUntil2026": "The 10% only covers rent paid up to 31 December 2026. From rent paid since 1 January 2027, 25% is withheld, because article 106.º, no. 1, of Lei n.º 71-D/2026 revoked that rate. The tax authority's own pages may still show the old text.",
         "rounding": "The rent is rounded up to the next cent once, at the end of the calculation, as NRAU article 25 requires; the IRS withheld is rounded to the nearest cent. Everything in euros.",
         "coverage": "An estimate for free-market residential leases with the {{year}} coefficient. Not legal or tax advice.",
         "oldRentReference": "On a lease from before 1990 that stayed outside the NRAU, 1/15 of the VPT comes to {{reference}} a month (Decreto-Lei n.º 132/2023, articles 3 and 5).",
@@ -8063,7 +8065,7 @@ self.__WM_TRANSLATIONS__.en = {
           "accumulated": "Where the rent did not go up for years, those years' coefficients are multiplied and the product applied once. The Civil Code allows the coefficients of three years, counted from the date you could first have updated (article 1077, no. 2, alínea d)).",
           "rounding": "The rent that comes out of the update is rounded up to the next whole cent (article 25 of the NRAU). The calculator does the same, so it never quotes a rent below the one the law allows.",
           "periodicity": "The coefficient is yearly. On a quarterly, half-yearly or yearly rent the calculator applies it to the amount of each period, shows the monthly equivalent and counts the year's payments for the yearly cost.",
-          "withholding": "A company with organised accounting withholds IRS from the rent: 25% as a rule (CIRS article 101, no. 1, alínea e)) and 10% where the lease is for housing only and the monthly rent stays within {{limit}} (alínea f) and Estatuto dos Benefícios Fiscais article 45.º-C, up to 31 December 2029). Nothing is withheld when each payment's retention comes to less than {{threshold}} (article 101.º-B, no. 1, alínea d)). In the example, with a company as the tenant, {{withheld}} is withheld and {{net}} reaches the landlord.",
+          "withholding": "A company with organised accounting withholds 25% IRS when it pays the rent (CIRS article 101, no. 1, alínea e)). Up to 31 December 2026 the rate was 10% where the lease was for housing only and the monthly rent stayed within {{limit}} (alínea f) and Estatuto dos Benefícios Fiscais article 45.º-C). Article 106.º, no. 1, of Lei n.º 71-D/2026 revoked that rate from 1 January 2027; the tax authority's own pages may still show the old text. Nothing is withheld when each payment's retention comes to less than {{threshold}} (article 101.º-B, no. 1, alínea d)). In the example, with a company as the tenant, {{withheld}} is withheld and {{net}} reaches the landlord.",
           "annual": "The impact on the budget is one period's increase times the year's payments, and the yearly cost is the new rent times those payments. Other charges over the year are left out."
         },
         "oldRentTitle": "Rents from before 1990",
@@ -8080,7 +8082,8 @@ self.__WM_TRANSLATIONS__.en = {
         "sourceNrau": "Lei n.º 6/2006 (NRAU): the coefficient, the rounding and old rents",
         "sourceCivilCode": "Código Civil, article 1077: the yearly update and the missed coefficients",
         "sourceWithholding": "Código do IRS, article 101: the withholding on rent",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, article 45.º-C and Decreto-Lei n.º 97/2026: the 10% rate and the moderate rent ceiling",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, article 45.º-C and Decreto-Lei n.º 97/2026: the 10% rate and the moderate rent ceiling, up to 31 December 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, article 106.º, no. 1: the 10% rate ends on 1 January 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: the landlord compensation and the rent limits",
         "nextCoefficient": "The coefficients on this page run from {{firstYear}} to {{lastYear}}. The {{lastYear}} one, {{lastCoefficient}}, came with {{lastAct}}; the {{nextYear}} one is published by 30 October {{lastYear}} (NRAU article 24, no. 2).",
         "reviewed": "Coefficients and limits reviewed on {{reviewed}}.",

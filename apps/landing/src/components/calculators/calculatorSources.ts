@@ -101,6 +101,7 @@ export function rentUpdateSources(t: Translate): CalculatorSource[] {
     { label: k("sourceCivilCode"), url: "https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=775&tabela=leis" },
     { label: k("sourceWithholding"), url: RENT_UPDATE_LIMITS_2026.withholdingSourceUrl },
     { label: k("sourceModerate"), url: RENT_UPDATE_LIMITS_2026.moderateRateSourceUrl },
+    { label: k("sourceModerateRevocation"), url: RENT_UPDATE_LIMITS_2026.moderateRevocationSourceUrl },
     { label: k("sourceDispensation"), url: RENT_UPDATE_LIMITS_2026.dispensationSourceUrl },
     { label: k("sourceCompensation"), url: RENT_UPDATE_LIMITS_2026.compensationSourceUrl },
   ];
