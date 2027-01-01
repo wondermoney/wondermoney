@@ -54,6 +54,10 @@ updates:
       # fails (vitest-dev/vitest#12288). A later jsdom needs a Vitest release with that fix.
       - dependency-name: jsdom
         versions: ['31.3.0']
+      # @tanstack/oracles (0.0.11) needs fast-check 4: under 5 none of the *.oracle.ts files load, and
+      # the type-check still passes. Move them together once a release supports 5.
+      - dependency-name: fast-check
+        update-types: ['version-update:semver-major']
       # kysely is pinned by @mikro-orm/sql; the API's copy must be the same version, so it moves
       # by hand together with a MikroORM update.
       - dependency-name: kysely
