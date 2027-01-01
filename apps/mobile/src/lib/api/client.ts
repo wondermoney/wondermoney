@@ -17,7 +17,7 @@ import {
 import { describeContractDrift, type ContractDrift } from './contract-drift'
 import { ApiError, MATCH_LINKS } from './errors'
 import { parsePairedEntryQuestion } from './paired-entry-question'
-import type { WriteDispatchState } from './errors'
+import type { ApiErrorOptions, WriteDispatchState } from './errors'
 import { requestLimitMs, STREAM_SILENCE_LIMIT_MS } from './request-limits'
 import {
   parseCommonErrorEnvelope,
@@ -189,16 +189,17 @@ const throwTrustedAuthError = async (
 }
 
 /**
- * A write for which there was no token to send it with. An ended session and a missing second factor
+ * A request for which there was no token to send it with. An ended session and a missing second factor
  * say so; anything else is a check that got no answer, usually because the server can't be reached.
- * That write never left the phone, and it is no loss of access, which is how `auth-session` reads.
+ * That is no loss of access, which is how `auth-session` reads. A write is marked as never having left
+ * the phone (`pre-dispatch`).
  */
-const throwUnsentWriteError = async (authRecovery: AuthRecoveryCoordinatorPort): Promise<never> => {
+const throwNoTokenError = async (authRecovery: AuthRecoveryCoordinatorPort, options?: ApiErrorOptions): Promise<never> => {
   const result = await authRecovery.recoverTrustedUnauthorized().catch(() => null)
   if (result && result.status !== 'auth-session') {
     throw new ApiError(result.status === 'mfa-required' ? 'mfa-required' : 'auth-session', 401)
   }
-  throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
+  throw new ApiError('network', undefined, options)
 }
 
 const responseBodyForSchema = (
@@ -368,6 +369,10 @@ export const createApiClient = ({
           ignoreStops()
           return throwTrustedAuthError(authRecovery)
         }
+        const throwNoToken = () => {
+          ignoreStops()
+          return throwNoTokenError(authRecovery)
+        }
         assertCurrent(operationScope, lease, signal)
 
         let initial: TokenSnapshotResult
@@ -375,10 +380,10 @@ export const createApiClient = ({
           initial = await authRecovery.getTokenSnapshot()
         } catch {
           assertCurrent(operationScope, lease, signal)
-          throw new ApiError('auth-session')
+          return throwNoToken()
         }
         assertCurrent(operationScope, lease, signal)
-        if (initial.status === 'unavailable') return throwAuthError()
+        if (initial.status === 'unavailable') return throwNoToken()
 
         let response: HttpResponse
         try {
@@ -395,10 +400,10 @@ export const createApiClient = ({
           refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
         } catch {
           assertCurrent(operationScope, lease, signal)
-          return throwAuthError()
+          return throwNoToken()
         }
         assertCurrent(operationScope, lease, signal)
-        if (refreshed.status === 'unavailable') return throwAuthError()
+        if (refreshed.status === 'unavailable') return throwNoToken()
 
         try {
           response = await dispatch(endpoint, refreshed.snapshot, signal, 1, options)
@@ -458,7 +463,7 @@ export const createApiClient = ({
             initial = { status: 'unavailable' }
           }
           if (signal.aborted) throw new SessionOperationCancelledError()
-          if (initial.status === 'unavailable') return throwUnsentWriteError(authRecovery)
+          if (initial.status === 'unavailable') return throwNoTokenError(authRecovery, { writeDispatchState: 'pre-dispatch' })
           if (canSend && !canSend(initial.snapshot.accessToken)) throw new SessionOperationCancelledError()
 
           let response: HttpResponse
