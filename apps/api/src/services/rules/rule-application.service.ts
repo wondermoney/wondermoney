@@ -87,7 +87,6 @@ async function toEvaluableRules(em: EntityManager, rules: Rule[], tenantKey: num
       active: rule.active,
       conditions: conditions.data,
       match: match.data,
-      name: rule.name,
       ownerAppuserKey: rule.ownerAppuserKey?.appuserKey ?? null,
       position: rule.position,
       ruleKey: rule.ruleKey,
@@ -96,7 +95,7 @@ async function toEvaluableRules(em: EntityManager, rules: Rule[], tenantKey: num
     }];
   });
   const presetKeys = await presetRuleKeys(em, valid, tenantKey);
-  return valid.map(({ name: _name, ...rule }) => ({ ...rule, preset: presetKeys.has(rule.ruleKey) }));
+  return valid.map((rule) => ({ ...rule, preset: presetKeys.has(rule.ruleKey) }));
 }
 
 /** The members a private account is shared with for `write`, when its shares are loaded. */

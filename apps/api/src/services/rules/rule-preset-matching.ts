@@ -9,19 +9,23 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { getRef } from '@utils/em-helpers';
 
 import type { EvaluableRule } from './rule-engine';
-import { exportedRuleSchema } from './rule-export.schema';
+import { type ExportedRule, exportedRuleSchema } from './rule-export.schema';
 
-const byName = Map.groupBy(RULE_PRESETS.flatMap((preset) => preset.rules.map((rule) => exportedRuleSchema.parse(rule))), (rule) => rule.name);
+// The text narrows the search. All conditions and actions must still match.
+const firstDescription = (rule: EvaluableRule | ExportedRule) => rule.conditions.find((condition) => condition.field === 'description')?.value;
+const presets = RULE_PRESETS.flatMap((preset) => preset.rules.map((rule) => exportedRuleSchema.parse(rule)));
+const byDescription = Map.groupBy(presets, firstDescription);
 
 /**
  * Installed presets are ordinary rules with no origin field. Match the entire definition, so
  * older installs and exact copies behave alike, and changing a category or condition makes a
- * rule personal. Reordering and switching a rule off and on leave its definition intact.
+ * rule personal. The editor previews the same definition without a name or switches. Renaming,
+ * reordering and changing whether later rules run leave this rule's category priority intact.
  * Resolve only candidate references, once per run, including merchants linked at import.
  */
-export async function presetRuleKeys(em: EntityManager, rules: (EvaluableRule & { name: string })[], tenantKey: number): Promise<Set<number>> {
-  const candidates = rules.flatMap((rule) => (byName.get(rule.name) ?? [])
-    .filter((preset) => preset.match === rule.match && preset.stopProcessing === rule.stopProcessing
+export async function presetRuleKeys(em: EntityManager, rules: readonly EvaluableRule[], tenantKey: number): Promise<Set<number>> {
+  const candidates = rules.flatMap((rule) => (byDescription.get(firstDescription(rule)) ?? [])
+    .filter((preset) => preset.match === rule.match
       && isDeepStrictEqual(preset.conditions, rule.conditions) && preset.actions.length === rule.actions.length)
     .map((preset) => ({ preset, rule })));
   const actions = candidates.flatMap(({ rule }) => rule.actions);
