@@ -128,7 +128,8 @@ export default class PortfolioCsvParsePreviewService {
     const blockingRows = duplicateRows + invalidRows + needsAssetReviewRows;
     const userSkippedRows = 0;
     const skippedRows = userSkippedRows;
-    const status = recomputeImportSessionStatus(persistedRows, []);
+    // Until the assets have been found, even a file with every column known cannot be confirmed.
+    const status = readyRows > 0 ? PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW : recomputeImportSessionStatus(persistedRows, []);
     session.status = status;
     session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: false, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status, totalRows, userSkippedRows };
     // Consolidated: transitions confirm rule (was `readyRows > 0`). Computed after
@@ -137,14 +138,13 @@ export default class PortfolioCsvParsePreviewService {
     session.summaryJson = { ...session.summaryJson, canConfirm: confirmable };
     await DI.em.persist([session, ...persistedRows]).flush();
     const resolveImportSessionAssets = deps.resolveImportSessionAssets ?? defaultResolveImportSessionAssets;
-    // The assets are searched for without a lock, and by then the person can have confirmed the import.
+    // Only write the summary back if the session still has the status returned by asset lookup.
     let storedStatus = status;
     if (readyRows > 0) {
       try {
         const resolution = await resolveImportSessionAssets({ importSessionId: input.importSessionId });
         storedStatus = resolution.status;
-        const resolvedStatus = resolution.status === PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW ? PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW : session.status;
-        if (resolvedStatus !== session.status) session.status = resolvedStatus;
+        session.status = resolution.status === PortfolioImportSessionStatus.READY_TO_IMPORT && blockingRows > 0 ? PortfolioImportSessionStatus.PARTIAL : resolution.status;
         session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: canConfirm(session), duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
         await portfolioImportSessionService.saveIfStill(session, storedStatus, [session]);
         return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };

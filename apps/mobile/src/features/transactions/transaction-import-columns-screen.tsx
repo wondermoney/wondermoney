@@ -57,8 +57,9 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
   const { t } = useTranslation()
   const palette = usePalette()
   const { busy, failure, mapping, preview, unmatched } = state
-  const [adjusting, setAdjusting] = useState(preview.source === 'none' || preview.ambiguousDateFormat || !!preview.ambiguousDecimalSeparator)
+  const [adjusting, setAdjusting] = useState(preview.source === 'none' || preview.ambiguousDateFormat || !!preview.ambiguousDecimalSeparator || !!preview.ambiguousDirection)
   const incomplete = mapping && !isStatementMappingComplete(mapping)
+  const incompleteHint = t(preview.ambiguousDirection ? 'transactionImport.columns.ambiguousDirection' : 'transactionImport.columns.source.none')
   const readFailed = failure?.step === 'read'
   const canReadAgain = readFailed && isStatementMappingComplete(mapping)
   // Once the person's own columns read rows, there is nothing left to match; a full set that failed is read again instead.
@@ -68,7 +69,7 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
   const announcement = busy ? null
     : matchable?.retried && failure?.step !== 'match' ? t(RETRY_ANSWER[matchable.problem])
       : failure ? t(`transactionImport.failures.${failure.reason}`)
-        : incomplete ? t('transactionImport.columns.source.none') : summaryLines(preview, locale, t).join(' ')
+        : incomplete ? incompleteHint : summaryLines(preview, locale, t).join(' ')
   useEffect(() => {
     if (announcement) AccessibilityInfo.announceForAccessibility(announcement)
   }, [announcement])
@@ -82,7 +83,7 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
           <Text numberOfLines={1} variant="metaStrong">{state.fileName}</Text>
 
           {readFailed ? null : incomplete ? (
-            <Text tone="muted" variant="meta">{t('transactionImport.columns.source.none')}</Text>
+            <Text tone="muted" variant="meta">{incompleteHint}</Text>
           ) : <PreviewSummary locale={locale} preview={preview} />}
 
           {failure ? (
@@ -150,6 +151,7 @@ function summaryLines(preview: StatementPreviewDto, locale: string, t: TFunction
   return [
     hasRows ? (range ? `${found}, ${range}` : found) : null,
     sourceLine(preview, t),
+    preview.ambiguousDirection ? t('transactionImport.columns.ambiguousDirection') : null,
     preview.invalidRows > 0 ? t('transactionImport.columns.invalidRows', { count: preview.invalidRows }) : null,
     preview.ambiguousDateFormat && hasRows ? t(`transactionImport.columns.ambiguousDates.${preview.mapping?.dateFormat ?? 'DMY'}`) : null,
     preview.ambiguousDecimalSeparator && hasRows ? t(preview.mapping?.decimalSeparator === ',' ? 'transactionImport.columns.decimalComma' : 'transactionImport.columns.decimalPoint') : null,
@@ -210,7 +212,7 @@ function ColumnPickers({ headers, mapping, onChange, disabled }: {
     if (next !== current) onChange(apply())
   }
 
-  const column = (field: 'amount' | 'credit' | 'date' | 'debit' | 'description', optional = false) => {
+  const column = (field: 'amount' | 'credit' | 'date' | 'debit' | 'description' | 'direction', optional = false) => {
     const value = mapping.columns[field]
     return (
       <SelectField
@@ -245,7 +247,7 @@ function ColumnPickers({ headers, mapping, onChange, disabled }: {
         placeholder={t('transactionImport.columns.pick')}
         value={layout}
       />
-      {layout === 'two' ? <>{column('debit', true)}{column('credit', true)}</> : column('amount')}
+      {layout === 'two' ? <>{column('debit', true)}{column('credit', true)}</> : <>{column('amount')}{column('direction', true)}</>}
       <SelectField
         disabled={disabled}
         label={t('transactionImport.columns.dateFormat')}

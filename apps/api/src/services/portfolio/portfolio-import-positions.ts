@@ -222,7 +222,9 @@ export async function updatePositionRowInclusion(input: UpdatePositionRowInclusi
 
     const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { populate: ['financialAssetKey'] });
     if ('allExistingTrades' in input) {
-      for (const row of rows.filter(isHeldBackCandidate)) row.normalizedJson = { ...row.normalizedJson, includeWithExistingTrades: input.allExistingTrades };
+      const candidates = rows.filter(isHeldBackCandidate);
+      if (!candidates.length) throw new ConflictError('No positions with existing trades to review');
+      for (const row of candidates) row.normalizedJson = { ...row.normalizedJson, includeWithExistingTrades: input.allExistingTrades };
     }
     const rowsById = new Map(rows.map((row) => [row.portfolioImportRowKey, row]));
     for (const decision of decisions) {

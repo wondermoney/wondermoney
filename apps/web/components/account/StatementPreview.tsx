@@ -63,7 +63,7 @@ export default function StatementPreview({
   const formatDate = useFormatShortDate();
   const incomplete = mapping && !isStatementMappingComplete(mapping);
   const hasRows = !incomplete && !readFailed && preview.totalRows > 0;
-  const needsCheck = !!(preview.ambiguousDateFormat || preview.ambiguousDecimalSeparator);
+  const needsCheck = !!(preview.ambiguousDateFormat || preview.ambiguousDecimalSeparator || preview.ambiguousDirection);
 
   const sourceLine = () => {
     if (incomplete) return t("import-statement-source-none");
@@ -101,6 +101,11 @@ export default function StatementPreview({
         {!incomplete && preview.invalidRows > 0 ? (
           <p className="text-muted-foreground">
             {t("import-statement-invalid-rows", { count: preview.invalidRows })}
+          </p>
+        ) : null}
+        {preview.ambiguousDirection ? (
+          <p className="text-muted-foreground">
+            {t("import-statement-ambiguous-direction")}
           </p>
         ) : null}
         {preview.ambiguousDateFormat && hasRows ? (
@@ -268,7 +273,10 @@ function ColumnPickers({
           {column("credit", true)}
         </>
       ) : (
-        column("amount")
+        <>
+          {column("amount")}
+          {column("direction", true)}
+        </>
       )}
       <Picker
         disabled={disabled}

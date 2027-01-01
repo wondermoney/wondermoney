@@ -105,7 +105,12 @@ imports:
     - portfolio-actions
     - portfolio-import
   sources:
+    - apps/api/src/services/account/account-statement-reader.ts
+    - apps/api/src/services/account/account-statement-detection.service.ts
+    - apps/api/src/services/transaction-import/statement-line-ids.ts
     - apps/web/components/account
+    - apps/web/lib/api/account/usePreviewAccountCsvImport.ts
+    - apps/web/lib/account/statement-mapping.ts
     - apps/web/components/portfolio
     - apps/web/components/import
     - apps/web/components/layout/PageActionsMenu.tsx
@@ -126,6 +131,9 @@ native-ledger:
     - ledger-review
     - pending-changes
   sources:
+    - apps/api/src/services/account/account-statement-reader.ts
+    - apps/api/src/services/account/account-statement-detection.service.ts
+    - apps/api/src/services/transaction-import/statement-line-ids.ts
     - apps/mobile/src/features/transactions
     - apps/mobile/src/features/assistant-proposals
     - apps/mobile/src/app/(app)/accounts/transactions/import.tsx
