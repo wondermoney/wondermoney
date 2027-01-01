@@ -1,0 +1,129 @@
+---
+title: Datenschutz
+description: Wie WonderMoney persönliche und finanzielle Daten speichert und verwendet.
+---
+
+WonderMoney speichert Kontodaten in dem Haushalt, zu dem Ihr WonderMoney-Konto gehört. Im Haushalt liegen die Konten, Einstellungen und Daten, die zu ihm gehören.
+
+Auf verbundene Konten hat WonderMoney nur Lesezugriff. Es kann kein Geld bewegen, keine Zahlungen auslösen und keine Daten bei Ihrer Bank ändern. WonderMoney ist kostenlos, enthält keine Werbung und verkauft keine Finanzdaten.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/data-privacy-connections.png"
+  alt="Bereich mit den Bankanbindungen, in dem verbundene Dienste und ihr reiner Lesezugriff verwaltet werden."
+  caption="Bei den Bankanbindungen prüfen Sie den reinen Lesezugriff, der zu Ihrem WonderMoney-Konto gehört (Bildschirm auf Englisch)."
+  width={1192}
+  height={900}
+/>
+
+## Wie die Einwilligung funktioniert [#how-consent-works]
+
+Mit der Registrierung akzeptieren Sie die Nutzungsbedingungen und die Datenschutzerklärung. Der KI-Assistent hat eine eigene Einwilligung, die mit Ihrem WonderMoney-Konto gespeichert wird: siehe [Einwilligung für den KI-Assistenten](/de/docs/settings-security-privacy/ai-assistant-consent).
+
+## Nutzungsstatistik und Absturzberichte [#analytics-and-crash-reports]
+
+Beim gehosteten Dienst sind die Nutzungsstatistik (PostHog) und die Absturzberichte (Sentry) auf der Website wonder.money, in der Web-App und in der mobilen App standardmäßig eingeschaltet. Es wird nicht vorher gefragt. Sie können beides jederzeit ausschalten, und die Rechtsgrundlage steht in der [Datenschutzerklärung (auf Englisch)](/about/privacy-policy). Der Google Tag Manager und die Werbemessung sind ausgeschaltet, bis Sie sie einschalten.
+
+| Wo | Hier ausschalten | Wo die Auswahl gespeichert wird |
+|---|---|---|
+| Website wonder.money | [**Analyse-Einstellungen**](https://wonder.money/de#analytics-settings), auch unten auf jeder Seite verlinkt: Schalten Sie **Analyse** aus und wählen Sie dann **Auswahl speichern** | In diesem Browser |
+| Web-App | **Einstellungen → Datenschutz → Nutzungsstatistik und Absturzberichte**: **Nutzungsstatistik** und **Absturzberichte** | In Ihrem WonderMoney-Konto, sodass sie in jedem Browser und in der mobilen App gilt, und in diesem Browser |
+| Mobile App | **Mehr → Einstellungen → Datenschutz**: **Nutzungsstatistik** und **Absturzberichte** | In Ihrem WonderMoney-Konto und auf dem Gerät |
+
+- Die **Nutzungsstatistik** der Apps sendet den Namen jeder Seite, die Sie öffnen, nie deren Adresse, und eine kurze, feste Liste von Schritten, zum Beispiel das Abschließen der Einrichtung oder eines Imports oder einen Import, der abgebrochen ist, mit einer festen Kategorie für den Grund ([die vollständige Liste](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). Öffnen Sie die Web-App über einen Link in einer der optionalen E-Mails, etwa dem Wochenrückblick, sagt eines dieser Ereignisse, welche E-Mail es war. Der Link nennt die E-Mail für alle auf dieselbe Weise, und wir verfolgen nicht, ob Sie eine E-Mail öffnen. Sitzungsaufzeichnung und Zuordnung zu einer E-Mail-Adresse sind ausgeschaltet. Solange Sie angemeldet sind, tragen die Ereignisse eine zufällige Kennung für Ihr WonderMoney-Konto, nie Ihre E-Mail-Adresse oder Ihren Namen. Davor ist es eine zufällige Kennung, die nur gilt, bis die Seite neu geladen oder die App geschlossen wird, weil PostHog keine Kennung im Speicher der App ablegt. Wenn Sie sich in der Web-App registrieren, wird die Kennung der Registrierungsseite mit dem neuen WonderMoney-Konto verknüpft, damit die Schritte dieser Registrierung dazuzählen. Derselbe Schalter gilt für die **Ereignisse des Dienstes** weiter unten.
+- **Absturzberichte** senden den Fehler und die Stelle im Code, an der er aufgetreten ist, mit den Versionen von Browser oder App, Gerät und System. In der Web-App enthalten sie eine kurze Aufzeichnung des Bildschirms aus den Momenten vor dem Fehler, in der alle Texte, Eingaben und Bilder verborgen sind, und nie von den Seiten für die Einladung in einen Haushalt, das Abbestellen oder das Zurücksetzen des Passworts oder von der Seite zur Einwilligung, auf der Sie einem KI-Client wie ChatGPT die Verbindung erlauben. Die mobile App sendet keine Screenshots oder Aufzeichnungen. Absturzberichte werden nie mit Ihrem WonderMoney-Konto verknüpft. Unsere Server melden ihre eigenen Fehler unabhängig von Ihrer Auswahl.
+- Vor der Anmeldung richtet sich eine App nach der letzten Auswahl in diesem Browser oder auf diesem Gerät und ist eingeschaltet, wenn keine getroffen wurde. Solange Sie angemeldet sind, gilt die Auswahl Ihres WonderMoney-Kontos (in einem Browser oder auf einem Gerät ohne gespeicherte Auswahl beginnt nichts, bis sie abgerufen ist), und die App behält eine Kopie auf dem Gerät, damit sie ab dem Beginn des nächsten Besuchs und nach dem Abmelden gilt. Haben Sie die frühere Abfrage zur Analyse in der Web-App abgelehnt, bleibt die Nutzungsstatistik in diesem Browser ausgeschaltet, bis Sie sie dort einschalten.
+- Der **Google Tag Manager** wird in der Web-App nur geladen, wenn Sie ihn unter **Einstellungen → Datenschutz** einschalten, und nur in diesem Browser. Der Schalter erscheint nur auf einem Server, auf dem ein Container eingerichtet ist.
+- Ein selbst gehosteter Server sendet nichts an PostHog oder Sentry von WonderMoney. Seine Web-App lädt Nutzungsstatistik oder Absturzberichte nur, wenn die Person, die ihn betreibt, sie einrichtet (siehe [Analytics](/de/docs/self-hosting/configure#analytics)), und die mobile App sendet Nutzungsereignisse und Absturzberichte nur, solange sie mit dem Server verbunden ist, für den sie erstellt wurde.
+
+### Die Website wonder.money [#the-wondermoney-website]
+
+Die Website zeigt kein Banner. PostHog wird bei Ihrem ersten Besuch geladen und zählt Seitenaufrufe und bei den kostenlosen Tools und Ressourcenlisten, welches Tool Sie verwendet haben und welchem Eintrag oder nächsten Schritt Sie gefolgt sind, unter dem Namen der Seite, nie mit den Beträgen, die Sie in ein Tool eingeben. PostHog speichert bis zu einem Jahr eine zufällige Kennung für Ihren Browser in einem Cookie und im Speicher des Browsers. Wenn Sie in den **Analyse-Einstellungen** **Analyse** ausschalten, endet das, die Kennung und der Speicher von PostHog werden aus dem Browser gelöscht, und die Auswahl bleibt in diesem Browser gespeichert, sodass PostHog bei späteren Besuchen nicht geladen wird. Haben Sie die Analyse im früheren Banner der Website abgelehnt, gilt diese Auswahl weiterhin. **Werbung**, im selben Fenster, ist ausgeschaltet, bis Sie sie einschalten: Dann wird der Google Tag Manager geladen, mit den Kampagnen- und Meta-Kennungen, die Werbung messen.
+
+Ein Link von einer Tool- oder Listenseite zur Registrierung nennt die Seite. Außer wenn Sie die Nutzungsstatistik in der Web-App ausgeschaltet haben, wird diese Seite mit der Registrierung Ihres WonderMoney-Kontos festgehalten, und die Ereignisse für Ihr erstes Budget und Ihr erstes Ziel können ihr zugerechnet werden. So sehen wir, welche kostenlosen Tools dazu führen, dass Menschen WonderMoney nutzen. Ist sie auf der Website oder in der Web-App ausgeschaltet, wird nichts festgehalten, und der Name der Seite wird im Analysedienst gespeichert, nicht in Ihrem WonderMoney-Konto oder dessen Export.
+
+Ab Version 1.0.31 kann auch die Android-App beim gehosteten Dienst die Seite festhalten, bei einer neuen Registrierung per E-Mail, mit Google oder mit Single Sign-on. Sobald der Server bestätigt hat, dass das WonderMoney-Konto neu ist, fragt die App Google Play, welcher Link zur Installation geführt hat, und sendet mit der Registrierung nur den Namen einer Seite, die sie kennt. Sie fragt nicht, wenn die **Nutzungsstatistik** auf diesem Smartphone ausgeschaltet ist.
+
+Die Seitenaufrufe, die PostHog auf der Website zählt, enthalten auch, wie schon immer, die Seite, von der Sie gekommen sind, und die Kampagnenparameter im Link. Die Website selbst ermittelt nur, welche von fünf groben Arten von Ort das war: ein KI-Assistent, eine Suchmaschine, ein soziales Netzwerk, keine andere Website (ein direkter Besuch) oder irgendeine andere Website. Abgesehen vom eigenen Speicher von PostHog und Ihrer Auswahl ist diese Art das Einzige, was die Website in Ihrem Browser speichert, für den Rest des Besuchs in diesem Tab. Der Link zur Registrierung gibt sie an die Web-App weiter, die sie unter derselben Bedingung wie den Namen der Seite zur Registrierung Ihres WonderMoney-Kontos hinzufügt. So sehen wir, wie viele Menschen über KI-Assistenten kommen. Der Link enthält auch die zufällige Kennung, die PostHog Ihrem Browser auf der Website gegeben hat: Außer wenn die Nutzungsstatistik in der Web-App oder für Ihr WonderMoney-Konto ausgeschaltet ist, teilt der Server PostHog beim Erstellen Ihres WonderMoney-Kontos mit, dass diese Kennung und Ihr WonderMoney-Konto dieselbe Person sind. Die Besuche der Website, die zu Ihrer Registrierung geführt haben, zählen damit zu den Ereignissen Ihres WonderMoney-Kontos. Ab dann sind die Besuche der Website in diesem Browser, vor und nach Ihrer Registrierung, mit Ihrem WonderMoney-Konto verknüpft. Der Browser behält die Kennung bis zu einem Jahr. Auf einem Computer, den Sie mit anderen teilen, zählen also auch deren Besuche zu Ihrem WonderMoney-Konto. Um das zu beenden, schalten Sie auf der Website in den **Analyse-Einstellungen** **Analyse** aus, wodurch die Kennung gelöscht wird, oder löschen Sie die Daten der Website in Ihrem Browser, wodurch er eine neue Kennung bekommt.
+
+### Ereignisse des Dienstes [#service-events]
+
+Beim gehosteten Dienst sendet auch die API eine kurze, feste Liste von **Ereignissen des Dienstes**: dass Sie sich registriert oder angemeldet haben, dass Sie WonderMoney an einem bestimmten Tag genutzt haben (höchstens einmal am Tag je für Web, mobile App und API, nur mit der Angabe, welches davon), dass Sie ein Konto, ein Budget, ein Ziel oder ein Portfolio erstellt haben, dass Sie selbst eine Transaktion zu einem Portfolio hinzugefügt haben (mit ihrer Art, etwa Kauf oder Dividende), dass Sie einen Import abgeschlossen haben oder dass er nach dem Import einiger Zeilen abgebrochen ist (mit dem Dateiformat und, wenn er abgebrochen ist oder eine Zeile abgelehnt wurde, wie viele Zeilen abgelehnt wurden, als Bereich wie 2 bis 9, und einer festen Kategorie für den Hauptgrund), wie eine Bankanbindung oder Synchronisierung verlaufen ist (mit dem Anbieter und einer festen Fehlerkategorie), dass Sie jemanden in Ihren Haushalt eingeladen haben oder einem beigetreten sind (mit der Rolle, nie mit der Adresse), dass Sie einen KI-Client verbunden oder getrennt haben (nur mit der Angabe ChatGPT, Claude, lokal oder sonstiger) und dass Sie Ihr WonderMoney-Konto gelöscht haben. Die Ereignisse enthalten auch das Land, aus dem Sie sich registriert haben, als Code aus zwei Buchstaben, den der Server mit der Offline-Datenbank von DB-IP aus der Netzwerkadresse bei Ihrer Registrierung ermittelt. Die Adresse selbst wird nie gespeichert. Die WonderMoney-Konten unseres Teams und alle, deren Adresse mit `test+` beginnt, sind als intern markiert, damit wir sie in den Zahlen weglassen können. Die Adresse wird nicht gesendet. Die Ereignisse sind einer zufälligen Kennung für Ihr WonderMoney-Konto zugeordnet, nie Ihrer E-Mail-Adresse oder Ihrem Namen, und enthalten keine Beträge, Salden, Namen oder anderen Inhalte. Daran sehen wir, ob der Dienst funktioniert und welche Teile genutzt werden. Um zu widersprechen, schalten Sie die **Nutzungsstatistik** im Web unter **Einstellungen → Datenschutz** oder in der mobilen App unter **Mehr → Einstellungen → Datenschutz** aus: Die Auswahl wird mit Ihrem WonderMoney-Konto gespeichert und gilt deshalb für alle Apps, und noch nicht gesendete Ereignisse werden gelöscht. Ein selbst gehosteter Server sendet keine, außer die Person, die ihn betreibt, setzt `ANALYTICS_OUTBOX_MODE=live`.
+
+## KI-Funktionen [#ai-features]
+
+Jede KI-Funktion ist optional, und Sie können alle für Ihr WonderMoney-Konto ausschalten, egal was auf diesem Server eingerichtet ist. Schalten Sie **Einstellungen > Datenschutz > KI-Funktionen ausblenden** ein (in der mobilen App **Mehr > Einstellungen > Datenschutz** oder in Version 1.0.30 und früher **Mehr > Einstellungen > Darstellung**), um:
+
+- die Schaltfläche des Assistenten und sein Fenster und in der mobilen App **Assistent** auszublenden;
+- das Auslesen von Belegen und den Import von PDF-Kontoauszügen auszublenden;
+- die Spaltenzuordnung per KI auszublenden: Ein Import schlägt Spalten weiterhin anhand einer gespeicherten Zuordnung oder der Spaltennamen vor und bittet Sie, die übrigen auszuwählen;
+- zu verhindern, dass ein Modell die E-Mail mit dem Monatsrückblick umformuliert. Sie kommt weiterhin, mit denselben Fakten in einfachen Sätzen;
+- Ihre Transaktionen von der Kategorisierung durch KI auszunehmen.
+
+Solange der Schalter eingeschaltet ist, lehnt der Server den Assistenten, das Auslesen von Belegen, den Import von PDF-Kontoauszügen und die Spaltenzuordnung per KI für Ihr WonderMoney-Konto ab. Es verschwinden also nicht nur die Schaltflächen in der App. Wenn Sie ihn ausschalten, sind sie wieder da, auch eine schon erteilte Einwilligung für den Assistenten. Die Auswahl gilt nur für Sie: Die anderen Personen in Ihrem Haushalt behalten ihre eigene.
+
+## Was Sie prüfen sollten [#what-to-review]
+
+- Zu welchem Haushalt Ihre Kontodaten gehören
+- Die Einstellungen zur Privatsphäre jedes Kontos und ob sie dem Zugriff entsprechen, den Sie möchten
+- Ihre **Analyse-Einstellungen** auf der Website wonder.money, in jedem Browser, den Sie verwenden, und **Nutzungsstatistik** und **Absturzberichte** unter **Einstellungen → Datenschutz**
+- Ob verbundene Dienste noch aktiv sind
+- Ob der Zugriff auf verbundene Banken noch nötig ist
+
+## Daten exportieren [#export-your-data]
+
+**Einstellungen > Datenschutz > Alle Daten exportieren** lädt im Web und in der mobilen App (**Mehr > Einstellungen > Sicherheit** in Version 1.0.30 und früher) alles aus Ihrem Haushalt herunter, was Sie sehen können, als ZIP-Datei mit dem Namen `wondermoney-export-YYYY-MM-DD.zip`:
+
+- `data/`: eine JSON-Datei pro Art von Daten: die Mitglieder des Haushalts (die anderen Mitglieder nur mit Vornamen und Rolle), Konten (mit ihrer Freigabe: mit dem Haushalt geteilt oder privat und wer sie ansehen oder bearbeiten kann), Transaktionen, Kategorien und deren Einstellungen, Händler, Schlagwörter, Aufteilungen von Transaktionen, Erstattungen mit den Ausgaben, die sie ausgleichen, Ausgabengruppen mit ihren Mitgliedern, Ausgaben und Ausgleichszahlungen, Regeln, wiederkehrende Zahlungen, Budgets, Ziele, Kredite, selbst bewertete Vermögenswerte und ihre Bewertungen, die öffentlichen Adressen und Positionen von Krypto-Wallets, Portfolios und ihre Transaktionen, Einstellungen zu Kreditkartenabrechnungen, Ratenpläne und ihre Termine, die eigenen Wechselkurse und manuellen Kurse des Haushalts, Ihre Watchlist und Ihre Einstellungen (Währung, Sprache, E-Mail-Benachrichtigungen, die Anordnung Ihres Dashboards, die bei der Einrichtung gewählten Ziele, der Stand Ihrer Wochenchecks und ob KI-Funktionen und experimentelle Funktionen eingeschaltet sind). Zeilen verweisen mit IDs aufeinander, die nur innerhalb des Exports eine Bedeutung haben.
+- `csv/`: Transaktionen, Konten, Transaktionen im Portfolio und aktuelle Positionen, für Tabellenprogramme. Beträge verwenden einen Punkt als Dezimaltrennzeichen, und Daten stehen im Format `YYYY-MM-DD`. Der aktuelle Kurs einer Position behält die Nachkommastellen des Markts und kann deshalb mehr als zwei haben.
+- `manifest.json`: die Version des Formats, wann der Export erstellt wurde, und für jede Datei die Anzahl der Zeilen und eine SHA-256-Prüfsumme.
+
+Was nicht enthalten ist:
+
+- Private Konten anderer Mitglieder, die nicht mit Ihnen geteilt sind, und deren Transaktionen, Aufteilungen, Schlagwörter, wiederkehrende Zahlungen, Regeln, Karteneinstellungen und Ratenpläne. Auch private Vermögenswerte anderer Mitglieder und deren eigene Kredite, persönliche Budgets und Watchlist fehlen.
+- Passwörter, Sitzungen, Geheimnisse der Zwei-Faktor-Authentifizierung, Zugangsdaten für Banken und Tokens von Verbindungen. Bei einem Konto, das mit einer Bank verbunden war, steht das dabei, aber ohne Angaben zur Verbindung.
+- Audit-Protokolle, Daten zur Nutzung der KI und der Nutzungsstatistik, der Tag, an dem Sie WonderMoney zuletzt genutzt haben, das Datum der letzten E-Mail darüber, was während Ihrer Abwesenheit angekommen ist, welche Konten die Erinnerungen an Importe wann genannt haben, und die bis zu zwei Tage aufbewahrten Kopien von Antworten, die verhindern, dass eine doppelt gesendete Änderung doppelt ausgeführt wird. Wenn Sie **Tipps für den Einstieg** oder alle optionalen E-Mails ausschalten, wird dieser Tag gelöscht und nicht mehr aufgezeichnet ([E-Mail-Einstellungen](/de/docs/settings-security-privacy/email-preferences)).
+- Dateien an Transaktionen, zum Beispiel Belege.
+
+Hat der Server einen Dateispeicher, wird der Export im Hintergrund vorbereitet. Sie bekommen eine E-Mail, wenn er fertig ist, und können die Datei 24 Stunden lang an derselben Stelle herunterladen. Danach wird sie gelöscht. Auf einem selbst gehosteten Server ohne Dateispeicher wird die ZIP-Datei während des Herunterladens erstellt, in der Web-App. Sie können bis zu drei Exporte am Tag starten.
+
+### Export mit einem Passwort schützen [#protect-the-export-with-a-password]
+
+Wählen Sie **Datei mit einem Passwort schützen** aus (im Web) oder schalten Sie es ein (in der mobilen App), bevor Sie den Export starten, und wählen Sie ein Passwort mit mindestens 16 Zeichen. Jede Datei in der ZIP-Datei wird dann mit AES-256 verschlüsselt, im üblichen AES-Format von WinZip:
+
+- Öffnen Sie sie mit [7-Zip](https://www.7-zip.org/) (Windows, Linux), [Keka](https://www.keka.io/) (macOS) oder WinRAR und geben Sie das Passwort ein. Die ZIP-Werkzeuge mancher Systeme können verschlüsselte Archive nicht öffnen.
+- Eine kleine `README.txt` neben den verschlüsselten Dateien sagt, wie Sie sie öffnen. Namen und Größen der Dateien bleiben sichtbar, ihr Inhalt nicht.
+- Eine veränderte oder beschädigte Datei wird beim Öffnen erkannt.
+- WonderMoney behält das Passwort nicht und kann es nicht wiederherstellen. Haben Sie es vergessen, starten Sie einen neuen Export.
+
+Das Format leitet seinen Schlüssel mit einer schnellen Funktion aus dem Passwort ab. Die Datei schützt deshalb vor allem die Länge des Passworts: Nehmen Sie lieber einen langen Satz aus mehreren Wörtern als ein kurzes, kompliziertes Passwort. Das Passwort wird einmal an den Server gesendet, wenn der Export beginnt, nur verwendet, während die Datei geschrieben wird, und dann gelöscht. Es wird nie protokolliert, mit dem Export gespeichert oder in die E-Mail geschrieben, und der Server behält nie eine unverschlüsselte Kopie eines geschützten Exports.
+
+## Aus einem Export wiederherstellen [#restore-from-an-export]
+
+Ein Export lässt sich wieder in WonderMoney laden, auf demselben oder einem anderen Server, zum Beispiel beim Wechsel zwischen dem gehosteten Dienst und Ihrem eigenen Server. Eine Wiederherstellung füllt nur einen leeren Haushalt: Sie funktioniert, solange Ihr Haushalt keine Konten, Portfolios, Budgets, Ziele, Kredite oder selbst bewerteten Vermögenswerte hat, und führt einen Export nie mit vorhandenen Daten zusammen. Wiederherstellen lässt sich nur mit der Rolle Inhaber, und der Server braucht einen Dateispeicher.
+
+1. Öffnen Sie in der Web-App **Einstellungen > Datenschutz > Aus einem Export wiederherstellen** oder wählen Sie **Aus einem Export wiederherstellen** auf dem ersten Bildschirm nach der Registrierung.
+2. Wählen Sie die Datei `wondermoney-export-YYYY-MM-DD.zip` (bis zu 64 MB) und dann **Datei prüfen**. Ist der Export mit einem Passwort geschützt, geben Sie es ein, wenn Sie danach gefragt werden.
+3. WonderMoney prüft die ganze Datei, bevor es etwas schreibt: dass es ein Export von WonderMoney ist, dass seit dem Export keine Datei geändert, hinzugefügt oder entfernt wurde (anhand der Prüfsummen in `manifest.json`) und dass jede Zeile lesbar ist. Dann zeigt es, was der Export enthält und was Sie vor dem Wiederherstellen wissen sollten. Eine Order oder ein manueller Kurs mit einem Datum vor dem 1. Januar 1900 lässt sich nicht wiederherstellen: Korrigieren Sie das Datum dort, wo Sie exportiert haben, oder entfernen Sie den Eintrag und exportieren Sie noch einmal.
+4. Wählen Sie **Jetzt wiederherstellen**. Alles wird auf einmal geschrieben: Schlägt etwas fehl, wird nichts behalten, und der Haushalt bleibt leer.
+
+Was Sie danach erwartet:
+
+- Konten, die mit einer Bank verbunden waren, kommen als manuelle Konten mit ihrem ganzen Verlauf zurück. Zugangsdaten für Banken werden nicht wiederhergestellt. Verbinden Sie die Konten unter **Einstellungen > Verbindungen** neu, wenn sie wieder synchronisiert werden sollen.
+- Alles im Export gehört danach Ihnen, auch was andere Mitglieder mit Ihnen geteilt haben. Laden Sie sie erneut ein, um den Haushalt zu teilen. Umbuchungen zwischen Ihren Konten werden kurz danach im Hintergrund neu zugeordnet. Geld, das zwischen Konten bewegt wurde, die Sie und ein anderes Mitglied getrennt gesehen haben, kann jetzt also als Umbuchung erscheinen.
+- Währung, Sprache und E-Mail-Einstellungen werden auf die im Export gesetzt, ebenso die Anordnung Ihres Dashboards, Ihre Ziele der Einrichtung und die Schalter **KI-Funktionen ausblenden** und **Experimentelle Funktionen**. Das alles gilt nur für Sie: Die anderen Mitglieder des Haushalts behalten ihre eigenen Einstellungen. Ein älterer Export ohne diese Angaben lässt Ihre, wie sie sind.
+- Investments werden nach Symbol der Liste dieses Servers zugeordnet oder nach ISIN, wenn er das Symbol nicht oder für ein anderes Investment hat. Eines, das er nicht kennt, wird in seinen Marktdaten gesucht. Die Orders eines Investments, das weder der Server noch seine Marktdaten kennen, werden ausgelassen, und die Prüfung listet sie vor dem Wiederherstellen auf: Fügen Sie sie danach selbst wieder hinzu. Ein manueller Kurs für ein Investment, das dieser Server nicht kennt oder in einer anderen Währung bewertet, wird genauso ausgelassen. Salden von Konten werden wie exportiert wiederhergestellt. Salden in anderen Währungen (mit Ihren eigenen Wechselkursen) und der Verlauf der Portfolios (mit Ihren manuellen Kursen) werden kurz danach im Hintergrund neu berechnet.
+
+Das Passwort eines geschützten Exports wird einmal gesendet, wenn die Datei geprüft wird, und nur verschlüsselt aufbewahrt, bis die Wiederherstellung abgeschlossen ist. Es wird nie protokolliert. Die hochgeladene Datei wird gelöscht, wenn die Wiederherstellung endet, in jedem Fall aber innerhalb eines Tages. Sie können bis zu zehn Wiederherstellungen am Tag starten.
+
+## Gute Gewohnheiten [#good-practice]
+
+Prüfen Sie die Einstellungen zum Datenschutz, wenn Sie Ihre Art der Anmeldung, verbundene Banken oder Einwilligungen geändert haben. Sieht etwas unerwartet aus, beginnen Sie mit der verlinkten Seite zur Funktion, statt mehrere Einstellungen auf einmal zu ändern.
+
+## Verwandte Seiten [#related-pages]
+
+- [E-Mail-Einstellungen](/de/docs/settings-security-privacy/email-preferences)
+- [Einwilligung für den KI-Assistenten](/de/docs/settings-security-privacy/ai-assistant-consent)
+- [Lesezugriff auf Banken](/de/docs/settings-security-privacy/read-only-bank-access)
+- [Registrieren](/de/docs/start-here/create-account)
+- [Glossar](/de/docs/glossary)
+- [Einstellungen, Sicherheit und Datenschutz](/de/docs/settings-security-privacy)
