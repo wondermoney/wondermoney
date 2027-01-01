@@ -7,31 +7,34 @@
  * purchase taxes (`./purchaseTaxes`, IMT and Imposto do Selo with the young-buyer exemption).
  */
 import { computeMortgage } from "./mortgage";
-import { computePurchaseTaxes } from "./purchaseTaxes";
+import { PURCHASE_TAX_YEAR, computePurchaseTaxes, type PurchaseTaxYear } from "./purchaseTaxes";
 
 export const YOUTH_GUARANTEE = {
-  reviewedOn: "2026-11-19",
+  reviewedOn: "2027-01-01",
   minAge: 18,
   maxAge: 35,
-  /** Maximum price of the home, in euros (portugal.gov.pt, Portaria n.º 236-A/2024/1). */
+  /** Maximum price of the home, in euros (Portaria n.º 236-A/2024/1, art. 3.º, n.º 1, f)). */
   maxPrice: 450_000,
   /**
-   * Upper limit of the 8th IRS bracket in euros a year: article 68 of the IRS Code for 2026,
-   * the 2025 limit (83,696) updated by 3.51% in Lei n.º 73-A/2025 (State Budget 2026).
+   * Upper limit of the 8th IRS bracket in euros a year (CIRS art. 68.º, n.º 1), by the year of the
+   * loan application: Portaria n.º 236-A/2024/1, art. 4.º, n.º 1, takes the mainland brackets in
+   * force on the day the bank is asked for the loan, not on the day the contract is signed.
+   * 2026: Lei n.º 73-A/2025. 2027: Lei n.º 71-D/2026, art. 92.º.
    */
-  maxIncome: 86_634,
+  maxIncome: { 2026: 86_634, 2027: 89_995 } satisfies Record<PurchaseTaxYear, number>,
   /** Share of the transaction value the State can guarantee, in percent. */
   guaranteePercent: 15,
   /**
-   * Contracts signed up to this date can use the guarantee: art. 5(4) of Portaria n.º 236-A/2024/1, which regulates
-   * Decreto-Lei n.º 44/2024 ("devem ser formalizados até ao dia 31 de dezembro de 2026"). Art. 5(5) allows an
-   * extension after an impact assessment; none was published by 2026-11-20 (consolidated text, unchanged by
-   * Portaria n.º 187/2025/1). The page shows a notice that it will be updated once the 2027 rules are known.
+   * Contracts signed up to this date can use the guarantee: art. 5.º, n.º 4, of Portaria
+   * n.º 236-A/2024/1, as Portaria n.º 564/2026/1 (art. 2.º, in force since 2027-01-01) words it. It
+   * was 2026-12-31 before, so a contract of either year is covered.
    */
-  lastContractDate: "2026-12-31",
+  lastContractDate: "2027-12-31",
   sources: {
     government: "https://portugal.gov.pt/gc24/comunicacao/noticias/garantia-publica-o-que-e-e-como-funciona",
     portaria: "https://diariodarepublica.pt/dr/legislacao-consolidada/portaria/2024-915235693",
+    extension: "https://diariodarepublica.pt/dr/detalhe/portaria/564-2026-1204392196",
+    brackets: "https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855",
   },
 } as const;
 
@@ -48,6 +51,8 @@ export type ConditionStatus = "met" | "notMet" | "unknown";
 export interface GuaranteeInput {
   /** Age on the contract date; NaN when not entered. */
   age: number;
+  /** Year the bank is asked for the loan, which picks the income limit. */
+  applicationYear: PurchaseTaxYear;
   /** Annual taxable income in euros; NaN when not entered. */
   income: number;
   /** The home will be the buyer's own permanent home. */
@@ -74,7 +79,7 @@ export function checkGuaranteeConditions(input: GuaranteeInput) {
     { id: "ownHome", status: status(input.ownPermanentHome) },
     { id: "otherProperty", status: status(!input.ownsOtherProperty) },
     { id: "price", status: status(known(input.price) ? input.price <= YOUTH_GUARANTEE.maxPrice : null) },
-    { id: "income", status: status(known(input.income) ? input.income <= YOUTH_GUARANTEE.maxIncome : null) },
+    { id: "income", status: status(known(input.income) ? input.income <= YOUTH_GUARANTEE.maxIncome[input.applicationYear] : null) },
   ];
   return {
     conditions,
@@ -85,6 +90,8 @@ export function checkGuaranteeConditions(input: GuaranteeInput) {
 }
 
 export interface YouthMortgageInput {
+  /** Year of the deed, which picks the purchase tax table. */
+  year: PurchaseTaxYear;
   price: number;
   /** Cash put down; may be 0. */
   deposit: number;
@@ -94,13 +101,14 @@ export interface YouthMortgageInput {
 }
 
 export const YOUTH_MORTGAGE_EXAMPLE: YouthMortgageInput = {
+  year: PURCHASE_TAX_YEAR,
   price: 250_000,
   deposit: 0,
   annualRate: 3.5,
   termYears: 40,
 };
 
-export type YouthMortgageField = keyof YouthMortgageInput;
+export type YouthMortgageField = Exclude<keyof YouthMortgageInput, "year">;
 export type YouthMortgageError = "required" | "zero" | "negative" | "tooLarge" | "depositTooLarge" | "loanTooSmall";
 
 export function computeYouthMortgage(input: YouthMortgageInput) {
@@ -138,7 +146,7 @@ export function computeYouthMortgage(input: YouthMortgageInput) {
 
   const taxes = (young: boolean) => {
     const calculation = computePurchaseTaxes({
-      price, taxValue: 0, loan, region: "mainland", use: "ownPermanent", young,
+      year: input.year, price, taxValue: 0, loan, region: "mainland", use: "ownPermanent", young,
     });
     if (!calculation.ok) throw new Error("Purchase taxes rejected a validated input");
     return calculation.result;

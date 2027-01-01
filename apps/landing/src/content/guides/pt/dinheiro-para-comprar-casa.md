@@ -1,9 +1,9 @@
 ---
 title: "Quanto dinheiro precisas para comprar casa? A conta do dia da escritura"
-excerpt: Uma casa de 250 000 € com 50 000 € de entrada ainda pede 61 485,64 € no dia da escritura. Vê linha a linha de onde vem cada euro, com os valores de 2026.
+excerpt: Uma casa de 250 000 € com 50 000 € de entrada ainda pede 61 245,10 € no dia da escritura. Vê linha a linha de onde vem cada euro, com os valores de 2027.
 category: tax
 publishedAt: 2026-12-01T09:00:00.000Z
-lastReviewedAt: 2026-12-01T09:00:00.000Z
+lastReviewedAt: 2027-01-01T09:00:00.000Z
 relatedCalculators:
   - imt-calculator
   - credito-habitacao-jovem
@@ -12,9 +12,12 @@ references:
   - title: "CIMT, artigo 17.º: tabelas do IMT"
     url: https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cimt/Pages/cimt17.aspx
     publisher: Portal das Finanças
-  - title: Ofício Circulado 40129/2026, tabelas I a VI do IMT
-    url: https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_circulado_40129_2026.pdf
-    publisher: Autoridade Tributária e Aduaneira
+  - title: Lei n.º 71-D/2026 (Orçamento do Estado para 2027), artigo 110.º
+    url: https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855
+    publisher: Diário da República
+  - title: Lei n.º 21/90, coeficiente dos Açores e da Madeira
+    url: https://files.diariodarepublica.pt/1s/1990/08/17900/31873187.pdf
+    publisher: Diário da República
   - title: Tabela Geral do Imposto do Selo
     url: https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/selo/Pages/ccod-selo-tabgiselo.aspx
     publisher: Portal das Finanças
@@ -33,15 +36,15 @@ references:
   - title: Preçário do Millennium bcp, secção 2 (crédito à habitação)
     url: https://ind.millenniumbcp.pt/pt/Articles/Documents/precario/SECCAO_02.pdf
     publisher: Millennium bcp
-seoTitle: Dinheiro para comprar casa em 2026
-seoDescription: Entrada, IMT, Imposto do Selo, registo predial, avaliação e comissões do banco. A conta do dia da escritura, com os valores de 2026 e as fontes oficiais.
+seoTitle: Dinheiro para comprar casa em 2027
+seoDescription: Entrada, IMT, Imposto do Selo, registo predial, avaliação e comissões do banco. A conta do dia da escritura, com os valores de 2027 e as fontes oficiais.
 ---
 
 ## A conta chega antes da casa
 
-No dia da escritura não pagas o preço da casa. Pagas a parte que o banco não financia e tudo o que o Estado e o banco cobram à volta dela. Numa casa de 250 000 € com 50 000 € de entrada e um crédito de 200 000 €, o dia da escritura leva 61 485,64 €: a entrada mais 11 485,64 € de impostos, registo e encargos do banco.
+No dia da escritura não pagas o preço da casa. Pagas a parte que o banco não financia e tudo o que o Estado e o banco cobram à volta dela. Numa casa de 250 000 € com 50 000 € de entrada e um crédito de 200 000 €, o dia da escritura leva 61 245,10 €: a entrada mais 11 245,10 € de impostos, registo e encargos do banco.
 
-Esta é a ordem em que as linhas da conta aparecem. Os valores são de 2026, revistos a 1 de dezembro de 2026, e cada um tem a sua fonte ao lado.
+Esta é a ordem em que as linhas da conta aparecem. O IMT é o das escrituras de 2027, revisto a 1 de janeiro de 2027. Os outros valores foram revistos a 1 de dezembro de 2026, e cada um tem a sua fonte ao lado.
 
 ## 1. A entrada: quanto o banco aceita financiar
 
@@ -53,15 +56,15 @@ A avaliação é do banco e o seu resultado não é uma estimativa: é o número
 
 ## 2. IMT
 
-O IMT é o imposto sobre a transmissão do imóvel e a base é o maior entre o preço e o valor patrimonial tributário (VPT). Na habitação própria e permanente do continente, as taxas de 2026 são progressivas: 0% até 106 346 €, 2% até 145 470 €, 5% até 198 347 €, 7% até 330 539 € e 8% até 660 982 €, cada escalão com a sua parcela a abater, e acima do último escalão progressivo a taxa aplica-se ao valor todo (CIMT, artigo 17.º, e Ofício Circulado 40129/2026, tabela I, consultados a 1 de dezembro de 2026).
+O IMT é o imposto sobre a transmissão do imóvel e a base é o maior entre o preço e o valor patrimonial tributário (VPT). Na habitação própria e permanente do continente, as taxas das escrituras de 2027 são progressivas: 0% até 108 792 €, 2% até 148 816 €, 5% até 202 909 €, 7% até 338 141 € e 8% até 676 185 €, cada escalão com a sua parcela a abater, e acima do último escalão progressivo a taxa aplica-se ao valor todo (CIMT, artigo 17.º, com os limites da Lei n.º 71-D/2026, artigo 110.º, consultada a 1 de janeiro de 2027). Uma escritura de 2026 segue a tabela desse ano, que a calculadora também tem.
 
-Numa casa de 250 000 €, o IMT é 7 042,04 €, ou seja 2,8% do preço: a taxa do escalão é 7%, mas a parcela a abater corrige-a.
+Numa casa de 250 000 €, o IMT é 6 801,50 €, ou seja 2,7% do preço: a taxa do escalão é 7%, mas a parcela a abater corrige-a.
 
-Se tens 35 anos ou menos, é a tua primeira casa e vais viver nela, há a isenção para jovens: total até 330 539 € e parcial até 660 982 €, com 8% só sobre o valor que passa do limite da isenção total (Ofício Circulado 40129/2026, tabela II). Nos Açores e na Madeira os limites são 413 174 € e 826 228 € (tabelas IV e VI). Acima de 660 982 € não há isenção nenhuma, e as condições contam no dia da escritura.
+Se tens 35 anos ou menos, é a tua primeira casa e vais viver nela, há a isenção para jovens: total até 338 141 € e parcial até 676 185 €, com 8% só sobre o valor que passa do limite da isenção total. Nos Açores e na Madeira os limites são 422 676 € e 845 231 €: os do continente multiplicados por 1,25 (Lei n.º 21/90). A Autoridade Tributária ainda não tinha publicado as tabelas regionais de 2027 a 1 de janeiro. Acima de 676 185 € no continente não há isenção nenhuma, e as condições contam no dia da escritura.
 
 ## 3. Imposto do Selo
 
-Sobre a mesma base da compra, o Imposto do Selo é 0,8% (verba 1.1 da Tabela Geral do Imposto do Selo, consultada a 1 de dezembro de 2026): 2 000 € nesta casa. Se pedires crédito, pagas também 0,6% do valor emprestado (verba 17.1.3, créditos de prazo igual ou superior a cinco anos): 1 200 € pelos 200 000 € do exemplo. Os impostos da compra e do crédito somam 10 242,04 €.
+Sobre a mesma base da compra, o Imposto do Selo é 0,8% (verba 1.1 da Tabela Geral do Imposto do Selo, consultada a 1 de dezembro de 2026): 2 000 € nesta casa. Se pedires crédito, pagas também 0,6% do valor emprestado (verba 17.1.3, créditos de prazo igual ou superior a cinco anos): 1 200 € pelos 200 000 € do exemplo. Os impostos da compra e do crédito somam 10 001,50 €.
 
 A isenção para jovens chega ao selo da compra, por dedução limitada a 0,8% do limite da isenção total (Código do Imposto do Selo, artigo 7.º-A), mas não ao selo do crédito: os 1 200 € são sempre cobrados, mesmo com isenção total.
 
@@ -82,7 +85,7 @@ Vale a pena separar as três naturezas das linhas: o IMT, o Imposto do Selo e os
 Casa de 250 000 € para habitação própria e permanente no continente, sem isenção para jovens, com 50 000 € de entrada e um crédito de 200 000 € (80% de LTV). São estes os valores com que a calculadora do dinheiro necessário para comprar casa começa:
 
 - Entrada: 50 000 €
-- IMT: 7 042,04 €
+- IMT: 6 801,50 €
 - Imposto do Selo da compra: 2 000 €
 - Imposto do Selo do crédito: 1 200 €
 - Registo da compra: 250 €
@@ -90,9 +93,9 @@ Casa de 250 000 € para habitação própria e permanente no continente, sem is
 - Comissões do banco (estudo, avaliação e formalização): 290 € + 230 € + 195 € = 715 €
 - Imposto do Selo sobre as comissões: 28,60 €
 
-Total no dia da escritura: 61 485,64 €, dos quais 11 485,64 € além do preço. O preço em si vai para o vendedor: o banco paga-lhe na escritura a parte que financia.
+Total no dia da escritura: 61 245,10 €, dos quais 11 245,10 € além do preço. O preço em si vai para o vendedor: o banco paga-lhe na escritura a parte que financia.
 
-Na mesma casa, a pronto, são 259 292,04 €: o preço mais 9 292,04 € de IMT, selo e registo, sem comissões nem avaliação, porque não há banco. E se cumprires as condições da isenção para jovens, o mesmo crédito deixa o dia da escritura em 52 443,60 €: poupas 9 042,04 € de IMT e de selo da compra, e o selo do crédito continua a ser cobrado.
+Na mesma casa, a pronto, são 259 051,50 €: o preço mais 9 051,50 € de IMT, selo e registo, sem comissões nem avaliação, porque não há banco. E se cumprires as condições da isenção para jovens, o mesmo crédito deixa o dia da escritura em 52 443,60 €: poupas 8 801,50 € de IMT e de selo da compra, e o selo do crédito continua a ser cobrado.
 
 ## 7. O que fica de fora desta conta
 
@@ -108,4 +111,4 @@ Na mesma casa, a pronto, são 259 292,04 €: o preço mais 9 292,04 € de IMT,
 
 Soma a entrada e os custos do dia da escritura para saber o dinheiro que tens de ter parado, e usa a calculadora do dinheiro necessário para comprar casa para mudar o preço, a entrada, a região e a isenção para jovens. Se vais comprar com 35 anos ou menos, o simulador do crédito jovem acrescenta a garantia do Estado e a sua parte da conta. E o valor que apurares é o objetivo que vale a pena perseguir: cria um objetivo de poupança com esse total.
 
-Confirma sempre os números no dia em que pedes a proposta. Os impostos mudam com o Orçamento do Estado de cada ano, os emolumentos com o Regulamento Emolumentar e as comissões com o preçário de cada banco. Tudo nesta página é de 2026, revisto a 1 de dezembro de 2026, e as fontes estão em baixo.
+Confirma sempre os números no dia em que pedes a proposta. Os impostos mudam com o Orçamento do Estado de cada ano, os emolumentos com o Regulamento Emolumentar e as comissões com o preçário de cada banco. O IMT desta página é o de 2027, revisto a 1 de janeiro de 2027. O resto foi revisto a 1 de dezembro de 2026, e as fontes estão em baixo.

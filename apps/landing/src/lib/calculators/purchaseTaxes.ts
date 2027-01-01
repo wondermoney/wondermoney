@@ -1,23 +1,43 @@
 /**
  * Portuguese property purchase taxes: IMT (CIMT art. 17) and Imposto do Selo.
  *
- * The table is versioned by tax year. Limits and rates are those of the CIMT as updated for
- * 2026 (Lei n.º 73-A/2025, Orçamento do Estado 2026), checked on 2026-11-19 against Ofício
- * Circulado 40129/2026 (tables I to VI, mainland and Azores/Madeira). Update PURCHASE_TAXES_TABLE and its review date each year.
+ * The tables are versioned by the year of the deed: the tax is charged at the rates in force when
+ * the transfer happens (CIMT art. 18.º, n.º 1).
+ *
+ * - 2026: Lei n.º 73-A/2025 (Orçamento do Estado para 2026), checked on 2026-11-19 against Ofício
+ *   Circulado 40129/2026 (tables I to VI, mainland and Azores/Madeira).
+ * - 2027: Lei n.º 71-D/2026 (Orçamento do Estado para 2027), art. 110.º, in force since 2027-01-01
+ *   (art. 386.º). It moves the limits of CIMT art. 17.º, n.º 1, a) to c), and keeps every rate. The
+ *   Tax Authority's circular with the 2027 tables was not published on 2027-01-01, so the limits of
+ *   the Azores and Madeira are the mainland's times 1.25 (Lei n.º 21/90, artigo único), rounded to
+ *   the euro as the 2026 circular rounds them. Check them against the circular when it is out.
+ *
+ * Add a year to PURCHASE_TAX_YEARS and to each table below; never change a past year's figures.
  *
  * Money is handled in integer cents. IMT and Imposto do Selo are each rounded to the cent,
  * as the AT assesses them.
  */
-export const PURCHASE_TAXES_TABLE = {
-  year: 2026,
-  reviewedOn: "2026-11-19",
-  sources: {
-    cimt: "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cimt/Pages/cimt17.aspx",
-    circular:
-      "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_circulado_40129_2026.pdf",
-    stampDuty:
-      "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/selo/Pages/ccod-selo-tabgiselo.aspx",
-  },
+export const PURCHASE_TAX_YEARS = [2026, 2027] as const;
+export type PurchaseTaxYear = (typeof PURCHASE_TAX_YEARS)[number];
+/** The year the calculator and its guide start from. */
+export const PURCHASE_TAX_YEAR: PurchaseTaxYear = 2027;
+
+export const PURCHASE_TAXES_TABLES: Record<PurchaseTaxYear, { year: PurchaseTaxYear; reviewedOn: string }> = {
+  2026: { year: 2026, reviewedOn: "2026-11-19" },
+  2027: { year: 2027, reviewedOn: "2027-01-01" },
+};
+
+export const PURCHASE_TAXES_SOURCES = {
+  cimt: "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cimt/Pages/cimt17.aspx",
+  /** Ofício Circulado 40129/2026: the 2026 tables. */
+  circular2026:
+    "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_circulado_40129_2026.pdf",
+  /** Lei n.º 71-D/2026, art. 110.º: the 2027 limits. */
+  law2027: "https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855",
+  /** Lei n.º 21/90: the 1.25 coefficient of the Azores and Madeira. */
+  islands: "https://files.diariodarepublica.pt/1s/1990/08/17900/31873187.pdf",
+  stampDuty:
+    "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/selo/Pages/ccod-selo-tabgiselo.aspx",
 } as const;
 
 export const REGIONS = ["mainland", "islands"] as const;
@@ -42,72 +62,83 @@ interface Band {
 type HomeUse = "ownPermanent" | "secondary";
 type Table = Record<HomeUse, Band[]>;
 
-/** Tables I and III of Ofício Circulado 40129/2026 (6 January 2026). */
-const MAINLAND_BANDS: Table = {
-  ownPermanent: [
-    { upTo: 106_346, rateBp: 0, progressive: true },
-    { upTo: 145_470, rateBp: 200, progressive: true },
-    { upTo: 198_347, rateBp: 500, progressive: true },
-    { upTo: 330_539, rateBp: 700, progressive: true },
-    { upTo: 660_982, rateBp: 800, progressive: true },
-    { upTo: 1_150_853, rateBp: 600, progressive: false },
-    { upTo: Infinity, rateBp: 750, progressive: false },
-  ],
-  secondary: [
-    { upTo: 106_346, rateBp: 100, progressive: true },
-    { upTo: 145_470, rateBp: 200, progressive: true },
-    { upTo: 198_347, rateBp: 500, progressive: true },
-    { upTo: 330_539, rateBp: 700, progressive: true },
-    { upTo: 633_931, rateBp: 800, progressive: true },
-    { upTo: 1_150_853, rateBp: 600, progressive: false },
-    { upTo: Infinity, rateBp: 750, progressive: false },
-  ],
+/** Limits in whole euros of the five progressive bands and of the 6% flat band, in order. */
+type Limits = readonly [number, number, number, number, number, number];
+
+const bandsOf = (limits: Limits, firstRateBp: number): Band[] => [
+  { upTo: limits[0], rateBp: firstRateBp, progressive: true },
+  { upTo: limits[1], rateBp: 200, progressive: true },
+  { upTo: limits[2], rateBp: 500, progressive: true },
+  { upTo: limits[3], rateBp: 700, progressive: true },
+  { upTo: limits[4], rateBp: 800, progressive: true },
+  { upTo: limits[5], rateBp: 600, progressive: false },
+  { upTo: Infinity, rateBp: 750, progressive: false },
+];
+const tableOf = (ownPermanent: Limits, secondary: Limits): Table => ({
+  ownPermanent: bandsOf(ownPermanent, 0),
+  secondary: bandsOf(secondary, 100),
+});
+
+const BANDS: Record<PurchaseTaxYear, Record<Region, Table>> = {
+  2026: {
+    /** Tables I and III of Ofício Circulado 40129/2026 (6 January 2026). */
+    mainland: tableOf(
+      [106_346, 145_470, 198_347, 330_539, 660_982, 1_150_853],
+      [106_346, 145_470, 198_347, 330_539, 633_931, 1_150_853],
+    ),
+    /** Tables IV and VI of the same circular, for the Azores and Madeira (Lei n.º 21/90). */
+    islands: tableOf(
+      [132_933, 181_838, 247_934, 413_174, 826_228, 1_438_566],
+      [132_933, 181_838, 247_934, 413_174, 792_414, 1_438_566],
+    ),
+  },
+  2027: {
+    /**
+     * CIMT art. 17.º, n.º 1, a) and c), as Lei n.º 71-D/2026, art. 110.º, words them. The law prints
+     * 676 185 as the fifth limit of both tables: unlike 2026, other homes no longer have a lower one.
+     */
+    mainland: tableOf(
+      [108_792, 148_816, 202_909, 338_141, 676_185, 1_177_323],
+      [108_792, 148_816, 202_909, 338_141, 676_185, 1_177_323],
+    ),
+    /** The mainland's limits times 1.25 (Lei n.º 21/90, artigo único), rounded to the euro. */
+    islands: tableOf(
+      [135_990, 186_020, 253_636, 422_676, 845_231, 1_471_654],
+      [135_990, 186_020, 253_636, 422_676, 845_231, 1_471_654],
+    ),
+  },
 };
 
-/** Tables IV and VI of the same circular, for the Azores and Madeira (Lei 21/90). */
-const ISLANDS_BANDS: Table = {
-  ownPermanent: [
-    { upTo: 132_933, rateBp: 0, progressive: true },
-    { upTo: 181_838, rateBp: 200, progressive: true },
-    { upTo: 247_934, rateBp: 500, progressive: true },
-    { upTo: 413_174, rateBp: 700, progressive: true },
-    { upTo: 826_228, rateBp: 800, progressive: true },
-    { upTo: 1_438_566, rateBp: 600, progressive: false },
-    { upTo: Infinity, rateBp: 750, progressive: false },
-  ],
-  secondary: [
-    { upTo: 132_933, rateBp: 100, progressive: true },
-    { upTo: 181_838, rateBp: 200, progressive: true },
-    { upTo: 247_934, rateBp: 500, progressive: true },
-    { upTo: 413_174, rateBp: 700, progressive: true },
-    { upTo: 792_414, rateBp: 800, progressive: true },
-    { upTo: 1_438_566, rateBp: 600, progressive: false },
-    { upTo: Infinity, rateBp: 750, progressive: false },
-  ],
-};
+const bandsFor = (use: HomeUse, region: Region, year: PurchaseTaxYear) => BANDS[year][region][use];
 
-const bandsFor = (use: HomeUse, region: Region) =>
-  (region === "islands" ? ISLANDS_BANDS : MAINLAND_BANDS)[use];
-
-/** Young-buyer tables II and V: full exemption limit, then 8% on the excess up to the partial limit. */
-const YOUNG_LIMITS_BY_REGION: Record<Region, { full: number; partial: number }> = {
-  mainland: { full: 330_539, partial: 660_982 },
-  islands: { full: 413_174, partial: 826_228 },
+/**
+ * Young buyers (CIMT art. 17.º, n.º 1, b); tables II and V of the 2026 circular): full exemption
+ * limit, then 8% on the excess up to the partial limit.
+ */
+const YOUNG_LIMITS_BY_YEAR: Record<PurchaseTaxYear, Record<Region, { full: number; partial: number }>> = {
+  2026: {
+    mainland: { full: 330_539, partial: 660_982 },
+    islands: { full: 413_174, partial: 826_228 },
+  },
+  2027: {
+    mainland: { full: 338_141, partial: 676_185 },
+    islands: { full: 422_676, partial: 845_231 },
+  },
 };
 const YOUNG_PARTIAL_BP = 800;
 
-export const YOUNG_LIMITS = (region: Region) => ({ ...YOUNG_LIMITS_BY_REGION[region] });
+export const YOUNG_LIMITS = (region: Region, year: PurchaseTaxYear) => ({ ...YOUNG_LIMITS_BY_YEAR[year][region] });
 
-export function ownPermanentExemptionLimit(region: Region) {
-  return bandsFor("ownPermanent", region)[0].upTo;
+export function ownPermanentExemptionLimit(region: Region, year: PurchaseTaxYear) {
+  return bandsFor("ownPermanent", region, year)[0].upTo;
 }
 
 const centsOf = (euros: number) => Math.round(euros * 100);
 const taxCents = (valueCents: number, rateBp: number) => Math.round((valueCents * rateBp) / BP);
 
 /** The IMT "parcela a abater" of each progressive band, in cents, derived from the limits. */
-export function imtBands(use: HomeUse, region: Region) {
-  const bands = bandsFor(use, region);
+export function imtBands(use: HomeUse, region: Region, year: PurchaseTaxYear) {
+  const bands = bandsFor(use, region, year);
   let taxAtLower = 0;
   let lower = 0;
   return bands.map((band) => {
@@ -122,11 +153,11 @@ export function imtBands(use: HomeUse, region: Region) {
 }
 
 /** IMT in cents for a reference value in cents, before any exemption. */
-export function imtCents(valueCents: number, use: Use, region: Region) {
+export function imtCents(valueCents: number, use: Use, region: Region, year: PurchaseTaxYear) {
   if (valueCents <= 0) return 0;
   if (use === "rustic") return taxCents(valueCents, RUSTIC_BP);
   if (use === "otherUrban") return taxCents(valueCents, OTHER_URBAN_BP);
-  const band = imtBands(use, region).find((row) => valueCents <= row.upTo * 100);
+  const band = imtBands(use, region, year).find((row) => valueCents <= row.upTo * 100);
   if (!band) return 0;
   return Math.max(0, taxCents(valueCents, band.rateBp) - band.deductCents);
 }
@@ -140,6 +171,8 @@ export const PURCHASE_TAXES_LIMITS = {
 export type PurchaseTaxesNumberField = keyof typeof PURCHASE_TAXES_LIMITS;
 
 export interface PurchaseTaxesInput {
+  /** Year of the deed, which picks the table. */
+  year: PurchaseTaxYear;
   price: number;
   /** Patrimonial tax value (VPT); 0 when unknown. The higher of price and VPT is taxed. */
   taxValue: number;
@@ -152,6 +185,7 @@ export interface PurchaseTaxesInput {
 }
 
 export const PURCHASE_TAXES_EXAMPLE: PurchaseTaxesInput = {
+  year: PURCHASE_TAX_YEAR,
   price: 250_000,
   taxValue: 0,
   loan: 200_000,
@@ -176,7 +210,7 @@ export function computePurchaseTaxes(input: PurchaseTaxesInput) {
   if (Object.keys(errors).length > 0) return { ok: false as const, errors };
 
   const referenceCents = Math.max(centsOf(input.price), centsOf(input.taxValue));
-  const imtFull = imtCents(referenceCents, input.use, input.region);
+  const imtFull = imtCents(referenceCents, input.use, input.region, input.year);
   const stampFull = taxCents(referenceCents, STAMP_PURCHASE_BP);
   const stampLoan = taxCents(centsOf(input.loan), STAMP_LOAN_BP);
 
@@ -184,7 +218,7 @@ export function computePurchaseTaxes(input: PurchaseTaxesInput) {
   let stamp = stampFull;
   let exemption: "none" | "full" | "partial" = "none";
   if (input.young && input.use === "ownPermanent") {
-    const limits = YOUNG_LIMITS(input.region);
+    const limits = YOUNG_LIMITS(input.region, input.year);
     if (referenceCents <= limits.full * 100) {
       imt = 0;
       stamp = 0;
@@ -270,6 +304,8 @@ export const HOME_PURCHASE_LIMITS = {
 export type HomePurchaseNumberField = keyof typeof HOME_PURCHASE_LIMITS;
 
 export interface HomePurchaseInput {
+  /** Year of the deed, which picks the tax table. */
+  year: PurchaseTaxYear;
   price: number;
   /** Patrimonial tax value (VPT); 0 when unknown. The higher of price and VPT is taxed. */
   taxValue: number;
@@ -295,6 +331,7 @@ export interface HomePurchaseInput {
 
 /** The calculator's starting values, which are also the page's worked example. */
 export const HOME_PURCHASE_EXAMPLE: HomePurchaseInput = {
+  year: PURCHASE_TAX_YEAR,
   price: 250_000,
   taxValue: 0,
   region: "mainland",
@@ -337,6 +374,7 @@ export function computeHomePurchaseCash(input: HomePurchaseInput) {
   const loanCents = priceCents - downCents;
   const taxes = (loan: number) => {
     const calculation = computePurchaseTaxes({
+      year: input.year,
       price: input.price,
       taxValue: input.taxValue,
       loan: loan / 100,
