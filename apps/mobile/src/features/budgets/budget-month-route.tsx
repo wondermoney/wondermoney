@@ -134,6 +134,10 @@ export function BudgetMonthRoute() {
       budget={completeBudget}
       offered={canWrite && reviewBudget !== null}
       pending={anyCategoryMutationPending || query.isRefreshing}
+      onReadAgain={async () => {
+        const { data, isError } = await query.refetch()
+        return data && !isError ? mapBudget(data.budget, t, { year: data.budget.year, month: data.budget.month }) : null
+      }}
       onMove={async move => {
         if (budgetId === null || year === null || month === null) return
         await categoryMutation.mutateAsync({ budgetId, year, month, move })

@@ -154,7 +154,27 @@
     "close": "Chiudi",
     "moreActions": "Altre azioni",
     "householdReadOnly": "Hai accesso in sola visualizzazione a questa famiglia, quindi non è stato modificato nulla. Se devi apportare modifiche, chiedi a un proprietario o a un amministratore.",
-    "accountReadOnly": "Puoi vedere questo conto ma non modificarlo."
+    "accountReadOnly": "Puoi vedere questo conto ma non modificarlo.",
+    "saveCheck": {
+      "check": "Controlla ora",
+      "checking": "Controllo in corso…",
+      "needed": {
+        "title": "Non è stato possibile confermare il salvataggio",
+        "message": "Potrebbe essere stato salvato. Controlla prima di salvare di nuovo, per non aggiungerlo due volte."
+      },
+      "failed": {
+        "title": "Non è stato possibile controllare",
+        "message": "Potrebbe essere stato salvato. Controlla di nuovo prima di salvare."
+      },
+      "found": {
+        "title": "È già stato salvato",
+        "message": "Ne abbiamo trovato uno come questo. Se salvi di nuovo, saranno due."
+      },
+      "missing": {
+        "title": "Non l'abbiamo trovato",
+        "message": "Sembra che non sia stato salvato. Puoi salvarlo di nuovo."
+      }
+    }
   },
   "navigation": {
     "search": "Cerca",
@@ -6726,7 +6746,6 @@
       "save": "Salva regola",
       "saving": "Salvataggio…",
       "saveFailed": "Impossibile salvare la regola.",
-      "mayBeSaved": "La risposta del server è andata persa, quindi la regola potrebbe essere stata salvata. Controlla le tue regole prima di salvarla di nuovo.",
       "duplicateActions": "Ogni tipo di azione può comparire una sola volta.",
       "valueRequired": "Inserisci un valore.",
       "valueTooLong": "Usa al massimo 255 caratteri.",

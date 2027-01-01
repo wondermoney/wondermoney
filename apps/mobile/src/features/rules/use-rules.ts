@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { noteFailure } from '@/lib/rating/run-failures'
 
@@ -73,17 +73,11 @@ export function useRulePreview(draft: RuleDraft | null) {
   })
 }
 
-/** The write was sent and no usable answer came back, so it may have gone through. */
-export const mayHaveBeenSaved = (error: unknown): boolean => error instanceof ApiError && (
-  error.code === 'network' || error.code === 'invalid-response' || isPostDispatchCancellation(error)
-  || (error.code === 'http' && (error.status ?? 0) >= 500)
-)
-
 export function useCreateRule() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateRule requires an authenticated runtime')
   const invalidate = useInvalidateRules()
-  return useMutation({
+  const mutation = useMutation({
     retry: false,
     mutationFn: async (input: RuleInput): Promise<RuleDto> => {
       const { rule } = await runtime.apiClient.write(createRuleEndpoint, {
@@ -98,6 +92,16 @@ export function useCreateRule() {
       if (mayHaveBeenSaved(error)) void invalidate()
     },
   })
+  return {
+    ...mutation,
+    /** Whether the household has a rule of this name now, read from the server. */
+    isSaved: async ({ name }: RuleInput) => {
+      const { rules } = await runtime.apiClient.read(rulesEndpoint)
+      const saved = rules.some((rule) => rule.name.trim() === name.trim())
+      if (saved) void invalidate()
+      return saved
+    },
+  }
 }
 
 /** Changes a rule; `changes` is only what changed (`ruleChanges`), so nothing else about it does. */

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import {
   createCryptoWalletAddAddressEndpoint,
@@ -24,7 +24,7 @@ import {
   cryptoWalletUpdateWriteSchema,
   type CryptoWalletUpdateWrite,
 } from './manual-assets-contract'
-import { classifyManualAssetWriteFailure, isLoanQueryOfEpoch, refreshAfterWrite, type ManualAssetWriteFailure } from './use-manual-asset-writes'
+import { classifyManualAssetWriteFailure, isLoanQueryOfEpoch, isManualAssetSaved, refreshAfterWrite, type ManualAssetWriteFailure } from './use-manual-asset-writes'
 
 export type CryptoWalletWriteFailureKind =
   | ManualAssetWriteFailure
@@ -86,7 +86,7 @@ const refuseSecrets = (addresses: readonly { address: string }[]) => {
 /** Add crypto wallet. An address that looks like a secret stops it before the request. */
 export function useCreateCryptoWallet() {
   const { runtime, queryClient, onError } = useWalletRuntime('useCreateCryptoWallet')
-  return useMutation({
+  const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: CryptoWalletCreateWrite) => {
@@ -94,8 +94,19 @@ export function useCreateCryptoWallet() {
       const body = cryptoWalletCreateWriteSchema.parse(value)
       return runtime.apiClient.write(cryptoWalletCreateEndpoint, { body, commit: () => refreshAfterWrite(queryClient, runtime.epochId) })
     },
-    onError,
+    onError: (error) => {
+      onError(error)
+      if (mayHaveBeenSaved(error)) refreshAfterWrite(queryClient, runtime.epochId)
+    },
   })
+  return {
+    ...mutation,
+    isSaved: async ({ name }: CryptoWalletCreateWrite) => {
+      const saved = await isManualAssetSaved(runtime.apiClient, { kind: 'crypto_wallet', name })
+      if (saved) refreshAfterWrite(queryClient, runtime.epochId)
+      return saved
+    },
+  }
 }
 
 export function useAddCryptoWalletAddress() {

@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -106,17 +106,87 @@ it('keeps an open category editor and its amount when a background refresh fails
   expect(amount().props.value).toBe('137')
 })
 
-it('keeps the failure and the typed amount of a move when the server is down', async () => {
-  const { i18n, view, refresh } = await setup()
+const plannedMonth = (rent: number, lunch: number) => {
+  const { data } = month()
+  const [parent, ...lines] = data.budget.categories
+  return { data: { ...data, budget: { ...data.budget, categories: [parent, ...lines.map(line => ({ ...line, category_budgeted_amount: line.category_key === 12 ? lunch : rent }))] } }, isError: false }
+}
+
+/** Opens the move, types 15 and presses it, with `error` as its answer. */
+async function moveMoney(error: unknown) {
+  const page = await setup()
+  const { i18n, view } = page
+  const refetch = jest.fn()
+  await page.refresh({ refetch })
   await menu(view, i18n.t('budgetMove.title'))
   const amount = () => view.getByLabelText(i18n.t('budgetMove.amount'))
   expect(amount().props.value).toBe('20')
   await fireEvent.changeText(amount(), '15')
-  mockMutate.mockRejectedValueOnce(new ApiError('network'))
-  await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetMove.submit') }))
-  await refresh({ isRefreshFailure: true })
-  expect(view.getByText(i18n.t('budgetMove.failed'))).toBeOnTheScreen()
+  mockMutate.mockRejectedValueOnce(error)
+  const submit = () => view.getByRole('button', { name: i18n.t('budgetMove.submit') })
+  await fireEvent.press(submit())
+  const check = () => fireEvent.press(view.getByRole('button', { name: i18n.t('common.saveCheck.check') }))
+  return { ...page, amount, submit, check, refetch }
+}
+
+it('takes no second move before the month was read again, and keeps the typed amount', async () => {
+  const { i18n, view, refresh, amount, submit, check, refetch } = await moveMoney(new ApiError('network'))
+  const needed = () => view.getByText(i18n.t('common.saveCheck.needed.title'))
+  expect(needed()).toBeOnTheScreen()
+  // The refreshed figures may hold the first move already, so a second one would be accepted.
+  await refresh({ ...plannedMonth(115, 85), refetch })
+  expect(submit()).toBeDisabled()
+  await fireEvent.press(submit())
+  expect(mockMutate).toHaveBeenCalledTimes(1)
+  await refresh({ isRefreshFailure: true, refetch })
+  expect(needed()).toBeOnTheScreen()
   expect(amount().props.value).toBe('15')
+
+  refetch.mockResolvedValueOnce({ data: undefined, isError: true })
+  await check()
+  expect(view.getByText(i18n.t('common.saveCheck.failed.title'))).toBeOnTheScreen()
+  expect(submit()).toBeDisabled()
+
+  refetch.mockResolvedValueOnce(plannedMonth(100, 100))
+  await check()
+  expect(view.getByText(i18n.t('common.saveCheck.missing.title'))).toBeOnTheScreen()
+  expect(submit()).toBeEnabled()
+  mockMutate.mockResolvedValueOnce(undefined)
+  await fireEvent.press(submit())
+  expect(mockMutate).toHaveBeenCalledTimes(2)
+})
+
+it('closes the move once the plan shows that it arrived', async () => {
+  const { i18n, view, check, refetch } = await moveMoney(new ApiError('network'))
+  refetch.mockResolvedValueOnce(plannedMonth(115, 85))
+  await check()
+  expect(view.queryByLabelText(i18n.t('budgetMove.amount'))).toBeNull()
+  expect(mockMutate).toHaveBeenCalledTimes(1)
+})
+
+it('says that the figures changed when the plan is neither the old one nor the moved one', async () => {
+  const { i18n, view, check, refetch } = await moveMoney(new ApiError('network'))
+  refetch.mockResolvedValueOnce(plannedMonth(100, 90))
+  await check()
+  expect(view.getByText(i18n.t('budgetMove.stale'))).toBeOnTheScreen()
+})
+
+it('lets a refused move be tried again without a check', async () => {
+  const { i18n, view, submit } = await moveMoney(new ApiError('http', 400))
+  expect(view.getByText(i18n.t('budgetMove.failed'))).toBeOnTheScreen()
+  expect(submit()).toBeEnabled()
+})
+
+it('shows progress on the move button, also to screen readers', async () => {
+  const { i18n, view } = await setup()
+  await menu(view, i18n.t('budgetMove.title'))
+  let answer: () => void = () => undefined
+  mockMutate.mockReturnValueOnce(new Promise<void>((resolve) => { answer = resolve }))
+  const submit = () => view.getByRole('button', { name: i18n.t('budgetMove.submit') })
+  await fireEvent.press(submit())
+  expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+  await act(async () => { answer() })
+  expect(view.queryByLabelText(i18n.t('budgetMove.amount'))).toBeNull()
 })
 
 it('offers the move in the category menu, except to viewers and with hidden amounts', async () => {

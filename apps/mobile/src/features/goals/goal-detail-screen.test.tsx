@@ -656,6 +656,23 @@ describe('GoalDetailScreen', () => {
     expect(handlers.link.mock.calls).toEqual([[56]])
   })
 
+  it('shows progress while money is assigned, also to screen readers', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+    let answer: () => void = () => undefined
+    handlers.assign.mockReturnValueOnce(new Promise<void>((resolve) => { answer = resolve }))
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '25')
+    const submit = () => view.getByRole('button', { name: 'Assign to goal' })
+    await fireEvent.press(submit())
+    // Asking is not saving.
+    expect(submit().props.accessibilityState).toMatchObject({ busy: false })
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.() })
+    expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+    await act(async () => { answer() })
+    alert.mockRestore()
+  })
+
   it('keeps every goal write control locked from authoritative pending state', async () => {
     const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', true)
     expect(view.getByRole('button', { name: 'Assign money' })).toBeDisabled()

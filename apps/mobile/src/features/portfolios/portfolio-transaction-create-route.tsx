@@ -5,6 +5,8 @@ import { useColorScheme } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { FailureState } from '@/features/accounts/screen-states'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 
 import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateDraftState } from './portfolio-transaction-create-screen'
@@ -28,6 +30,7 @@ export function PortfolioTransactionCreateRoute() {
   const create = useCreatePortfolioTransaction(portfolioId ?? 1)
   const [outcome, setOutcome] = useState<CreatePortfolioTransactionFailure | null>(null)
   const saving = useRef(false)
+  const saveCheck = useSaveCheck()
 
   const back = () => {
     if (portfolioId === null || metadata.isNotFound) { router.replace('/portfolio' as Href); return }
@@ -65,6 +68,7 @@ export function PortfolioTransactionCreateRoute() {
       metadataError={metadataError}
       retryingMetadata={failedReads.some((query) => query.isFetching)}
       pending={create.isPending}
+      saveCheck={saveCheck}
       outcome={outcome}
       palette={palette}
       onBack={back}
@@ -74,11 +78,11 @@ export function PortfolioTransactionCreateRoute() {
         saving.current = true
         setOutcome(null)
         try {
-          await create.mutateAsync(draft)
+          await saveCheck.watch(() => create.mutateAsync(draft), () => create.isSaved(draft))
           back()
         } catch (error) {
           saving.current = false
-          setOutcome(classifyCreatePortfolioTransactionFailure(error))
+          if (!mayHaveBeenSaved(error)) setOutcome(classifyCreatePortfolioTransactionFailure(error))
         }
       }}
     />

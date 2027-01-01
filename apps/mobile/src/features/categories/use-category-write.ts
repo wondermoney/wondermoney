@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import {
   categoryCreateWriteSchema,
@@ -54,7 +54,7 @@ export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailu
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (isPostDispatchCancellation(error)) return 'unknown'
-  if (error.code === 'cancelled') return 'cancelled'
+  if (error.code === 'cancelled' || isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && (error.status ?? 0) >= 400 && (error.status ?? 0) < 500) return 'request'

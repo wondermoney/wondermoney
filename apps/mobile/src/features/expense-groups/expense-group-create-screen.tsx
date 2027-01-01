@@ -10,6 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -27,6 +28,7 @@ export type ExpenseGroupCreateScreenProps = Readonly<{
   /** The household's other members, who join as themselves. */
   candidates: readonly Readonly<{ appuserKey: number; name: string }>[]
   pending: boolean
+  saveCheck?: SaveCheck
   error: string | null
   onSubmit: (draft: CreateGroupDraft) => void
   onClose: () => void
@@ -37,7 +39,7 @@ export type ExpenseGroupCreateScreenProps = Readonly<{
  * their own; other household members join as themselves, and anyone else by name, with an email
  * kept only for reference (nothing is ever sent to it).
  */
-export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidates, pending, error, onSubmit, onClose }: ExpenseGroupCreateScreenProps) {
+export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidates, pending, saveCheck, error, onSubmit, onClose }: ExpenseGroupCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const palette = usePalette()
@@ -82,6 +84,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
         saveDisabled={!valid || pending}
         saveLabel={t('expenseGroups.create.save')}
         saving={pending}
+        saveCheck={saveCheck}
         testID="expense-group-create"
         title={t('expenseGroups.create.title')}
       />
