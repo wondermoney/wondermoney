@@ -1730,10 +1730,12 @@ export const configSchema = open('Config', {
 });
 
 export const exchangeRateOverrideSchema = open('ExchangeRateOverride', {
-  currencyCode: z.string(),
-  date,
-  overrideId: id,
-  rate: z.number(),
+  date: date.openapi({ description: 'The day the rate is for, as `YYYY-MM-DD`.' }),
+  fromCurrency: z.string(),
+  id,
+  rate: z.number().openapi({ description: 'What one unit of `fromCurrency` is worth in `toCurrency`.' }),
+  toCurrency: z.string(),
+  updatedAt: dateTime,
 });
 
 export const currencyRatesSchema = open('CurrencyRates', {

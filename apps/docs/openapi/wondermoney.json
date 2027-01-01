@@ -4034,24 +4034,34 @@
       "ExchangeRateOverride": {
         "type": "object",
         "properties": {
-          "currencyCode": {
-            "type": "string"
-          },
           "date": {
+            "type": "string",
+            "description": "The day the rate is for, as `YYYY-MM-DD`."
+          },
+          "fromCurrency": {
             "type": "string"
           },
-          "overrideId": {
+          "id": {
             "type": "integer"
           },
           "rate": {
-            "type": "number"
+            "type": "number",
+            "description": "What one unit of `fromCurrency` is worth in `toCurrency`."
+          },
+          "toCurrency": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
-          "currencyCode",
           "date",
-          "overrideId",
-          "rate"
+          "fromCurrency",
+          "id",
+          "rate",
+          "toCurrency",
+          "updatedAt"
         ],
         "additionalProperties": {}
       },
