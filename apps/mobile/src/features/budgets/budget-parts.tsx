@@ -1,4 +1,3 @@
-import { zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +18,7 @@ import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { measureGeometry, type BudgetCategoryViewModel } from './budgets-view-model'
+import { measureGeometry, type BudgetCategoryViewModel, type BudgetPlanTotals } from './budgets-view-model'
 
 export type BudgetView = 'month' | 'year'
 
@@ -278,9 +277,11 @@ export function SpentBar({ line, currency, locale, testID }: { line: BudgetCateg
  * when that is not monthly. An overspend carries a warning glyph beside its red ink and sign.
  * Subcategories are indented under their parent; `trailing` is a row's "…" menu.
  */
-export function BudgetLine({ category, view, currency, locale, separated = false, indented = false, extraMeta, trailing, measureTestID, children }: {
+export function BudgetLine({ category, view, carriedFrom, currency, locale, separated = false, indented = false, extraMeta, trailing, measureTestID, children }: {
   category: BudgetCategoryViewModel
   view: BudgetView
+  /** The year before, when the line covers a whole year. */
+  carriedFrom?: number
   currency: string
   locale: string
   separated?: boolean
@@ -312,8 +313,8 @@ export function BudgetLine({ category, view, currency, locale, separated = false
           <SpentBar currency={currency} line={category} locale={locale} testID={measureTestID} />
           <View style={styles.lineMeta}>
             <Text tone="muted" variant="label">{t('budgetPage.spentOf', { spent: money(category.spent), planned: money(category.budgeted) })}</Text>
-            {view === 'month' ? <RolledOverLine category={category} money={money} testID={`budget-rollover-${category.id}`} /> : null}
-            {view === 'month' ? <AdjustmentLine category={category} money={money} testID={`budget-adjustment-${category.id}`} /> : null}
+            <RolledOverLine carriedFrom={carriedFrom} category={category} money={money} testID={`budget-rollover-${category.id}`} />
+            <AdjustmentLine category={category} money={money} testID={`budget-adjustment-${category.id}`} />
             {extraMeta ? <Text tone="muted" variant="label">{extraMeta}</Text> : null}
           </View>
         </View>
@@ -357,16 +358,19 @@ export function UnplannedCategories({ categories, shown, onToggle }: { categorie
 /**
  * What last month carried into this line, under its plan: "+€40.00 from last month" or
  * "−€25.00 overspent last month". When the carry rests on spending that could not be converted,
- * a second line says it may be too high (read with the amount, not by a mark alone).
+ * a second line says it may be too high (read with the amount, not by a mark alone). Over a whole
+ * year, what is carried comes from the year before (`carriedFrom`) and the line names it.
  */
-function RolledOverLine({ category, money, testID }: { category: BudgetCategoryViewModel; money: (value: number) => string; testID?: string }) {
+function RolledOverLine({ category, carriedFrom, money, testID }: { category: Pick<BudgetCategoryViewModel, 'rolledOver'> & { rolloverIncomplete?: boolean }; carriedFrom?: number; money: (value: number) => string; testID?: string }) {
   const { t } = useTranslation()
   // Half a cent either way is nothing carried, as with "over plan".
   if (Math.abs(category.rolledOver) < 0.005) return null
   const overspent = category.rolledOver < 0
   const amount = money(Math.abs(category.rolledOver))
-  const text = overspent ? t('budgetMonth.rolledOverOverspent', { amount }) : t('budgetMonth.rolledOverSurplus', { amount })
-  const note = category.rolloverIncomplete ? t('budgetMonth.rolledOverIncomplete') : null
+  const text = carriedFrom
+    ? t(overspent ? 'budgetMonth.rolledOverOverspentYear' : 'budgetMonth.rolledOverSurplusYear', { amount, year: String(carriedFrom) })
+    : t(overspent ? 'budgetMonth.rolledOverOverspent' : 'budgetMonth.rolledOverSurplus', { amount })
+  const note = category.rolloverIncomplete ? t(carriedFrom ? 'budgetPage.rolloverIncomplete' : 'budgetMonth.rolledOverIncomplete') : null
   return (
     <View accessibilityLabel={note ? `${text}. ${note}` : text} accessible style={styles.rollover} testID={testID}>
       <Text tone={overspent ? 'destructive' : 'muted'} variant="label">{text}</Text>
@@ -375,8 +379,8 @@ function RolledOverLine({ category, money, testID }: { category: BudgetCategoryV
   )
 }
 
-/** Web's `AdjustmentLine`: the amount set for this month on top of the plan, apart from what last month carried. */
-function AdjustmentLine({ category, money, testID }: { category: BudgetCategoryViewModel; money: (value: number) => string; testID?: string }) {
+/** Web's `AdjustmentLine`: the amount set for this month (or a year's added up) on top of the plan, apart from what was carried in. */
+function AdjustmentLine({ category, money, testID }: { category: Pick<BudgetCategoryViewModel, 'adjustment'>; money: (value: number) => string; testID?: string }) {
   const { t } = useTranslation()
   if (category.adjustment === 0) return null
   const amount = money(Math.abs(category.adjustment))
@@ -385,10 +389,13 @@ function AdjustmentLine({ category, money, testID }: { category: BudgetCategoryV
 
 /**
  * Web's `BudgetOverviewTable` (ledger variant) at phone width: Month and Year (or Year to date
- * and Full year), each with spent, budgeted and remaining (with its share of the plan).
+ * and Full year), each with spent, budgeted and remaining (with its share of what it may spend).
+ * What the year before carried in and the adjustments are lines under the row that has them.
  */
-export function BudgetOverviewTable({ rows, currency, locale }: {
-  rows: readonly { name: string; spent: number; budgeted: number }[]
+export function BudgetOverviewTable({ rows, carriedFrom, currency, locale }: {
+  rows: readonly { name: string; totals: BudgetPlanTotals }[]
+  /** The year before the one shown. */
+  carriedFrom: number
   currency: string
   locale: string
 }) {
@@ -398,7 +405,7 @@ export function BudgetOverviewTable({ rows, currency, locale }: {
   const money = (value: number) => formatMoney(value, { locale, currency })
   return (
     <View style={[styles.table, { borderTopColor: palette.border }]}>
-      <View style={[styles.tableRow, { borderBottomColor: palette.border }]}>
+      <View style={[styles.tableRow, styles.tableGroup, { borderBottomColor: palette.border }]}>
         <Text style={styles.nameCell} tone="muted" variant="meta">{t('budgetMonth.overview')}</Text>
         <Text align="right" style={styles.numCell} tone="muted" variant="meta">{t('budgetMonth.spent')}</Text>
         <Text align="right" style={styles.numCell} tone="muted" variant="meta">{t('budgetMonth.budgeted')}</Text>
@@ -407,23 +414,30 @@ export function BudgetOverviewTable({ rows, currency, locale }: {
           <Text align="right" tone="muted" variant="label">{t('budgetMonth.inPercentage')}</Text>
         </View>
       </View>
-      {rows.map((row) => {
-        const remaining = zeroIfUnshown(row.budgeted - row.spent, currency)
-        const share = shareOf(remaining, row.budgeted)
+      {rows.map(({ name, totals }) => {
+        const share = shareOf(totals.remaining, totals.planned)
+        const extra = totals.rolledOver !== 0 || totals.adjustment !== 0
         return (
-          <View
-            accessibilityLabel={`${row.name}, ${t('budgetMonth.spent')} ${money(row.spent)}, ${t('budgetMonth.budgeted')} ${money(row.budgeted)}, ${t('budgetMonth.remaining')} ${money(remaining)}`}
-            accessible
-            key={row.name}
-            style={[styles.tableRow, styles.tableBodyRow, { borderBottomColor: palette.border }]}
-          >
-            <Text style={[styles.nameCell, styles.semibold]} variant="meta">{row.name}</Text>
-            <Text align="right" style={styles.numCell} variant="amountSmall">{money(row.spent)}</Text>
-            <Text align="right" style={styles.numCell} variant="amountSmall">{money(row.budgeted)}</Text>
-            <View style={styles.numCell}>
-              <Text align="right" variant="amountSmall">{money(remaining)}</Text>
-              {share !== null ? <Text align="right" tone="muted" variant="amountSmall">({formatPercent(share, locale)})</Text> : null}
+          <View key={name} style={[styles.tableGroup, { borderBottomColor: palette.border }]}>
+            <View
+              accessibilityLabel={`${name}, ${t('budgetMonth.spent')} ${money(totals.spent)}, ${t('budgetMonth.budgeted')} ${money(totals.budgeted)}, ${t('budgetMonth.remaining')} ${money(totals.remaining)}`}
+              accessible
+              style={[styles.tableRow, styles.tableBodyRow]}
+            >
+              <Text style={[styles.nameCell, styles.semibold]} variant="meta">{name}</Text>
+              <Text align="right" style={styles.numCell} variant="amountSmall">{money(totals.spent)}</Text>
+              <Text align="right" style={styles.numCell} variant="amountSmall">{money(totals.budgeted)}</Text>
+              <View style={styles.numCell}>
+                <Text align="right" variant="amountSmall">{money(totals.remaining)}</Text>
+                {share !== null ? <Text align="right" tone="muted" variant="amountSmall">({formatPercent(share, locale)})</Text> : null}
+              </View>
             </View>
+            {extra ? (
+              <View style={[styles.lineMeta, styles.tableExtra]}>
+                <RolledOverLine carriedFrom={carriedFrom} category={totals} money={money} />
+                <AdjustmentLine category={totals} money={money} />
+              </View>
+            ) : null}
           </View>
         )
       })}
@@ -478,7 +492,9 @@ const styles = StyleSheet.create({
   semibold: { fontWeight: '600' },
   table: { borderTopWidth: 1 },
   // The name column fits "Jahresbeginn" on a 360pt phone and the others a word of nine letters.
-  tableRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
+  tableRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[3] },
+  tableGroup: { borderBottomWidth: 1 },
+  tableExtra: { paddingBottom: themeTokens.spacing[3] },
   tableBodyRow: { minHeight: 64, alignItems: 'center' },
   nameCell: { flex: 1.27 },
   numCell: { flex: 1 },

@@ -16,6 +16,7 @@ import { usePalette } from '@/theme/use-palette'
 import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, MeasureKey, UnplannedCategories, type BudgetView } from './budget-parts'
 import { BudgetForecastSection } from './budget-forecast-section'
 import { BudgetLead } from './budget-lead'
+import { YearExtraStats } from './budget-sections'
 import { setUnplannedAside, type BudgetYearViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 
@@ -74,6 +75,7 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
               <>
                 {state.status === 'refresh-error' ? <StaleBanner label={t('budgetYear.stale')} palette={palette} /> : null}
                 <BudgetLead
+                  available={full.totals.planned}
                   currency={full.currencyCode}
                   locale={locale}
                   name={String(full.year)}
@@ -84,11 +86,14 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
                   spent={full.totals.spent}
                   stats={(
                     <>
+                      <YearExtraStats currency={full.currencyCode} locale={locale} totals={full.totals} />
                       <LeadStat currency={full.currencyCode} label={t('budgetYear.incomePlanned')} locale={locale} value={full.totalIncome} />
                       <LeadStat label={t('budgetYear.yearlyResult')}><Amount currency={full.currencyCode} locale={locale} size="amountLarge" tone={result < 0 ? 'destructive' : undefined} value={result} /></LeadStat>
                     </>
                   )}
-                />
+                >
+                  {full.rolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
+                </BudgetLead>
               </>
             )}
             lead={<Text accessibilityRole="header" variant="bodyStrong">{String(full.year)}</Text>}
@@ -107,9 +112,9 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
                 <Text style={styles.empty} tone="muted" variant="meta">{t('budgetYear.noCategories')}</Text>
               ) : visible.map((category, index) => (
                 <Fragment key={category.id}>
-                  <BudgetLine category={category} currency={full.currencyCode} locale={locale} separated={index > 0} view="year" />
+                  <BudgetLine carriedFrom={full.year - 1} category={category} currency={full.currencyCode} locale={locale} separated={index > 0} view="year" />
                   {category.children.map((child) => (
-                    <BudgetLine key={child.id} category={child} currency={full.currencyCode} indented locale={locale} view="year" />
+                    <BudgetLine key={child.id} carriedFrom={full.year - 1} category={child} currency={full.currencyCode} indented locale={locale} view="year" />
                   ))}
                 </Fragment>
               ))}
@@ -127,11 +132,12 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
             />
           ) : null}
           <BudgetOverviewTable
+            carriedFrom={full.year - 1}
             currency={full.currencyCode}
             locale={locale}
             rows={[
-              ...(toDate ? [{ name: t('budgetYear.yearToDate'), spent: toDate.totals.spent, budgeted: toDate.totals.budgeted }] : []),
-              { name: t('budgetYear.fullYear'), spent: full.totals.spent, budgeted: full.totals.budgeted },
+              ...(toDate ? [{ name: t('budgetYear.yearToDate'), totals: toDate.totals }] : []),
+              { name: t('budgetYear.fullYear'), totals: full.totals },
             ]}
           />
           {forecast ? <BudgetForecastSection {...forecast} locale={locale} /> : null}
