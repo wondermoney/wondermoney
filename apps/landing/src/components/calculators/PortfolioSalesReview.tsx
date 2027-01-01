@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { PORTFOLIO_TAX_FILE_MAX_BYTES } from '@wondermoney/shared/portfolio-tax-review';
+import { parsePortfolioTaxReview, PORTFOLIO_TAX_FILE_MAX_BYTES } from '@wondermoney/shared/portfolio-tax-review';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/checkbox';
 import { DateField } from '@/components/ui/dateField';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { appPortfolioUrl } from '@/lib/appLinks';
 import { ASSET_KINDS, INVESTMENT_TAX, type InvestmentOperation, type InvestmentTaxYear } from '@/lib/calculators/investmentTax';
-import { draftPortfolioSale, isOutsideReportYear, needsMonetaryCorrection, readPortfolioTaxReview, reviewedPortfolioOperations, type PortfolioSaleDraft } from '@/lib/calculators/portfolioTaxReview';
+import { draftPortfolioSale, isOutsideReportYear, needsMonetaryCorrection, reviewedPortfolioOperations, type PortfolioSaleDraft } from '@/lib/calculators/portfolioTaxReview';
 import { formatMoney, toIntlLocale } from '@/lib/numberFormat';
 import { useTranslations } from '@/lib/reactTranslations';
 import CalculatorInput from './CalculatorInput';
@@ -48,9 +48,10 @@ export default function PortfolioSalesReview({ year, onApply }: {
     setApplied(false);
     try {
       if (file.size > PORTFOLIO_TAX_FILE_MAX_BYTES) throw new Error('size');
-      const { report, year: fileYear } = readPortfolioTaxReview(await file.text());
+      // One year per file: the parser refuses a sale from any other, so each file keeps its year's rules.
+      const report = parsePortfolioTaxReview(await file.text());
       if (version !== readVersion.current) return;
-      setReportYear(fileYear);
+      setReportYear(report.year);
       setDrafts(report.sales.map((sale) => draftPortfolioSale(sale, report.reportCurrency, String(sequence.current++))));
     } catch {
       if (version !== readVersion.current) return;

@@ -1,5 +1,5 @@
-import { calendarDay, parsePortfolioTaxReview, type PortfolioTaxReviewFile, type PortfolioTaxSale } from '@wondermoney/shared/portfolio-tax-review';
-import { INVESTMENT_TAX_LIMITS, INVESTMENT_TAX_YEARS, type InvestmentOperation, type InvestmentTaxYear } from './investmentTax';
+import { calendarDay, type PortfolioTaxSale } from '@wondermoney/shared/portfolio-tax-review';
+import { INVESTMENT_TAX_LIMITS, type InvestmentOperation } from './investmentTax';
 import { roundAmount } from './numericInput';
 
 export interface PortfolioSaleDraft {
@@ -13,21 +13,6 @@ export interface PortfolioSaleDraft {
   realisation: string;
   expenses: string;
   confirmed: boolean;
-}
-
-/**
- * The file and its income year. The app exports one year per file, and the parser refuses a file
- * with a sale from any other year, so each file is taxed on the rules of its own year.
- */
-export function readPortfolioTaxReview(json: string): { report: PortfolioTaxReviewFile; year: InvestmentTaxYear } {
-  for (const year of INVESTMENT_TAX_YEARS) {
-    try {
-      return { report: parsePortfolioTaxReview(json, year), year };
-    } catch {
-      // Not a file of this year: try the next one.
-    }
-  }
-  throw new Error('Invalid portfolio tax review file');
 }
 
 /** The reviewer typed a sale date outside the year of the report. */

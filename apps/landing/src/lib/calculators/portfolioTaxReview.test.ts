@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import type { PortfolioTaxSale } from '@wondermoney/shared/portfolio-tax-review';
-import { draftPortfolioSale, isOutsideReportYear, readPortfolioTaxReview, reviewedPortfolioOperations } from './portfolioTaxReview';
+import { parsePortfolioTaxReview, type PortfolioTaxSale } from '@wondermoney/shared/portfolio-tax-review';
+import { draftPortfolioSale, isOutsideReportYear, reviewedPortfolioOperations } from './portfolioTaxReview';
 import { computeInvestmentTax } from './investmentTax';
 
 const sale: PortfolioTaxSale = {
@@ -53,11 +54,25 @@ const file = (year: number, sales: PortfolioTaxSale[]) => JSON.stringify({
 
 it('reads a report of 2026 or 2027 with its year, and refuses one that mixes years', () => {
   const next = { ...sale, transactionKey: 2, date: '2027-01-01' };
-  expect(readPortfolioTaxReview(file(2026, [{ ...sale, date: '2026-12-31' }])).year).toBe(2026);
-  expect(readPortfolioTaxReview(file(2027, [next])).year).toBe(2027);
+  expect(parsePortfolioTaxReview(file(2026, [{ ...sale, date: '2026-12-31' }])).year).toBe(2026);
+  expect(parsePortfolioTaxReview(file(2027, [next])).year).toBe(2027);
   for (const bad of [file(2026, [sale, next]), file(2027, [sale, next]), file(2025, [{ ...sale, date: '2025-03-10' }]), '{']) {
-    expect(() => readPortfolioTaxReview(bad)).toThrow();
+    expect(() => parsePortfolioTaxReview(bad)).toThrow();
   }
+});
+
+it('estimates the 2027 file the web app writes', () => {
+  // The web app's portfolio-tax-review.test.ts checks that it writes this exact file.
+  const fixture = new URL('../../../../../packages/shared/tests/fixtures/portfolio-tax-review-2027.json', import.meta.url);
+  const report = parsePortfolioTaxReview(readFileSync(fixture, 'utf8'));
+  expect(report.year).toBe(2027);
+  const [eur, usd] = report.sales.map((row, index) => draftPortfolioSale(row, report.reportCurrency, String(index)));
+  // The dollar sale with a missing fee never prefills an amount.
+  expect([usd.acquisition, usd.realisation]).toEqual(['', '']);
+  const operations = reviewedPortfolioOperations([{ ...eur, asset: 'etf', acquiredOn: '2024-12-31', confirmed: true }]);
+  const result = computeInvestmentTax({ year: report.year, operations: operations!, priorLosses: 0, otherIncome: 0, joint: false, broker: 'portugal' });
+  // Two years and a day: 10% of the 195 gain is left out.
+  expect(result.ok && result.result).toMatchObject({ net: 195, excluded: 19.5, standaloneTax: 49.14 });
 });
 
 it('keeps each reviewed sale in the year of its report', () => {

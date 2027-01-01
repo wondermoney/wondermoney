@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import type { RealizedGainsResponse } from "@/lib/api/portfolio/useRealizedGains";
 
+import file2027 from "../../../../packages/shared/tests/fixtures/portfolio-tax-review-2027.json";
 import {
   portfolioTaxEstimatorUrl,
   portfolioTaxReviewFile,
@@ -51,6 +52,29 @@ test("scoped report rows round trip to the public estimator without concealing F
   assert.equal(file.sales[0].holdingPeriodStart, null);
   assert.equal(file.sales[0].proceeds, 595);
   assert.throws(() => portfolioTaxReviewFile({ ...report, year: null }));
+  assert.throws(() => portfolioTaxReviewFile({ ...report, year: 2025 }));
+});
+
+test("a 2027 report writes the file the estimator's importer is tested against", () => {
+  const shared = { financialAssetKey: 1, financialAssetName: "Example fund", portfolioKey: 2, portfolioName: "Investments" };
+  const file = portfolioTaxReviewFile({
+    ...report,
+    year: 2027,
+    disposals: [
+      {
+        ...shared, transactionKey: 21, symbol: "EXAMPLE", date: "2027-01-01T00:00:00.000Z",
+        holdingPeriodStart: "2024-12-31T00:00:00.000Z", quantity: 4, costBasis: 400, proceeds: 595,
+        currencyCode: "EUR", realizedGain: 195,
+      },
+      {
+        ...shared, transactionKey: 22, symbol: "OTHER", date: "2027-12-31T00:00:00.000Z",
+        holdingPeriodStart: null, quantity: 1.5, costBasis: 300.25, proceeds: 280.1,
+        currencyCode: "USD", feeConversionIncomplete: true, realizedGain: -20.15,
+      },
+    ],
+  });
+  // Landing's portfolioTaxReview.test.ts imports the same file.
+  assert.deepEqual(file, file2027);
 });
 
 test("estimator links follow every app language and carry no financial data", () => {

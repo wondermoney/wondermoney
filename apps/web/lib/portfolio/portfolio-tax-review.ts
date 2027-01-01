@@ -1,4 +1,7 @@
-import type { PortfolioTaxReviewFile } from "@wondermoney/shared/portfolio-tax-review";
+import {
+  isPortfolioTaxYear,
+  type PortfolioTaxReviewFile,
+} from "@wondermoney/shared/portfolio-tax-review";
 
 import type { RealizedGainsResponse } from "@/lib/api/portfolio/useRealizedGains";
 
@@ -6,7 +9,9 @@ import type { RealizedGainsResponse } from "@/lib/api/portfolio/useRealizedGains
 export function portfolioTaxReviewFile(
   report: RealizedGainsResponse,
 ): PortfolioTaxReviewFile {
-  if (report.year === null) throw new Error("Select one income year");
+  if (!isPortfolioTaxYear(report.year)) {
+    throw new Error("Select one income year the estimator covers");
+  }
   return {
     format: "wondermoney-portfolio-tax-review",
     version: 1,

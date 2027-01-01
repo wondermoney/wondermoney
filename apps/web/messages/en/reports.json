@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Portuguese investment tax estimate",
-  "portfolio-tax-description": "Select 2026 and download these sales, then open the estimator and choose the file. Every row needs review of tax lots, dates, fees and historical EUR conversions. The file contains private financial data.",
+  "portfolio-tax-description": "Select {years} and download these sales, then open the estimator and choose the file. Every row needs review of tax lots, dates, fees and historical EUR conversions. The file contains private financial data.",
   "portfolio-tax-download": "Download sales for tax review",
   "portfolio-tax-open": "Open estimator and review file",
-  "portfolio-tax-year": "Choose 2026 with 1–500 sales. Other income years are outside the current estimator."
+  "portfolio-tax-year": "Choose {years} with 1–500 sales. Other income years are outside the current estimator."
 }

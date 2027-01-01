@@ -44,7 +44,7 @@
  */
 import { IRS_ANNUAL_TABLES_2026, IRS_INCOME_RULES_2027, solidaritySurchargeCents, type IrsIncomeRules } from "./irsAnnual";
 import { annualBracketTaxCents } from "./payroll";
-import { calendarDay } from "@wondermoney/shared/portfolio-tax-review";
+import { PORTFOLIO_TAX_YEARS, calendarDay, type PortfolioTaxYear } from "@wondermoney/shared/portfolio-tax-review";
 
 export type AssetKind = "shares" | "etf";
 
@@ -126,9 +126,12 @@ export type BrokerLocation = "portugal" | "abroad";
 
 export const BROKER_LOCATIONS = ["portugal", "abroad"] as const satisfies readonly BrokerLocation[];
 
-/** The income years the estimate covers: the year of the sales, one at a time. */
-export const INVESTMENT_TAX_YEARS = [2026, 2027] as const;
-export type InvestmentTaxYear = (typeof INVESTMENT_TAX_YEARS)[number];
+/**
+ * The income years the estimate covers: the year of the sales, one at a time. The list is shared with
+ * the web app, which offers its tax-review file for the same years; a new one needs its rules below.
+ */
+export const INVESTMENT_TAX_YEARS = PORTFOLIO_TAX_YEARS;
+export type InvestmentTaxYear = PortfolioTaxYear;
 /** The year the calculator starts from, and the one the guide's example uses. */
 export const INVESTMENT_TAX_YEAR: InvestmentTaxYear = 2027;
 
