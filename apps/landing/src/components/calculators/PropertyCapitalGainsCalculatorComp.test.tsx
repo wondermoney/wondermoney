@@ -167,3 +167,25 @@ it("works out the gain reinvested in homes to let, for sales in both years", () 
   expect(tax()).toBe(expected({ ...choice, saleYear: 2026, loanRepaid: 0, ownPermanentHome: true }));
   expect(screen.getByText("Conditions to check for the homes to let")).toBeTruthy();
 });
+
+it("adds the savings products for a seller who is retired or 65, and names the case it leaves out", () => {
+  render(<PropertyCapitalGainsCalculatorComp locale="en" />);
+  const note = () => document.getElementById("capitalGains-reliefNote")?.textContent;
+  const type = (name: string, value: string) => fireEvent.change(screen.getByRole("spinbutton", { name }), { target: { value } });
+  expect(screen.queryByRole("checkbox", { name: /65 or older/ })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: /my permanent home/ }));
+  expect(screen.queryByRole("spinbutton", { name: "Amount put into savings products" })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: /65 or older/ }));
+
+  type("Amount put into savings products", "150000");
+  expect(screen.getByText("50.00%")).toBeTruthy();
+  // 7.5% of 150,000 a year.
+  expect(screen.getByText(/up to 7.5% of the amount invested per year.*€11,250.00/)).toBeTruthy();
+  expect(note()).toBeUndefined();
+
+  type("Amount reinvested in homes to let", "75000");
+  expect(screen.getByText("25.00%")).toBeTruthy();
+  expect(note()).toContain("We don't calculate the savings together with homes to let");
+  expect(screen.getByText("Conditions to check for the homes to let")).toBeTruthy();
+  expect(screen.getByText("Conditions to check for the savings products")).toBeTruthy();
+});

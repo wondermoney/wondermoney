@@ -4906,6 +4906,8 @@ self.__WM_TRANSLATIONS__.en = {
         "ownHome": "It was my permanent home and I plan to reinvest the proceeds",
         "reinvested": "Amount reinvested in another permanent home",
         "lettingReinvested": "Amount reinvested in homes to let",
+        "retiredOr65": "At the date of the sale, I, my spouse or my partner was retired or 65 or older",
+        "savingsReinvested": "Amount put into savings products",
         "loanRepaid": "Loan capital repaid with the sale",
         "taxValue": "Tax value (VPT), optional"
       },
@@ -4918,6 +4920,7 @@ self.__WM_TRANSLATIONS__.en = {
         "joint": "Splits the income in two, as in joint taxation. Leave it off for an individual return.",
         "reinvested": "Counts purchases from 24 months before up to 36 months after the sale, in Portugal or the EU/EEA.",
         "lettingReinvested": "The price of the finished homes you buy in Portugal to let for up to {{rentLimit}} a month. Land, construction and works don't count.",
+        "savingsReinvested": "These count: a life insurance savings contract, an open pension fund, the public capitalisation scheme and a PEPP (pan-European personal pension product).",
         "loanRepaid": "The part of the proceeds that repays the home loan of the sold property.",
         "taxValue": "The valor patrimonial tributário on the property's caderneta predial at the date of the sale. If it is above the price, the gain is calculated on it. Leave it empty if you don't know it.",
         "purchaseValue": "The value the IMT of your purchase was paid on: the price, or the VPT at the time if it was higher (art. 46(1) of the CIRS)."
@@ -4969,6 +4972,7 @@ self.__WM_TRANSLATIONS__.en = {
         "loanPartNotCalculated": "We don't calculate the exemption when only part of the money goes to the loan. The law taxes the rest under the general rules, but doesn't show how to work it out (CIRS, article 10(38)). The IRS above includes no exemption.",
         "aboveLimit": "The sale value is above {{limit}}, so this rule doesn't apply.",
         "lettingNothingLeft": "The loan repaid takes the whole sale value, so nothing is left to reinvest. The law doesn't say whether the gain is exempt in this case. The IRS above includes no exemption.",
+        "savingsWithLettingNotCalculated": "We don't calculate the savings together with homes to let: the law doesn't say how they combine. The IRS above leaves out the amount put into savings.",
         "conditionsTitle": "Conditions to check for this rule",
         "conditionUse": "The property must be used as a permanent home within six months of the sale and for at least five years. If it isn't, the gain is taxed in that year.",
         "conditionRent": "If it is let, the rent must stay within the affordable rent limits (Decreto-Lei n.º 97/2026).",
@@ -4980,7 +4984,12 @@ self.__WM_TRANSLATIONS__.en = {
         "conditionLettingLet": "The home must be let for housing within six months of the purchase, or of the sale if that is later, and for at least 36 months in the first five years.",
         "conditionLettingKeep": "In those five years the rent can't go above {{rentLimit}} a month, and the home can't be sold or given away.",
         "conditionLettingDeclare": "Declare the intention to reinvest, and the amount, in the IRS return for the year of the sale.",
-        "conditionLettingLost": "If you miss one of these conditions, the gain is taxed, plus an amount equal to compensatory interest."
+        "conditionLettingLost": "If you miss one of these conditions, the gain is taxed, plus an amount equal to compensatory interest.",
+        "conditionsSavingsTitle": "Conditions to check for the savings products",
+        "conditionSavingsWho": "The home sold was your own permanent home.",
+        "conditionSavingsWhen": "The money goes in within six months after the sale. Before the sale doesn't count.",
+        "conditionSavingsPayments": "The insurance and the pension fund pay you a regular amount for at least 10 years, up to {{yearlyPercent}} of the amount invested per year. For the amount you entered, that is {{yearlyAmount}}.",
+        "conditionSavingsContract": "The contract can't allow withdrawals or pause the payments in those 10 years. If you go over the limit or the payments stop, the gain is taxed in that year."
       },
       "checklist": {
         "title": "Conditions to check for the reinvestment exclusion",
@@ -5001,7 +5010,8 @@ self.__WM_TRANSLATIONS__.en = {
         "methodHalf": "Only {{inclusion}} of a positive gain is added to the other income of the year and taxed at the progressive IRS brackets of the year of sale. The extra IRS shown is the tax with the gain minus the tax without it.",
         "methodExemption": "A gain on your own permanent home is excluded when the proceeds, net of the loan repaid, are reinvested in another one within the legal window. If only part is reinvested, the same proportion of the gain is excluded.",
         "methodLetting": "For sales between 1 January 2026 and 31 December 2029, the gain on a home is also exempt when the sale value, net of the loan repaid, is reinvested in buying homes in Portugal to let for up to {{rentLimit}} a month (CIRS, article 10(7) to (9)). The limit is 2.5 times the 2026 minimum wage and a government order can update it. If only part is reinvested, the same share is excluded (article 10(12)). If the home sold was your own permanent home, you can split the money between the next one and homes to let, and the two shares add up. According to the tax authority, only buying finished homes counts, not land, construction or works.",
-        "methodCash": "The proceeds left subtract the selling costs, the loan repaid and the estimated IRS from the sale value. It does not subtract what you spend on the next home.",
+        "methodSavings": "If you sold your own permanent home and, at the date of the sale, you, your spouse or your partner was retired or at least 65, you can also put the money into savings products (CIRS, article 10(10) to (12)). What counts is the money you put, within six months after the sale, into a life insurance savings contract, an open pension fund, the public capitalisation scheme or a PEPP. The insurance and the fund must pay a regular amount for at least 10 years, up to {{yearlyPercent}} of the amount invested per year. The same share of the gain is excluded, and it adds to the share reinvested in a new home. The law doesn't say how it combines with homes to let, so the calculator doesn't calculate that case.",
+        "methodCash": "The proceeds left subtract the selling costs, the loan repaid and the estimated IRS from the sale value. It does not subtract what you spend on other homes or savings products.",
         "scopeTitle": "What is covered",
         "scopeSupported": "Individuals who are Portuguese tax residents selling in {{coefficientsYear}} or {{saleYear}} a property held as a private asset and bought from {{firstYear}} on.",
         "assumptionsTitle": "Assumptions",
@@ -5013,6 +5023,7 @@ self.__WM_TRANSLATIONS__.en = {
         "sourceExemption": "CIRS, article 10: exclusion for reinvestment in the own permanent home (consulted 20 November 2026)",
         "sourceLetting": "Decreto-Lei n.º 97/2026 of 20 May, articles 2, 5 and 18: reinvestment in homes to let and the rent limit",
         "sourceLettingRuling": "Tax authority, binding ruling 30696 of 11 July 2026: splitting the money between the next home and homes to let",
+        "sourceSavingsRuling": "Tax authority, binding ruling 29093 of 30 June 2026: conditions for the insurance, and adding it to the new home",
         "sourceCoefficients": "{{portaria}}: devaluation coefficients for {{coefficientsYear}}",
         "reviewed": "Rules for {{coefficientsYear}} and {{saleYear}} and coefficients for {{coefficientsYear}} reviewed on {{reviewed}}.",
         "methodTaxValue": "The sale value is the price, unless the value the IMT of the sale is paid on is higher (art. 44(2) of the CIRS). IMT is paid on the higher of the price and the VPT (art. 12(1) of the CIMT), so a VPT above the price raises the gain and the amount to reinvest for the exclusion. You can prove that the real price was lower through the procedure of art. 139 of the CIRC (art. 44(5) and (6) of the CIRS); the calculator does not model that proof.",
@@ -5042,7 +5053,8 @@ self.__WM_TRANSLATIONS__.en = {
           "educational": "Educational estimate",
           "supported": "Covered",
           "relief": "New rules for 2027",
-          "letting": "Homes to let"
+          "letting": "Homes to let",
+          "savings": "Savings products at 65 or in retirement"
         },
         "formulasLabel": "Formulas",
         "methodRelief": "They cover sales between 1 January 2027 and 31 December 2029 of a home that isn't your own permanent home, if it becomes the permanent home of the buyer or of a tenant paying an affordable rent. Up to {{excludedLimit}}, the gain is exempt. Above that and up to {{reducedLimit}}, {{reducedInclusion}} counts instead of {{inclusion}}. Another rule covers sales up to {{loanLimit}}: if all the money left repays the loan on a permanent home within six months, up to {{maxExcluded}} of the gain is exempt. If only part of it goes to the loan, the calculator tells you that it doesn't calculate the exemption.",
