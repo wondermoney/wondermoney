@@ -260,7 +260,7 @@ recurring-list:
         - Edit
         - Edit details
   notes:
-    - Native edits a payment from its own details sheet. A viewer and a view-only account are offered no change.
+    - Native edits a payment from its own details sheet. A viewer is offered no change on either client. Web also leaves the actions out for a view-only account, where native explains the refusal.
 recurring-edit:
   checks:
     - label: Name

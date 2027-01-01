@@ -164,6 +164,22 @@ describe('loan tools', () => {
   })
   afterEach(async () => { await screen.unmount(); client.clear() })
 
+  it.each(['checking', 'refused'])('only reads the loan and its repayments while the role is %s', async (access) => {
+    const changes = { name: /Edit|Reopen|Link|Unlink|Review candidate/ }
+    expect(screen.getAllByRole('button', changes)).not.toHaveLength(0)
+    await screen.unmount()
+    mockAccess = access
+    for (const status of ['ACTIVE', 'CLOSED'] as const) {
+      mockLoan = { ...loanFixture, status }
+      client.clear()
+      await render(route())
+      expect(await screen.findByRole('header', { name: 'Repayments' })).toBeOnTheScreen()
+      expect(screen.queryAllByRole('button', changes)).toHaveLength(0)
+      await screen.unmount()
+    }
+    await render(route())
+  })
+
   it('drops the open draft after a session change, and shows history alone for viewers', async () => {
     await fireEvent.press(button('Balance adjustments'))
     await fireEvent.press(await screen.findByRole('button', { name: 'Add adjustment' }))

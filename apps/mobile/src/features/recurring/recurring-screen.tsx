@@ -81,6 +81,8 @@ type Props = Readonly<{
   categories?: readonly CategoryOption[]
   categoriesUnavailable?: boolean
   demoReadOnly?: boolean
+  /** The list, without the controls that scan, confirm, edit or add: for someone who can only view the household. */
+  readOnly?: boolean
   pending?: RecurringMutation | null
   scanNeedsRefresh?: boolean
   onScan?: () => Promise<RecurringScanResult>
@@ -102,7 +104,7 @@ const isCurrency = (value: string | null | undefined): value is string => typeof
  * review, the next payments by date, the month's calendar and every recurring payment. "Scan
  * again" is the title row's one glyph.
  */
-export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onEditorDirtyChange, onAgendaMonthChange }: Props) {
+export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, readOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onEditorDirtyChange, onAgendaMonthChange }: Props) {
   const { hidden } = usePrivacyMode()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -145,7 +147,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
             <View style={styles.page}>
               <PageHeader title={title} />
               <EmptyState
-                action={onAddAccount ? <Button icon="plus" label={t('accountsOverview.addAccount')} onPress={onAddAccount} /> : undefined}
+                action={onAddAccount && !readOnly ? <Button icon="plus" label={t('accountsOverview.addAccount')} onPress={onAddAccount} /> : undefined}
                 message={t('recurring.noAccount.message')}
                 title={t('recurring.noAccount.title')}
               />
@@ -199,6 +201,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const refusalNotice = refusal ? <RefusalNotice key={refusalTurn} reason={refusal.reason} /> : null
   const scanRefusal = refusal?.at === 'scan' ? refusalNotice : null
   const rowActions = (row: RecurringRowViewModel) => {
+    if (readOnly) return undefined
     const actions: React.ReactNode[] = []
     if (row.status === 'candidate') {
       actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(row.id, onConfirm)} size="sm" testID="recurring-confirm" />)
@@ -230,7 +233,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
         <View style={styles.page}>
           <View style={styles.lead}>
             <PageHeader
-              action={rows.length > 0 ? (
+              action={rows.length > 0 && !readOnly ? (
                 <IconButton
                   accessibilityLabel={scanLabel}
                   disabled={scanDisabled}
@@ -276,7 +279,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
               {state.itemsLoading ? (
                 <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.itemsLoading')}</Text>
               ) : state.itemsUnavailable ? null : <EmptyState
-                action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
+                action={readOnly ? undefined : <Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
                 message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
                 title={t('recurring.emptyTitle')}
               />}
@@ -364,9 +367,9 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
         </View>
       </ScrollView>
     </ScrollIntoViewContext>
-    {dismissRow ? <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { setRefusal(null); const outcome = await onDismiss?.(dismissRow.id); if (outcome === 'success') setDismissRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow.id} row={dismissRow} /> : null}
-    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow) return null; setRefusal(null); const outcome = await onUpdate?.(editRow.id, metadata); if (outcome === 'success') setEditRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
-    <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setRefusal(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else refuse('scan', outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm} pending={scanSubmitting || scanBusy} />
+    {dismissRow && !readOnly ? <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { setRefusal(null); const outcome = await onDismiss?.(dismissRow.id); if (outcome === 'success') setDismissRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow.id} row={dismissRow} /> : null}
+    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow) return null; setRefusal(null); const outcome = await onUpdate?.(editRow.id, metadata); if (outcome === 'success') setEditRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={readOnly ? null : editRow} />
+    <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setRefusal(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else refuse('scan', outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm && !readOnly} pending={scanSubmitting || scanBusy} />
   </SafeAreaView>
 }
 
