@@ -17,6 +17,7 @@ import { parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decima
 import { percentToBasisPoints } from '@/lib/formatters/interest-rate'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { useChangedSinceOpening, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { adjustmentTypes, loanAdjustmentWriteSchema, loanHistoryEndpoints, loanRateWriteSchema, type LoanAdjustmentWrite } from './loan-history-contract'
@@ -31,6 +32,8 @@ type Props = {
   editable: boolean
   pending: boolean
   refreshRequired: boolean
+  /** Something was typed in the form that adds a change. */
+  onDirtyChange: (dirty: boolean) => void
   onRefresh: () => Promise<void>
   onWrite: (change: HistoryWrite) => Promise<void>
 }
@@ -57,7 +60,7 @@ function useHistory(loanId: number, panel: Panel | null) {
   return { schedule, adjustments, rates }
 }
 
-export function LoanHistory({ loanId, currency, editable, pending, refreshRequired, onRefresh, onWrite }: Props) {
+export function LoanHistory({ loanId, currency, editable, pending, refreshRequired, onDirtyChange, onRefresh, onWrite }: Props) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
   const formatMoney = useFormatMoney()
@@ -156,9 +159,10 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
                   currency={currency}
                   pending={pending}
                   rate={key === 'rates'}
-                  onCancel={() => setAdding(false)}
+                  onClose={() => setAdding(false)}
                   // Read again, the screen offers to reopen the loan.
                   onClosed={() => { setAdding(false); setFoundClosed(true); void onRefresh() }}
+                  onDirtyChange={onDirtyChange}
                   onWrite={onWrite}
                 />
               ) : (
@@ -177,7 +181,7 @@ export function LoanHistory({ loanId, currency, editable, pending, refreshRequir
   )
 }
 
-function ChangeForm({ currency, pending, rate, onCancel, onClosed, onWrite }: Pick<Props, 'currency' | 'pending' | 'onWrite'> & { rate: boolean; onCancel: () => void; onClosed: () => void }) {
+function ChangeForm({ currency, pending, rate, onClose, onClosed, onDirtyChange, onWrite }: Pick<Props, 'currency' | 'pending' | 'onDirtyChange' | 'onWrite'> & { rate: boolean; onClose: () => void; onClosed: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
   const [type, setType] = useState<LoanAdjustmentWrite['type']>('BALANCE_CORRECTION')
@@ -185,6 +189,9 @@ function ChangeForm({ currency, pending, rate, onCancel, onClosed, onWrite }: Pi
   const [draft, setDraft] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState<Exclude<HistoryWriteFailure, 'closed'> | null>(null)
+  const changed = useChangedSinceOpening([type, effectiveDate, draft, reason])
+  useReportDirty(changed, onDirtyChange)
+  const cancel = useDiscardOnClose({ dirty: changed, busy: pending, onClose })
   // A rate is rounded to basis points, as in the loan's own form.
   const amount = rate ? parseNumberInput(draft, locale) : parseExactNumberInput(draft, locale, currencyDecimals(currency))
   const valid = amount !== null && (rate ? amount >= 0 && amount <= 100 : type === 'BALANCE_CORRECTION' ? amount >= 0 : amount > 0)
@@ -196,7 +203,7 @@ function ChangeForm({ currency, pending, rate, onCancel, onClosed, onWrite }: Pi
       await onWrite(rate
         ? { kind: 'rate', value: loanRateWriteSchema.parse({ effectiveDate, annualInterestRateBps: percentToBasisPoints(amount) }) }
         : { kind: 'adjustment', value: loanAdjustmentWriteSchema.parse({ type, amount, effectiveDate, ...(reason.trim() ? { reason: reason.trim() } : {}) }) })
-      onCancel()
+      onClose()
     } catch (failure) {
       const refusal = classifyHistoryWriteFailure(rate ? 'rate' : 'adjustment', failure)
       if (refusal === 'closed') onClosed()
@@ -234,7 +241,7 @@ function ChangeForm({ currency, pending, rate, onCancel, onClosed, onWrite }: Pi
       </FormGroup>
       {errorMessage ? <Notice message={errorMessage} tone="destructive" /> : null}
       <Button disabled={!valid || !effectiveDate || pending} label={rate ? t('loanTools.rates.save') : t('loanTools.adjustment.save')} loading={pending} onPress={save} />
-      <Button disabled={pending} label={t('common.cancel')} onPress={onCancel} variant="secondary" />
+      <Button disabled={pending} label={t('common.cancel')} onPress={() => void cancel()} variant="secondary" />
     </View>
   )
 }

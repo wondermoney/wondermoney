@@ -7,6 +7,7 @@ import { formatIsoDate } from '@/components/ui/date-field'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { createQueryClient } from '@/lib/query/query-client'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { LoanDetailRoute } from './loan-detail-route'
 import type { LoanProjectionDto } from './loans-contract'
@@ -52,7 +53,9 @@ let mockAccess = 'allowed'
 jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
 const mockRuntime = { epochId: 7, apiClient: { read: mockRead, write: mockWrite } }
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime, blockAccess: jest.fn() }) }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({ loanId: '7' }), usePreventRemove: () => undefined }))
+const mockReplace = jest.fn()
+let mockPrevented = false
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: mockReplace }), useLocalSearchParams: () => ({ loanId: '7' }), usePreventRemove: (prevented: boolean) => { mockPrevented = prevented; return () => undefined } }))
 
 const button = (name: string) => screen.getByRole('button', { name })
 const answer = (name: string, failure?: Error) => act(async () => { mockHeld.get(name)!(failure) })
@@ -192,6 +195,22 @@ describe('loan tools', () => {
       expect.objectContaining({ body: { type: 'BALANCE_CORRECTION', amount: 0, effectiveDate: '2026-03-01' } }),
     ))
     expect(mockRead.mock.calls.some(([{ path }]) => path.split('?')[0] === '/v1/loan/7')).toBe(true)
+  })
+
+  it('asks before a typed lender balance is lost, on Cancel and when the loan is left', async () => {
+    const add = async () => fireEvent.press(await screen.findByRole('button', { name: 'Add adjustment' }))
+    const cancel = () => fireEvent.press(button('Cancel'))
+    const isOpen = () => screen.queryByLabelText('Balance on this date') !== null
+    await fireEvent.press(button('Balance adjustments'))
+    await add()
+    await expectClosedAtOnce(cancel, isOpen)
+    await add()
+    expect(mockPrevented).toBe(false)
+    await fireEvent.changeText(screen.getByLabelText('Balance on this date'), '850')
+    expect(mockPrevented).toBe(true)
+    await expectAskedBeforeClosing(() => fireEvent.press(button('Back to loans')), () => mockReplace.mock.calls.length === 0)
+    expect(mockReplace).toHaveBeenCalledWith('/loans')
+    await expectAskedBeforeClosing(cancel, isOpen)
   })
 
   it('shows the payment split and balance, including paid status', async () => {

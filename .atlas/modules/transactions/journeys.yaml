@@ -178,6 +178,7 @@ recurring-correct:
     - apps/web/components/recurring/RecurringReviewQueue.tsx
     - apps/web/app/[locale]/(full-layout)/accounts/recurring
     - apps/mobile/src/features/recurring
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/accounts/recurring.tsx
 merchant-filter:
   title: Filter transactions by merchant and share the address

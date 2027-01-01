@@ -140,12 +140,14 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
   const mutationDisabled = mutationPending || goalWriteUnknown
   const [sheet, setSheet] = useState<OpenSheet>(null)
   const [metadataDirty, setMetadataDirty] = useState(false)
+  const [reserveDirty, setReserveDirty] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const [archiveFailure, setArchiveFailure, archiveTurn] = useRefusal<GoalWriteFailure>()
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
 
-  useReportDirty(metadataDirty, onDirtyChange)
+  useReportDirty(metadataDirty || reserveDirty, onDirtyChange)
   const closeEditor = useDiscardOnClose({ dirty: metadataDirty, busy: mutationPending, copy: 'goalDetail.editor', onClose: () => setSheet(null) })
+  const closeReserve = useDiscardOnClose({ dirty: reserveDirty, busy: mutationPending, onClose: () => setSheet(null) })
 
   const archive = () => {
     setSheet(null)
@@ -258,7 +260,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
 
       {goal.editable ? (
         <>
-          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'assign' || sheet === 'move-out'} onClose={() => setSheet(null)} title={t(sheet === 'move-out' ? 'goalDetail.moveOutTitle' : 'goalDetail.assignTitle')}>
+          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'assign' || sheet === 'move-out'} onClose={() => void closeReserve()} title={t(sheet === 'move-out' ? 'goalDetail.moveOutTitle' : 'goalDetail.assignTitle')}>
             {sheet === 'assign' || sheet === 'move-out' ? (
               <ReserveEditor
                 action={sheet}
@@ -271,7 +273,8 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
                 disabled={mutationDisabled}
                 isGoalWriteBlocked={isGoalWriteBlocked}
                 onWrite={sheet === 'assign' ? onAssign : onMoveOut}
-                onCancel={() => setSheet(null)}
+                onCancel={() => void closeReserve()}
+                onDirtyChange={setReserveDirty}
                 onSuccess={(message) => { setAnnouncement(message); setSheet(null) }}
               />
             ) : null}
@@ -355,7 +358,7 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
 /** What the API takes, once the spaces around the note are gone. */
 const NOTE_MAX_LENGTH = 200
 
-export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review, heldInBudget, takesNote = false }: {
+export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onDirtyChange, onSuccess, review, heldInBudget, takesNote = false }: {
   action: ReserveAction
   goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
   assignable?: GoalDetailScreenProps['assignable']
@@ -370,6 +373,8 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   isGoalWriteBlocked: GoalDetailScreenProps['isGoalWriteBlocked']
   onWrite: GoalDetailScreenProps['onAssign']
   onCancel: () => void
+  /** A note was written. An amount alone is quickly typed again, so it is nothing to ask about. */
+  onDirtyChange: (dirty: boolean) => void
   onSuccess: (announcement: string) => void
 }) {
   const formatMoney = useFormatMoney()
@@ -398,6 +403,8 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   const [confirming, setConfirming] = useState(false)
   const [writing, setWriting] = useState(false)
   const [failure, setFailure, turn] = useRefusal<ReserveFailure>()
+  // Locked, the amount may already be there.
+  useReportDirty(!disabled && noteLength > 0, onDirtyChange)
 
   const requestConfirmation = () => {
     if (disabled || checking || confirming || alertOpen.current) return

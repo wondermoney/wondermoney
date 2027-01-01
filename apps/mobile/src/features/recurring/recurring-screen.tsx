@@ -32,6 +32,7 @@ import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-in
 import { midPhrase } from '@/lib/formatters/mid-phrase'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
+import { useChangedSinceOpening, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { useInspection, useInspectionViewport, type InspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
@@ -83,6 +84,8 @@ type Props = Readonly<{
   onDismiss?: (id: number) => Promise<RecurringActionResult>
   onRestore?: (id: number) => Promise<RecurringActionResult>
   onUpdate?: (id: number, metadata: RecurringMetadataInput) => Promise<RecurringActionResult>
+  /** Something in the open editor differs from the payment it opened with. */
+  onEditorDirtyChange?: (dirty: boolean) => void
   onAgendaMonthChange?: (month: string) => void
 }>
 
@@ -95,7 +98,7 @@ const isCurrency = (value: string | null | undefined): value is string => typeof
  * review, the next payments by date, the month's calendar and every recurring payment. "Scan
  * again" is the title row's one glyph.
  */
-export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onAgendaMonthChange }: Props) {
+export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onEditorDirtyChange, onAgendaMonthChange }: Props) {
   const { hidden } = usePrivacyMode()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -341,7 +344,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
       </View>
     </ScrollView>
     <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { if (!dismissRow || !onDismiss) return; const outcome = await onDismiss(dismissRow.id); if (outcome === 'success') setDismissRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow?.id} row={dismissRow} />
-    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onSave={async (metadata) => { if (!editRow || !onUpdate) return; const outcome = await onUpdate(editRow.id, metadata); if (outcome === 'success') setEditRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
+    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow || !onUpdate) return; const outcome = await onUpdate(editRow.id, metadata); if (outcome === 'success') setEditRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
     <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setResult(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else if (outcome !== 'unknown') setResult(outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm} pending={scanSubmitting || scanBusy} />
   </SafeAreaView>
 }
@@ -660,14 +663,14 @@ function ConfirmDismiss({ row, pending, onCancel, onConfirm }: { row: RecurringR
   )
 }
 
-function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
+function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
   const palette = usePalette()
-  return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onSave={onSave} pending={pending} row={row} /></View> : null
+  return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onDirtyChange={onDirtyChange} onSave={onSave} pending={pending} row={row} /></View> : null
 }
 
 type Validation = Readonly<{ field: 'name' | 'amount' | 'range'; message: string }>
 
-function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel, onSave }: { row: RecurringRowViewModel; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
+function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
   const { t, i18n } = useTranslation()
   // Amounts are read in the app's language ("1.234,56" in pt and es).
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -683,6 +686,9 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const [categoryKey, setCategoryKey] = useState<number | null>(row.categoryId)
   const [validation, setValidation] = useState<Validation | null>(null)
   const confirms = row.status === 'candidate'
+  const changed = useChangedSinceOpening([name, type, cadence, amountType, amount, min, max, categoryKey])
+  useReportDirty(changed, onDirtyChange)
+  const close = useDiscardOnClose({ dirty: changed, busy: pending, onClose: onCancel })
   const save = async () => {
     const number = (value: string) => value.trim() === '' ? null : parseNumberInput(value, locale) ?? Number.NaN
     const expectedAmount = amountType === 'fixed' ? number(amount) : null
@@ -722,7 +728,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     <FormBar
       closeDisabled={pending}
       closeLabel={t('recurring.editor.cancel')}
-      onClose={onCancel}
+      onClose={() => void close()}
       onSave={() => void save()}
       saveDisabled={!name.trim()}
       saveLabel={t('recurring.editor.save')}

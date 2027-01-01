@@ -1,10 +1,11 @@
-import { type Href, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { ProfileEditScreen } from './profile-edit-screen'
@@ -22,7 +23,7 @@ export function ProfileEditRoute() {
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const [failure, setFailure] = useState<ProfileUpdateFailure | null>(null)
 
-  usePreventRemove(mutation.isPending)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
 
   const goToProfile = () => {
     if (router.canGoBack()) router.back()
@@ -58,11 +59,13 @@ export function ProfileEditRoute() {
       initialLastName={query.data.profile.lastName ?? ''}
       pending={mutation.isPending}
       failure={failure}
-      onCancel={goToProfile}
+      onCancel={() => void guard.leave(goToProfile)}
+      onDirtyChange={guard.setDirty}
       onSubmit={async (payload: ProfileNamePayload) => {
         setFailure(null)
         try {
           await mutation.mutateAsync(payload)
+          guard.release()
           goToProfile()
         } catch (error) {
           setFailure(classifyProfileUpdateFailure(error))

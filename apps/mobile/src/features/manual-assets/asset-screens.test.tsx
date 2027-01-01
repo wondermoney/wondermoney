@@ -710,4 +710,15 @@ describe('what the asset forms report as changed', () => {
     await fireEvent.changeText(view.getByLabelText('Value'), '365000')
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
+
+  it('is still the correction of a past value after a save without an answer', async () => {
+    const i18n = await initMobileI18n('en')
+    const onDirtyChange = jest.fn()
+    const screen = (props: Partial<React.ComponentProps<typeof ValuationScreen>>) => <I18nextProvider i18n={i18n}><ValuationScreen assetName="Family home" correcting currency="EUR" start={{ kind: 'correction', value: 200000, date: '2025-01-10', note: null }} pending={false} outcome={null} onBack={jest.fn()} onDirtyChange={onDirtyChange} onSave={jest.fn()} {...props} /></I18nextProvider>
+    const view = await render(screen({}))
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Value'), '210000')
+    await view.rerender(screen({ outcome: 'network-ambiguous' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
 })

@@ -11,6 +11,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { Toggle } from '@/components/ui/toggle'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
+import { useChangedSinceSent, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -218,12 +219,18 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   const [error, setError] = useState<string | null>(null)
   const [failure, setFailure] = useState<CryptoWalletWriteFailure | null>(null)
   const result = buildCryptoWalletAddressPayload(draft)
-  const close = () => {
-    setDraft({ chain: chains[0] ?? null, address: '', label: '' })
-    setError(null)
-    setFailure(null)
-    onClose()
-  }
+  const changed = draft.chain !== (chains[0] ?? null) || draft.address !== '' || draft.label !== ''
+  const unsent = useChangedSinceSent([draft.chain, draft.address, draft.label], failure?.kind === 'network-ambiguous' || failure?.kind === 'invalid-response')
+  const close = useDiscardOnClose({
+    dirty: changed && unsent,
+    busy: pending,
+    onClose: () => {
+      setDraft({ chain: chains[0] ?? null, address: '', label: '' })
+      setError(null)
+      setFailure(null)
+      onClose()
+    },
+  })
   const submit = async () => {
     if (!result.success || pending) return
     if (walletSecretIndexes([draft]).length > 0) {
@@ -251,7 +258,7 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
     <Sheet
       closeLabel={t('common.close')}
       footer={<Button disabled={!result.success || pending} label={pending ? t('cryptoWallet.detail.adding') : t('cryptoWallet.detail.addAddress')} loading={pending} onPress={submit} />}
-      onClose={close}
+      onClose={() => void close()}
       testID="wallet-add-address"
       title={t('cryptoWallet.detail.addAddress')}
       visible={visible}
@@ -323,12 +330,13 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
   }
   const changed = Object.keys(change).length > 0
   const nameValid = shownName.trim().length > 0
-  const close = () => { setEditing(false); setName(null); setNotes(null); setIsPrivate(null) }
+  const reset = () => { setEditing(false); setName(null); setNotes(null); setIsPrivate(null) }
+  const close = useDiscardOnClose({ dirty: changed, busy: actions.pending, onClose: reset })
   const save = async () => {
     if (!changed || !nameValid || actions.pending) return
     setFailure(null)
     const outcome = await actions.onUpdateWallet(change)
-    if (outcome === null) close()
+    if (outcome === null) reset()
     else setFailure(outcome)
   }
   const archive = async () => {
@@ -360,7 +368,7 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
       <Sheet
         closeLabel={t('common.close')}
         footer={<Button disabled={!changed || !nameValid || actions.pending} label={t('cryptoWallet.manage.save')} loading={actions.pending} onPress={save} />}
-        onClose={close}
+        onClose={() => void close()}
         testID="wallet-edit"
         title={t('cryptoWallet.manage.editTitle')}
         visible={editing}

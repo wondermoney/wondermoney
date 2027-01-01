@@ -14,6 +14,7 @@ import { useAccounts } from '@/features/accounts/use-accounts'
 import { useHousehold } from '@/features/household/use-household'
 import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { useProfile } from '@/features/self/use-self-resource'
+import { useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { usePlanningReview } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
@@ -82,6 +83,8 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
     review, runtime.epochId, owner, household.data?.viewerAppuserKey, offer?.goalKey, offer?.currencyCode, locale,
   ])
   const close = () => { review.cancel(); setEditor(null) }
+  const [noteDirty, setNoteDirty] = useState(false)
+  const closeEditor = useDiscardOnClose({ dirty: noteDirty, busy: !!preview && mutation.isGoalPending(preview.goalKey), onClose: close })
   if (announcement) return <Text accessibilityLiveRegion="polite" tone="success" variant="meta">{announcement}</Text>
   if (!visible || !offer) return null
 
@@ -124,7 +127,7 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
         <Button label={t('goals.contribution.dismiss')} variant="ghost" onPress={() => { review.dismiss(); dismiss() }} />
       </View>
       {preview && preview.goalKey === offer.goalKey && preview.currencyCode === offer.currencyCode ? (
-        <Sheet visible title={t('goalDetail.assignTitle')} closeLabel={t('common.cancel')} onClose={() => { if (!checking.current) close() }}>
+        <Sheet visible title={t('goalDetail.assignTitle')} closeLabel={t('common.cancel')} onClose={() => { if (!checking.current) void closeEditor() }}>
           <ReserveEditor
             key={locale}
             action="assign"
@@ -137,7 +140,8 @@ function Review({ scope, goals, mutation, profile, household }: Props & {
             isGoalWriteBlocked={() => checking.current || mutation.isGoalWriteBlocked(preview.goalKey)}
             takesNote={mutation.takesNote}
             onWrite={(amount, note) => assign(preview, amount, note)}
-            onCancel={close}
+            onCancel={() => void closeEditor()}
+            onDirtyChange={setNoteDirty}
             onSuccess={message => { editor?.assigned(); setAnnouncement(message); close(); dismiss() }}
           />
         </Sheet>

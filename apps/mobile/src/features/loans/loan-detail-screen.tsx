@@ -59,7 +59,7 @@ export type LoanDetailViewState =
 
 type Preview = { extra: number; onPreview: (amount: number) => void }
 
-type RepaymentWorkflowProps = { candidates: CandidateState; pending: boolean; refreshing: boolean; refreshRequired: boolean; onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>; onRefreshCandidates: () => void | Promise<void>; onResolveUnknown: () => Promise<boolean> }
+type RepaymentWorkflowProps = { candidates: CandidateState; pending: boolean; refreshing: boolean; refreshRequired: boolean; onDirtyChange?: (dirty: boolean) => void; onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>; onRefreshCandidates: () => void | Promise<void>; onResolveUnknown: () => Promise<boolean> }
 
 /** The line for a loan that could not be reopened; the edit form's lines speak of a form. */
 const reopenFailureKey = (failure: LoanWriteFailure) => {
@@ -176,7 +176,7 @@ export function LoanDetailScreen({ state, tools, preview, onBack, onEdit = () =>
 
           {repaymentWorkflow ? (
             <View onLayout={(event) => { workflowY.current = event.nativeEvent.layout.y }}>
-              <LoanRepaymentWorkflow loan={loan} candidates={repaymentWorkflow.candidates} repayments={'repayments' in state.history ? state.history.repayments : []} pending={repaymentWorkflow.pending} refreshing={repaymentWorkflow.refreshing} refreshRequired={repaymentWorkflow.refreshRequired} onWrite={repaymentWorkflow.onWrite} onRefreshCandidates={repaymentWorkflow.onRefreshCandidates} onResolveUnknown={repaymentWorkflow.onResolveUnknown} />
+              <LoanRepaymentWorkflow loan={loan} candidates={repaymentWorkflow.candidates} repayments={'repayments' in state.history ? state.history.repayments : []} pending={repaymentWorkflow.pending} refreshing={repaymentWorkflow.refreshing} refreshRequired={repaymentWorkflow.refreshRequired} onDirtyChange={repaymentWorkflow.onDirtyChange} onWrite={repaymentWorkflow.onWrite} onRefreshCandidates={repaymentWorkflow.onRefreshCandidates} onResolveUnknown={repaymentWorkflow.onResolveUnknown} />
             </View>
           ) : null}
 

@@ -6,6 +6,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useCategories } from '@/features/categories/use-categories'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { RecurringScreen, type RecurringActionResult, type RecurringScanResult, type RecurringViewState } from './recurring-screen'
@@ -31,6 +32,7 @@ export function RecurringRoute() {
   const agendaRange = calendarRange(agendaMonth)
   const occurrences = useRecurringOccurrences(agendaRange.from, agendaRange.to)
   const router = useRouter()
+  const guard = useDiscardGuard({ busy: mutation.isPending && mutation.variables?.kind === 'update' })
   let state: RecurringViewState
   const invalid = [accounts.error, items.error, summary.error].some((error) => error instanceof ApiError && error.code === 'invalid-response')
 
@@ -104,7 +106,8 @@ export function RecurringRoute() {
   return <RecurringScreen
     state={state}
     openReview={review === 'budget'}
-    onBack={() => router.replace('/accounts')}
+    onEditorDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/accounts'))}
     onAddAccount={() => router.push('/accounts/create')}
     onRefresh={async () => {
       const [, itemResult, summaryResult, occurrenceResult] = await Promise.all([accounts.refetch(), items.refetch(), summary.refetch(), occurrences.refetch(), categories.refetch()])
