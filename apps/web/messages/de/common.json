@@ -854,7 +854,7 @@
   "portfolio-import-existing-trades-included": "Aufgenommen",
   "portfolio-import-existing-trades-skipped": "Übersprungen",
   "portfolio-import-existing-trades-include": "{asset} als Anfangskauf aufnehmen",
-  "portfolio-import-existing-trades-nothing-left": "Alle Zeilen werden übersprungen. Nehmen Sie oben eine Zeile auf, um sie zu importieren, oder wählen Sie eine andere Datei.",
+  "portfolio-import-existing-trades-nothing-left": "Es wurde noch nichts hinzugefügt. Nehmen Sie oben eine Zeile auf, um sie zu importieren, oder wählen Sie eine andere Datei.",
   "portfolio-import-existing-trades-include-all": "Alle aufnehmen",
   "portfolio-import-existing-trades-skip-all": "Alle überspringen",
   "portfolio-import-existing-trades-unlisted": "{count, plural, one {# weitere Zeile ist hier nicht aufgeführt. „Alle aufnehmen“ und „Alle überspringen“ gelten auch für sie.} other {# weitere Zeilen sind hier nicht aufgeführt. „Alle aufnehmen“ und „Alle überspringen“ gelten auch für sie.}}",

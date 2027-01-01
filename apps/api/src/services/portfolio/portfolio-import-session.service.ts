@@ -1,6 +1,7 @@
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 
 import { DI } from '@app/database/di';
+import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialBroker } from '@entity/FinancialBroker';
 import { Portfolio } from '@entity/Portfolio';
@@ -131,7 +132,13 @@ class PortfolioImportSessionService {
       deletedAt: undefined,
       portfolioImportSessionKey: input.importSessionId,
       tenantKey: input.tenant,
-    }, options.lockMode === undefined ? { populate } : { lockMode: options.lockMode, refresh: true });
+    }, options.lockMode === undefined ? { populate } : {
+      // The tenant filter joins the portfolio, and the lock would take it too. The session is already
+      // asked for by its household and the person who started it.
+      filters: { [TENANT_FILTER]: false },
+      lockMode: options.lockMode,
+      refresh: true,
+    });
 
     if (!session) throw new NotFoundError('Import session not found');
     // Loaded apart: `populate` beside a `lockMode` locks the household and the portfolio as well, with

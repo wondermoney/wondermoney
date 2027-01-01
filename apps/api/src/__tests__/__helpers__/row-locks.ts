@@ -26,11 +26,11 @@ export async function isLocked<T extends object>(em: EntityManager, entity: Enti
   });
 }
 
-/** Resolves once another connection of the test's database waits for a row lock. */
-export async function untilSomeoneWaits(em: EntityManager): Promise<void> {
+/** Resolves once `count` other connections of the test's database wait for a lock. */
+export async function untilSomeoneWaits(em: EntityManager, count = 1): Promise<void> {
   await vi.waitFor(async () => {
     const waiting = await em.fork().getConnection().execute("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
-    expect(waiting).toHaveLength(1);
+    expect(waiting).toHaveLength(count);
   }, { interval: 20, timeout: 5000 });
 }
 

@@ -166,15 +166,17 @@ export function isDuplicateOnlyResult(
   );
 }
 
-/** Positions files: rows skipped because their asset already has trades, before anything imported. */
+/**
+ * Positions files: rows skipped because their asset already has trades, before anything imported.
+ * Another row can have failed by then, in an import that wrote nothing and went back to its review.
+ */
 export function hasHeldBackPositionRows(
   summary?: PortfolioImportLedgerSummary | null,
 ): boolean {
   if (!summary) return false;
   return (
     (summary.existingTradeSkippedRows ?? 0) > 0 &&
-    (summary.importedRows ?? 0) === 0 &&
-    (summary.failedRows ?? 0) === 0
+    (summary.importedRows ?? 0) === 0
   );
 }
 
