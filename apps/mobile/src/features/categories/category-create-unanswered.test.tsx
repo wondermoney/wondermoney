@@ -7,6 +7,7 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { CategoryCreateRoute } from './category-manage-route'
 import { categoriesKey } from './use-categories'
+import { categoryEditUnknownKey } from './use-category-write'
 
 const category = (categoryKey: number, name: string) => ({ categoryKey, name, textColor: '#FFFFFF', bgColor: '#2563EB', icon: 'folder', isSystemCategory: false, childCategory: [] })
 const before = { categories: [category(1, 'Food')] }
@@ -107,6 +108,38 @@ describe('creating a category after one without an answer', () => {
     const view = await another()
     expect(view.getByLabelText('Color').props.value).toBe('#AA0000')
     expect(mockWrite).toHaveBeenCalledTimes(1)
+    client.clear()
+  })
+
+  it('shows the one without an answer when that is only known after the form was opened again, and keeps the second one', async () => {
+    const { client, create, open } = await setup()
+    let lose: (error: Error) => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_, reject) => { lose = reject }))
+    const closed = await open()
+    await create(closed, 'Travel')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await closed.unmount()
+    const form = await open()
+    await fireEvent.changeText(form.getByLabelText('Name'), 'Books')
+    await fireEvent.press(form.getByRole('button', { name: 'Review category' }))
+    await act(async () => { lose(new ApiError('network')) })
+    await waitFor(() => expect(form.getByText(UP_TO_DATE)).toBeOnTheScreen())
+    expect(form.getByLabelText('Name: Travel')).toBeOnTheScreen()
+    await fireEvent.press(form.getByRole('button', ANOTHER))
+    expect(form.getByLabelText('Name').props.value).toBe('Books')
+    client.clear()
+  })
+
+  it('reads the list and sends, when it was an edit elsewhere that got no answer, and says so when it cannot', async () => {
+    const { client, create, open } = await setup()
+    const form = await open()
+    await act(async () => { client.setQueryData(categoryEditUnknownKey(3), { type: 'edit', categoryId: 5, payload: { countsAsSpending: false } }) })
+    mockRead.mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(before)
+    await create(form, 'Travel')
+    await waitFor(() => expect(form.getByText(/^It isn't known whether the category was saved/)).toBeOnTheScreen())
+    expect(mockWrite).not.toHaveBeenCalled()
+    await fireEvent.press(form.getByRole('button', { name: 'Confirm category' }))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
     client.clear()
   })
 

@@ -176,6 +176,31 @@ describe('creating a goal after one without an answer', () => {
     client.clear()
   })
 
+  it('shows the one without an answer when that is only known after the form was opened again, and keeps the second one', async () => {
+    const { client, create, show } = await setup()
+    let lose: (error: Error) => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_, reject) => { lose = reject }))
+    const closed = await show('form')
+    await create(closed, 'Reserve')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await closed.unmount()
+    const form = await show('form')
+    await fireEvent.changeText(form.getByLabelText('Goal name'), 'Bicycle')
+    await fireEvent.changeText(form.getByLabelText('Target amount'), '900')
+    await fireEvent.press(form.getByRole('button', { name: 'Review goal' }))
+    await act(async () => { lose(new ApiError('network')) })
+    await fireEvent.press(form.getByRole('button', { name: 'Confirm and create' }))
+    await waitFor(() => expect(form.getByText(MAY_EXIST)).toBeOnTheScreen())
+    expect(form.getByLabelText('Goal name: Reserve')).toBeOnTheScreen()
+    await fireEvent.press(await form.findByRole('button', ANOTHER))
+    expect(form.getByLabelText('Goal name').props.value).toBe('Bicycle')
+    await fireEvent.press(form.getByRole('button', { name: 'Review goal' }))
+    await fireEvent.press(form.getByRole('button', { name: 'Confirm and create' }))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    expect(mockWrite.mock.calls[1][1].body).toMatchObject({ name: 'Bicycle', targetAmount: 900 })
+    client.clear()
+  })
+
   it('still locks the Goals page when that was closed before the goals were read', async () => {
     const { client, loseFirst, show } = await setup()
     client.setQueryData(archivedGoalsKey(3), before)

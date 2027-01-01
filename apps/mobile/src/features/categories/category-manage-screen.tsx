@@ -72,8 +72,9 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const previousResetToken = useRef(props.resetReviewToken)
   const onDirtyChange = props.onDirtyChange
 
-  // A create without an answer is kept, so leaving it loses nothing.
-  useReportDirty(dirty && !(props.mode === 'create' && locked), onDirtyChange)
+  // A create without an answer is kept, so leaving it loses nothing, unless another one was typed since.
+  const kept = draft !== undefined && locked && JSON.stringify(reviewed) === JSON.stringify(draft)
+  useReportDirty(dirty && !kept, onDirtyChange)
   useEffect(() => {
     if (props.resetReviewToken === undefined || previousResetToken.current === props.resetReviewToken) return
     previousResetToken.current = props.resetReviewToken
@@ -125,7 +126,8 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
     setValidation(false)
     setReviewed(Object.freeze(parsedCandidate.data))
   }
-  const shown = reviewed
+  // The one without an answer can become known while another is typed: that one comes first.
+  const shown = reviewed && locked && draft ? draft : reviewed
   const colorValid = HEX_COLOR.test(hex)
   const warningName = props.duplicateName(name)
   const warningColor = colorValid && props.duplicateColor(hex)

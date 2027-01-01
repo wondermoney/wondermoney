@@ -92,6 +92,30 @@ describe('creating a portfolio after one without an answer', () => {
     mockWrite.mockReset().mockResolvedValue({ portfolioId: 9 })
   })
 
+  it('shows the one without an answer when that is only known after the form was opened again, and keeps the second one', async () => {
+    const { client, create, show } = await setup()
+    let lose: (error: Error) => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_, reject) => { lose = reject }))
+    const closed = await show('form')
+    await create(closed, 'Pension')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await closed.unmount()
+    const form = await show('form')
+    await fireEvent.changeText(form.getByLabelText('Portfolio name'), 'Crypto')
+    await fireEvent.press(form.getByRole('button', { name: 'Review portfolio' }))
+    await act(async () => { lose(new ApiError('network')) })
+    await fireEvent.press(form.getByRole('button', { name: 'Create portfolio' }))
+    await waitFor(() => expect(form.getByText(MAY_EXIST)).toBeOnTheScreen())
+    expect(form.getByText('Pension')).toBeOnTheScreen()
+    await fireEvent.press(await form.findByRole('button', ANOTHER))
+    expect(form.getByLabelText('Portfolio name').props.value).toBe('Crypto')
+    await fireEvent.press(form.getByRole('button', { name: 'Review portfolio' }))
+    await fireEvent.press(form.getByRole('button', { name: 'Create portfolio' }))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    expect(mockWrite.mock.calls[1][1].body).toMatchObject({ name: 'Crypto' })
+    client.clear()
+  })
+
   it('can be done once the portfolios have been read, without signing in again', async () => {
     const { another, client, create, loseFirst } = await setup()
     await loseFirst()

@@ -46,7 +46,8 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const effective = unknownPayload ?? reviewed
   // The currency can fill itself in after the form opens.
   const changed = name !== '' || currencyId !== defaultCurrencyId
-  useReportDirty(changed && !unknown && confirmedPortfolioId === null, onDirtyChange)
+  // With another one typed, there is something to lose beside the portfolio that got no answer.
+  useReportDirty(changed && (!unknown || JSON.stringify(reviewed) !== JSON.stringify(unknownPayload)) && confirmedPortfolioId === null, onDirtyChange)
 
   useEffect(() => { if (!pending) return; const listener = BackHandler.addEventListener('hardwareBackPress', () => true); return () => listener.remove() }, [pending])
 

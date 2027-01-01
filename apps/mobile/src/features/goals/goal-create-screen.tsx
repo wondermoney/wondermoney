@@ -76,7 +76,8 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   // What the form holds then may have been there when it opened, and is still not known to be saved.
   const [another, setAnother] = useState(false)
   const changed = useChangedSinceOpening([name, type, priority, target, balance, rate, minimum, extra, description, monthly, targetDate])
-  useReportDirty((changed || another) && !unknown && props.confirmedGoalId === null, props.onDirtyChange)
+  // With another one typed, there is something to lose beside the goal that got no answer.
+  useReportDirty((changed || another) && (!unknown || JSON.stringify(reviewed) !== JSON.stringify(props.unknownPayload)) && props.confirmedGoalId === null, props.onDirtyChange)
   // The currency can arrive after the review was opened: an amount it has no decimals for goes back to the form.
   const fits = reviewed === null || props.currencyCode === undefined || goalCreateFitsCurrency(reviewed, props.currencyCode)
   const effectiveReviewed = props.unknownPayload ?? (fits ? reviewed : null)

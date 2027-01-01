@@ -81,7 +81,13 @@ export function GoalCreateRoute() {
   }
 
   const submit = async (payload: GoalCreateWrite) => {
-    if (submissionGate.current || mutation.isPending || mutation.unknownGate || lost) return
+    if (submissionGate.current || mutation.isPending || lost) return
+    if (mutation.unknownGate) {
+      // Only known since this form was opened. The form keeps what was typed for this one.
+      setLost(mutation.unknownGate.payload)
+      await refreshGoals()
+      return
+    }
     submissionGate.current = true
     setNavigationLocked(true)
     setFailure(null)
