@@ -56,6 +56,14 @@ function UnemploymentBenefitCalculator() {
   const err = (field: keyof typeof errors, params?: Record<string, string>) =>
     errors[field] ? t(k(`errors.${errors[field]}`), params) : undefined;
   const l = UNEMPLOYMENT_LIMITS;
+  const maxCents = iasLimitCents(input.year, MAX_IAS_HUNDREDTHS);
+  const limitValues = {
+    ias: money(iasLimitCents(input.year, MIN_IAS_HUNDREDTHS)),
+    max: money(maxCents),
+    year: String(input.year),
+  };
+  // The increase comes after the limits, and the maximum is the only one that still holds it back.
+  const increaseNote = result && result.monthlyCents >= maxCents ? "result.increaseCapped" : "result.increaseApplied";
 
   return (
     <CalculatorLayout>
@@ -172,12 +180,8 @@ function UnemploymentBenefitCalculator() {
             <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p>
-                {t(k(`result.limit.${result.limit}`), {
-                  ias: money(iasLimitCents(input.year, MIN_IAS_HUNDREDTHS)),
-                  max: money(iasLimitCents(input.year, MAX_IAS_HUNDREDTHS)),
-                  year: String(input.year),
-                })}
-                {result.childrenIncrease ? ` ${t(k("result.increaseApplied"))}` : ""}
+                {t(k(`result.limit.${result.limit}`), limitValues)}
+                {result.childrenIncrease ? ` ${t(k(increaseNote), limitValues)}` : ""}
               </p>
               <p>{t(k("result.estimate"))}</p>
             </div>

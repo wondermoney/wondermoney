@@ -373,7 +373,8 @@ describe('asking about the entry added for a transfer when its payment\'s amount
         return [status, (body as { code?: string }).code];
       }))));
       for (const [withEntry, without] of answers) expect(withEntry).toEqual(without);
-      expect(answers.flat()).toEqual(answers.flat().map(() => [409, 'transfer_matching_busy']));
+      // The delete of one transaction says it with a 400: released phone apps take a 409 there for a transaction the bank sent.
+      expect(answers.map(([withEntry]) => withEntry)).toEqual(edits.map((edit) => [edit ? 409 : 400, 'transfer_matching_busy']));
     } finally {
       for (const blocker of blockers) await blocker.rollback();
     }

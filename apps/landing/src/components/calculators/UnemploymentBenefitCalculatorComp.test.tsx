@@ -49,3 +49,17 @@ it("shows the example, explains edge cases and tracks one edit with metadata onl
     event: "tool_used", tool: "unemployment_benefit", page_type: "tools/portugal-unemployment-benefit-calculator",
   });
 });
+
+it("says the 10% for children comes after the limits, and where the maximum still stops it", () => {
+  render(<UnemploymentBenefitCalculatorComp locale="en" />);
+  fireEvent.change(screen.getByLabelText("Household"), { target: { value: "partnerUnemployed" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: /children or dependants/i }), { target: { value: "2" } });
+
+  // 75% of the net pay, €1,401.06, is €1,050.80; the 10% on it makes the amount shown.
+  expect(headline()).toBe("€1,155.88");
+  expect(screen.getByText(/limited to 75% .* That is before the 10% increase .* added afterwards/)).toBeTruthy();
+
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Gross monthly salary" }), { target: { value: "9000" } });
+  expect(headline()).toBe("€1,388.48");
+  expect(screen.getByText(/only up to the maximum of 2\.5 times the IAS \(€1,388\.48 a month\)/)).toBeTruthy();
+});

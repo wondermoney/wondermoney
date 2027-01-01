@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	PORTA65_EXAMPLE,
-	PORTA65_LIMITS_2026,
+	PORTA65_LIMITS,
 	PORTA65_SUPPORT_BANDS,
 	computePorta65,
 } from "@/lib/calculators/porta65";
-import { PORTA65_REFERENCE_RENTS_SOURCE } from "@/lib/calculators/data/porta65ReferenceRents";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
 import { SUPPORTED_LANGS } from "@/lib/routes";
 import { formulaHrefs } from "./guideBlocks";
@@ -54,10 +53,10 @@ describe("Porta 65 Jovem guide content", () => {
 		]);
 		expect(guide.values.reviewed).toBe(
 			new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(
-				new Date(PORTA65_LIMITS_2026.reviewed),
+				new Date(PORTA65_LIMITS.reviewed),
 			),
 		);
-		expect(guide.values.year).toBe(String(PORTA65_REFERENCE_RENTS_SOURCE.year));
+		expect(guide.values.year).toBe(String(PORTA65_EXAMPLE.year));
 	});
 
 	it("works the example out the way the figures say", () => {
@@ -78,8 +77,8 @@ describe("Porta 65 Jovem guide content", () => {
 		for (const lang of SUPPORTED_LANGS) {
 			const guide = buildPorta65Guide(lang);
 
-			expect(guide.values.maxMonths).toBe(String(PORTA65_LIMITS_2026.maxMonths));
-			expect(guide.values.year).toBe(String(PORTA65_REFERENCE_RENTS_SOURCE.year));
+			expect(guide.values.maxMonths).toBe(String(PORTA65_LIMITS.maxMonths));
+			expect(guide.values.year).toBe(String(PORTA65_EXAMPLE.year));
 			expect(guide.bandRows.map((row) => row.percentages.length)).toEqual(
 				PORTA65_SUPPORT_BANDS.map((band) => band.percentagesBp.length),
 			);

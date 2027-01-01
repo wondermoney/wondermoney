@@ -19,7 +19,7 @@ const load = async (value: unknown = report) => {
 };
 const setup = () => {
   const apply = vi.fn();
-  render(<ReactTranslationsProvider locale="en"><PortfolioSalesReview onApply={apply} /></ReactTranslationsProvider>);
+  render(<ReactTranslationsProvider locale="en"><PortfolioSalesReview year={2026} onApply={apply} /></ReactTranslationsProvider>);
   return apply;
 };
 const review = () => {
@@ -39,7 +39,7 @@ it('keeps source sales outside the estimate until reviewed, then avoids a second
   fireEvent.click(applyButton());
   expect(apply).toHaveBeenCalledOnce();
   expect(apply.mock.calls[0]).toEqual([[{ asset: 'shares', acquiredOn: '2025-01-01', soldOn: '2026-03-10',
-    days: 433, acquisition: 400, realisation: 595, expenses: 0 }], true]);
+    days: 433, acquisition: 400, realisation: 595, expenses: 0 }], true, 2026]);
   expect(screen.getByRole('status')).toBeTruthy();
 });
 
@@ -137,7 +137,7 @@ it('explains why a share lot requiring monetary correction cannot be added', asy
 });
 
 it.each(['pt', 'en', 'es', 'fr', 'de', 'it'] as const)('offers a local-file review and portfolio link in %s', (locale) => {
-  render(<ReactTranslationsProvider locale={locale}><PortfolioSalesReview onApply={vi.fn()} /></ReactTranslationsProvider>);
+  render(<ReactTranslationsProvider locale={locale}><PortfolioSalesReview year={2026} onApply={vi.fn()} /></ReactTranslationsProvider>);
   const fileInput = document.querySelector('input[type="file"]');
   expect(fileInput?.id).toBeTruthy();
   expect(screen.getByRole('link').getAttribute('href')).toBe(`https://app.wonder.money/${locale}/portfolio`);

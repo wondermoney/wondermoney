@@ -16,6 +16,7 @@ import {
   computeStatePension,
   minimumPensionCents,
 } from "@/lib/calculators/statePension";
+import { formatAgeInText } from "@/lib/calculators/retirementDateFormat";
 import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
@@ -78,7 +79,7 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
   const decimal = (value: number, digits = 2) =>
     numberFormatter(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
-  const age = (months: number) => tool("ageValue", { years: String(Math.floor(months / 12)), months: String(months % 12) });
+  const age = (months: number) => formatAgeInText(locale, months);
 
   const comparison = statePensionExampleComparison();
   const values = {
@@ -95,22 +96,19 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
     net: money(result.netPayCents),
     netPension: money(result.netPensionCents),
     gap: money(result.gapCents),
-    ageYears: String(comparison.entered.ageYears),
-    ageMonths: String(comparison.entered.ageMonths),
-    otherYears: String(comparison.alternative.ageYears),
-    otherMonths: String(comparison.alternative.ageMonths),
+    otherAge: age(comparison.alternative.ageInMonths),
     otherMonthly: money(comparison.alternative.result.monthlyCents),
     horizon: String(PENSION_HORIZON_AGE_MONTHS / 12),
     enteredTotal: money(comparison.entered.cumulativeCents),
     otherTotal: money(comparison.alternative.cumulativeCents),
-    breakEvenYears: String(Math.floor(comparison.breakEvenAgeMonths / 12)),
-    breakEvenMonths: String(comparison.breakEvenAgeMonths % 12),
+    breakEvenAge: age(comparison.breakEvenAgeMonths),
   };
 
   /** The rule values the method's notes quote: 2027 first, 2026 beside it. */
   const rules = STATE_PENSION_RULES[2027];
   const rules2026 = STATE_PENSION_RULES[2026];
   const limitValues = {
+    age: values.horizon,
     ias: money(rules.iasCents),
     ias2026: money(rules2026.iasCents),
     normal2026: age(rules2026.normalAgeMonths),

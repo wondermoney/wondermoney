@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Estimation de l’impôt portugais sur les investissements",
-  "portfolio-tax-description": "Sélectionnez 2026 et téléchargez ces ventes, puis ouvrez l’estimateur et choisissez le fichier. Chaque ligne est à vérifier : lots fiscaux, dates, frais et conversions historiques en euros. Le fichier contient des données financières privées.",
+  "portfolio-tax-description": "Sélectionnez {years} et téléchargez ces ventes, puis ouvrez l’estimateur et choisissez le fichier. Chaque ligne est à vérifier : lots fiscaux, dates, frais et conversions historiques en euros. Le fichier contient des données financières privées.",
   "portfolio-tax-download": "Télécharger les ventes",
   "portfolio-tax-open": "Ouvrir l’estimateur et vérifier le fichier",
-  "portfolio-tax-year": "Choisissez 2026, avec 1 à 500 ventes. L’estimateur actuel ne couvre pas les autres années de revenus."
+  "portfolio-tax-year": "Choisissez {years}, avec 1 à 500 ventes. L’estimateur actuel ne couvre pas les autres années de revenus."
 }

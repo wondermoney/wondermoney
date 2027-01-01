@@ -9,9 +9,10 @@ import ResultSaveCard from "./ResultSaveCard";
 import {
   ASSET_KINDS,
   BROKER_LOCATIONS,
-  INVESTMENT_TAX,
   INVESTMENT_TAX_EXAMPLE,
   INVESTMENT_TAX_LIMITS,
+  INVESTMENT_TAX_YEARS,
+  compulsoryAggregationCents,
   computeInvestmentTax,
   type BrokerLocation,
   type InvestmentOperation,
@@ -60,11 +61,11 @@ function InvestmentTaxCalculator() {
       exclusion: formatPercent(locale, operation.exclusionPercent, { decimals: 0 }),
     });
   const deadline = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-    new Date(Date.UTC(INVESTMENT_TAX.incomeYear + 1, 7, 31)),
+    new Date(Date.UTC(input.year + 1, 7, 31)),
   );
   const values = {
-    year: String(INVESTMENT_TAX.incomeYear),
-    threshold: formatMoney(locale, INVESTMENT_TAX.compulsoryAggregationCents / 100, { decimals: 0 }),
+    year: String(input.year),
+    threshold: formatMoney(locale, compulsoryAggregationCents(input.year) / 100, { decimals: 0 }),
     deadline,
   };
   const errorMessage = (code: string) =>
@@ -122,8 +123,20 @@ function InvestmentTaxCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-6 rounded-card border border-border bg-background p-6">
-        <PortfolioSalesReview onApply={(operations, replace) => setInput((current) => ({
+        <RadioGroup
+          name="investmentTax-year"
+          legend={t(k("fields.year"))}
+          variant="segmented"
+          value={String(input.year)}
+          onChange={(value) => setInput((current) => ({
+            ...current,
+            year: INVESTMENT_TAX_YEARS.find((option) => String(option) === value) ?? current.year,
+          }))}
+          options={INVESTMENT_TAX_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+        />
+        <PortfolioSalesReview year={input.year} onApply={(operations, replace, year) => setInput((current) => ({
           ...current,
+          year: replace ? year : current.year,
           operations: replace ? operations : [...current.operations, ...operations],
         }))} />
         <fieldset className="space-y-4">
@@ -150,7 +163,12 @@ function InvestmentTaxCalculator() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {operation.acquiredOn && operation.soldOn ? (
-                  <p className="font-mono text-sm tabular-nums">{operation.acquiredOn} → {operation.soldOn} · {operation.days} {t(k("fields.daysUnit"))}</p>
+                  <div className="space-y-1.5">
+                    <p className="font-mono text-sm tabular-nums">{operation.acquiredOn} → {operation.soldOn} · {operation.days} {t(k("fields.daysUnit"))}</p>
+                    {errors[`${index}.soldOn`] && (
+                      <FieldMessage tone="error" role="alert">{errorMessage(errors[`${index}.soldOn`])}</FieldMessage>
+                    )}
+                  </div>
                 ) : saleField(index, "days")}
                 {saleField(index, "expenses")}
                 {saleField(index, "acquisition")}

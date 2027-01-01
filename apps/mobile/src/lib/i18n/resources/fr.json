@@ -3427,7 +3427,6 @@
     "suggestionApply": "Appliquer",
     "suggestionNotEnoughData": "Pas encore assez d’historique pour une suggestion.",
     "save": "Enregistrer le budget",
-    "saving": "Enregistrement du budget…",
     "confirmTitle": "Appliquer aux mois suivants ?",
     "confirmAction": "Appliquer aux mois suivants",
     "failures": {

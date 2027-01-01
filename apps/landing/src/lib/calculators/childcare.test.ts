@@ -3,8 +3,10 @@ import {
 	CHILDCARE_2026,
 	CHILDCARE_EXAMPLE,
 	CHILDCARE_INPUT_LIMITS,
+	childcareBands,
 	childcareEscalao,
 	childcareMonths,
+	childcareRmmgCents,
 	computeChildcare,
 	familyShareCents,
 	parseIsoDay,
@@ -12,23 +14,27 @@ import {
 	validateChildcare,
 } from "./childcare";
 
-const base = { ...CHILDCARE_EXAMPLE };
+/** The example moved back a year, to the 2026 minimum wage. */
+const base = { ...CHILDCARE_EXAMPLE, birthDate: "2023-04-12", startDate: "2026-02-16" };
 
-describe("the programme's 2026 figures", () => {
+describe("the programme's figures", () => {
 	it("keeps the minimum wage and the value of a free place from their official sources", () => {
-		expect(CHILDCARE_2026.year).toBe(2026);
-		// Decreto-Lei n.º 139/2025, de 29 de dezembro.
-		expect(CHILDCARE_2026.rmmgCents).toBe(92_000);
+		// Decreto-Lei n.º 139/2025, de 29 de dezembro, and Decreto-Lei n.º 236-B/2026, de 31 de dezembro.
+		expect(childcareRmmgCents(2026)).toBe(92_000);
+		expect(childcareRmmgCents(2027)).toBe(97_000);
 		// Adenda de 14 de abril de 2026 ao Compromisso de Cooperação 2025-2026: 515,90 € → 551,50 €.
 		expect(CHILDCARE_2026.stateValueCents).toBe(55_150);
 		expect(CHILDCARE_2026.reviewed).toBe("2026-12-01");
 	});
 
 	it("keeps the six income bands at their share of the minimum wage", () => {
-		expect(CHILDCARE_2026.bands.map((band) => band.upToBp)).toEqual([3000, 5000, 7000, 10_000, 15_000, null]);
-		expect(CHILDCARE_2026.bands.map((band) => band.percentBp)).toEqual([1500, 2250, 2750, 3000, 3250, 3500]);
-		expect(CHILDCARE_2026.bands.slice(0, 5).map((band) => band.upToCents)).toEqual([
+		expect(childcareBands(2026).map((band) => band.upToBp)).toEqual([3000, 5000, 7000, 10_000, 15_000, null]);
+		expect(childcareBands(2026).map((band) => band.percentBp)).toEqual([1500, 2250, 2750, 3000, 3250, 3500]);
+		expect(childcareBands(2026).slice(0, 5).map((band) => band.upToCents)).toEqual([
 			27_600, 46_000, 64_400, 92_000, 138_000,
+		]);
+		expect(childcareBands(2027).slice(0, 5).map((band) => band.upToCents)).toEqual([
+			29_100, 48_500, 67_900, 97_000, 145_500,
 		]);
 	});
 
@@ -53,7 +59,7 @@ describe("the programme's 2026 figures", () => {
 });
 
 describe("the income bands", () => {
-	const at = (cents: number) => childcareEscalao(cents);
+	const at = (cents: number) => childcareEscalao(2026, cents);
 
 	it("ends each band at its limit, and moves to the next one a cent after", () => {
 		expect(at(0)).toBe(1);
@@ -87,6 +93,17 @@ describe("the income bands", () => {
 });
 
 describe("the household cases", () => {
+	it("opens with a child who stays the whole first year, so the average is near the monthly fee", () => {
+		const calculation = computeChildcare(CHILDCARE_EXAMPLE);
+		if (!calculation.ok) throw new Error("the example should calculate");
+
+		expect(calculation.result.attendedMonths).toBe(12);
+		expect(calculation.result.ageLimitDate).toBe("2028-10-12");
+		// 13 of February's 28 days, then eleven whole months.
+		expect(calculation.result.totalCents).toBe(20_893 + 11 * 45_000);
+		expect(calculation.result.averageCents).toBe(42_991);
+	});
+
 	it("works the example: a private creche with no agreement, started mid-month", () => {
 		const calculation = computeChildcare(base);
 		if (!calculation.ok) throw new Error("the example should calculate");
@@ -388,9 +405,29 @@ describe("what it refuses", () => {
 		expect(validateChildcare({ ...base, startDate: "16-02-2026" })).toMatchObject({ startDate: "invalidDate" });
 	});
 
-	it("keeps the start inside the year its tables cover", () => {
-		expect(validateChildcare({ ...base, startDate: "2027-01-05" })).toMatchObject({ startDate: "outOfYear" });
+	it("keeps the start inside the years its tables cover", () => {
+		expect(validateChildcare({ ...base, startDate: "2028-01-01" })).toMatchObject({ startDate: "outOfYear" });
 		expect(validateChildcare({ ...base, startDate: "2025-12-31" })).toMatchObject({ startDate: "outOfYear" });
+		expect(validateChildcare({ ...base, startDate: "2026-12-31", birthDate: "2025-01-01" })).toEqual({});
+		expect(validateChildcare({ ...base, startDate: "2027-01-01", birthDate: "2025-01-01" })).toEqual({});
+	});
+
+	it("takes the minimum wage of the year the child starts, on either side of the new year", () => {
+		const on = (startDate: string) => {
+			const calculation = computeChildcare({
+				...base, birthDate: "2025-01-01", startDate, income: 4_000, householdSize: 4, housing: 2_000,
+			});
+			if (!calculation.ok) throw new Error("the household should calculate");
+			return calculation.result;
+		};
+		expect(on("2026-12-31")).toMatchObject({ deductibleCents: 92_000, rcCents: 77_000, escalao: 4 });
+		expect(on("2027-01-01")).toMatchObject({ deductibleCents: 97_000, rcCents: 75_750, escalao: 4 });
+		// 470 euros a head: above half of 920 and below half of 970.
+		const head = { ...base, birthDate: "2025-01-01", income: 470, householdSize: 1, housing: 0 };
+		const december = computeChildcare({ ...head, startDate: "2026-12-31" });
+		const january = computeChildcare({ ...head, startDate: "2027-01-01" });
+		expect(december.ok && december.result.escalao).toBe(3);
+		expect(january.ok && january.result.escalao).toBe(2);
 	});
 
 	it("starts the creche on or after the birth", () => {

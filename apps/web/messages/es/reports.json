@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Estimación del impuesto sobre inversiones en Portugal",
-  "portfolio-tax-description": "Selecciona 2026 y descarga estas ventas. Después, abre la calculadora y elige el archivo. Revisa los lotes fiscales, las fechas, las comisiones y las conversiones históricas a EUR de cada fila. El archivo contiene datos financieros privados.",
+  "portfolio-tax-description": "Selecciona {years} y descarga estas ventas. Después, abre la calculadora y elige el archivo. Revisa los lotes fiscales, las fechas, las comisiones y las conversiones históricas a EUR de cada fila. El archivo contiene datos financieros privados.",
   "portfolio-tax-download": "Descargar ventas para revisión fiscal",
   "portfolio-tax-open": "Abrir calculadora y revisar archivo",
-  "portfolio-tax-year": "Elige 2026 con 1–500 ventas. La calculadora actual no admite otros ejercicios."
+  "portfolio-tax-year": "Elige {years} con 1–500 ventas. La calculadora actual no admite otros ejercicios."
 }

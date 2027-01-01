@@ -17,10 +17,10 @@ afterEach(() => {
 
 it("shows the example's grant, lists the conditions and tracks one edit with metadata only", () => {
   render(<Porta65CalculatorComp locale="en" />);
-  // 1 800 a month, a 900 rent and a T2 in Porto, whose reference rent is 1 118: half the rent back.
+  // 1 800 a month, a 900 rent and a T2 in Porto, whose 2027 reference rent is 1 146.62: half the rent back.
   expect(screen.getByText("€450.00", { selector: "#porta65-subsidy" })).toBeTruthy();
   expect(screen.getByText("€450.00", { selector: "#porta65-outOfPocket" })).toBeTruthy();
-  expect(screen.getByText("€1,118.00")).toBeTruthy();
+  expect(screen.getByText("€1,146.62")).toBeTruthy();
   expect(document.getElementById("porta65-condition-age")?.textContent).toContain("Met.");
   expect(document.getElementById("porta65-condition-effortRate")?.textContent).toContain("50.0%");
   expect(document.getElementById("porta65-condition-landlord")?.textContent).toContain("Confirm");
@@ -75,4 +75,17 @@ it("takes the reference rent by hand for a municipality the table does not have"
   });
 
   expect(screen.getByText(/The reference rent you entered/)).toBeTruthy();
+});
+
+it("updates the reference rent and the minimum wage with the year of the application", () => {
+  render(<Porta65CalculatorComp locale="en" />);
+  const note = () => document.getElementById("porta65-reference-source")?.textContent;
+  expect(note()).toContain("€1,146.62");
+  expect(note()).toContain("raised by 2.56%");
+  expect(document.getElementById("porta65-condition-incomeRmmg")?.textContent).toContain("€3,880.00");
+
+  fireEvent.change(screen.getByLabelText("Year of the application"), { target: { value: "2026" } });
+  expect(note()).toContain("€1,118.00");
+  expect(note()).not.toContain("2.56%");
+  expect(document.getElementById("porta65-condition-incomeRmmg")?.textContent).toContain("€3,680.00");
 });

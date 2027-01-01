@@ -348,7 +348,8 @@ describe('marking a transaction as a transfer', () => {
       const payment = await manual(owner, types.PAYMENT);
       await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
       const remove = () => http.as(owner.appuser).delete(`/v1/account/transaction/${payment.transactionKey}`);
-      await remove().expect(409);
+      // Not a 409, which released phone apps take for a transaction the bank sent.
+      expect((await remove().expect(400)).body).toMatchObject({ code: 'transfer_decision_required' });
       expect(await incoming(savings)).toHaveLength(1);
       await remove().query({ pairedEntry: 'delete' }).expect(204);
       expect(await incoming(savings)).toHaveLength(0);
@@ -881,9 +882,9 @@ describe('marking a transaction as a transfer', () => {
         const settled = <T,>(request: Promise<T>) => Promise.race([request, new Promise<null>((resolve) => { setTimeout(() => { resolve(null); }, 3500); })]);
         // Matching is put off for a row in no explicit pair, as for any other edit.
         expect((await settled(remove(owner.appuser, ordinary.transactionKey).then((response) => response)))?.status).toBe(204);
-        for (const request of [remove(owner.appuser, payment.transactionKey, 'delete'), patch(owner.appuser, unpaired.transactionKey, pair(savings.accountKey))]) {
+        for (const [status, request] of [[400, remove(owner.appuser, payment.transactionKey, 'delete')], [409, patch(owner.appuser, unpaired.transactionKey, pair(savings.accountKey))]] as const) {
           const refused = await settled(request.then((response) => response));
-          expect(refused?.status).toBe(409);
+          expect(refused?.status).toBe(status);
           expect(refused?.body).toMatchObject({ code: 'transfer_matching_busy' });
         }
       } finally {

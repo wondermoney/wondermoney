@@ -114,7 +114,7 @@ const articleSchema = {
 
     <div class="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-16">
       {guide.bodyText && (
-        <GuideBody references={guide.references}>
+        <GuideBody references={guide.references} referencesTitle={t("glossary.term.references")}>
           <Content />
         </GuideBody>
       )}

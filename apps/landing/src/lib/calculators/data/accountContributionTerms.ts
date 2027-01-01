@@ -24,5 +24,11 @@ export const ACCOUNT_RATE_PHASES: Readonly<Record<string, readonly { fromMonth: 
   "advanzia-deposit-account": [{ fromMonth: 0, ratePct: 3.6 }, { fromMonth: 3, ratePct: 1.5 }],
 };
 
+/** Campaigns with a last day, by account: an account opened after `lastMonth` gets `ratePct` from the
+ * start, and neither the campaign's term nor the table's line about it (`note`) applies. */
+export const ACCOUNT_CAMPAIGNS: Readonly<Record<string, { lastMonth: string; ratePct: number; note: string }>> = {
+  "advanzia-deposit-account": { lastMonth: "2026-12", ratePct: 1.5, note: "1,50% após 3 meses, se não houver prolongamento da taxa inicial" },
+};
+
 export const BUNQ_SAVINGS_RATES = { bonus: 3.11, starting: 1.61, base: 1.51, startingCap: 10_000 } as const;
 export const MEMAX_MONTHLY_DEPOSIT_LIMIT = 4_000;

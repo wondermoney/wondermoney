@@ -71,12 +71,29 @@ import {
 	PORTA65_REFERENCE_RENTS,
 	PORTA65_REFERENCE_RENTS_SOURCE,
 } from "./data/porta65ReferenceRents";
+import { RMMG_CENTS } from "./data/minimumWage";
+import { RENT_UPDATE_COEFFICIENTS } from "./rentUpdate";
 
-/** The dated figures behind the estimate, each with the act and the day it was read. */
-export const PORTA65_LIMITS_2026 = {
-	year: 2026,
-	/** Retribuição mínima mensal garantida, in cents (Decreto-Lei n.º 139/2025, de 29 de dezembro). */
-	rmmgCents: 92_000,
+/** The years an application can be made in: the year sets the minimum wage and the reference rents. */
+export const PORTA65_YEARS = [2026, 2027] as const;
+export type Porta65Year = (typeof PORTA65_YEARS)[number];
+
+/**
+ * What the 2026 table is multiplied by in each year, in basis points. Portaria n.º 454/2026/1,
+ * art. 3.º n.º 2, has the limits follow the rent update coefficient from 1 January whenever no
+ * revision of the table is published, and the Diário da República listed none on 2027-01-01. The
+ * article sets no rounding, so the updated rents are kept to the cent.
+ */
+const REFERENCE_RENT_FACTOR_BP: Record<Porta65Year, number> = {
+	2026: 10_000,
+	2027: 10_000 + (RENT_UPDATE_COEFFICIENTS.find((row) => row.year === 2027)?.rateBp ?? 0),
+};
+
+/** The increase over the published 2026 table, in basis points. */
+export const referenceRentUpdateBp = (year: Porta65Year): number => REFERENCE_RENT_FACTOR_BP[year] - 10_000;
+
+/** The rules behind the estimate, each with the act it was read in; the minimum wage is in `data/minimumWage.ts`. */
+export const PORTA65_LIMITS = {
 	/** Decreto-Lei n.º 308/2007, art. 7.º n.º 1, alínea f): four times the minimum wage. */
 	incomeRmmgMultiple: 4,
 	/** Decreto-Lei n.º 308/2007, art. 7.º n.º 1, alínea d): four times the reference rent. */
@@ -149,15 +166,15 @@ export const PORTA65_INPUT_LIMITS = {
 	referenceRent: 10_000,
 } as const;
 
-/** The reference rent of one municipality and typology, in cents, or null when it is not in the table. */
-export function municipalReferenceRentCents(municipality: string, typology: number): number | null {
+/** The reference rent of one municipality and typology in a year, in cents, or null when it is not in the table. */
+export function municipalReferenceRentCents(year: Porta65Year, municipality: string, typology: number): number | null {
 	const row = PORTA65_REFERENCE_RENTS.find((entry) => entry.municipality === municipality);
 	if (!row) return null;
 	if (!Number.isInteger(typology) || typology < 0 || typology > PORTA65_TYPOLOGIES.length - 1) return null;
 	// Above T5 the portaria prints an increment per bedroom instead of a column.
 	const euros =
 		typology <= 5 ? row.rents[typology] : row.rents[5] + row.aboveFiveStepEuros * (typology - 5);
-	return euros * 100;
+	return Math.round((euros * 100 * REFERENCE_RENT_FACTOR_BP[year]) / 10_000);
 }
 
 /** The municipalities the reference rent table covers, alphabetical. */
@@ -184,10 +201,10 @@ export interface Porta65Household {
 export function classifyHousehold(applicantAge: number, otherAges: ReadonlyArray<number>): Porta65Household {
 	const ages = [applicantAge, ...otherAges];
 	const adults = ages.filter((age) => age >= 18);
-	const candidates = adults.filter((age) => age <= PORTA65_LIMITS_2026.maxAge);
-	const older = adults.filter((age) => age > PORTA65_LIMITS_2026.maxAge);
+	const candidates = adults.filter((age) => age <= PORTA65_LIMITS.maxAge);
+	const older = adults.filter((age) => age > PORTA65_LIMITS.maxAge);
 	const coupleOlder =
-		older.length === 1 && adults.length === 2 && older[0] <= PORTA65_LIMITS_2026.coupleMaxAge;
+		older.length === 1 && adults.length === 2 && older[0] <= PORTA65_LIMITS.coupleMaxAge;
 	const youngCandidates = candidates.length + (coupleOlder ? 1 : 0);
 
 	return {
@@ -200,6 +217,8 @@ export function classifyHousehold(applicantAge: number, otherAges: ReadonlyArray
 }
 
 export interface Porta65Input {
+	/** The year of the application. */
+	year: Porta65Year
 	/** The young applicant's age, in years. */
 	applicantAge: number
 	/** The ages of the other people the programme counts: co-applicants and dependents. */
@@ -217,6 +236,7 @@ export interface Porta65Input {
 }
 
 export const PORTA65_EXAMPLE: Porta65Input = {
+	year: 2027,
 	applicantAge: 28,
 	otherAges: [27, 3],
 	monthlyIncome: 1_800,
@@ -288,7 +308,7 @@ export function validatePorta65(input: Porta65Input): Partial<Record<Porta65Fiel
 		if (Number.isNaN(input.manualReferenceRent)) errors.manualReferenceRent = "required";
 		else if (input.manualReferenceRent <= 0) errors.manualReferenceRent = "required";
 		else if (input.manualReferenceRent > PORTA65_INPUT_LIMITS.referenceRent) errors.manualReferenceRent = "tooLarge";
-	} else if (municipalReferenceRentCents(input.municipality, input.typology) === null) {
+	} else if (municipalReferenceRentCents(input.year, input.municipality, input.typology) === null) {
 		errors.municipality = "unknown";
 	}
 
@@ -376,13 +396,12 @@ export function computePorta65(
 	if (Object.keys(errors).length > 0) return { ok: false, errors };
 
 	const {
-		rmmgCents,
 		incomeRmmgMultiple,
 		incomeReferenceMultiple,
 		maxEffortRateBp,
 		scaleHundredths,
 		singleParentCriterionHundredths,
-	} = PORTA65_LIMITS_2026;
+	} = PORTA65_LIMITS;
 	const household = classifyHousehold(input.applicantAge, input.otherAges);
 	// Art. 5.º n.º 3: 1 for the first adult, 0,7 for each other and 0,25 for each dependent, and
 	// nothing else. Quadro V's criterion A adds its own single-parent 0,25 to this same sum.
@@ -403,11 +422,11 @@ export function computePorta65(
 	const referenceRentCents =
 		input.municipality === null
 			? Math.round(input.manualReferenceRent * 100)
-			: (municipalReferenceRentCents(input.municipality, input.typology) ?? 0);
+			: (municipalReferenceRentCents(input.year, input.municipality, input.typology) ?? 0);
 	const municipalityReferenceCents =
 		input.municipality === null
 			? null
-			: municipalReferenceRentCents(input.municipality, input.typology);
+			: municipalReferenceRentCents(input.year, input.municipality, input.typology);
 	const referenceSource: "table" | "manual" = municipalityReferenceCents === null ? "manual" : "table";
 
 	// The rate is kept unrounded, so a rent a cent over the 60% ceiling is not rounded back onto it;
@@ -415,7 +434,7 @@ export function computePorta65(
 	const effortRateBp = monthlyIncomeCents > 0 ? (rentCents * 10_000) / monthlyIncomeCents : null;
 	const maxTypology = maxTypologyFor(household.members);
 	const incomeLimitReferenceCents = incomeReferenceMultiple * referenceRentCents;
-	const incomeLimitRmmgCents = incomeRmmgMultiple * rmmgCents;
+	const incomeLimitRmmgCents = incomeRmmgMultiple * RMMG_CENTS[input.year];
 
 	const conditions: Porta65Condition[] = [
 		{ id: "age", status: household.youngCandidates > 0 && household.otherAdults === 0 ? "met" : "unmet" },

@@ -572,12 +572,17 @@
       "pageTitle": "Simulador do abono de família 2027",
       "pageDescription": "Estima o abono de família de 2027 com o rendimento do agregado e a idade dos filhos: escalão, valor por criança e total mensal e anual.",
       "fields": {
-        "year": "Ano do primeiro pedido",
+        "year": "Ano do abono",
+        "situation": "O teu caso",
         "income": "Rendimentos anuais do agregado ({{year}})",
         "singleParent": "Só um adulto é responsável pelas crianças"
       },
+      "situations": {
+        "firstRequest": "Primeiro pedido",
+        "receiving": "Já recebia antes de {{year}}"
+      },
       "help": {
-        "income": "A soma dos rendimentos anuais ilíquidos de todos os elementos do agregado, antes de impostos e contribuições. Num primeiro pedido contam os rendimentos do ano anterior. Se já recebias abono antes de {{year}}, contam os de {{receivingYear}} e o escalão pode ser outro.",
+        "income": "A soma dos rendimentos anuais ilíquidos de todos os elementos do agregado, antes de impostos e contribuições.",
         "singleParent": "Marca se as crianças vivem só contigo ou com um único adulto responsável. Cada criança vale então 50% a mais."
       },
       "household": {
@@ -627,12 +632,13 @@
       },
       "guide": {
         "exampleTitle": "Exemplo prático",
-        "example": "Um agregado com {{income}} de rendimentos em {{incomeYear}} e {{count}} crianças divide esse valor por {{divisor}}: o rendimento de referência é {{reference}}, que fica no {{band}}.º escalão. As crianças recebem {{monthly}} por mês, o que dá {{annual}} num ano.",
+        "example": "Num primeiro pedido, um agregado com {{income}} de rendimentos em {{incomeYear}} e {{count}} crianças divide esse valor por {{divisor}}: o rendimento de referência é {{reference}}, que fica no {{band}}.º escalão. As crianças recebem {{monthly}} por mês, o que dá {{annual}} num ano.",
         "breakdownCaption": "O que cada criança traz por mês no exemplo e o que isso soma ao mês e ao ano.",
         "methodTitle": "Como se calcula",
         "formulasLabel": "Fórmulas",
         "terms": {
           "reference": "Rendimento de referência",
+          "incomes": "Rendimentos que contam",
           "bands": "Escalões",
           "amounts": "Valor por criança",
           "secondChild": "Segunda criança e seguintes",
@@ -641,7 +647,8 @@
         },
         "method": {
           "reference": "Somam-se os rendimentos anuais de todos os elementos do agregado e divide-se pelo número de crianças com direito ao abono mais um. É o passo que a Segurança Social descreve no guia prático do abono.",
-          "bands": "O resultado compara-se com 0,5, 1, 1,7 e 2,5 vezes o IAS vezes 14. Com o IAS de {{incomeYear}}, de {{ias}}, o 1.º escalão vai até {{firstLimit}} e o 4.º até {{fourthLimit}}; acima disso, o 5.º escalão não dá abono.",
+          "incomes": "Num primeiro pedido feito em {{year}} contam os rendimentos de {{incomeYear}}. Se já recebias o abono antes de {{year}}, contam os de {{receivingYear}}: a prova anual de rendimentos faz-se em outubro, sobre o ano anterior, e o escalão que dela resulta vale a partir de 1 de janeiro (artigo 40.º do Decreto-Lei n.º 176/2003).",
+          "bands": "O resultado compara-se com 0,5, 1, 1,7 e 2,5 vezes o IAS vezes 14. Com o IAS de {{incomeYear}}, de {{ias}}, o 1.º escalão vai até {{firstLimit}} e o 4.º até {{fourthLimit}}; acima disso, o 5.º escalão não dá abono. Para quem já recebia o abono antes de {{year}}, com o IAS de {{receivingYear}}, de {{receivingIas}}, esses limites são {{receivingFirstLimit}} e {{receivingFourthLimit}}.",
           "amounts": "Cada criança recebe o valor do escalão para a idade que tem: até 36 meses, de 37 a 72 meses ou mais de 72 meses. No 4.º escalão, a partir dos 72 meses já não há abono.",
           "secondChild": "A segunda criança e as seguintes, enquanto tiverem 36 meses ou menos, somam a majoração do quadro das majorações, mais abaixo. O valor depende de o agregado ter duas crianças ou mais de duas, e a criança mais velha é a primeira titular, por isso não conta para este aumento.",
           "singleParent": "Numa família monoparental cada criança vale mais 50%: no 1.º escalão, até aos 36 meses, {{singleBase}} passam a {{singleTotal}}. O acréscimo aplica-se também à majoração da segunda criança. Desde 2027, um filho adulto com deficiência que já não tem direito ao abono pode continuar no agregado sem que se perca este aumento, nas condições do artigo 8.º-A do Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@
         "increaseMore": "Com mais de 2 crianças",
         "scopeTitle": "O que a estimativa cobre",
         "scopeSupportedTerm": "Cobre",
-        "scopeSupportedBody": "Um agregado com filhos a cargo em Portugal, com os rendimentos do ano anterior e o IAS desse ano, os valores de 2026 ou de 2027 por escalão e idade, a majoração da segunda criança e seguintes e a de família monoparental.",
+        "scopeSupportedBody": "Um agregado com filhos a cargo em Portugal, num primeiro pedido ou quando já recebia o abono, com os rendimentos que contam em cada caso e o IAS desse ano, os valores de 2026 ou de 2027 por escalão e idade, a majoração da segunda criança e seguintes e a de família monoparental.",
         "scopeUnsupportedTerm": "Não cobre",
         "scopeUnsupportedBody": "A bonificação por deficiência, a garantia para a infância (com um valor de referência de {{guarantee}} num ano), o abono a dobrar de setembro, os atrasados e a relação com o rendimento social de inserção, que segue outras regras.",
         "scopePrenatalTerm": "Abono pré-natal",
         "scopePrenatalBody": "Continua a existir em 2027, com os mesmos valores da linha até 36 meses e mais 35% numa família monoparental, mas é pago à grávida a partir da 13.ª semana de gravidez e não a uma criança, por isso não entra nesta conta.",
         "scopeIncomeTerm": "Rendimentos que mudam e património",
-        "scopeIncomeBody": "Se os rendimentos mudarem durante o ano, o escalão é reavaliado; um agregado que já recebia abono antes de {{year}} é avaliado com os rendimentos de {{receivingYear}} e o IAS desse ano, de {{receivingIas}}, o que pode dar outro escalão. Além disso, o agregado não pode ter mais de {{patrimony}} em depósitos, ações e outros ativos financeiros.",
+        "scopeIncomeBody": "Se os rendimentos mudarem durante o ano, o escalão pode ser reavaliado, o que não entra nesta conta. Além disso, o agregado não pode ter mais de {{patrimony}} em depósitos, ações e outros ativos financeiros.",
         "sourcesTitle": "Fontes",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, de 31 de dezembro, que fixa os valores de 2027 (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, de 5 de fevereiro, que fixa os valores de 2026 (Diário da República)",
@@ -700,14 +707,15 @@
       "shortName": "Imposto de ações e ETFs",
       "subtitle": "Estima o IRS das ações e dos ETFs que vendeste em Portugal, venda a venda, e vê se os 28% ou o englobamento com os teus rendimentos deixam menos imposto a pagar.",
       "description": "Estima o IRS da venda de ações e ETFs, com a exclusão pelo prazo de detenção, as comissões e a escolha entre os 28% e o englobamento.",
-      "pageTitle": "Simulador de imposto sobre mais-valias de ações e ETFs 2026",
-      "pageDescription": "Estima o IRS de 2026 sobre a venda de ações e ETFs em Portugal: ganhos, perdas, comissões, a exclusão pelo prazo de detenção, os 28% e o englobamento.",
+      "pageTitle": "Simulador de mais-valias de ações e ETFs 2026-2027",
+      "pageDescription": "Estima o IRS de 2026 ou 2027 sobre a venda de ações e ETFs em Portugal: ganhos, perdas, comissões, a exclusão pelo prazo de detenção, os 28% e o englobamento.",
       "sections": {
         "sales": "Vendas do ano",
         "income": "Os teus outros rendimentos",
         "broker": "Onde tens os títulos"
       },
       "fields": {
+        "year": "Ano das vendas",
         "asset": "Ativo",
         "days": "Dias de detenção",
         "daysUnit": "dias",
@@ -748,6 +756,7 @@
         "negative": "Escreve um valor positivo.",
         "tooLarge": "Escreve um valor até {{amount}}.",
         "days": "Escreve os dias como número inteiro, até {{days}}.",
+        "year": "Esta venda é de outro ano. Escolhe esse ano em cima ou remove-a.",
         "empty": "Acrescenta pelo menos uma venda para veres a estimativa.",
         "summary": "Corrige os campos assinalados para veres a estimativa."
       },
@@ -793,7 +802,7 @@
       },
       "guide": {
         "exampleTitle": "Exemplo resolvido",
-        "example": "{{gains}} de ganhos e {{losses}} de perdas no ano dão um saldo de {{balance}}. O prazo de detenção deixa {{excluded}} fora do imposto e as {{fees}} de comissões e encargos já estão dentro de cada ganho, pelo que são tributados {{taxable}}. Aos 28% dá {{standalone}}; somado a outros rendimentos de {{income}} dá {{aggregated}}, por isso {{chosen}} paga menos.",
+        "example": "{{gains}} de ganhos e {{losses}} de perdas em {{year}} dão um saldo de {{balance}}. O prazo de detenção deixa {{excluded}} fora do imposto e as {{fees}} de comissões e encargos já estão dentro de cada ganho, pelo que são tributados {{taxable}}. Aos 28% dá {{standalone}}; somado a outros rendimentos de {{income}} dá {{aggregated}}, por isso {{chosen}} paga menos.",
         "exampleNote": "O imposto é apurado com a declaração de {{year}} e pago até {{deadline}}, sem nada retido na fonte.",
         "methodTitle": "Como funciona a estimativa",
         "formulasLabel": "Fórmulas",
@@ -831,13 +840,13 @@
         "methodFees": "As comissões e outros encargos necessários para comprar e vender acrescem ao valor de aquisição de cada operação (art. 51.º, n.º 1, alínea b)), por isso saem do ganho dessa venda. As comissões de manutenção de conta e as subscrições de plataformas não são encargos da operação.",
         "methodRate": "Um saldo positivo é tributado à taxa autónoma de {{rate}} (art. 72.º, n.º 1, alínea c)). Não há retenção na fonte: é apurado com a declaração anual.",
         "methodAggregation": "Podes, em alternativa, englobar o saldo no resto dos teus rendimentos (art. 72.º, n.º 13) — e aí entram também todos os ganhos da categoria G do ano — e pagar as taxas gerais do art. 68.º mais a taxa adicional de solidariedade do art. 68.º-A. A estimativa mostra o IRS com o saldo menos o IRS sem ele: o imposto a mais que o ganho provoca.",
-        "methodCompulsory": "O englobamento é obrigatório para o saldo que vem de títulos detidos menos de 365 dias quando o rendimento coletável, incluindo esse saldo, chega ao último escalão das taxas gerais: {{threshold}} em {{year}} (art. 72.º, n.º 14). O resto fica pelos 28%.",
+        "methodCompulsory": "O englobamento é obrigatório para o saldo que vem de títulos detidos menos de 365 dias quando o rendimento coletável, incluindo esse saldo, chega ao último escalão das taxas gerais: {{threshold}} em {{year}} e {{previousThreshold}} em {{previousYear}} (art. 72.º, n.º 14). O resto fica pelos 28%.",
         "methodLosses": "Um saldo negativo não paga imposto. Só pode transitar para os cinco anos seguintes se optares pelo englobamento ou fores obrigado a ele (art. 55.º, n.º 1, alínea d)); caso contrário, a perda fica no ano. Pela mesma razão, uma perda que trazes de um ano anterior só conta no englobamento.",
-        "methodSurcharge": "A taxa adicional de solidariedade acresce 2,5% à parte do rendimento coletável entre 80 000 e 250 000 e 5% acima disso (art. 68.º-A). Só conta no englobamento e só a partir de 80 000 de rendimento.",
+        "methodSurcharge": "A taxa adicional de solidariedade acresce 2,5% à parte do rendimento coletável entre {{surchargeFrom}} ({{previousSurchargeFrom}} nos rendimentos de {{previousYear}}) e {{surchargeTop}}, e 5% acima disso (art. 68.º-A). Só conta no englobamento.",
         "methodMinimum": "O mínimo de existência do art. 70.º baixa o imposto de quem tem rendimentos sobretudo de trabalho ou pensões. Nunca chega aos rendimentos tributados à taxa autónoma e não está aqui modelado: englobar um rendimento baixo já é mais barato porque os primeiros escalões ficam abaixo dos 28%.",
         "methodDeclaration": "As vendas com corretora portuguesa vão no anexo G, quadro 9, da declaração; as que estão no estrangeiro vão no anexo J, quadro 9.2A, com o país da contraparte. A opção pelo englobamento marca-se no quadro 15 do anexo G ou no 9.2C do anexo J.",
         "scopeTitle": "O que está coberto",
-        "scopeSupported": "Pessoas singulares residentes em Portugal que vendem ações cotadas ou unidades de participação de organismos de investimento coletivo abertos detidas fora de uma atividade, em {{year}}.",
+        "scopeSupported": "Pessoas singulares residentes em Portugal que vendem ações cotadas ou unidades de participação de organismos de investimento coletivo abertos detidas fora de uma atividade, em {{previousYear}} ou {{year}}.",
         "scopeUnsupportedTerm": "Não suportado",
         "scopeUnsupportedBody": "Participações não cotadas, em que só conta metade do saldo (art. 43.º, n.º 3); a correção monetária do art. 50.º; a conversão de moeda estrangeira; o crédito por imposto pago no estrangeiro; os ativos da alínea k) do n.º 1 do art. 10.º, com regime próprio desde 2023; dividendos e outras distribuições; resgates diretos com o fundo; não residentes; e as taxas reduzidas dos Açores e da Madeira.",
         "assumptionsTitle": "Pressupostos",
@@ -851,30 +860,32 @@
         "sourceExpenses": "CIRS, artigo 51.º: comissões e encargos da aquisição e da alienação (consultado a 1 de dezembro de 2026)",
         "sourceLosses": "CIRS, artigo 55.º: dedução de perdas e reporte aos cinco anos (consultado a 1 de dezembro de 2026)",
         "sourceRates": "CIRS, artigo 72.º: os 28%, a opção e o englobamento obrigatório (consultado a 1 de dezembro de 2026)",
-        "sourceBrackets": "CIRS, artigo 68.º: os escalões de {{year}}, Decreto-Lei n.º 212/2026 (consultado a 1 de dezembro de 2026)",
-        "sourceSurcharge": "CIRS, artigo 68.º-A: a taxa adicional de solidariedade (consultado a 1 de dezembro de 2026)",
+        "sourceBrackets": "CIRS, artigo 68.º: os escalões de {{previousYear}}, Decreto-Lei n.º 212/2026 (consultado a 1 de dezembro de 2026)",
+        "sourceSurcharge": "CIRS, artigo 68.º-A: a taxa adicional de solidariedade de {{previousYear}} (consultado a 1 de dezembro de 2026)",
+        "sourceBudget2027": "Lei n.º 71-D/2026 (Orçamento do Estado para {{year}}), artigo 92.º: os escalões e a taxa adicional de {{year}} (consultado a 1 de janeiro de 2027)",
         "sourcePayment": "CIRS, artigo 97.º: o imposto paga-se até 31 de agosto do ano seguinte (consultado a 1 de dezembro de 2026)",
         "sourceAnexoG": "Anexo G da declaração: quadro 9 e a coluna do prazo de detenção (consultado a 1 de dezembro de 2026)",
         "sourceOficio": "Ofício Circulado n.º 20278/2025: as exclusões do art. 43.º, n.º 5, desde os rendimentos de 2024",
         "sourceGuide": "Tributação de produtos financeiros em sede de IRS, guia da Autoridade Tributária (consultado a 1 de dezembro de 2026)",
-        "reviewed": "Regras e taxas para os rendimentos de {{year}} revistas a {{reviewed}}."
+        "reviewed": "Regras e taxas para os rendimentos de {{previousYear}} e {{year}} revistas a {{reviewed}}. Nestas vendas, o Orçamento do Estado para {{year}} só muda os escalões e o valor a partir do qual há taxa adicional. Os 28%, os prazos de detenção e as regras das perdas mantêm-se."
       },
       "nextStepHeadline": "Regista a venda e reserva o imposto",
       "nextStepDescription": "Nada foi retido, por isso o imposto só sai da tua conta no ano seguinte. Importa o extrato da corretora para o WonderMoney, regista a venda e põe o valor de parte antes de a declaração ser entregue.",
       "nextStepCta": "Reservar o imposto no WonderMoney",
       "portfolio": {
-        "title": "Rever vendas da carteira",
-        "intro": "Na app, abre Carteira → Ganhos realizados, seleciona 2026 e descarrega o ficheiro para revisão fiscal. Importa-o aqui para conferir as vendas antes de as adicionar à estimativa.",
-        "appLink": "Abrir a minha carteira",
+        "title": "Rever vendas do portefólio",
+        "intro": "Na app, abre Portefólio → Ganhos realizados, seleciona 2026 ou 2027 e descarrega o ficheiro para revisão fiscal. Importa-o aqui para conferir as vendas antes de as adicionar à estimativa.",
+        "appLink": "Abrir o meu portefólio",
         "file": "Escolher o ficheiro para revisão fiscal",
         "privacy": "O ficheiro é lido neste navegador, sem enviar nem guardar o conteúdo. Recarregar a página apaga a revisão. Mantém o ficheiro descarregado privado.",
-        "invalid": "Escolhe um ficheiro JSON válido do WonderMoney para revisão fiscal de 2026 (1–500 vendas, até 1 MB).",
+        "invalid": "Escolhe um ficheiro JSON válido do WonderMoney para revisão fiscal de 2026 ou 2027. Cada ficheiro tem as vendas de um só ano (1–500 vendas, até 1 MB).",
         "duplicate": "Este ficheiro inclui vendas já adicionadas. Escolhe Substituir para usar uma cópia corrigida ou exclui essas linhas antes de acrescentar.",
+        "otherYear": "Este ficheiro tem vendas de {{file}} e a estimativa é de {{year}}. Os saldos dos dois anos não se juntam: escolhe Substituir para estimar {{file}}.",
         "applied": "Linhas revistas adicionadas. Confere as vendas, os outros rendimentos coletáveis, as perdas anteriores e a corretora abaixo.",
-        "lots": "Lotes e datas: o FIFO fiscal aplica-se por entidade depositária e pode diferir do método da carteira. A data do lote mais antigo não é a de todos os lotes. Introduz a data real de aquisição; separa as vendas por lote e confere transferências e operações societárias nos documentos da corretora.",
+        "lots": "Lotes e datas: o FIFO fiscal aplica-se por entidade depositária e pode diferir do método do portefólio. A data do lote mais antigo não é a de todos os lotes. Introduz a data real de aquisição; separa as vendas por lote e confere transferências e operações societárias nos documentos da corretora.",
         "fees": "Comissões: a base inclui as comissões de compra e o valor da venda já é líquido das comissões de venda. Mantém os custos adicionais a zero, salvo se ainda não estiverem incluídos, ou introduz o valor bruto e a comissão em separado. Não deduzas a mesma comissão duas vezes.",
         "fx": "Moeda: mesmo num relatório em EUR, a base de compra pode ser convertida à data da venda. Confere separadamente a aquisição, a venda e as comissões com os câmbios oficiais e as datas aplicáveis do artigo 23.º. Não calculamos aqui o câmbio fiscal.",
-        "scope": "Âmbito: ações cotadas e ETFs abertos elegíveis, residentes em Portugal continental, apenas 2026. Usa vendas de um só sujeito passivo. Exclui criptoativos, derivados, ações não cotadas, resgates de fundos e casos que exijam regimes especiais, crédito de imposto estrangeiro ou correção monetária. O simulador não calcula a correção do artigo 50.º.",
+        "scope": "Âmbito: ações cotadas e ETFs abertos elegíveis, residentes em Portugal continental, 2026 e 2027, um ano de cada vez. Usa vendas de um só sujeito passivo. Exclui criptoativos, derivados, ações não cotadas, resgates de fundos e casos que exijam regimes especiais, crédito de imposto estrangeiro ou correção monetária. O simulador não calcula a correção do artigo 50.º.",
         "row": "Rever linha {{number}}",
         "ready": "Pronta para adicionar",
         "needsReview": "Precisa de revisão — ainda fora da estimativa",
@@ -882,7 +893,8 @@
         "currencyWarning": "Moeda por conferir: introduz os valores verificados em EUR da aquisição, da venda e das comissões. Não convertas apenas a mais-valia.",
         "feeWarning": "O relatório omitiu algumas comissões por falta de câmbio. Reconstitui os valores em EUR com os documentos de suporte.",
         "dateWarning": "O relatório não tem data de aquisição. Procura a data do lote fiscal e a base documentada antes de o incluir.",
-        "chooseAsset": "Escolher um ativo abrangido",
+        "yearWarning": "Este ficheiro é de {{year}}. Escreve uma data de venda desse ano.",
+        "chooseAsset": "Escolher um ativo",
         "acquiredOn": "Data de aquisição deste lote",
         "soldOn": "Data da venda",
         "acquisition": "Base de aquisição revista (EUR, inclui comissões de compra)",
@@ -1750,6 +1762,7 @@
         "plannersLabel": "Planeadores do ano",
         "intro": "Doze meses de rendimento variável em {{year}}: quanto pôr de lado para a Segurança Social e o IRS, e o colchão para os meses fracos. Os valores ficam no teu navegador.",
         "reset": "Repor exemplo dos recibos verdes",
+        "year": "Ano",
         "quarterly": "Recebimentos por trimestre",
         "fill": "Preencher os 12 meses",
         "receiptsLegend": "Recebimentos por mês (brutos, sem IVA)",
@@ -1767,6 +1780,7 @@
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "A partir de 2027, a lei ajusta os 23 % ao que recebes no ano, mas falta a portaria com as regras. Até lá, o planeador usa os 23 % de 2026.",
         "setAside": "Pôr de lado por mês",
         "socialSecurityYear": "Segurança Social em {{year}}",
         "irsYear": "IRS estimado de {{year}}",
@@ -4389,14 +4403,14 @@
         "dependants": "Filhos ou dependentes"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagamentos (subsídios de férias e de Natal à parte)",
-        "twelfths": "Em duodécimos (o salário já os inclui)"
+        "fourteen": "Pagos à parte (14 pagamentos)",
+        "twelfths": "Em duodécimos (já no salário)"
       },
       "households": {
-        "alone": "Vivo sozinho/a ou o/a parceiro/a não dá direito ao aumento",
-        "partnerWorking": "O/a meu/minha parceiro/a trabalha",
-        "partnerUnemployed": "O/a meu/minha parceiro/a também está desempregado/a (inscrito/a no IEFP)",
-        "singleParent": "Sou o único responsável do agregado"
+        "alone": "Sozinho/a ou sem direito ao aumento",
+        "partnerWorking": "Parceiro/a a trabalhar",
+        "partnerUnemployed": "Parceiro/a também desempregado/a",
+        "singleParent": "Único responsável do agregado"
       },
       "help": {
         "year": "Os limites seguem o IAS do ano em que cada mês é pago, mesmo que o subsídio tenha começado no ano anterior.",
@@ -4425,7 +4439,8 @@
         "total": "Total estimado em todo o período",
         "netBefore": "Remuneração de referência líquida estimada por mês",
         "drop": "Quebra de rendimento mensal para o orçamento",
-        "increaseApplied": "Inclui o aumento de 10% para agregados com filhos.",
+        "increaseApplied": "Isto é antes do aumento de 10% para agregados com filhos, que se soma depois. A lei não diz se os limites também abrangem o aumento, por isso o valor real pode ser mais baixo.",
+        "increaseCapped": "O aumento de 10% para agregados com filhos soma-se depois, mas só até ao máximo de 2,5 vezes o IAS ({{max}} por mês). A lei não diz se os outros limites também abrangem o aumento, por isso o valor real pode ser mais baixo.",
         "estimate": "Uma estimativa para planear, não uma decisão. A Segurança Social calcula o valor real a partir das remunerações registadas.",
         "limit": {
           "none": "O valor é 65% da remuneração de referência; nenhum limite se aplicou.",
@@ -4452,7 +4467,7 @@
         "methodAmount": "O subsídio diário é 65% da RR. O valor mensal corresponde a 30 dias.",
         "methodLimits": "O subsídio mensal não pode ultrapassar 2,5 vezes o IAS ({{max}} em 2027, {{max2026}} em 2026) nem 75% da RR líquida, nem ser inferior a 1 IAS ({{ias}} em 2027, {{ias2026}} em 2026), exceto se a RR líquida for inferior ao IAS. O mínimo de 1 IAS prevalece sobre o limite de 75%, mas o subsídio nunca excede a própria RR líquida (art. 29.º do Decreto-Lei n.º 220/2006). Quando as remunerações usadas são pelo menos iguais ao salário mínimo ({{rmmg}} em 2027, {{rmmg2026}} em 2026), o mínimo é 1,15 IAS. Um novo IAS conta desde o dia em que produz efeitos (art. 35.º), por isso um subsídio que começou em 2026 tem os limites de 2027 desde janeiro de 2027. O total mantém até ao fim os limites do ano que escolheres.",
         "methodNet": "A RR líquida é a RR menos 11% de Segurança Social e a taxa de retenção de IRS (art. 29.º, n.º 4, do Decreto-Lei n.º 220/2006). A taxa vem das tabelas de retenção para o teu agregado, de acordo com a RR líquida. O simulador procura nas tabelas de 2026 do continente o valor da RR menos 11% e aplica essa taxa a toda a RR, como solteiro/a, ou como casado/a com dois titulares se o/a parceiro/a estiver no agregado. As tabelas de 2027 não estavam publicadas a 1 de janeiro de 2027, por isso as de 2026 servem para os dois anos.",
-        "methodIncrease": "O subsídio aumenta 10% quando ambos os elementos do casal estão desempregados e inscritos, ou é o único responsável, e há filhos ou dependentes. Tem de ser pedido. O simulador aplica-o ao valor já limitado e nunca acima de 2,5 IAS.",
+        "methodIncrease": "O subsídio aumenta 10% quando ambos os elementos do casal estão desempregados e inscritos, ou é o único responsável, e há filhos ou dependentes. Tem de ser pedido. O simulador aplica-o ao valor já limitado e nunca acima de 2,5 IAS. Se os limites também abrangessem a majoração, o teto de 75% do salário líquido só deixava passar, no máximo, 2,7%, e nada na maioria dos salários.",
         "methodDuration": "A duração depende da idade e dos meses com registo de remunerações, com dias a mais por cada 5 anos completos com registo nos últimos 20: 30 dias até aos 39 anos, 45 dias dos 40 aos 49 e 60 dias a partir dos 50.",
         "methodNoReduction": "A antiga redução de 10% ao fim de 180 dias não é aplicada: o art. 28.º do Decreto-Lei n.º 220/2006, no texto consolidado, já não a prevê.",
         "methodTax": "O guia da Segurança Social diz que o subsídio não tem de ser declarado em IRS. Confirma o teu caso junto da Autoridade Tributária.",
@@ -4482,30 +4497,31 @@
         "sourceIncrease": "Decreto-Lei n.º 119/2021: majoração de 10% para agregados com filhos e mínimo de 1,15 IAS",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS de 2027, 555,39 euros",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
-        "reviewed": "Regras e valores revistos a 1 de janeiro de 2027 face ao texto consolidado do Decreto-Lei n.º 220/2006 (arts. 28.º, 28.º-A, 29.º, 35.º e 37.º) no Diário da República, e a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026) e à página do serviço no gov.pt (atualizada a 19 de outubro de 2026). Não consultámos o guia da Segurança Social para 2027. A ordem dos limites segue o art. 29.º. O art. 28.º-A aplica os 10% ao montante do art. 28.º e não diz como atuam depois os limites, por isso aplicá-los no fim é uma simplificação nossa. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado."
+        "reviewed": "Regras e valores revistos a 1 de janeiro de 2027 face ao texto consolidado do Decreto-Lei n.º 220/2006 (arts. 28.º, 28.º-A, 29.º, 35.º e 37.º) no Diário da República, e a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026) e à página do serviço no gov.pt (atualizada a 19 de outubro de 2026). Não consultámos o guia da Segurança Social para 2027. A ordem dos limites segue o art. 29.º. O art. 28.º-A aplica os 10% ao montante do art. 28.º e não diz como atuam depois os limites do art. 29.º, por isso somar o aumento ao valor já limitado é uma simplificação nossa. Leis anteriores diziam-no, de formas diferentes (Lei n.º 5/2010, art. 2.º, e Lei n.º 83-C/2013, art. 116.º), e não encontrámos nenhum exemplo oficial resolvido. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado."
       },
       "nextStepHeadline": "Antes de o rendimento baixar, planeia a almofada",
       "nextStepDescription": "O WonderMoney mostra o teu dinheiro, a despesa mensal e quanto tempo duram as poupanças com um rendimento mais baixo.",
       "nextStepCta": "Estima quanto tempo dura a tua reserva de dinheiro"
     },
     "sickPay": {
-      "title": "Simulador de subsídio de doença 2026 (baixa médica)",
+      "title": "Simulador de subsídio de doença 2027 (baixa médica)",
       "shortName": "Subsídio de doença",
       "subtitle": "Estima o subsídio de doença de uma baixa médica: valor por escalão de duração, dias de espera e a perda de rendimento.",
       "description": "Estima o subsídio de doença em Portugal: valor diário, total, dias de espera e diferença face ao teu salário líquido.",
-      "pageTitle": "Simulador de subsídio de doença 2026: baixa médica",
-      "pageDescription": "Estima o subsídio de doença em Portugal: remuneração de referência, 55% a 75% consoante a duração, 3 dias de espera, o mínimo de 9,20 € e a perda de rendimento.",
+      "pageTitle": "Simulador de subsídio de doença 2027: baixa médica",
+      "pageDescription": "Estima o subsídio de doença em Portugal: remuneração de referência, 55% a 75% consoante a duração, 3 dias de espera, o mínimo de 9,70 € e a perda de rendimento.",
       "fields": {
         "grossMonthly": "Salário bruto mensal",
-        "allowances": "Subsídios",
+        "year": "Ano da baixa",
+        "allowances": "Subsídios de férias e de Natal",
         "sickDays": "Dias de baixa",
         "dependants": "Filhos até 16 anos (ou 24 com abono de família)",
         "disabilityBonus": "O teu agregado familiar recebe a bonificação por deficiência de um filho ou dependente?",
         "hospitalisation": "Internamento hospitalar ou cirurgia de ambulatório"
       },
       "allowanceOptions": {
-        "fourteen": "14 pagamentos (subsídios de férias e de Natal à parte)",
-        "twelfths": "Em duodécimos (o salário já os inclui)"
+        "fourteen": "Pagos à parte (14 pagamentos)",
+        "twelfths": "Em duodécimos (já no salário)"
       },
       "disabilityBonusOptions": {
         "no": "Não",
@@ -4513,6 +4529,7 @@
       },
       "help": {
         "gross": "O salário base dos meses considerados, antes de Segurança Social e IRS. Os subsídios de férias e de Natal não entram na remuneração de referência.",
+        "year": "Define o mínimo diário. A lei não diz que mínimo se aplica a uma baixa que passa para janeiro.",
         "allowances": "Em duodécimos, o simulador retira os dois subsídios para obter o salário base que a remuneração de referência usa.",
         "sickDays": "Total de dias do certificado de incapacidade temporária (CIT), contados desde o primeiro dia. Os trabalhadores por conta de outrem podem receber até 1095 dias.",
         "dependants": "Usado no acréscimo de 5 pontos, que se aplica com 3 ou mais filhos, com a bonificação por deficiência, ou quando a remuneração de referência é de 500 euros por mês ou menos.",
@@ -4566,9 +4583,9 @@
         "methodReference": "A remuneração de referência (RR) é a soma das remunerações registadas nos 6 meses mais antigos dos 8 anteriores ao mês em que começa a baixa, sem subsídios de férias e de Natal, a dividir por 180. O simulador usa o teu salário mensal a dividir por 30.",
         "methodBands": "O subsídio diário é uma percentagem da RR que aumenta com a duração da baixa: 55% até 30 dias, 60% do dia 31 ao 90, 70% do dia 91 ao 365 e 75% depois, até 1095 dias para trabalhadores por conta de outrem. Os dias contam desde o primeiro dia da baixa, incluindo os de espera.",
         "methodWaiting": "Os trabalhadores por conta de outrem têm um período de espera de 3 dias que a Segurança Social não paga. Com internamento hospitalar ou cirurgia de ambulatório, tuberculose, ou doença que começa durante o subsídio parental e vai além dele, o pagamento começa no 1.º dia.",
-        "methodMinimum": "O subsídio diário não pode ser inferior a {{min}} (30% da retribuição mínima mensal garantida de {{rmmg}}). Se a própria RR for inferior, o subsídio é igual à RR.",
+        "methodMinimum": "O subsídio diário não pode ser inferior a 30% do valor diário da retribuição mínima mensal garantida (art. 19.º): {{min}} em 2027 (retribuição mínima de {{rmmg}}) e {{min2026}} em 2026 ({{rmmg2026}}). Se a própria RR for inferior, o subsídio é igual à RR.",
         "methodIncrease": "Nos escalões de 55% e 60%, a percentagem sobe 5 pontos quando se verifica uma destas situações (n.º 1 do art. 17.º do Decreto-Lei n.º 28/2004): a RR é de, no máximo, 500 euros por mês, o agregado tem 3 ou mais filhos até 16 anos (ou 24 com abono de família), ou o agregado tem filhos que recebem a bonificação por deficiência do abono de família. As condições são alternativas e os 5 pontos somam-se uma só vez, mesmo que se verifique mais do que uma (n.º 3 do art. 17.º). O simulador pergunta pelas três.",
-        "methodNetCap": "O subsídio diário também não pode ultrapassar o valor líquido da RR. O simulador estima-o com 11% de Segurança Social e a taxa de retenção de IRS de 2026 do continente para um titular não casado.",
+        "methodNetCap": "O subsídio diário também não pode ultrapassar o valor líquido da RR. O simulador estima-o com 11% de Segurança Social e a taxa de retenção de IRS de 2026 do continente para um titular não casado. As tabelas de retenção de 2027 não estavam publicadas a 1 de janeiro de 2027, por isso os dois anos usam a taxa de 2026.",
         "methodGap": "A perda de rendimento compara o teu salário líquido normal (14 ou 12 pagamentos, em média por 12 meses) com o que a Segurança Social paga. Numa baixa com menos de 30 dias, conta só o salário dos dias de baixa. Os subsídios de férias e de Natal não são repostos pelos dias de baixa.",
         "methodBudget": "A diferença é o rendimento que tem de cobrir com poupanças ou cortando despesas durante a baixa. Usa-a para dimensionar a tua reserva.",
         "methodFormulasLabel": "Fórmulas",
@@ -4593,7 +4610,8 @@
         "sourcesTitle": "Fontes",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Doença (ISS 5001, v4.55, 23 de outubro de 2026), com a retribuição mínima mensal garantida de 2026 de 920 euros",
         "sourceLaw": "Decreto-Lei n.º 28/2004, versão consolidada no Diário da República: regime de proteção na doença (art. 17.º na redação do art. 9.º do Decreto-Lei n.º 133/2012, com a bonificação por deficiência na alínea c) do n.º 1)",
-        "reviewed": "Regras e valores de 2026 revistos a 20 de novembro de 2026 face ao guia da Segurança Social e ao texto consolidado do Decreto-Lei n.º 28/2004 no Diário da República. As três condições alternativas do acréscimo de 5 pontos e o piso acima de 500 euros vêm do art. 17.º. O n.º 4 do art. 17.º diz que o valor de 500 euros é atualizado com o IAS, mas não encontrámos nenhum diploma que publique um valor atualizado, e o guia em vigor (ISS 5001 v4.55, de 23 de outubro de 2026) continua a indicar 500,00 euros, por isso mantemos 500. A estimativa do salário líquido por trás do limite líquido é uma simplificação nossa.",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
+        "reviewed": "Regras e valores de 2026 revistos a 20 de novembro de 2026 face ao guia da Segurança Social e ao texto consolidado do Decreto-Lei n.º 28/2004 no Diário da República. As três condições alternativas do acréscimo de 5 pontos e o piso acima de 500 euros vêm do art. 17.º. O n.º 4 do art. 17.º diz que o valor de 500 euros é atualizado com o IAS, mas não encontrámos nenhum diploma que publique um valor atualizado, e o guia em vigor (ISS 5001 v4.55, de 23 de outubro de 2026) continua a indicar 500,00 euros, por isso mantemos 500. A estimativa do salário líquido por trás do limite líquido é uma simplificação nossa. A 1 de janeiro de 2027 voltámos a ler os limites do art. 19.º e acrescentámos a retribuição mínima de 2027. Não consultámos o guia da Segurança Social para 2027.",
         "methodFloor": "Acima de uma remuneração de referência de 500 euros por mês, o subsídio diário a 55% e 60% não pode ser inferior ao subsídio majorado calculado sobre 500 euros: 60% e 65% de 500 a dividir por 30, ou seja, {{floor55}} e {{floor60}} por dia (art. 17.º, n.º 2, do Decreto-Lei n.º 28/2004). Só conta para uma remuneração de referência pouco acima de 500 euros, até cerca de 545 euros, quando não há majoração. Não se aplica aos escalões de 70% e 75%."
       },
       "nextStepHeadline": "Planeia a quebra temporária de rendimento",
@@ -5334,7 +5352,6 @@
       "description": "Estima a pensão de reforma em Portugal: valor mensal, taxa de substituição e diferença face ao salário.",
       "pageTitle": "Simulador de pensão de reforma 2027: pensão de velhice",
       "pageDescription": "Estimativa aproximada da pensão de velhice para carreiras desde 2002, com duas datas de reforma lado a lado e a idade de equilíbrio.",
-      "ageValue": "{{years}} anos e {{months}} meses",
       "fields": {
         "grossMonthly": "Salário bruto mensal médio (euros de hoje)",
         "year": "Ano em que a pensão começa",
@@ -5404,7 +5421,7 @@
         "sameDate": "As duas datas são iguais. Muda a outra data para as veres lado a lado.",
         "unreachable": "Com {{years}} anos de descontos esta data é cedo demais: terias começado a descontar antes dos 16 anos.",
         "notOpen": "A reforma antecipada no regime geral exige 40 anos de descontos, por isso esta idade não está disponível com {{years}}. A idade normal é {{normal}}.",
-        "breakEven": "A data mais tardia recupera aos {{years}} anos e {{months}} meses: a partir daí já pagou mais no total.",
+        "breakEven": "A data mais tardia recupera aos {{age}}: a partir daí já pagou mais no total.",
         "noBreakEven": "Até aos {{age}} anos a data mais tardia não recupera os pagamentos de que prescindiu.",
         "aheadEarlier": "Até aos {{age}} anos a data mais cedo pagou mais {{more}}.",
         "aheadLater": "Até aos {{age}} anos a data mais tardia pagou mais {{more}}.",
@@ -5432,8 +5449,8 @@
         "unsupportedOther": "Reforma antecipada por carreiras muito longas (48 anos de descontos, ou 46 se começaste antes dos 17: sem penalização nem fator), por desemprego de longa duração e em profissões de desgaste rápido, em que o fator ainda se pode aplicar, e pensões de invalidez. Nem a atualização de uma pensão já em pagamento: a atribuída em 2026 mantém o cálculo e sobe desde janeiro de 2027 pela Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Duas datas lado a lado",
         "methodCompareBody": "A comparação avalia a mesma carreira em duas datas de reforma, por isso não conta os anos de descontos que trabalhar mais acrescentaria. Soma 14 pagamentos por ano desde cada data até aos {{age}} anos e fica-se pelo valor bruto da pensão, em euros de hoje: sem IRS e sem atualizações da pensão depois da reforma. O ponto de equilíbrio é a idade em que o total da data mais tardia alcança o da mais antiga.",
-        "compareExample": "Lado a lado, reformar-te aos {{ageYears}} anos e {{ageMonths}} meses paga {{monthly}} por mês e, aos {{otherYears}} anos e {{otherMonths}} meses, paga {{otherMonthly}}.",
-        "compareExampleTotals": "Até aos {{horizon}} anos, a primeira data recebe {{enteredTotal}} no total e a segunda {{otherTotal}}, e a partir dos {{breakEvenYears}} anos e {{breakEvenMonths}} meses a segunda já pagou mais.",
+        "compareExample": "Lado a lado, reformar-te aos {{age}} paga {{monthly}} por mês e, aos {{otherAge}}, paga {{otherMonthly}}.",
+        "compareExampleTotals": "Até aos {{horizon}} anos, a primeira data recebe {{enteredTotal}} no total e a segunda {{otherTotal}}, e a partir dos {{breakEvenAge}} a segunda já pagou mais.",
         "sourcesTitle": "Fontes",
         "sourceGuide": "Guia da Segurança Social: pensão de velhice",
         "sourceLaw": "Decreto-Lei n.º 187/2007, texto consolidado (Diário da República)",
@@ -8375,7 +8392,7 @@
         "quote": "O valor mensal que a creche pediu, antes de qualquer apoio. Deixa de fora as fraldas, o transporte e as atividades opcionais.",
         "coverage": "Uma creche abrangida é uma creche da rede solidária com acordo de cooperação, ou uma creche privada da bolsa de creches aderentes.",
         "birthDate": "Decide o limite de idade e o teste de rendimentos: uma criança nascida a partir de 1 de setembro de 2021 está abrangida, seja qual for o rendimento do agregado.",
-        "startDate": "O primeiro dia de frequência, em {{year}}. Um início a meio do mês é cobrado pelos dias de frequência, e os doze meses contam-se a partir do mês em que a creche começa.",
+        "startDate": "O primeiro dia de frequência, em 2026 ou 2027. Um início a meio do mês é cobrado pelos dias de frequência, e os doze meses contam-se a partir do mês em que a creche começa.",
         "partMonth": "A lei não fixa regra para um mês incompleto: a creche cobra os dias de frequência ou o mês inteiro.",
         "income": "O rendimento do agregado por mês, já depois dos impostos que o formam, até {{incomeLimit}}.",
         "householdSize": "As pessoas que partilham o rendimento, até {{people}}: o teste de rendimentos divide-o por elas.",
@@ -8395,7 +8412,7 @@
         "tooLarge": "Introduz um valor até {{max}}.",
         "whole": "Introduz um número inteiro de pessoas.",
         "invalidDate": "Introduz uma data válida.",
-        "outOfYear": "Esta estimativa cobre {{year}}: indica um início nesse ano.",
+        "outOfYear": "Esta estimativa cobre 2026 e 2027: indica um início num desses anos.",
         "beforeBirth": "A creche não pode começar antes de a criança nascer.",
         "tooOld": "A creche recebe crianças até aos {{ageLimit}} anos, por isso o início tem de ser antes do terceiro aniversário.",
         "summary": "Verifica os campos assinalados para ver a estimativa."
@@ -8425,7 +8442,7 @@
         "monthsTitle": "Os doze meses da creche",
         "monthPartial": "Cobrado por {{days}} dos {{total}} dias do mês",
         "assumptions": "A estimativa parte de {{income}} por mês, desconta {{deductible}} de renda ou prestação — nunca mais do que o rendimento nem do que o salário mínimo — e divide o resto por {{people}} pessoas: {{rc}} por pessoa. Aplica depois a percentagem do escalão e acaba a creche em {{ageLimitMonth}}, o mês em que a criança faz os {{ageLimit}} anos. Cada mês é arredondado ao cêntimo.",
-        "coverage": "Estimativa para a mensalidade da creche, com as tabelas da comparticipação familiar de 2026 e os {{stateValue}} por mês que o Estado paga por uma vaga gratuita. Não é aconselhamento fiscal nem jurídico."
+        "coverage": "Estimativa para a mensalidade da creche, com as tabelas da comparticipação familiar, o salário mínimo de {{year}} ({{rmmg}}) e os {{stateValue}} por mês que o Estado pagava por uma vaga gratuita em 2026 (não encontrámos o valor de 2027). Não é aconselhamento fiscal nem jurídico."
       },
       "guide": {
         "exampleTitle": "Exemplo prático",
@@ -8443,15 +8460,15 @@
         },
         "method": {
           "perCapita": "O rendimento do agregado menos as despesas fixas, dividido pelas pessoas que o partilham: {{income}} menos {{deductible}}, a dividir por {{people}}, dá {{rc}} por pessoa. As despesas que a regra desconta são os impostos que formam o rendimento líquido, a renda ou a prestação da casa, os transportes e a saúde; a estimativa parte do rendimento já líquido, desconta a renda que indicas e não desconta mais do que o rendimento nem do que o salário mínimo ({{rmmg}}).",
-          "band": "O limite de cada escalão é uma fatia do salário mínimo: até 30 %, 50 %, 70 %, 100 % e 150 % dele, e um sexto escalão aberto acima. Com {{rc}} por pessoa, este agregado fica no {{escalao}}.",
+          "band": "O limite de cada escalão é uma fatia do salário mínimo: até 30 %, 50 %, 70 %, 100 % e 150 % dele, e um sexto escalão aberto acima. Com {{rc}} por pessoa, este agregado fica no {{escalao}}. Os escalões usam o salário mínimo do ano em que a criança entra; a creche revê o valor, em regra, no início do ano letivo ou do ano civil.",
           "familyShare": "A percentagem da creche aplica-se ao rendimento per capita: {{cf}} por mês no teu escalão. As percentagens da tabela, que o regulamento de cada creche pode fixar de outra forma, são 15 %, 22,5 %, 27,5 %, 30 %, 32,5 % e 35 %. A estimativa nunca cobra mais do que a mensalidade da própria creche.",
-          "free": "Desde 1 de setembro de 2021 o programa cobre todas as crianças nascidas a partir dessa data, seja qual for o rendimento do agregado, nas creches da rede solidária e nas privadas que aderiram à bolsa de creches aderentes; uma criança nascida antes só está abrangida nos dois primeiros escalões. O Estado paga à creche {{stateValue}} por mês por uma vaga gratuita e a família não paga nada da mensalidade. Na rede solidária, a Portaria n.º 198/2022 deixa de fora apenas as atividades opcionais e as fardas; nas creches privadas aderentes, a Portaria n.º 305/2022 deixa de fora também as fraldas, o transporte e uma caução de, no máximo, 25 euros.",
+          "free": "Desde 1 de setembro de 2021 o programa cobre todas as crianças nascidas a partir dessa data, seja qual for o rendimento do agregado, nas creches da rede solidária e nas privadas que aderiram à bolsa de creches aderentes; uma criança nascida antes só está abrangida nos dois primeiros escalões. O Estado pagava à creche {{stateValue}} por mês por uma vaga gratuita em 2026 (não encontrámos o valor de 2027) e a família não paga nada da mensalidade. Na rede solidária, a Portaria n.º 198/2022 deixa de fora apenas as atividades opcionais e as fardas; nas creches privadas aderentes, a Portaria n.º 305/2022 deixa de fora também as fraldas, o transporte e uma caução de, no máximo, 25 euros. Para 2027, o art. 214.º da Lei n.º 71-D/2026 equipara as amas que trabalham por conta própria às creches privadas, quando as creches sociais da zona não têm vagas.",
           "months": "O primeiro ano são os doze meses contados a partir do mês em que a creche começa, e não o ano civil: nada antes do primeiro dia, os dias de frequência num mês incompleto quando a creche os cobra, e a mensalidade inteira a partir daí. Um mês incompleto divide a mensalidade pelos dias do calendário do mês. O total soma esses doze meses e a média divide-o por doze.",
           "ageLimit": "A creche recebe crianças até aos 3 anos, por isso a estimativa termina a frequência em {{ageLimitMonth}} e conta esse mês até ao dia anterior ao aniversário."
         },
         "scopeTitle": "O que a estimativa cobre",
         "scopeSupportedTerm": "Coberto",
-        "scopeSupportedBody": "Uma creche da rede solidária com acordo de cooperação, ou uma creche privada da bolsa de creches aderentes, para uma criança com menos de 3 anos em 2026, com a mensalidade que a creche pede, o rendimento líquido do agregado, quantas pessoas o compõem e a renda ou prestação da casa.",
+        "scopeSupportedBody": "Uma creche da rede solidária com acordo de cooperação, ou uma creche privada da bolsa de creches aderentes, para uma criança com menos de 3 anos em 2026 ou 2027, com a mensalidade que a creche pede, o rendimento líquido do agregado, quantas pessoas o compõem e a renda ou prestação da casa.",
         "scopeUnsupportedTerm": "Fora da estimativa",
         "scopeUnsupportedBody": "A dedução no IRS das despesas de educação, a redução para um segundo filho na mesma creche, as percentagens do regulamento de cada creche, as refeições e os extras que ela cobra, a caução, o transporte, as fraldas, os regimes regionais dos Açores e da Madeira e a lista de espera. Não é aconselhamento fiscal nem jurídico.",
         "incomeTestTitle": "O teste de rendimentos",
@@ -8465,8 +8482,9 @@
         "sourceCreche": "Portaria n.º 262/2011: a creche, os serviços que ela presta e o limite de idade",
         "sourceProgramme": "Segurança Social: Creche Feliz, a rede de creches gratuitas",
         "sourceMinimumWage": "Portal da Habitação: o salário mínimo de cada ano",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
         "sourceStateValue": "Governo: o valor de uma vaga gratuita, subido para 551,50 euros em 2026",
-        "reviewed": "Valores revistos a {{reviewed}}."
+        "reviewed": "Valores revistos a {{reviewed}}. O salário mínimo de 2027 foi acrescentado a 1 de janeiro de 2027."
       },
       "nextStepHeadline": "Da creche para o orçamento do mês",
       "nextStepDescription": "Leva o custo líquido ao orçamento familiar do WonderMoney e vê o que sobra depois de todas as despesas.",
@@ -8618,12 +8636,13 @@
       "title": "Simulador do Porta 65 Jovem",
       "shortName": "Porta 65 Jovem",
       "description": "Vê quais condições do Porta 65 Jovem o teu agregado cumpre, quanto apoio mensal podes receber e quanto fica da renda para pagares.",
-      "pageTitle": "Simulador do Porta 65 Jovem 2026",
+      "pageTitle": "Simulador do Porta 65 Jovem 2027",
       "pageDescription": "Estima o apoio do Porta 65 Jovem: as condições do programa, a taxa de esforço, a renda de referência do concelho, o escalão e a renda que fica para ti.",
       "subtitle": "Indica a idade, o agregado, o rendimento, o concelho e a renda que pensas pagar. Vê condição a condição o que cumpre, o apoio indicativo e o que sobra para o teu bolso.",
       "years": "anos",
       "fields": {
         "applicantAge": "A tua idade",
+        "year": "Ano da candidatura",
         "monthlyIncome": "Rendimento mensal bruto do agregado",
         "municipality": "Concelho",
         "referenceRent": "Renda de referência do concelho",
@@ -8632,9 +8651,10 @@
       },
       "help": {
         "applicantAge": "A idade no primeiro dia do mês em que te candidatas (artigo 7.º, n.º 6, da Portaria n.º 277-A/2010).",
+        "year": "Define o salário mínimo e as rendas de referência.",
         "household": "Só contam os jovens candidatos (dos 18 aos 35 anos, e num casal um até aos 37) e os dependentes: filhos, enteados e irmãos sem rendimentos. Não incluas outras pessoas que vivam contigo.",
         "monthlyIncome": "A soma dos rendimentos brutos das categorias A e B de todos os membros, por mês. Nos recibos verdes de serviços conta 70% desse valor.",
-        "municipality": "O concelho da casa que queres arrendar. A tabela oficial de {{year}} ({{act}}) tem os 308 concelhos, por tipologia.",
+        "municipality": "O concelho da casa que queres arrendar. A tabela oficial ({{act}}) tem os 308 concelhos, por tipologia.",
         "referenceRent": "A renda de referência da tua tipologia no teu concelho. Se a candidatura foi decidida com a tabela anterior à de setembro de 2026, é esse o valor a introduzir.",
         "typology": "O T da casa. Um agregado deste tamanho admite até à {{maxTypology}}.",
         "rent": "A renda que pensas pagar, sem despesas nem condomínio."
@@ -8651,7 +8671,7 @@
       },
       "municipalities": {
         "manual": "Outro concelho",
-        "manualOption": "Outro concelho (introduzo a renda de referência)"
+        "manualOption": "Outro concelho (renda à mão)"
       },
       "typologies": {
         "t0": "T0",
@@ -8730,14 +8750,15 @@
         "correctedIncome": "Rendimento mensal corrigido",
         "score": "Pontuação estimada",
         "band": "Escalão e percentagem",
-        "tableNote": "Renda de referência de {{municipality}} ({{typology}}): {{referenceRent}}. É o limite máximo de renda da {{act}} para {{year}}, lido a {{date}}.",
+        "tableNote": "Renda de referência (concelho: {{municipality}}, {{typology}}): {{referenceRent}}. É o limite máximo de renda da {{act}} para {{year}}, lido a {{date}}.",
+        "tableNoteUpdated": "Renda de referência em {{year}} (concelho: {{municipality}}, {{typology}}): {{referenceRent}}. É o limite máximo da {{act}} com a subida de {{update}} do coeficiente de atualização das rendas (artigo 3.º). O valor oficial pode ter outro arredondamento.",
         "manualNote": "Renda de referência que introduziste: {{referenceRent}}. Não vem da tabela oficial, que cobre os 308 concelhos por tipologia.",
         "periodNote": "{{percentage}} é a percentagem do {{band}} nos primeiros {{monthsPerApplication}} meses de apoio; o programa paga até {{maxMonths}} meses, com a percentagem a descer a cada 12.",
-        "coverage": "Estimativa indicativa. A renda de referência é o limite máximo que a {{act}} fixa para cada concelho e tipologia em {{year}}; desde setembro de 2026 substituiu a tabela anterior do Programa de Apoio ao Arrendamento, que o Portal da Habitação ainda publica com valores mais baixos e que podes introduzir à mão. O IHRU decide a candidatura, a pontuação e a atribuição, por ordem de rendimento e agregado e até ao orçamento do ano. Não cobre as listas de espera, as condições do senhorio, as majorações de áreas históricas, do interior ou de famílias monoparentais, o acréscimo de 0,25 por pessoa com deficiência na escala de equivalência nem a renovação anual. Não é uma garantia de apoio."
+        "coverage": "Estimativa indicativa. A renda de referência é o limite máximo que a {{act}} fixa para cada concelho e tipologia, atualizado todos os anos em janeiro; desde setembro de 2026 substituiu a tabela anterior do Programa de Apoio ao Arrendamento, que o Portal da Habitação ainda publica com valores mais baixos e que podes introduzir à mão. O IHRU decide a candidatura, a pontuação e a atribuição, por ordem de rendimento e agregado e até ao orçamento do ano. Não cobre as listas de espera, as condições do senhorio, as majorações de áreas históricas, do interior ou de famílias monoparentais, o acréscimo de 0,25 por pessoa com deficiência na escala de equivalência nem a renovação anual. Não é uma garantia de apoio."
       },
       "guide": {
         "exampleTitle": "Exemplo prático",
-        "example": "Um casal de {{applicantAge}} e {{partnerAge}} anos com uma criança de {{childAge}} anos, {{members}} pessoas, ganha {{income}} por mês e quer arrendar um {{typology}} no concelho de {{municipality}} por {{rent}}. A renda de referência é {{referenceRent}}, a taxa de esforço fica em {{effortRate}} e o rendimento corrigido em {{correctedIncome}}. A pontuação chega a {{score}} pontos, o que dá o {{band}} e {{percentage}}: o apoio é {{subsidy}} por mês e a renda fica em {{outOfPocket}}.",
+        "example": "Um casal de {{applicantAge}} e {{partnerAge}} anos com uma criança de {{childAge}} anos, {{members}} pessoas, ganha {{income}} por mês e quer arrendar um {{typology}} por {{rent}} (concelho: {{municipality}}). A renda de referência é {{referenceRent}}, a taxa de esforço fica em {{effortRate}} e o rendimento corrigido em {{correctedIncome}}. A pontuação chega a {{score}} pontos, o que dá o {{band}} e {{percentage}}: o apoio é {{subsidy}} por mês e a renda fica em {{outOfPocket}}.",
         "flowCaption": "O apoio é a percentagem aplicada à menor das duas rendas.",
         "breakdownCaption": "O esforço, a pontuação e o que sobra para o teu bolso.",
         "methodTitle": "Como se calcula",
@@ -8754,7 +8775,7 @@
           "typology": "Tipologia"
         },
         "method": {
-          "base": "O programa aplica a percentagem à menor das duas rendas: a que vais pagar e a renda máxima de referência do concelho para a tipologia. Se a tua renda for mais alta, o apoio não cresce com ela.",
+          "base": "O programa aplica a percentagem à menor das duas rendas: a que vais pagar e a renda máxima de referência do concelho para a tipologia. Se a tua renda for mais alta, o apoio não cresce com ela. Para 2027 subimos a tabela da portaria em {{update}}, o coeficiente de atualização das rendas: o artigo 3.º aplica-o a 1 de janeiro quando não é publicada uma revisão, e não encontrámos nenhuma. O artigo não fixa arredondamento e não encontrámos uma lista do IHRU para 2027, por isso o valor oficial pode diferir em cêntimos ou ser arredondado ao euro.",
           "percentage": "A percentagem vem do Quadro I da Portaria n.º 277-A/2010: 50%, 40% ou 30% nos primeiros 12 meses, conforme o escalão em que fica a pontuação da candidatura.",
           "band": "A pontuação do Quadro V soma quatro critérios, até 240 pontos: o agregado (até 90), a taxa de esforço (até 90), o rendimento (até 30) e a renda (até 30). Dos 120 pontos para cima é o 1.º escalão, dos 90 aos 120 o 2.º e abaixo de 90 o 3.º.",
           "household": "A soma do agregado é 1 pelo primeiro jovem candidato, 0,7 por cada outro candidato e 0,25 por cada dependente, mais 0,25 quando é monoparental. Cada ponto vale 30 pontos de pontuação, até 90. No exemplo, {{members}} pessoas dão {{householdPoints}} pontos.",
@@ -8790,11 +8811,13 @@
         "sourcePortaria": "Portaria n.º 277-A/2010, consolidada: Quadros I, III e V",
         "sourcePortariaPdf": "Portaria n.º 277-A/2010, no Portal da Habitação: o mapa de pontuação",
         "sourceRsaa": "Decreto-Lei n.º 97/2026: o RSAA e para onde passam a apontar os limites de renda (artigo 14.º)",
-        "sourceReferenceRents": "Portaria n.º 454/2026/1, de 13 de outubro: o limite máximo de renda por concelho e tipologia de {{year}}",
-        "sourceReferenceRentsEarlier": "Portal da Habitação: a tabela de {{year}} do regime anterior, que vigorou até outubro de 2026",
-        "sourceRmmg": "Portal da Habitação: retribuição mínima mensal garantida de {{year}}",
+        "sourceReferenceRents": "Portaria n.º 454/2026/1, de 13 de outubro: o limite máximo de renda por concelho e tipologia, em 2026",
+        "sourceRentUpdate": "Portal da Habitação: coeficientes de atualização de rendas (1,0256 para 2027)",
+        "sourceReferenceRentsEarlier": "Portal da Habitação: a tabela de 2026 do regime anterior, que vigorou até outubro de 2026",
+        "sourceRmmg": "Portal da Habitação: o salário mínimo de cada ano",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
         "sourceProgramme": "Portal da Habitação: perguntas frequentes do Porta 65 Jovem",
-        "reviewed": "Regras, tabela e limites revistos a {{reviewed}}."
+        "reviewed": "Regras, tabela e limites revistos a {{reviewed}}. O salário mínimo e a atualização das rendas de 2027 foram acrescentados a 1 de janeiro de 2027."
       },
       "nextStepHeadline": "Do apoio ao orçamento do mês",
       "nextStepDescription": "Leva a renda que ficas a pagar ao orçamento familiar do WonderMoney e vê o que sobra depois de tudo.",
@@ -9024,8 +9047,8 @@
       "shortName": "Isenção de IVA (art. 53.º)",
       "description": "Vê se tens direito à isenção de IVA do artigo 53.º e quando o teu volume de negócios obriga a liquidar IVA.",
       "subtitle": "Indica o volume de negócios em Portugal do ano passado e deste ano. Vê se faturas sem IVA, quanta margem te resta e as datas para entregar a declaração.",
-      "pageTitle": "Simulador de isenção de IVA (artigo 53.º) 2026",
-      "pageDescription": "Vê se tens direito à isenção de IVA do artigo 53.º: limite de 15 000 € no ano anterior, 18 750 € no ano em curso, exportações, reinícios e prazos.",
+      "pageTitle": "Simulador de isenção de IVA (artigo 53.º) 2027",
+      "pageDescription": "Vê se tens direito à isenção de IVA do artigo 53.º em 2027: limite de 15 000 € em 2026, 18 750 € em 2027, exportações, reinícios e prazos.",
       "nextStepHeadline": "Prepara o IVA e os impostos no teu orçamento",
       "nextStepDescription": "Usa o resultado para planear uma reserva para impostos no WonderMoney, junto das outras despesas da casa.",
       "nextStepCta": "Planear o orçamento na app",
@@ -9043,6 +9066,10 @@
         "exempt": "Isento (art. 53.º)",
         "normal": "Liquido IVA",
         "starting": "Vou iniciar"
+      },
+      "januarySwitch": {
+        "text": "Para voltares à isenção neste mês de janeiro, conta o volume de negócios de {{previous}}. A declaração de alterações tem de ser entregue até {{deadline}}.",
+        "action": "Verificar {{previous}}"
       },
       "circumstances": {
         "title": "A tua situação",
@@ -11847,7 +11874,7 @@
     },
     "freelancerBudget": {
       "title": "Orçamento com Recibos Verdes: Quanto Pôr de Lado Todos os Meses",
-      "description": "Com rendimento variável, o orçamento começa pelas despesas de base, reserva a Segurança Social e o IRS antes de gastar e guarda um colchão para os meses fracos. Um exemplo com 6 000 € por trimestre, com os valores de 2026."
+      "description": "Com rendimento variável, o orçamento começa pelas despesas de base, reserva a Segurança Social e o IRS antes de gastar e guarda um colchão para os meses fracos. Um exemplo com 6 000 € por trimestre, com os valores de 2027."
     }
   },
   "learnGuideNextSteps": {

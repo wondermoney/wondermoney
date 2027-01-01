@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.fr = {
       "pageTitle": "Calculateur d'allocations familiales 2027",
       "pageDescription": "Estimez l'abono de família 2027 selon les revenus de votre foyer et l'âge de vos enfants : tranche, montant par enfant et total mensuel et annuel.",
       "fields": {
-        "year": "Année de la première demande",
+        "year": "Année de l'allocation",
+        "situation": "Votre cas",
         "income": "Revenus annuels du foyer ({{year}})",
         "singleParent": "Un seul adulte est responsable des enfants"
       },
+      "situations": {
+        "firstRequest": "Première demande",
+        "receiving": "Déjà perçue avant {{year}}"
+      },
       "help": {
-        "income": "La somme des revenus annuels bruts de tous les membres du foyer, avant impôts et cotisations. Pour une première demande, les revenus de l'année précédente comptent. Si vous receviez déjà l'allocation avant {{year}}, ceux de {{receivingYear}} comptent et la tranche peut être différente.",
+        "income": "La somme des revenus annuels bruts de tous les membres du foyer, avant impôts et cotisations.",
         "singleParent": "Cochez si les enfants vivent avec vous seul ou avec un seul adulte responsable. Chaque enfant vaut alors 50 % de plus."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "guide": {
         "exampleTitle": "Exemple chiffré",
-        "example": "Un foyer avec {{income}} de revenus en {{incomeYear}} et {{count}} enfants divise ce montant par {{divisor}} : le revenu de référence est {{reference}}, ce qui le place dans la tranche {{band}}. Les enfants apportent {{monthly}} par mois, soit {{annual}} par an.",
+        "example": "Pour une première demande, un foyer avec {{income}} de revenus en {{incomeYear}} et {{count}} enfants divise ce montant par {{divisor}} : le revenu de référence est {{reference}}, ce qui le place dans la tranche {{band}}. Les enfants apportent {{monthly}} par mois, soit {{annual}} par an.",
         "breakdownCaption": "Ce que chaque enfant apporte par mois dans l'exemple, et ce que cela donne sur un mois et sur un an.",
         "methodTitle": "Comment c'est calculé",
         "formulasLabel": "Formules",
         "terms": {
           "reference": "Revenu de référence",
+          "incomes": "Revenus pris en compte",
           "bands": "Tranches",
           "amounts": "Montant par enfant",
           "secondChild": "Deuxième enfant et suivants",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "method": {
           "reference": "On additionne les revenus annuels de tous les membres du foyer et on divise par le nombre d'enfants ayant droit à l'allocation plus un. C'est l'étape que décrit la Sécurité sociale dans son guide pratique de l'allocation.",
-          "bands": "Le résultat est comparé à 0,5, 1, 1,7 et 2,5 fois l'IAS multiplié par 14. Avec l'IAS de {{incomeYear}}, soit {{ias}}, la tranche 1 va jusqu'à {{firstLimit}} et la tranche 4 jusqu'à {{fourthLimit}} ; au-delà, la tranche 5 ne donne rien.",
+          "incomes": "Pour une première demande faite en {{year}}, les revenus de {{incomeYear}} comptent. Si vous receviez déjà l'allocation avant {{year}}, ce sont ceux de {{receivingYear}} : la preuve annuelle des revenus se fait en octobre, sur l'année précédente, et la tranche qui en résulte s'applique à partir du 1er janvier (article 40.º du Decreto-Lei n.º 176/2003).",
+          "bands": "Le résultat est comparé à 0,5, 1, 1,7 et 2,5 fois l'IAS multiplié par 14. Avec l'IAS de {{incomeYear}}, soit {{ias}}, la tranche 1 va jusqu'à {{firstLimit}} et la tranche 4 jusqu'à {{fourthLimit}} ; au-delà, la tranche 5 ne donne rien. Pour un foyer qui recevait déjà l'allocation avant {{year}}, avec l'IAS de {{receivingYear}}, soit {{receivingIas}}, ces limites sont {{receivingFirstLimit}} et {{receivingFourthLimit}}.",
           "amounts": "Chaque enfant reçoit le montant de la tranche selon son âge : jusqu'à 36 mois, de 37 à 72 mois ou plus de 72 mois. Dans la tranche 4, il n'y a plus rien à partir de 72 mois.",
           "secondChild": "Le deuxième enfant et les suivants, tant qu'ils ont 36 mois ou moins, ajoutent la majoration du tableau plus bas. Le montant dépend du fait que le foyer a deux enfants ou plus de deux, et l'aîné est le premier titulaire : il ne compte donc pas pour cette majoration.",
           "singleParent": "Dans une famille monoparentale, chaque enfant vaut 50 % de plus : dans la tranche 1, jusqu'à 36 mois, {{singleBase}} passent à {{singleTotal}}. La majoration s'applique aussi à celle du deuxième enfant. Depuis 2027, un enfant adulte handicapé qui n'a plus droit à l'allocation peut rester dans le foyer sans faire perdre cette majoration, dans les conditions de l'article 8.º-A du Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.fr = {
         "increaseMore": "Avec plus de 2 enfants",
         "scopeTitle": "Ce que l'estimation couvre",
         "scopeSupportedTerm": "Elle couvre",
-        "scopeSupportedBody": "Un foyer avec enfants à charge au Portugal, avec les revenus de l'année précédente et l'IAS de cette année-là, les montants de 2026 ou de 2027 par tranche et par âge, la majoration du deuxième enfant et des suivants et celle de famille monoparentale.",
+        "scopeSupportedBody": "Un foyer avec enfants à charge au Portugal, pour une première demande ou s'il recevait déjà l'allocation, avec les revenus qui comptent dans chaque cas et l'IAS de cette année-là, les montants de 2026 ou de 2027 par tranche et par âge, la majoration du deuxième enfant et des suivants et celle de famille monoparentale.",
         "scopeUnsupportedTerm": "Elle laisse de côté",
         "scopeUnsupportedBody": "La bonification pour handicap, la garantie pour l'enfance (avec une valeur de référence de {{guarantee}} par an), le double versement de septembre, les arriérés et le lien avec le revenu d'insertion sociale, qui suit d'autres règles.",
         "scopePrenatalTerm": "Allocation prénatale",
         "scopePrenatalBody": "Elle existe toujours en 2027, avec les mêmes montants que la ligne jusqu'à 36 mois et 35 % de plus dans une famille monoparentale, mais elle est versée à la femme enceinte dès la 13e semaine et non à un enfant : elle n'entre donc pas dans cette estimation.",
         "scopeIncomeTerm": "Revenus qui changent et épargne",
-        "scopeIncomeBody": "Si les revenus changent pendant l'année, la tranche est réévaluée ; un foyer qui recevait déjà l'allocation avant {{year}} est évalué sur les revenus de {{receivingYear}} et l'IAS de cette année-là, soit {{receivingIas}}, ce qui peut donner une autre tranche. Le foyer ne doit pas non plus détenir plus de {{patrimony}} en dépôts, actions et autres actifs financiers.",
+        "scopeIncomeBody": "Si les revenus changent pendant l'année, la tranche peut être réévaluée, ce que cette estimation ne calcule pas. Le foyer ne doit pas non plus détenir plus de {{patrimony}} en dépôts, actions et autres actifs financiers.",
         "sourcesTitle": "Sources",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, du 31 décembre, qui fixe les montants de 2027 (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, du 5 février, qui fixe les montants de 2026 (Diário da República)",
@@ -700,14 +707,15 @@ self.__WM_TRANSLATIONS__.fr = {
       "shortName": "Impôt actions et ETF",
       "subtitle": "Estimez l'IRS sur les actions et les ETF que vous avez vendus au Portugal, vente par vente, et voyez si les 28 % ou l'agrégation avec vos revenus laissent moins d'impôt à payer.",
       "description": "Estimez l'IRS sur la vente d'actions et d'ETF, avec l'exonération selon la durée de détention, les commissions et le choix entre 28 % et agrégation.",
-      "pageTitle": "Calculateur d'impôt sur les actions et ETF Portugal 2026",
-      "pageDescription": "Estimez l'IRS 2026 sur la vente d'actions et d'ETF au Portugal : gains, pertes, commissions, exonération selon la durée et 28 % ou agrégation.",
+      "pageTitle": "Impôt sur les actions et ETF au Portugal 2026-2027",
+      "pageDescription": "Estimez l'IRS 2026 ou 2027 sur la vente d'actions et d'ETF au Portugal : gains, pertes, commissions, exonération selon la durée et 28 % ou agrégation.",
       "sections": {
         "sales": "Ventes de l'année",
         "income": "Vos autres revenus",
         "broker": "Où sont détenus les titres"
       },
       "fields": {
+        "year": "Année des ventes",
         "asset": "Actif",
         "days": "Jours de détention",
         "daysUnit": "jours",
@@ -748,6 +756,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "negative": "Saisissez un montant positif.",
         "tooLarge": "Saisissez un montant jusqu'à {{amount}}.",
         "days": "Saisissez les jours en nombre entier, jusqu'à {{days}}.",
+        "year": "Cette vente est d'une autre année. Choisissez cette année ci-dessus ou retirez-la.",
         "empty": "Ajoutez au moins une vente pour voir l'estimation.",
         "summary": "Corrigez les champs signalés pour voir votre estimation."
       },
@@ -793,7 +802,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "guide": {
         "exampleTitle": "Exemple chiffré",
-        "example": "{{gains}} de gains et {{losses}} de pertes sur l'année laissent un solde de {{balance}}. La durée de détention exonère {{excluded}} et les {{fees}} de commissions et frais de vente sont déjà dans chaque gain : {{taxable}} sont imposés. À 28 %, cela fait {{standalone}} ; ajouté à d'autres revenus de {{income}}, cela fait {{aggregated}}, donc {{chosen}} paie moins.",
+        "example": "{{gains}} de gains et {{losses}} de pertes en {{year}} laissent un solde de {{balance}}. La durée de détention exonère {{excluded}} et les {{fees}} de commissions et frais de vente sont déjà dans chaque gain : {{taxable}} sont imposés. À 28 %, cela fait {{standalone}} ; ajouté à d'autres revenus de {{income}}, cela fait {{aggregated}}, donc {{chosen}} paie moins.",
         "exampleNote": "L'impôt est liquidé avec la déclaration {{year}} et payé au plus tard le {{deadline}}, sans rien de retenu à la source.",
         "methodTitle": "Comment fonctionne l'estimation",
         "formulasLabel": "Formules",
@@ -831,13 +840,13 @@ self.__WM_TRANSLATIONS__.fr = {
         "methodFees": "Les commissions et autres frais nécessaires à l'achat et à la vente s'ajoutent à la valeur d'acquisition de chaque opération (art. 51(1)(b)) : ils sortent donc du gain de cette vente. Les frais de tenue de compte et les abonnements aux plateformes ne sont pas des frais de l'opération.",
         "methodRate": "Un solde positif est imposé au taux autonome de {{rate}} (art. 72(1)(c)). Il n'y a pas de retenue à la source : l'impôt est liquidé avec la déclaration annuelle.",
         "methodAggregation": "Vous pouvez plutôt agréger le solde au reste de vos revenus (art. 72(13)) — et tous les gains de la catégorie G de l'année entrent alors aussi — et payer les taux généraux de l'art. 68 plus la surtaxe de solidarité de l'art. 68-A. L'estimation montre l'IRS avec le solde moins l'IRS sans lui : l'impôt supplémentaire que le gain provoque.",
-        "methodCompulsory": "L'agrégation est obligatoire pour le solde venant de titres détenus moins de 365 jours quand le revenu imposable, celui-ci compris, atteint la dernière tranche des taux généraux : {{threshold}} en {{year}} (art. 72(14)). Le reste garde les 28 %.",
+        "methodCompulsory": "L'agrégation est obligatoire pour le solde venant de titres détenus moins de 365 jours quand le revenu imposable, celui-ci compris, atteint la dernière tranche des taux généraux : {{threshold}} en {{year}} et {{previousThreshold}} en {{previousYear}} (art. 72(14)). Le reste garde les 28 %.",
         "methodLosses": "Un solde négatif ne paie pas d'impôt. Il n'est reportable sur cinq ans que si vous optez pour l'agrégation ou y êtes obligé (art. 55(1)(d)) ; sinon, la perte reste sur l'année. Pour la même raison, une perte que vous apportez d'une année précédente ne compte que dans l'agrégation.",
-        "methodSurcharge": "La surtaxe de solidarité ajoute 2,5 % à la part du revenu imposable entre 80 000 et 250 000 et 5 % au-delà (art. 68-A). Elle ne compte que dans l'agrégation, et seulement à partir de 80 000 de revenu.",
+        "methodSurcharge": "La surtaxe de solidarité ajoute 2,5 % à la part du revenu imposable entre {{surchargeFrom}} ({{previousSurchargeFrom}} pour les revenus de {{previousYear}}) et {{surchargeTop}}, et 5 % au-delà (art. 68-A). Elle ne compte que dans l'agrégation.",
         "methodMinimum": "Le minimum d'existence de l'art. 70 allège l'impôt de ceux dont les revenus viennent surtout du travail ou des pensions. Il ne touche jamais les revenus imposés au taux autonome et n'est pas modélisé ici : agréger un revenu faible est déjà moins cher, car les premières tranches sont sous 28 %.",
         "methodDeclaration": "Les ventes chez un courtier portugais vont dans l'annexe G, cadre 9, de la déclaration ; celles détenues à l'étranger vont dans l'annexe J, cadre 9.2A, avec le pays de la contrepartie. L'option pour l'agrégation se coche au cadre 15 de l'annexe G ou au 9.2C de l'annexe J.",
         "scopeTitle": "Ce qui est couvert",
-        "scopeSupported": "Les personnes physiques résidentes fiscales au Portugal qui vendent des actions cotées ou des parts d'organismes de placement collectif ouverts détenues hors activité professionnelle, en {{year}}.",
+        "scopeSupported": "Les personnes physiques résidentes fiscales au Portugal qui vendent des actions cotées ou des parts d'organismes de placement collectif ouverts détenues hors activité professionnelle, en {{previousYear}} ou {{year}}.",
         "scopeUnsupportedTerm": "Non couvert",
         "scopeUnsupportedBody": "Les participations non cotées, où seule la moitié du solde compte (art. 43(3)) ; la correction monétaire de l'art. 50 ; la conversion de devises ; le crédit d'impôt payé à l'étranger ; les actifs de l'alinéa k) de l'art. 10(1), qui ont leur propre régime depuis 2023 ; les dividendes et autres distributions ; les rachats directs auprès du fonds ; les non-résidents ; et les taux réduits des Açores et de Madère.",
         "assumptionsTitle": "Hypothèses",
@@ -851,30 +860,32 @@ self.__WM_TRANSLATIONS__.fr = {
         "sourceExpenses": "CIRS, article 51 : commissions et frais de l'acquisition et de la vente (consulté le 1er décembre 2026)",
         "sourceLosses": "CIRS, article 55 : déduction des pertes et report sur cinq ans (consulté le 1er décembre 2026)",
         "sourceRates": "CIRS, article 72 : les 28 %, l'option et l'agrégation obligatoire (consulté le 1er décembre 2026)",
-        "sourceBrackets": "CIRS, article 68 : les tranches {{year}}, Decreto-Lei n.º 212/2026 (consulté le 1er décembre 2026)",
-        "sourceSurcharge": "CIRS, article 68-A : la surtaxe de solidarité (consulté le 1er décembre 2026)",
+        "sourceBrackets": "CIRS, article 68 : les tranches {{previousYear}}, Decreto-Lei n.º 212/2026 (consulté le 1er décembre 2026)",
+        "sourceSurcharge": "CIRS, article 68-A : la surtaxe de solidarité {{previousYear}} (consulté le 1er décembre 2026)",
+        "sourceBudget2027": "Lei n.º 71-D/2026 (budget de l'État {{year}}), article 92 : les tranches et la surtaxe {{year}} (consulté le 1er janvier 2027)",
         "sourcePayment": "CIRS, article 97 : l'impôt se paie au plus tard le 31 août de l'année suivante (consulté le 1er décembre 2026)",
         "sourceAnexoG": "Annexe G de la déclaration : cadre 9 et la colonne de la durée de détention (consulté le 1er décembre 2026)",
         "sourceOficio": "Ofício Circulado n.º 20278/2025 : les exonérations de l'art. 43(5) depuis les revenus de 2024",
         "sourceGuide": "L'imposition des produits financiers à l'IRS, guide de l'administration fiscale (consulté le 1er décembre 2026)",
-        "reviewed": "Règles et taux pour les revenus de {{year}} revus le {{reviewed}}."
+        "reviewed": "Règles et taux pour les revenus de {{previousYear}} et {{year}} revus le {{reviewed}}. Pour ces ventes, le budget de l'État {{year}} ne change que les tranches et le seuil de la surtaxe. Les 28 %, les durées de détention et les règles des pertes restent les mêmes."
       },
       "nextStepHeadline": "Enregistrez la vente et mettez l'impôt de côté",
       "nextStepDescription": "Rien n'a été retenu : l'impôt ne quittera votre compte que l'année suivante. Importez le relevé du courtier dans WonderMoney, enregistrez la vente et mettez le montant de côté avant de déposer la déclaration.",
       "nextStepCta": "Mettre l'impôt de côté dans WonderMoney",
       "portfolio": {
         "title": "Vérifier les ventes du portefeuille",
-        "intro": "Dans l’app, ouvrez Portefeuille → Gains réalisés, sélectionnez 2026 et téléchargez le fichier de vérification fiscale. Importez-le ici pour rapprocher les ventes avant de les ajouter à l’estimation.",
+        "intro": "Dans l’app, ouvrez Portefeuille → Plus-values réalisées, sélectionnez 2026 ou 2027 et téléchargez le fichier de vérification fiscale. Importez-le ici pour rapprocher les ventes avant de les ajouter à l’estimation.",
         "appLink": "Ouvrir mon portefeuille",
         "file": "Choisir le fichier de vérification fiscale",
         "privacy": "Le fichier est lu dans ce navigateur, sans envoyer ni enregistrer son contenu. Recharger efface la vérification. Gardez le fichier téléchargé privé.",
-        "invalid": "Choisissez un fichier JSON WonderMoney de vérification fiscale 2026 valide (1–500 ventes, 1 Mo maximum).",
+        "invalid": "Choisissez un fichier JSON WonderMoney de vérification fiscale 2026 ou 2027 valide. Chaque fichier contient les ventes d’une seule année (1–500 ventes, 1 Mo maximum).",
         "duplicate": "Ce fichier contient des ventes déjà ajoutées. Choisissez Remplacer pour utiliser une copie corrigée, ou excluez ces lignes avant d’ajouter.",
+        "otherYear": "Ce fichier contient des ventes de {{file}} et l’estimation porte sur {{year}}. Chaque année a son propre solde : choisissez Remplacer pour estimer {{file}}.",
         "applied": "Lignes vérifiées ajoutées. Contrôlez les ventes, les autres revenus imposables, les pertes antérieures et le courtier ci-dessous.",
         "lots": "Lots et dates : le FIFO portugais s’applique par dépositaire et peut différer de la méthode du portefeuille. La date du lot le plus ancien ne vaut pas pour tous les lots. Saisissez la date réelle d’acquisition ; séparez les ventes par lot et rapprochez transferts et opérations sur titres avec les relevés du courtier.",
         "fees": "Frais : le prix de revient inclut les frais d’achat et le produit de cession est déjà net des frais de vente. Laissez les frais supplémentaires à zéro sauf s’ils sont absents de ces montants, ou saisissez le produit brut et les frais séparément. Ne déduisez jamais les mêmes frais deux fois.",
         "fx": "Devise : même un rapport en EUR peut convertir le prix d’achat à la date de vente. Vérifiez séparément acquisition, vente et frais selon les cours officiels et les dates applicables de l’article 23. Aucun change fiscal n’est calculé ici.",
-        "scope": "Périmètre : actions cotées et ETF ouverts admissibles, résidents du Portugal continental, année 2026 uniquement. Utilisez les ventes d’un seul contribuable. Excluez cryptoactifs, dérivés, actions non cotées, rachats de fonds et cas nécessitant régimes spéciaux, crédits d’impôt étrangers ou correction monétaire. Le calculateur ne calcule pas la correction de l’article 50.",
+        "scope": "Périmètre : actions cotées et ETF ouverts admissibles, résidents du Portugal continental, 2026 et 2027, une année à la fois. Utilisez les ventes d’un seul contribuable. Excluez cryptoactifs, dérivés, actions non cotées, rachats de fonds et cas nécessitant régimes spéciaux, crédits d’impôt étrangers ou correction monétaire. Le calculateur ne calcule pas la correction de l’article 50.",
         "row": "Vérifier la ligne {{number}}",
         "ready": "Prête à ajouter",
         "needsReview": "À vérifier — hors de l’estimation pour le moment",
@@ -882,7 +893,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "currencyWarning": "Devise à rapprocher : saisissez les montants vérifiés en EUR de l’acquisition, de la vente et des frais. Ne convertissez pas uniquement la plus-value.",
         "feeWarning": "Certains frais ont été omis faute de taux de change. Reconstituez les montants en EUR à partir des justificatifs.",
         "dateWarning": "Le rapport n’a pas de date d’acquisition. Retrouvez la date du lot fiscal et le prix de revient documenté avant de l’inclure.",
-        "chooseAsset": "Choisir un actif pris en charge",
+        "yearWarning": "Ce fichier porte sur {{year}}. Saisissez une date de vente de cette année.",
+        "chooseAsset": "Choisir un actif",
         "acquiredOn": "Date d’acquisition de ce lot",
         "soldOn": "Date de vente",
         "acquisition": "Prix de revient vérifié (EUR, frais d’achat inclus)",
@@ -1750,6 +1762,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "plannersLabel": "Planificateurs annuels",
         "intro": "Douze mois de revenus variables en {{year}} selon les règles portugaises : ce qu'il faut mettre de côté pour la Sécurité sociale et l'IRS, et le coussin pour les mois creux. Les chiffres restent dans votre navigateur.",
         "reset": "Rétablir l'exemple d'indépendant",
+        "year": "Année",
         "quarterly": "Encaissements par trimestre",
         "fill": "Remplir les 12 mois",
         "receiptsLegend": "Encaissements par mois (bruts, hors TVA)",
@@ -1767,6 +1780,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "À partir de 2027, la loi ajuste les 23 % à ce que vous recevez dans l'année, mais l'arrêté qui fixe les règles manque encore. En attendant, le planificateur garde les 23 % de 2026.",
         "setAside": "À mettre de côté chaque mois",
         "socialSecurityYear": "Sécurité sociale en {{year}}",
         "irsYear": "IRS estimé pour {{year}}",
@@ -4389,13 +4403,13 @@ self.__WM_TRANSLATIONS__.fr = {
         "dependants": "Enfants ou personnes à charge"
       },
       "allowanceOptions": {
-        "fourteen": "14 versements (primes de vacances et de Noël à part)",
-        "twelfths": "Lissées (le salaire les inclut déjà)"
+        "fourteen": "Versées à part (14 versements)",
+        "twelfths": "Lissées (déjà dans le salaire)"
       },
       "households": {
-        "alone": "Je vis seul(e) ou mon conjoint ne donne pas droit à la majoration",
+        "alone": "Seul(e) ou sans majoration",
         "partnerWorking": "Mon conjoint travaille",
-        "partnerUnemployed": "Mon conjoint est aussi au chômage (inscrit à l'IEFP)",
+        "partnerUnemployed": "Mon conjoint est aussi au chômage",
         "singleParent": "Je suis le seul parent du foyer"
       },
       "help": {
@@ -4425,7 +4439,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "total": "Total estimé sur toute la période",
         "netBefore": "Rémunération de référence nette estimée par mois",
         "drop": "Baisse de revenu mensuelle pour votre budget",
-        "increaseApplied": "La majoration de 10 % pour les foyers avec enfants est incluse.",
+        "increaseApplied": "C'est avant la majoration de 10 % pour les foyers avec enfants, qui s'ajoute ensuite. La loi ne dit pas si les plafonds couvrent aussi la majoration ; le montant réel peut donc être plus bas.",
+        "increaseCapped": "La majoration de 10 % pour les foyers avec enfants s'ajoute ensuite, mais seulement jusqu'au maximum de 2,5 fois l'IAS ({{max}} par mois). La loi ne dit pas si les autres plafonds couvrent aussi la majoration ; le montant réel peut donc être plus bas.",
         "estimate": "Une estimation pour planifier, pas une décision. La Segurança Social calcule le montant réel à partir de vos rémunérations déclarées.",
         "limit": {
           "none": "Le montant correspond à 65 % de la rémunération de référence ; aucune limite n'est appliquée.",
@@ -4452,7 +4467,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "methodAmount": "L'allocation journalière est égale à 65 % de la RR. Le montant mensuel correspond à 30 jours.",
         "methodLimits": "L'allocation mensuelle ne peut dépasser 2,5 fois l'IAS ({{max}} en 2027, {{max2026}} en 2026) ni 75 % de la RR nette, ni être inférieure à 1 IAS ({{ias}} en 2027, {{ias2026}} en 2026), sauf si la RR nette est inférieure à l'IAS. Le minimum de 1 IAS l'emporte sur le plafond de 75 %, mais l'allocation ne dépasse jamais la RR nette elle-même (art. 29 du Decreto-Lei n.º 220/2006). Quand les rémunérations retenues atteignent au moins le salaire minimum ({{rmmg}} en 2027, {{rmmg2026}} en 2026), le minimum est de 1,15 IAS. Un nouvel IAS compte dès le jour où il prend effet (art. 35) : une allocation commencée en 2026 a donc les limites de 2027 dès janvier 2027. Le total garde jusqu'au bout les limites de l'année choisie.",
         "methodNet": "La RR nette est la RR moins 11 % de sécurité sociale et le taux de retenue d'IRS (art. 29, n.º 4, du Decreto-Lei n.º 220/2006). Le taux vient des barèmes de retenue de votre foyer, selon la RR nette. Le calculateur cherche dans les barèmes 2026 du continent la valeur de la RR moins 11 % et applique ce taux à toute la RR, en célibataire, ou en marié à deux revenus si votre conjoint est dans le foyer. Les barèmes 2027 n'étaient pas publiés le 1er janvier 2027 ; ceux de 2026 servent donc pour les deux années.",
-        "methodIncrease": "L'allocation augmente de 10 % lorsque les deux conjoints sont au chômage et inscrits, ou que vous êtes le seul parent, et qu'il y a des enfants ou personnes à charge. Elle doit être demandée. Le calculateur l'applique au montant déjà plafonné, sans jamais dépasser 2,5 IAS.",
+        "methodIncrease": "L'allocation augmente de 10 % lorsque les deux conjoints sont au chômage et inscrits, ou que vous êtes le seul parent, et qu'il y a des enfants ou personnes à charge. Elle doit être demandée. Le calculateur l'applique au montant déjà plafonné, sans jamais dépasser 2,5 IAS. Si les plafonds couvraient aussi la majoration, celui de 75 % du salaire net n'en laisserait passer que 2,7 % au plus, et rien pour la plupart des salaires.",
         "methodDuration": "La durée dépend de votre âge et des mois avec rémunération déclarée, plus des jours supplémentaires pour chaque tranche complète de 5 ans avec rémunération sur les 20 dernières années : 30 jours jusqu'à 39 ans, 45 jours de 40 à 49 ans et 60 jours à partir de 50 ans.",
         "methodNoReduction": "L'ancienne réduction de 10 % après 180 jours de versement n'est pas appliquée : l'art. 28 du Decreto-Lei n.º 220/2006, dans son texte consolidé, ne la prévoit plus.",
         "methodTax": "Le guide de la Segurança Social indique que l'allocation n'a pas à être déclarée à l'IRS. Vérifiez votre cas auprès de l'administration fiscale.",
@@ -4482,21 +4497,22 @@ self.__WM_TRANSLATIONS__.fr = {
         "sourceIncrease": "Decreto-Lei n.º 119/2021 : majoration de 10 % pour les foyers avec enfants et minimum de 1,15 IAS",
         "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República) : IAS 2027 de 555,39 euros",
         "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, du 31 décembre (Diário da República) : salaire minimum de 970 euros depuis le 1er janvier 2027",
-        "reviewed": "Règles et valeurs vérifiées le 1er janvier 2027 d'après le texte consolidé du Decreto-Lei n.º 220/2006 (art. 28, 28-A, 29, 35 et 37) au Diário da República, et le 19 novembre 2026 d'après le guide de la Segurança Social (version d'octobre 2026) et la page du service sur gov.pt (mise à jour le 19 octobre 2026). Le guide 2027 de la Segurança Social n'a pas été consulté. L'ordre des plafonds suit l'art. 29. L'art. 28-A applique les 10 % au montant de l'art. 28 sans dire comment les plafonds jouent ensuite ; les appliquer à la fin est donc une simplification de notre part. La page gov.pt traite un exemple avec un taux d'IRS de 9,4 % que nous ne parvenons pas à reproduire avec les barèmes 2026 : le plafond réel peut donc être plus bas que celui affiché."
+        "reviewed": "Règles et valeurs vérifiées le 1er janvier 2027 d'après le texte consolidé du Decreto-Lei n.º 220/2006 (art. 28, 28-A, 29, 35 et 37) au Diário da República, et le 19 novembre 2026 d'après le guide de la Segurança Social (version d'octobre 2026) et la page du service sur gov.pt (mise à jour le 19 octobre 2026). Le guide 2027 de la Segurança Social n'a pas été consulté. L'ordre des plafonds suit l'art. 29. L'art. 28-A applique les 10 % au montant de l'art. 28 sans dire comment les plafonds jouent ensuite ; ajouter la majoration au montant déjà plafonné est donc une simplification de notre part. Des lois antérieures le disaient, de façons différentes (Lei n.º 5/2010, art. 2, et Lei n.º 83-C/2013, art. 116), et nous n'avons trouvé aucun exemple officiel chiffré. La page gov.pt traite un exemple avec un taux d'IRS de 9,4 % que nous ne parvenons pas à reproduire avec les barèmes 2026 : le plafond réel peut donc être plus bas que celui affiché."
       },
       "nextStepHeadline": "Avant la baisse de revenu, constituez votre matelas de sécurité",
       "nextStepDescription": "WonderMoney montre votre trésorerie, vos dépenses mensuelles et combien de temps vos économies tiennent avec un revenu plus bas.",
       "nextStepCta": "Estimez combien de temps durera votre réserve de trésorerie"
     },
     "sickPay": {
-      "title": "Calculateur d'indemnités maladie au Portugal 2026 (subsídio de doença)",
+      "title": "Calculateur d'indemnités maladie au Portugal 2027 (subsídio de doença)",
       "shortName": "Indemnités maladie",
       "subtitle": "Estimez le subsídio de doença d'un arrêt maladie : montant par tranche de durée, jours de carence et perte de revenu.",
       "description": "Estimez les indemnités maladie au Portugal : montant journalier, total, jours de carence et écart avec votre salaire net.",
-      "pageTitle": "Indemnités maladie au Portugal 2026 : calculateur",
-      "pageDescription": "Estimez les indemnités maladie au Portugal : 55 à 75 % de la rémunération de référence selon la durée, 3 jours de carence et le minimum de 9,20 € par jour.",
+      "pageTitle": "Indemnités maladie au Portugal 2027 : calculateur",
+      "pageDescription": "Estimez les indemnités maladie au Portugal : 55 à 75 % de la rémunération de référence selon la durée, 3 jours de carence et le minimum de 9,70 € par jour.",
       "fields": {
         "grossMonthly": "Salaire mensuel brut",
+        "year": "Année de l'arrêt maladie",
         "allowances": "Primes de vacances et de Noël",
         "sickDays": "Jours d'arrêt maladie",
         "dependants": "Enfants jusqu'à 16 ans (ou 24 avec allocations familiales)",
@@ -4504,8 +4520,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "hospitalisation": "Hospitalisation ou chirurgie ambulatoire"
       },
       "allowanceOptions": {
-        "fourteen": "14 paiements (primes de vacances et de Noël à part)",
-        "twelfths": "Étalées sur 12 mois (le salaire les inclut déjà)"
+        "fourteen": "Versées à part (14 versements)",
+        "twelfths": "Lissées (déjà dans le salaire)"
       },
       "disabilityBonusOptions": {
         "no": "Non",
@@ -4513,6 +4529,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "help": {
         "gross": "Le salaire de base des mois pris en compte, avant sécurité sociale et IRS. Les primes de vacances et de Noël ne font pas partie de la rémunération de référence.",
+        "year": "Elle fixe le minimum journalier. La loi ne dit pas quel minimum s'applique à un arrêt qui se poursuit en janvier.",
         "allowances": "Si elles sont étalées sur 12 mois, le calculateur retire les deux primes pour obtenir le salaire de base retenu pour la rémunération de référence.",
         "sickDays": "Total des jours de l'arrêt (CIT), comptés dès le premier jour. Les salariés peuvent percevoir jusqu'à 1 095 jours.",
         "dependants": "Sert à la majoration de 5 points, qui s'applique avec 3 enfants ou plus, avec la bonification pour handicap, ou quand la rémunération de référence est de 500 euros par mois ou moins.",
@@ -4566,9 +4583,9 @@ self.__WM_TRANSLATIONS__.fr = {
         "methodReference": "La rémunération de référence (RR) est la somme des rémunérations enregistrées durant les 6 plus anciens des 8 mois précédant le mois du début de l'arrêt, sans primes de vacances ni de Noël, divisée par 180. Le calculateur utilise votre salaire mensuel divisé par 30.",
         "methodBands": "L'indemnité journalière est un pourcentage de la RR qui augmente avec la durée de l'arrêt : 55 % jusqu'à 30 jours, 60 % du jour 31 au 90, 70 % du jour 91 au 365 et 75 % au-delà, jusqu'à 1 095 jours pour les salariés. Les jours comptent depuis le premier jour de l'arrêt, jours de carence compris.",
         "methodWaiting": "Les salariés ont un délai de carence de 3 jours que la Segurança Social ne paie pas. En cas d'hospitalisation ou de chirurgie ambulatoire, de tuberculose, ou de maladie qui débute pendant l'allocation parentale et la dépasse, le paiement commence le jour 1.",
-        "methodMinimum": "L'indemnité journalière ne peut pas être inférieure à {{min}} (30 % du salaire minimum de {{rmmg}}). Si la RR elle-même est plus basse, l'indemnité est égale à la RR.",
+        "methodMinimum": "L'indemnité journalière ne peut pas être inférieure à 30 % du salaire minimum journalier (art. 19) : {{min}} en 2027 (salaire minimum de {{rmmg}}) et {{min2026}} en 2026 ({{rmmg2026}}). Si la RR elle-même est plus basse, l'indemnité est égale à la RR.",
         "methodIncrease": "Aux tranches de 55 % et 60 %, le pourcentage augmente de 5 points dès que l'une de ces situations se vérifie (art. 17, n° 1, du décret-loi 28/2004) : la RR est d'au plus 500 euros par mois, le foyer compte 3 enfants ou plus jusqu'à 16 ans (ou 24 avec allocations familiales), ou le foyer compte des enfants qui perçoivent la bonification pour handicap des allocations familiales. Les conditions sont alternatives et les 5 points ne s'ajoutent qu'une fois, même si plusieurs s'appliquent (art. 17, n° 3). Le calculateur pose la question pour les trois.",
-        "methodNetCap": "L'indemnité journalière ne peut pas non plus dépasser la valeur nette de la RR. Le calculateur l'estime avec 11 % de sécurité sociale et le taux de retenue d'IRS 2026 du continent pour un titulaire célibataire.",
+        "methodNetCap": "L'indemnité journalière ne peut pas non plus dépasser la valeur nette de la RR. Le calculateur l'estime avec 11 % de sécurité sociale et le taux de retenue d'IRS 2026 du continent pour un titulaire célibataire. Les barèmes de retenue 2027 n'étaient pas publiés le 1er janvier 2027 ; les deux années utilisent donc le taux de 2026.",
         "methodGap": "La perte de revenu compare votre salaire net normal (14 ou 12 paiements, en moyenne sur 12 mois) à ce que verse la Segurança Social. Pour un arrêt de moins de 30 jours, seul le salaire des jours d'arrêt est pris en compte. Les primes de vacances et de Noël ne sont pas reconstituées pour les jours d'arrêt.",
         "methodBudget": "L'écart est le revenu à couvrir avec votre épargne ou en réduisant vos dépenses pendant l'arrêt. Servez-vous-en pour dimensionner votre épargne de précaution.",
         "methodFormulasLabel": "Formules",
@@ -4593,7 +4610,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social : Guia Prático Subsídio de Doença (ISS 5001, v4.55, 23 octobre 2026), avec le salaire minimum 2026 de 920 euros",
         "sourceLaw": "Decreto-Lei n.º 28/2004, version consolidée au Diário da República : le régime de protection en cas de maladie (art. 17 dans la rédaction de l'art. 9 du Decreto-Lei n.º 133/2012, avec la condition de la bonification pour handicap à l'art. 17, n° 1, alinéa c)",
-        "reviewed": "Règles et valeurs 2026 vérifiées le 20 novembre 2026 d'après le guide de la Segurança Social et le texte consolidé du Decreto-Lei n.º 28/2004 au Diário da República. Les trois conditions alternatives de la majoration de 5 points et le plancher au-dessus de 500 euros viennent de l'art. 17. L'art. 17, n° 4, dit que le montant de 500 euros est actualisé avec l'IAS, mais nous n'avons trouvé aucun texte publiant un montant actualisé, et le guide en vigueur (ISS 5001 v4.55, 23 octobre 2026) indique toujours 500,00 euros : nous gardons donc 500. L'estimation du salaire net derrière le plafond net est une simplification de notre part.",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, du 31 décembre (Diário da República) : salaire minimum de 970 euros depuis le 1er janvier 2027",
+        "reviewed": "Règles et valeurs 2026 vérifiées le 20 novembre 2026 d'après le guide de la Segurança Social et le texte consolidé du Decreto-Lei n.º 28/2004 au Diário da República. Les trois conditions alternatives de la majoration de 5 points et le plancher au-dessus de 500 euros viennent de l'art. 17. L'art. 17, n° 4, dit que le montant de 500 euros est actualisé avec l'IAS, mais nous n'avons trouvé aucun texte publiant un montant actualisé, et le guide en vigueur (ISS 5001 v4.55, 23 octobre 2026) indique toujours 500,00 euros : nous gardons donc 500. L'estimation du salaire net derrière le plafond net est une simplification de notre part. Le 1er janvier 2027, nous avons relu les limites de l'art. 19 et ajouté le salaire minimum 2027. Le guide 2027 de la Segurança Social n'a pas été consulté.",
         "methodFloor": "Au-dessus d'une rémunération de référence de 500 euros par mois, l'indemnité journalière à 55 % et 60 % ne peut pas être inférieure à l'indemnité majorée calculée sur 500 euros : 60 % et 65 % de 500 divisé par 30, soit {{floor55}} et {{floor60}} par jour (art. 17, n° 2, du décret-loi 28/2004). Cela ne compte que pour une rémunération de référence un peu supérieure à 500 euros, jusqu'à environ 545 euros, quand aucune majoration ne s'applique. Les tranches de 70 % et 75 % ne sont pas concernées."
       },
       "nextStepHeadline": "Préparez la baisse temporaire de revenu",
@@ -5334,7 +5352,6 @@ self.__WM_TRANSLATIONS__.fr = {
       "description": "Estimez votre pension de retraite au Portugal : montant mensuel, taux de remplacement et écart avec votre salaire.",
       "pageTitle": "Pension de retraite au Portugal 2027 : simulateur",
       "pageDescription": "Estimation approximative de la pension de vieillesse depuis 2002, avec deux dates de départ côte à côte et leur âge d'équilibre.",
-      "ageValue": "{{years}} ans et {{months}} mois",
       "fields": {
         "grossMonthly": "Salaire brut mensuel moyen (euros d'aujourd'hui)",
         "year": "Année de départ de la pension",
@@ -5404,7 +5421,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "sameDate": "Les deux dates sont identiques. Changez l'autre date pour les voir côte à côte.",
         "unreachable": "Avec {{years}} années de cotisation, cette date est trop précoce : vous auriez commencé à cotiser avant 16 ans.",
         "notOpen": "Le départ anticipé dans le régime général exige 40 années de cotisation : cet âge n'est donc pas ouvert avec {{years}}. L'âge normal est de {{normal}}.",
-        "breakEven": "La date la plus tardive rattrape l'autre à {{years}} ans et {{months}} mois : à partir de là, elle a versé plus au total.",
+        "breakEven": "La date la plus tardive rattrape l'autre à {{age}} : à partir de là, elle a versé plus au total.",
         "noBreakEven": "Jusqu'à {{age}} ans, la date la plus tardive ne rattrape pas les versements auxquels elle a renoncé.",
         "aheadEarlier": "Jusqu'à {{age}} ans, la date la plus précoce a versé {{more}} de plus.",
         "aheadLater": "Jusqu'à {{age}} ans, la date la plus tardive a versé {{more}} de plus.",
@@ -5432,8 +5449,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "unsupportedOther": "Le départ anticipé pour carrière très longue (48 années de cotisation, ou 46 si vous avez commencé avant 17 ans : ni décote ni facteur), pour chômage de longue durée et pour les métiers pénibles, où le facteur peut encore s'appliquer, ainsi que les pensions d'invalidité. Ni la revalorisation d'une pension déjà versée : celle attribuée en 2026 garde son calcul et augmente dès janvier 2027 selon la Portaria n.º 620-C/2026/1.",
         "methodCompareTerm": "Deux dates côte à côte",
         "methodCompareBody": "La comparaison évalue la même carrière à deux dates de départ, donc elle ne compte pas les années de cotisation qu'un départ plus tardif ajouterait. Elle additionne 14 versements par an depuis chaque date jusqu'à {{age}} ans et s'en tient à la pension brute, en euros d'aujourd'hui : sans impôt et sans revalorisation après le départ. Le point d'équilibre est l'âge auquel le total de la date la plus tardive rejoint celui de la plus précoce.",
-        "compareExample": "Côte à côte, un départ à {{ageYears}} ans et {{ageMonths}} mois verse {{monthly}} par mois, et à {{otherYears}} ans et {{otherMonths}} mois il verse {{otherMonthly}}.",
-        "compareExampleTotals": "Jusqu'à {{horizon}} ans, la première date perçoit {{enteredTotal}} au total et la seconde {{otherTotal}}, et à partir de {{breakEvenYears}} ans et {{breakEvenMonths}} mois la seconde a versé davantage.",
+        "compareExample": "Côte à côte, un départ à {{age}} verse {{monthly}} par mois, et à {{otherAge}} il verse {{otherMonthly}}.",
+        "compareExampleTotals": "Jusqu'à {{horizon}} ans, la première date perçoit {{enteredTotal}} au total et la seconde {{otherTotal}}, et à partir de {{breakEvenAge}} la seconde a versé davantage.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Guide de la Segurança Social : pension de vieillesse",
         "sourceLaw": "Décret-loi n.º 187/2007, texte consolidé (Diário da República)",
@@ -8375,7 +8392,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "quote": "La mensualité annoncée par la crèche, avant toute aide. Laissez de côté les couches, le transport et les activités facultatives.",
         "coverage": "Une crèche couverte est une crèche de la rede solidária avec un accord de coopération, ou une crèche privée de la bolsa de creches aderentes.",
         "birthDate": "Elle décide et de la limite d'âge et du test de revenus : un enfant né à partir du 1er septembre 2021 est couvert, quel que soit le revenu du foyer.",
-        "startDate": "Le premier jour de fréquentation, en {{year}}. Un début en milieu de mois est facturé au nombre de jours fréquentés, et les douze mois se comptent à partir du mois où la crèche commence.",
+        "startDate": "Le premier jour de fréquentation, en 2026 ou 2027. Un début en milieu de mois est facturé au nombre de jours fréquentés, et les douze mois se comptent à partir du mois où la crèche commence.",
         "partMonth": "La loi ne fixe aucune règle pour un mois incomplet : la crèche facture les jours fréquentés ou le mois entier.",
         "income": "Le revenu du foyer par mois, déjà net des impôts qui le forment, jusqu'à {{incomeLimit}}.",
         "householdSize": "Les personnes qui partagent le revenu, jusqu'à {{people}} : le test de revenus le divise par elles.",
@@ -8395,7 +8412,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "tooLarge": "Saisissez un montant jusqu'à {{max}}.",
         "whole": "Saisissez un nombre entier de personnes.",
         "invalidDate": "Saisissez une date valable.",
-        "outOfYear": "Cette estimation couvre {{year}} : saisissez un début cette année-là.",
+        "outOfYear": "Cette estimation couvre 2026 et 2027 : saisissez un début dans l'une de ces années.",
         "beforeBirth": "La crèche ne peut pas commencer avant la naissance de l'enfant.",
         "tooOld": "La crèche accueille les enfants jusqu'à {{ageLimit}} ans : le début doit précéder le troisième anniversaire.",
         "summary": "Vérifiez les champs signalés pour voir l'estimation."
@@ -8425,7 +8442,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "monthsTitle": "Les douze mois de la crèche",
         "monthPartial": "Facturé pour {{days}} des {{total}} jours du mois",
         "assumptions": "L'estimation part de {{income}} par mois, en déduit {{deductible}} de loyer ou de mensualité — jamais plus que le revenu ni que le salaire minimum — et divise le reste par {{people}} personnes : {{rc}} par personne. Elle applique ensuite le pourcentage de la tranche et arrête la crèche en {{ageLimitMonth}}, le mois des {{ageLimit}} ans de l'enfant. Chaque mois est arrondi au centime.",
-        "coverage": "Estimation de la mensualité de la crèche, avec les tables de la comparticipação familiar de 2026 et les {{stateValue}} par mois que l'État paie pour une place gratuite. Ni conseil fiscal ni conseil juridique."
+        "coverage": "Estimation de la mensualité de la crèche, avec les tables de la comparticipação familiar, le salaire minimum de {{year}} ({{rmmg}}) et les {{stateValue}} par mois que l'État payait pour une place gratuite en 2026 (valeur 2027 non trouvée). Ni conseil fiscal ni conseil juridique."
       },
       "guide": {
         "exampleTitle": "Exemple concret",
@@ -8443,15 +8460,15 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "method": {
           "perCapita": "Le revenu du foyer moins ses dépenses fixes, divisé par les personnes qui le partagent : {{income}} moins {{deductible}}, divisé par {{people}}, donne {{rc}} par personne. Les dépenses que la règle déduit sont les impôts qui forment le revenu net, le loyer ou la mensualité du logement, le transport et la santé ; l'estimation part du revenu déjà net, déduit le loyer que vous indiquez et ne déduit jamais plus que le revenu ni que le salaire minimum ({{rmmg}}).",
-          "band": "Le plafond de chaque tranche est une part du salaire minimum : jusqu'à 30 %, 50 %, 70 %, 100 % et 150 % de celui-ci, et une sixième tranche ouverte au-dessus. Avec {{rc}} par personne, ce foyer se situe dans la {{escalao}}.",
+          "band": "Le plafond de chaque tranche est une part du salaire minimum : jusqu'à 30 %, 50 %, 70 %, 100 % et 150 % de celui-ci, et une sixième tranche ouverte au-dessus. Avec {{rc}} par personne, ce foyer se situe dans la {{escalao}}. Les tranches utilisent le salaire minimum de l'année d'entrée de l'enfant ; la crèche révise en principe le montant au début de l'année scolaire ou civile.",
           "familyShare": "Le pourcentage de la crèche s'applique au revenu par personne : {{cf}} par mois dans votre tranche. Les pourcentages de la table, que le règlement de chaque crèche peut fixer autrement, sont 15 %, 22,5 %, 27,5 %, 30 %, 32,5 % et 35 %. L'estimation ne facture jamais plus que la mensualité de la crèche elle-même.",
-          "free": "Depuis le 1er septembre 2021, le programme couvre tous les enfants nés à partir de cette date, quel que soit le revenu du foyer, dans les crèches de la rede solidária et dans les privées qui ont rejoint la bolsa de creches aderentes ; un enfant né avant n'est couvert que dans les deux premières tranches. L'État paie à la crèche {{stateValue}} par mois pour une place gratuite et la famille ne paie rien de la mensualité. Dans la rede solidária, la Portaria n.º 198/2022 ne laisse de côté que les activités facultatives et les uniformes ; dans les crèches privées adhérentes, la Portaria n.º 305/2022 laisse aussi de côté les couches, le transport et une caution de 25 euros au plus.",
+          "free": "Depuis le 1er septembre 2021, le programme couvre tous les enfants nés à partir de cette date, quel que soit le revenu du foyer, dans les crèches de la rede solidária et dans les privées qui ont rejoint la bolsa de creches aderentes ; un enfant né avant n'est couvert que dans les deux premières tranches. L'État payait à la crèche {{stateValue}} par mois pour une place gratuite en 2026 (valeur 2027 non trouvée) et la famille ne paie rien de la mensualité. Dans la rede solidária, la Portaria n.º 198/2022 ne laisse de côté que les activités facultatives et les uniformes ; dans les crèches privées adhérentes, la Portaria n.º 305/2022 laisse aussi de côté les couches, le transport et une caution de 25 euros au plus. Pour 2027, l'art. 214 de la Lei n.º 71-D/2026 assimile les assistantes maternelles indépendantes (amas) aux crèches privées, quand les crèches sociales du secteur n'ont pas de place.",
           "months": "La première année, ce sont les douze mois comptés à partir du mois où la crèche commence, et non l'année civile : rien avant le premier jour, les jours fréquentés d'un mois incomplet quand la crèche les facture, puis la mensualité entière. Un mois incomplet divise la mensualité par les jours du calendrier du mois. Le total additionne ces douze mois et la moyenne le divise par douze.",
           "ageLimit": "La crèche accueille les enfants jusqu'à 3 ans : l'estimation arrête donc la fréquentation en {{ageLimitMonth}} et compte ce mois jusqu'à la veille de l'anniversaire."
         },
         "scopeTitle": "Ce que l'estimation couvre",
         "scopeSupportedTerm": "Couvert",
-        "scopeSupportedBody": "Une crèche de la rede solidária avec un accord de coopération, ou une crèche privée de la bolsa de creches aderentes, pour un enfant de moins de 3 ans en 2026, avec la mensualité demandée par la crèche, le revenu net du foyer, sa taille et le loyer ou la mensualité du logement.",
+        "scopeSupportedBody": "Une crèche de la rede solidária avec un accord de coopération, ou une crèche privée de la bolsa de creches aderentes, pour un enfant de moins de 3 ans en 2026 ou 2027, avec la mensualité demandée par la crèche, le revenu net du foyer, sa taille et le loyer ou la mensualité du logement.",
         "scopeUnsupportedTerm": "Hors de l'estimation",
         "scopeUnsupportedBody": "La déduction fiscale des frais d'éducation, la réduction pour un deuxième enfant dans la même crèche, les pourcentages du règlement de chaque crèche, les repas et les extras qu'elle facture, la caution, le transport, les couches, les régimes régionaux des Açores et de Madère et la liste d'attente. Ni conseil fiscal ni conseil juridique.",
         "incomeTestTitle": "Le test de revenus",
@@ -8465,8 +8482,9 @@ self.__WM_TRANSLATIONS__.fr = {
         "sourceCreche": "Portaria n.º 262/2011 : la crèche, ses services et la limite d'âge",
         "sourceProgramme": "Segurança Social : Creche Feliz, le réseau des crèches gratuites",
         "sourceMinimumWage": "Portal da Habitação : le salaire minimum de chaque année",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, du 31 décembre (Diário da República) : salaire minimum de 970 euros depuis le 1er janvier 2027",
         "sourceStateValue": "Gouvernement : la valeur d'une place gratuite, portée à 551,50 euros en 2026",
-        "reviewed": "Chiffres vérifiés le {{reviewed}}."
+        "reviewed": "Chiffres vérifiés le {{reviewed}}. Le salaire minimum 2027 a été ajouté le 1er janvier 2027."
       },
       "nextStepHeadline": "De la crèche au budget du mois",
       "nextStepDescription": "Portez le coût net dans le budget familial de WonderMoney et voyez ce qui reste après toutes les dépenses.",
@@ -8618,12 +8636,13 @@ self.__WM_TRANSLATIONS__.fr = {
       "title": "Simulateur Porta 65 Jovem",
       "shortName": "Porta 65 Jovem",
       "description": "Vérifiez quelles conditions du Porta 65 Jovem votre ménage remplit, l’aide mensuelle que vous pouvez recevoir et ce que le loyer vous laisse à payer.",
-      "pageTitle": "Simulateur Porta 65 Jovem 2026",
+      "pageTitle": "Simulateur Porta 65 Jovem 2027",
       "pageDescription": "Estimez l’aide au loyer du Porta 65 Jovem : les conditions du programme, le taux d’effort, le loyer de référence de la commune et le loyer qui vous reste.",
       "subtitle": "Indiquez votre âge, le ménage, les revenus, la commune et le loyer que vous pensez payer. Voyez condition par condition ce qui est rempli, l’aide indicative et ce qui reste à votre charge.",
       "years": "ans",
       "fields": {
         "applicantAge": "Votre âge",
+        "year": "Année de la candidature",
         "monthlyIncome": "Revenus bruts mensuels du ménage",
         "municipality": "Commune",
         "referenceRent": "Loyer de référence de la commune",
@@ -8632,9 +8651,10 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "help": {
         "applicantAge": "L’âge au premier jour du mois de la candidature (article 7, paragraphe 6, de la Portaria n.º 277-A/2010).",
+        "year": "Elle détermine le salaire minimum et les loyers de référence.",
         "household": "Seuls comptent les jeunes candidats (de 18 à 35 ans, et dans un couple l’un des deux jusqu’à 37 ans) et leurs personnes à charge : enfants, beaux-enfants et frères et sœurs sans revenus. N’incluez pas les autres personnes qui vivent avec vous.",
         "monthlyIncome": "La somme des revenus bruts des catégories A et B de tous les membres, par mois. Pour les prestations de services en reçus verts, comptez 70 % de ce montant.",
-        "municipality": "La commune du logement que vous voulez louer. Le tableau officiel de {{year}} ({{act}}) couvre les 308 communes, par typologie.",
+        "municipality": "La commune du logement que vous voulez louer. Le tableau officiel ({{act}}) couvre les 308 communes, par typologie.",
         "referenceRent": "Le loyer de référence de votre typologie dans votre commune. Si la candidature a été décidée avec le tableau antérieur à septembre 2026, saisissez cette valeur.",
         "typology": "Le T du logement. Un ménage de cette taille admet jusqu’au {{maxTypology}}.",
         "rent": "Le loyer que vous pensez payer, hors charges et hors copropriété."
@@ -8651,7 +8671,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "municipalities": {
         "manual": "Autre commune",
-        "manualOption": "Autre commune (je saisis le loyer de référence)"
+        "manualOption": "Autre commune (loyer à saisir)"
       },
       "typologies": {
         "t0": "T0",
@@ -8731,9 +8751,10 @@ self.__WM_TRANSLATIONS__.fr = {
         "score": "Score estimé",
         "band": "Tranche et pourcentage",
         "tableNote": "Loyer de référence de {{municipality}} ({{typology}}) : {{referenceRent}}. C’est le plafond de la {{act}} pour {{year}}, lu le {{date}}.",
+        "tableNoteUpdated": "Loyer de référence de {{municipality}} ({{typology}}) en {{year}} : {{referenceRent}}. C'est le plafond de la {{act}} augmenté de {{update}}, le coefficient d'actualisation des loyers (article 3). La valeur officielle peut être arrondie autrement.",
         "manualNote": "Le loyer de référence que vous avez saisi : {{referenceRent}}. Il ne vient pas du tableau officiel, qui couvre les 308 communes par typologie.",
         "periodNote": "{{percentage}} est le pourcentage de la {{band}} pour les {{monthsPerApplication}} premiers mois d’aide ; le programme paie jusqu’à {{maxMonths}} mois, le pourcentage baissant tous les 12 mois.",
-        "coverage": "Estimation indicative. Le loyer de référence est le plafond que la {{act}} fixe pour chaque commune et typologie en {{year}} ; depuis septembre 2026, il remplace le tableau précédent du Programa de Apoio ao Arrendamento, que le Portal da Habitação publie encore avec des valeurs plus basses et que vous pouvez saisir à la main. L’IHRU décide de la candidature, du score et de l’attribution, par ordre de revenus et de ménage et dans la limite du budget de l’année. Elle ne couvre pas les listes d’attente, les conditions du bailleur, les majorations pour les zones historiques, l’intérieur ou les familles monoparentales, les 0,25 par personne en situation de handicap de l’échelle d’équivalence, ni le renouvellement annuel. Ce n’est pas une garantie d’aide."
+        "coverage": "Estimation indicative. Le loyer de référence est le plafond que la {{act}} fixe pour chaque commune et typologie, actualisé chaque année en janvier ; depuis septembre 2026, il remplace le tableau précédent du Programa de Apoio ao Arrendamento, que le Portal da Habitação publie encore avec des valeurs plus basses et que vous pouvez saisir à la main. L’IHRU décide de la candidature, du score et de l’attribution, par ordre de revenus et de ménage et dans la limite du budget de l’année. Elle ne couvre pas les listes d’attente, les conditions du bailleur, les majorations pour les zones historiques, l’intérieur ou les familles monoparentales, les 0,25 par personne en situation de handicap de l’échelle d’équivalence, ni le renouvellement annuel. Ce n’est pas une garantie d’aide."
       },
       "guide": {
         "exampleTitle": "Exemple concret",
@@ -8754,7 +8775,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "typology": "Typologie"
         },
         "method": {
-          "base": "Le programme applique le pourcentage au plus faible des deux loyers : celui que vous allez payer et le loyer de référence maximal de la commune pour la typologie. Si votre loyer est plus élevé, l’aide n’augmente pas avec lui.",
+          "base": "Le programme applique le pourcentage au plus faible des deux loyers : celui que vous allez payer et le loyer de référence maximal de la commune pour la typologie. Si votre loyer est plus élevé, l’aide n’augmente pas avec lui. Pour 2027, nous augmentons le tableau de la portaria de {{update}}, le coefficient d'actualisation des loyers : son article 3 l'applique au 1er janvier quand aucune révision n'est publiée, et nous n'en avons trouvé aucune. L'article ne fixe pas d'arrondi et nous n'avons pas trouvé de liste 2027 de l'IHRU ; la valeur officielle peut donc différer de quelques centimes ou être arrondie à l'euro.",
           "percentage": "Le pourcentage vient du Quadro I de la Portaria n.º 277-A/2010 : 50 %, 40 % ou 30 % pour les 12 premiers mois, selon la tranche où tombe le score de la candidature.",
           "band": "Le score du Quadro V additionne quatre critères, jusqu’à 240 points : le ménage (jusqu’à 90), le taux d’effort (jusqu’à 90), les revenus (jusqu’à 30) et le loyer (jusqu’à 30). À partir de 120 points, c’est la 1re tranche, de 90 à 120 la 2e et sous 90 la 3e.",
           "household": "La somme du ménage vaut 1 pour le premier jeune candidat, 0,7 pour chaque autre candidat et 0,25 pour chaque personne à charge, plus 0,25 pour un ménage monoparental. Chaque point vaut 30 points de score, jusqu’à 90. Dans l’exemple, {{members}} personnes donnent {{householdPoints}} points.",
@@ -8790,11 +8811,13 @@ self.__WM_TRANSLATIONS__.fr = {
         "sourcePortaria": "Portaria n.º 277-A/2010, consolidée : Quadros I, III et V",
         "sourcePortariaPdf": "Portaria n.º 277-A/2010, sur le Portal da Habitação : le tableau de score",
         "sourceRsaa": "Decreto-Lei n.º 97/2026 : le RSAA et la nouvelle référence des plafonds de loyer (article 14)",
-        "sourceReferenceRents": "Portaria n.º 454/2026/1 du 13 octobre : le loyer maximal par commune et typologie pour {{year}}",
-        "sourceReferenceRentsEarlier": "Portal da Habitação : le tableau {{year}} du régime précédent, en vigueur jusqu’en octobre 2026",
-        "sourceRmmg": "Portal da Habitação : salaire minimum de {{year}}",
+        "sourceReferenceRents": "Portaria n.º 454/2026/1 du 13 octobre : le loyer maximal par commune et typologie, pour 2026",
+        "sourceRentUpdate": "Portal da Habitação : coefficients d'actualisation des loyers (1,0256 pour 2027)",
+        "sourceReferenceRentsEarlier": "Portal da Habitação : le tableau 2026 du régime précédent, en vigueur jusqu’en octobre 2026",
+        "sourceRmmg": "Portal da Habitação : le salaire minimum de chaque année",
+        "sourceRmmg2027": "Decreto-Lei n.º 236-B/2026, du 31 décembre (Diário da República) : salaire minimum de 970 euros depuis le 1er janvier 2027",
         "sourceProgramme": "Portal da Habitação : questions fréquentes du Porta 65 Jovem",
-        "reviewed": "Règles, tableau et limites revus le {{reviewed}}."
+        "reviewed": "Règles, tableau et limites revus le {{reviewed}}. Le salaire minimum et l'actualisation des loyers 2027 ont été ajoutés le 1er janvier 2027."
       },
       "nextStepHeadline": "De l’aide au budget du mois",
       "nextStepDescription": "Portez le loyer qui vous reste au budget familial de WonderMoney et voyez ce qu’il reste après tout le reste.",
@@ -9024,8 +9047,8 @@ self.__WM_TRANSLATIONS__.fr = {
       "shortName": "Franchise de TVA (art. 53)",
       "description": "Vérifiez si vous bénéficiez de la franchise de TVA de l'article 53 au Portugal et quand votre chiffre d'affaires impose de facturer la TVA.",
       "subtitle": "Saisissez le chiffre d'affaires au Portugal de l'an dernier et de cette année. Voyez si vous facturez sans TVA, la marge qu'il vous reste et les dates de déclaration.",
-      "pageTitle": "Simulateur de franchise de TVA au Portugal (article 53) 2026",
-      "pageDescription": "Vérifiez la franchise de TVA de l'article 53 au Portugal : 15 000 € l'an dernier, 18 750 € cette année, exportations, reprises et délais.",
+      "pageTitle": "Simulateur de franchise de TVA au Portugal (article 53) 2027",
+      "pageDescription": "Vérifiez la franchise de TVA de l'article 53 au Portugal en 2027 : 15 000 € en 2026, 18 750 € en 2027, exportations, reprises et délais.",
       "nextStepHeadline": "Prévoyez la TVA et les impôts dans votre budget",
       "nextStepDescription": "Utilisez le résultat pour prévoir une réserve d'impôts dans WonderMoney avec les autres dépenses du foyer.",
       "nextStepCta": "Planifier mon budget dans l'app",
@@ -9043,6 +9066,10 @@ self.__WM_TRANSLATIONS__.fr = {
         "exempt": "En franchise (art. 53)",
         "normal": "Je facture la TVA",
         "starting": "Je démarre"
+      },
+      "januarySwitch": {
+        "text": "Pour revenir à la franchise en ce mois de janvier, c'est le chiffre d'affaires de {{previous}} qui compte. La déclaration de modification est due au plus tard le {{deadline}}.",
+        "action": "Vérifier {{previous}}"
       },
       "circumstances": {
         "title": "Votre situation",
@@ -11847,7 +11874,7 @@ self.__WM_TRANSLATIONS__.fr = {
     },
     "freelancerBudget": {
       "title": "Budget d'Indépendant aux Revenus Variables : Combien Mettre de Côté Chaque Mois",
-      "description": "Avec des revenus variables, le budget part des dépenses de base, met de côté la Sécurité sociale et l'IRS avant de dépenser et garde un coussin pour les mois creux. Un exemple portugais avec 6 000 € par trimestre, sur les chiffres de 2026."
+      "description": "Avec des revenus variables, le budget part des dépenses de base, met de côté la Sécurité sociale et l'IRS avant de dépenser et garde un coussin pour les mois creux. Un exemple portugais avec 6 000 € par trimestre, sur les chiffres de 2027."
     }
   },
   "learnGuideNextSteps": {

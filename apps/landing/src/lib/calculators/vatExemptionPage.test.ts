@@ -6,6 +6,7 @@ import { buildToolsHubSearchItems } from "../toolsSearch";
 import { filterSearchItems } from "../contentSearch";
 import { SUPPORTED_LANGS, toLocalizedPath, resolveToolRouteIdFromLegacy, type Lang } from "../routes";
 import { getTranslations } from "../translations";
+import { VAT_EXEMPTION, VAT_EXEMPTION_EXAMPLE } from "./vatExemption";
 
 const slugs = {
   pt: "simulador-isencao-iva-artigo-53", en: "portugal-vat-exemption-article-53-checker",
@@ -33,7 +34,10 @@ describe("VAT exemption page", () => {
   it.each(SUPPORTED_LANGS)("preserves all keys, placeholders and browser copy in %s", (locale) => {
     expect(shape(copy(locale))).toEqual(shape(copy("en")));
     expect(copy(locale, "public")).toEqual(copy(locale));
-    expect(copy(locale).pageTitle).toContain("2026");
+    const { year } = VAT_EXEMPTION_EXAMPLE;
+    expect(year).toBe(VAT_EXEMPTION.years.at(-1));
+    expect(copy(locale).pageTitle.match(/20\d{2}/g)).toEqual([String(year)]);
+    expect(copy(locale).pageDescription).toContain(String(year));
     expect(copy(locale).guide.reviewed).toContain("{{reviewed}}");
   });
 

@@ -119,6 +119,7 @@ import CategoryBRegimeCalculatorComp from "@/components/calculators/CategoryBReg
 import CategoryBRegimeGuide from "@/components/calculators/CategoryBRegimeGuide.astro";
 import ChildcareCalculatorComp from "@/components/calculators/ChildcareCalculatorComp";
 import ChildcareGuide from "@/components/calculators/ChildcareGuide.astro";
+import { lisbonMonth } from "@/lib/lisbonMonth";
 import FamilyAllowanceCalculatorComp from "@/components/calculators/FamilyAllowanceCalculatorComp";
 import FamilyAllowanceGuide from "@/components/calculators/FamilyAllowanceGuide.astro";
 import RecibosVerdesCalculatorComp from "@/components/calculators/RecibosVerdesCalculatorComp";
@@ -571,7 +572,7 @@ const schema = await buildToolStructuredData(routeId, locale);
         {routeId === "toolDepositRateIndex" && <DepositRateIndexComp locale={locale} client:load />}
         {routeId === "toolTermDepositOffers" && <TermDepositOffersComp locale={locale} client:load />}
         {routeId === "toolFreeBankAccounts" && <FreeBankAccountsComp locale={locale} client:load />}
-        {routeId === "toolRemuneratedAccounts" && <RemuneratedAccountsComp locale={locale} client:load />}
+        {routeId === "toolRemuneratedAccounts" && <RemuneratedAccountsComp locale={locale} builtIn={lisbonMonth(new Date())} client:load />}
         {routeId === "toolFinancialInsurance" && <FinancialInsuranceComp locale={locale} client:load />}
         {routeId === "toolBrokerFees" && <BrokerFeesComp locale={locale} client:load />}
         {routeId === "toolPprComparison" && <PprComparisonComp locale={locale} client:load />}

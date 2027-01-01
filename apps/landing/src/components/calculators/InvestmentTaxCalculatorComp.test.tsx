@@ -117,28 +117,68 @@ it("refuses a negative amount and an empty year", () => {
   expect(screen.getByText("Add at least one sale to see the estimate.")).toBeTruthy();
 });
 
-it("replaces example sales with reviewed portfolio lots and recalculates the estimate", async () => {
-  render(<InvestmentTaxCalculatorComp locale="en" />);
+/** Import a one-sale report, classify its lot as an ETF bought on 1 January 2025 and confirm it. */
+async function reviewReport(date: string, transactionKey = 10) {
   const file = new File([], "sales.json", { type: "application/json" });
   Object.assign(file, { text: async () => JSON.stringify({
-    format: "wondermoney-portfolio-tax-review", version: 1, year: 2026, reportCurrency: "EUR",
-    sales: [{ transactionKey: 10, portfolioKey: 2, symbol: "EXAMPLE", portfolioName: "Investments",
-      date: "2026-03-10", holdingPeriodStart: "2025-01-01", quantity: 2,
+    format: "wondermoney-portfolio-tax-review", version: 1, year: Number(date.slice(0, 4)), reportCurrency: "EUR",
+    sales: [{ transactionKey, portfolioKey: 2, symbol: "EXAMPLE", portfolioName: "Investments",
+      date, holdingPeriodStart: "2025-01-01", quantity: 2,
       costBasis: 400, proceeds: 595, currencyCode: "EUR", feeConversionIncomplete: false }],
   }) });
   await act(async () => fireEvent.change(screen.getByLabelText("Choose the portfolio tax-review file"), { target: { files: [file] } }));
-  expect(screen.getByText(money(example.setAside), { selector: "#investmentTax-setAside" })).toBeTruthy();
   const review = screen.getByRole("group", { name: "Review row 1 · EXAMPLE" });
   fireEvent.change(within(review).getByRole("combobox", { name: "Asset" }), { target: { value: "etf" } });
   fireEvent.change(within(review).getByLabelText("Acquisition date of this lot"), { target: { value: "2025-01-01" } });
   fireEvent.click(within(review).getByRole("checkbox", { name: /I verified/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Use reviewed rows in the estimate" }));
-  const expected = calculation({ operations: [{ asset: "etf", acquiredOn: "2025-01-01", soldOn: "2026-03-10",
-    days: 433, acquisition: 400, realisation: 595, expenses: 0 }] });
+  return screen.getByRole("button", { name: "Use reviewed rows in the estimate" });
+}
+const yearChecked = (year: string) => (screen.getByRole("radio", { name: year }) as HTMLInputElement).checked;
+
+it.each([
+  ["2026-03-10", 433, 2026],
+  ["2027-01-02", 731, 2027],
+] as const)("replaces the example with the reviewed lots of %s and takes the report's year", async (soldOn, days, year) => {
+  render(<InvestmentTaxCalculatorComp locale="en" />);
+  expect(yearChecked("2027")).toBe(true);
+  const apply = await reviewReport(soldOn);
+  expect(screen.getByText(money(example.setAside), { selector: "#investmentTax-setAside" })).toBeTruthy();
+  fireEvent.click(apply);
+  const expected = calculation({ year, operations: [{ asset: "etf", acquiredOn: "2025-01-01", soldOn,
+    days, acquisition: 400, realisation: 595, expenses: 0 }] });
+  expect(yearChecked(String(year))).toBe(true);
   expect(screen.getByText(money(expected.setAside), { selector: "#investmentTax-setAside" })).toBeTruthy();
   expect(screen.queryByRole("group", { name: "Sale 2" })).toBeNull();
-  expect(screen.getByText("2025-01-01 → 2026-03-10 · 433 days")).toBeTruthy();
+  expect(screen.getByText(`2025-01-01 → ${soldOn} · ${days} days`)).toBeTruthy();
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({ event: "tool_used", tool: "investment_tax", page_type: "tools/portugal-shares-etf-capital-gains-calculator" });
+});
+
+it("never mixes two years: it says so when a report is appended or the year is changed", async () => {
+  render(<InvestmentTaxCalculatorComp locale="en" />);
+  fireEvent.click(await reviewReport("2026-12-31"));
+  expect(yearChecked("2026")).toBe(true);
+
+  // A 2027 report can't be added to the 2026 sales, only replace them.
+  const apply = (await reviewReport("2027-01-01", 11)) as HTMLButtonElement;
+  fireEvent.click(screen.getByRole("checkbox", { name: /Replace the current sales/ }));
+  expect(screen.getByText(/sales from 2027 and the estimate is for 2026/)).toBeTruthy();
+  expect(apply.disabled).toBe(true);
+  // A date typed outside the report's year is named too.
+  fireEvent.change(screen.getByLabelText("Sale date"), { target: { value: "2026-12-31" } });
+  expect(screen.getByText("This report is for 2027. Enter a sale date in that year.")).toBeTruthy();
+
+  // Moving the imported 2026 sale to 2027 stops the estimate and names the sale.
+  fireEvent.click(screen.getByRole("radio", { name: "2027" }));
+  expect(screen.getByText("This sale is from another year. Choose that year above, or remove it.")).toBeTruthy();
+  expect(document.getElementById("investmentTax-setAside")).toBeNull();
+});
+
+it("keeps the 2026 estimate when 2026 is chosen", () => {
+  render(<InvestmentTaxCalculatorComp locale="en" />);
+  expect(screen.getByText(money(203.02), { selector: "#investmentTax-setAside" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(screen.getByText(money(229.86), { selector: "#investmentTax-setAside" })).toBeTruthy();
+  expect(screen.getByText(/^Declare it in .* of the return for 2026\.$/)).toBeTruthy();
 });
 
 it("shows every figure of a sale in the short list as well as in the table", () => {
