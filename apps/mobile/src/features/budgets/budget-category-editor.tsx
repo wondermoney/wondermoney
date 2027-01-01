@@ -153,6 +153,7 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     {failure ? <FormNotice key={turn} tone="destructive">{t(`budgetCategory.failures.${failure}`)}</FormNotice> : null}
     <Text style={[styles.label, { color: palette.foreground }]}>{t('budgetCategory.amount')}</Text>
     <TextInput accessibilityLabel={t('budgetCategory.amount')} accessibilityHint={t('budgetCategory.amountHint')} editable={!pending} keyboardType="decimal-pad" value={amountInput} onChangeText={setAmountInput} style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]} />
+    {amount === null ? <Text accessibilityRole="alert" style={[styles.helper, { color: palette.destructiveText }]}>{t('budgetCategory.amountHint')}</Text> : null}
     {readingNote ? <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{readingNote}</Text> : null}
     {plan ? <Equivalents amount={plan.amount} currency={currency} locale={locale} palette={palette} recurrence={plan.recurrence} /> : null}
     {preview && review ? (

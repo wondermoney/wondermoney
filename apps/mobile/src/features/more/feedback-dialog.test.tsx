@@ -7,7 +7,7 @@ import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-que
 
 import { FeedbackDialog } from './feedback-dialog'
 
-jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, usePreventRemove: () => jest.fn() }))
 
 async function renderDialog(overrides: Partial<React.ComponentProps<typeof FeedbackDialog>> = {}) {
   const i18n = await initMobileI18n('en')

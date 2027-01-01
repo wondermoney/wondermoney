@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
 import { FormScrollView } from '@/components/ui/form-scroll-view'
-import { useAndroidBack, useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
+import { useAndroidBack, useChangedSinceOpening, useDiscardGuard, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -32,8 +32,11 @@ function FeedbackForm({ pending, failed, onCancel, onSubmit }: Omit<FeedbackDial
   const [category, setCategory] = useState<FeedbackCategory | null>(null)
   const [message, setMessage] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
-  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([category, message]), busy: pending, onClose: onCancel })
-  useAndroidBack(() => void close())
+  // It lies over the More page, which the router takes away with it on the swipe back.
+  const guard = useDiscardGuard({ busy: pending })
+  useReportDirty(useChangedSinceOpening([category, message]), guard.setDirty)
+  const close = () => void guard.leave(onCancel)
+  useAndroidBack(close)
 
   const submit = async () => {
     if (pending) return
@@ -107,7 +110,7 @@ function FeedbackForm({ pending, failed, onCancel, onSubmit }: Omit<FeedbackDial
           ) : null}
 
           <View style={styles.actions}>
-            <DialogButton label={t('common.cancel')} onPress={() => void close()} disabled={pending} palette={palette} />
+            <DialogButton label={t('common.cancel')} onPress={close} disabled={pending} palette={palette} />
             <DialogButton
               label={pending ? t('more.feedback.sending') : t('more.feedback.submit')}
               onPress={() => void submit()}

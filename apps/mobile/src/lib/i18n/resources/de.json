@@ -3962,7 +3962,7 @@
       "saving": "Wird gespeichert",
       "discard": "Änderungen verwerfen",
       "discardTitle": "Änderungen am Ziel verwerfen?",
-      "discardMessage": "Ihre nicht gespeicherten Angaben zum Ziel gehen verloren"
+      "discardMessage": "Ihre nicht gespeicherten Angaben zum Ziel gehen verloren."
     },
     "accounts": {
       "loading": "Konten werden geladen",

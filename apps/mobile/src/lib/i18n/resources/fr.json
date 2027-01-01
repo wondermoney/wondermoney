@@ -3962,7 +3962,7 @@
       "saving": "Enregistrement…",
       "discard": "Abandonner les modifications",
       "discardTitle": "Abandonner les changements de l’objectif ?",
-      "discardMessage": "Les détails non enregistrés de l’objectif seront perdus"
+      "discardMessage": "Les détails non enregistrés de l’objectif seront perdus."
     },
     "accounts": {
       "loading": "Chargement des comptes",

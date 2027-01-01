@@ -7,7 +7,7 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { MoreScreen } from './more-screen'
 
-jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, usePreventRemove: () => jest.fn() }))
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(undefined) }))
 
 async function renderScreen(

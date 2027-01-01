@@ -3962,7 +3962,7 @@
       "saving": "Saving",
       "discard": "Discard changes",
       "discardTitle": "Discard goal changes?",
-      "discardMessage": "Your unsaved goal details will be lost"
+      "discardMessage": "Your unsaved goal details will be lost."
     },
     "accounts": {
       "loading": "Loading accounts",

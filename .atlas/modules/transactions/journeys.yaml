@@ -144,6 +144,7 @@ native-edit:
     - payment-edit
   sources:
     - apps/mobile/src/features/transactions
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/accounts/transactions.tsx
 recurring-review:
   title: Review recurring payments from Budgets

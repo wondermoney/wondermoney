@@ -47,6 +47,7 @@ import { translateCategoryName } from '@/lib/formatters/category-name'
 import { amountExpressionResult, formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, PRIVACY_MASK } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
+import { useDiscardBefore, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -172,6 +173,8 @@ type Props = Readonly<{
   /** Delete one row from its menu. Omitted, the action is not offered. */
   onDeleteOne?: (transactionId: number) => Promise<DeleteOneResult>
   onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<EditAmountResult>
+  /** Tells the route whether a row being edited has changes. */
+  onEditDirtyChange?: (dirty: boolean) => void
   /** The household's tags, for the filter and the picker. Omitted or failed, both stay hidden. */
   tags?: TagsState
   /** Replace a transaction's tags. Omitted, rows show their tags read-only. */
@@ -240,6 +243,11 @@ export function TransactionsScreen(props: Props) {
   const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
   const merchantFilter = filters.merchantSearch ?? ''
   const { onFiltersChange } = props
+  const [editDirty, setEditDirty] = useState(false)
+  useReportDirty(editDirty, props.onEditDirtyChange)
+  const discardBefore = useDiscardBefore({ dirty: editDirty })
+  // Other rows are read, and a row being edited closes.
+  const changeFilters = (next: TransactionFilters) => void discardBefore(() => onFiltersChange(next))
   // A search this field did not send (a link, "Exit review") replaces what is in it.
   const [merchant, setMerchant] = useState({ applied: merchantFilter, sent: merchantFilter })
   if (merchant.applied !== merchantFilter) {
@@ -258,8 +266,11 @@ export function TransactionsScreen(props: Props) {
   }, [filters, merchantDraft, merchantFilter, onFiltersChange])
   const activeCount = countSheetFilters(filters, props)
   const clearFilters = () => {
-    setMerchantDraft('')
-    if (activeCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
+    if (activeCount === 0) { setMerchantDraft(''); return }
+    void discardBefore(() => {
+      setMerchantDraft('')
+      onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
+    })
   }
   return (
     <>
@@ -268,6 +279,8 @@ export function TransactionsScreen(props: Props) {
         {...props}
         advancedFilterCount={activeCount}
         onClearFilters={clearFilters}
+        onEditDirtyChange={setEditDirty}
+        onFiltersChange={changeFilters}
         onOpenFilters={() => setFiltersOpen(true)}
         onScopeLockedChange={setScopeLocked}
       />
@@ -281,7 +294,7 @@ export function TransactionsScreen(props: Props) {
         merchantDraft={merchantDraft}
         onClear={clearFilters}
         onClose={() => setFiltersOpen(false)}
-        onFiltersChange={onFiltersChange}
+        onFiltersChange={changeFilters}
         onMerchantDraftChange={setMerchantDraft}
         perAccount={props.perAccount}
         tags={props.tags}
@@ -339,6 +352,7 @@ function TransactionsContent({
   onBulkDelete,
   onDeleteOne,
   onEditAmount,
+  onEditDirtyChange,
   tags = { status: 'loading' },
   onSetTags,
   onCreateTag,
@@ -387,6 +401,7 @@ function TransactionsContent({
   /** Why the last change to one row was refused. Shown on that row: the top of the list may be far away. */
   const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: Exclude<EditAmountResult, 'dismissed'> }> | null>(null)
   const [editingAmountId, setEditingAmountId] = useState<number | null>(null)
+  const [opened, setOpened] = useState<Readonly<{ amount: string; description: string; date: string | null }>>({ amount: '', description: '', date: null })
   const [amountDraft, setAmountDraft] = useState('')
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [dateDraft, setDateDraft] = useState<string | null>(null)
@@ -470,14 +485,28 @@ function TransactionsContent({
       setReviewingId(null)
     })()
   }, [onMarkReviewed])
+  const editedRow = editingAmountId === null ? undefined : loaded.find((item) => item.id === editingAmountId)
+  const editDirty = editedRow !== undefined && (amountDraft !== opened.amount || descriptionDraft !== opened.description || dateDraft !== opened.date)
+  useReportDirty(editDirty, onEditDirtyChange)
+  const discardBefore = useDiscardBefore({ dirty: editDirty, busy: amountSubmitting })
   const startEditAmount = useCallback((item: TransactionViewModel) => {
-    setExpandedId(item.id)
-    setRowRefusal(null)
-    setEditingAmountId(item.id)
-    setAmountDraft(item.settlementAmount !== null && item.chargedCurrency === null ? formatNumberInput(item.settlementAmount, locale) : '')
-    setDescriptionDraft(item.description ?? '')
-    setDateDraft(editableDayOf(item))
-  }, [locale])
+    // Its details were hidden meanwhile: what was typed is still there.
+    if (editingAmountId === item.id) { setExpandedId(item.id); return }
+    void discardBefore(() => {
+      const next = {
+        amount: item.settlementAmount !== null && item.chargedCurrency === null ? formatNumberInput(item.settlementAmount, locale) : '',
+        description: item.description ?? '',
+        date: editableDayOf(item),
+      }
+      setExpandedId(item.id)
+      setRowRefusal(null)
+      setEditingAmountId(item.id)
+      setOpened(next)
+      setAmountDraft(next.amount)
+      setDescriptionDraft(next.description)
+      setDateDraft(next.date)
+    })
+  }, [discardBefore, editingAmountId, locale])
   const cancelEditAmount = useCallback(() => {
     setRowRefusal(null)
     setEditingAmountId(null)
@@ -485,7 +514,6 @@ function TransactionsContent({
     setDescriptionDraft('')
   }, [])
   // Read in the app's language ("-1.234,56" in pt and es) and sent as a dot decimal.
-  const editedRow = editingAmountId === null ? undefined : loaded.find((item) => item.id === editingAmountId)
   const amountWire = parseAmountInput(amountDraft, locale, editedRow && editedCurrency(editedRow))
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
     const savedDay = editableDayOf(item)
@@ -877,7 +905,7 @@ function TransactionsContent({
     onAmountChange: setAmountDraft,
     onDescriptionChange: setDescriptionDraft,
     onDateChange: setDateDraft,
-    onCancel: cancelEditAmount,
+    onCancel: () => void discardBefore(cancelEditAmount),
     onSave: saveEditAmount,
   }
 

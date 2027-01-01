@@ -3962,7 +3962,7 @@
       "saving": "Guardando",
       "discard": "Descartar cambios",
       "discardTitle": "¿Descartar los cambios del objetivo?",
-      "discardMessage": "Se perderán los detalles sin guardar"
+      "discardMessage": "Se perderán los detalles sin guardar."
     },
     "accounts": {
       "loading": "Cargando cuentas",
