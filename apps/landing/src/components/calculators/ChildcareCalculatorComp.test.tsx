@@ -75,14 +75,14 @@ it("totals the twelve months from the start month, across the new year", () => {
   expect(screen.getByText("The creche's twelve months")).toBeTruthy();
 });
 
-it("refuses a date outside the year its tables cover", () => {
+it("refuses a date outside the years its tables cover", () => {
   render(<ChildcareCalculatorComp locale="en" />);
 
   fireEvent.change(screen.getByLabelText("First day at the creche"), {
-    target: { value: "2027-01-05" },
+    target: { value: "2028-01-05" },
   });
 
-  expect(screen.getByText("This estimate covers 2026: enter a start date in that year.")).toBeTruthy();
+  expect(screen.getByText("This estimate covers 2026 and 2027: enter a start date in one of those years.")).toBeTruthy();
   expect(screen.getByText("Check the marked fields to see the estimate.")).toBeTruthy();
 });
 
@@ -103,7 +103,7 @@ it("stops at the age a creche takes children to", () => {
   render(<ChildcareCalculatorComp locale="en" />);
 
   fireEvent.change(screen.getByLabelText("Child's date of birth"), {
-    target: { value: "2023-02-16" },
+    target: { value: "2024-02-16" },
   });
 
   expect(screen.getByText(/A creche takes children up to 3 years/)).toBeTruthy();

@@ -7,6 +7,7 @@ import GuideFigures from "./GuideFigures.astro";
 import GuideFormula from "./GuideFormula.astro";
 import GuideTermList from "./GuideTermList.astro";
 import { buildSickPayGuide } from "./benefitGuides";
+import { RMMG_2027_URL } from "@/lib/calculators/data/minimumWage";
 import { SICK_PAY_SOURCES } from "@/lib/calculators/sickPay";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
@@ -22,6 +23,7 @@ const guide = buildSickPayGuide(locale);
 const sources = [
   ["sourceGuide", SICK_PAY_SOURCES.guide],
   ["sourceLaw", SICK_PAY_SOURCES.law],
+  ["sourceRmmg2027", RMMG_2027_URL],
 ] as const;
 ---
 

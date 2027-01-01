@@ -6,15 +6,16 @@ import {
 } from "./data/porta65ReferenceRents";
 import {
 	PORTA65_EXAMPLE,
-	PORTA65_LIMITS_2026,
+	PORTA65_LIMITS,
 	PORTA65_SUPPORT_BANDS,
 	classifyHousehold,
 	computePorta65,
 	municipalReferenceRentCents,
 	validatePorta65,
 } from "./porta65";
+import { RMMG_CENTS } from "./data/minimumWage";
 
-const base = { ...PORTA65_EXAMPLE };
+const base = { ...PORTA65_EXAMPLE, year: 2026 as const };
 
 /** A single applicant whose figures make each score criterion land where the test wants it. */
 const single = (overrides: Partial<typeof PORTA65_EXAMPLE> = {}) => ({
@@ -80,20 +81,27 @@ describe("municipal reference rents", () => {
 	});
 
 	it("keeps the figures the portaria prints", () => {
-		expect(municipalReferenceRentCents("Lisboa", 2)).toBe(1_309_00);
-		expect(municipalReferenceRentCents("Porto", 2)).toBe(1_118_00);
-		expect(municipalReferenceRentCents("Abrantes", 2)).toBe(442_00);
-		expect(municipalReferenceRentCents("Faro", 2)).toBe(745_00);
-		expect(municipalReferenceRentCents("Ponta Delgada", 2)).toBe(603_00);
-		expect(municipalReferenceRentCents("Não Existe", 2)).toBeNull();
+		expect(municipalReferenceRentCents(2026, "Lisboa", 2)).toBe(1_309_00);
+		expect(municipalReferenceRentCents(2026, "Porto", 2)).toBe(1_118_00);
+		expect(municipalReferenceRentCents(2026, "Abrantes", 2)).toBe(442_00);
+		expect(municipalReferenceRentCents(2026, "Faro", 2)).toBe(745_00);
+		expect(municipalReferenceRentCents(2026, "Ponta Delgada", 2)).toBe(603_00);
+		expect(municipalReferenceRentCents(2026, "Não Existe", 2)).toBeNull();
+	});
+
+	it("raises the 2026 table by the rent update coefficient in 2027", () => {
+		expect(municipalReferenceRentCents(2027, "Lisboa", 2)).toBe(1_342_51); // 1 309 x 1,0256 = 1 342,5104
+		expect(municipalReferenceRentCents(2027, "Abrantes", 2)).toBe(453_32); // 442 x 1,0256 = 453,3152
+		expect(municipalReferenceRentCents(2027, "Lisboa", 6)).toBe(2_272_73); // (2 066 + 150) x 1,0256 = 2 272,7296
+		expect(municipalReferenceRentCents(2027, "Não Existe", 2)).toBeNull();
 	});
 
 	it("gives T6 the increment the portaria prints above T5", () => {
 		// Lisboa: T5 2 066 plus 150 per bedroom above five; Porto 1 715 plus 100; Abrantes 698 plus 50.
-		expect(municipalReferenceRentCents("Lisboa", 6)).toBe((2066 + 150) * 100);
-		expect(municipalReferenceRentCents("Porto", 6)).toBe((1715 + 100) * 100);
-		expect(municipalReferenceRentCents("Abrantes", 6)).toBe((698 + 50) * 100);
-		expect(municipalReferenceRentCents("Lisboa", 7)).toBeNull();
+		expect(municipalReferenceRentCents(2026, "Lisboa", 6)).toBe((2066 + 150) * 100);
+		expect(municipalReferenceRentCents(2026, "Porto", 6)).toBe((1715 + 100) * 100);
+		expect(municipalReferenceRentCents(2026, "Abrantes", 6)).toBe((698 + 50) * 100);
+		expect(municipalReferenceRentCents(2026, "Lisboa", 7)).toBeNull();
 	});
 });
 
@@ -170,7 +178,7 @@ describe("conditions", () => {
 	});
 
 	it("holds the corrected income to four times the minimum wage, to the cent", () => {
-		const limit = 4 * PORTA65_LIMITS_2026.rmmgCents;
+		const limit = 4 * RMMG_CENTS[2026];
 		expect(limit).toBe(3_680_00);
 
 		const at = computePorta65(single({ monthlyIncome: 3680 }));
@@ -233,6 +241,15 @@ describe("conditions", () => {
 		expect(calculation.ok && calculation.result.maxTypology).toBe(maxTypology);
 	});
 
+	it("uses four times the 2027 minimum wage for an application made in 2027", () => {
+		const application = { monthlyIncome: 3880, municipality: null, manualReferenceRent: 1000, rent: 900 };
+		const december = computePorta65(single({ ...application, year: 2026 }));
+		const january = computePorta65(single({ ...application, year: 2027 }));
+		expect(december.ok && conditionStatus(december.result, "incomeRmmg")).toBe("unmet");
+		expect(january.ok && conditionStatus(january.result, "incomeRmmg")).toBe("met");
+		expect(january.ok && january.result.incomeLimitRmmgCents).toBe(3_880_00);
+	});
+
 	it("gives a household of six or more the T6 the table's increment pays for", () => {
 		const otherAges = [27, 6, 4, 2, 1];
 		const calculation = computePorta65(single({ otherAges, typology: 6 }));
@@ -241,7 +258,7 @@ describe("conditions", () => {
 		if (!calculation.ok) return;
 		expect(calculation.result.maxTypology).toBe(6);
 		expect(conditionStatus(calculation.result, "typology")).toBe("met");
-		expect(calculation.result.referenceRentCents).toBe(municipalReferenceRentCents("Abrantes", 6));
+		expect(calculation.result.referenceRentCents).toBe(municipalReferenceRentCents(2026, "Abrantes", 6));
 	});
 
 	it("warns, without failing, when the rent goes above the reference rent", () => {
@@ -251,7 +268,7 @@ describe("conditions", () => {
 		if (!calculation.ok) return;
 		expect(conditionStatus(calculation.result, "rentReference")).toBe("warning");
 		// The grant is a percentage of the reference rent, not of the rent.
-		expect(calculation.result.subsidyBaseCents).toBe(municipalReferenceRentCents("Abrantes", 2));
+		expect(calculation.result.subsidyBaseCents).toBe(municipalReferenceRentCents(2026, "Abrantes", 2));
 		expect(calculation.result.eligible).toBe(true);
 	});
 
@@ -318,7 +335,7 @@ describe("support", () => {
 		expect(PORTA65_SUPPORT_BANDS.map((band) => band.minimumPointsTenths)).toEqual([1200, 900, 0]);
 		expect(PORTA65_SUPPORT_BANDS.map((band) => band.percentagesBp[0])).toEqual([5000, 4000, 3000]);
 		expect(PORTA65_SUPPORT_BANDS.every((band) => band.percentagesBp.length === 3)).toBe(true);
-		expect(PORTA65_LIMITS_2026.maxMonths).toBe(60);
+		expect(PORTA65_LIMITS.maxMonths).toBe(60);
 	});
 
 	it("uses the reference rent the visitor enters for a municipality the table does not have", () => {
@@ -340,11 +357,12 @@ describe("support", () => {
 		if (!calculation.ok) return;
 		const { result } = calculation;
 		expect(result.eligible).toBe(true);
-		expect(result.referenceRentCents).toBe(1_118_00);
+		// 1 118 euros in the 2026 table, times 1,0256.
+		expect(result.referenceRentCents).toBe(1_146_62);
 		expect(result.scale).toBeCloseTo(1.95, 10);
 		expect(result.correctedIncomeCents).toBe(Math.round(180_000 / 1.95));
 		expect(result.effortRateBp).toBe(5000);
-		expect(result.score.totalPoints).toBeCloseTo(175.2, 10);
+		expect(result.score.totalPoints).toBeCloseTo(176.4, 10);
 		expect(result.band).toBe(1);
 		expect(result.subsidyCents).toBe(450_00);
 		expect(result.outOfPocketCents).toBe(450_00);
@@ -373,7 +391,7 @@ describe("input", () => {
 		[{ municipality: "Não Existe" }, "municipality", "unknown"],
 	] as const)("rejects %o on %s", (overrides, field, error) => {
 		const input = single({ ...overrides });
-		expect(validatePorta65(input)[field as keyof typeof input]).toBe(error);
+		expect(validatePorta65(input)[field]).toBe(error);
 		expect(computePorta65(input).ok).toBe(false);
 	});
 
@@ -401,6 +419,7 @@ describe("input", () => {
 		// 30 and a 3-year-old in Lisboa, 5 000 a month and a 1 000 rent: the scale is 1,25, so the
 		// corrected income is 4 000, above the four minimum wages of 3 680, and there is no grant.
 		const calculation = computePorta65({
+			year: 2026,
 			applicantAge: 30,
 			otherAges: [3],
 			monthlyIncome: 5000,

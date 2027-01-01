@@ -13,6 +13,7 @@ import {
 	bandLimitsCents,
 	bandOf,
 	computeFamilyAllowance,
+	incomeBasisOf,
 	validateFamilyAllowance,
 	type Band,
 	type FamilyAllowanceInput,
@@ -23,10 +24,10 @@ const TABLE_2026 = FAMILY_ALLOWANCE_TABLES[2026];
 const MONTHLY_AMOUNTS_CENTS = TABLE_2026.amounts;
 const SECOND_CHILD_INCREASE_CENTS = TABLE_2026.secondChildIncrease;
 
-type Household = Omit<FamilyAllowanceInput, "year"> & { year?: FamilyAllowanceInput["year"] };
+type Household = Omit<FamilyAllowanceInput, "year" | "situation"> & Partial<Pick<FamilyAllowanceInput, "year" | "situation">>;
 
 function result(household: Household) {
-	const calculation = computeFamilyAllowance({ year: 2026, ...household });
+	const calculation = computeFamilyAllowance({ year: 2026, situation: "firstRequest", ...household });
 	if (!calculation.ok) throw new Error(`invalid input: ${JSON.stringify(calculation.validation)}`);
 	return calculation.result;
 }
@@ -88,13 +89,13 @@ describe("bands", () => {
 	});
 
 	it("scales with the IAS it is given", () => {
-		// The 2024 column of the same guide, for a household already receiving the allowance.
+		// The 2024 column of the same guide (which prints 12 120,36 for the third band).
 		expect(bandLimitsCents(50_926)).toEqual([356_482, 712_964, 1_212_039, 1_782_410]);
 	});
 
 	it("puts the last cent of a band inside it and the next one above", () => {
 		const limits = bandLimitsCents(TABLE_2026.iasCents);
-		const band = (cents: number) => bandOf(cents, 2026);
+		const band = (cents: number) => bandOf(cents, TABLE_2026.iasCents);
 
 		expect(band(0)).toBe(1);
 		expect(band(limits[0])).toBe(1);
@@ -292,7 +293,7 @@ describe("household totals", () => {
 });
 
 describe("inputs it refuses", () => {
-	const base: FamilyAllowanceInput = { year: 2026, income: 21_000, childrenMonths: [30], singleParent: false };
+	const base: FamilyAllowanceInput = { year: 2026, situation: "firstRequest", income: 21_000, childrenMonths: [30], singleParent: false };
 
 	it("asks for an income", () => {
 		expect(validateFamilyAllowance({ ...base, income: Number.NaN }).income).toBe("required");
@@ -410,8 +411,8 @@ describe("2027", () => {
 		expect(bandLimitsCents(table.iasCents)).toEqual([375_991, 751_982, 1_278_369, 1_879_955]);
 		const limits = bandLimitsCents(table.iasCents);
 		limits.forEach((limit, index) => {
-			expect(bandOf(limit, 2027)).toBe(index + 1);
-			expect(bandOf(limit + 1, 2027)).toBe(index + 2);
+			expect(bandOf(limit, table.iasCents)).toBe(index + 1);
+			expect(bandOf(limit + 1, table.iasCents)).toBe(index + 2);
 		});
 	});
 
@@ -441,5 +442,36 @@ describe("2027", () => {
 		expect(result({ ...two, singleParent: true }).monthlyTotalCents).toBe(11_595 + 39_501);
 		// More than two children, band 4: nothing over 72 months, 90,99 + 57,31 for each of the young ones.
 		expect(result({ year: 2027, income: 60_000, childrenMonths: [96, 24, 12], singleParent: false }).children.map((child) => child.monthlyCents)).toEqual([0, 14_830, 14_830]);
+	});
+});
+
+describe("a household that already receives the allowance", () => {
+	// Decreto-Lei n.º 176/2003, article 40.º n.º 5: the proof made in October is on the year before, and counts from 1 January.
+	it("counts the incomes of two years before, and that year's IAS", () => {
+		expect(incomeBasisOf(2026, "receiving")).toEqual({ incomeYear: 2024, iasCents: 50_926 });
+		expect(incomeBasisOf(2027, "receiving")).toEqual({ incomeYear: 2025, iasCents: 52_250 });
+		expect(incomeBasisOf(2026, "firstRequest")).toEqual({ incomeYear: 2025, iasCents: 52_250 });
+		expect(incomeBasisOf(2027, "firstRequest")).toEqual({ incomeYear: 2026, iasCents: 53_713 });
+	});
+
+	// The limits guide 4001 (v4.82, section D2) prints for the incomes of 2024 and of 2025, the last cent of each band.
+	// It prints 12 120,36 for the third band of 2024: article 14.º's 1,7 times 14 times 509,26 is 12 120,39.
+	it.each([
+		[2026, 2024, [3_564.82, 7_129.64, 12_120.39, 17_824.1]],
+		[2027, 2025, [3_657.5, 7_315, 12_435.5, 18_287.5]],
+	] as const)("puts the guide's limits in their band in %i, on the incomes of %i", (year, incomeYear, limits) => {
+		limits.forEach((limit, index) => {
+			const at = (reference: number) =>
+				result({ year, situation: "receiving", income: incomeFor(reference, 1), childrenMonths: [24], singleParent: false });
+			expect(at(limit)).toMatchObject({ incomeYear, band: index + 1 });
+			expect(at(limit + 0.03).band).toBe(index + 2);
+		});
+	});
+
+	it("pays the year's own amounts, in the band those incomes give", () => {
+		// 7 400 euros of reference income: inside the second band of the 2026 IAS (7 519,82), above the one of 2025 (7 315,00).
+		const household = { year: 2027, income: 22_200, childrenMonths: [30, 96], singleParent: false } as const;
+		expect(result(household)).toMatchObject({ band: 2, monthlyTotalCents: 16_632 + 5_931 + 7_730 });
+		expect(result({ ...household, situation: "receiving" })).toMatchObject({ band: 3, monthlyTotalCents: 13_589 + 5_592 + 5_592 });
 	});
 });

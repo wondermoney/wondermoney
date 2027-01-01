@@ -7,10 +7,13 @@
 import { House, Percent, Receipt, Users, Wallet } from "lucide-react";
 import {
 	PORTA65_EXAMPLE,
-	PORTA65_LIMITS_2026,
+	PORTA65_LIMITS,
 	PORTA65_SUPPORT_BANDS,
 	computePorta65,
+	referenceRentUpdateBp,
 } from "@/lib/calculators/porta65";
+import { RMMG_2027_URL, RMMG_CENTS } from "@/lib/calculators/data/minimumWage";
+import { RENT_UPDATE_LIMITS_2026 } from "@/lib/calculators/rentUpdate";
 import { PORTA65_REFERENCE_RENTS_SOURCE } from "@/lib/calculators/data/porta65ReferenceRents";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
@@ -80,19 +83,20 @@ export function buildPorta65Guide(locale: Lang) {
 		maxTypology: typology(result.maxTypology),
 		incomeRmmgLimit: money(result.incomeLimitRmmgCents),
 		incomeReferenceLimit: money(result.incomeLimitReferenceCents),
-		rmmg: money(PORTA65_LIMITS_2026.rmmgCents),
-		rmmgMultiple: String(PORTA65_LIMITS_2026.incomeRmmgMultiple),
-		referenceMultiple: String(PORTA65_LIMITS_2026.incomeReferenceMultiple),
-		minAge: String(PORTA65_LIMITS_2026.minAge),
-		maxAge: String(PORTA65_LIMITS_2026.maxAge),
-		coupleMaxAge: String(PORTA65_LIMITS_2026.coupleMaxAge),
-		monthsPerApplication: String(PORTA65_LIMITS_2026.monthsPerApplication),
-		maxMonths: String(PORTA65_LIMITS_2026.maxMonths),
-		year: String(PORTA65_REFERENCE_RENTS_SOURCE.year),
+		rmmg: money(RMMG_CENTS[PORTA65_EXAMPLE.year]),
+		rmmgMultiple: String(PORTA65_LIMITS.incomeRmmgMultiple),
+		referenceMultiple: String(PORTA65_LIMITS.incomeReferenceMultiple),
+		minAge: String(PORTA65_LIMITS.minAge),
+		maxAge: String(PORTA65_LIMITS.maxAge),
+		coupleMaxAge: String(PORTA65_LIMITS.coupleMaxAge),
+		monthsPerApplication: String(PORTA65_LIMITS.monthsPerApplication),
+		maxMonths: String(PORTA65_LIMITS.maxMonths),
+		year: String(PORTA65_EXAMPLE.year),
 		date: PORTA65_REFERENCE_RENTS_SOURCE.readOn,
 		act: PORTA65_REFERENCE_RENTS_SOURCE.act,
+		update: percent(referenceRentUpdateBp(PORTA65_EXAMPLE.year), 2),
 		reviewed: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-			new Date(PORTA65_LIMITS_2026.reviewed),
+			new Date(PORTA65_LIMITS.reviewed),
 		),
 	};
 
@@ -184,14 +188,16 @@ export function buildPorta65Guide(locale: Lang) {
 	}));
 
 	const sources = [
-		{ label: guide("sourceDecree"), href: PORTA65_LIMITS_2026.decreeUrl },
-		{ label: guide("sourcePortaria"), href: PORTA65_LIMITS_2026.portariaUrl },
-		{ label: guide("sourcePortariaPdf"), href: PORTA65_LIMITS_2026.portariaPdfUrl },
-		{ label: guide("sourceRsaa"), href: PORTA65_LIMITS_2026.rsaaUrl },
-		{ label: guide("sourceReferenceRents"), href: PORTA65_LIMITS_2026.referenceRentsUrl },
-		{ label: guide("sourceReferenceRentsEarlier"), href: PORTA65_LIMITS_2026.referenceRentsEarlierUrl },
-		{ label: guide("sourceRmmg"), href: PORTA65_LIMITS_2026.rmmgSourceUrl },
-		{ label: guide("sourceProgramme"), href: PORTA65_LIMITS_2026.faqUrl },
+		{ label: guide("sourceDecree"), href: PORTA65_LIMITS.decreeUrl },
+		{ label: guide("sourcePortaria"), href: PORTA65_LIMITS.portariaUrl },
+		{ label: guide("sourcePortariaPdf"), href: PORTA65_LIMITS.portariaPdfUrl },
+		{ label: guide("sourceRsaa"), href: PORTA65_LIMITS.rsaaUrl },
+		{ label: guide("sourceReferenceRents"), href: PORTA65_LIMITS.referenceRentsUrl },
+		{ label: guide("sourceRentUpdate"), href: RENT_UPDATE_LIMITS_2026.coefficientsSourceUrl },
+		{ label: guide("sourceReferenceRentsEarlier"), href: PORTA65_LIMITS.referenceRentsEarlierUrl },
+		{ label: guide("sourceRmmg"), href: PORTA65_LIMITS.rmmgSourceUrl },
+		{ label: guide("sourceRmmg2027"), href: RMMG_2027_URL },
+		{ label: guide("sourceProgramme"), href: PORTA65_LIMITS.faqUrl },
 	];
 
 	return { values, flow, flowOperators, breakdown, formulas, notes, scope, bandRows, sources, ids };

@@ -29,7 +29,7 @@ it("starts in 2027, on the 2026 incomes, and goes back to 2026's figures", () =>
   expect(screen.getByRole("spinbutton", { name: "Household income for 2026" })).toBeTruthy();
   expect(screen.getByText("€302.93")).toBeTruthy();
   expect(screen.getByText("€3,635.16")).toBeTruthy();
-  expect(screen.getByText(/already received the allowance before 2027, 2025's income counts/)).toBeTruthy();
+  expect((screen.getByRole("radio", { name: "First request" }) as HTMLInputElement).checked).toBe(true);
   expect(screen.getByText(/Band 1 runs up to €3,759\.91 .* band 4 up to €18,799\.55/)).toBeTruthy();
   expect(screen.getByText(/Monthly amounts for 2027, on the 2026 incomes and that year's IAS \(€537\.13\)/)).toBeTruthy();
   expect(pushGtmEvent).not.toHaveBeenCalled();
@@ -37,8 +37,28 @@ it("starts in 2027, on the 2026 incomes, and goes back to 2026's figures", () =>
   fireEvent.click(screen.getByRole("radio", { name: "2026" }));
   expect(screen.getByRole("spinbutton", { name: "Household income for 2025" })).toBeTruthy();
   expect(screen.getByText("€294.42")).toBeTruthy();
-  expect(screen.getByText(/already received the allowance before 2026, 2024's income counts/)).toBeTruthy();
   expect(pushGtmEvent).toHaveBeenCalledOnce();
+});
+
+it("counts the incomes of two years before, and their IAS, for a family that already receives it", () => {
+  render(<FamilyAllowanceCalculatorComp locale="en" />);
+
+  // 22 200 over three is 7 400: band 2 on the 2026 incomes, and band 3 on the 2025 ones, whose IAS is lower.
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Household income for 2026" }), { target: { value: "22200" } });
+  expect(screen.getByText("Band 2")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Already received it before 2027" }));
+
+  const income = screen.getByRole("spinbutton", { name: "Household income for 2025" }) as HTMLInputElement;
+  expect(income.value).toBe("22200");
+  expect(screen.getByText("Band 3")).toBeTruthy();
+  expect(screen.getByText("€247.73")).toBeTruthy();
+  expect(screen.getByText(/Band 1 runs up to €3,657\.50 .* band 4 up to €18,287\.50/)).toBeTruthy();
+  expect(screen.getByText(/Monthly amounts for 2027, on the 2025 incomes and that year's IAS \(€522\.50\)/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(screen.getByRole("radio", { name: "Already received it before 2026" })).toBeTruthy();
+  expect(screen.getByRole("spinbutton", { name: "Household income for 2024" })).toBeTruthy();
+  expect(screen.getByText(/on the 2024 incomes and that year's IAS \(€509\.26\)/)).toBeTruthy();
 });
 
 it("shows the example's band, children and totals", () => {
