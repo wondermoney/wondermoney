@@ -28,11 +28,14 @@ export function useWholeWords(text: string, variant: TextRole, inset: number, cr
   }
 }
 
+/** What one broken word leaves of a text's size at least. */
+const SMALLEST_SHARE = 0.9
+
 /**
  * The text scale to draw a text at, starting from the one it should fit in. If a word breaks all the
- * same, the phone says so (`onTextLayout`) and the text shrinks to the widest line: Android can break a
- * word well before the end of its line. It gets a step smaller at least, as the phone can draw letters
- * wider than estimated ("Bold text" on Android).
+ * same, the phone says so (`onTextLayout`) and the text shrinks towards the widest line, until no word is
+ * broken. It gets a step smaller each time at least, as the phone can draw letters wider than estimated
+ * ("Bold text" on Android), and a tenth at most, as Android can break a word well before the end of its line.
  *
  * @param fitted May change, as when the room is measured; the text stays as small as a broken word made it.
  * @param situation What the text is shown in. When it changes, the text starts from `fitted` again.
@@ -46,7 +49,8 @@ export function useUnbroken(text: string, variant: TextRole, fitted: number, sit
     onTextLayout: ({ nativeEvent: { lines } }) => {
       if (scale <= 1 || !breaksAWord(text, lines)) return
       const room = Math.max(...lines.map((line) => line.width))
-      setShrunk({ key, scale: Math.max(1, Math.min(scaleThatFits(text, variant, room, scale), scale - STEP)) })
+      const smaller = Math.min(scaleThatFits(text, variant, room, scale), scale - STEP)
+      setShrunk({ key, scale: Math.max(1, smaller, scale * SMALLEST_SHARE) })
     },
   }
 }

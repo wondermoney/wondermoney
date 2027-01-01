@@ -98,6 +98,17 @@ describe('a header title', () => {
     expect(sizeOf(title()) * 2).toBeGreaterThan(before * 0.9)
   })
 
+  // Both halves of "Regis-trieren" are short, so no line says how much room there is.
+  it('gets smaller by a tenth at most each time a word is reported broken', async () => {
+    mockFontScale = 2
+    const view = await render(bar('Registrieren'))
+    const title = () => view.getByRole('header')
+    const before = sizeOf(title())
+    await fireEvent(title(), 'textLayout', { nativeEvent: { lines: [line('Regis', 85), line('trieren', 110)] } })
+    expect(sizeOf(title())).toBeLessThan(before)
+    expect(sizeOf(title())).toBeCloseTo(before * 0.9)
+  })
+
   it('keeps the size the person chose when its words fit', async () => {
     const view = await render(bar('New bill'))
     expect(sizeOf(view.getByRole('header'))).toBe(16)

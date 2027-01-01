@@ -120,8 +120,12 @@ describe('words with larger text', () => {
   it('are never smaller than at the normal size', async () => {
     const view = await render(<Button label="Bestätigungslink" onPress={jest.fn()} />)
     const label = () => view.getByText('Bestätigungslink')
-    await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Bes', 40), line('tätigungslink', 40)] } })
-    expect(sizeOf(label()) * LARGEST).toBeCloseTo(14)
+    let size: number
+    do {
+      size = sizeOf(label())
+      await fireEvent(label(), 'textLayout', { nativeEvent: { lines: [line('Bes', 40), line('tätigungslink', 40)] } })
+    } while (sizeOf(label()) < size)
+    expect(size * LARGEST).toBeCloseTo(14)
   })
 
   it('change nothing at the normal size', async () => {
