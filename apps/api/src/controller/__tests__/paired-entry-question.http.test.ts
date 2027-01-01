@@ -191,10 +191,7 @@ describe('asking about the entry added for a transfer when its payment\'s amount
       return one;
     };
 
-    it('ends the pair and keeps the entry as a deposit, or deletes it', async () => {
-      const unasked = await ending();
-      await patch(unasked.owner.appuser, unasked.payment, { updatedAmount: amount }).expect(200);
-      const paymentUnasked = (await state(unasked)).payment;
+    it('ends the transfer and keeps the entry as a deposit, or deletes it', async () => {
       for (const pairedEntry of ['keep', 'delete']) {
         const one = await ending();
         const { answers, question, reason } = await one.asked({ updatedAmount: amount });
@@ -204,9 +201,32 @@ describe('asking about the entry added for a transfer when its payment\'s amount
         const now = await state(one);
         expect(now.entry).toMatchObject({ amount: 42, deleted: pairedEntry === 'delete', linked: false, ...(pairedEntry === 'keep' ? { type: 'DEPOSIT' } : {}) });
         expect(now.balance).toBe(pairedEntry === 'keep' ? 142 : 100);
-        // The payment is what it is when nobody is asked. The fixture numbers its descriptions.
-        expect(now.payment).toEqual({ ...paymentUnasked, description: now.payment?.description });
+        expect(now.payment).toMatchObject({ amount, linked: false, type: 'PAYMENT' });
+        expect((await stored(one.payment)).transferDestinationAccountKey ?? null).toBeNull();
       }
+    });
+
+    it('shows a member who can\'t see the entry what undoing a transfer without one shows', async () => {
+      // Without keys, times and the fixture's numbered descriptions.
+      const seen = async (edit: (one: Awaited<ReturnType<typeof world>>) => Promise<unknown>): Promise<unknown> => {
+        const one = await ending({ isPrivate: true });
+        await edit(one);
+        const { transactionKey } = one.payment;
+        const { body: list } = await http.as(one.partner).get('/v1/account/transaction').expect(200);
+        const row = (list.transactions as Record<string, unknown>[]).find((listed) => listed['transactionKey'] === transactionKey);
+        const { body: { history } } = await http.as(one.partner).get(`/v1/account/transaction/${transactionKey}/history`).expect(200);
+        expect(row).toBeDefined();
+        return JSON.parse(JSON.stringify({ history, row }, (key, value: unknown) => (/(?:Key|At|Id|^description)$/.test(key) && typeof value !== 'object' ? undefined : value)));
+      };
+      const ended = await seen(async (one) => {
+        const { question } = await one.asked({ updatedAmount: amount });
+        await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry: 'keep', pairedEntryQuestion: question, updatedAmount: amount }).expect(200);
+      });
+      const undone = await seen(async (one) => {
+        await db.em().nativeUpdate(Transaction, { transactionKey: { $in: [one.payment.transactionKey, one.entry.transactionKey] } }, { manualTransferRole: null, transferCounterpartKey: null }, { filters: false });
+        await patch(one.owner.appuser, one.payment, { transactionType: 'PAYMENT', updatedAmount: amount }).expect(200);
+      });
+      expect(ended).toEqual(undone);
     });
 
     it('does not offer to delete an entry that something counts on, or that the member can\'t change', async () => {
@@ -217,6 +237,16 @@ describe('asking about the entry added for a transfer when its payment\'s amount
       await addShare(db.em(), lent.owner, lent.savings, lent.partner);
       expect(await lent.asked({ updatedAmount: amount }, lent.partner)).toMatchObject({ answers: 'keep', reason: 'transfer_ends' });
     });
+  });
+
+  it('counts an amount given after a 0 as spent, beside the entry that became income', async () => {
+    const one = await world();
+    const { question } = await one.asked({ updatedAmount: 0 });
+    await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, pairedEntry: 'keep', pairedEntryQuestion: question, updatedAmount: 0 }).expect(200);
+    await patch(one.owner.appuser, one.payment, { asksAboutEntry: true, updatedAmount: -30 }).expect(200);
+    expect(await state(one)).toMatchObject({ balance: 142, entry: { linked: false, type: 'DEPOSIT' }, payment: { amount: -30, linked: false, type: 'PAYMENT' } });
+    const { body } = await http.as(one.owner.appuser).get('/v1/account/transaction').query({ excludeTransfers: true }).expect(200);
+    expect((body.transactions as { transactionKey: number }[]).map((row) => row.transactionKey)).toEqual(expect.arrayContaining([one.payment.transactionKey, one.entry.transactionKey]));
   });
 
   it('asks again when the entry or the payment changed after the question', async () => {
