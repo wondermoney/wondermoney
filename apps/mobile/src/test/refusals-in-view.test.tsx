@@ -6,7 +6,9 @@ import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-contro
 
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { longestWordWidth } from '@/components/ui/text-width'
+import { AccountsScreen } from '@/features/accounts/accounts-screen'
 import { OfflineAccountCreateScreen } from '@/features/accounts/offline-account-create-screen'
+import { AssistantScreen, type AssistantScreenProps } from '@/features/assistant/assistant-screen'
 import { BudgetAccountsScreen } from '@/features/budgets/budget-accounts-screen'
 import { BudgetEditScreen } from '@/features/budgets/budget-edit-screen'
 import { BudgetIncomeScreen } from '@/features/budgets/budget-income-screen'
@@ -36,13 +38,19 @@ import type { CryptoWalletActions } from '@/features/manual-assets/crypto-wallet
 import { assetDetailFixture, assetFixture, BTC_ADDRESS, HEX_PRIVATE_KEY, walletDetailFixture } from '@/features/manual-assets/test-fixtures'
 import type { CryptoWalletWriteFailure } from '@/features/manual-assets/use-crypto-wallet-writes'
 import { ValuationScreen } from '@/features/manual-assets/valuation-screen'
+import { WatchlistScreen } from '@/features/markets/watchlist-screen'
 import { PortfolioLinkSuggestion } from '@/features/net-worth/portfolio-link-suggestion'
 import { PortfolioActivityScreen } from '@/features/portfolios/portfolio-activity-screen'
 import { PortfolioCreateScreen } from '@/features/portfolios/portfolio-create-screen'
 import { PortfolioSettingsScreen } from '@/features/portfolios/portfolio-settings-screen'
 import { PortfolioTransactionCreateScreen } from '@/features/portfolios/portfolio-transaction-create-screen'
+import { RecurringScreen } from '@/features/recurring/recurring-screen'
+import { mapRecurringItems, mapRecurringSummary } from '@/features/recurring/recurring-view-model'
+import { recurringItemFixture, recurringSummaryFixture } from '@/features/recurring/test-fixtures'
 import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
 import { ruleSchema } from '@/features/rules/rules-contract'
+import { TransactionImportColumnsScreen } from '@/features/transactions/transaction-import-columns-screen'
+import type { TransactionImportColumnsPhase } from '@/features/transactions/use-transaction-import'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -124,7 +132,7 @@ const scrollDown = async () => {
   expect(found.length).toBeGreaterThan(0)
   for (const scroller of found) {
     await fireEvent(scroller, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: PAGE.height } } })
-    await fireEvent(scroller, 'scroll', { nativeEvent: { contentOffset: { x: 0, y: SCROLLED } } })
+    await fireEvent(scroller, 'scroll', { nativeEvent: { contentOffset: { x: 0, y: SCROLLED }, contentSize: { width: 375, height: 5000 }, layoutMeasurement: { width: 375, height: PAGE.height } } })
   }
   scrollTo.mockClear()
   shown = []
@@ -152,6 +160,21 @@ const expectAnswerShown = async <F,>(form: (failure: F | null) => React.ReactEle
     await update(form(null))
     await update(form(failure))
   }, text)
+}
+/** Every label and text on the page, from top to bottom. */
+type Rendered = ReturnType<typeof screen.toJSON> | string
+const labelsOf = (node: Rendered | readonly Rendered[]): string[] => {
+  if (node === null) return []
+  if (typeof node === 'string') return [node]
+  if ('props' in node) return [...(typeof node.props.accessibilityLabel === 'string' ? [node.props.accessibilityLabel] : []), ...labelsOf(node.children as readonly Rendered[] ?? [])]
+  return node.flatMap((child) => labelsOf(child))
+}
+/** That these texts and labels come one after the other on the page. */
+const expectInOrder = (...texts: string[]) => {
+  const page = labelsOf(screen.toJSON())
+  const places = texts.map((text) => page.indexOf(text))
+  expect(places).not.toContain(-1)
+  expect(places).toEqual([...places].sort((a, b) => a - b))
 }
 const forbidden = () => Promise.reject(new ApiError('http', 403))
 const currencies = [{ currencyKey: 1, code: 'EUR', description: 'Euro' }]
@@ -665,3 +688,126 @@ it('brings a refused invite into view, each time', () => expectAnswerShown(
   (failure: 'household-full' | null) => <HouseholdJoinScreen joining={false} onCancel={noop} onJoin={noop} onRetry={noop} state={{ status: 'ready', invite: { email: 'test@example.com', householdName: 'Home', inviterName: 'Ana', role: 'member' }, failure }} />,
   'household-full', /household is full/,
 ))
+
+describe('a refusal in a list is brought into view where the button was pressed', () => {
+  it('for a ticker kept on the watchlist, each time', async () => {
+    const symbols = ['AAPL', 'MSFT', 'ZZZZ']
+    await expectAnswerShown(
+      (failedRemoval: string | null) => <WatchlistScreen failedRemoval={failedRemoval} onBack={noop} onRemove={noop} onRetry={noop} onSelectSymbol={noop} removingSymbol={null} state={{ status: 'loaded', rows: symbols.map((symbol) => ({ symbol, quote: null, quoteStatus: 'loading' })) }} />,
+      'MSFT', /Could not remove MSFT/,
+    )
+    expectInOrder('Remove MSFT from watchlist', 'Could not remove MSFT from your watchlist. Try again.', 'Remove ZZZZ from watchlist')
+  })
+
+  it('for an account that could not be moved, each time', async () => {
+    const accounts = ['Current', 'Savings', 'Travel'].map((accountName, index) => ({ accountId: index + 1, accountName, institutionDisplayName: null, isOwnedByViewer: true, isPrivate: false, source: 'manual' as const, csvImportFormat: null, originalBalance: 1, originalCurrencyCode: 'EUR', primaryCurrencyCode: 'EUR', convertedBalance: 1, refreshedAt: null }))
+    await open(<AccountsScreen onCreateAccount={noop} onLogout={noop} onRefresh={noop} onReorderAccounts={forbidden} onSelectAccount={noop} onViewTransactions={noop} state={{ status: 'loaded', data: { accounts, currencyCode: 'EUR' } }} />)
+    await press('Reorder')
+    await expectShownEachTime(() => press('Move Savings down'), /order could not be saved/)
+    expectInOrder('Move Savings down', 'The new order could not be saved.', 'Move Travel up')
+  })
+})
+
+describe('recurring payments', () => {
+  const rows = mapRecurringItems({ items: [
+    { ...recurringItemFixture, status: 'candidate', confidenceScore: 80 },
+    { ...recurringItemFixture, recurringSeriesKey: 8, displayName: 'Power bill', status: 'dismissed' },
+    { ...recurringItemFixture, recurringSeriesKey: 9, displayName: 'Gym' },
+  ] })
+  const refuse = async () => 'access' as const
+  const page = (shownRows = rows) => <RecurringScreen onBack={noop} onConfirm={refuse} onDismiss={refuse} onRefresh={noop} onRestore={refuse} onScan={refuse} onUpdate={refuse} state={{ status: 'loaded', rows: shownRows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} />
+  const message = 'You do not have access to run this action'
+
+  it.each([
+    ['Confirm Music service', 'Needs review', 'Upcoming'],
+    ['Restore Power bill', 'All recurring payments', 'Mark Gym as not recurring'],
+  ])('bring a refused "%s" into view by its button, each time', async (name, before, after) => {
+    await open(page())
+    await expectShownEachTime(() => press(name), /do not have access/)
+    expectInOrder(before, name, message, after)
+  })
+
+  it('show a refused dismissal in its question, which covers the page', async () => {
+    await open(page())
+    await press('Not recurring: Music service')
+    await press('Dismiss candidate')
+    expect(screen.getAllByText(message)).toHaveLength(1)
+    expectInOrder('Dismiss this candidate?', message, 'Keep candidate')
+    await press('Keep candidate')
+    expect(screen.queryByText(message)).toBeNull()
+  })
+
+  it('bring a refused edit into view in the editor, which covers the page, each time', async () => {
+    await open(page([rows[2]]))
+    await press('Edit details')
+    await fireEvent.changeText(screen.getByLabelText('Display name'), 'Climbing')
+    await expectShownEachTime(() => press('Save changes'), /do not have access/)
+    expect(screen.getAllByText(message)).toHaveLength(1)
+    expectInOrder('Edit recurring details', message)
+  })
+
+  it('bring a wrong amount into view, each time', async () => {
+    await open(page([rows[2]]))
+    await press('Edit details')
+    await fireEvent.changeText(screen.getByLabelText('Expected amount'), '-1')
+    await expectShownEachTime(() => press('Save changes'), /Expected amount/)
+  })
+
+  it.each([['Scan again', rows], ['Scan recurring payments', []]])('bring a refused "%s" into view by its button, each time', async (name, shownRows) => {
+    await open(page(shownRows))
+    await expectShownEachTime(async () => {
+      await press(name)
+      await press('Start scan')
+    }, /do not have access/)
+    expectInOrder(name, message)
+  })
+})
+
+describe('the assistant', () => {
+  const assistant = (props: Partial<AssistantScreenProps>) => (
+    <AssistantScreen busy={false} consentFailure={null} consentSaving={false} failure={null} input="" loadFailure={null} messages={[]} onApply={noop} onChangeInput={noop} onClose={noop} onDismiss={noop} onEnable={noop} onRetry={noop} onSend={noop} onStop={noop} pendingProposalId={null} provider="hosted" state="chat" {...props} />
+  )
+  const chat = (failure: 'general' | null) => assistant({
+    messages: [
+      { id: 1, role: 'assistant', text: 'Two changes.', proposals: [7, 8].map((id) => ({ decision: null, failure: id === 7 ? failure : null, item: { id, title: `Change ${id}`, source: null, expires: 'Expires soon', rows: [], unavailable: null } })) },
+    ],
+  })
+  const chatArea = () => screen.getByTestId('assistant-chat')
+
+  it('brings a refused consent into view, each time', () =>
+    expectAnswerShown((consentFailure: 'general' | null) => assistant({ state: 'consent', consentFailure }), 'general', /Couldn't turn on the assistant/))
+
+  it.each(['Apply', 'Dismiss'])('brings a refused "%s" into view under its proposal, each time', async (name) => {
+    const { update } = await open(chat(null))
+    await expectShownEachTime(async () => {
+      await press(`${name}: Change 7`)
+      await update(chat(null))
+      await update(chat('general'))
+    }, /Couldn't save that/)
+    expectInOrder('Dismiss: Change 7', "Couldn't save that. Try again.", 'Apply: Change 8')
+  })
+
+  it.each([
+    ['scrolled on to read', () => fireEvent(chatArea(), 'scrollBeginDrag', {})],
+    ['started to type', () => fireEvent.changeText(screen.getByTestId('assistant-input'), 'And')],
+  ])('leaves the chat where it is for someone who has %s', async (_name, moveOn) => {
+    const { update } = await open(chat(null))
+    await scrollDown()
+    await press('Apply: Change 7')
+    await moveOn()
+    await update(chat('general'))
+    expect(screen.getByText("Couldn't save that. Try again.")).toBeOnTheScreen()
+    expect(shown).toEqual([])
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+})
+
+describe("a statement import's columns", () => {
+  const mapping = { columns: { date: 0, description: 1, amount: 2 }, dateFormat: 'DMY' as const, decimalSeparator: ',' as const, headerRowIndex: 0, invertAmounts: false }
+  const columns = (failure: TransactionImportColumnsPhase['failure']) => (
+    <TransactionImportColumnsScreen locale="en" onBack={noop} onChooseAnother={noop} onContinue={noop} onMappingChange={noop} onRetryMatch={noop} onRetryRead={noop} state={{ phase: 'columns', fileName: 'january.csv', preview: { ambiguousDateFormat: false, headers: ['Date', 'Text', 'Amount'], invalidRows: 0, mapping, sample: [], source: 'columns', totalRows: 12 }, mapping, matched: mapping, busy: null, failure, unmatched: null }} />
+  )
+
+  it.each(['start', 'read'] as const)('bring a refused %s into view, each time', (step) =>
+    expectAnswerShown(columns, { step, reason: 'network' }, /Check your connection/))
+})

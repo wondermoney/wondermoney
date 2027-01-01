@@ -2,7 +2,7 @@ import { chargeReviews } from '@wondermoney/shared/recurring-review'
 import type { TFunction } from 'i18next'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
@@ -22,6 +22,7 @@ import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { ScrollIntoViewContext, useMessageInView, useRefusal, useScrollIntoView } from '@/components/ui/scroll-into-view'
 import { EmptyState, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text, type TextProps } from '@/components/ui/text'
@@ -65,6 +66,9 @@ export type RecurringViewState =
     agendaUnavailable?: boolean
   }
 export type RecurringActionResult = 'success' | 'unknown' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'invalid' | 'access' | 'category' | 'error'
+/** Why a change did not happen. An unknown result has its own notice, with Refresh. */
+type RecurringRefusal = Exclude<RecurringActionResult, 'success' | 'unknown'>
+const refusalOf = (outcome: RecurringActionResult | undefined): RecurringRefusal | null => (outcome === undefined || outcome === 'success' || outcome === 'unknown' ? null : outcome)
 export type RecurringScanResult = RecurringActionResult | { status: 'success'; counts: RecurringDetectionResult }
 type CategoryOption = Readonly<{ id: number; isSystemCategory?: boolean; name: string }>
 type Props = Readonly<{
@@ -105,7 +109,8 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [dismissRow, setDismissRow] = useState<RecurringRowViewModel | null>(null)
   const [editRow, setEditRow] = useState<RecurringRowViewModel | null>(null)
-  const [result, setResult] = useState<RecurringActionResult | null>(null)
+  /** A refused action and the payment it was for, or the scan: the message shows by the button that was pressed. */
+  const [refusal, setRefusal, refusalTurn] = useRefusal<Readonly<{ at: number | 'scan'; reason: RecurringRefusal }>>()
   const [scanConfirm, setScanConfirm] = useState(false)
   const [scanResult, setScanResult] = useState<RecurringDetectionResult | null>(null)
   const [scanSubmitting, setScanSubmitting] = useState(false)
@@ -116,13 +121,17 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
   const [selectedDay, setSelectedDay] = useState(today)
   const viewport = useInspectionViewport()
   const { ref: scrollRef } = viewport.scroll
+  const area = useScrollIntoView(scrollRef)
   const reviewY = useRef(0)
   const openedReview = useRef(false)
-  const run = async (action: (() => Promise<RecurringActionResult>) | undefined) => {
+  const refuse = (at: number | 'scan', outcome: RecurringActionResult) => {
+    const reason = refusalOf(outcome)
+    setRefusal(reason && { at, reason })
+  }
+  const run = async (id: number, action: ((id: number) => Promise<RecurringActionResult>) | undefined) => {
     if (!action) return
-    setResult(null)
-    const outcome = await action()
-    if (outcome !== 'success' && outcome !== 'unknown') setResult(outcome)
+    setRefusal(null)
+    refuse(id, await action(id))
   }
 
   const title = t('recurring.title')
@@ -187,165 +196,177 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
     </Section>
   ) : null
 
+  const refusalNotice = refusal ? <RefusalNotice key={refusalTurn} reason={refusal.reason} /> : null
+  const scanRefusal = refusal?.at === 'scan' ? refusalNotice : null
   const rowActions = (row: RecurringRowViewModel) => {
     const actions: React.ReactNode[] = []
     if (row.status === 'candidate') {
-      actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(onConfirm ? () => onConfirm(row.id) : undefined)} size="sm" testID="recurring-confirm" />)
+      actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(row.id, onConfirm)} size="sm" testID="recurring-confirm" />)
       actions.push(<Button accessibilityLabel={t('recurring.notRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.notRecurring')} onPress={() => setDismissRow(row)} size="sm" testID="recurring-dismiss" variant="outline" />)
     } else if (row.status === 'confirmed') {
       actions.push(<Button accessibilityLabel={t('recurring.markNotRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.markNotRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="ghost" />)
     } else if (row.status === 'dismissed') {
-      actions.push(<Button accessibilityLabel={t('recurring.restoreMerchant', { merchant: row.name })} disabled={writesDisabled} key="restore" label={t('recurring.restore')} onPress={() => void run(onRestore ? () => onRestore(row.id) : undefined)} size="sm" variant="outline" />)
+      actions.push(<Button accessibilityLabel={t('recurring.restoreMerchant', { merchant: row.name })} disabled={writesDisabled} key="restore" label={t('recurring.restore')} onPress={() => void run(row.id, onRestore)} size="sm" variant="outline" />)
     }
     actions.push(<Button accessibilityHint={row.name} accessibilityLabel={t('recurring.edit')} disabled={writesDisabled} key="edit" label={t('recurring.edit')} onPress={() => setEditRow(row)} size="sm" testID="recurring-edit" variant="ghost" />)
     // A quiet button's words start where the row's do.
-    return <View style={[styles.rowActions, row.status === 'confirmed' && styles.quietActions]}>{actions}</View>
+    return (
+      <>
+        <View style={[styles.rowActions, row.status === 'confirmed' && styles.quietActions]}>{actions}</View>
+        {refusal?.at === row.id ? <View style={styles.rowRefusal}>{refusalNotice}</View> : null}
+      </>
+    )
   }
 
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-    <ScrollView
-      contentContainerStyle={styles.content}
-      {...viewport.scroll}
-      refreshControl={<RefreshControl onRefresh={() => void onRefresh()} refreshing={state.refreshing} tintColor={palette.primary} />}
-    >
-      <View style={styles.page}>
-        <View style={styles.lead}>
-          <PageHeader
-            action={rows.length > 0 ? (
-              <IconButton
-                accessibilityLabel={scanLabel}
-                disabled={scanDisabled}
-                icon="refresh-cw"
-                loading={scanBusy}
-                onPress={() => setScanConfirm(true)}
-                style={styles.overflow}
-              />
-            ) : undefined}
-            provenance={state.summaryLoading ? undefined : checkedLine}
-            title={title}
-          />
+    <ScrollIntoViewContext value={area.scrollIntoView}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        {...viewport.scroll}
+        onLayout={(event) => { area.onLayout(event); viewport.scroll.onLayout() }}
+        onScroll={(event) => { area.onScroll(event); viewport.scroll.onScroll() }}
+        refreshControl={<RefreshControl onRefresh={() => void onRefresh()} refreshing={state.refreshing} tintColor={palette.primary} />}
+      >
+        <View style={styles.page}>
+          <View style={styles.lead}>
+            <PageHeader
+              action={rows.length > 0 ? (
+                <IconButton
+                  accessibilityLabel={scanLabel}
+                  disabled={scanDisabled}
+                  icon="refresh-cw"
+                  loading={scanBusy}
+                  onPress={() => setScanConfirm(true)}
+                  style={styles.overflow}
+                />
+              ) : undefined}
+              provenance={state.summaryLoading ? undefined : checkedLine}
+              title={title}
+            />
 
-          {canRetryRead || demoReadOnly || scanResult || (result && result !== 'success') ? (
-            <View style={styles.notices}>
-              {state.status === 'refresh-error' ? <Notice message={t('recurring.stale')} /> : null}
-              {demoReadOnly ? <Notice message={t('recurring.demoReadOnly')} /> : null}
-              {scanNeedsRefresh ? <Notice message={t('recurring.scan.unknown')} tone="warning" /> : null}
-              {state.itemsUnavailable ? <Notice message={t('recurring.itemsUnavailable')} /> : null}
-              {state.summaryUnavailable ? <Notice message={t('recurring.summaryUnavailable')} /> : null}
-              {canRetryRead ? <Button label={t(scanNeedsRefresh ? 'common.refresh' : 'common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" /> : null}
-              {scanResult ? <View accessibilityLiveRegion="polite" accessible style={[styles.quiet, { borderColor: palette.border }]}><Text variant="meta">{t('recurring.scan.result', scanResult)}</Text></View> : null}
-              {result && result !== 'success' ? <Notice message={t(`recurring.actionResult.${result}`)} tone="destructive" /> : null}
-            </View>
-          ) : null}
-
-          {state.summaryLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.summaryLoading')}</Text> : null}
-          {showsSummary ? (
-            <RecurringLead
-              currency={sharedCurrency}
-              locale={locale}
-              onReview={reviewRows.length > 0 ? () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true }) : undefined}
-              summary={summary}
-            >
-              {includedRows.length > 0 ? <CategoryImpact currencyOf={currencyOf} locale={locale} rows={includedRows} /> : null}
-            </RecurringLead>
-          ) : null}
-        </View>
-
-        {rows.length === 0 ? (
-          <>
-            {agenda}
-            {state.itemsLoading ? (
-              <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.itemsLoading')}</Text>
-            ) : state.itemsUnavailable ? null : <EmptyState
-              action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
-              message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
-              title={t('recurring.emptyTitle')}
-            />}
-          </>
-        ) : (
-          <>
-            {reviewRows.length > 0 ? (
-              <View onLayout={(event) => {
-                reviewY.current = event.nativeEvent.layout.y
-                if (openReview && !openedReview.current && !state.summaryLoading) {
-                  openedReview.current = true
-                  scrollRef.current?.scrollTo({ y: reviewY.current, animated: false })
-                }
-              }}>
-                <Section aside={formatNumber(reviewRows.length, locale)} title={t('recurring.needsReviewTitle')} variant="open">
-                  <List>
-                    {reviewRows.map((row, index) => {
-                      const fallback = row.amount ?? row.averageAmount ?? row.lastAmount
-                      const currency = currencyOf(row)
-                      const usually = fallback === null
-                        ? t('recurring.cadenceBasedEstimate')
-                        : t('recurring.usuallyPerCharge', { amount: money(fallback, currency, locale, hidden) })
-                      return (
-                        <ListRow
-                          actions={rowActions(row)}
-                          density="comfortable"
-                          figure={<RecurringAmount currency={currency} locale={locale} row={row} />}
-                          leading={<RecurringMark row={row} />}
-                          figureMeta={<Text tone="muted" variant="label">{t('recurring.paymentsSeen', { count: row.occurrenceCount })}</Text>}
-                          key={row.id}
-                          meta={[describe(row, t, locale), usually]}
-                          separated={index > 0}
-                          title={row.name}
-                        />
-                      )
-                    })}
-                  </List>
-                </Section>
+            {canRetryRead || demoReadOnly || scanResult || (scanRefusal && rows.length > 0) ? (
+              <View style={styles.notices}>
+                {state.status === 'refresh-error' ? <Notice message={t('recurring.stale')} /> : null}
+                {demoReadOnly ? <Notice message={t('recurring.demoReadOnly')} /> : null}
+                {scanNeedsRefresh ? <Notice message={t('recurring.scan.unknown')} tone="warning" /> : null}
+                {state.itemsUnavailable ? <Notice message={t('recurring.itemsUnavailable')} /> : null}
+                {state.summaryUnavailable ? <Notice message={t('recurring.summaryUnavailable')} /> : null}
+                {canRetryRead ? <Button label={t(scanNeedsRefresh ? 'common.refresh' : 'common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" /> : null}
+                {scanResult ? <View accessibilityLiveRegion="polite" accessible style={[styles.quiet, { borderColor: palette.border }]}><Text variant="meta">{t('recurring.scan.result', scanResult)}</Text></View> : null}
+                {rows.length > 0 ? scanRefusal : null}
               </View>
             ) : null}
 
-            {!hidden && state.status === 'loaded' && state.reviewAccounts
-              ? chargeReviews(rows, state.reviewAccounts).reduceRight<React.ReactNode>((next, review) => (
-                <ChargeReview viewport={viewport} key={review.change.id} review={review} locale={locale}>{next}</ChargeReview>
-              ), null)
-              : null}
-
-            <Section title={t('recurring.upcoming')} variant="open">
-              <Upcoming currencyOf={currencyOf} locale={locale} now={now} rows={includedRows} />
-            </Section>
-
-            {agenda}
-
-            {historyRows.length > 0 ? (
-              <Section title={t('recurring.allRecurringPayments')} variant="open">
-                <List>
-                  {historyRows.map((row, index) => (
-                    <ListRow
-                      actions={rowActions(row)}
-                      badge={row.status === 'confirmed' ? undefined : <StatusBadge row={row} />}
-                      density="comfortable"
-                      figure={<RecurringAmount currency={currencyOf(row)} locale={locale} row={row} />}
-                      figureMeta={<Text tone="muted" variant="label">{cadenceLabel(row, t)}</Text>}
-                      key={row.id}
-                      leading={<RecurringMark row={row} />}
-                      meta={[
-                        [typeLabel(row, t), row.categoryName ? translateCategoryName(row.categoryName, t, row.categoryIsSystem) : t('recurring.uncategorized')].join(', '),
-                        row.status === 'unknown' ? t('recurring.status.unknown') : null,
-                      ]}
-                      separated={index > 0}
-                      title={row.name}
-                    >
-                      <View style={styles.facts}>
-                        <Fact label={t('recurring.nextExpected')} value={formatDate(row.nextExpectedAt, locale)} />
-                        <Fact label={t('recurring.lastPaid')} value={formatDate(row.lastSeenAt, locale)} />
-                      </View>
-                    </ListRow>
-                  ))}
-                </List>
-              </Section>
+            {state.summaryLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.summaryLoading')}</Text> : null}
+            {showsSummary ? (
+              <RecurringLead
+                currency={sharedCurrency}
+                locale={locale}
+                onReview={reviewRows.length > 0 ? () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true }) : undefined}
+                summary={summary}
+              >
+                {includedRows.length > 0 ? <CategoryImpact currencyOf={currencyOf} locale={locale} rows={includedRows} /> : null}
+              </RecurringLead>
             ) : null}
-          </>
-        )}
-      </View>
-    </ScrollView>
-    <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { if (!dismissRow || !onDismiss) return; const outcome = await onDismiss(dismissRow.id); if (outcome === 'success') setDismissRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow?.id} row={dismissRow} />
-    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow || !onUpdate) return; const outcome = await onUpdate(editRow.id, metadata); if (outcome === 'success') setEditRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
-    <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setResult(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else if (outcome !== 'unknown') setResult(outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm} pending={scanSubmitting || scanBusy} />
+          </View>
+
+          {rows.length === 0 ? (
+            <>
+              {agenda}
+              {state.itemsLoading ? (
+                <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.itemsLoading')}</Text>
+              ) : state.itemsUnavailable ? null : <EmptyState
+                action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
+                message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
+                title={t('recurring.emptyTitle')}
+              />}
+              {scanRefusal}
+            </>
+          ) : (
+            <>
+              {reviewRows.length > 0 ? (
+                <View onLayout={(event) => {
+                  reviewY.current = event.nativeEvent.layout.y
+                  if (openReview && !openedReview.current && !state.summaryLoading) {
+                    openedReview.current = true
+                    scrollRef.current?.scrollTo({ y: reviewY.current, animated: false })
+                  }
+                }}>
+                  <Section aside={formatNumber(reviewRows.length, locale)} title={t('recurring.needsReviewTitle')} variant="open">
+                    <List>
+                      {reviewRows.map((row, index) => {
+                        const fallback = row.amount ?? row.averageAmount ?? row.lastAmount
+                        const currency = currencyOf(row)
+                        const usually = fallback === null
+                          ? t('recurring.cadenceBasedEstimate')
+                          : t('recurring.usuallyPerCharge', { amount: money(fallback, currency, locale, hidden) })
+                        return (
+                          <ListRow
+                            actions={rowActions(row)}
+                            density="comfortable"
+                            figure={<RecurringAmount currency={currency} locale={locale} row={row} />}
+                            leading={<RecurringMark row={row} />}
+                            figureMeta={<Text tone="muted" variant="label">{t('recurring.paymentsSeen', { count: row.occurrenceCount })}</Text>}
+                            key={row.id}
+                            meta={[describe(row, t, locale), usually]}
+                            separated={index > 0}
+                            title={row.name}
+                          />
+                        )
+                      })}
+                    </List>
+                  </Section>
+                </View>
+              ) : null}
+
+              {!hidden && state.status === 'loaded' && state.reviewAccounts
+                ? chargeReviews(rows, state.reviewAccounts).reduceRight<React.ReactNode>((next, review) => (
+                  <ChargeReview viewport={viewport} key={review.change.id} review={review} locale={locale}>{next}</ChargeReview>
+                ), null)
+                : null}
+
+              <Section title={t('recurring.upcoming')} variant="open">
+                <Upcoming currencyOf={currencyOf} locale={locale} now={now} rows={includedRows} />
+              </Section>
+
+              {agenda}
+
+              {historyRows.length > 0 ? (
+                <Section title={t('recurring.allRecurringPayments')} variant="open">
+                  <List>
+                    {historyRows.map((row, index) => (
+                      <ListRow
+                        actions={rowActions(row)}
+                        badge={row.status === 'confirmed' ? undefined : <StatusBadge row={row} />}
+                        density="comfortable"
+                        figure={<RecurringAmount currency={currencyOf(row)} locale={locale} row={row} />}
+                        figureMeta={<Text tone="muted" variant="label">{cadenceLabel(row, t)}</Text>}
+                        key={row.id}
+                        leading={<RecurringMark row={row} />}
+                        meta={[
+                          [typeLabel(row, t), row.categoryName ? translateCategoryName(row.categoryName, t, row.categoryIsSystem) : t('recurring.uncategorized')].join(', '),
+                          row.status === 'unknown' ? t('recurring.status.unknown') : null,
+                        ]}
+                        separated={index > 0}
+                        title={row.name}
+                      >
+                        <View style={styles.facts}>
+                          <Fact label={t('recurring.nextExpected')} value={formatDate(row.nextExpectedAt, locale)} />
+                          <Fact label={t('recurring.lastPaid')} value={formatDate(row.lastSeenAt, locale)} />
+                        </View>
+                      </ListRow>
+                    ))}
+                  </List>
+                </Section>
+              ) : null}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </ScrollIntoViewContext>
+    {dismissRow ? <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { setRefusal(null); const outcome = await onDismiss?.(dismissRow.id); if (outcome === 'success') setDismissRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow.id} row={dismissRow} /> : null}
+    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow) return null; setRefusal(null); const outcome = await onUpdate?.(editRow.id, metadata); if (outcome === 'success') setEditRow(null); return refusalOf(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
+    <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setRefusal(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else refuse('scan', outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm} pending={scanSubmitting || scanBusy} />
   </SafeAreaView>
 }
 
@@ -628,13 +649,19 @@ function ImpactLine({ name, children, ...text }: { name: string; children: React
   )
 }
 
-function Dialog({ title, message, children }: { title: string; message: string; children: React.ReactNode }) {
+function RefusalNotice({ reason }: { reason: RecurringRefusal }) {
+  const { t } = useTranslation()
+  return <Notice scrollIntoView message={t(`recurring.actionResult.${reason}`)} tone="destructive" />
+}
+
+function Dialog({ title, message, refusal = null, children }: { title: string; message: string; refusal?: RecurringRefusal | null; children: React.ReactNode }) {
   const palette = usePalette()
   return (
     <View accessibilityViewIsModal style={[styles.scrim, { backgroundColor: palette.scrim }]}>
       <View style={[styles.dialog, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}>
         <Text accessibilityRole="header" variant="section">{title}</Text>
         <Text tone="muted" variant="meta">{message}</Text>
+        {refusal ? <RefusalNotice reason={refusal} /> : null}
         <View style={styles.dialogActions}>{children}</View>
       </View>
     </View>
@@ -652,25 +679,30 @@ function ConfirmScan({ open, pending, onCancel, onConfirm }: { open: boolean; pe
   )
 }
 
-function ConfirmDismiss({ row, pending, onCancel, onConfirm }: { row: RecurringRowViewModel | null; pending: boolean; onCancel: () => void; onConfirm: () => Promise<void> }) {
+/** The dialog and the editor cover the page, so each shows why its own change was refused. */
+function ConfirmDismiss({ row, pending, onCancel, onConfirm }: { row: RecurringRowViewModel; pending: boolean; onCancel: () => void; onConfirm: () => Promise<RecurringRefusal | null> }) {
   const { t } = useTranslation()
-  if (!row) return null
+  const [refusal, setRefusal] = useState<RecurringRefusal | null>(null)
+  const confirm = async () => {
+    setRefusal(null)
+    setRefusal(await onConfirm())
+  }
   return (
-    <Dialog message={t('recurring.dismissConfirm.message', { name: row.name })} title={t('recurring.dismissConfirm.title')}>
+    <Dialog message={t('recurring.dismissConfirm.message', { name: row.name })} refusal={refusal} title={t('recurring.dismissConfirm.title')}>
       <Button disabled={pending} label={t('recurring.dismissConfirm.keep')} onPress={onCancel} variant="secondary" />
-      <Button disabled={pending} label={pending ? t('recurring.dismissing') : t('recurring.dismissConfirm.action')} onPress={onConfirm} variant="destructive" />
+      <Button disabled={pending} label={pending ? t('recurring.dismissing') : t('recurring.dismissConfirm.action')} onPress={confirm} variant="destructive" />
     </Dialog>
   )
 }
 
-function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
+function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<RecurringRefusal | null> }) {
   const palette = usePalette()
   return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onDirtyChange={onDirtyChange} onSave={onSave} pending={pending} row={row} /></View> : null
 }
 
 type Validation = Readonly<{ field: 'name' | 'amount' | 'range'; message: string }>
 
-function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
+function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<RecurringRefusal | null> }) {
   const { t, i18n } = useTranslation()
   // Amounts are read in the app's language ("1.234,56" in pt and es).
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -684,12 +716,14 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const [min, setMin] = useState(() => inputOf(row.amountMin))
   const [max, setMax] = useState(() => inputOf(row.amountMax))
   const [categoryKey, setCategoryKey] = useState<number | null>(row.categoryId)
-  const [validation, setValidation] = useState<Validation | null>(null)
+  const [validation, setValidation, validationTurn] = useRefusal<Validation>()
+  const [refusal, setRefusal, refusalTurn] = useRefusal<RecurringRefusal>()
   const confirms = row.status === 'candidate'
   const changed = useChangedSinceOpening([name, type, cadence, amountType, amount, min, max, categoryKey])
   useReportDirty(changed, onDirtyChange)
   const close = useDiscardOnClose({ dirty: changed, busy: pending, onClose: onCancel })
   const save = async () => {
+    setRefusal(null)
     const number = (value: string) => value.trim() === '' ? null : parseNumberInput(value, locale) ?? Number.NaN
     const expectedAmount = amountType === 'fixed' ? number(amount) : null
     const expectedAmountMin = amountType === 'variable' ? number(min) : null
@@ -715,13 +749,15 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
       onCancel()
       return
     }
-    await onSave(changes)
+    setRefusal(await onSave(changes))
   }
   const categoryOptions = [{ value: 0, label: t('recurring.editor.noCategory') }, ...categories.map((category) => ({ value: category.id, label: translateCategoryName(category.name, t, category.isSystemCategory) }))]
   const currentCategory = categoryOptions.find((option) => option.value === (categoryKey ?? 0))?.label ?? row.categoryName ?? t('recurring.editor.noCategory')
   const errorFor = (field: Validation['field']) => (validation?.field === field ? validation.message : null)
   const amountRow = (label: string, value: string, onChange: (next: string) => void, field: Validation['field']) => (
-    <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0" value={value} />
+    <FieldInView error={errorFor(field)} turn={validationTurn}>
+      <FormTextRow editable={!pending} error={errorFor(field)} inputMode="decimal" label={label} onChangeText={onChange} placeholder="0" value={value} />
+    </FieldInView>
   )
   // A flow inside the screen: the form bar's ✕ closes it, ✓ saves.
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -738,7 +774,9 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     <FormScrollView contentContainerStyle={styles.editor}>
       {confirms ? <Text tone="muted" variant="meta">{t('recurring.editor.confirms')}</Text> : null}
       <FormGroup>
-        <FormTextRow editable={!pending} error={errorFor('name')} label={t('recurring.editor.name')} maxLength={255} onChangeText={setName} value={name} />
+        <FieldInView error={errorFor('name')} turn={validationTurn}>
+          <FormTextRow editable={!pending} error={errorFor('name')} label={t('recurring.editor.name')} maxLength={255} onChangeText={setName} value={name} />
+        </FieldInView>
         <FormSelectRow
           disabled={pending}
           label={t('recurring.editor.type')}
@@ -786,8 +824,15 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
           />
         )}
       </FormGroup>
+      {refusal ? <RefusalNotice key={refusalTurn} reason={refusal} /> : null}
     </FormScrollView>
   </SafeAreaView>
+}
+
+/** A field whose error is the only answer to Save: it scrolls into view with it. */
+function FieldInView({ error, turn, children }: { error: string | null; turn: number; children: React.ReactNode }) {
+  const ref = useMessageInView<ViewInstance>(error, turn)
+  return <View ref={ref}>{children}</View>
 }
 
 const styles = StyleSheet.create({
@@ -807,6 +852,7 @@ const styles = StyleSheet.create({
   chargeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[3] },
   quietActions: { marginTop: themeTokens.spacing[1], marginBottom: -themeTokens.spacing[2], marginLeft: -themeTokens.spacing[3] },
+  rowRefusal: { marginTop: themeTokens.spacing[3] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], marginTop: themeTokens.spacing[2] },
   // With large text the date goes under its label instead of off the screen.
   fact: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', columnGap: themeTokens.spacing[1] },

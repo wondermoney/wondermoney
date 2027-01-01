@@ -1,7 +1,9 @@
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -33,6 +35,7 @@ export type WatchlistScreenProps = {
   onRemove: (symbol: string) => void
   /** The symbol whose remove mutation is currently in flight, or null if none is. */
   removingSymbol: string | null
+  /** The symbol whose last removal was refused; its row says so. */
   failedRemoval?: string | null
 }
 
@@ -64,13 +67,12 @@ export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, refres
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[marketsStyles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={marketsStyles.content}>
+      <FormScrollView contentContainerStyle={marketsStyles.content}>
         <View style={marketsStyles.page}>
           <PageHeader title={t('navigation.watchlist')} />
           {refreshFailed ? (
             <Notice action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('watchlist.refreshFailed')} />
           ) : null}
-          {failedRemoval ? <Notice message={t('watchlist.removeFailed', { symbol: failedRemoval })} tone="destructive" /> : null}
 
           {state.status === 'empty' ? (
             <View style={styles.emptyGroup}>
@@ -83,35 +85,41 @@ export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, refres
           {state.status === 'loaded' ? (
             <View style={styles.list}>
               {state.rows.map((row, index) => (
-                <TickerRow
-                  action={(
-                    <Button
-                      disabled={removingSymbol !== null}
-                      icon="star-filled"
-                      label={t('watchlist.remove', { symbol: row.symbol })}
-                      loading={removingSymbol === row.symbol}
-                      onPress={() => onRemove(row.symbol)}
-                      size="icon"
-                      variant="ghost"
-                    />
-                  )}
-                  key={row.symbol}
-                  onPress={() => onSelectSymbol(row.symbol)}
-                  row={row}
-                  separated={index > 0}
-                />
+                <Fragment key={row.symbol}>
+                  <TickerRow
+                    action={(
+                      <Button
+                        disabled={removingSymbol !== null}
+                        icon="star-filled"
+                        label={t('watchlist.remove', { symbol: row.symbol })}
+                        loading={removingSymbol === row.symbol}
+                        onPress={() => onRemove(row.symbol)}
+                        size="icon"
+                        variant="ghost"
+                      />
+                    )}
+                    onPress={() => onSelectSymbol(row.symbol)}
+                    row={row}
+                    separated={index > 0}
+                  />
+                  {/* By the star that was pressed: the top of a long list is out of view. */}
+                  {failedRemoval === row.symbol ? (
+                    <View style={styles.refusal}><Notice scrollIntoView message={t('watchlist.removeFailed', { symbol: row.symbol })} tone="destructive" /></View>
+                  ) : null}
+                </Fragment>
               ))}
               {/* Each row says it has no data; this asks again for all of them. */}
               {onRetryQuotes ? <Button label={t('watchlist.retryQuotes')} onPress={onRetryQuotes} size="sm" style={styles.retry} variant="outline" /> : null}
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
+  refusal: { paddingBottom: themeTokens.spacing[3] },
   // Flat rows with hairlines between them; no rule above the list.
   list: { width: '100%' },
   emptyGroup: { alignItems: 'flex-start', gap: themeTokens.spacing[3] },

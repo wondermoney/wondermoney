@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
 import { ImportGuidance } from '@/features/imports/import-guidance'
@@ -9,6 +9,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
@@ -74,7 +75,7 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content} testID="transaction-import-columns">
+      <FormScrollView contentContainerStyle={styles.content} testID="transaction-import-columns">
         <View style={styles.page}>
           <BackControl disabled={busy === 'starting'} fallback="/accounts/transactions" onPress={onBack} />
           <PageHeader title={t('transactionImport.title')} />
@@ -88,6 +89,8 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
             <Notice
               action={canReadAgain ? <Button disabled={busy !== null} label={t('transactionImport.tryAgain')} onPress={onRetryRead} size="sm" variant="outline" /> : undefined}
               message={t(`transactionImport.failures.${failure.reason}`)}
+              // The pickers and Continue are below it, often a screen away.
+              scrollIntoView
               tone="destructive"
             />
           ) : null}
@@ -115,7 +118,7 @@ export function TransactionImportColumnsScreen({ state, locale, onMappingChange,
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
 
       <View style={[styles.footer, { borderTopColor: palette.border, backgroundColor: palette.background }]}>
         {busy === 'reading' ? (
