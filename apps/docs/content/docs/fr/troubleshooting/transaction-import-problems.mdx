@@ -1,0 +1,53 @@
+---
+title: Problèmes d’import de transactions
+description: Les étapes pour comprendre un problème d’import de transactions dans WonderMoney.
+---
+
+Un fichier illisible est refusé avec un message d’erreur au lieu d’être importé en silence : vous pouvez ainsi le corriger et réessayer.
+
+<DocsImage
+  src="/images/docs/troubleshooting/transaction-import-problems-error-state.png"
+  alt="Fenêtre d’import de transactions après l’ajout d’un fichier non reconnu, demandant de choisir les colonnes de la date, de la description et du montant."
+  width={1440}
+  height={900}
+  caption="Quand WonderMoney ne sait pas quelles colonnes contiennent la date, la description et le montant, il vous demande de les choisir avant l’import."
+/>
+
+## Symptômes [#symptoms]
+
+- Un fichier à importer est refusé.
+- L’import se termine, mais les transactions n’apparaissent pas.
+- Certaines lignes sont ignorées.
+- Les dates, les montants ou les descriptions semblent faux après l’import.
+
+## À vérifier [#what-to-check]
+
+- Si le format du fichier convient à l’outil d’import.
+- Si les noms des colonnes et les séparateurs sont corrects.
+- Si le fichier contient des lignes en double ou vides.
+- Si le compte et la période correspondent aux données voulues.
+
+## À essayer [#what-to-try]
+
+1. Si possible, exportez à nouveau le fichier depuis la source.
+2. Supprimez les lignes en double et les lignes vides.
+3. Vérifiez l’association des colonnes avant de confirmer l’import.
+4. Essayez un fichier plus petit pour isoler le problème.
+
+## Transactions semblables et doublons [#similar-transactions-and-duplicates]
+
+WonderMoney reconnaît une ligne déjà importée par l’identifiant ou la référence de la banque quand le fichier en a un (un `FITID` OFX, une référence CAMT.053), et sinon par une empreinte formée de détails comme sa date et son montant. Un petit nombre comme identifiant (1, 2, 3…) ne suffit pas à lui seul, car beaucoup de fichiers ne font que numéroter leurs lignes et recommencent à l’export suivant : WonderMoney compare le fichier au compte pour savoir si la numérotation a recommencé. Si c’est le cas, les lignes sont reconnues par leur date, leur montant et leur description ; sinon, ou en cas de doute, une ligne qui a changé depuis son import, comme un paiement par carte que la banque a maintenant comptabilisé, est listée comme doublon possible. Cela vaut pour tout le fichier : si une seule transaction y a comme identifiant un nombre plus long ou un code avec des chiffres, les identifiants décident à eux seuls des lignes déjà importées. Dans un fichier à petits nombres, une ligne dont l’identifiant n’a pas de chiffres, comme un total, est listée mais n’est importée que si vous l’incluez. Les lignes d’un même fichier qui partagent ces détails sont comptées séparément : deux achats du même montant le même jour sont donc importés tous les deux. Une ligne déjà importée est listée dans la vérification comme **Déjà dans le compte** et ignorée, sauf si vous l’incluez ; la transaction du compte reste telle quelle.
+
+Une ligne de même montant qu’une transaction déjà dans le compte, à 3 jours d’écart au plus, est listée dans la vérification comme doublon possible, à côté de la transaction à laquelle elle ressemble. Elle est ignorée, sauf si vous l’incluez ; consultez [Doublons possibles](/fr/docs/accounts-transactions/import-transactions-csv#possible-duplicates).
+
+Pour en savoir plus sur la façon dont les transactions sont reconnues et enregistrées, consultez [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions).
+
+## Quand contacter l’assistance [#when-to-contact-support]
+
+Contactez l’assistance si le fichier suit le format demandé mais que les imports échouent encore, ou si l’import crée des transactions fausses que vous ne pouvez pas corriger à la main.
+
+
+## Pages liées [#related-pages]
+
+- [Problèmes de connexion bancaire](/fr/docs/troubleshooting/bank-connection-problems)
+- [Contacter l’assistance](/fr/docs/troubleshooting/contact-support)

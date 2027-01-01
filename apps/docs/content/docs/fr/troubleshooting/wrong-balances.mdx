@@ -1,0 +1,46 @@
+---
+title: Soldes incorrects
+description: Recalculez les soldes d’un compte quand son solde successif ou son total semble faux.
+---
+
+Chaque transaction d’un compte porte un solde successif : ce que le compte contenait juste après elle. Si ces chiffres ne concordent plus, **Recalculer les soldes** les reconstruit entièrement.
+
+## Symptômes [#symptoms]
+
+- Le solde à côté d’une transaction n’est pas le précédent plus le montant de la transaction.
+- Le solde d’un compte ne correspond pas à son solde initial plus ses transactions.
+- Le graphique de l’historique du solde fait un saut un jour sans transaction.
+- Un compte dans une autre devise n’affiche pas de solde converti, ou en affiche un qui ne suit plus le taux de change.
+
+## À vérifier [#what-to-check]
+
+- Si une transaction en attente est concernée. Les transactions en attente et expirées ne comptent pas dans le solde successif avant d’être comptabilisées. Celles que vous avez ajoutées et que [la banque n’a pas encore envoyées](/fr/docs/accounts-transactions/understand-transactions#expected-balance) non plus.
+- Pour un compte connecté à une banque, si la dernière synchronisation s’est terminée. Son solde est celui qu’indique votre banque.
+- Pour un compte manuel ou importé, si le solde initial est juste. C’est le solde saisi à la création du compte, et vous pouvez [le corriger](/fr/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## À essayer [#what-to-try]
+
+1. Sur le web, ouvrez le menu sur la page du compte, ou à côté du compte dans **Comptes**, et choisissez **Recalculer les soldes**. Sur mobile, ouvrez le compte, touchez le menu des actions et choisissez **Recalculer les soldes**.
+2. Confirmez. Le calcul se fait en arrière-plan : vous pouvez fermer la fenêtre ou quitter l’écran.
+3. À la fin, un message indique combien de transactions ont été corrigées et montre le solde avant et après. « Soldes vérifiés : ils étaient déjà justes » signifie qu’il n’y avait rien à corriger.
+
+Ce que fait le calcul :
+
+- Un compte manuel ou importé part de son solde initial et ajoute chaque transaction comptabilisée par ordre de date. Le résultat devient le solde du compte.
+- Un compte connecté à une banque remonte le temps à partir du solde qu’indique votre banque, qui n’est jamais modifié.
+- Si un compte perd sa connexion bancaire, il garde le dernier solde de la banque. Les nouveaux paiements que vous saisissez ou importez ensuite changent ce solde. Une synchronisation tardive, ou un nouveau taux de change pour un paiement que la banque avait déjà compté, ajuste plutôt le solde initial, sauf si vous l’avez fixé vous-même.
+- Les montants enregistrés sans taux de change sont convertis à nouveau là où un taux existe désormais, et le solde dans votre devise est actualisé au dernier taux.
+- Une transaction encore dans une autre devise que celle du compte est [convertie dans la devise du compte](/fr/docs/accounts-transactions/currencies-exchange-rates#purchases-in-another-currency-than-the-account), et son propre montant est gardé comme montant d’origine. Sans taux de change, elle cesse de compter dans le solde, si elle y comptait, jusqu’à l’arrivée d’un taux.
+- Rien d’autre ne change dans les transactions (dates, descriptions, catégories), et rien ne change sur un compte déjà juste : vous pouvez donc recommencer sans risque.
+
+Tout membre du foyer qui peut modifier le compte peut le recalculer ; un membre qui peut seulement le voir, ou un lecteur, ne le peut pas. Chaque compte peut être recalculé une fois par minute.
+
+## Quand contacter l’assistance [#when-to-contact-support]
+
+Contactez l’assistance si les soldes sont encore faux après un nouveau calcul. Si une transaction manque ou apparaît deux fois, consultez d’abord [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems) ; si c’est le solde indiqué par la banque qui est faux, consultez [Problèmes de connexion bancaire](/fr/docs/troubleshooting/bank-connection-problems).
+
+## Pages liées [#related-pages]
+
+- [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems)
+- [Problèmes de connexion bancaire](/fr/docs/troubleshooting/bank-connection-problems)
+- [Contacter l’assistance](/fr/docs/troubleshooting/contact-support)
