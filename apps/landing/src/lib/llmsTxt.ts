@@ -23,7 +23,7 @@ import { getTranslations } from "./translations"
 export type LlmsGuide = Readonly<{ slug: string; title: string; excerpt: string }>
 
 /** Languages docs.wonder.money is written in; the rest read the English docs. */
-const DOCS_LANGS: ReadonlyArray<Lang> = ["en", "pt", "es", "de"]
+const DOCS_LANGS: ReadonlyArray<Lang> = ["en", "pt", "es", "de", "fr"]
 
 const LANGUAGE_NAMES: Record<Lang, string> = {
 	pt: "Português",

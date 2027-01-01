@@ -1,0 +1,67 @@
+---
+title: Utiliser l’application mobile avec votre serveur
+description: Connectez l’application WonderMoney pour iOS et Android à votre propre serveur.
+---
+
+L’application WonderMoney fonctionne avec tout serveur WonderMoney, pas seulement wonder.money.
+
+## Connecter l’application avec un QR code [#connect-the-app-with-a-qr-code]
+
+Le moyen le plus rapide de connecter l’application est de scanner un code depuis l’application web de votre serveur : rien n’est à taper sur le clavier d’un téléphone.
+
+1. Dans l’application web, ouvrez **Réglages → Sécurité**.
+2. Sous **Connecter l’application mobile**, sélectionnez **Afficher le QR code**.
+3. Dans l’application, allez à l’écran de connexion (**J’ai déjà un compte** sur le premier écran), touchez **Connecter votre serveur** sous **Vous auto-hébergez WonderMoney ?**, puis **Scanner le code**, et pointez l’appareil photo vers le code.
+
+Le code fonctionne une fois et expire après deux minutes ; s’il a expiré, affichez-en un nouveau. Quand l’authentification à deux facteurs est activée pour votre compte, saisissez le code de votre application d’authentification sur le web avant que le QR code n’apparaisse. Le téléphone ne le demande pas, car la session web l’a déjà validé.
+
+Scanner avec l’appareil photo du téléphone fonctionne aussi : le code est un lien `wondermoney://` qui ouvre l’application. Avant de connecter le téléphone, l’application montre l’adresse du serveur que nomme le code et attend votre confirmation, et elle refuse le code d’une autre application ou d’un serveur qui n’est pas WonderMoney.
+
+## Connecter l’application à la main [#connect-the-app-by-hand]
+
+1. Ouvrez l’application et allez à l’écran de connexion (**J’ai déjà un compte** sur le premier écran).
+2. Sous **Vous auto-hébergez WonderMoney ?**, touchez **Connecter votre serveur**.
+3. Saisissez l’adresse de votre serveur, l’`API_URL` de votre `.env` ; avec un seul nom d’hôte, c’est la même adresse que l’application web, par exemple `money.example.com`.
+4. Touchez **Connecter**, puis connectez-vous avec votre compte sur ce serveur.
+
+L’application vérifie l’adresse avant de l’enregistrer. Si le serveur est injoignable, n’est pas un serveur WonderMoney ou demande une version plus récente de l’application, celle-ci vous le signale et garde le serveur précédent.
+
+## Appareils associés [#paired-devices]
+
+**Réglages → Sécurité → Appareils** liste les téléphones connectés à votre compte, avec leur dernière activité. **Révoquer** déconnecte aussitôt ce téléphone ; il doit scanner un nouveau code pour se reconnecter.
+
+## Notifications push [#push-notifications]
+
+L’application peut montrer les alertes de budget, les rappels de relevé de carte à payer et les alertes de connexion bancaire sous forme de notifications push. Votre serveur n’a besoin d’aucun réglage pour cela (consultez [Configurer votre instance](/fr/docs/self-hosting/configure#push-notifications)). Ouvrez **Réglages → Notifications** dans l’application : chaque catégorie push est désactivée jusqu’à ce que vous l’activiez, et le téléphone demande l’autorisation la première fois. L’application propose aussi une fois les alertes de connexion bancaire, après la connexion d’une banque. Le rappel du bilan hebdomadaire est distinct, sous [Fonctionnalités expérimentales](/fr/docs/settings-security-privacy/preview-features#weekly-review). **Envoyer une notification de test** vérifie tout le chemin. Toucher une notification ouvre l’écran dont elle parle. Vous déconnecter retire le téléphone, et le révoquer sous **Appareils** aussi.
+
+### Les versions de l’application que votre serveur peut joindre [#which-app-builds-your-server-can-reach]
+
+Les notifications passent par le service push d’Expo. Le jeton push d’un téléphone appartient au projet Expo à partir duquel l’application a été construite, et ce projet détient les identifiants push d’Apple et de Google. Pour l’application WonderMoney publiée, c’est le projet de l’équipe de WonderMoney, pas le vôtre.
+
+Par défaut, Expo accepte une demande push pour un jeton sans vérifier qui l’envoie. Le propriétaire du projet peut activer la sécurité renforcée des notifications push, et Expo refuse dès lors les demandes sans jeton d’accès valable pour ce projet. Votre serveur ne joint donc les téléphones avec l’application publiée que tant que ce projet laisse la sécurité renforcée désactivée, ou si son propriétaire vous donne un jeton d’accès à définir dans `EXPO_ACCESS_TOKEN`. L’un comme l’autre peut changer sans préavis.
+
+Pour ne pas en dépendre, construisez l’application à partir du code source avec votre propre projet Expo et vos propres identifiants push Apple et Firebase (`apps/mobile/README.md`, « EAS configuration »). Votre serveur envoie alors vers votre propre version ; définissez `EXPO_ACCESS_TOKEN` si vous activez la sécurité renforcée dans votre compte Expo.
+
+## Clés d’accès [#passkeys]
+
+Une clé d’accès appartient au nom d’hôte de votre application web (celui d’`APP_URL`), et un téléphone ne la propose à une application que si ce nom d’hôte se porte garant de l’application et si l’application a été construite pour la demander. L’application WonderMoney publiée est construite pour wonder.money seulement. Avec votre serveur, elle masque **Utiliser une clé d’accès (passkey)** et **Ajouter une clé d’accès**, et la connexion se fait plutôt avec un mot de passe, Google, Apple ou l’authentification unique. Les clés d’accès continuent de fonctionner dans votre application web, et l’application mobile les liste toujours et peut les supprimer.
+
+Pour utiliser les clés d’accès dans l’application avec votre propre serveur, construisez l’application à partir du code source (`apps/mobile/README.md`, « Passkeys ») et définissez :
+
+| Où | Variable | Valeur |
+| --- | --- | --- |
+| Construction de l’application | `WONDERMONEY_PASSKEY_DOMAINS` | Le nom d’hôte de votre application web, par exemple `money.example.com`. Sur iOS, l’App ID a besoin de la capacité Associated Domains. |
+| Application web | `IOS_APP_TEAM_ID`, `IOS_APP_BUNDLE_ID` | L’identifiant de votre équipe Apple Developer et le bundle ID de l’application. L’application web les sert sous `/.well-known/apple-app-site-association`. |
+| Application web | `ANDROID_APP_PACKAGE`, `ANDROID_APP_CERT_SHA256` | Le nom de paquet de l’application et les empreintes SHA-256 de ses certificats de signature, séparées par des virgules (`AB:CD:…`, comme les affichent `keytool` ou la Play Console). L’application web les sert sous `/.well-known/assetlinks.json`. |
+| API | `ANDROID_APP_CERT_SHA256` | Les mêmes empreintes. Android indique qu’une clé d’accès d’une application vient de `android:apk-key-hash:` suivi de l’empreinte du certificat, pas de votre adresse web : l’API n’accepte donc cette origine que pour ces certificats. |
+
+Avec l’installation Docker Compose, toutes vont dans `.env`. Avec le chart Helm, celles de l’application web vont dans `webExtraEnv` et celles de l’API dans `extraEnv`. Tant qu’elles ne sont pas définies, les deux adresses `/.well-known` répondent 404 et rien ne change. Gardez `APP_URL` sur le port HTTPS par défaut : iOS indique que les clés d’accès de l’application viennent de `https://` suivi du nom d’hôte, sans port.
+
+## Conditions [#requirements]
+
+- Le téléphone doit pouvoir joindre l’API. En pratique, cela signifie HTTPS sur un nom d’hôte public ; consultez [HTTPS et domaines](/fr/docs/self-hosting/https-and-domains).
+- Les fonctionnalités que votre serveur n’a pas configurées, comme la lecture des reçus ou les données de marché, sont aussi masquées dans l’application.
+
+## Revenir à wonder.money [#go-back-to-wondermoney]
+
+Sur l’écran de connexion, touchez **Connecter votre serveur** sous **Vous auto-hébergez WonderMoney ?**, puis **Utiliser le serveur par défaut**.
