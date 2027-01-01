@@ -1184,6 +1184,7 @@
       "message": "Volta a Contas e escolhe uma conta"
     },
     "reviewResult": {
+      "busy": "As transferências estão a ser associadas neste momento. Tenta novamente daqui a pouco.",
       "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
       "demo": "Os perfis de demonstração são apenas de leitura. As transações selecionadas não foram alteradas",
       "read-only": "$t(common.householdReadOnly)",
@@ -1364,6 +1365,7 @@
       "emptySearch": "Nenhuma transação do banco corresponde a “{{search}}”.",
       "loadError": "Não foi possível carregar as transações do banco.",
       "links": {
+        "transfer": "outra transferência",
         "loan_repayment": "um pagamento de empréstimo",
         "reimbursement": "um reembolso",
         "expense_group": "um grupo de despesas",
@@ -1408,6 +1410,20 @@
       "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
       "keep": "Manter",
       "remove": "Eliminar",
+      "changed": {
+        "updateTitle": "Atualizar a transação de entrada?",
+        "update": "Atualizar",
+        "differs": "A transação de entrada é de {{entry}}, mas este pagamento passa a {{payment}}.",
+        "received": "A transação de entrada é de {{entry}} e este pagamento passa a {{payment}}. Introduz o montante que chegou ou mantém a transação como está.",
+        "ends": "Com este montante, o pagamento deixa de ser uma transferência enviada. Se mantiveres a transação de entrada de {{entry}}, conta como receita.",
+        "endsKept": "Com este montante, o pagamento deixa de ser uma transferência enviada. A transação de entrada de {{entry}} fica na sua conta.",
+        "staysTitle": "Guardar sem alterar a transação de entrada?",
+        "linked": "Continua com {{entry}}, porque está associada a um reembolso, a um pagamento de empréstimo ou a um grupo de despesas.",
+        "closed": "Continua com {{entry}}, porque a conta dela está encerrada.",
+        "connected": "Continua com {{entry}}, porque a conta dela está ligada a um banco.",
+        "readOnly": "Continua com {{entry}}, porque só podes ver a conta dela.",
+        "stays": "Continua com {{entry}}."
+      },
       "previewError": "Não foi possível verificar o destino. Tenta novamente.",
       "continue": "Continuar",
       "noDestination": "Não indicado",

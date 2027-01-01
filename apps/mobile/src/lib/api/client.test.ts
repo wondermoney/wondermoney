@@ -282,6 +282,32 @@ describe('API client', () => {
     expect((error as Error).message).not.toContain('Merchant')
   })
 
+  const asked = { answers: 'keep,update', entryAmount: '100', entryCurrency: 'USD', paymentAmount: '-60.5', paymentCurrency: 'EUR', question: '0123456789abcdef0123456789abcdef', reason: 'currency', suggestedAmount: '65.25' }
+
+  it('keeps the question about the entry added with a transfer out of the message and the error\'s own fields', async () => {
+    const { client } = setup(async () => ({ status: 409, body: { code: 'transfer_decision_required', details: asked } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught) as ApiError
+    expect(error.pairedEntryQuestion).toEqual({ ...asked, answers: ['update', 'keep'], entryAmount: 100, paymentAmount: 60.5, suggestedAmount: 65.25 })
+    expect(`${error.message}${JSON.stringify(error)}${Object.keys(error).join()}`).not.toMatch(/65\.25|pairedEntryQuestion/)
+  })
+
+  it.each([
+    ['no details, as on undo', undefined],
+    ['no answer it knows', { ...asked, answers: 'split' }],
+    ['a malformed amount', { ...asked, entryAmount: 'many' }],
+    ['no name for the question', { ...asked, question: '' }],
+  ])('has no such question with %s', async (_case, details) => {
+    const { client } = setup(async () => ({ status: 409, body: { code: 'transfer_decision_required', ...(details && { details }) } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught) as ApiError
+    expect(error.serverCode).toBe('transfer_decision_required')
+    expect(error.pairedEntryQuestion).toBeUndefined()
+  })
+
+  it('leaves a reason from a newer server unsaid', async () => {
+    const { client } = setup(async () => ({ status: 409, body: { code: 'transfer_decision_required', details: { ...asked, reason: 'somethingNew' } } }))
+    await expect(client.read(okEndpoint)).rejects.toMatchObject({ pairedEntryQuestion: { reason: 'other' } })
+  })
+
   it('keeps the most an amount can be, with its currency, out of a report of the error', async () => {
     const { client } = setup(async () => ({ status: 400, body: { code: 'transaction_amount_above_original', details: { currency: 'EUR', max: '1234.56' } } }))
     const error = await client.read(okEndpoint).catch((caught: unknown) => caught)

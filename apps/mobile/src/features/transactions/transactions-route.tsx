@@ -41,6 +41,7 @@ import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transactions'
 import { useReturnVisit } from '@/features/net-worth/return-visit-provider'
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
+import { usePairedEntryQuestion } from './use-paired-entry-question'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
 import { useRemoveTransactionSplits, useSetTransactionSplits } from './use-transaction-splits'
 import { useTransactionTypeNames } from './use-transaction-types'
@@ -64,6 +65,8 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'cancelled') return 'cancelled'
   if (error.code === 'network') return 'network'
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
+  // Nothing was changed: transfers are being matched.
+  if (error.code === 'http' && error.serverCode === 'transfer_matching_busy') return 'busy'
   // The transaction is shared in an expense group, whose shares are its split.
   if (error.code === 'http' && error.serverCode === 'transfer_match_review') return 'ambiguous'
   if (error.code === 'http' && error.serverCode === 'transaction_in_expense_group') return 'in-group'
@@ -138,7 +141,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const categoriesQuery = useCategories()
   const mutation = useTransactionBulkActions()
   const deletion = useDeleteTransactions()
-  const amountMutation = useEditTransactionAmount()
+  const pairedEntryQuestion = usePairedEntryQuestion()
+  const amountMutation = useEditTransactionAmount(pairedEntryQuestion.ask)
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
   const transferMutation = useEditTransactionTransfer()
@@ -252,6 +256,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       await amountMutation.mutateAsync({ transactionId, updatedAmount, description, ...(transactionDate === undefined ? {} : { transactionDate }), ...(settlementCurrency === undefined ? {} : { settlementCurrency }) })
       return 'success'
     } catch (error) {
+      if (error instanceof PairedEntryUndecided) return 'dismissed'
       return classifyEdit(error, blockAccess)
     }
   }
@@ -435,6 +440,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       transaction={groupShareRow}
     />
   ) : null}
+  {pairedEntryQuestion.sheet}
   <RuleEditorSheet
     onClose={() => setRuleSeed(null)}
     onSaved={(rule) => {

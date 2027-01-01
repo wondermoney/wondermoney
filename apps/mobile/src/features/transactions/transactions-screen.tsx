@@ -77,9 +77,9 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | 'error'
-/** What an edit of a transaction came to; for an amount above the original one, the most it can be. */
-export type EditAmountResult = ReviewResult | Readonly<{ max: number; currency: string }>
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'busy' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | 'error'
+/** What an edit of a transaction came to; for an amount above the original one, the most it can be. Dismissed: a question was cancelled and nothing was saved. */
+export type EditAmountResult = ReviewResult | 'dismissed' | Readonly<{ max: number; currency: string }>
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -383,7 +383,7 @@ function TransactionsContent({
   const [reviewingId, setReviewingId] = useState<number | null>(null)
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null)
   /** Why the last change to one row was refused. Shown on that row: the top of the list may be far away. */
-  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: EditAmountResult }> | null>(null)
+  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: Exclude<EditAmountResult, 'dismissed'> }> | null>(null)
   const [editingAmountId, setEditingAmountId] = useState<number | null>(null)
   const [amountDraft, setAmountDraft] = useState('')
   const [descriptionDraft, setDescriptionDraft] = useState('')
@@ -512,7 +512,7 @@ function TransactionsContent({
         : changedDate !== undefined
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
         : await onEditAmount(item.id, changedAmount, changedDescription)
-      setRowRefusal(result === 'success' ? null : { transactionId: item.id, result })
+      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: item.id, result })
       setAmountSubmitting(false)
       if (result === 'success') {
         setEditingAmountId(null)

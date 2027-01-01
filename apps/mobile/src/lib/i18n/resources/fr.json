@@ -1184,6 +1184,7 @@
       "message": "Revenez aux comptes et choisissez-en un"
     },
     "reviewResult": {
+      "busy": "Des virements sont en cours de rapprochement. Réessayez dans un instant.",
       "ambiguous": "Un versement sur ce compte est peut-être la contrepartie, mais il est masqué, classé dans Revenus, associé comme remboursement, ou il y en a plusieurs. Modifiez-le sur ce compte ou ajoutez vous-même la transaction entrante.",
       "demo": "La démo est en lecture seule. Les transactions sélectionnées n’ont pas changé",
       "read-only": "$t(common.householdReadOnly)",
@@ -1364,6 +1365,7 @@
       "emptySearch": "Aucune transaction bancaire pour « {{search}} ».",
       "loadError": "Les transactions bancaires n’ont pas pu être chargées.",
       "links": {
+        "transfer": "un autre virement",
         "loan_repayment": "un remboursement de prêt",
         "reimbursement": "un remboursement",
         "expense_group": "un groupe de dépenses",
@@ -1408,6 +1410,20 @@
       "pairDescription": "Choisissez le sort des entrées ajoutées pour ces virements. Celles que vous conservez comptent comme des revenus.",
       "keep": "Conserver",
       "remove": "Supprimer",
+      "changed": {
+        "updateTitle": "Mettre à jour la transaction entrante ?",
+        "update": "Mettre à jour",
+        "differs": "La transaction entrante est de {{entry}}, mais ce paiement passera à {{payment}}.",
+        "received": "La transaction entrante est de {{entry}} et ce paiement passera à {{payment}}. Saisissez le montant arrivé ou conservez la transaction telle quelle.",
+        "ends": "Avec ce montant, le paiement n’est plus un virement émis. Si vous conservez la transaction entrante de {{entry}}, elle compte comme un revenu.",
+        "endsKept": "Avec ce montant, le paiement n’est plus un virement émis. La transaction entrante de {{entry}} reste sur son compte.",
+        "staysTitle": "Enregistrer sans modifier la transaction entrante ?",
+        "linked": "Elle reste à {{entry}}, car elle est associée à un remboursement, à une échéance de prêt ou à un groupe de dépenses.",
+        "closed": "Elle reste à {{entry}}, car son compte est clôturé.",
+        "connected": "Elle reste à {{entry}}, car son compte est connecté à une banque.",
+        "readOnly": "Elle reste à {{entry}}, car vous pouvez seulement consulter son compte.",
+        "stays": "Elle reste à {{entry}}."
+      },
       "previewError": "Impossible de vérifier la destination. Réessayez.",
       "continue": "Continuer",
       "noDestination": "Non précisée",

@@ -1184,6 +1184,7 @@
       "message": "Kehren Sie zu den Konten zurück und wählen Sie ein Konto aus"
     },
     "reviewResult": {
+      "busy": "Umbuchungen werden gerade abgeglichen. Versuchen Sie es gleich noch einmal.",
       "ambiguous": "Eine Gutschrift auf diesem Konto könnte die andere Seite sein. Sie ist aber ausgeblendet, unter „Einnahmen“ eingeordnet oder als Erstattung verknüpft, oder es gibt mehrere. Ändern Sie sie dort oder fügen Sie die eingehende Transaktion selbst hinzu.",
       "demo": "In der Demo können Sie nichts ändern. Die ausgewählten Transaktionen sind unverändert",
       "read-only": "$t(common.householdReadOnly)",
@@ -1364,6 +1365,7 @@
       "emptySearch": "Keine Banktransaktion passt zu „{{search}}“.",
       "loadError": "Transaktionen der Bank konnten nicht geladen werden.",
       "links": {
+        "transfer": "andere Umbuchung",
         "loan_repayment": "Kreditrate",
         "reimbursement": "Erstattung",
         "expense_group": "Ausgabengruppe",
@@ -1408,6 +1410,20 @@
       "pairDescription": "Wählen Sie, was mit den für diese Umbuchungen hinzugefügten Eingängen geschehen soll. Eingänge, die Sie behalten, zählen als Einnahmen.",
       "keep": "Behalten",
       "remove": "Löschen",
+      "changed": {
+        "updateTitle": "Eingehende Transaktion aktualisieren?",
+        "update": "Aktualisieren",
+        "differs": "Die eingehende Transaktion beträgt {{entry}}, diese Zahlung aber künftig {{payment}}.",
+        "received": "Die eingehende Transaktion beträgt {{entry}}, diese Zahlung künftig {{payment}}. Geben Sie den eingegangenen Betrag ein oder behalten Sie die Transaktion, wie sie ist.",
+        "ends": "Mit diesem Betrag ist die Zahlung keine ausgehende Umbuchung mehr. Wenn Sie die eingehende Transaktion über {{entry}} behalten, zählt sie als Einnahme.",
+        "endsKept": "Mit diesem Betrag ist die Zahlung keine ausgehende Umbuchung mehr. Die eingehende Transaktion über {{entry}} bleibt auf ihrem Konto.",
+        "staysTitle": "Speichern, ohne die eingehende Transaktion zu ändern?",
+        "linked": "Sie bleibt bei {{entry}}, weil sie mit einer Erstattung, einer Kreditrate oder einer Ausgabengruppe verknüpft ist.",
+        "closed": "Sie bleibt bei {{entry}}, weil ihr Konto geschlossen ist.",
+        "connected": "Sie bleibt bei {{entry}}, weil ihr Konto mit einer Bank verbunden ist.",
+        "readOnly": "Sie bleibt bei {{entry}}, weil Sie das Konto nur ansehen können.",
+        "stays": "Sie bleibt bei {{entry}}."
+      },
       "previewError": "Das Ziel konnte nicht geprüft werden. Versuchen Sie es erneut.",
       "continue": "Weiter",
       "noDestination": "Nicht angegeben",
