@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react-native'
+import { act, render, waitFor } from '@testing-library/react-native'
 
 import { GoalsRoute } from './goals-route'
 import { goalFixture } from './test-fixtures'
@@ -8,12 +8,13 @@ jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMem
 
 const mockUseGoals = jest.fn()
 const mockPush = jest.fn()
-const mockMutation = { mutateAsync: jest.fn(), isGoalPending: jest.fn(() => false) }
+const mockMutation = { mutateAsync: jest.fn(), isGoalPending: jest.fn(() => false), clearGoalUnknown: jest.fn(), isGoalUnknown: jest.fn((_goalId: number) => false) }
 let mockUnknownGate: null | { payload: { name: string; targetAmount: number } } = null
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 let capturedState: { status: string; data?: { goals: { goalId: number }[] } } | null = null
 let capturedViewGoal: ((goalId: number) => void) | null = null
 let capturedCreateGoal: (() => void) | null = null
+let capturedRefresh: (() => Promise<void>) | null = null
 let capturedRestoreGoal: ((goalId: number) => void) | null = null
 let capturedViewDebtStrategy: (() => void) | null = null
 jest.mock('./use-goals', () => ({ useGoals: (...args: unknown[]) => mockUseGoals(...args) }))
@@ -23,11 +24,12 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))
 jest.mock('./goals-screen', () => ({
-  GoalsScreen: ({ state, onViewGoal, onCreateGoal, onRestoreGoal, onViewDebtStrategy }: { state: { status: string }; onViewGoal: (goalId: number) => void; onCreateGoal: () => void; onRestoreGoal: (goalId: number) => void; onViewDebtStrategy: () => void }) => {
+  GoalsScreen: ({ state, onRefresh, onViewGoal, onCreateGoal, onRestoreGoal, onViewDebtStrategy }: { state: { status: string }; onRefresh: () => Promise<void>; onViewGoal: (goalId: number) => void; onCreateGoal: () => void; onRestoreGoal: (goalId: number) => void; onViewDebtStrategy: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     capturedState = state
     capturedViewGoal = onViewGoal
     capturedCreateGoal = onCreateGoal
+    capturedRefresh = onRefresh
     capturedRestoreGoal = onRestoreGoal
     capturedViewDebtStrategy = onViewDebtStrategy
     return <Native.Text>{state.status}</Native.Text>
@@ -35,7 +37,7 @@ jest.mock('./goals-screen', () => ({
 }))
 
 describe('GoalsRoute', () => {
-  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset() })
+  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset(); mockMutation.clearGoalUnknown.mockReset(); mockMutation.isGoalUnknown.mockReturnValue(false) })
   it('keeps the list readable without creation or restoration for viewers', async () => {
     mockMembers.readOnly = true
     mockUseGoals.mockReturnValue({ data: { goals: [] }, isLoading: false, isAccessTransition: false })
@@ -78,6 +80,20 @@ describe('GoalsRoute', () => {
     await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1))
     capturedCreateGoal?.()
     expect(mockPush).not.toHaveBeenCalledWith('/goals/create')
+  })
+
+  it('takes changes to a goal again once the list was read after one without an answer', async () => {
+    const goals = [goalFixture, { ...goalFixture, goalKey: 9 }]
+    const refetch = jest.fn()
+    const readAnew = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ goals })
+    mockMutation.isGoalUnknown.mockImplementation((goalId) => goalId === 9)
+    mockUseGoals.mockReturnValue({ refetch, readAnew, error: null, isAccessTransition: false, isLoading: false, data: { goals }, isRefreshFailure: false, isRefreshing: false })
+    await render(<GoalsRoute />)
+    await act(async () => { await capturedRefresh?.() })
+    expect(mockMutation.clearGoalUnknown).not.toHaveBeenCalled()
+    await act(async () => { await capturedRefresh?.() })
+    expect(mockMutation.clearGoalUnknown.mock.calls).toEqual([[9]])
+    expect(refetch).not.toHaveBeenCalled()
   })
 
   it('reads every goal, archived ones included, for the page to filter', async () => {
