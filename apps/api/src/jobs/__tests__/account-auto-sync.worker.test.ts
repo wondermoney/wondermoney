@@ -57,7 +57,7 @@ describe('scheduled bank sync producer contract worker', () => {
   it('starts with the original incident and finalizes success after provider work', async () => {
     const h = harness();
     const enqueue = { send: vi.fn(), sendAfter: vi.fn() };
-    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], { ...h, enqueue } as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(true);
+    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }), { ...h, enqueue } as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(true);
     expect(h.bankSyncIncidentService.assertIncident).toHaveBeenCalledWith(expect.objectContaining({ flow: 'scheduled-refresh', incidentId: payload.incidentId, producer: 'pgboss-scheduled', userVisible: false }));
     expect(h.bankSyncIncidentService.startAttempt).toHaveBeenCalledWith({ incidentId: payload.incidentId, queueAttempt: 1, queueJobId: 'job-1' });
     expect(h.order).toEqual(['start', 'attempt', 'provider', 'finalize']);
@@ -69,42 +69,42 @@ describe('scheduled bank sync producer contract worker', () => {
   it('finalizes partial nonterminal before throwing and never enables recovery treatment', async () => {
     const h = harness();
     h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ status: 'partial' });
-    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 1, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).rejects.toThrow('partial');
+    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 1, retryLimit: 3 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).rejects.toThrow('partial');
     expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledWith(expect.objectContaining({ attempt: 2, final: false, result: 'partial', treatmentEligible: false }));
   });
 
   it('finishes, without a retry, a refresh short only of balances the bank refuses', async () => {
     const h = harness();
     h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ balanceUnavailableAccountIds: ['acc-1'], balanceUnavailableCode: 'institution_unavailable', balanceUnavailableRetryable: false, failedAccountIds: [], status: 'partial' } as { status: string });
-    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 0, retryLimit: 1 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(false);
+    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 0, retryLimit: 1 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(false);
     expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledWith(expect.objectContaining({ errorCode: 'balance_unavailable', final: true, result: 'partial' }));
   });
 
   it('finishes, without a retry, a refresh whose every account stays with a household its owner left', async () => {
     const h = harness();
     h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: [], reportedErrorCode: 'account_in_other_household', status: 'failed' } as { status: string });
-    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(false);
+    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 0, retryLimit: 3 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(false);
     expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledWith(expect.objectContaining({ errorCode: 'account_in_other_household', final: true, result: 'failed' }));
   });
 
   it('still retries a refresh whose balance timed out', async () => {
     const h = harness();
     h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ balanceUnavailableAccountIds: ['acc-1'], balanceUnavailableCode: 'provider_unavailable', balanceUnavailableRetryable: true, failedAccountIds: [], status: 'partial' } as { status: string });
-    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 0, retryLimit: 1 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).rejects.toThrow('partial');
+    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-2', retryCount: 0, retryLimit: 1 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).rejects.toThrow('partial');
     expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledWith(expect.objectContaining({ errorCode: 'balance_unavailable', final: false, result: 'partial' }));
   });
 
   it('does not reinterpret persistence rollback as a second failed provider outcome', async () => {
     const h = harness();
     h.bankSyncIncidentService.finalizeAttempt.mockRejectedValueOnce(new Error('transition rollback'));
-    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).rejects.toThrow('transition rollback');
+    await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).rejects.toThrow('transition rollback');
     expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledTimes(1);
   });
 
   it.each(['startAttempt', 'finalizeAttempt'] as const)('fails with the reason of a refused %s, never the row it quotes', async (step) => {
     const h = harness();
     h.bankSyncIncidentService[step].mockRejectedValueOnce(Object.assign(new Error('Failing row contains (Corner Shop)'), { code: '23514', constraint: 'attempt_check', severity: 'ERROR' }));
-    const failure: unknown = await handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]).catch((error: unknown) => error);
+    const failure: unknown = await handleAccountAutoSyncRequisitionJob(pgBossJob(payload, { id: 'job-1', retryCount: 0, retryLimit: 3 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]).catch((error: unknown) => error);
     expect(String(failure)).toContain('code 23514, constraint attempt_check');
     expect(String(failure)).not.toContain('Corner Shop');
   });
@@ -112,7 +112,7 @@ describe('scheduled bank sync producer contract worker', () => {
   it('passes the stable queue job id as scheduleRunId on every scan retry', async () => {
     const h = harness();
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue({ enqueued: 1, failed: 0, skipped: 0 }) };
-    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-job', retryCount: 2, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(true);
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-job', retryCount: 2, retryLimit: 3 }), { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(true);
     expect(scheduler.enqueueDueAccountSyncs).toHaveBeenCalledWith(expect.objectContaining({ scheduleRunId: 'schedule-job' }));
   });
 
@@ -125,7 +125,7 @@ describe('scheduled bank sync producer contract worker', () => {
     sentry.captureMessage.mockClear();
     const log = { warn: vi.fn() };
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue(scan) };
-    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: `schedule-deferred-${String(warned)}`, retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, logger: log, schedulerService: scheduler })).resolves.toBe(true);
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: `schedule-deferred-${String(warned)}`, retryCount: 0, retryLimit: 3 }), { backgroundOperationService: h.backgroundOperationService, logger: log, schedulerService: scheduler })).resolves.toBe(true);
     expect(sentry.captureMessage).toHaveBeenCalledTimes(warned ? 1 : 0);
     expect(log.warn.mock.calls.filter(([, message]) => String(message).includes('for a later scan'))).toHaveLength(warned ? 1 : 0);
   });
@@ -134,7 +134,7 @@ describe('scheduled bank sync producer contract worker', () => {
     const h = harness();
     sentry.captureMessage.mockClear();
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue({ enqueued: 10, failed: 1, moreDue: false, rateLimited: 3, skipped: 3, total: 14 }) };
-    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-deferred-retry', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).rejects.toThrow();
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-deferred-retry', retryCount: 0, retryLimit: 3 }), { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).rejects.toThrow();
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
 
@@ -144,7 +144,7 @@ describe('scheduled bank sync producer contract worker', () => {
   ])('persists exhausted schedule %s and returns false without throwing', async (scan, status) => {
     const h = harness();
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue(scan) };
-    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-terminal', retryCount: 3, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(false);
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-terminal', retryCount: 3, retryLimit: 3 }), { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(false);
     expect(h.backgroundOperationService.finishJobLease).toHaveBeenCalledWith(expect.objectContaining({ queueJobId: 'schedule-terminal' }), expect.objectContaining({ retryable: false, status }));
     expect(h.backgroundOperationService.releaseJobLease).not.toHaveBeenCalled();
   });
@@ -152,7 +152,7 @@ describe('scheduled bank sync producer contract worker', () => {
   it('captures and returns false after an unexpected exhausted schedule failure is persisted', async () => {
     const h = harness();
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockRejectedValue(new Error('unexpected secret detail')) };
-    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-terminal-error', retryCount: 3, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(false);
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-terminal-error', retryCount: 3, retryLimit: 3 }), { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(false);
     expect(h.backgroundOperationService.finishJobLease).toHaveBeenCalledWith(expect.objectContaining({ queueJobId: 'schedule-terminal-error' }), expect.objectContaining({ retryable: false, status: 'failed' }));
   });
 
@@ -171,7 +171,7 @@ describe('scheduled bank sync producer contract worker', () => {
     it('resolves the provider, runs the pre-flight and syncs successfully when it passes', async () => {
       const h = harness();
       const enqueue = { send: vi.fn(), sendAfter: vi.fn() };
-      await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(bankPayload(), { id: 'eb-job-1', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], { ...h, enqueue } as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(true);
+      await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(bankPayload(), { id: 'eb-job-1', retryCount: 0, retryLimit: 3 }), { ...h, enqueue } as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(true);
       expect(provider.preflight).toHaveBeenCalledWith(expect.objectContaining({ bankConnectionKey: 20 }));
       expect(h.accountService.syncAccountsForRequisition).toHaveBeenCalledWith(expect.objectContaining({ connection: expect.objectContaining({ bankConnectionKey: 20 }) }), expect.objectContaining({ provider }));
       expect(h.transactionService.syncTransactionsForRequisition).toHaveBeenCalledWith(expect.objectContaining({ connection: expect.objectContaining({ bankConnectionKey: 20 }) }), expect.objectContaining({ enqueue, provider }));
@@ -181,12 +181,12 @@ describe('scheduled bank sync producer contract worker', () => {
     it('fails permanently (not retried) without calling the sync services when the pre-flight needs the user', async () => {
       const h = harness();
       provider.preflight.mockRejectedValueOnce(new UserActionRequiredError('credential missing'));
-      await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(bankPayload({ appuserKey: 8, bankConnectionKey: '21', connectionId: 'session-21', correlationId: 'account.auto-sync.requisition:run-1:21' }), { id: 'eb-job-2', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(false);
+      await expect(handleAccountAutoSyncRequisitionJob(pgBossJob(bankPayload({ appuserKey: 8, bankConnectionKey: '21', connectionId: 'session-21', correlationId: 'account.auto-sync.requisition:run-1:21' }), { id: 'eb-job-2', retryCount: 0, retryLimit: 3 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1])).resolves.toBe(false);
       expect(h.accountService.syncAccountsForRequisition).not.toHaveBeenCalled();
       expect(h.bankSyncIncidentService.finalizeAttempt).toHaveBeenCalledWith(expect.objectContaining({ errorCategory: 'authentication', errorCode: 'authentication', final: true, result: 'failed' }));
     });
 
-    const run = (h: ReturnType<typeof harness>, id: string, retryCount = 0) => handleAccountAutoSyncRequisitionJob(pgBossJob(bankPayload(), { id, retryCount, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]);
+    const run = (h: ReturnType<typeof harness>, id: string, retryCount = 0) => handleAccountAutoSyncRequisitionJob(pgBossJob(bankPayload(), { id, retryCount, retryLimit: 3 }), h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]);
 
     it('records a thrown provider 429 as rate_limited, defers the connection and skips the pg-boss retry', async () => {
       const h = harness();
@@ -262,7 +262,7 @@ describe('scheduled bank sync producer contract worker', () => {
         ACCOUNT_AUTO_SYNC_REQUISITION_QUEUE,
         (job: Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]) => handleAccountAutoSyncRequisitionJob(job, h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]),
         { expectedRetry: isBankSyncRunOutcome },
-      )([pgBossJob(bankPayload(), { id, retryCount: 0, retryLimit: 1 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]]);
+      )([pgBossJob(bankPayload(), { id, retryCount: 0, retryLimit: 1 })]);
 
       it('records it as the bank timing out, and still retries it', async () => {
         const h = timedOutOnEveryAccount();
@@ -287,7 +287,7 @@ describe('scheduled bank sync producer contract worker', () => {
         ACCOUNT_AUTO_SYNC_REQUISITION_QUEUE,
         (job: Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]) => handleAccountAutoSyncRequisitionJob(job, h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]),
         { expectedRetry: isBankSyncRunOutcome },
-      )([pgBossJob(bankPayload(), { id, retryCount, retryLimit: 1 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]]);
+      )([pgBossJob(bankPayload(), { id, retryCount, retryLimit: 1 })]);
 
       function failedOnEveryAccount() {
         const h = harness();
@@ -332,7 +332,7 @@ describe('scheduled bank sync producer contract worker', () => {
         ACCOUNT_AUTO_SYNC_REQUISITION_QUEUE,
         (job: Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]) => handleAccountAutoSyncRequisitionJob(job, h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]),
         { expectedRetry: isBankSyncRunOutcome },
-      )([pgBossJob(bankPayload(), { id, retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]]);
+      )([pgBossJob(bankPayload(), { id, retryCount: 0, retryLimit: 3 })]);
 
       /** What the transaction phase answers when the bank no longer gives access to any account. */
       function everyAccountGone() {
@@ -405,7 +405,7 @@ describe('scheduled bank sync producer contract worker', () => {
         ACCOUNT_AUTO_SYNC_REQUISITION_QUEUE,
         (job: Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]) => handleAccountAutoSyncRequisitionJob(job, h as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[1]),
         { expectedRetry: isBankSyncRunOutcome },
-      )([pgBossJob(bankPayload(), { id, retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0]]);
+      )([pgBossJob(bankPayload(), { id, retryCount: 0, retryLimit: 3 })]);
 
       function refusedOnEveryAccount() {
         const h = harness();

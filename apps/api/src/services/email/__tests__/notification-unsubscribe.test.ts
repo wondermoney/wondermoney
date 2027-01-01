@@ -164,7 +164,7 @@ const KINDS: { category: EmailCategory; language: SupportedLanguages; name: stri
       let sent: CreateEmailOptions | undefined;
       const capture = (payload: CreateEmailOptions) => { sent = payload; return Promise.resolve({ data: { id: '11111111-2222-4333-8444-555555555555' }, error: null, headers: null }); };
       const incidentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-      await handleBankRecoveryJob(pgBossJob({ deliveryKey: 1, incidentId, templateVersion: 'bank-recovery.v1' }, { id: 'job-1' }) as Parameters<typeof handleBankRecoveryJob>[0], {
+      await handleBankRecoveryJob(pgBossJob({ deliveryKey: 1, incidentId, templateVersion: 'bank-recovery.v1' }, { id: 'job-1' }), {
         bankRecoveryService: {
           claim: () => Promise.resolve({ claimToken: 'claim', delivery: { templateVersion: 'bank-recovery.v1' }, incident: { incidentId } } as unknown as RecoveryClaim),
           sendClaim: async (input: SendBankRecoveryClaimInput) => ({ authorized: true, outcome: await input.send({ appuser, signal: new AbortController().signal } as Parameters<SendBankRecoveryClaimInput['send']>[0]), shouldRetry: false }),
