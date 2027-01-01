@@ -1,6 +1,8 @@
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import { Modal as NativeModal, type ModalProps, StyleSheet, View } from 'react-native'
 
+import { useOpenAlerts } from '@/lib/security/guard-alerts'
+
 /** The lock screen while the app is locked, null otherwise; set by `AppLockGate`. */
 export const LockCoverContext = createContext<ReactNode>(null)
 
@@ -12,6 +14,8 @@ export const LockCoverContext = createContext<ReactNode>(null)
  */
 export function Modal({ children, visible = true, ...props }: ModalProps) {
   const cover = useContext(LockCoverContext)
+  // The lock has a cover over an open alert as well, which is the one to read out then.
+  const alertOpen = useOpenAlerts() > 0
   const [open, setOpen] = useState(false)
   const next = visible && (open || cover === null)
   if (next !== open) setOpen(next)
@@ -25,7 +29,9 @@ export function Modal({ children, visible = true, ...props }: ModalProps) {
       >
         {children}
       </View>
-      {cover === null ? null : <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>{cover}</View>}
+      {cover === null ? null : (
+        <View accessibilityElementsHidden={alertOpen} accessibilityViewIsModal={!alertOpen} style={StyleSheet.absoluteFill}>{cover}</View>
+      )}
     </NativeModal>
   )
 }
