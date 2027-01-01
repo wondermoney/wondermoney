@@ -120,13 +120,6 @@ export interface PortfolioCsvLayout {
   footerMatchers?: string[];
 }
 
-export interface PortfolioDetectedBrokerPreview {
-  id?: number;
-  name?: string;
-  confidence?: number;
-  match?: string;
-}
-
 export interface PortfolioColumnMappingSuggestion {
   columnMapping?: PortfolioColumnMapping;
   derivedValues?: PortfolioImportColumnMappingDerivedValues;
@@ -134,7 +127,6 @@ export interface PortfolioColumnMappingSuggestion {
   fixedValues?: PortfolioImportColumnMappingFixedValues;
   transformations?: PortfolioColumnMappingTransformations;
   confidence?: number;
-  detectedBroker?: PortfolioDetectedBrokerPreview;
   mappingSource?: "saved_spec" | "local_heuristic" | "llm" | "disabled";
   warning?: string;
   warnings?: string[];

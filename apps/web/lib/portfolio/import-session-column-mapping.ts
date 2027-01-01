@@ -164,20 +164,30 @@ export function getPortfolioImportAvailableColumns(input: {
   return Array.from(columns);
 }
 
+/**
+ * The mapping the pickers start from: the one the person confirmed, else the suggestion. Its
+ * columns, fixed values and rules are taken together, since a currency or direction of the other
+ * one would override this one's column.
+ */
+function getPortfolioImportInitialMapping(preview?: PortfolioImportSessionPreviewResponse | null) {
+  const { confirmed, suggestion } = preview?.columnMapping ?? {};
+  return confirmed?.columnMapping ? confirmed : suggestion;
+}
+
 export function getPortfolioImportInitialColumnMapping(preview?: PortfolioImportSessionPreviewResponse | null) {
-  return preview?.columnMapping?.confirmed?.columnMapping ?? preview?.columnMapping?.suggestion?.columnMapping;
+  return getPortfolioImportInitialMapping(preview)?.columnMapping;
 }
 
 export function getPortfolioImportInitialFixedValues(preview?: PortfolioImportSessionPreviewResponse | null) {
-  return preview?.columnMapping?.confirmed?.fixedValues ?? preview?.columnMapping?.suggestion?.fixedValues;
+  return getPortfolioImportInitialMapping(preview)?.fixedValues;
 }
 
 export function getPortfolioImportInitialDerivedValues(preview?: PortfolioImportSessionPreviewResponse | null) {
-  return preview?.columnMapping?.confirmed?.derivedValues ?? preview?.columnMapping?.suggestion?.derivedValues;
+  return getPortfolioImportInitialMapping(preview)?.derivedValues;
 }
 
 export function getPortfolioImportInitialTransformations(preview?: PortfolioImportSessionPreviewResponse | null) {
-  return preview?.columnMapping?.confirmed?.transformations ?? preview?.columnMapping?.suggestion?.transformations;
+  return getPortfolioImportInitialMapping(preview)?.transformations;
 }
 
 export function getPortfolioImportInitialLayout(
