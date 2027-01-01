@@ -2143,7 +2143,7 @@
   "financial-markets-explorer-assets-label": "Assets",
   "financial-markets-explorer-no-results": "No assets found. Try a ticker symbol or company name.",
   "ticker-search-unavailable": "This server has no market data set up, so tickers can't be searched.",
-  "ticker-search-unavailable-type-it": "This server has no market data set up, so tickers can't be searched. Type the exact ticker instead, e.g. AAPL.",
+  "ticker-search-unavailable-type-it": "This server has no market data set up, so tickers can't be searched. Type the exact ticker instead, e.g. AAPL or VWCE.DE.",
   "ticker-unknown-without-market-data": "This server doesn't know this ticker and has no market data to look it up.",
   "settings-page-description": "Manage your profile, security, and how WonderMoney behaves.",
   "financial-markets-explorer-description": "Look up a stock or ETF and read its price, fundamentals, financials, and earnings.",

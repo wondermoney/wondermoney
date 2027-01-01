@@ -2168,7 +2168,7 @@
   "financial-markets-explorer-assets-label": "Wertpapiere",
   "financial-markets-explorer-no-results": "Keine Wertpapiere gefunden. Versuchen Sie es mit einem Ticker oder dem Namen des Unternehmens.",
   "ticker-search-unavailable": "Auf diesem Server sind keine Marktdaten eingerichtet. Ticker lassen sich hier deshalb nicht suchen.",
-  "ticker-search-unavailable-type-it": "Auf diesem Server sind keine Marktdaten eingerichtet. Ticker lassen sich hier deshalb nicht suchen. Geben Sie den genauen Ticker ein, z. B. AAPL.",
+  "ticker-search-unavailable-type-it": "Auf diesem Server sind keine Marktdaten eingerichtet. Ticker lassen sich hier deshalb nicht suchen. Geben Sie den genauen Ticker ein, z. B. AAPL oder VWCE.DE.",
   "ticker-unknown-without-market-data": "Dieser Server kennt diesen Ticker nicht und hat keine Marktdaten, um ihn nachzuschlagen.",
   "settings-page-description": "Verwalten Sie Ihr Profil, die Sicherheit und das Verhalten von WonderMoney.",
   "financial-markets-explorer-description": "Suchen Sie eine Aktie oder einen ETF und sehen Sie Kurs, Fundamentaldaten, Finanzkennzahlen und Quartalszahlen.",
