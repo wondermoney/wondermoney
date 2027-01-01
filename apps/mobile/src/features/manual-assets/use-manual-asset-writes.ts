@@ -2,7 +2,9 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
-import { ApiError } from '@/lib/api/errors'
+import type { ApiClient } from '@/lib/api/client'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import {
   createManualAssetDeleteEndpoint,
@@ -12,9 +14,11 @@ import {
   createManualAssetValuationUpdateEndpoint,
   manualAssetCreateEndpoint,
   manualAssetCreateWriteSchema,
+  manualAssetsEndpoint,
   manualAssetUpdateWriteSchema,
   manualAssetValuationWriteSchema,
   type ManualAssetCreateWrite,
+  type ManualAssetDto,
   type ManualAssetUpdateWrite,
   type ManualAssetValuationWrite,
 } from './manual-assets-contract'
@@ -28,6 +32,7 @@ export function classifyManualAssetWriteFailure(error: unknown): ManualAssetWrit
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
   if (error.code === 'http' && error.status === 404) return 'not-found'
@@ -61,11 +66,17 @@ export function refreshAfterWrite(queryClient: QueryClient, epochId: number, ass
   ])
 }
 
+/** Whether an asset of this name and kind (a wallet too) is there now, read from the server. */
+export async function isManualAssetSaved(apiClient: ApiClient, { kind, name }: Readonly<{ kind: ManualAssetDto['kind']; name: string }>) {
+  const { assets } = await apiClient.read(onDeviceCalendar(manualAssetsEndpoint))
+  return assets.some((asset) => asset.name.trim() === name.trim() && asset.kind === kind)
+}
+
 export function useCreateManualAsset() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateManualAsset requires an authenticated runtime')
   const queryClient = useQueryClient()
-  return useMutation({
+  const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: ManualAssetCreateWrite) => {
@@ -74,8 +85,17 @@ export function useCreateManualAsset() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      if (mayHaveBeenSaved(error)) refreshAfterWrite(queryClient, runtime.epochId)
     },
   })
+  return {
+    ...mutation,
+    isSaved: async (value: ManualAssetCreateWrite) => {
+      const saved = await isManualAssetSaved(runtime.apiClient, value)
+      if (saved) refreshAfterWrite(queryClient, runtime.epochId)
+      return saved
+    },
+  }
 }
 
 /** "Update value": records a valuation. It never creates a transaction. */

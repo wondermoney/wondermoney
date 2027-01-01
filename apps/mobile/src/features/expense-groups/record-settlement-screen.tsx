@@ -16,6 +16,8 @@ import type { AccountCurrencyDto } from '@/features/accounts/offline-account-con
 import { formatShortDate } from '@/features/transactions/transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import { TextField } from '@/features/transactions/form-field'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
@@ -23,7 +25,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { type ExpenseGroupDto, SETTLEMENT_NOTES_MAX, settlementDateSchema, type SettlementSuggestionDto } from './expense-groups-contract'
 import { canLinkSettlement, classifyGroupFailure, groupCurrencyOptions, readSettlementAmount } from './expense-groups-view-model'
-import { useRecordSettlement, useSettlementSuggestions } from './use-expense-groups'
+import { useRecordSettlement, useSavedInGroups, useSettlementSuggestions } from './use-expense-groups'
 
 /** How long typing rests before a transaction search is sent. */
 export const SETTLEMENT_SEARCH_DELAY_MS = 300
@@ -52,6 +54,8 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const palette = usePalette()
   const { hidden: amountsHidden } = usePrivacyMode()
   const record = useRecordSettlement()
+  const saved = useSavedInGroups()
+  const saveCheck = useSaveCheck()
   const [fromId, setFromId] = useState<number | null>(prefill?.fromMemberKey ?? null)
   const [toId, setToId] = useState<number | null>(prefill?.toMemberKey ?? null)
   const [amount, setAmount] = useState(prefill ? formatUnitsForInput(amountToUnits(prefill.amount), locale) : '')
@@ -100,22 +104,21 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const save = async () => {
     if (!canSave || fromId === null || toId === null || read.units === null || settledOn === null) return
     setError(null)
+    const groupId = group.expenseGroupKey
+    const settlement = {
+      fromMemberId: fromId,
+      toMemberId: toId,
+      amount: unitsToDecimal(read.units),
+      settledOn,
+      currencyCode,
+      notes,
+      transactionId: linkable && linked ? linked.transactionKey : null,
+    }
     try {
-      await record.mutateAsync({
-        groupId: group.expenseGroupKey,
-        settlement: {
-          fromMemberId: fromId,
-          toMemberId: toId,
-          amount: unitsToDecimal(read.units),
-          settledOn,
-          currencyCode,
-          notes,
-          transactionId: linkable && linked ? linked.transactionKey : null,
-        },
-      })
+      await saveCheck.watch(() => record.mutateAsync({ groupId, settlement }), () => saved.settlement(groupId, settlement))
       onClose()
     } catch (caught) {
-      setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
+      if (!mayHaveBeenSaved(caught)) setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
     }
   }
 
@@ -135,6 +138,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
           saveDisabled={!canSave}
           saveLabel={t('expenseGroups.settlement.save')}
           saving={record.isPending}
+          saveCheck={saveCheck}
           testID="record-settlement"
           title={t('expenseGroups.settlement.title')}
         />

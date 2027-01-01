@@ -8,9 +8,11 @@ import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { SaveCheckNotice } from '@/components/ui/save-check-notice'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { formatNumberInput, parseExactNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -30,6 +32,8 @@ type Props = {
   budget: BudgetViewModel | null
   pending: boolean
   onMove: (body: BudgetMoveRequest) => Promise<void>
+  /** Reads this month again; null when it could not be read. */
+  onReadAgain: () => Promise<BudgetViewModel | null>
 }
 
 /**
@@ -65,7 +69,7 @@ export function BudgetMoveProvider({ children, offered, ...props }: Props & { ch
   )
 }
 
-function MoveSheet({ budget, name, options, pending, onMove, onClose }: Props & { name: string; options: BudgetMoveOption[]; onClose: () => void }) {
+function MoveSheet({ budget, name, options, pending, onMove, onReadAgain, onClose }: Props & { name: string; options: BudgetMoveOption[]; onClose: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
   const formatMoney = useFormatMoney()
@@ -81,18 +85,36 @@ function MoveSheet({ budget, name, options, pending, onMove, onClose }: Props & 
   const text = draft ?? (choice ? formatNumberInput(choice.amount, locale) : '')
   const amount = parseExactNumberInput(text, locale, currencyDecimals(currency))
   const preview = choice && amount !== null ? previewBudgetMove(choice, amount) : null
+  const saveCheck = useSaveCheck()
   // After a failure that isn't a conflict the move may still have been saved, so "gone", which says
   // nothing was moved, never replaces it.
-  const notice = saving ? null : choice || failure === 'failed' ? failure : options.length ? 'stale' : 'gone'
+  const notice = saving || saveCheck.blocksSave ? null : choice || failure === 'failed' ? failure : options.length ? 'stale' : 'gone'
   const save = async () => {
-    if (!budget || !choice || !preview || amount === null || flight.current || pending) return
+    if (!budget || !choice || !preview || amount === null || flight.current || pending || saveCheck.blocksSave) return
+    const request = budgetMoveRequest(choice, amount, budget.periodStartDay)
+    // The refreshed figures already hold a move that arrived, so a second one would be accepted too.
+    const isSaved = async () => {
+      const month = await onReadAgain()
+      if (!month) throw new Error('The month could not be read.')
+      const planned = (key: number) => month.categories.flatMap(group => group.children).find(line => line.id === key)?.rawAmount
+      const source = planned(request.source.categoryKey)
+      const target = planned(request.target.categoryKey)
+      const saved = source === preview.sourcePlan && target === preview.targetPlan
+      if (saved) onClose()
+      else if (source !== request.source.planned || target !== request.target.planned) {
+        setFailure('stale')
+        setDraft(null)
+      }
+      return saved
+    }
     flight.current = true
     setSaving(true)
     setFailure(null)
     try {
-      await onMove(budgetMoveRequest(choice, amount, budget.periodStartDay))
+      await saveCheck.watch(() => onMove(request), isSaved)
       onClose()
     } catch (error) {
+      if (mayHaveBeenSaved(error)) return
       const conflict = error instanceof ApiError && error.status === 409
       setFailure(conflict ? 'stale' : 'failed')
       // On a conflict the figures the amount was typed for are gone. Show the new default.
@@ -111,8 +133,8 @@ function MoveSheet({ budget, name, options, pending, onMove, onClose }: Props & 
       onClose={() => { if (!flight.current) onClose() }}
       footer={(
         <>
-          {notice ? <Text accessibilityRole="alert" tone="destructive">{t(`budgetMove.${notice}`)}</Text> : null}
-          {options.length ? <Button block label={t('budgetMove.submit')} disabled={!preview || pending || saving} onPress={() => void save()} /> : null}
+          {notice ? <Text accessibilityRole="alert" tone="destructive">{t(`budgetMove.${notice}`)}</Text> : saving ? null : <SaveCheckNotice saveCheck={saveCheck} />}
+          {options.length ? <Button block label={t('budgetMove.submit')} disabled={!preview || pending || saveCheck.blocksSave} loading={saving} onPress={() => void save()} /> : null}
         </>
       )}
     >

@@ -435,6 +435,10 @@ Decorative; print the figure beside it. `testID` lands on the fill.
 #### `DateField` (`date-field`)
 14/500 label and a 44pt control, like the other fields (`features/transactions/form-field.tsx`).
 Opening the calendar closes the keyboard, which would cover it on iOS; a focused field keeps what was typed.
+On iOS the calendar then scrolls into view, once the keyboard has left (keyboard-controller's event, which
+comes after the form has settled) and the calendar has its height; one already in view stays, and with
+reduced motion the page jumps. `FormScrollView` and `Sheet` offer that to
+anything inside them (`ScrollIntoViewContext`), with the measuring `Sheet` uses for its focused field.
 
 #### `Icon` (`icon`)
 Use web's Lucide paths on iOS and Android. Import each glyph directly from

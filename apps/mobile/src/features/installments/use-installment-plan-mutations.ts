@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 import { creditCardSummariesRootKey } from '@/features/accounts/query-keys'
 import { isBudgetWriteAffectedQueryForEpoch } from '@/features/budgets/query-keys'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
@@ -13,6 +13,7 @@ import {
   type InstallmentPlanEdit,
   createInstallmentLinkEndpoint,
   createInstallmentPlanEndpoint,
+  createInstallmentPlansEndpoint,
   createInstallmentUnlinkEndpoint,
   installmentLinkBodySchema,
   installmentPlanCreateSchema,
@@ -101,8 +102,8 @@ export function useCreateInstallmentPlan() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useCreateInstallmentPlan requires an authenticated runtime')
   const queryClient = useQueryClient()
-  const onError = useBlockOnMfa()
-  return useMutation({
+  const blockOnMfa = useBlockOnMfa()
+  const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: InstallmentPlanCreate) => {
@@ -112,8 +113,21 @@ export function useCreateInstallmentPlan() {
         commit: () => refreshAfterWrite(queryClient, runtime.epochId, body.accountKey),
       })
     },
-    onError,
+    onError: (error, { accountKey }) => {
+      blockOnMfa(error)
+      if (mayHaveBeenSaved(error)) refreshAfterWrite(queryClient, runtime.epochId, accountKey)
+    },
   })
+  return {
+    ...mutation,
+    /** Whether the card has a plan of this purchase now, read from the server. */
+    isSaved: async ({ accountKey, description, purchaseDate }: InstallmentPlanCreate) => {
+      const { installmentPlans } = await runtime.apiClient.read(createInstallmentPlansEndpoint(accountKey))
+      const saved = installmentPlans.some((plan) => plan.description.trim() === description.trim() && plan.purchaseDate === purchaseDate)
+      if (saved) refreshAfterWrite(queryClient, runtime.epochId, accountKey)
+      return saved
+    },
+  }
 }
 
 export function useEditInstallmentPlan() {

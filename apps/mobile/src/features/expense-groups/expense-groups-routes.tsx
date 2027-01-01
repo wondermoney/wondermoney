@@ -9,6 +9,8 @@ import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { useCategories } from '@/features/categories/use-categories'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { SettingsLoading } from '@/features/more/settings-ui'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 
 import type { CreateGroupDraft } from './expense-groups-contract'
@@ -24,6 +26,7 @@ import {
   useGroupBalances,
   useGroupExpenses,
   useGroupSettlements,
+  useSavedInGroups,
 } from './use-expense-groups'
 
 /** `/groups`: the household's groups. */
@@ -59,15 +62,17 @@ function CreateGroup({ candidates }: Readonly<{ candidates: ReturnType<typeof us
   const { t } = useTranslation()
   const router = useRouter()
   const create = useCreateExpenseGroup()
+  const saved = useSavedInGroups()
+  const saveCheck = useSaveCheck()
   const currencies = useLoanCurrencies()
   const accounts = useAccounts()
   const [error, setError] = useState<string | null>(null)
   const defaultCurrency = viewerCurrencyCode(accounts.data)
   const submit = (draft: CreateGroupDraft) => {
     setError(null)
-    create.mutateAsync(draft)
+    saveCheck.watch(() => create.mutateAsync(draft), () => saved.group(draft))
       .then(({ group }) => router.replace({ pathname: '/groups/[groupId]', params: { groupId: String(group.expenseGroupKey) } } as Href))
-      .catch((caught: unknown) => setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)))
+      .catch((caught: unknown) => mayHaveBeenSaved(caught) || setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)))
   }
   return (
     <ExpenseGroupCreateScreen
@@ -78,6 +83,7 @@ function CreateGroup({ candidates }: Readonly<{ candidates: ReturnType<typeof us
       onClose={() => (router.canGoBack() ? router.back() : router.replace('/groups' as Href))}
       onSubmit={submit}
       pending={create.isPending}
+      saveCheck={saveCheck}
     />
   )
 }

@@ -19,6 +19,7 @@ import { useTickerSearch } from '@/features/markets/use-ticker-search'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatCategoryName } from '@/lib/formatters/category-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -79,6 +80,7 @@ export type PortfolioTransactionCreateScreenProps = Readonly<{
   metadataError: boolean
   retryingMetadata?: boolean
   pending: boolean
+  saveCheck?: SaveCheck
   outcome: CreatePortfolioTransactionFailure | null
   palette: PortfolioPalette
   onBack: () => void
@@ -95,7 +97,7 @@ const NO_CERTIFICATES: HeldCertificates = { certificates: [], isUnavailable: fal
  * portfolio holds redeems it: the principal and what was paid, in euros. Mirrors
  * web's fields except the optional broker, fee and original currency.
  */
-export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates = NO_CERTIFICATES, transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, outcome, palette, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
+export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates = NO_CERTIFICATES, transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, saveCheck, outcome, palette, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [assetSymbol, setAssetSymbol] = useState('')
@@ -170,6 +172,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
         saveDisabled={!ready || locked}
         saveLabel={pending ? t('portfolioTransactionCreate.saving') : t('portfolioTransactionCreate.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t('portfolioTransactionCreate.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>
