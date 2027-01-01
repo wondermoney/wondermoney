@@ -9475,7 +9475,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "monthly": {
         "title": "Monthly updates",
-        "description": "See what changed in key indicators and how they are measured."
+        "description": "What changes each month for your money in Portugal: taxes, pay, housing, savings and energy."
       },
       "household_budget": {
         "title": "Household budget calculator",
@@ -9799,8 +9799,8 @@ self.__WM_TRANSLATIONS__.en = {
     "monthlySeries": {
       "readUpdate": "Read update",
       "badge": "New series",
-      "title": "Monthly market and economy updates",
-      "description": "Visit the monthly hub for methodology, month-over-month changes, and data sources that track key indicators.",
+      "title": "What changes for your money each month",
+      "description": "Taxes, pay, pensions, housing, savings and energy in Portugal: what changes each month, with the date and the official source.",
       "cta": "Explore updates"
     },
     "guide": {

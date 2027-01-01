@@ -9475,7 +9475,7 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "monthly": {
         "title": "Novedades mensuales",
-        "description": "Descubre qué ha cambiado en los principales indicadores y cómo se calculan."
+        "description": "Lo que cambia cada mes en tu dinero en Portugal: impuestos, salarios, vivienda, ahorro y energía."
       },
       "household_budget": {
         "title": "Calculadora de presupuesto familiar",
@@ -9799,8 +9799,8 @@ self.__WM_TRANSLATIONS__.es = {
     "monthlySeries": {
       "readUpdate": "Leer actualización",
       "badge": "Nueva serie",
-      "title": "Actualizaciones mensuales de mercado y economía",
-      "description": "Visita el centro mensual para conocer la metodología, los cambios mes a mes y las fuentes de datos que rastrean indicadores clave.",
+      "title": "Lo que cambia en tu dinero cada mes",
+      "description": "Impuestos, salarios, pensiones, vivienda, ahorro y energía en Portugal: lo que cambia cada mes, con la fecha y la fuente oficial.",
       "cta": "Explorar actualizaciones"
     },
     "guide": {
