@@ -18,6 +18,8 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { canWriteAccount } from './account-access'
+import { initialOwnershipState, ownershipDiffers, ownershipRequest, type AccountOwnershipWrite, type OwnershipState } from './account-ownership-contract'
+import { AccountOwnershipSection, type AccountOwnershipViewState } from './account-ownership-section'
 import {
   buildAccountSharesWrite,
   everyoneHasTheMost,
@@ -39,6 +41,7 @@ import {
 import { LoadingState } from './screen-states'
 import { classifyAccountDeleteFailure, type AccountDeleteFailure } from './use-account-delete-mutation'
 import { classifyAccountWriteFailure, type AccountWriteFailure } from './use-account-metadata-mutation'
+import { classifyAccountOwnershipFailure, type AccountOwnershipFailure } from './use-account-ownership'
 import { classifyAccountSharingFailure, type AccountSharingFailure } from './use-account-shares'
 
 export type AccountEditModel = Readonly<{
@@ -85,6 +88,12 @@ type Props = Readonly<{
   onSaveSharing?: (value: AccountSharesWrite) => Promise<void>
   onRetrySharing?: () => void
   sharingPending?: boolean
+  /** What part of the account each member owns, in a household of several. */
+  ownership?: AccountOwnershipViewState
+  /** `PUT /v1/account/:id/ownership`. Absent for someone who can only view the household. */
+  onSaveOwnership?: (value: AccountOwnershipWrite) => Promise<void>
+  onRetryOwnership?: () => void
+  ownershipPending?: boolean
   /** The household has more than one member: only then is "Joint account" offered. */
   multiMember?: boolean
 }>
@@ -154,7 +163,7 @@ export function AccountEditScreen(props: Props) {
   return <AccountEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} palette={palette} />
 }
 
-function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveAccount, onSaveCreditCard, onSaved, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
+function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveAccount, onSaveCreditCard, onSaved, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, ownership = { status: 'hidden' }, onSaveOwnership, onRetryOwnership, ownershipPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
   const { i18n, t } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // A member who can only view the account sees its sharing and nothing to change on it.
@@ -165,7 +174,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const [shareOverrides, setShareOverrides] = useState<ShareChoices>({})
   const [privateOverride, setPrivateOverride] = useState<boolean | null>(null)
   const [sharingFailure, setSharingFailure, sharingTurn] = useRefusal<AccountSharingFailure>()
-  const unanswered = useUnansweredFields<keyof AccountUpdateWrite | 'creditCard' | 'sharing'>()
+  const unanswered = useUnansweredFields<keyof AccountUpdateWrite | 'creditCard' | 'ownership' | 'sharing'>()
   const initialChoices = shares ? initialShareChoices(shares) : {}
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
@@ -181,6 +190,20 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const sharingChanged = shares && (shareChoicesDiffer(shares, initialChoices, choices) || (everyoneHasTheMost(shares, choices) && sharedPrivately !== shares.isPrivate))
   const sharingChanges = shares && sharingEditable && (sharingChanged || unanswered.has('sharing'))
     ? buildAccountSharesWrite(shares, choices, sharedPrivately)
+    : null
+  const split = ownership.status === 'loaded' ? ownership.ownership : null
+  const splitEditable = Boolean(split?.canManage && onSaveOwnership)
+  const [splitFailure, setSplitFailure, splitTurn] = useRefusal<AccountOwnershipFailure>()
+  // The newest split, unless the person changed the one they saw (`seen`).
+  const [splitEdit, setSplitEdit] = useState<Readonly<{ seen: OwnershipState; state: OwnershipState }> | null>(null)
+  const splitStart = split ? initialOwnershipState(split, locale) : null
+  const splitUnanswered = unanswered.has('ownership')
+  const splitDiffers = (left: OwnershipState, right: OwnershipState) => ownershipDiffers(split?.members ?? [], left, right)
+  const isSplitEdited = splitEdit !== null && (splitUnanswered || splitDiffers(splitEdit.seen, splitEdit.state))
+  const splitState = splitEdit && splitStart && (isSplitEdited || !splitDiffers(splitStart, splitEdit.seen)) ? splitEdit.state : splitStart
+  const changeSplit = (state: OwnershipState) => setSplitEdit((current) => ({ seen: current && isSplitEdited ? current.seen : splitStart ?? state, state }))
+  const splitChanges = split && splitEditable && splitStart && splitState && (splitUnanswered || splitDiffers(splitStart, splitState))
+    ? ownershipRequest(split.members, splitState)
     : null
   const [saved, setSaved] = useState(model)
   const [name, setName] = useState(model.name)
@@ -201,9 +224,9 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const mayBeCard = Boolean(model.creditCard || saved.creditCard) || unanswered.has('creditCard')
   const cardForm: CreditCardForm = { creditLimit, enabled: cardEnabled, minimumPaymentPercent, paymentDueDay, statementCloseDay }
   const cardChanges = readOnly ? null : createCreditCardChanges(savedCard, cardForm, locale)
-  const dirty = changes !== null || cardChanges !== null || sharingChanges !== null
-  const locked = pending || creditCardPending || deletePending || sharingPending
-  const saving = pending || creditCardPending || sharingPending
+  const dirty = changes !== null || cardChanges !== null || sharingChanges !== null || splitChanges !== null
+  const locked = pending || creditCardPending || deletePending || sharingPending || ownershipPending
+  const saving = pending || creditCardPending || sharingPending || ownershipPending
   const refreshNotice = stale ? (
     <Notice action={<Button disabled={locked} label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('accountEdit.stale')} />
   ) : null
@@ -230,6 +253,8 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
     if (cardChanges && !creditCardWriteSchema.safeParse(cardChanges).success) { setFailure('invalid'); return }
     setFailure(null)
     setSharingFailure(null)
+    setSplitFailure(null)
+    if (splitChanges && !splitChanges.ok) { setSplitFailure('invalid'); return }
     const saveCard = async () => {
       if (!cardChanges) return
       const cycleChanged = savedCard?.statementCloseDay !== cardChanges.statementCloseDay
@@ -280,6 +305,16 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
         return
       }
     }
+    // After the sharing: a part of the account can only be given to those who see it.
+    if (splitChanges?.ok && onSaveOwnership) {
+      try {
+        await unanswered.watch(['ownership'], () => onSaveOwnership(splitChanges.body))
+        setSplitEdit(null)
+      } catch (error) {
+        setSplitFailure(classifyAccountOwnershipFailure(error))
+        return
+      }
+    }
     if (cardFailure) setFailure(cardFailure)
     else onSaved()
   }
@@ -298,6 +333,10 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
     ? <AccountSharingPlaceholder onRetry={onRetrySharing} status={sharing.status} />
     : null
   const sharingFailureNotice = sharingFailure ? <Notice key={`sharing-${sharingTurn}`} scrollIntoView message={t(`accountEdit.sharing.failures.${sharingFailure}`)} tone="destructive" /> : null
+  const ownershipSection = ownership.status === 'hidden' ? null : (
+    <AccountOwnershipSection disabled={locked} editable={splitEditable} onChange={changeSplit} onRetry={onRetryOwnership} state={splitState} view={ownership} />
+  )
+  const splitFailureNotice = splitFailure ? <Notice key={`ownership-${splitTurn}`} scrollIntoView message={t(`accountEdit.ownership.failures.${splitFailure}`)} tone="destructive" /> : null
 
   if (readOnly) {
     return (
@@ -306,7 +345,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
           closeDisabled={locked}
           closeLabel={t('common.close')}
           onClose={requestExit}
-          onSave={sharingEditable ? () => void saveAccount() : undefined}
+          onSave={sharingEditable || splitEditable ? () => void saveAccount() : undefined}
           saveDisabled={!dirty || locked}
           saveLabel={saving ? t('accountEdit.saving') : t('accountEdit.saveDetails')}
           saving={saving}
@@ -317,7 +356,9 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
             <Notice message={t('common.accountReadOnly')} testID="account-edit-read-only" />
             {refreshNotice}
             {sharingFailureNotice}
+            {splitFailureNotice}
             {sharingSection}
+            {ownershipSection}
           </View>
         </FormScrollView>
       </SafeAreaView>
@@ -342,6 +383,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
           {failure ? <Notice key={`save-${turn}`} scrollIntoView message={t(`accountEdit.failures.${failure}`)} tone="destructive" /> : null}
           {deleteFailure ? <Notice key={`delete-${deleteTurn}`} scrollIntoView message={t(`accountEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           {sharingFailureNotice}
+          {splitFailureNotice}
           <FormGroup>
             <FormTextRow
               key="name"
@@ -379,6 +421,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
             ) : null}
           </FormGroup>
           {sharingSection}
+          {ownershipSection}
           <FormGroup>
             <View key="credit-card">
               <FormSwitchRow

@@ -4,6 +4,7 @@ import { ListPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics/track";
 import { useTrackNudgeShown } from "@/lib/analytics/use-track-nudge-shown";
@@ -11,6 +12,7 @@ import {
   type RulePresetInstallResult,
   useRulePresets,
 } from "@/lib/api/rule/useRulePresets";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { browserLanguages, presetLocale } from "@/lib/rules/preset-locale";
 import { cn } from "@/lib/utils";
 
@@ -68,11 +70,13 @@ export function RulePresetOffer({
   const t = useTranslations("rulePresets");
   const presetName = usePresetName();
   const { presets, suggested } = useSuggestedRulePreset();
+  const { canWrite } = useHouseholdWriteAccess();
   const [dismissed, setDismissed] = useState(readDismissed);
   const [previewing, setPreviewing] = useState(false);
 
   const visible = Boolean(
-    suggested &&
+    canWrite &&
+      suggested &&
       suggested.installedCount === 0 &&
       !dismissed.includes(suggested.code),
   );
@@ -150,14 +154,16 @@ export function RulePresetsButton({
   if (!first) return null;
   return (
     <>
-      <Button
-        variant="ghost"
-        title={t("browse-hint")}
-        onClick={() => setOpen(true)}
-      >
-        <ListPlus className="size-4" />
-        {t("browse")}
-      </Button>
+      <WritersOnly>
+        <Button
+          variant="ghost"
+          title={t("browse-hint")}
+          onClick={() => setOpen(true)}
+        >
+          <ListPlus className="size-4" />
+          {t("browse")}
+        </Button>
+      </WritersOnly>
       {open ? (
         <RulePresetDialog
           open

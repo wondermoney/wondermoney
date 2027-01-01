@@ -486,6 +486,8 @@ export const ERROR_CODE = {
   DATA_RESTORE_NOT_READY: 'data_restore_not_ready',
   /** A restore file over the size limit (400). */
   DATA_RESTORE_TOO_LARGE: 'data_restore_too_large',
+  /** A ticker chosen for an imported asset stands for a security with another ISIN than the file's (422). */
+  IMPORT_ASSET_ISIN_MISMATCH: 'import_asset_isin_mismatch',
   /**
    * Previewing a file to import that could not be read (400), by what is wrong with it. A cause none
    * of these names answers `bad_request`.

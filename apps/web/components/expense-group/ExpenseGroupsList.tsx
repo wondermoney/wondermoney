@@ -4,6 +4,7 @@ import { Plus, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,6 @@ import {
   nonZeroBalances,
   partitionGroups,
 } from "@/lib/expense-group/expense-group";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 import { CreateExpenseGroupDialog } from "./CreateExpenseGroupDialog";
 import { YourPositionLead } from "./YourPositionLead";
@@ -103,7 +103,6 @@ function GroupRows({ groups }: { groups: ExpenseGroup[] }) {
 /** The Groups page: the household's groups, active first, archived ones apart. */
 export function ExpenseGroupsList() {
   const t = useTranslations("expenseGroups");
-  const readOnly = useIsHouseholdViewer();
   const query = useExpenseGroups();
   const [creating, setCreating] = useState(false);
   const { active, archived } = partitionGroups(query.data ?? []);
@@ -114,13 +113,13 @@ export function ExpenseGroupsList() {
         <PageHeader
           title={t("page.title")}
           actions={
-            readOnly ? null : (
+            <WritersOnly>
               <ToolbarAction
                 label={t("new")}
                 icon={<Plus aria-hidden />}
                 onClick={() => setCreating(true)}
               />
-            )
+            </WritersOnly>
           }
         />
         {query.isPending ? (

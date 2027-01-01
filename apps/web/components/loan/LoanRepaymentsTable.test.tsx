@@ -10,6 +10,20 @@ import common from "../../messages/en/common.json";
 import loans from "../../messages/en/loans.json";
 import LoanRepaymentsTable from "./LoanRepaymentsTable";
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 afterEach(cleanup);
 
 test("a failed ledger request offers retry instead of showing an empty repayment history", async () => {
@@ -51,11 +65,7 @@ test("a failed ledger request offers retry instead of showing an empty repayment
   expect(retry).toHaveBeenCalledOnce();
 });
 
-test.each([
-  ["ACTIVE", 2],
-  ["CLOSED", 0],
-  ["PAID_OFF", 0],
-] as const)("on a %s loan each repayment stays listed and removable, with %i edit buttons", (status, edits) => {
+function renderRepayments(status: LoanDetail["status"]) {
   render(
     <NextIntlClientProvider
       locale="en"
@@ -92,9 +102,24 @@ test.each([
       />
     </NextIntlClientProvider>,
   );
+}
+
+test.each([
+  ["ACTIVE", 2],
+  ["CLOSED", 0],
+  ["PAID_OFF", 0],
+] as const)("on a %s loan each repayment stays listed and removable, with %i edit buttons", (status, edits) => {
+  renderRepayments(status);
   const { editAllocation, removeAssociation } = loans.loans.detail.repayments;
   // The phone list and the table are both in the document.
   expect(screen.getAllByText("Payment").length).toBeGreaterThanOrEqual(2);
   expect(screen.queryAllByRole("button", { name: editAllocation })).toHaveLength(edits);
   expect(screen.getAllByRole("button", { name: removeAssociation })).toHaveLength(2);
+});
+
+test.each(["viewer", "loading"] as const)("lists a repayment without its actions while the reader is: %s", (access) => {
+  household.access = access;
+  renderRepayments("ACTIVE");
+  expect(screen.getAllByText("Payment").length).toBeGreaterThanOrEqual(2);
+  expect(screen.queryByRole("button")).toBeNull();
 });

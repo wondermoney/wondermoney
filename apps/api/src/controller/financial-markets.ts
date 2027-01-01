@@ -11,6 +11,7 @@ import {
   getHistoricalPriceRequestSchema,
   getNewsRequestSchema,
   getQuoteRequestSchema,
+  knownTickerRequestSchema,
   searchTickerRequestSchema,
 } from '@app/validators/financial-markets';
 import {
@@ -23,6 +24,8 @@ import {
   historicalDividendResponseSchema,
   type HistoricalPriceResponseDto,
   historicalPriceResponseSchema,
+  type KnownTickerResponseDto,
+  knownTickerResponseSchema,
   type QuoteResponseDto,
   quoteResponseSchema,
   type SearchTickerResponseDto,
@@ -33,6 +36,7 @@ import type { MarketDataProviderId } from '@config/market-data-providers';
 import { cacheAtMost } from '@middleware/response-cache';
 import { partFetchedAt, savedCompanyReport } from '@service/market-data/company-reports';
 import { handleMarketDataError } from '@service/market-data/errors';
+import { findKnownListings } from '@service/market-data/known-listings';
 import { findListing, listingSymbol, matchingListings } from '@service/market-data/listing';
 import { companyReports, latestQuote, symbolListings } from '@service/market-data/market-data-memo';
 import type { CompanyReports } from '@service/market-data/providers/types';
@@ -274,6 +278,15 @@ export async function searchTicker(req: Request, res: Response) {
   } catch (error) {
     handleMarketDataError(error)
   }
+}
+
+/** Reads the database only: what a server without market data has for a typed ticker. */
+export async function getKnownTicker(req: Request, res: Response) {
+  const {
+    query: { symbol },
+  } = await zParse(knownTickerRequestSchema, req)
+  const dto: KnownTickerResponseDto = { results: await findKnownListings(symbol) }
+  return res.json(knownTickerResponseSchema.parse(dto))
 }
 
 function dateString(value: unknown): null | string {

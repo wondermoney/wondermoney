@@ -59,13 +59,18 @@ const LP_PAGES = [
 	"fireCalculator",
 	"gestaoFinanceira",
 	"howToCalculateNetWorth",
+	"italyApps",
+	"franceApps",
+	"germanyApps",
 	"netWorthTracker",
 	"openBankingApp",
 	"personalFinanceApp",
 	"portfolioTracker",
+	"portugalApps",
 	"pricing",
 	"privacy",
 	"selfHostedApps",
+	"spainApps",
 	"ynabAlternatives",
 ] as const
 

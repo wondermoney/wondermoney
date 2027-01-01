@@ -988,6 +988,33 @@
     "privacyTitle": "Cuenta privada",
     "privacyHelper": "Solo tú puedes ver esta cuenta y sus transacciones; las demás personas de tu hogar no la verán en ningún sitio.",
     "privacySwitch": "Cuenta privada",
+    "ownership": {
+      "title": "Titularidad",
+      "description": "Qué parte de esta cuenta entra en el patrimonio neto de cada miembro. Los informes de gastos no se dividen.",
+      "split": "Dividir entre miembros",
+      "splitDescription": "Desactivado: la cuenta suma entera al patrimonio neto de su titular.",
+      "splitDescriptionJoint": "Desactivado: esta cuenta conjunta cuenta como Compartido.",
+      "percentLabel": "Parte de {{name}}, en porcentaje",
+      "total": "Total: {{total}} de 100 %",
+      "invalid": "Introduce cada parte como un porcentaje de 0 a 100, con hasta dos decimales.",
+      "notSplit": "Sin dividir: suma entera al patrimonio neto de {{name}}.",
+      "notSplitJoint": "Sin dividir: esta cuenta conjunta cuenta como Compartido.",
+      "formerMembers": "El {{percent}} pertenece a personas que han dejado el hogar y cuenta como Compartido. Al guardar nuevas partes, pasa a los miembros de arriba.",
+      "managerOnly": "Solo el titular de la cuenta o el titular del hogar pueden cambiar esto.",
+      "loadError": "No se ha podido cargar la titularidad. Puedes guardar los demás cambios.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Las partes deben sumar 100 %.",
+        "general": "No se ha podido guardar la titularidad. Inténtalo de nuevo."
+      }
+    },
     "sharing": {
       "title": "Compartir",
       "screenTitle": "Compartir la cuenta",
@@ -3795,7 +3822,8 @@
       "amountMax": "El importe no puede superar {{amount}}.",
       "wrongCurrency": "Esta transacción no tiene un importe en {{currency}}, así que este objetivo no puede financiarla.",
       "exceeds": "Es más de lo que queda por financiar. Este objetivo puede pagar hasta {{amount}}.",
-      "nothingLeft": "No queda nada de esta transacción que este objetivo pueda financiar."
+      "nothingLeft": "No queda nada de esta transacción que este objetivo pueda financiar.",
+      "paid": "Los objetivos ya pagan esta transacción. No queda nada por financiar."
     },
     "heldInBudget": {
       "line": "Las categorías de tu presupuesto ya guardan {{amount}}. Este dinero sigue incluido en Disponible para asignar.",
@@ -5896,6 +5924,8 @@
       "skip": "Omitir este grupo",
       "change": "Cambiar",
       "resolvedAs": "Asociado a {{symbol}}",
+      "otherIsin": "{{symbol}} tiene el ISIN {{found}}, pero el archivo indica {{expected}}. Elige otro símbolo.",
+      "otherCurrency": "{{symbol}} cotiza en {{found}} y el archivo indica {{expected}}. Puede ser correcto, porque algunos brókeres liquidan en otra moneda. Comprueba que es la cotización que compraste.",
       "resolvedSkipped": "Omitido: no se importará ninguna transacción para este grupo",
       "submit": "Confirmar asociaciones de activos",
       "submitting": "Confirmando…"
@@ -5927,7 +5957,10 @@
   "portfolioTickerSearch": {
     "placeholder": "p. ej. AAPL",
     "searching": "Buscando…",
-    "noResults": "No se encontraron símbolos coincidentes"
+    "noResults": "No se encontraron símbolos coincidentes",
+    "unavailable": "Este servidor no tiene datos de mercado configurados, así que no se pueden buscar símbolos. Escribe el símbolo exacto, p. ej. AAPL o VWCE.DE, y elige el tuyo en la lista.",
+    "lookupFailed": "No se pudo buscar este símbolo. Inténtalo de nuevo.",
+    "unknownTicker": "Este servidor no conoce este símbolo y no tiene datos de mercado para buscarlo."
   },
   "portfolioRedemption": {
     "moreThanHeld": "Es más que los {{amount}} de capital que tiene la cartera.",
@@ -5964,6 +5997,7 @@
     "loading": "Cargando detalles de la transacción",
     "metadataError": "No se pudieron cargar los detalles necesarios para añadir una transacción",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "Añadir transacciones no está disponible en modo demostración.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ya no tienes acceso para cambiar esta cartera.",
@@ -5985,6 +6019,34 @@
       "unitPrice": "Introduce un precio unitario válido.",
       "date": "Introduce una fecha válida (AAAA-MM-DD).",
       "currency": "Elige una moneda de liquidación."
+    }
+  },
+  "holdingPrice": {
+    "title": "Historial de precios",
+    "set": "Fijar precio",
+    "setTitle": "Fijar un precio",
+    "editTitle": "Editar precio manual",
+    "description": "Un precio manual está en {{currency}} y solo se aplica a tu hogar. Un precio de mercado más reciente lo sustituye.",
+    "date": "Fecha",
+    "price": "Precio ({{currency}})",
+    "note": "Nota (opcional)",
+    "save": "Guardar precio",
+    "remove": "Quitar precio manual",
+    "removeTitle": "¿Quitar el precio manual del {{date}}?",
+    "removeDescription": "Vuelve a aplicarse el precio de mercado y el historial de la cartera se recalcula desde esa fecha.",
+    "removeConfirm": "Quitar",
+    "loadError": "No se pudo cargar el historial de precios.",
+    "empty": "Todavía no hay historial de precios para esta posición.",
+    "noCurrency": "Este valor no tiene moneda, así que no se le puede fijar un precio.",
+    "manual": "Manual",
+    "manualLegend": "Los precios manuales se marcan con un punto contorneado.",
+    "inheritedManual": "El precio en esta fecha viene de un precio manual anterior.",
+    "marketSources": "Precios de mercado de {{providers}}.",
+    "failures": {
+      "demo": "Esta cuenta de demostración es de solo lectura. No se pueden cambiar los precios manuales.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "No se pudo guardar el precio. Inténtalo de nuevo.",
+      "remove": "No se pudo quitar el precio manual. Inténtalo de nuevo."
     }
   },
   "holdingDetail": {

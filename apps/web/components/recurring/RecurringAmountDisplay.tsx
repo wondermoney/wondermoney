@@ -7,6 +7,7 @@ import type {
   RecurringItem,
 } from "@/lib/api/recurring/useRecurringItems";
 import { cn } from "@/lib/utils";
+import { isCurrencyCode } from "@/lib/utils/formatCurrency";
 import {
   useFormatCurrency,
   useFormatCurrencyForScreenReader,
@@ -56,8 +57,11 @@ function getDisplayNode(
   format: FormatMoney,
   currencyCode?: string,
 ): ReactNode | null {
-  // A non-ISO code formats as a plain number, as it always has here.
-  const formatMoney = (value: number) => format(value, currencyCode ?? "");
+  // A non-ISO code formats as a plain number with two decimals.
+  const formatMoney = (value: number) =>
+    isCurrencyCode(currencyCode)
+      ? format(value, currencyCode)
+      : format(value, "", { minimumFractionDigits: 2 });
   const exact = getSourceValue(source, "expectedAmount");
   const min = getSourceValue(source, "expectedAmountMin");
   const max = getSourceValue(source, "expectedAmountMax");

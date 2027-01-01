@@ -988,6 +988,33 @@
     "privacyTitle": "Private account",
     "privacyHelper": "Only you can see this account and its transactions. Other people in your household won't see it anywhere.",
     "privacySwitch": "Private account",
+    "ownership": {
+      "title": "Ownership",
+      "description": "What part of this account counts in each member's net worth. Spending reports aren't split.",
+      "split": "Split between members",
+      "splitDescription": "Off: the account counts in full for its owner.",
+      "splitDescriptionJoint": "Off: this joint account counts as Shared.",
+      "percentLabel": "Share for {{name}}, in percent",
+      "total": "Total: {{total}} of 100%",
+      "invalid": "Enter each share as a percentage from 0 to 100, with up to two decimals.",
+      "notSplit": "Not split: it counts in full for {{name}}.",
+      "notSplitJoint": "Not split: this joint account counts as Shared.",
+      "formerMembers": "{{percent}} belongs to people who have left the household and counts as Shared. Saving new shares gives it to the members above.",
+      "managerOnly": "Only the account's owner or the household owner can change this.",
+      "loadError": "Ownership could not be loaded. Your other changes can still be saved.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "The shares must add up to 100%.",
+        "general": "Ownership could not be saved. Try again."
+      }
+    },
     "sharing": {
       "title": "Sharing",
       "screenTitle": "Account sharing",
@@ -3795,7 +3822,8 @@
       "amountMax": "Amount cannot exceed {{amount}}.",
       "wrongCurrency": "This transaction has no amount in {{currency}}, so this goal can't fund it.",
       "exceeds": "That is more than is left to fund. This goal can pay up to {{amount}}.",
-      "nothingLeft": "There is nothing left of this transaction for this goal to fund."
+      "nothingLeft": "There is nothing left of this transaction for this goal to fund.",
+      "paid": "Goals already pay for this transaction. There is nothing left to fund."
     },
     "heldInBudget": {
       "line": "Your budget categories already hold {{amount}}. This money is still included in Available to assign.",
@@ -5896,6 +5924,8 @@
       "skip": "Skip this group",
       "change": "Change",
       "resolvedAs": "Mapped to {{symbol}}",
+      "otherIsin": "{{symbol}} has the ISIN {{found}}, but the file says {{expected}}. Choose another ticker.",
+      "otherCurrency": "{{symbol}} trades in {{found}} and the file says {{expected}}. That can be right, because some brokers settle in another currency. Check that it's the listing you bought.",
       "resolvedSkipped": "Skipped — no transactions will be imported for this group",
       "submit": "Confirm asset mappings",
       "submitting": "Confirming…"
@@ -5927,7 +5957,10 @@
   "portfolioTickerSearch": {
     "placeholder": "e.g. AAPL",
     "searching": "Searching…",
-    "noResults": "No matching tickers found"
+    "noResults": "No matching tickers found",
+    "unavailable": "This server has no market data set up, so tickers can't be searched. Type the exact ticker, e.g. AAPL or VWCE.DE, and choose yours from the list.",
+    "lookupFailed": "Couldn't look up this ticker. Try again.",
+    "unknownTicker": "This server doesn't know this ticker and has no market data to look it up."
   },
   "portfolioRedemption": {
     "moreThanHeld": "This is more than the {{amount}} of principal the portfolio holds.",
@@ -5964,6 +5997,7 @@
     "loading": "Loading transaction details",
     "metadataError": "Could not load the details needed to add a transaction",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "Adding transactions is unavailable in demo mode.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You no longer have access to change this portfolio.",
@@ -5985,6 +6019,34 @@
       "unitPrice": "Enter a valid unit price.",
       "date": "Enter a valid date (YYYY-MM-DD).",
       "currency": "Choose a settlement currency."
+    }
+  },
+  "holdingPrice": {
+    "title": "Price history",
+    "set": "Set price",
+    "setTitle": "Set a price",
+    "editTitle": "Edit manual price",
+    "description": "A manual price is in {{currency}} and applies to your household only. A newer market price takes over from it.",
+    "date": "Date",
+    "price": "Price ({{currency}})",
+    "note": "Note (optional)",
+    "save": "Save price",
+    "remove": "Remove manual price",
+    "removeTitle": "Remove the manual price for {{date}}?",
+    "removeDescription": "The market price applies again, and the portfolio history is recalculated from that date.",
+    "removeConfirm": "Remove",
+    "loadError": "Price history could not be loaded.",
+    "empty": "There is no price history for this holding yet.",
+    "noCurrency": "This security has no currency, so a price cannot be set for it.",
+    "manual": "Manual",
+    "manualLegend": "Manual prices are marked with an outlined dot.",
+    "inheritedManual": "The price on this date comes from an earlier manual price.",
+    "marketSources": "Market prices from {{providers}}.",
+    "failures": {
+      "demo": "This demo account is read-only. Manual prices cannot be changed.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Could not save the price. Try again.",
+      "remove": "Could not remove the manual price. Try again."
     }
   },
   "holdingDetail": {

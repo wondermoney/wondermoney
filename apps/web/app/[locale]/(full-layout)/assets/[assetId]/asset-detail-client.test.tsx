@@ -48,6 +48,20 @@ const state = vi.hoisted(() => ({
   removeAddress: vi.fn(),
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href }: { children: ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -843,4 +857,22 @@ test("adding an address sends its network, address and label", async () => {
       ],
     ]),
   );
+});
+
+test.each(["viewer", "loading"] as const)("an asset and a wallet are only read while the reader is: %s", (access) => {
+  household.access = access;
+  renderDetail();
+  screen.getByRole("heading", { name: "Family home" });
+  assert.equal(screen.queryByRole("button", { name: m.actions.updateValue }), null);
+  assert.equal(
+    screen.queryByRole("button", { name: new RegExp(m.detail.valuations.actions) }),
+    null,
+  );
+  cleanup();
+
+  renderDetail({}, [walletValuation], twoAddressWallet());
+  for (const name of [w.actions.syncNow, w.actions.addAddress])
+    assert.equal(screen.queryByRole("button", { name }), null);
+  for (const box of screen.getAllByRole("checkbox"))
+    assert.ok((box as HTMLButtonElement).disabled);
 });

@@ -38,6 +38,9 @@ export function buildPortfolioImportAssetReviewDecisionsPayload(
           action: "use_external_symbol",
           groupId: group.id,
           symbol: decision.symbol.trim(),
+          ...(decision.listing?.financialAssetId === undefined
+            ? {}
+            : { confirmedAssetId: decision.listing.financialAssetId }),
         };
       }
 

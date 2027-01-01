@@ -22,6 +22,20 @@ const state = vi.hoisted(() => ({
   list: vi.fn(),
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/api", () => ({ default: { get: state.list } }));
 
 vi.mock("@/lib/api/tag/useTags", () => ({
@@ -205,4 +219,12 @@ test("adds a tag with the default colour", async () => {
       color: "#94a3b8",
     }),
   );
+});
+
+test.each(["viewer", "loading"] as const)("lists the tags and changes none while the reader is: %s", (access) => {
+  household.access = access;
+  renderTags([trip, work]);
+  screen.getByText("Trip");
+  assert.equal(screen.queryByRole("button"), null);
+  assert.equal(screen.queryByRole("textbox"), null);
 });

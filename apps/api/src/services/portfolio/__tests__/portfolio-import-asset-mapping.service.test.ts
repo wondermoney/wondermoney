@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LockMode } from '@mikro-orm/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 
@@ -121,11 +122,14 @@ describe('portfolio import asset mapping service', () => {
   }
 
   beforeEach(() => {
+    vi.stubEnv('MARKET_DATA_PROVIDERS', 'coingecko');
     vi.clearAllMocks();
     resolveOrCreateFinancialAssetMock.mockReset();
     getOwnedSessionMock.mockReset();
     saveReusableMappingMock.mockReset();
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   it('rejects invalid session status', async () => {
     setup({ sessionStatus: PortfolioImportSessionStatus.UPLOADED });
@@ -150,7 +154,7 @@ describe('portfolio import asset mapping service', () => {
     const result = await service.confirmAssetMappings({ appuser, decisions: [{ action: 'use_candidate', candidateId: 201, groupId: 101 }], importSessionId: 10, tenant });
 
     expect(resolveOrCreateFinancialAssetMock).toHaveBeenCalledWith('AAPL', { skipStockSplitSync: true });
-    expect(getOwnedSessionMock).toHaveBeenCalledWith({ appuser, importSessionId: 10, tenant }, { em: expect.anything() });
+    expect(getOwnedSessionMock).toHaveBeenCalledWith({ appuser, importSessionId: 10, tenant }, { em: expect.anything(), lockMode: LockMode.PESSIMISTIC_WRITE });
     expect((DI.em.findOne as unknown as { mock: { calls: unknown[][] } }).mock.calls.some(([entity, criteria]) => entity === PortfolioImportAssetCandidate && (criteria as { portfolioImportAssetCandidateKey?: number; portfolioImportAssetGroupKey?: PortfolioImportAssetGroup }).portfolioImportAssetCandidateKey === 201 && (criteria as { portfolioImportAssetGroupKey?: PortfolioImportAssetGroup }).portfolioImportAssetGroupKey === state.fixtures.group1)).toBe(true);
     expect(state.groups[0]).toMatchObject({ resolutionReason: 'user_selected_candidate', selectedAction: PortfolioImportAssetGroupSelectedAction.USE_CANDIDATE, selectedFinancialAssetKey: state.fixtures.asset, status: PortfolioImportAssetGroupStatus.SELECTED });
     expect(state.rows[0]).toMatchObject({ financialAssetKey: state.fixtures.asset, status: PortfolioImportRowStatus.READY });
@@ -364,7 +368,7 @@ describe('portfolio import asset mapping service', () => {
     expect(group0.status).toBe(PortfolioImportAssetGroupStatus.AMBIGUOUS);
     expect(row0.status).toBe(PortfolioImportRowStatus.NEEDS_ASSET_REVIEW);
     expect(persisted).toHaveLength(0);
-    expect((DI.em.transactional as unknown as { mock: { calls: unknown[][] } }).mock.calls.length).toBeGreaterThan(0);
+    expect(vi.spyOn(DI.em, 'transactional')).not.toHaveBeenCalled();
   });
 
   it('sets ready_to_import or needs_asset_review based on remaining groups', async () => {
@@ -400,16 +404,13 @@ describe('portfolio import asset mapping service', () => {
     expect(persisted.some((value) => typeof value === 'object' && value !== null && 'financialTransactionKey' in value)).toBe(false);
   });
 
-  it('uses a transaction and rolls back on failure before mutation', async () => {
+  it('rolls back when an asset is gone by the time the import is locked', async () => {
     const { persisted, state } = setup();
-    const findOneMock = vi.fn().mockImplementationOnce((entity) => {
-      if (entity === PortfolioImportSession) return Promise.resolve(state.session);
-      return Promise.resolve(null);
-    }).mockImplementationOnce(() => Promise.resolve(null));
-    Object.assign(DI.em, { findOne: findOneMock });
+    const findOne = vi.fn().mockResolvedValueOnce(state.fixtures.asset).mockResolvedValue(null);
+    Object.assign(DI.em, { findOne });
 
     await expect(service.confirmAssetMappings({ appuser, decisions: [{ action: 'use_existing_asset', financialAssetId: 301, groupId: 101 }], importSessionId: 10, tenant })).rejects.toBeInstanceOf(NotFoundError);
-    expect((DI.em.transactional as unknown as { mock: { calls: unknown[][] } }).mock.calls.length).toBeGreaterThan(0);
+    expect(vi.spyOn(DI.em, 'transactional')).toHaveBeenCalledTimes(1);
     expect(persisted).toHaveLength(0);
     expect(state.groups[0]?.status).toBe(PortfolioImportAssetGroupStatus.AMBIGUOUS);
   });

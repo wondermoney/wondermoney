@@ -14,7 +14,7 @@ import {
 } from './portfolios-contract'
 import { isPortfolioTradeAffectedQuery } from './query-keys'
 
-export type CreatePortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'invalid' | 'invalid-response' | 'unknown' | 'general'
+export type CreatePortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'invalid' | 'invalid-response' | 'unknown' | 'unknown-ticker' | 'general'
 
 export function classifyCreatePortfolioTransactionFailure(error: unknown): CreatePortfolioTransactionFailure {
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'invalid' : 'general'
@@ -26,6 +26,8 @@ export function classifyCreatePortfolioTransactionFailure(error: unknown): Creat
   if (error.code === 'cancelled') return 'cancelled'
   if (error.code === 'invalid-response') return 'invalid-response'
   if (isUnsentWrite(error)) return 'general'
+  // Without market data, the server takes only a ticker it already has.
+  if (error.code === 'http' && error.status === 501) return 'unknown-ticker'
   if (error.code === 'network' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && (error.status ?? 0) >= 400) return 'invalid'
   return 'general'

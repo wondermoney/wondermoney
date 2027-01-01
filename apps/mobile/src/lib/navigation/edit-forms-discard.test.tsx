@@ -35,6 +35,7 @@ jest.mock('@/features/accounts/use-account', () => ({ useAccount: () => ({ data:
 jest.mock('@/features/accounts/use-account-metadata-mutation', () => ({ ...jest.requireActual('@/features/accounts/use-account-metadata-mutation'), useAccountMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))
 jest.mock('@/features/accounts/use-account-delete-mutation', () => ({ useAccountDeleteMutation: () => mockWrite(mockDelete) }))
 jest.mock('@/features/accounts/use-account-shares', () => ({ useAccountShares: () => ({ isUnsupported: true }), useAccountSharesMutation: () => mockWrite() }))
+jest.mock('@/features/accounts/use-account-ownership', () => ({ useAccountOwnership: () => ({ isUnsupported: true }), useAccountOwnershipMutation: () => mockWrite() }))
 jest.mock('@/features/accounts/use-credit-card-mutation', () => ({ useCreditCardMutation: () => mockWrite() }))
 jest.mock('@/features/budgets/use-budget-detail', () => ({ useBudgetDetail: () => ({ data: { budget: { budgetKey: 1, name: 'Household plan', description: null } } }) }))
 jest.mock('@/features/budgets/use-budget-metadata-mutation', () => ({ ...jest.requireActual('@/features/budgets/use-budget-metadata-mutation'), useBudgetMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))

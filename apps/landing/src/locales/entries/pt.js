@@ -11823,7 +11823,8 @@ self.__WM_TRANSLATIONS__.pt = {
             "install": "Com um script de instalação ou Docker Compose; também um Helm chart para Kubernetes e um único contentor para Unraid",
             "update": "Se usaste o script de instalação, corres o script de novo; caso contrário, descarregas as novas imagens e voltas a iniciá-las. Inclui um serviço de cópias de segurança que podes ligar",
             "needs": "Quatro contentores: app web, API, processo em segundo plano e PostgreSQL, com cerca de 2 GB de memória livre. Importar ficheiros também exige armazenamento de ficheiros: o incluído ou o teu próprio S3. Os preços de mercado precisam de uma chave EODHD tua, ou do Stooq e da CoinGecko ligados. Ler extratos em PDF precisa do teu próprio fornecedor de IA, com um modelo que leia imagens",
-            "languages": "Seis: inglês, português (de Portugal), espanhol, francês, alemão e italiano"
+            "languages": "Seis: inglês, português (de Portugal), espanhol, francês, alemão e italiano",
+            "bankSync": "Open Banking só de leitura através da Enable Banking, com uma chave Enable Banking gratuita que registas uma vez; voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias"
           }
         }
       },
@@ -12182,6 +12183,625 @@ self.__WM_TRANSLATIONS__.pt = {
         "text": "categorias de unidades de participação de fundos PPR comparadas por custo, risco e rendibilidade.",
         "source": "Fonte: {{link}}, lista lida a {{date}}.",
         "link": "o comparador de PPR"
+      }
+    },
+    "portugalApps": {
+      "metaTitle": "As melhores apps de orçamento em Portugal — WonderMoney",
+      "metaDescription": "Seis apps de orçamento para Portugal: que bancos ligam, em que português estão, quanto custam e o que faz a app do teu banco. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento em Portugal",
+      "heroSubtitle": "Seis apps para fazeres o teu orçamento em Portugal: que bancos portugueses liga cada uma, em que português está e quanto custa cá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Vê primeiro a app do teu banco: a do Millennium cria orçamentos e mostra também o que gastas noutros bancos. Das outras apps feitas em Portugal, a Guito tem apps para telemóvel e acompanha PPR e Certificados de Aforro, e a Navefi estima as tuas deduções no IRS; as duas cobram pela ligação aos bancos. O WonderMoney, também feito em Portugal, é grátis com ligação aos bancos incluída, mas primeiro registas uma chave gratuita na Enable Banking.",
+      "tableTitle": "As seis apps em Portugal",
+      "rows": {
+        "price": "Preço em Portugal",
+        "banks": "Bancos portugueses",
+        "language": "Em português",
+        "local": "Feito para Portugal"
+      },
+      "leftOut": {
+        "ynab": "O YNAB não está na tabela: é uma subscrição paga, e a App Store só o indica em inglês:",
+        "finary": "A Finary também não: o orçamento faz parte dos planos pagos, e a App Store indica-a em alemão, espanhol, francês e inglês:",
+        "boonzi": "Nem o Boonzi, que também é português: segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
+      },
+      "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As sete dizem que mostram contas que tenhas noutros bancos.",
+      "banksNote": "Do Banco CTT, do Banco Montepio, do Bankinter e do Crédito Agrícola lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app.",
+      "missing": {
+        "missingBank": "Não liga o Banco CTT, que não está na lista da Enable Banking para Portugal. A Navefi indica-o; no WonderMoney importas o extrato.",
+        "irs": "Não estima as tuas deduções no IRS, como faz a Navefi.",
+        "ppr": "Não tem um lugar próprio para PPR, como tem a Guito: podes adicionar um PPR como bem e atualizar tu o valor."
+      },
+      "apps": {
+        "guito": {
+          "answer": "Feita em Portugal, com apps para telemóvel, PPR e Certificados de Aforro",
+          "chooseIf": "Queres acompanhar os teus PPR ao lado do orçamento, sincronizar a tua corretora ou ligar os bancos sem registares nada, e o plano Plus compensa para ti.",
+          "skipIf": "Queres ligação aos bancos sem subscrição, ou uma app que possas correr no teu próprio servidor.",
+          "rows": {
+            "price": "Grátis com contas preenchidas à mão ou com extratos. O Plus, a 7,99 € por mês ou 59,99 € por ano e com 14 dias de teste, acrescenta a ligação aos bancos e sincroniza a Trading 212, a Interactive Brokers, a Binance e a Coinbase",
+            "banks": "No Plus, só de leitura, até 10 ligações. A lista tem 20 nomes para Portugal, entre eles Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI e Montepio",
+            "language": "Português, de uma empresa em Portugal; a app para iPhone também está em inglês, espanhol, francês e italiano",
+            "local": "Fundos PPR e Certificados de Aforro, até três de cada no plano gratuito",
+            "platforms": "Web, iPhone e Android",
+            "budgeting": "Orçamentos mensais por categoria, para as contas que escolheres, com avisos e transporte opcional do que sobra; também no plano gratuito"
+          }
+        },
+        "navefi": {
+          "answer": "Feita em Portugal, no browser, com as deduções do IRS",
+          "chooseIf": "Queres ver quanto te falta para o teto de cada dedução do IRS, ou tens conta no Banco CTT.",
+          "skipIf": "Queres uma app da App Store ou do Google Play, ou ligação aos bancos sem subscrição.",
+          "rows": {
+            "price": "Grátis com lançamentos à mão e extratos em PDF ou CSV. O Automático, a 69 € por ano ou 7,99 € por mês, acrescenta a ligação aos bancos. O Património, a 129 € por ano ou 14,99 € por mês, acrescenta previsões e a Interactive Brokers",
+            "banks": "Nos planos pagos, só de leitura, sem limite de ligações; voltas a ligar a cada 90 dias. Indica 12 bancos, entre eles Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI, Montepio e Banco CTT",
+            "language": "Português europeu, apoio incluído; o site também está em inglês",
+            "local": "Nos planos pagos, uma estimativa das tuas deduções no IRS face a cada teto. Também as datas do IRS, do IMI e do IUC, e regras que reconhecem o Multibanco e o MB WAY",
+            "platforms": "Uma app web que podes pôr no ecrã principal do telemóvel; as apps para iOS e Android estão em preparação",
+            "budgeting": "Orçamentos mensais por categoria que começam no dia de pagamento que a app deteta, com aviso aos 90% e transporte opcional do que sobra; também no plano gratuito"
+          }
+        },
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos portugueses no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou ligar os bancos sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para Portugal, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 6,99 € por mês, 39,99 € por ano ou 99,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 37 nomes para Portugal, entre eles Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "language": "Português; a App Store não diz se é europeu ou do Brasil"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos portugueses no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha: os do WonderMoney são mensais.",
+          "skipIf": "Queres português europeu, mais do que dois orçamentos ou ligação aos bancos sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store portuguesa, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. A lista tem 50 ligações para Portugal, entre elas Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "language": "Português; o site só oferece o do Brasil"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store portuguesa indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os de Portugal",
+            "language": "Português; a App Store não diz se é europeu ou do Brasil"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos portugueses, investimentos e apps para telemóvel",
+          "chooseIf": "Queres um orçamento para cada categoria, os teus bancos portugueses e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "Preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para Portugal, a maioria Caixas de Crédito Agrícola locais, e inclui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "language": "Português europeu, na web e nas apps para telemóvel",
+            "local": "Certificados de Aforro, com juros estimados para as séries D a F. Regras para lojas e serviços portugueses. Lê os extratos do Millennium BCP, do ActivoBank, do Bankinter, do BPI e do Montepio no formato de cada banco"
+          }
+        }
+      },
+      "bankApps": {
+        "activoBank": {
+          "otherBanks": "Saldos, movimentos e detalhes das contas de 17 bancos portugueses",
+          "spending": "Um Gestor de Finanças para controlares os teus gastos; não refere orçamentos"
+        },
+        "bpi": {
+          "otherBanks": "Saldos e movimentos, e transferências a partir dessas contas",
+          "spending": "Categorias automáticas, resumos mensais e anuais e limites para as despesas; não diz se as contas noutros bancos contam"
+        },
+        "caixadirecta": {
+          "otherBanks": "As contas à ordem que adicionares, com saldos e movimentos"
+        },
+        "millennium": {
+          "otherBanks": "As contas que associares, e transferências a partir delas",
+          "spending": "Orçamentos gerais ou por categoria, categorias automáticas, categorias e tags tuas, e comparação entre meses. Mostra também os gastos noutros bancos"
+        },
+        "moey": {
+          "otherBanks": "Todas as tuas contas bancárias, com pagamentos a partir da app",
+          "spending": "Despesas por categoria e objetivos de poupança para todas as tuas contas; não refere orçamentos"
+        },
+        "novobanco": {
+          "otherBanks": "As contas que adicionares, no site e na app",
+          "spending": "Movimentos organizados por tipo de despesa ou receita, incluindo os de outros bancos; não refere orçamentos"
+        },
+        "santander": {
+          "otherBanks": "Contas nas 27 entidades que indica, na app e no NetBanco. As transferências a partir delas fazem-se no NetBanco. Voltas a autenticar-te no outro banco a cada 180 dias"
+        }
+      }
+    },
+    "countryApps": {
+      "disclosure": "Esta página foi escrita pelo WonderMoney, que é uma das apps que nela aparecem. Cada facto sobre as outras apps foi lido no site, na documentação, na loja de apps ou no repositório da própria app; as ligações e as datas estão em Fontes.",
+      "tableSubtitle": "Cada app tal como as suas próprias páginas a descrevem, lidas a {{date}}. Quando as páginas de uma app não esclarecem uma linha, a célula di-lo.",
+      "textsTitle": "A quem serve cada app",
+      "chooseOther": "Melhor do que o WonderMoney se",
+      "chooseUs": "Uma boa escolha se",
+      "missingTitle": "O que o WonderMoney não faz",
+      "sourcesNote": "Tudo o que esta página diz sobre as outras apps foi lido nas páginas de cada uma, listadas aqui com a data. Funcionalidades e preços mudam, por isso confirma-os lá antes de decidires.",
+      "answerTitle": "A resposta curta",
+      "banksTitle": "O que a app do teu banco já faz",
+      "bankRows": {
+        "otherBanks": "Contas noutros bancos",
+        "spending": "Gastos e orçamentos"
+      },
+      "missing": {
+        "payments": "Só lê as tuas contas. Para fazeres uma transferência continuas a precisar da app do teu banco."
+      },
+      "wonderMoney": {
+        "budgeting": "Orçamentos por envelope em cada categoria, a começar no dia do mês que escolheres, com transição opcional do saldo para o mês seguinte"
+      },
+      "linkLine": "Procuras uma app num só país?"
+    },
+    "spainApps": {
+      "metaTitle": "As melhores apps de orçamento em Espanha — WonderMoney",
+      "metaDescription": "Cinco apps de orçamento para Espanha: que bancos ligam, se estão em espanhol, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento em Espanha",
+      "heroSubtitle": "Cinco apps para fazeres o teu orçamento em Espanha: que bancos espanhóis liga cada uma, se está em espanhol e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Vê primeiro a app do teu banco: a do ING cria orçamentos, e seis bancos desta página mostram as tuas contas noutros bancos. Das outras apps, a Tesora é a que é feita em Espanha: é grátis, liga bancos e algumas corretoras sem registares nada e define um limite para cada categoria. O WonderMoney também é grátis com ligação aos bancos, mas primeiro registas uma chave gratuita na Enable Banking. Em troca, cada pessoa do teu agregado tem o seu próprio acesso, podes fazer orçamentos por subcategoria e podes corrê-lo no teu próprio servidor.",
+      "tableTitle": "As cinco apps em Espanha",
+      "rows": {
+        "price": "Preço em Espanha",
+        "banks": "Bancos espanhóis",
+        "language": "Em espanhol",
+        "local": "Feito para Espanha"
+      },
+      "leftOut": {
+        "fintonic": "A Fintonic não está na tabela: é espanhola e grátis, mas as suas páginas falam de empréstimos e de uma nota de crédito calculada a partir dos bancos que ligas, e não referem orçamentos.",
+        "finary": "A Finary também não: o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano:",
+        "ynab": "Nem o YNAB: é uma subscrição paga, e a App Store só o indica em inglês:",
+        "byHand": "Nem as apps que preenches tu, como a Savi, que tem orçamentos, e a Tally, que lê extratos em Norma 43 mas não tem orçamentos por categoria."
+      },
+      "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As seis dizem que mostram contas que tenhas noutros bancos.",
+      "banksNote": "Do Abanca, do Bankinter, do Ibercaja, do imagin, do Kutxabank e do Sabadell lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app.",
+      "missing": {
+        "missingBank": "Não liga o imagin, que não está na lista da Enable Banking para Espanha. A Spendee, a Tesora e a Toshl indicam-no; no WonderMoney importas o extrato.",
+        "homeValue": "Não estima quanto vale a tua casa, como faz a Tesora: és tu que indicas o valor."
+      },
+      "apps": {
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos espanhóis no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou ligar os bancos sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para Espanha, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 99 nomes para Espanha, entre eles BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Espanhol, na app e no site para Espanha"
+          }
+        },
+        "tesora": {
+          "answer": "Feita em Espanha e grátis, com bancos e algumas corretoras",
+          "chooseIf": "Queres ligar os bancos grátis e sem registares nada, sincronizar também corretoras como a MyInvestor e a Trade Republic, ou ligar o imagin.",
+          "skipIf": "Queres ligar mais de cinco entidades, um orçamento para uma subcategoria, uma app noutra língua que não o espanhol, ou uma que possas correr no teu próprio servidor.",
+          "rows": {
+            "price": "Grátis: sem planos pagos nem subscrições",
+            "banks": "Grátis, só de leitura, até 5 entidades de cada vez. Lista 29 bancos e corretoras, entre eles BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Aprovas o acesso no teu banco, de novo ao fim de cerca de 90 dias, ou escreves os dados do homebanking no ecrã do fornecedor da ligação, que não expiram. DEGIRO, Interactive Brokers, Trading 212 e XTB entram por extrato em PDF",
+            "language": "Só espanhol, apoio incluído",
+            "local": "Corretoras e gestores automáticos espanhóis, como a MyInvestor e a Indexa Capital, e uma estimativa do valor da tua casa pelo índice do Ministério da Habitação de Espanha",
+            "platforms": "Web, iPhone e Android",
+            "budgeting": "Um limite mensal para cada categoria principal, com avisos aos 80% e aos 100% e limites que a app pode sugerir; nenhum para subcategorias, e não refere transporte do que sobra"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos espanhóis no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha: os do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store espanhola, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. A lista tem 121 ligações para Espanha, algumas para empresas, entre elas BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Espanhol, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store espanhola indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os de Espanha",
+            "language": "Espanhol, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos espanhóis, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com os teus bancos espanhóis e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "Preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para Espanha, muitos deles Cajas Rurales locais, e inclui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e ING",
+            "language": "Espanhol, na web e nas apps para telemóvel",
+            "local": "Regras para 18 lojas e serviços em Espanha, como Mercadona, Iberdrola e Renfe"
+          }
+        }
+      },
+      "bankApps": {
+        "bbva": {
+          "otherBanks": "Os bancos que ligares, com contas, cartões e empréstimos num só ecrã",
+          "spending": "Análise de receitas e despesas, com um plano personalizado, subscrições detetadas e evolução mês a mês; não refere orçamentos"
+        },
+        "caixaBank": {
+          "otherBanks": "Informação das tuas contas noutros bancos, no site e na app",
+          "spending": "Gastos organizados por categorias, com alertas; não refere orçamentos"
+        },
+        "ing": {
+          "otherBanks": "Contas nos principais bancos. Renovas o acesso pelo menos a cada 180 dias e ainda não podes fazer transferências a partir delas",
+          "spending": "Orçamentos e categorias. Se autorizares, também organiza por categorias os movimentos noutros bancos, mas os relatórios de gastos ainda não os incluem"
+        },
+        "openbank": {
+          "otherBanks": "Os bancos que adicionares, com saldos e movimentos, no site e na app. Indicas-lhe o teu utilizador e a tua palavra-passe do outro banco",
+          "spending": "Movimentos organizados por categorias, incluindo os de outros bancos; gastos comparados com meses e anos anteriores; não refere limites"
+        },
+        "santander": {
+          "otherBanks": "As contas que adicionares, com os movimentos num só ecrã",
+          "spending": "Receitas e despesas por categoria, com gráficos; não refere orçamentos"
+        },
+        "unicaja": {
+          "otherBanks": "Contas, cartões, depósitos e planos de pensões que adicionares, e podes mover dinheiro a partir daí",
+          "spending": "Movimentos por data ou categoria; não refere orçamentos"
+        }
+      }
+    },
+    "italyApps": {
+      "metaTitle": "As melhores apps de orçamento em Itália — WonderMoney",
+      "metaDescription": "Seis apps de orçamento para Itália: que bancos ligam, se estão em italiano, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento em Itália",
+      "heroSubtitle": "Seis apps para fazeres o teu orçamento em Itália: que bancos italianos liga cada uma, se está em italiano e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Vê primeiro a app do teu banco: as do Banco BPM, Sella e Webank deixam-te definir orçamentos ou limites de gastos e mostram também as tuas contas noutros bancos. Das outras apps, duas são feitas em Itália: a Fast Budget liga bancos, Poste Italiane incluída, por 29,99 € por ano, e a iDindi serve para registares à mão o que gastas em dispositivos Apple. O WonderMoney tem ligação aos bancos grátis, mas primeiro registas uma chave gratuita na Enable Banking, e não liga a Poste Italiane. Em troca, cada pessoa do teu agregado tem o seu próprio acesso e podes corrê-lo no teu próprio servidor.",
+      "tableTitle": "As seis apps em Itália",
+      "rows": {
+        "price": "Preço em Itália",
+        "banks": "Bancos italianos",
+        "language": "Em italiano",
+        "local": "Feito para Itália"
+      },
+      "leftOut": {
+        "finary": "A Finary não está na tabela: o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano, e a App Store não indica o italiano entre as suas línguas:",
+        "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
+      },
+      "banksBody": "Estas são as apps dos próprios bancos e, no caso da Intesa Sanpaolo, o homebanking, para os seus clientes. Os sete bancos dizem que podes ver aí contas que tenhas noutros bancos.",
+      "banksNote": "Do BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app. As páginas do Fineco e do UniCredit referem orçamentos para a tua própria conta.",
+      "missing": {
+        "missingBank": "Não liga a Poste Italiane (BancoPosta e Postepay) nem a HYPE, que não estão na lista da Enable Banking para Itália. A Fast Budget, a Spendee e a Toshl indicam-nas; no WonderMoney importas um ficheiro com os teus movimentos."
+      },
+      "apps": {
+        "fastBudget": {
+          "answer": "Feita em Itália, com bancos italianos no plano mais caro",
+          "chooseIf": "Tens conta na Poste Italiane ou na HYPE, queres orçamentos para uma semana, um ano ou os dias que escolheres, ou queres começar com os dados guardados só no teu telemóvel.",
+          "skipIf": "Queres ligação aos bancos sem pagar, ou um acesso separado para cada pessoa em casa.",
+          "rows": {
+            "price": "Grátis num só dispositivo. O Pro, a 5,99 € por ano na App Store italiana, tira os anúncios e o limite de contas, cartões e orçamentos. No site, o Premium custa 19,99 € por ano e acrescenta a app web e até cinco dispositivos; o Ultra, com ligação aos bancos, custa 29,99 € por ano",
+            "banks": "No Ultra, só de leitura, através da Salt Edge. A lista tem mais de 400 nomes para Itália, entre eles Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
+            "language": "Italiano, na app, no site e nos guias",
+            "local": "Desenvolvida em Itália. As páginas não referem mais nada feito só para Itália",
+            "platforms": "Android, iPhone, iPad e uma app web, que vem com o Premium e o Ultra",
+            "budgeting": "Orçamentos para uma ou mais categorias, para uma semana, um mês, um ano ou os dias que escolheres, com alertas; não refere transporte do que sobra"
+          }
+        },
+        "idindi": {
+          "answer": "Feita em Itália, para registares à mão o que gastas em dispositivos Apple",
+          "chooseIf": "Todos em casa têm iPhone e preferes registar o que gastas à mão, por voz ou com uma fotografia do talão, partilhando só as contas que escolheres.",
+          "skipIf": "Queres ligar o teu banco, ou alguém em casa tem um telemóvel Android.",
+          "rows": {
+            "price": "4,99 € uma só vez na App Store italiana. O Premium, com contas partilhadas, sincronização e a versão web, custa 2,99 € por mês ou 24,99 € por ano, e quem convidares não o paga, mas precisa de ter a app",
+            "banks": "Não refere nenhum: és tu que registas o que gastas",
+            "language": "Italiano, na app",
+            "local": "Uma app italiana, na App Store desde 2009. As páginas não referem mais nada feito só para Itália",
+            "platforms": "iPhone, iPad e Mac, e na web com o Premium",
+            "budgeting": "Orçamentos para uma semana, um mês, um trimestre ou um ano, com um aviso antes de os ultrapassares; numa conta partilhada, cada pessoa pode ter os seus"
+          }
+        },
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos italianos no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou a Poste Italiane ligada sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para Itália, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 453 nomes para Itália, entre eles Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
+            "language": "Italiano, na app e no site para Itália"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos italianos no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha, ou a Poste Italiane ligada: os orçamentos do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store italiana, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. A lista tem 462 ligações para Itália, algumas para empresas, entre elas Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco, Poste Italiane e HYPE",
+            "language": "Italiano, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store italiana indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os de Itália",
+            "language": "Italiano, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos italianos mas sem a Poste Italiane, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com os teus bancos italianos e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "A tua conta principal é na Poste Italiane, preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para Itália, mais de metade bancos cooperativos, rurais ou Raiffeisen, e inclui Intesa Sanpaolo, UniCredit, Banco BPM, BNL, BPER, Fineco; não inclui a Poste Italiane nem a HYPE",
+            "language": "Italiano, na web e nas apps para telemóvel",
+            "local": "Regras para 23 lojas e pagamentos em Itália, como Esselunga, Trenitalia, pagoPA e o modelo fiscal F24"
+          }
+        }
+      },
+      "bankApps": {
+        "bancoBpm": {
+          "otherBanks": "Contas e cartões noutros bancos, através do YouConnect, com saldos e movimentos",
+          "spending": "Gastos por categoria com previsão mensal, e um limite que defines para cada categoria"
+        },
+        "bbva": {
+          "otherBanks": "Os bancos que ligares, com as tuas contas num só lugar",
+          "spending": "Gastos por categoria e orçamentos; não diz se as contas noutros bancos contam"
+        },
+        "hype": {
+          "otherBanks": "Todas as tuas contas numa só app, com a HYPE Next (2,90 € por mês) ou a Premium"
+        },
+        "illimity": {
+          "otherBanks": "As tuas contas noutros bancos, na mesma app"
+        },
+        "intesa": {
+          "otherBanks": "XME Banks, grátis no homebanking: contas, cartões de crédito e cartões pré-pagos nos bancos que indica, e transferências a partir deles. A Intesa Sanpaolo não acrescenta comissões a essas transferências, mas o outro banco pode cobrar. Escreves os dados de acesso que usas no outro banco",
+          "spending": "As entradas e saídas de cada conta ligada, e etiquetas; não refere orçamentos"
+        },
+        "sella": {
+          "otherBanks": "As tuas contas e cartões noutros bancos, na mesma app",
+          "spending": "Entradas e saídas por categoria e por loja, e orçamentos, com limites de gastos que defines"
+        },
+        "webank": {
+          "otherBanks": "Contas e cartões noutros bancos, através do WeConnect, com saldos e movimentos",
+          "spending": "Movimentos organizados por categorias, um limite para cada categoria e uma previsão mensal"
+        }
+      }
+    },
+    "franceApps": {
+      "metaTitle": "As melhores apps de orçamento em França — WonderMoney",
+      "metaDescription": "Seis apps de orçamento para França: que bancos ligam, se estão em francês, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento em França",
+      "heroSubtitle": "Seis apps para fazeres o teu orçamento em França: que bancos franceses liga cada uma, se está em francês e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Se queres os teus bancos franceses ligados de graça e sem registares nada, vê primeiro a Bankin' e a Linxo: são ambas francesas e ligam bancos no plano grátis, BNP Paribas incluído. O WonderMoney também tem ligação aos bancos grátis, mas primeiro registas uma chave gratuita na Enable Banking, e não liga o BNP Paribas nem o Hello bank!. Em troca, as tuas próprias categorias não custam nada, cada pessoa do teu agregado tem o seu próprio acesso e podes corrê-lo no teu próprio servidor. Se só queres ver todas as contas juntas, a app do teu banco pode chegar: oito das que estão abaixo mostram contas noutros bancos.",
+      "tableTitle": "As seis apps em França",
+      "rows": {
+        "price": "Preço em França",
+        "banks": "Bancos franceses",
+        "language": "Em francês",
+        "local": "Feito para França"
+      },
+      "leftOut": {
+        "finary": "A Finary não está na tabela: o plano grátis acompanha os teus investimentos, e o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano sem desconto:",
+        "linxoLab": "Nem a Linxo Lab, a app grátis mais recente da Linxo: as páginas falam em acompanhar os gastos por categoria, não em definir um orçamento.",
+        "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
+      },
+      "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As oito dizem que mostram contas que tenhas noutros bancos. Várias organizam os teus gastos; nenhuma das páginas que lemos diz que podes definir um orçamento teu. Do BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! e LCL lemos só as páginas na App Store.",
+      "banksNote": "Do AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq lemos só as páginas na App Store. Essas páginas não dizem que mostram contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app. O La Banque Postale diz que a sua app deixou de as mostrar a 31 de julho de 2023.",
+      "missing": {
+        "missingBank": "Não liga o BNP Paribas, o Hello bank!, o BforBank nem a Nickel, que não estão na lista da Enable Banking para França. A Bankin', a Linxo e a Spendee indicam os quatro; no WonderMoney importas um ficheiro com os teus movimentos."
+      },
+      "apps": {
+        "bankin": {
+          "answer": "Francesa, com bancos ligados no plano grátis",
+          "chooseIf": "Queres os teus bancos franceses ligados sem pagar nem registar uma chave, BNP Paribas incluído, ou cashback no que compras.",
+          "skipIf": "Queres as tuas próprias categorias, as contas-poupança ligadas ou uma exportação sem pagar.",
+          "rows": {
+            "price": "Grátis, com anúncios. Na App Store francesa, o Plus custa 4,99 € por mês ou 39,99 € por ano e acrescenta contas-poupança e de investimento, as tuas próprias categorias e uma exportação. O Pro, para contas profissionais, custa 19,99 € por mês ou 99,99 € por ano",
+            "banks": "No plano grátis. Refere mais de 350 bancos em vários países, entre eles BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
+            "language": "Francês, na app e no site",
+            "local": "Uma empresa francesa, independente dos bancos. Cashback em marcas como a Fnac e a Franprix",
+            "platforms": "iPhone, iPad e Android. Os termos dizem que também o podes usar no site, sem dizer o que funciona lá",
+            "budgeting": "Um orçamento que defines para cada categoria de gastos, uma previsão do saldo no fim do mês e um aviso antes de ficares a descoberto. Os orçamentos passados vêm com o Plus"
+          }
+        },
+        "linxo": {
+          "answer": "Francesa, no telemóvel e na web, com bancos ligados no plano grátis",
+          "chooseIf": "Queres os teus bancos franceses ligados sem pagar nem registar uma chave, fazer transferências a partir da app, ou acompanhar um PEA, um PER ou um seguro de vida ao lado das contas, até dois tipos de conta no plano grátis.",
+          "skipIf": "Queres as tuas próprias categorias ou uma previsão do saldo sem pagar, ou alguém em casa não lê francês.",
+          "rows": {
+            "price": "Grátis, com os teus investimentos visíveis para até dois tipos de conta. O Premium custa 5,99 € por mês ou 47,99 € por ano na App Store francesa, retira esse limite e acrescenta as tuas próprias categorias, uma previsão do saldo a 30 dias e pesquisas para lá de seis meses",
+            "banks": "No plano grátis, com atualização diária. Refere perto de 320 bancos e tipos de conta, entre eles BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
+            "language": "Francês: a única língua que a App Store indica",
+            "local": "Uma empresa francesa com o Crédit Agricole como acionista. Acompanha poupanças francesas como o PEA, o PEE, o PER e o seguro de vida",
+            "platforms": "iPhone, iPad, Apple Watch, Android e web",
+            "budgeting": "Objetivos de orçamento e categorias automáticas no plano grátis; as tuas próprias categorias e uma previsão do saldo a 30 dias com o Premium"
+          }
+        },
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos franceses no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou o BNP Paribas ligado sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para França, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 114 nomes para França, entre eles BNP Paribas, Société Générale, LCL, Crédit Agricole, La Banque Postale, BoursoBank; não encontrámos lá o Crédit Mutuel nem o Fortuneo",
+            "language": "Francês, na app e no site para França"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos franceses no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha, ou o BNP Paribas ligado: os orçamentos do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store francesa, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. Conta 135 ligações para França, e a página indica algumas, como BNP Paribas, Hello bank!, CIC, LCL, BoursoBank",
+            "language": "Francês, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store francesa indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os de França",
+            "language": "Francês, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos franceses mas sem o BNP Paribas, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com as tuas próprias categorias, os teus bancos franceses e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "A tua conta principal é no BNP Paribas ou no Hello bank!, preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para França, mais de metade bancos regionais do Crédit Agricole, da Banque Populaire e da Caisse d'Epargne, e inclui Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; não inclui BNP Paribas, Hello bank!, BforBank nem Nickel",
+            "language": "Francês, na web e nas apps para telemóvel",
+            "local": "Ainda nada: as suas regras de categorias já feitas não abrangem lojas francesas"
+          }
+        }
+      },
+      "bankApps": {
+        "banquePopulaire": {
+          "otherBanks": "Contas, poupanças e créditos noutros bancos, grátis, na app e no homebanking. Escreves os dados de acesso que usas no outro banco e voltas a confirmá-los a cada 90 dias, exceto em bancos que pedem essa confirmação em cada acesso",
+          "spending": "Gastos organizados por categorias, as tuas principais categorias, e entradas e saídas"
+        },
+        "bnpParibas": {
+          "otherBanks": "As tuas contas bancárias noutros bancos, que acrescentas na app",
+          "spending": "Gastos e receitas organizados por categorias, com um widget «Budget» que mostra o mês"
+        },
+        "boursoBank": {
+          "otherBanks": "As tuas contas à ordem noutros bancos, com algumas poupanças e investimentos; a lista de bancos está na tua área de cliente"
+        },
+        "caisseEpargne": {
+          "otherBanks": "As tuas contas noutros bancos, no mesmo ecrã",
+          "spending": "Gastos organizados por categorias, as tuas principais categorias, e entradas e saídas"
+        },
+        "creditAgricole": {
+          "otherBanks": "Contas noutros bancos, que ligas na app Ma Banque",
+          "spending": "Gastos organizados por categorias, e os teus gastos e receitas num relance"
+        },
+        "helloBank": {
+          "otherBanks": "Contas noutros bancos, que acrescentas na app, com saldos e movimentos"
+        },
+        "lcl": {
+          "otherBanks": "Contas noutros bancos, que acrescentas na app e podes renomear"
+        },
+        "societeGenerale": {
+          "otherBanks": "Contas bancárias e poupanças noutros bancos, na app",
+          "spending": "Gastos organizados por categorias"
+        }
+      }
+    },
+    "germanyApps": {
+      "metaTitle": "As melhores apps de orçamento na Alemanha — WonderMoney",
+      "metaDescription": "Sete apps de orçamento para a Alemanha: que bancos ligam, se estão em alemão, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento na Alemanha",
+      "heroSubtitle": "Sete apps para fazeres o teu orçamento na Alemanha: que bancos alemães liga cada uma, se está em alemão e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Se queres os teus bancos alemães ligados e orçamentos de graça, vê primeiro a finanzblick: a ligação aos bancos, os orçamentos e a versão web não custam nada, e não há chave para registar. A Outbank guarda os teus dados nos teus próprios dispositivos por 39,99 € por ano, e a Finanzguru encontra os teus contratos, com orçamentos teus no plano pago. O WonderMoney também é grátis, mas primeiro registas uma chave gratuita na Enable Banking, e não liga o comdirect, o Postbank nem a Trade Republic. Em troca, cada pessoa do teu agregado tem o seu próprio acesso, os teus investimentos ficam ao lado do orçamento e podes corrê-lo no teu próprio servidor.",
+      "tableTitle": "As sete apps na Alemanha",
+      "rows": {
+        "price": "Preço na Alemanha",
+        "banks": "Bancos alemães",
+        "language": "Em alemão",
+        "local": "Feito para a Alemanha"
+      },
+      "leftOut": {
+        "finary": "A Finary não está na tabela: o plano grátis acompanha os teus investimentos, e o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano sem desconto:",
+        "moneyMoney": "Nem a MoneyMoney, uma app alemã com orçamentos por categoria: só funciona num Mac, a partir de 79,99 € por ano.",
+        "starMoney": "Nem a StarMoney: a página na App Store da sua app para telemóvel refere contas e pagamentos, mas não orçamentos.",
+        "ynab": "O YNAB também não: é uma subscrição paga, e a App Store só o indica em inglês:"
+      },
+      "banksBody": "Estas são as apps dos próprios bancos e, no caso das Sparkassen, também o homebanking. As cinco dizem que podes ver aí contas que tenhas noutros bancos. Das páginas que lemos, só as das Sparkassen dizem que podes definir orçamentos por categoria. Do 1822direkt e do C24 Bank lemos só as páginas na App Store.",
+      "banksNote": "Do comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken e Targobank lemos só as páginas na App Store. As do GLS Bank e dos PSD Banken indicam «multibanking» sem dizer mais. As outras não dizem que mostram contas noutros bancos. Isso não quer dizer que a app não o faça: confirma na tua app.",
+      "missing": {
+        "missingBank": "Não liga o comdirect, o Postbank nem a Trade Republic, que não estão na lista da Enable Banking para a Alemanha. O 1822direkt e o Consorsbank também não aparecem com esses nomes, só as empresas por trás deles, a Frankfurter Sparkasse e o BNP Paribas Niederlassung Deutschland, por isso confirma antes de registares uma chave. A Finanzguru, a Outbank e a Spendee indicam o comdirect, o Postbank e a Trade Republic; no WonderMoney importas um ficheiro com os teus movimentos."
+      },
+      "apps": {
+        "finanzblick": {
+          "answer": "Alemã e grátis, com bancos ligados e orçamentos incluídos",
+          "chooseIf": "Queres ligação aos bancos e orçamentos sem pagar nem registar uma chave, transferências a partir da mesma app, ou os movimentos relevantes para os impostos organizados para o WISO Steuer.",
+          "skipIf": "O teu banco é fora da Alemanha, ou não queres abrir uma conta Buhl.",
+          "rows": {
+            "price": "Grátis: sem subscrição nem compras na app. Precisas de uma conta Buhl gratuita",
+            "banks": "Grátis. Refere mais de 4000 bancos na Alemanha, ligados pela norma alemã FinTS (HBCI), entre eles Sparkasse, Volksbank, DKB, Postbank, Deutsche Bank, Commerzbank, N26",
+            "language": "Alemão, na app e no site",
+            "local": "Feita pela Buhl, a empresa do WISO Steuer, com servidores na Alemanha. Deteta os movimentos que contam para a tua declaração de impostos e passa-os para o WISO Steuer",
+            "platforms": "iPhone, iPad, Android e web, com uma app para Apple Watch",
+            "budgeting": "Orçamentos que defines, com um aviso antes de os ultrapassares, e as tuas próprias categorias"
+          }
+        },
+        "finanzguru": {
+          "answer": "Alemã, para encontrar os teus contratos, com orçamentos no plano pago",
+          "chooseIf": "Queres que os teus contratos e seguros sejam encontrados a partir dos pagamentos e cancelados na app ou, com o Plus, ver quanto sobra até ao próximo salário.",
+          "skipIf": "Queres definir os teus próprios orçamentos ou ver mais de três meses para trás sem pagar, ou uma app na web.",
+          "rows": {
+            "price": "Grátis para as tuas contas, gastos e contratos, até três meses para trás. O Plus, com orçamentos teus, previsões e o histórico completo, custa 0,99 € por semana no site",
+            "banks": "No plano grátis. Refere mais de 4000 bancos e fornecedores, entre eles Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
+            "language": "Alemão, na app e no site",
+            "local": "Uma app alemã, supervisionada pela BaFin. Reconhece os teus contratos e seguros e pode cancelá-los. Também oferece aconselhamento de seguros gratuito e faz a mediação de uma conta de reforma com apoio do Estado (Altersvorsorgedepot)",
+            "platforms": "iPhone, iPad, Android e Macs com Apple silicon",
+            "budgeting": "Orçamentos que defines, com o Plus. O plano grátis mostra as tuas receitas, gastos e contratos"
+          }
+        },
+        "outbank": {
+          "answer": "Alemã, com os teus dados só nos teus dispositivos, por subscrição",
+          "chooseIf": "Queres os teus dados financeiros guardados nos teus próprios dispositivos e em mais lado nenhum, o comdirect, o Postbank ou a Trade Republic ligados, ou transferências a partir da app.",
+          "skipIf": "Queres uma app grátis, ou uma app na web.",
+          "rows": {
+            "price": "3,99 € por mês ou 39,99 € por ano depois de 14 dias grátis. O Business, para contas profissionais, custa 9,99 € por mês ou 99,99 € por ano",
+            "banks": "Incluídos. Refere mais de 4500 bancos e fornecedores na Alemanha, Áustria e Suíça, entre eles Sparkasse, Volksbank, ING, comdirect, DKB, Postbank, C24, Trade Republic",
+            "language": "Alemão, na app e no site",
+            "local": "Uma app alemã. Reconhece os teus contratos e os prazos para os cancelar, e acompanha seguros alemães e cartões de pontos como o Payback",
+            "platforms": "iPhone, iPad, Mac, Android e Apple Watch",
+            "budgeting": "Orçamentos e objetivos de poupança que defines, com as tuas próprias categorias e regras"
+          }
+        },
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos alemães no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch, ou o comdirect ou o Postbank ligados sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para a Alemanha, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 1106 nomes para a Alemanha, entre eles Deutsche Bank, Commerzbank, ING, comdirect, Postbank, N26, C24, Trade Republic",
+            "language": "Alemão, na app e no site para a Alemanha"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos alemães no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha, ou o comdirect ligado: os orçamentos do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store alemã, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. Conta 3209 ligações para a Alemanha, e a página indica algumas, como Deutsche Bank, Commerzbank, HypoVereinsbank, ING, comdirect, N26",
+            "language": "Alemão, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store alemã indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os da Alemanha",
+            "language": "Alemão, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos alemães mas sem o comdirect nem o Postbank, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com os teus bancos alemães e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "A tua conta principal é no comdirect, no Postbank ou na Trade Republic, preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para a Alemanha, a maioria Sparkassen, Volksbanken e Raiffeisenbanken, e inclui Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; não inclui comdirect, Postbank nem Trade Republic",
+            "language": "Alemão, na web e nas apps para telemóvel",
+            "local": "Ainda nada: as suas regras de categorias já feitas não abrangem lojas alemãs"
+          }
+        }
+      },
+      "bankApps": {
+        "direkt1822": {
+          "otherBanks": "Contas noutros bancos, que acrescentas na app"
+        },
+        "c24": {
+          "otherBanks": "Contas noutros bancos, que ligas na app",
+          "spending": "Gastos organizados por categorias, com dicas sobre pagamentos regulares e contratos"
+        },
+        "sparda": {
+          "otherBanks": "Contas noutros bancos compatíveis com FinTS (HBCI), com saldos e movimentos, nos Sparda-Banken aderentes"
+        },
+        "sparkasse": {
+          "otherBanks": "Contas e contas de investimento noutros bancos, na app e no homebanking, e, nas Sparkassen aderentes, transferências a partir delas. Escreves os dados de acesso que usas no outro banco",
+          "spending": "Finanzplaner, grátis, que ativas no homebanking: gastos por categoria em todas as contas ligadas, orçamentos que defines e uma previsão para o mês. A app mostra os gráficos e permite planear um orçamento numa conta offline que preenches à mão; algumas funções dependem da tua Sparkasse"
+        },
+        "volksbanken": {
+          "otherBanks": "As contas que escolheres noutros bancos, que acrescentas na app VR Banking",
+          "spending": "Entradas e saídas analisadas num livro de contas digital, nos bancos aderentes"
+        }
       }
     }
   },

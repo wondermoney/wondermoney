@@ -77,7 +77,6 @@ import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { classifyAppError } from "@/lib/errors/app-error";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { serverSeed } from "@/lib/query/server-seed";
 
 // Code-split heavy chart component
@@ -176,7 +175,6 @@ export default function AccountClient({
   );
   const importAvailable = useStatementImportAvailable();
   const instanceKnown = useInstanceKnown();
-  const householdViewer = useIsHouseholdViewer();
   const { canWrite } = useHouseholdWriteAccess();
   const bankReviewAvailable = useConfirmedFeature(
     (features) =>
@@ -503,7 +501,7 @@ export default function AccountClient({
                   accountsData.canReviewBankConnection === true &&
                   !accountError &&
                   bankReviewAvailable &&
-                  !householdViewer &&
+                  canWrite &&
                   !!listedAccount &&
                   !listedAccount.closed &&
                   !account.closed

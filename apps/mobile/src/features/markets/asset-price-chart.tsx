@@ -1,7 +1,7 @@
 import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { CartesianChart, Line } from 'victory-native'
+import { CartesianChart, Line, Scatter } from 'victory-native'
 
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -68,7 +68,14 @@ export function AssetPriceChart({ state, period, onSelectPeriod, onRetry, curren
 }
 
 /** The closing prices in the frame every money chart has: prices on the left, a line at each, the first and last day beneath. */
-function PriceLine({ points, currency, locale, palette }: { points: readonly AssetPriceChartPoint[]; currency: string | null; locale: string; palette: Palette }) {
+export function PriceLine({ points, currency, locale, palette, marked }: {
+  points: readonly AssetPriceChartPoint[]
+  currency: string | null
+  locale: string
+  palette: Palette
+  /** The times of the days to mark with web's outlined dot: a holding's manual prices. */
+  marked?: ReadonlySet<number>
+}) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
   const moneyLabel = useMoneyLabel()
@@ -92,8 +99,26 @@ function PriceLine({ points, currency, locale, palette }: { points: readonly Ass
         <UiText key={index} align={index === 0 ? 'left' : 'right'} {...FIGURE_FIT} maxFontSizeMultiplier={2} style={styles.date} tone="muted" variant="label">{label}</UiText>
       ))}
     >
-      <CartesianChart data={points.map(({ x, value }) => ({ x, value: plot.at(value) }))} domain={{ y: plot.domain }} domainPadding={0} padding={0} xKey="x" yAxis={NO_GRID} yKeys={['value']}>
-        {({ points: plotted }) => <Line color={palette.chart1} curveType="linear" points={plotted.value} strokeWidth={2} />}
+      <CartesianChart
+        data={points.map(({ x, value }) => ({ x, value: plot.at(value), ...(marked ? { marked: marked.has(x) ? plot.at(value) : null } : {}) }))}
+        domain={{ y: plot.domain }}
+        domainPadding={0}
+        padding={0}
+        xKey="x"
+        yAxis={NO_GRID}
+        yKeys={['value', ...(marked ? ['marked' as const] : [])]}
+      >
+        {({ points: plotted }) => (
+          <>
+            <Line color={palette.chart1} curveType="linear" points={plotted.value} strokeWidth={2} />
+            {marked ? (
+              <>
+                <Scatter color={palette.background} points={plotted.marked} radius={4} />
+                <Scatter color={palette.chart2} points={plotted.marked} radius={4} strokeWidth={2} style="stroke" />
+              </>
+            ) : null}
+          </>
+        )}
       </CartesianChart>
     </ChartFrame>
   )

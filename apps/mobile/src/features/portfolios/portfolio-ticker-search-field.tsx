@@ -10,6 +10,12 @@ import { textStyles } from '@/theme/typography'
 
 import type { PortfolioPalette } from './portfolio-form-parts'
 
+/** What to say about a typed ticker on a server without market data. */
+export function tickerLookupMessageKey(problem: 'failed' | 'unknown' | undefined) {
+  if (problem === 'unknown') return 'portfolioTickerSearch.unknownTicker'
+  return problem === 'failed' ? 'portfolioTickerSearch.lookupFailed' : 'portfolioTickerSearch.unavailable'
+}
+
 export type PortfolioTickerSearchFieldProps = Readonly<{
   label: string
   palette: PortfolioPalette
@@ -21,14 +27,15 @@ export type PortfolioTickerSearchFieldProps = Readonly<{
  * Shared ticker-search widget: wraps markets' useTickerSearch (the only ticker search already
  * shipped on mobile) in a self-contained text field + results list so both the CSV-import asset
  * review step and manual transaction creation can search for a security without each building
- * its own autocomplete.
+ * its own autocomplete. On a server without market data it shows the listings the server has of the
+ * typed ticker, and picking one confirms it.
  */
 export function PortfolioTickerSearchField({ label, palette, onSelect, disabled = false }: PortfolioTickerSearchFieldProps) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
-  const search = useTickerSearch(query)
+  const search = useTickerSearch(query, { looksUpTyped: true })
   const trimmed = query.trim()
-  const results = search.data?.results ?? []
+  const results: readonly TickerSearchResultDto[] = trimmed ? search.data?.results ?? [] : []
 
   return (
     <View style={styles.field}>
@@ -44,12 +51,15 @@ export function PortfolioTickerSearchField({ label, palette, onSelect, disabled 
         placeholderTextColor={palette.mutedForeground}
         style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.card }]}
       />
-      {trimmed.length > 0 && search.isFetching ? (
+      {trimmed.length > 0 && search.isUnavailable ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.helper, { color: palette.mutedForeground }]}>{t(tickerLookupMessageKey(search.lookupProblem))}</Text>
+      ) : null}
+      {trimmed.length > 0 && search.isFetching && !search.isUnavailable ? (
         <Text accessibilityRole="progressbar" accessibilityLabel={t('portfolioTickerSearch.searching')} style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('portfolioTickerSearch.searching')}
         </Text>
       ) : null}
-      {trimmed.length > 0 && !search.isFetching && results.length === 0 ? (
+      {trimmed.length > 0 && !search.isFetching && !search.isUnavailable && results.length === 0 ? (
         <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioTickerSearch.noResults')}</Text>
       ) : null}
       {results.length > 0 ? (
@@ -58,12 +68,12 @@ export function PortfolioTickerSearchField({ label, palette, onSelect, disabled 
             <Pressable
               key={`${result.symbol}-${result.exchange ?? ''}`}
               accessibilityRole="button"
-              accessibilityLabel={[result.name, result.symbol, result.exchange].filter(Boolean).join(', ')}
+              accessibilityLabel={[result.name, result.symbol, result.exchange, result.currency].filter(Boolean).join(', ')}
               disabled={disabled}
               onPress={() => { setQuery(''); onSelect(result) }}
               style={({ pressed }) => [styles.result, { borderColor: palette.border }, (pressed || disabled) && styles.pressed]}
             >
-              <Text style={[styles.resultSymbol, { color: palette.foreground }]}>{result.symbol}{result.exchange ? ` · ${result.exchange}` : ''}</Text>
+              <Text style={[styles.resultSymbol, { color: palette.foreground }]}>{[result.symbol, result.exchange, result.currency].filter(Boolean).join(' · ')}</Text>
               {result.name ? <Text style={[styles.resultName, { color: palette.mutedForeground }]}>{result.name}</Text> : null}
             </Pressable>
           ))}

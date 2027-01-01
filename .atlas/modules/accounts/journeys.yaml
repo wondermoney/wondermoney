@@ -182,3 +182,15 @@ native-finances:
     - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/lib/api/lost-create.ts
     - apps/mobile/src/lib/api/use-lost-create.ts
+account-ownership:
+  title: See who owns what part of a shared account on mobile
+  fixture: member
+  precondition: An account of someone else in a household of two. Nothing can be changed.
+  profiles: [ios, android]
+  screens: [account-ownership]
+  sources:
+    - apps/mobile/src/features/accounts/account-ownership-contract.ts
+    - apps/mobile/src/features/accounts/account-ownership-section.tsx
+    - apps/mobile/src/features/accounts/use-account-ownership.ts
+    - apps/mobile/src/features/accounts/account-edit-route.tsx
+    - apps/mobile/src/features/accounts/account-edit-screen.tsx

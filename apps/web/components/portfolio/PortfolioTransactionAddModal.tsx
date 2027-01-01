@@ -5,7 +5,7 @@ import { tradeDateOfDay } from "@wondermoney/shared/trade-date";
 import { Download, Plus } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -15,6 +15,7 @@ import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -32,6 +33,10 @@ import { useConfirmedFeature } from "@/lib/api/instance/useInstance";
 import useCreatePortfolioTransaction from "@/lib/api/portfolio/useCreatePortfolioTransaction";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import {
+  describeListing,
+  type TickerAutocompleteItem,
+} from "@/lib/hooks/use-ticker-autocomplete";
 import { validateTradeAmounts } from "@/lib/portfolio/transaction-amounts";
 import { buildCurrencyOptions } from "@/lib/utils/currency-field";
 import {
@@ -150,6 +155,7 @@ const PortfolioTransactionAddModal: React.FC<
       ? portfoliosData.portfolios[0].portfolioKey.toString()
       : undefined;
   const effectiveDefaultPortfolioId = defaultPortfolioId ?? onlyPortfolioId;
+  const [pickedListing, setPickedListing] = useState<TickerAutocompleteItem>();
   const autoSelectedPortfolioIdRef = useRef<string | undefined>(
     defaultPortfolioId ? undefined : onlyPortfolioId,
   );
@@ -632,10 +638,18 @@ const PortfolioTransactionAddModal: React.FC<
                       <TickerAutoComplete
                         acceptsTypedTicker
                         selectedTicker={value}
-                        onTickerSelected={onChange}
+                        onTickerSelected={(symbol, listing) => {
+                          setPickedListing(listing);
+                          onChange(symbol);
+                        }}
                         variant="compact"
                       />
                     </FormControl>
+                    {value && pickedListing?.symbol === value ? (
+                      <FormDescription>
+                        {describeListing(pickedListing)}
+                      </FormDescription>
+                    ) : null}
                     <FormMessage />
                   </FormItem>
                 )}

@@ -24,6 +24,20 @@ import enRulePresets from "../../messages/en/rule-presets.json";
 import { RulePresetOffer, RulePresetsButton } from "./RulePresetOffer";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/api", () => ({ default: api }));
 
 const t = enRulePresets.rulePresets;
@@ -229,4 +243,18 @@ test("remembers Not now in this browser", async () => {
   renderWithProviders(<RulePresetOffer />);
   await waitFor(() => assert.ok(api.get.mock.calls.length >= 2));
   assert.equal(screen.queryByText(offerTitle), null);
+});
+
+test.each(["viewer", "loading"] as const)("offers no preset while the reader is: %s", async (access) => {
+  household.access = access;
+  renderWithProviders(
+    <>
+      <RulePresetOffer />
+      <RulePresetsButton />
+    </>,
+  );
+  await waitFor(() => assert.ok(api.get.mock.calls.length > 0));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(screen.queryByText(offerTitle), null);
+  assert.equal(screen.queryByRole("button"), null);
 });

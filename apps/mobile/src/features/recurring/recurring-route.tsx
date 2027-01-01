@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useCategories } from '@/features/categories/use-categories'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -25,6 +26,7 @@ export function RecurringRoute() {
   const summary = useRecurringSummary()
   const categories = useCategories()
   const mutation = useRecurringMutations()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const { blockAccess } = useProductRuntime()
   const [demoReadOnly, setDemoReadOnly] = useState(false)
   const [scanNeedsRefresh, setScanNeedsRefresh] = useState(false)
@@ -111,12 +113,13 @@ export function RecurringRoute() {
     onBack={() => void guard.leave(() => router.replace('/accounts'))}
     onAddAccount={() => router.push('/accounts/create')}
     onRefresh={async () => {
-      const [, itemResult, summaryResult, occurrenceResult] = await Promise.all([accounts.refetch(), items.refetch(), summary.refetch(), occurrences.refetch(), categories.refetch()])
+      const [, itemResult, summaryResult, occurrenceResult] = await Promise.all([accounts.refetch(), items.refetch(), summary.refetch(), occurrences.refetch(), categories.refetch(), refetchAccess()])
       if (!itemResult.isError && !summaryResult.isError && !occurrenceResult.isError) setScanNeedsRefresh(false)
     }}
     categories={categoryOptions}
     categoriesUnavailable={categories.isError && !categories.data}
     demoReadOnly={demoReadOnly}
+    readOnly={access !== 'allowed'}
     pending={mutation.isPending ? mutation.variables ?? null : null}
     scanNeedsRefresh={scanNeedsRefresh}
     onScan={scan}

@@ -38,8 +38,12 @@ import {
 } from "@/lib/api/errors";
 import type { Goal } from "@/lib/api/goals/types";
 import useFundGoalTransaction from "@/lib/api/goals/useFundGoalTransaction";
+import useGoalLeftToPay from "@/lib/api/goals/useGoalLeftToPay";
 import useGoals from "@/lib/api/goals/useGoals";
-import type { FundableAmount } from "@/lib/goals/fundable-amounts";
+import {
+  type FundableAmount,
+  stillFundable,
+} from "@/lib/goals/fundable-amounts";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { parseLocaleNumber } from "@/lib/utils/number";
 
@@ -63,7 +67,7 @@ function payableBy(
 }
 
 export default function FundTransactionFromGoalDialog({
-  amounts,
+  amounts: wholeAmounts,
   isOpen,
   onOpenChange,
   transactionKey,
@@ -77,9 +81,18 @@ export default function FundTransactionFromGoalDialog({
   const t = useTranslations();
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
-  const { data, error, isError, isPending, refetch } = useGoals(undefined, {
-    enabled: isOpen,
-  });
+  const goalsQuery = useGoals(undefined, { enabled: isOpen });
+  const { data, error, isError, refetch } = goalsQuery;
+  const left = useGoalLeftToPay(transactionKey, { enabled: isOpen });
+  // Only the first time: reading it again must not take the form away.
+  const isPending =
+    goalsQuery.isPending || (left.isFetching && !left.isFetched);
+  const amounts = useMemo(
+    () => stillFundable(wholeAmounts, left.data?.amounts),
+    [left.data, wholeAmounts],
+  );
+  const isPaid =
+    amounts.length > 0 && amounts.every(({ maxAmount }) => maxAmount <= 0);
   const openGoals = useMemo(
     () =>
       (data?.goals ?? []).filter(
@@ -217,6 +230,8 @@ export default function FundTransactionFromGoalDialog({
       }
       const most = getApiAmountLimit(error);
       if (code === API_ERROR_CODE.GOAL_FUNDING_EXCEEDS_TRANSACTION && most) {
+        // Something else was paid since the form opened.
+        void left.refetch();
         form.setError("amount", {
           message:
             most.amount > 0
@@ -246,102 +261,112 @@ export default function FundTransactionFromGoalDialog({
         >
           {isPending ? (
             <Spinner />
-          ) : isError ? (
-            <DataLoadError
-              description={t("server-error")}
-              error={error}
-              onRetry={() => void refetch()}
-            />
-          ) : openGoals.length === 0 ? (
-            <div className="bg-muted/30 text-muted-foreground rounded-md border p-4 text-sm">
-              <p>{t("goals.fund-transaction-no-goals")}</p>
-              <Link
-                href="/goals"
-                className="text-foreground mt-2 inline-flex font-medium underline-offset-4 hover:underline"
-              >
-                {t("goals.create")}
-              </Link>
-            </div>
-          ) : null}
-          <FormField
-            control={form.control}
-            name="goalKey"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>{t("goals.goal")}</FormLabel>
-                <Select
-                  disabled={isError || goals.length === 0}
-                  onValueChange={field.onChange}
-                  value={selectedGoalKey ? field.value : ""}
+          ) : isPaid ? (
+            <p className="text-muted-foreground text-sm">
+              {left.data?.isComplete
+                ? t("goals.fund-transaction-paid")
+                : t("goals.fund-transaction-nothing-left")}
+            </p>
+          ) : (
+            <>
+              {isError ? (
+                <DataLoadError
+                  description={t("server-error")}
+                  error={error}
+                  onRetry={() => void refetch()}
+                />
+              ) : openGoals.length === 0 ? (
+                <div className="bg-muted/30 text-muted-foreground rounded-md border p-4 text-sm">
+                  <p>{t("goals.fund-transaction-no-goals")}</p>
+                  <Link
+                    href="/goals"
+                    className="text-foreground mt-2 inline-flex font-medium underline-offset-4 hover:underline"
+                  >
+                    {t("goals.create")}
+                  </Link>
+                </div>
+              ) : null}
+              <FormField
+                control={form.control}
+                name="goalKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>{t("goals.goal")}</FormLabel>
+                    <Select
+                      disabled={isError || goals.length === 0}
+                      onValueChange={field.onChange}
+                      value={selectedGoalKey ? field.value : ""}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder={t("goals.goal-placeholder")} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {goals.map((goal) => (
+                          <SelectItem
+                            key={goal.goalKey}
+                            value={String(goal.goalKey)}
+                          >
+                            {goal.name}
+                            {amounts.length > 1 && goal.currencyCode
+                              ? ` · ${goal.currencyCode}`
+                              : null}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {isLeftOut ? (
+                      <p className="text-muted-foreground text-xs">
+                        {t("goals.fund-transaction-currencies", { currencies })}
+                      </p>
+                    ) : null}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>
+                      {t("amount")}
+                      {amounts.length > 1 && currencyCode
+                        ? ` (${currencyCode})`
+                        : null}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        className="font-mono tabular-nums"
+                        inputMode="decimal"
+                      />
+                    </FormControl>
+                    <p className="text-muted-foreground text-xs">
+                      {t("goals.fund-transaction-max", { amount: formattedMax })}
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  loading={form.formState.isSubmitting || mutation.isPending}
+                  disabled={
+                    form.formState.isSubmitting ||
+                    mutation.isPending ||
+                    isError ||
+                    roundDownToCurrency(limit, currencyCode ?? "") <= 0 ||
+                    !selectedGoalKey
+                  }
                 >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder={t("goals.goal-placeholder")} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {goals.map((goal) => (
-                      <SelectItem
-                        key={goal.goalKey}
-                        value={String(goal.goalKey)}
-                      >
-                        {goal.name}
-                        {amounts.length > 1 && goal.currencyCode
-                          ? ` · ${goal.currencyCode}`
-                          : null}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {isLeftOut ? (
-                  <p className="text-muted-foreground text-xs">
-                    {t("goals.fund-transaction-currencies", { currencies })}
-                  </p>
-                ) : null}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="amount"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>
-                  {t("amount")}
-                  {amounts.length > 1 && currencyCode
-                    ? ` (${currencyCode})`
-                    : null}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    className="font-mono tabular-nums"
-                    inputMode="decimal"
-                  />
-                </FormControl>
-                <p className="text-muted-foreground text-xs">
-                  {t("goals.fund-transaction-max", { amount: formattedMax })}
-                </p>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              loading={form.formState.isSubmitting || mutation.isPending}
-              disabled={
-                form.formState.isSubmitting ||
-                mutation.isPending ||
-                isError ||
-                roundDownToCurrency(limit, currencyCode ?? "") <= 0 ||
-                !selectedGoalKey
-              }
-            >
-              {t("goals.fund-transaction-submit")}
-            </Button>
-          </div>
+                  {t("goals.fund-transaction-submit")}
+                </Button>
+              </div>
+            </>
+          )}
         </form>
       </Form>
     </DrawerDialog>

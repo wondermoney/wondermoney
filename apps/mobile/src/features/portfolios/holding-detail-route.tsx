@@ -4,6 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
 import { HoldingDetailScreen, type HoldingDetailViewState } from './holding-detail-screen'
+import { hasMarketPrices, HoldingPriceHistory } from './holding-price-history'
 import { mapPortfolioActivity } from './portfolio-activity-view-model'
 import { parsePortfolioId } from './portfolios-contract'
 import { mapPortfolioDetail } from './portfolios-view-model'
@@ -11,6 +12,7 @@ import { isNotFound } from './query-state'
 import { useDeletePortfolioTransaction } from './use-delete-portfolio-transaction'
 import { useEditPortfolioTransaction } from './use-edit-portfolio-transaction'
 import { usePortfolioActivity } from './use-portfolio-activity'
+import { useHoldingPriceHistory } from './use-holding-prices'
 import { useHoldingTotals } from './use-holding-totals'
 import { usePortfolioDetail } from './use-portfolio-detail'
 
@@ -25,6 +27,8 @@ export function HoldingDetailRoute() {
   const activity = usePortfolioActivity(portfolioId, {}, { assetId: holding?.id, enabled: holding !== undefined })
   // The holding's totals, summed by the API over every trade; never added up from the loaded rows.
   const totals = useHoldingTotals(portfolioId, assetId, { enabled: holding !== undefined })
+  const showsPrices = holding !== undefined && hasMarketPrices(holding)
+  const prices = useHoldingPriceHistory(holding?.id ?? 0, { enabled: showsPrices })
   const deleteMutation = useDeletePortfolioTransaction()
   const editMutation = useEditPortfolioTransaction()
   // Someone who can only read is offered no edit or delete, as the API refuses them.
@@ -70,7 +74,7 @@ export function HoldingDetailRoute() {
       onBack={back}
       onRefresh={async () => {
         void refetchAccess()
-        if (holding) await Promise.all([detail.refetch(), activity.refetch(), totals.refetch()])
+        if (holding) await Promise.all([detail.refetch(), activity.refetch(), totals.refetch(), ...(showsPrices ? [prices.refetch()] : [])])
         else await detail.refetch()
       }}
       onRetryActivity={activity.refetch}
@@ -84,6 +88,18 @@ export function HoldingDetailRoute() {
         // Without a trade there is no holding, so there is no page to stay on.
         if (onlyTrade) back()
       } : undefined}
+      // An older server has no price history to show.
+      priceHistory={showsPrices && !isNotFound(prices.error) ? (
+        <HoldingPriceHistory
+          key={holding.id}
+          canWrite={canWrite}
+          financialAssetKey={holding.id}
+          history={prices.data}
+          isError={prices.isError && !prices.isFetching}
+          isLoading={prices.isLoading}
+          onRetry={() => void prices.refetch()}
+        />
+      ) : null}
       onEditTransaction={canWrite ? async (trade, draft) => { await editMutation.mutateAsync({ ...trade, draft }) } : undefined}
     />
   )

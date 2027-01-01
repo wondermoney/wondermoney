@@ -100,6 +100,7 @@ vi.mock("@/lib/account/useBankConnectionResult", () => ({
 }));
 vi.mock("@/lib/api/household/useHousehold", () => ({
   default: () => ({
+    errorUpdateCount: 0,
     isSuccess: h.role !== "loading",
     data:
       h.role === "loading"

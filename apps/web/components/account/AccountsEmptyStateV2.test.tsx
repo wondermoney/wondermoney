@@ -39,6 +39,7 @@ vi.mock("@/lib/account/useOpenCreatedAccount", () => ({
 }));
 vi.mock("@/lib/api/household/useHousehold", () => ({
   default: () => ({
+    errorUpdateCount: 0,
     isSuccess: h.role !== "loading",
     data:
       h.role === "loading"
