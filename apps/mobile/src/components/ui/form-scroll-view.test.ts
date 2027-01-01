@@ -12,8 +12,8 @@ const PLAIN_LIST = /<(FlatList|SectionList)\b/
 /** Plain scroll views beside a field, not around one: a loading or not-found page, a list of choices, a screen whose fields are in a `Sheet`. */
 const AROUND_NO_FIELD: Readonly<Record<string, number>> = {
   'features/accounts/offline-account-create-screen.tsx': 1,
-  // The consent page, and the chat above a field that moves up with the keyboard.
-  'features/assistant/assistant-screen.tsx': 2,
+  // The chat above a field that moves up with the keyboard.
+  'features/assistant/assistant-screen.tsx': 1,
   'features/budgets/budget-create-screen.tsx': 1,
   'features/expense-groups/expense-group-detail-screen.tsx': 1,
   'features/goals/goal-detail-screen.tsx': 1,
