@@ -110,9 +110,9 @@ jest.mock('@/features/portfolios/use-portfolio-import', () => ({
   usePortfolioImportExistingAssets: () => [],
   usePortfolioImport: () => {
     const { useState } = jest.requireActual<typeof import('react')>('react')
-    const matched = { transactionDate: 'Date', quantity: 'Units' }
+    const matched = { columnMapping: { transactionDate: 'Date', quantity: 'Units' } }
     const [phase, setPhase] = useState('columns')
-    return { state: { phase, columns: ['Date', 'Units', 'Price'], initial: { columnMapping: matched }, matched, canAskAi: false }, resolvingAssetGroups: mockSaving, reset: () => setPhase('idle') }
+    return { state: { phase, columns: ['Date', 'Units', 'Price'], initial: matched, matched, canAskAi: false }, resolvingAssetGroups: mockSaving, reset: () => setPhase('idle') }
   },
 }))
 

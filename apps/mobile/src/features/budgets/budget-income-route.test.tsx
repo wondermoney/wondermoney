@@ -79,8 +79,16 @@ describe('the income route', () => {
     expect(mockWrite.mock.calls).toEqual([[{ budgetId: 7, incomeId: income.budgetTemplateIncomeKey, income: null }]])
   })
 
+  it('leaves without a request when nothing was changed', async () => {
+    const view = await renderRoute(income.budgetTemplateIncomeKey)
+    await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    expect(mockWrite).not.toHaveBeenCalled()
+  })
+
   it('stays when saving fails', async () => {
     const view = await renderRoute(income.budgetTemplateIncomeKey)
+    await fireEvent.changeText(view.getByLabelText('Income name'), 'Pay')
     mockWrite.mockRejectedValue(new ApiError('http', 500))
     await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
     await waitFor(() => expect(view.getByText('The income could not be saved. Try again.')).toBeTruthy())

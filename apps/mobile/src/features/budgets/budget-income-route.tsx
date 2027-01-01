@@ -56,9 +56,10 @@ export function BudgetIncomeRoute() {
         if (error || !data) throw error ?? new Error('The budget could not be read.')
         return data.budget.incomes.some((saved) => saved.name.trim() === name.trim())
       }}
-      onSave={async (value) => {
+      onSave={async (value, changes = value) => {
         if (budgetId === null) return
-        await mutation.mutateAsync({ budgetId, incomeId, income: value })
+        if (incomeId === null) await mutation.mutateAsync({ budgetId, incomeId, income: value })
+        else if (Object.keys(changes).length > 0) await mutation.mutateAsync({ budgetId, incomeId, income: value, changes })
         leaveSaved()
       }}
       onDelete={async () => {

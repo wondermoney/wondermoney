@@ -136,7 +136,7 @@ services:
   # Add `proxy` to COMPOSE_PROFILES and set API_URL to APP_URL; see README.md, "HTTPS".
   proxy:
     profiles: [proxy]
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     restart: unless-stopped
     depends_on:
       api:
@@ -240,7 +240,7 @@ services:
 
   mailpit:
     profiles: [mail]
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.35
     restart: unless-stopped
     ports:
       - '${BIND_ADDRESS:+${BIND_ADDRESS}:}${MAILPIT_PORT:-8025}:8025'
