@@ -2462,7 +2462,7 @@
       "why": "La vista previa usa el menor de los tres importes. Puedes reducirlo para dejar margen para otros gastos.",
       "reserve": "La asignación reserva dinero en WonderMoney. No se realiza ninguna transferencia bancaria.",
       "stale": "Revisa los importes actualizados antes de asignar dinero.",
-      "limit": "Introduce un importe de hasta {amount}."
+      "limit": "Introduce hasta {amount}, la aportación sugerida para este mes."
     },
     "type-label": "Tipo de objetivo",
     "type-save_up": "Ahorrar",

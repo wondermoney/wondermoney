@@ -2462,7 +2462,7 @@
       "why": "L’anteprima usa il minore dei tre importi. Puoi ridurlo per lasciare spazio ad altre spese.",
       "reserve": "L’assegnazione riserva denaro in WonderMoney. Non viene effettuato alcun bonifico.",
       "stale": "Rivedi gli importi aggiornati prima di assegnare denaro.",
-      "limit": "Inserisci un importo fino a {amount}."
+      "limit": "Inserisci fino a {amount}, il contributo suggerito per questo mese."
     },
     "type-label": "Tipo di obiettivo",
     "type-save_up": "Risparmia",

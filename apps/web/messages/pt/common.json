@@ -2462,7 +2462,7 @@
       "why": "A pré-visualização usa o menor dos três valores. Podes reduzi-lo para deixar margem para outras despesas.",
       "reserve": "A atribuição reserva dinheiro no WonderMoney. Não é feita nenhuma transferência bancária.",
       "stale": "Revê os valores atualizados antes de atribuir dinheiro.",
-      "limit": "Introduz um valor até {amount}."
+      "limit": "Introduz até {amount}, a contribuição sugerida para este mês."
     },
     "type-label": "Tipo de objetivo",
     "type-save_up": "Poupar",
