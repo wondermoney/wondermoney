@@ -5769,6 +5769,14 @@
     "mapping-title": "Associer les colonnes aux champs du portefeuille",
     "mapping-save": "Enregistrer la correspondance",
     "not-mapped": "Non associée",
+    "direction-missing": "Associez un type de transaction ou choisissez une règle de sens.",
+    "directions": {
+      "quantitySign": "Déduire du signe de la quantité",
+      "totalAmountSign": "Déduire du signe du montant",
+      "allBuys": "Utiliser ACHAT pour toutes les lignes",
+      "allSales": "Utiliser VENTE pour toutes les lignes"
+    },
+    "fixed-currency": "Utiliser {{currency}} pour toutes les lignes",
     "mapping-error-description": "Vérifiez la correspondance et réessayez.",
     "columns": {
       "transactionDate": "Date de la transaction",

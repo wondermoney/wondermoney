@@ -5769,6 +5769,14 @@
     "mapping-title": "Mapeia as colunas para os campos do portefólio",
     "mapping-save": "Guardar mapeamento",
     "not-mapped": "Não mapeado",
+    "direction-missing": "Mapeia um tipo de transação ou escolhe uma regra de direção.",
+    "directions": {
+      "quantitySign": "Inferir do sinal da quantidade",
+      "totalAmountSign": "Inferir do sinal do montante",
+      "allBuys": "Usar BUY para todas as linhas",
+      "allSales": "Usar SELL para todas as linhas"
+    },
+    "fixed-currency": "Usar {{currency}} para todas as linhas",
     "mapping-error-description": "Verifica o mapeamento e tenta novamente.",
     "columns": {
       "transactionDate": "Data da transação",
