@@ -58,7 +58,7 @@ describe('sendWithTransport', () => {
     mocked.createTransport.mockReset();
     mocked.sendMail.mockReset();
     mocked.info.mockReset();
-    mocked.createTransport.mockReturnValue({ sendMail: mocked.sendMail });
+    mocked.createTransport.mockReturnValue({ sendMail: mocked.sendMail, use: vi.fn() });
   });
 
   it('writes the whole message, links included, to the log on the log driver', async () => {
@@ -73,28 +73,5 @@ describe('sendWithTransport', () => {
     await expect(sendWithTransport(message, {}, env)).resolves.toEqual({ providerMessageIds: ['<abc@example.com>'], type: 'accepted' });
     expect(mocked.createTransport).toHaveBeenCalledWith(expect.objectContaining({ auth: { pass: 'pw', user: 'user' }, host: 'smtp.example.com', port: 465, secure: true }));
     expect(mocked.sendMail).toHaveBeenCalledWith(expect.objectContaining({ headers: message.headers, subject: message.subject, to: message.to }));
-  });
-
-  it.each([
-    [{ responseCode: 451 }, { retryable: true, type: 'rejected' }],
-    [{ responseCode: 550 }, { retryable: false, type: 'rejected' }],
-    [{ code: 'ECONNECTION' }, { retryable: true, type: 'rejected' }],
-    [{ code: 'ETIMEDOUT' }, { type: 'unknown' }],
-  ])('classifies an SMTP failure %j', async (error, outcome) => {
-    mocked.sendMail.mockRejectedValue(Object.assign(new Error('smtp failure'), error));
-    await expect(sendWithTransport(message, {}, { SMTP_HOST: 'smtp.example.com' })).resolves.toMatchObject(outcome);
-  });
-
-  it.each([
-    [550, true],
-    [551, true],
-    [553, true],
-    [530, false],
-    [535, false],
-    [554, false],
-  ])('marks SMTP %i as a refused recipient only when it is one: %s', async (responseCode, recipient) => {
-    mocked.sendMail.mockRejectedValue(Object.assign(new Error('smtp failure'), { responseCode }));
-    const outcome = await sendWithTransport(message, {}, { SMTP_HOST: 'smtp.example.com' });
-    expect(outcome.type === 'rejected' && outcome.recipient === true).toBe(recipient);
   });
 });

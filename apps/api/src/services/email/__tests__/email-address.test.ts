@@ -23,6 +23,7 @@ vi.mock('nodemailer', async (importOriginal) => {
         mocked.raw.push(info.message.toString('utf8'));
         return info;
       },
+      use: () => { /* the connection's stages are not under test here */ },
     };
   };
   return { default: { ...actual, createTransport } };
