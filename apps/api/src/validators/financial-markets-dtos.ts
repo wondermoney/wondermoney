@@ -57,6 +57,18 @@ export const searchTickerResponseSchema = z
   })
   .strict()
 
+/** `GET /v1/financial-markets/ticker/known` — the listings of a ticker this server has already. */
+export const knownTickerResponseSchema = z
+  .object({
+    results: z.array(
+      searchTickerResultSchema.extend({
+        financialAssetId: z.number().int().positive(),
+        isin: nullableStringSchema,
+      }),
+    ),
+  })
+  .strict()
+
 /** `GET /v1/financial-markets/ticker/:ticker/quote` — current price + daily change. */
 export const quoteResponseSchema = z
   .object({
@@ -244,5 +256,6 @@ export const newsResponseSchema = z
 export type CompanyInformationResponseDto = z.infer<typeof companyInformationResponseSchema>
 export type HistoricalDividendResponseDto = z.infer<typeof historicalDividendResponseSchema>
 export type HistoricalPriceResponseDto = z.infer<typeof historicalPriceResponseSchema>
+export type KnownTickerResponseDto = z.infer<typeof knownTickerResponseSchema>
 export type QuoteResponseDto = z.infer<typeof quoteResponseSchema>
 export type SearchTickerResponseDto = z.infer<typeof searchTickerResponseSchema>

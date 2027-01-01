@@ -25,6 +25,12 @@ export const searchTickerRequestSchema = z.object({
   }),
 });
 
+export const knownTickerRequestSchema = z.object({
+  query: z.object({
+    symbol: tickerSymbolSchema,
+  }),
+});
+
 export const getCompanyInfoRequestSchema = z.object({
   params: z.object({
     ticker: tickerSymbolSchema,

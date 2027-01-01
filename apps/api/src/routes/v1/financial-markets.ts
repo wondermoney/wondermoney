@@ -7,6 +7,7 @@ import {
   getFundamentals,
   getHistoricalDividend,
   getHistoricalPrice,
+  getKnownTicker,
   getNews,
   getQuote,
   searchTicker,
@@ -57,6 +58,7 @@ router.put('/watchlist/:symbol', addToWatchlist);
 router.delete('/watchlist/:symbol', removeFromWatchlist);
 
 router.get('/ticker/search', marketDataLimiter, cacheJson(marketCache, 3 * DAY, searchKey), searchTicker);
+router.get('/ticker/known', getKnownTicker);
 // 1 hour — matches the /quote cache below. This endpoint's DTO carries a
 // real-time-quote-derived price/changePercentage snapshot alongside the
 // company profile, so a longer TTL than /quote would let the two surfaces
