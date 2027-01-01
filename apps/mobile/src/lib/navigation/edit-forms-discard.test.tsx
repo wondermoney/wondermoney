@@ -32,7 +32,7 @@ jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAcc
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [] } }) }))
 jest.mock('@/features/accounts/use-account', () => ({ useAccount: () => ({ data: { account: { accountKey: 1, accountName: 'Everyday', isPrivate: false, isOwnedByViewer: true, myAccess: 'owner' } } }) }))
-jest.mock('@/features/accounts/use-account-metadata-mutation', () => ({ useAccountMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))
+jest.mock('@/features/accounts/use-account-metadata-mutation', () => ({ ...jest.requireActual('@/features/accounts/use-account-metadata-mutation'), useAccountMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))
 jest.mock('@/features/accounts/use-account-delete-mutation', () => ({ useAccountDeleteMutation: () => mockWrite(mockDelete) }))
 jest.mock('@/features/accounts/use-account-shares', () => ({ useAccountShares: () => ({ isUnsupported: true }), useAccountSharesMutation: () => mockWrite() }))
 jest.mock('@/features/accounts/use-credit-card-mutation', () => ({ useCreditCardMutation: () => mockWrite() }))
@@ -40,7 +40,7 @@ jest.mock('@/features/budgets/use-budget-detail', () => ({ useBudgetDetail: () =
 jest.mock('@/features/budgets/use-budget-metadata-mutation', () => ({ ...jest.requireActual('@/features/budgets/use-budget-metadata-mutation'), useBudgetMetadataMutation: () => ({ mutateAsync: mockSave, isPending: mockSaving }) }))
 jest.mock('@/features/budgets/use-budget-delete-mutation', () => ({ useBudgetDeleteMutation: () => mockWrite(mockDelete) }))
 jest.mock('@/features/loans/use-loan', () => ({ useLoan: () => ({ data: { loan: jest.requireActual('@/features/loans/test-fixtures').loanFixture } }) }))
-jest.mock('@/features/loans/use-loan-metadata-mutation', () => ({ useLoanMetadataMutation: () => ({ mutateAsync: mockSave, isLoanPending: () => mockSaving, requiresAuthoritativeRefresh: () => false }) }))
+jest.mock('@/features/loans/use-loan-metadata-mutation', () => ({ ...jest.requireActual('@/features/loans/use-loan-metadata-mutation'), useLoanMetadataMutation: () => ({ mutateAsync: mockSave, isLoanPending: () => mockSaving, requiresAuthoritativeRefresh: () => false }) }))
 jest.mock('@/features/manual-assets/use-manual-assets', () => ({ useManualAssets: () => ({}) }))
 jest.mock('@/features/goals/use-goal-detail', () => ({
   useGoalDetail: () => {
@@ -51,6 +51,7 @@ jest.mock('@/features/goals/use-goal-detail', () => ({
 jest.mock('@/features/goals/use-goal-mutations', () => ({ useGoalMutations: () => ({ mutateAsync: mockSave, isGoalPending: () => mockSaving, isGoalUnknown: () => false, isGoalWriteBlocked: () => false }) }))
 
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
 const listeners: (() => boolean | null | undefined)[] = []
 jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
   const handler = listener as () => boolean | null | undefined
@@ -151,10 +152,13 @@ describe.each(forms)('editing $form', ({ url, closesTo, words }) => {
   })
 })
 
-describe("saving a budget's settings", () => {
-  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+describe.each([
+  { form: 'an account', url: '/accounts/1/edit', closesTo: '/accounts/1', write: { accountId: 1, value: { accountName: 'Renamed' } }, said: 'Account changes saved.' },
+  { form: 'a budget', url: '/budgets/1/edit', closesTo: '/budgets', write: { budgetId: 1, value: { name: 'Renamed' } }, said: 'Budget changes saved.' },
+  { form: 'a loan', url: '/loans/1/edit', closesTo: '/loans/1', write: { loanId: 1, value: { name: 'Renamed' } }, said: 'Loan changes saved.' },
+])('saving the settings of $form', ({ url, closesTo, write, said }) => {
   const save = async () => {
-    const view = await open('/budgets/1/edit')
+    const view = await open(url)
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
     announce.mockClear()
     await fireEvent.press(screen.getByRole('button', { name: 'Save details' }))
@@ -163,19 +167,49 @@ describe("saving a budget's settings", () => {
 
   it('closes the form without asking, and has a screen reader say it was saved', async () => {
     const view = await save()
-    expect(mockSave).toHaveBeenCalledWith({ budgetId: 1, value: { name: 'Renamed' } })
-    expect(view.getPathname()).toBe('/budgets')
+    expect(mockSave).toHaveBeenCalledWith(write)
+    expect(view.getPathname()).toBe(closesTo)
     expect(alert).not.toHaveBeenCalled()
-    expect(announce.mock.calls).toEqual([['Budget changes saved.', { queue: true }]])
+    expect(announce.mock.calls).toEqual([[said, { queue: true }]])
   })
 
   it('keeps a refused one open with the reason, never says it was saved, and still asks before it goes', async () => {
     mockSave.mockRejectedValue(new ApiError('http', 404))
     const view = await save()
-    expect(view.getPathname()).toBe('/budgets/1/edit')
+    expect(view.getPathname()).toBe(url)
     expect(screen.getByRole('alert')).toHaveTextContent(/no longer exists/)
     expect(screen.getByLabelText('Name').props.value).toBe('Renamed')
     expect(announce).not.toHaveBeenCalled()
+    await swipe()
+    expect(alert).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("a loan's net worth switch, which saves on its own", () => {
+  const turn = async () => {
+    const view = await open('/loans/1/edit')
+    announce.mockClear()
+    await fireEvent(screen.getByRole('switch', { name: 'Include this liability in estimated net worth' }), 'valueChange', false)
+    return view
+  }
+
+  it('leaves the page open once it is confirmed, with the question gone and the switch in its new place', async () => {
+    const view = await turn()
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm change' }))
+    expect(mockSave).toHaveBeenCalledWith({ loanId: 1, value: { includeInNetWorth: false } })
+    expect(view.getPathname()).toBe('/loans/1/edit')
+    expect(screen.queryByRole('button', { name: 'Confirm change' })).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Include this liability in estimated net worth' })).not.toBeChecked()
+  })
+
+  it('is not lost to a save of the details while it waits for its answer', async () => {
+    const view = await turn()
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    await fireEvent.press(screen.getByRole('button', { name: 'Save details' }))
+    expect(mockSave.mock.calls).toEqual([[{ loanId: 1, value: { name: 'Renamed' } }]])
+    expect(view.getPathname()).toBe('/loans/1/edit')
+    expect(announce.mock.calls).toEqual([['Loan changes saved.', { queue: true }]])
+    expect(screen.getByRole('button', { name: 'Confirm change' })).toBeEnabled()
     await swipe()
     expect(alert).toHaveBeenCalledTimes(1)
   })

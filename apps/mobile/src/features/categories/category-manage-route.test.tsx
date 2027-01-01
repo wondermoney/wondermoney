@@ -70,6 +70,14 @@ describe('category management routes', () => {
     client.clear()
   })
 
+  it('returns to Categories once an edit is saved', async () => {
+    mockParam = '2'
+    const { client, view } = await renderRoute(<CategoryEditRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Submit category route' }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/categories'))
+    client.clear()
+  })
+
   it.each([CategoryCreateRoute, CategoryEditRoute])('leads from a form link to the list once access is refused: %p', async (Route) => {
     mockParam = '2'
     mockAccess = 'checking'

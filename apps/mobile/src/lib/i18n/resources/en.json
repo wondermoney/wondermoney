@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Edit account",
-    "helper": "Update the name and privacy of this account",
     "back": "Back",
     "loading": "Loading account editor",
     "stale": "Could not refresh. Showing previously loaded account details.",
@@ -977,6 +976,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Save details",
     "saving": "Saving…",
+    "saved": "Account changes saved.",
     "privacyTitle": "Private account",
     "privacyHelper": "Only you can see this account and its transactions. Other people in your household won't see it anywhere.",
     "privacySwitch": "Private account",
@@ -1008,7 +1008,7 @@
         "cancelled": "The save was cancelled because your signed-in context changed.",
         "not-found": "This account no longer exists.",
         "invalid": "Someone joined or left the household since this list loaded. Refresh and try again.",
-        "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
+        "network-ambiguous": "It isn't known whether the sharing was saved. You can safely save again.",
         "general": "Sharing could not be saved."
       }
     },
@@ -1022,7 +1022,7 @@
       "access": "You no longer have access to change this account.",
       "cancelled": "The save was cancelled because your signed-in context changed. Review the current form before trying again.",
       "not-found": "This account no longer exists. Your form has not been cleared.",
-      "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
+      "network-ambiguous": "It isn't known whether your changes were saved. You can safely save again.",
       "invalid": "Enter an account name and check the submitted values.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
@@ -2654,6 +2654,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Save details",
     "saving": "Saving…",
+    "saved": "Loan changes saved.",
     "netWorthTitle": "Estimated net worth",
     "netWorthHelper": "Choose whether this liability affects your estimated net worth. This does not change the debt itself.",
     "netWorthSwitch": "Include this liability in estimated net worth",
@@ -3727,7 +3728,7 @@
       "access": "You no longer have access to change this budget.",
       "cancelled": "The save was cancelled because your signed-in context changed. Review the current form before trying again.",
       "not-found": "This budget no longer exists. Your form has not been cleared.",
-      "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
+      "network-ambiguous": "It isn't known whether your changes were saved. You can safely save again.",
       "invalid": "Enter a budget name and check the submitted values.",
       "general": "The change could not be saved. Your form has not been cleared."
     },

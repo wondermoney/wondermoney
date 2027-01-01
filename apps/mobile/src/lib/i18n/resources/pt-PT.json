@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Editar conta",
-    "helper": "Atualiza o nome e a privacidade desta conta",
     "back": "Voltar",
     "loading": "A carregar o editor de conta",
     "stale": "Não foi possível atualizar. A mostrar os dados da conta carregados anteriormente.",
@@ -977,6 +976,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Guardar detalhes",
     "saving": "A guardar…",
+    "saved": "Alterações à conta guardadas.",
     "privacyTitle": "Conta privada",
     "privacyHelper": "Só tu vês esta conta e as suas transações. As outras pessoas do teu agregado não a verão em lado nenhum.",
     "privacySwitch": "Conta privada",
@@ -1008,7 +1008,7 @@
         "cancelled": "A gravação foi cancelada porque o teu contexto de sessão mudou.",
         "not-found": "Esta conta já não existe.",
         "invalid": "Alguém entrou ou saiu do agregado desde que esta lista foi carregada. Atualiza e tenta novamente.",
-        "network-ambiguous": "A ligação foi perdida ao guardar. O resultado é desconhecido, pelo que esta aplicação não tentará novamente automaticamente. Atualiza antes de tentares novamente.",
+        "network-ambiguous": "Não se sabe se a partilha ficou guardada. Podes guardar outra vez sem problema.",
         "general": "Não foi possível guardar a partilha."
       }
     },
@@ -1022,7 +1022,7 @@
       "access": "Já não tens acesso para alterar esta conta.",
       "cancelled": "A gravação foi cancelada porque o teu contexto de sessão mudou. Revê o formulário atual antes de tentares novamente.",
       "not-found": "Esta conta já não existe. O teu formulário não foi limpo.",
-      "network-ambiguous": "A ligação foi perdida ao guardar. O resultado é desconhecido, pelo que esta aplicação não tentará novamente automaticamente. Atualiza antes de tentares novamente.",
+      "network-ambiguous": "Não se sabe se as alterações ficaram guardadas. Podes guardar outra vez sem problema.",
       "invalid": "Introduz um nome de conta e verifica os valores submetidos.",
       "general": "Não foi possível guardar a alteração. O teu formulário não foi limpo."
     },
@@ -2654,6 +2654,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Guardar detalhes",
     "saving": "A guardar…",
+    "saved": "Alterações ao empréstimo guardadas.",
     "netWorthTitle": "Património líquido estimado",
     "netWorthHelper": "Escolhe se este passivo afeta o teu património líquido estimado. Isto não altera a dívida em si.",
     "netWorthSwitch": "Incluir este passivo no património líquido estimado",
@@ -3727,7 +3728,7 @@
       "access": "Já não tens acesso para alterar este orçamento.",
       "cancelled": "A gravação foi cancelada porque o contexto de sessão mudou. Revê o formulário antes de tentares novamente.",
       "not-found": "Este orçamento já não existe. O formulário não foi limpo.",
-      "network-ambiguous": "A ligação perdeu-se durante a gravação. O resultado é desconhecido e a aplicação não repetirá automaticamente. Atualiza antes de tentares novamente.",
+      "network-ambiguous": "Não se sabe se as alterações ficaram guardadas. Podes guardar outra vez sem problema.",
       "invalid": "Introduz um nome de orçamento e verifica os valores enviados.",
       "general": "Não foi possível guardar a alteração. O formulário não foi limpo."
     },

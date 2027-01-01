@@ -247,6 +247,7 @@ describe('Crypto wallet page', () => {
     await fireEvent.changeText(view.getByLabelText('Label, optional'), 'Ledger')
     await fireEvent.press(view.getByRole('button', { name: 'Save label' }))
     await waitFor(() => expect(wallet.onSetLabel).toHaveBeenCalledWith(31, 'Ledger'))
+    expect(view.queryByLabelText('Label, optional')).toBeNull()
   })
 
   it('shows a pending address and a wallet not valued yet', async () => {
@@ -268,6 +269,7 @@ describe('Crypto wallet page', () => {
     await fireEvent.press(sheet.getByRole('switch', { name: 'Private wallet' }))
     await fireEvent.press(sheet.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(wallet.onUpdateWallet).toHaveBeenCalledWith({ name: 'Ledger', isPrivate: true }))
+    expect(view.queryByTestId('wallet-edit')).toBeNull()
   })
 
   it('lets a household member who does not own the wallet rename it, but not change its privacy', async () => {

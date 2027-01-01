@@ -87,18 +87,19 @@ describe('budget metadata editor', () => {
     expect(view.queryByRole('switch', { name: 'Carry overspending into next month' })).toBeNull()
   })
 
-  it('preserves input and explains ambiguous network failure without retrying it', async () => {
-    const save = jest.fn().mockRejectedValue(new ApiError('network'))
+  it.each([new ApiError('network'), new ApiError('http', 502), new ApiError('invalid-response')])('keeps what was typed after a save without an answer, and says that it may be saved again', async (error) => {
+    const save = jest.fn().mockRejectedValue(error)
     const { view } = await renderEditor({ onSaveMetadata: save })
     await fireEvent.changeText(view.getByLabelText('Description'), 'Still here')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    expect(await view.findByRole('alert')).toHaveTextContent(/result is unknown.*not retry automatically/i)
+    expect(await view.findByRole('alert')).toHaveTextContent("It isn't known whether your changes were saved. You can safely save again.")
     expect(view.getByLabelText('Description').props.value).toBe('Still here')
     expect(classifyBudgetWriteFailure(new ApiError('demo-forbidden'))).toBe('demo')
     expect(classifyBudgetWriteFailure(new ApiError('auth-session'))).toBe('access')
     expect(classifyBudgetWriteFailure(new ApiError('cancelled'))).toBe('cancelled')
     expect(classifyBudgetWriteFailure(new ApiError('http', 404))).toBe('not-found')
-    expect(classifyBudgetWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyBudgetWriteFailure(new ApiError('http', 429))).toBe('general')
+    expect(classifyBudgetWriteFailure(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))).toBe('general')
   })
 
   it('reports unsaved changes and locks the whole metadata form while pending', async () => {
@@ -110,6 +111,36 @@ describe('budget metadata editor', () => {
     const pending = await renderEditor({ pending: true })
     expect(pending.view.getByLabelText('Name').props.editable).toBe(false)
     expect(pending.view.getByRole('button', { name: 'Close' }).props.accessibilityState.disabled).toBe(true)
+  })
+
+  it('sends what was taken back after a save without an answer, until one is answered', async () => {
+    const save = jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(undefined)
+    const opened = { ...model, countsGoals: false }
+    const { view } = await renderEditor({ onSaveMetadata: save, state: { status: 'loaded', model: opened } })
+    const fill = async (name: string, description: string, day: string, on: boolean) => {
+      await fireEvent.changeText(view.getByLabelText('Name'), name)
+      await fireEvent.changeText(view.getByLabelText('Description'), description)
+      await fireEvent.press(view.getByTestId('budget-period-start-day'))
+      await fireEvent.press(view.getByRole('radio', { name: day }))
+      await fireEvent(view.getByTestId('budget-carry-overspend'), 'valueChange', !on)
+      await fireEvent(view.getByTestId('budget-count-goals'), 'valueChange', on)
+    }
+    const press = () => fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await fill('Renamed', 'Other', 'Day 25', true)
+    await press()
+    expect(save).toHaveBeenLastCalledWith({ name: 'Renamed', description: 'Other', periodStartDay: 25, rolloverCarriesOverspend: false, countsGoals: true })
+    await fill('Household plan', 'Shared spending', 'Day 1', false)
+    await press()
+    expect(save).toHaveBeenLastCalledWith({ name: 'Household plan', description: 'Shared spending', periodStartDay: 1, rolloverCarriesOverspend: true, countsGoals: false })
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+  })
+
+  it('has nothing to save once a refused name was taken back', async () => {
+    const { view } = await renderEditor({ onSaveMetadata: jest.fn().mockRejectedValue(new ApiError('http', 403)) })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Household plan')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
   })
 
   it('shows stale authoritative metadata as an alert and no account controls', async () => {

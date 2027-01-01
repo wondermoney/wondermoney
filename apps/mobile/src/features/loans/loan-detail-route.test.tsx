@@ -232,6 +232,7 @@ describe('loan tools', () => {
       expect.objectContaining({ method: 'POST', path: expect.stringContaining('/v1/loan/7/rate-periods') }),
       expect.objectContaining({ body: { annualInterestRateBps: 325, effectiveDate: '2026-03-02' } }),
     ))
+    await waitFor(() => expect(screen.queryByLabelText('Annual interest rate')).toBeNull())
   })
 
   // A new 10,000 loan at 0% over 100 months: the savings are against the regular payment's own payoff.

@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
+import { useUnansweredFields } from '@/lib/api/use-unanswered-fields'
 import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
 
@@ -76,9 +77,13 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
   const [countGoals, setCountGoals] = useState(model.countsGoals)
   const [failure, setFailure, turn] = useRefusal<BudgetWriteFailure>()
   const [deleteFailure, setDeleteFailure, deleteTurn] = useRefusal<BudgetDeleteFailure>()
-  const nameChanged = name.trim() !== opened.name.trim()
-  const descriptionChanged = description !== (opened.description ?? '')
-  const dirty = nameChanged || descriptionChanged || carryOverspend !== opened.rolloverCarriesOverspend || startDay !== opened.periodStartDay || countGoals !== opened.countsGoals
+  const unanswered = useUnansweredFields<keyof BudgetMetadataWrite>()
+  const nameChanged = name.trim() !== opened.name.trim() || unanswered.has('name')
+  const descriptionChanged = description !== (opened.description ?? '') || unanswered.has('description')
+  const startDayChanged = startDay !== opened.periodStartDay || unanswered.has('periodStartDay')
+  const carryChanged = carryOverspend !== opened.rolloverCarriesOverspend || unanswered.has('rolloverCarriesOverspend')
+  const countGoalsChanged = countGoals !== opened.countsGoals || unanswered.has('countsGoals')
+  const dirty = nameChanged || descriptionChanged || startDayChanged || carryChanged || countGoalsChanged
   const locked = pending || deletePending
 
   const deleteBudget = async () => {
@@ -99,18 +104,18 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
 
   const saveMetadata = async () => {
     if (!dirty || pending) return
-    // Only a changed setting is sent, so a rename stays a rename.
+    // Only a changed setting is sent, or one whose last save got no answer, so a rename stays a rename.
     const candidate = {
       ...(nameChanged ? { name: name.trim() } : {}),
       ...(descriptionChanged ? { description } : {}),
-      ...(startDay !== null && startDay !== opened.periodStartDay ? { periodStartDay: startDay } : {}),
-      ...(carryOverspend !== null && carryOverspend !== opened.rolloverCarriesOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
-      ...(countGoals !== null && countGoals !== opened.countsGoals ? { countsGoals: countGoals } : {}),
+      ...(startDay !== null && startDayChanged ? { periodStartDay: startDay } : {}),
+      ...(carryOverspend !== null && carryChanged ? { rolloverCarriesOverspend: carryOverspend } : {}),
+      ...(countGoals !== null && countGoalsChanged ? { countsGoals: countGoals } : {}),
     }
     if (!budgetMetadataWriteSchema.safeParse(candidate).success) { setFailure('invalid'); return }
     setFailure(null)
     try {
-      await onSaveMetadata(candidate)
+      await unanswered.watch(Object.keys(candidate) as (keyof BudgetMetadataWrite)[], () => onSaveMetadata(candidate))
     } catch (error) {
       setFailure(classifyBudgetWriteFailure(error))
     }
@@ -133,8 +138,8 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
           {stale ? (
             <Notice action={<Button disabled={locked} label={t('common.retry')} loading={refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('budgetEdit.stale')} />
           ) : null}
-          {failure ? <Notice key={turn} scrollIntoView message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
-          {deleteFailure ? <Notice key={deleteTurn} scrollIntoView message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={`save-${turn}`} scrollIntoView message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {deleteFailure ? <Notice key={`delete-${deleteTurn}`} scrollIntoView message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           <FormGroup>
             <FormTextRow
               key="name"

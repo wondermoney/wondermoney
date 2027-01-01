@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Modifica il conto",
-    "helper": "Aggiorna il nome e la privacy di questo conto",
     "back": "Indietro",
     "loading": "Caricamento dell'editor del conto",
     "stale": "Impossibile aggiornare. Sono mostrati i dettagli del conto caricati in precedenza.",
@@ -977,6 +976,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Salva i dettagli",
     "saving": "Salvataggio…",
+    "saved": "Modifiche al conto salvate.",
     "privacyTitle": "Conto privato",
     "privacyHelper": "Solo tu puoi vedere questo conto e le sue transazioni. Le altre persone della tua famiglia non lo vedranno da nessuna parte.",
     "privacySwitch": "Conto privato",
@@ -1008,7 +1008,7 @@
         "cancelled": "Il salvataggio è stato annullato perché il contesto di accesso è cambiato.",
         "not-found": "Questo conto non esiste più.",
         "invalid": "Qualcuno si è unito alla famiglia o l'ha lasciata da quando questo elenco è stato caricato. Aggiorna e riprova.",
-        "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+        "network-ambiguous": "Non si sa se la condivisione è stata salvata. Puoi salvare di nuovo senza problemi.",
         "general": "Impossibile salvare la condivisione."
       }
     },
@@ -1022,7 +1022,7 @@
       "access": "Non hai più l'autorizzazione per modificare questo conto.",
       "cancelled": "Il salvataggio è stato annullato perché il contesto di accesso è cambiato. Rivedi il modulo attuale prima di riprovare.",
       "not-found": "Questo conto non esiste più. Il modulo non è stato svuotato.",
-      "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+      "network-ambiguous": "Non si sa se le modifiche sono state salvate. Puoi salvare di nuovo senza problemi.",
       "invalid": "Inserisci il nome del conto e controlla i valori inviati.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },
@@ -2654,6 +2654,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Salva dettagli",
     "saving": "Salvataggio…",
+    "saved": "Modifiche al prestito salvate.",
     "netWorthTitle": "Patrimonio netto stimato",
     "netWorthHelper": "Scegli se questa passività incide sul tuo patrimonio netto stimato. Il debito in sé non cambia.",
     "netWorthSwitch": "Includi questa passività nel patrimonio netto stimato",
@@ -3727,7 +3728,7 @@
       "access": "Non hai più accesso per modificare questo budget.",
       "cancelled": "Il salvataggio è stato annullato perché il tuo contesto di accesso è cambiato. Controlla il modulo attuale prima di riprovare.",
       "not-found": "Questo budget non esiste più. Il modulo non è stato svuotato.",
-      "network-ambiguous": "La connessione si è interrotta durante il salvataggio. Il risultato è sconosciuto, quindi l'app non riproverà automaticamente. Aggiorna prima di riprovare.",
+      "network-ambiguous": "Non si sa se le modifiche sono state salvate. Puoi salvare di nuovo senza problemi.",
       "invalid": "Inserisci un nome per il budget e controlla i valori inviati.",
       "general": "Impossibile salvare la modifica. Il modulo non è stato svuotato."
     },

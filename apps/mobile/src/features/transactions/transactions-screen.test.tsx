@@ -1255,6 +1255,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('checkbox', { name: 'Work' }))
       await fireEvent.press(view.getByRole('button', { name: 'Save tags' }))
       expect(extra.onSetTags).toHaveBeenCalledWith(41, [5, 6])
+      expect(view.queryByRole('button', { name: 'Save tags' })).toBeNull()
     })
 
     it('keeps the picker open with the reason when the change is refused', async () => {
