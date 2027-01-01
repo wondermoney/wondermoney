@@ -225,11 +225,20 @@ export function PortfolioImportAssetReviewStep({
                   [group.id]: { action: "use_candidate", candidateId },
                 }));
               }}
-              onSelectExternalSymbol={({ symbol, name }) => {
-                setDecisions((current) => ({
-                  ...current,
-                  [group.id]: { action: "use_external_symbol", symbol, name },
-                }));
+              onSelectExternalSymbol={(selection) => {
+                setDecisions((current) => {
+                  if (selection) {
+                    return {
+                      ...current,
+                      [group.id]: { action: "use_external_symbol", ...selection },
+                    };
+                  }
+                  if (current[group.id]?.action !== "use_external_symbol") {
+                    return current;
+                  }
+                  const { [group.id]: _takenBack, ...others } = current;
+                  return others;
+                });
               }}
               onSkipGroup={() => {
                 setDecisions((current) => ({
@@ -248,11 +257,6 @@ export function PortfolioImportAssetReviewStep({
               selectedExternalSymbol={
                 groupDecision?.action === "use_external_symbol"
                   ? groupDecision.symbol
-                  : undefined
-              }
-              selectedExternalSymbolName={
-                groupDecision?.action === "use_external_symbol"
-                  ? groupDecision.name
                   : undefined
               }
               selectedSkipReason={

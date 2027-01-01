@@ -27,6 +27,20 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   save: vi.fn(),
 }));
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/portfolio/useHoldingPriceOverrides", () => ({
   useDeleteHoldingPriceOverride: () => ({ isPending: false, mutateAsync: state.remove }),
   useHoldingPriceHistory: () => ({
@@ -224,4 +238,12 @@ test("reads out a low manual price", () => {
   } finally {
     state.history.prices = prices;
   }
+});
+
+test.each(["viewer", "loading"] as const)("shows the prices and sets none while the reader is: %s", (access) => {
+  household.access = access;
+  mount();
+  assert.ok(screen.getByTestId("price-chart"));
+  for (const name of ["Set price", "Edit"])
+    assert.equal(screen.queryByRole("button", { name }), null);
 });

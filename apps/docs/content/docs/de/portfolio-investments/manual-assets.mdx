@@ -1,0 +1,79 @@
+---
+title: Immobilien, Fahrzeuge und andere Vermögenswerte
+description: Ein Zuhause, ein Auto oder einen Wertgegenstand mit einem selbst festgelegten Wert im Nettovermögen zählen und den Verlauf des Werts behalten.
+---
+
+Für manches, was Ihnen gehört, gibt es keine Bankanbindung und keinen Marktkurs: ein Zuhause, ein Auto, ein Schmuckstück. Fügen Sie es als Vermögenswert hinzu, geben Sie an, was es wert ist, und aktualisieren Sie den Wert, wenn er sich ändert. Ab dem Tag der ersten Bewertung zählt es in Ihrem Nettovermögen.
+
+## Vermögenswert hinzufügen [#add-an-asset]
+
+1. Öffnen Sie „Vermögenswerte“. Sie finden es unter „Investments“ in der Seitenleiste und auf einem Smartphone unter „Mehr“.
+2. Wählen Sie „Vermögenswert hinzufügen“.
+3. Geben Sie einen Namen ein und wählen Sie die Art: Immobilie, Fahrzeug, Wertgegenstand oder Sonstiges.
+4. Geben Sie den aktuellen Wert, seine Währung und den Tag der Bewertung ein.
+5. Wenn Sie möchten, ergänzen Sie Kaufpreis und Kaufdatum, eine Änderung pro Jahr, Notizen und ob der Vermögenswert privat ist.
+6. Speichern Sie.
+
+Mit einem Kaufpreis und einem Kaufdatum vor der Bewertung wird auch der Kauf als Bewertung erfasst. Der Verlauf beginnt dann beim Kauf, und Ihr Nettovermögen springt am Tag des Hinzufügens nicht um den ganzen Wert.
+
+Die Währung lässt sich nicht mehr ändern, sobald es den Vermögenswert gibt, weil jede Bewertung in dieser Währung ist.
+
+Für Bitcoin oder Ethereum fügen Sie stattdessen eine Krypto-Wallet hinzu: Deren Wert wird jeden Tag aus den öffentlichen Adressen abgerufen. Siehe [Krypto-Wallets](/de/docs/portfolio-investments/crypto-wallets).
+
+## Mehrere Vermögenswerte aus einer Datei importieren [#import-several-assets-from-a-file]
+
+Wählen Sie auf der Seite „Vermögenswerte“ **CSV importieren** und laden Sie die Vorlage herunter: eine Zeile pro Vermögenswert mit Name, Art, Wert, Datum der Bewertung, Währung und ob er privat ist. Jeder Vermögenswert wird mit diesem Wert als erster Bewertung erstellt, als hätten Sie ihn selbst hinzugefügt, oder gar keiner, wenn eine Zeile ein Problem hat. Siehe [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv#import-manual-assets).
+
+## Wert aktualisieren [#update-the-value]
+
+Öffnen Sie den Vermögenswert und wählen Sie „Wert aktualisieren“. Geben Sie ein, was er an welchem Tag wert ist.
+
+Beim Erfassen eines Werts entsteht nie eine Transaktion. Cashflow, Budgets und Berichte zu Einnahmen und Ausgaben bleiben gleich: Nur der Wert des Vermögenswerts und Ihr Nettovermögen ändern sich.
+
+- Ein Vermögenswert hat eine Bewertung pro Tag. Ein Wert für einen Tag, der schon einen hat, ersetzt diesen.
+- Bearbeiten oder entfernen Sie eine Bewertung in der Liste „Bewertungen“ auf der Seite des Vermögenswerts. Ein Vermögenswert behält immer mindestens eine Bewertung. Soll er nicht mehr zählen, archivieren oder löschen Sie ihn. Unter dem Wert zeigt jede Bewertung, wie stark sie von der vorherigen abweicht. Bei der ersten und bei einer unveränderten steht kein Unterschied.
+
+## In der mobilen App [#in-the-mobile-app]
+
+In der mobilen App finden Sie „Vermögenswerte“ unter „Mehr“. Dort sehen Sie Ihre Vermögenswerte und den Verlauf ihrer Werte, können einen Vermögenswert hinzufügen, seinen Wert aktualisieren, ihn bearbeiten, archivieren oder wiederherstellen und löschen. Ab Version 1.0.31 können Sie auch eine Bewertung korrigieren oder entfernen und sehen, wie stark jede von der vorherigen abweicht. Auch Krypto-Wallets lassen sich dort hinzufügen und verwalten. Der Import von Vermögenswerten aus einer Datei geht im Web.
+
+## So wird der Wert berechnet [#how-the-value-is-worked-out]
+
+- Der Wert an einem Tag ist die letzte Bewertung an oder vor diesem Tag. Zwischen zwei Bewertungen bleibt er gleich. Das Diagramm zeigt deshalb an jedem Tag einer Bewertung eine Stufe.
+- Mit einer Änderung pro Jahr bewegt sich der Wert ab der letzten Bewertung (oder ab dem Datum „Ändert sich ab“, wenn es später liegt) um diesen Prozentsatz im Jahr, anteilig nach den vergangenen Tagen. Bei 5 % im Jahr werden aus 100.000 nach einem Jahr 105.000 und nach zwei Jahren 110.250. Verwenden Sie einen negativen Prozentsatz für etwas, das an Wert verliert, zum Beispiel ein Auto.
+- Ein Wert, der aus der Änderung pro Jahr berechnet ist, ist auf der Seite des Vermögenswerts als geschätzt markiert. Die nächste Bewertung, die Sie erfassen, ersetzt die Schätzung, und die Änderung pro Jahr gilt von dort an weiter.
+
+## Vermögenswerte in Ihrem Nettovermögen [#assets-in-your-net-worth]
+
+- Vermögenswerte zählen in Ihrem Nettovermögen auf der Seite des Vermögens: auf der Startseite, im Verlauf und im Bericht zum Verlauf des Nettovermögens.
+- Ein Vermögenswert in einer anderen Währung wird mit den täglichen Kursen der Europäischen Zentralbank in Ihre umgerechnet. Für jeden Tag des Verlaufs gilt der Kurs dieses Tages. Gibt es für die Währung des Vermögenswerts keinen Kurs, behält er seinen eigenen Wert, fehlt aber in den Summen, und die Summen sagen das. Er wird nie so addiert, als wäre der Betrag schon in Ihrer Währung.
+- **Archivieren** Sie einen Vermögenswert, den Sie verkauft haben oder nicht mehr besitzen. Ab dem Tag des Archivierens zählt er nicht mehr, und im früheren Verlauf Ihres Nettovermögens bleibt er. Stellen Sie ihn wieder her, damit er wieder zählt.
+- **Löschen** entfernt den Vermögenswert und alle seine Bewertungen, auch aus dem Verlauf Ihres Nettovermögens. Das lässt sich nicht rückgängig machen.
+
+## Private Vermögenswerte in einem Haushalt [#private-assets-in-a-household]
+
+Ein Vermögenswert ist mit Ihrem Haushalt geteilt, außer Sie machen ihn privat. Alle im Haushalt können einen geteilten Vermögenswert sehen, und alle außer Mitgliedern mit der Rolle Betrachter können ihn neu bewerten, bearbeiten, archivieren und löschen.
+
+Einen privaten Vermögenswert sieht nur das Mitglied, dem er gehört. Die anderen Mitglieder sehen ihn nicht auf der Seite „Vermögenswerte“, und er fehlt in ihrem heutigen Nettovermögen und in dessen Verlauf. Nur das Mitglied, dem er gehört, kann einen Vermögenswert privat machen oder teilen.
+
+## Wenn Sie dafür ein manuelles Konto verwendet haben [#if-you-used-a-manual-account-for-this]
+
+Bevor es Vermögenswerte gab, ließ sich ein Zuhause nur als manuelles Konto der Art „Sonstiges“ mitzählen. Dessen Saldo ändert sich aber nur durch Transaktionen, sodass ein neuer Wert als Einnahme oder Ausgabe erschien. Fügen Sie dasselbe Zuhause als Vermögenswert hinzu, schließen Sie dieses Konto: Sonst zählt Ihr Nettovermögen es doppelt. WonderMoney erkennt das nicht für Sie.
+
+## Kredite [#loans]
+
+Ein Immobilienkredit oder ein Autokredit bleibt ein Kredit. Das Nettovermögen zählt das Zuhause oder das Auto beim Vermögen und den Kredit bei den Schulden.
+
+Um den Nettowert eines Zuhauses zu sehen, verknüpfen Sie den Immobilienkredit damit: Wählen Sie im Formular des Kredits das Zuhause unter **Gesichert durch**. Die Seite des Vermögenswerts zeigt dann seinen Wert, was bei den damit gesicherten Krediten noch offen ist, und den Nettowert dazwischen, in der Währung des Vermögenswerts. An Ihrem Nettovermögen ändert die Verknüpfung nichts. Siehe [Kredite im Überblick](/de/docs/goals-loans/loans-overview).
+
+## Exportieren und wiederherstellen [#export-and-restore]
+
+Der vollständige Datenexport enthält Ihre Vermögenswerte und deren Bewertungen: die geteilten und Ihre eigenen privaten, und welche Ihrer Kredite jeder davon sichert. Beim Wiederherstellen eines Exports kommen sie zurück. Siehe [Datenschutz](/de/docs/settings-security-privacy/data-privacy).
+
+## Verwandte Seiten [#related-pages]
+
+- [Krypto-Wallets](/de/docs/portfolio-investments/crypto-wallets)
+- [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv)
+- [Kredite im Überblick](/de/docs/goals-loans/loans-overview)
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)
+- [Privatsphäre von Konten](/de/docs/household/account-privacy)

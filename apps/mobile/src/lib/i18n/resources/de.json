@@ -3795,7 +3795,8 @@
       "amountMax": "Der Betrag darf höchstens {{amount}} sein.",
       "wrongCurrency": "Diese Transaktion hat keinen Betrag in {{currency}}, deshalb kann dieses Ziel sie nicht bezahlen.",
       "exceeds": "Das ist mehr, als noch offen ist. Dieses Ziel kann höchstens {{amount}} bezahlen.",
-      "nothingLeft": "Von dieser Transaktion ist für dieses Ziel nichts mehr offen."
+      "nothingLeft": "Von dieser Transaktion ist für dieses Ziel nichts mehr offen.",
+      "paid": "Diese Transaktion wird bereits aus Zielen bezahlt. Es ist nichts mehr offen."
     },
     "heldInBudget": {
       "line": "In Ihren Budgetkategorien liegen bereits {{amount}}. Dieses Geld ist weiterhin in „Für Ziele verfügbar“ enthalten.",
@@ -4186,7 +4187,7 @@
     "previewAllocation": "Beispiel für eine Verteilung",
     "emptyMessage": "Portfolios und Positionen erscheinen hier, sobald Sie sie hinzufügen",
     "description": "Ihre Portfolios im Überblick: Wertzuwachs, letzte Transaktionen und Hinweise.",
-    "helpHint": "Mehr zu Portfolios (auf Englisch)",
+    "helpHint": "Mehr zu Portfolios",
     "period": "Zeitraum",
     "periods": {
       "1M": "1 Monat",
@@ -5896,6 +5897,8 @@
       "skip": "Diese Gruppe überspringen",
       "change": "Ändern",
       "resolvedAs": "Zugeordnet: {{symbol}}",
+      "otherIsin": "{{symbol}} hat die ISIN {{found}}, in der Datei steht aber {{expected}}. Wählen Sie einen anderen Ticker.",
+      "otherCurrency": "{{symbol}} wird in {{found}} gehandelt, die Datei verwendet aber {{expected}}. Prüfen Sie, ob es die richtige Notierung ist.",
       "resolvedSkipped": "Übersprungen: Für diese Gruppe werden keine Transaktionen importiert",
       "submit": "Zuordnungen bestätigen",
       "submitting": "Wird bestätigt…"
@@ -5927,7 +5930,10 @@
   "portfolioTickerSearch": {
     "placeholder": "z. B. AAPL",
     "searching": "Wird gesucht…",
-    "noResults": "Keine passenden Ticker gefunden"
+    "noResults": "Keine passenden Ticker gefunden",
+    "unavailable": "Auf diesem Server sind keine Marktdaten eingerichtet. Ticker lassen sich hier deshalb nicht suchen. Geben Sie den genauen Ticker ein, z. B. AAPL oder VWCE.DE, und wählen Sie Ihren aus der Liste.",
+    "lookupFailed": "Dieser Ticker konnte nicht nachgeschlagen werden. Versuchen Sie es erneut.",
+    "unknownTicker": "Dieser Server kennt diesen Ticker nicht und hat keine Marktdaten, um ihn nachzuschlagen."
   },
   "portfolioRedemption": {
     "moreThanHeld": "Das ist mehr als der angelegte Betrag von {{amount}} in diesem Portfolio.",
@@ -5964,6 +5970,7 @@
     "loading": "Transaktionsdetails werden geladen",
     "metadataError": "Die Angaben zum Hinzufügen einer Transaktion konnten nicht geladen werden",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "In der Demo können Sie keine Transaktionen hinzufügen.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Sie können dieses Portfolio nicht mehr ändern.",
@@ -6540,7 +6547,7 @@
       "institution-unavailable": "Ihre Bank ist gerade nicht erreichbar.",
       "internal": "Bei uns ist etwas schiefgelaufen.",
       "invalid-requisition": "Diese Bankanbindung ist nicht mehr gültig.",
-      "provider-application-inactive": "Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv, deshalb kann diese Bank nicht synchronisiert werden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie danach jede Bank neu. Wie das geht, steht in der Anleitung „Connect your first bank account“ (auf Englisch).",
+      "provider-application-inactive": "Laut Enable Banking ist Ihre Anwendung nicht mehr aktiv, deshalb kann diese Bank nicht synchronisiert werden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder. Oder registrieren Sie eine neue, fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu und verbinden Sie danach jede Bank neu. Wie das geht, steht in der Anleitung „Erstes Bankkonto verbinden“.",
       "provider-unavailable": "Ihre Bank hat nicht geantwortet.",
       "queue-unavailable": "Die Synchronisierung konnte nicht starten.",
       "rate-limited": "Die Bank begrenzt, wie oft wir synchronisieren dürfen.",

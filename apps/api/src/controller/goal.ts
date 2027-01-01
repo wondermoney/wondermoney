@@ -19,6 +19,7 @@ import {
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
   goalActivityQueryRequestSchema,
+  goalLeftToPayRequestSchema,
   goalParamsRequestSchema,
   listGoalsRequestSchema,
   moveGoalMoneyOutRequestSchema,
@@ -107,6 +108,13 @@ export async function getGoalActivity(req: Request, res: Response) {
 export async function getGoalDebtStrategy(req: Request, res: Response) {
   const strategy = await getGoalService().getDebtStrategy(await getGoalContext(req));
   return res.json(strategy);
+}
+
+/** What goals can still pay toward one transaction. */
+export async function getGoalLeftToPay(req: Request, res: Response) {
+  const { query } = await zParse(goalLeftToPayRequestSchema, req);
+  const left = await getGoalService().getLeftToPay({ ...(await getGoalContext(req)), householdRole: req.householdRole, transactionKey: query.transactionKey });
+  return res.json(left);
 }
 
 export async function linkGoalAccount(req: Request, res: Response) {

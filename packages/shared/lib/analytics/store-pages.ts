@@ -5,7 +5,7 @@ export const STORE_PAGE_IDS = [
   'compareSure', 'compareToshl', 'compareWalletBudgetbakers', 'compareYnab', 'controloGastos', 'featureAccounts', 'featureAssistant', 'featureBudgeting', 'featureCategorization',
   'featureCredits', 'featureFinancialMarkets', 'featureGoals', 'featureHousehold', 'featureImports', 'featureMultiCurrency',
   'featureNetWorth', 'featurePortfolio', 'featurePrivacy', 'featureRecurring', 'featureReports', 'featureSelfHosting',
-  'gestaoFinanceira', 'guideMoneyCheckin', 'pageAbout', 'pageBestAppsPortugal', 'pageBestBudgetingApps', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
+  'gestaoFinanceira', 'guideMoneyCheckin', 'pageAbout', 'pageBestAppsPortugal', 'pageBestAppsSpain', 'pageBestBudgetingApps', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
   'pageHome', 'pageHowToCalculateNetWorth', 'pageLearn', 'pageNetWorthTracker', 'pageOpenBankingApp', 'pagePersonalFinanceApp',
   'pagePortfolioTracker', 'pageResources', 'pageSavingsGuide', 'pageSelfHostedApps', 'pageSupportUs', 'pageToolsHub', 'pageYnabAlternatives', 'resourceBooks', 'resourceCourses', 'resourceEvents',
   'resourceForums', 'resourceNewsletters', 'resourcePodcasts', 'resourceYoutube', 'toolApplianceCost', 'toolBorrowingCapacity',

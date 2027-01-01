@@ -1,0 +1,69 @@
+---
+title: Wertentwicklung und Benchmarks
+description: Die Wertentwicklung eines Portfolios mit einer Benchmark vergleichen.
+---
+
+Mit einer Benchmark vergleichen Sie Ihre Positionen mit einem Referenzindex oder einem anderen Maßstab am Markt.
+
+Diese Ansicht dient nur zur Information. WonderMoney sagt Ihnen nicht, was Sie kaufen, verkaufen oder halten sollen.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/performance-benchmarks-performance.png"
+  alt="Unterer Teil der Seite „Portfolio“ mit der Liste der Portfolios, Dividenden, dem Vergleich mit der Benchmark und Rendite und Risiko."
+  caption="Der Vergleich mit der Benchmark und Rendite und Risiko stehen unter dem Wertdiagramm und den Positionen (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Wo Sie das finden [#where-to-find-it]
+
+- Das Diagramm mit dem Wert steht oben auf der Seite „Portfolios“, für alle Ihre Portfolios zusammen, und oben auf der Seite jedes Portfolios.
+- Der **Vergleich mit der Benchmark** vergleicht auf der Seite „Portfolios“ alle Portfolios mit `SPY`. Auf der Seite jedes Portfolios gilt der gespeicherte **Ticker der Benchmark**, den Sie in den Einstellungen des Portfolios ändern können. Lassen Sie ihn leer, um `SPY` zu verwenden, einen börsengehandelten Fonds, der den S&P 500 nachbildet. Beides gibt es im Web und in der mobilen App.
+- Beide folgen dem gewählten Zeitraum: 1 Monat, 3 Monate, 6 Monate, Seit Jahresbeginn, 1 Jahr oder Gesamter Zeitraum. Beim Öffnen gilt „Seit Jahresbeginn“.
+- In einem Haushalt mit mehr als einem Mitglied hat die Seite „Portfolios“ einen Filter nach Mitglied, und beide Diagramme folgen ihm. Siehe [Filter nach Mitglied](/de/docs/household/filter-by-member).
+
+## Was diese Ansicht zeigt [#what-this-view-shows]
+
+- **Rendite (zeitgewichtet)** im Vergleich mit der Benchmark: die gesamte zeitgewichtete Rendite des Portfolios seit dem ersten Tag des Zeitraums. Geld, das Sie einzahlen oder entnehmen, ändert sie nicht. Eine Einzahlung erscheint also nicht als Gewinn und eine Auszahlung nicht als Verlust. Wie bei **Rendite und Risiko** wird ab dem gerechnet, was Sie bezahlt haben. Die Linie kann deshalb über oder unter 0 % beginnen. Das geschieht, wenn Ihr erster Kauf nach dem Beginn des Zeitraums liegt: um den Unterschied zwischen dem, was Sie mit Gebühren bezahlt haben, und dem Schlusskurs dieses Tages. Oder wenn der letzte vor dem Zeitraum erfasste Wert älter ist als dessen erster Tag.
+- Das Wertdiagramm: was das Portfolio an jedem Tag wert war, mit Einzahlungen und Auszahlungen. Tage mit einer Einzahlung oder Auszahlung sind darin markiert.
+- Die Rendite der Benchmark im selben Zeitraum: ihre Kursänderung seit demselben ersten Tag. Eine Benchmark hat keine Einzahlungen oder Auszahlungen, deshalb sind beide Linien vergleichbar.
+- Der Unterschied in der Wertentwicklung zwischen beiden.
+- Unter **Rendite und Risiko** (**Rendite** auf der Seite eines einzelnen Portfolios) die zeitgewichtete und die geldgewichtete Rendite des Zeitraums (siehe [Zeitgewichtete und geldgewichtete Rendite](/de/docs/portfolio-investments/portfolio-metrics-explained#time-weighted-and-money-weighted-return)).
+
+## So lesen Sie die Ansicht [#how-to-read-it]
+
+- Eine Benchmark ist eine Vergleichslinie, keine Empfehlung.
+- Vergleichen Sie [Rendite](/de/docs/glossary#return), [Benchmark](/de/docs/glossary#benchmark) und [Zeitraum](/de/docs/portfolio-investments/portfolio-metrics-explained#time-range) zusammen.
+- Prüfen Sie, ob Gebühren, Dividenden und [Währungseffekte](/de/docs/glossary#currency-effect) in den Zahlen enthalten sind.
+- Vergleichen Sie möglichst in derselben Währung.
+- Vergleichen Sie die Benchmark mit der zeitgewichteten Rendite. Wie der Kurs einer Benchmark ändert sie sich nicht durch Einzahlungen oder Auszahlungen. Die geldgewichtete Rendite zeigt auch, wann Sie Geld eingezahlt oder entnommen haben, und kann deshalb von beiden abweichen.
+- Verkaufen Sie den größten Teil eines Portfolios, während sein voller Wert fehlt, misst der Vergleich mit der Benchmark die nächste Änderung am Wert vor dem Verkauf. Ein späterer Verlust kann dann in Prozent klein aussehen, auch wenn er einen großen Teil des Rests aufgezehrt hat.
+
+## So hat sich der Kurs einer Position bewegt [#how-a-holdings-price-moved]
+
+Im Web hat die Tabelle **Positionen** auf der Seite „Portfolios“ und auf der Seite jedes Portfolios eine Spalte **Kurs** für den gewählten Zeitraum, zum Beispiel **Kurs, seit Jahresbeginn**: die Kursänderung des Wertpapiers, `(current price - price at the start of the period) / price at the start of the period`, also der aktuelle Kurs abzüglich des Kurses zu Beginn des Zeitraums, geteilt durch diesen. Der Anfangskurs ist der letzte Kurs am oder vor dem ersten Tag des Zeitraums, und ein [manueller Kurs](/de/docs/portfolio-investments/holdings-allocation#set-a-manual-price) zählt dabei. Auf einem schmalen Bildschirm und in der mobilen App fehlt die Spalte. Dort bleiben das Wertpapier, sein gesamter Gewinn und sein Wert.
+
+Was sie nicht berücksichtigt:
+
+- Gemessen wird das Wertpapier, nicht Ihre Orders. Auch eine Position, die Sie mitten im Zeitraum gekauft haben, wird ab dessen erstem Tag gemessen.
+- Dividenden und Gebühren sind nicht enthalten.
+- Änderungen des Wechselkurses. Beide Kurse sind in der Währung des Wertpapiers.
+- Gibt es am oder vor dem ersten Tag des Zeitraums keinen Kurs, zeigt die Spalte stattdessen den nicht realisierten Gewinn der Position gegenüber dem Einstandswert. Das ist oft bei „Gesamter Zeitraum“ der Fall, der zehn Jahre zurückreicht.
+
+Die Spalte braucht mindestens zwei Positionen mit Kurs. Hat sich der Kurs einer Position nicht geändert, steht dort ein Strich.
+
+## Häufige Fehler [#common-mistakes]
+
+- Die Spalte **Kurs** als eigene Rendite mit dieser Position verstehen. Dort steht die Kursänderung im Zeitraum, egal wann Sie gekauft haben. Ihr eigener Gewinn steht unter **Gewinn/Verlust**.
+- Kurze Zeiträume vergleichen, als wären sie aussagekräftige langfristige Ergebnisse.
+- Einen Rückstand auf die Benchmark als Beweis verstehen, dass ein Wertpapier besser ist.
+- Eine Benchmark mit einem ganz anderen Risiko als dem des Portfolios verwenden.
+- Einen Sprung im Wertdiagramm als Gewinn lesen. Eine Einzahlung erhöht den Wert, nicht die Rendite. Wie sich die Investments entwickelt haben, zeigt die zeitgewichtete Rendite.
+
+
+## Verwandte Seiten [#related-pages]
+
+- [Portfolio und Investments](/de/docs/portfolio-investments)
+- [Verteilung der Positionen](/de/docs/portfolio-investments/holdings-allocation)
+- [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv)
+- [Kennzahlen im Portfolio](/de/docs/portfolio-investments/portfolio-metrics-explained)

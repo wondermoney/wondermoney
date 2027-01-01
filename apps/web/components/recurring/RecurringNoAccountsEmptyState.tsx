@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -239,12 +240,14 @@ export function RecurringNoAccountsEmptyState({
         </p>
       </div>
 
-      <div>
-        <Button size="lg" className="gap-2" onClick={onAddAccount}>
-          <Plus className="size-4" />
-          {t("noAccountsAddAccount")}
-        </Button>
-      </div>
+      <WritersOnly>
+        <div>
+          <Button size="lg" className="gap-2" onClick={onAddAccount}>
+            <Plus className="size-4" />
+            {t("noAccountsAddAccount")}
+          </Button>
+        </div>
+      </WritersOnly>
 
       <RecurringPaymentsPreview
         currencyCode={currencyCode}

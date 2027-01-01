@@ -36,6 +36,8 @@ export function useHousehold() {
   return {
     ...query,
     data: suppressData ? undefined : query.data,
+    /** The last answer, also while `data` leaves it out because a newer one could not be read. */
+    lastRead: query.data,
     isAccessTransition,
     isInitialFailure: query.isError && (query.data === undefined || suppressData),
     isRefreshFailure: query.isError && query.data !== undefined && !suppressData,

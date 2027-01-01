@@ -1,0 +1,59 @@
+---
+title: Monitoring
+description: Mit einem Uptime-Monitor wie Uptime Kuma prüfen, ob der eigene Server erreichbar ist und die Aufgaben im Hintergrund noch laufen.
+---
+
+Banksynchronisierungen, Importe, Kursaktualisierungen und geplante E-Mails laufen im Worker im Hintergrund. Wenn der Worker stehen bleibt, öffnet sich die App weiterhin, und auf dem Bildschirm weist nichts darauf hin. Die API hat zwei Endpunkte, die Sie überwachen können.
+
+## Endpunkte für den Zustand [#health-endpoints]
+
+| Endpunkt | Antwortet | Verwenden Sie ihn für |
+|---|---|---|
+| `GET /v1/health` | 200, solange der API-Prozess läuft | Zustandsprüfungen von Containern. Er greift nie auf die Datenbank zu, damit eine langsame Datenbank die API nicht neu startet |
+| `GET /v1/health/ready` | 200, wenn alles funktioniert, 503, wenn etwas nicht funktioniert | Uptime-Monitore und Warnungen |
+
+Beide sind öffentlich und brauchen keinen Schlüssel. `/v1/health/ready` prüft drei Dinge, gleichzeitig und jedes innerhalb von 3 Sekunden:
+
+| Prüfung | Schlägt fehl, wenn |
+|---|---|
+| `database` | Postgres auf eine einfache Abfrage nicht antwortet |
+| `queue` | die Warteschlange nicht gelesen werden kann oder eine Aufgabe länger als `HEALTH_MAX_JOB_AGE_MINUTES` (standardmäßig 60) auf ihren Start wartet. Geplante E-Mail-Stapel, die sich absichtlich über einige Stunden verteilen, bekommen mehr Zeit |
+| `worker` | der Worker in den letzten 15 Minuten seine Heartbeat-Aufgabe nicht abgeschlossen hat, die alle 5 Minuten läuft |
+
+Eine Antwort ohne Fehler sieht so aus:
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "database": { "status": "ok" },
+    "queue": { "status": "ok" },
+    "worker": { "status": "ok", "lastHeartbeatAt": "2026-11-07T12:00:00.000Z" }
+  },
+  "version": "1.2.0",
+  "commit": "4f1c2e0..."
+}
+```
+
+Wenn etwas fehlschlägt, ist `status` gleich `degraded`, die Antwort ist 503, und die fehlgeschlagene Prüfung enthält einen kurzen `reason` wie `timeout`, `unreachable`, `backlog` oder `stale_heartbeat`. Die Einzelheiten stehen in den Logs: `docker compose logs api` für die Prüfung, `docker compose logs worker` für die Aufgaben.
+
+Direkt nach dem Start des Stacks kann `worker` einige Sekunden lang fehlschlagen, bis der erste Heartbeat des Workers abgeschlossen ist.
+
+`version` und `commit` sagen, welches Release auf dem Server läuft. `GET /v1/instance` meldet beides auch.
+
+## Uptime Kuma [#uptime-kuma]
+
+[Uptime Kuma](https://github.com/louislam/uptime-kuma) ist ein selbst gehosteter Monitor, der Sie per E-Mail, Telegram, ntfy und über viele andere Kanäle warnen kann. Fügen Sie einen Monitor hinzu:
+
+- **Monitor type**: HTTP(s) - Keyword
+- **URL**: `https://money.example.com/v1/health/ready` (Ihre `API_URL`, gefolgt von `/v1/health/ready`; bei einer Installation mit einem Hostnamen ist das die Adresse der Web-App)
+- **Keyword**: `"status":"ok"`
+- **Heartbeat interval**: 60 Sekunden
+
+Jeder Monitor, der auf den Status 200 prüft, funktioniert genauso. Der Endpunkt speichert seine Antwort 5 Sekunden zwischen und erlaubt 300 Anfragen pro 15 Minuten von einer Adresse. Fragen Sie ihn also alle 30 Sekunden oder seltener ab.
+
+Wenn Uptime Kuma im selben Compose-Projekt läuft, verwenden Sie `http://api:3001/v1/health/ready`.
+
+## Container [#containers]
+
+`docker compose ps` zeigt für jeden Container, ob er „healthy“ oder „unhealthy“ ist. Der Container `worker` wird „unhealthy“, wenn seine Aufgabenverarbeitung stehen geblieben ist oder er Postgres nicht erreicht. Eine hängende Aufgabe bemerkt er nicht, `/v1/health/ready` dagegen schon.

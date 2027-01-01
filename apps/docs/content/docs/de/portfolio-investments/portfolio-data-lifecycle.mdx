@@ -1,0 +1,53 @@
+---
+title: Wann die Daten eines Portfolios aktualisiert werden
+description: Warum Positionen sofort erscheinen, Wertentwicklung und Benchmark aber länger brauchen, und was jeder Status eines Portfolios bedeutet.
+---
+
+Nachdem Sie Transaktionen hinzugefügt oder importiert haben, wird ein Portfolio nicht auf einmal aktualisiert. Positionen und Verteilung sind sofort da. Die Wertentwicklung wird im Hintergrund aus historischen Kursen berechnet und kann länger dauern.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/portfolio-data-lifecycle-transactions.png"
+  alt="Liste der Transaktionen im Portfolio mit zwei Käufen und einer Dividende."
+  caption="Jede importierte oder selbst hinzugefügte Transaktion aktualisiert das Portfolio in Schritten (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Was nach einer Änderung geschieht [#what-happens-after-a-change]
+
+1. Ihre selbst eingegebene Transaktion oder der bestätigte Import wird gespeichert.
+2. Positionen, deren aktueller Wert und die Verteilung werden aus den gespeicherten Transaktionen aktualisiert.
+3. WonderMoney ruft die historischen Kurse jedes gekauften Wertpapiers ab, ab Ihrem ersten Kauf und bis zu zehn Jahre zurück.
+4. Der tägliche Verlauf hinter dem Diagramm der Wertentwicklung wird für die betroffenen Tage neu berechnet.
+5. Der Vergleich mit der Benchmark und die Risikokennzahlen folgen, sobald es diesen Verlauf gibt.
+
+Aktuelle Kurse werden an Werktagen aktualisiert.
+
+## Der Status eines Portfolios [#the-status-on-a-portfolio]
+
+Solange der Verlauf nicht vollständig ist, zeigt die Seite des Portfolios im Web einen Hinweis mit vier Zeilen: **Aktuelle Positionen und Wert**, **Verteilung**, **Wertentwicklung** und **Benchmark und Risiko**, jede mit eigenem Status.
+
+| Hinweis | Was er bedeutet | Was Sie tun können |
+|---|---|---|
+| **Wertentwicklung wird berechnet** | Für einige Wertpapiere werden noch historische Kurse abgerufen. Positionen und Verteilung sind schon **Bereit**. Bei der Wertentwicklung steht **In Arbeit** und bei der Benchmark **Ausstehend** | Nichts. Das geht von selbst zu Ende |
+| **Der Verlauf des Portfolios ist teilweise verfügbar** | Die Kurse sind da, aber der Verlauf umfasst noch nicht den ganzen Zeitraum. Bei Wertentwicklung und Benchmark steht **Teilweise** | Nichts. Diagramme und Kennzahlen können vorerst einen kürzeren Zeitraum umfassen |
+| **Historische Kurse nicht verfügbar** | Einigen Wertpapieren fehlen mehr als drei Tage nach dem Erfassen ihres letzten Kaufs noch historische Kurse, meist weil der Anbieter der Marktdaten keine älteren Kurse hat. In allen vier Zeilen steht **Nicht verfügbar**, obwohl Positionen und Verteilung weiterhin angezeigt werden und aktuell sind | Prüfen Sie, ob jedes Wertpapier dem richtigen Ticker zugeordnet ist. Die Positionen bleiben in jedem Fall aktuell |
+
+Steht dort kein Hinweis, ist der Verlauf vollständig, oder das Portfolio hat noch keine Käufe.
+
+Die mobile App zeigt diesen Hinweis nicht. Solange der Verlauf weniger als zwei Tageswerte hat, steht statt des Diagramms **Der Verlauf reicht noch nicht für ein Diagramm** oder, wenn es gar keinen gibt, **Es gibt noch keine Wertentwicklung**. Unter **Rendite und Risiko** steht, was für jede Zahl noch fehlt.
+
+## Was Sie erwarten können [#what-to-expect]
+
+- Positionen können erscheinen, bevor das Diagramm der Wertentwicklung einen Verlauf hat.
+- Eine Kennzahl, die mehr Verlauf braucht, als es gibt, erscheint als nicht verfügbar, bis der Verlauf berechnet ist.
+- Ein fehlender Verlauf ist nicht immer ein Fehler. Oft werden die Kurse nur noch abgerufen.
+- Ein CSV-Import lässt sich erst bestätigen, wenn jede Zeile, deren Wertpapier zu prüfen ist, zugeordnet oder ihre Gruppe übersprungen ist. Zeilen in einer übersprungenen Gruppe werden nicht importiert. Siehe [Prüfen, bevor etwas gespeichert wird](/de/docs/portfolio-investments/import-portfolio-csv#review-before-anything-is-saved).
+
+## Verwandte Seiten [#related-pages]
+
+- [Portfolio und Investments](/de/docs/portfolio-investments)
+- [CSV ins Portfolio importieren](/de/docs/portfolio-investments/import-portfolio-csv)
+- [Transaktionen im Portfolio hinzufügen](/de/docs/portfolio-investments/add-portfolio-transactions)
+- [Wertentwicklung und Benchmarks](/de/docs/portfolio-investments/performance-benchmarks)
+- [Kennzahlen im Portfolio](/de/docs/portfolio-investments/portfolio-metrics-explained)

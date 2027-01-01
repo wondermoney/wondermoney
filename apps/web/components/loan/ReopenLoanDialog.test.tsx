@@ -20,6 +20,10 @@ import LoanDetailHeader from "./LoanDetailHeader";
 import ReopenLoanDialog from "./ReopenLoanDialog";
 
 const mocks = vi.hoisted(() => ({ patch: vi.fn(), toastError: vi.fn() }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true, checking: false }),
+}));
+
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
 vi.mock("@/lib/api/api", () => ({ default: { patch: mocks.patch } }));
 vi.mock("@/components/ui/Link", () => ({ Link: () => null }));

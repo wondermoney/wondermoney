@@ -1,0 +1,77 @@
+---
+title: Krypto-Wallets
+description: Bitcoin und Ethereum auf öffentlichen Adressen im Nettovermögen zählen, einmal am Tag anhand der Blockchain bewertet.
+---
+
+Eine Krypto-Wallet ist ein Vermögenswert, dessen Wert WonderMoney für Sie berechnet. Sie geben eine oder mehrere öffentliche Adressen an. Einmal am Tag ruft der Server bei einem Blockchain-Explorer ab, was darauf liegt, und bewertet es zu den Kursen dieses Tages. Wie ein Zuhause oder ein Auto zählt sie in Ihrem Nettovermögen (siehe [Immobilien, Fahrzeuge und andere Vermögenswerte](/de/docs/portfolio-investments/manual-assets)), aber den Wert geben Sie nie selbst ein.
+
+<Callout type="warn" title="Nur öffentliche Adressen">
+Geben Sie nie einen privaten Schlüssel oder eine Wiederherstellungsphrase ein (die 12 bis 24 Wörter, die Sie für Ihre Wallet aufschreiben sollten). Wer eines davon hat, kann Ihre Coins ausgeben, und WonderMoney braucht beides nie, um einen Saldo abzurufen. Die App lehnt alles ab, was danach aussieht, leert das Feld und sendet, speichert oder protokolliert es nicht.
+</Callout>
+
+## Wann es Krypto-Wallets gibt [#when-crypto-wallets-are-available]
+
+Krypto-Wallets erscheinen nur, wenn die Person, die Ihren Server betreibt, sie eingeschaltet hat, indem sie für jedes Netzwerk einen Blockchain-Explorer gewählt hat ([Instanz konfigurieren](/de/docs/self-hosting/configure#crypto-wallets)). Ohne Explorer wird „Krypto-Wallet hinzufügen“ nicht angezeigt. Ein Server kann Bitcoin, Ethereum oder beides einschalten, und die App bietet nur die Netzwerke an, die er hat. Beim gehosteten Dienst von WonderMoney sind sie nicht eingeschaltet.
+
+## Was Sie hinzufügen können [#what-you-can-add]
+
+| Netzwerk | Was Sie eingeben | Was abgerufen wird |
+|---|---|---|
+| Bitcoin | Eine Adresse (beginnt mit `1`, `3`, `bc1q` oder `bc1p`) oder einen erweiterten öffentlichen Schlüssel (`xpub`, `ypub` oder `zpub`) | Der Saldo in BTC |
+| Ethereum | Eine Adresse mit `0x` | Der Saldo in ETH und die ERC-20-Token auf der Adresse |
+
+Ein erweiterter öffentlicher Schlüssel umfasst jede Adresse, die ein Konto der Wallet verwendet hat. WonderMoney ruft die Adressen für Empfang und Wechselgeld der Reihe nach ab, bis 20 hintereinander unbenutzt sind oder von einer der beiden Arten 1.000 abgerufen wurden. Die meisten Wallet-Apps zeigen den Schlüssel in den Einstellungen oder Details des Kontos, manchmal als „account public key“. Verwenden Sie den, der mit `xpub`, `ypub` oder `zpub` beginnt, nie einen, der mit `xprv`, `yprv` oder `zprv` beginnt.
+
+Abgerufen wird nur Ethereum selbst: Token in anderen Netzwerken, die dieselben Adressen mit `0x` verwenden, fehlen.
+
+## Wallet hinzufügen [#add-a-wallet]
+
+1. Öffnen Sie „Vermögenswerte“ und wählen Sie „Krypto-Wallet hinzufügen“. In der mobilen App ist es das Symbol mit den Münzen neben dem Titel der Seite.
+2. Geben Sie der Wallet einen Namen.
+3. Fügen Sie jede Adresse hinzu: Wählen Sie das Netzwerk, fügen Sie die öffentliche Adresse ein und geben Sie ihr eine Bezeichnung, wenn Sie möchten. Eine Wallet hat bis zu 20 Adressen, und jede Adresse lässt sich nur einmal hinzufügen.
+4. Wählen Sie, ob die Wallet privat ist, und ergänzen Sie Notizen, wenn Sie möchten.
+5. Speichern Sie.
+
+Die erste Synchronisierung beginnt sofort. Bis sie abgeschlossen ist, hat die Wallet keinen Wert und zählt nicht in Ihrem Nettovermögen.
+
+Adressen können Sie später auf der Seite der Wallet hinzufügen, anders bezeichnen und entfernen. Namen, Notizen und Privatsphäre ändern Sie wie bei jedem anderen Vermögenswert, ebenso das Archivieren und Löschen.
+
+## Synchronisierung [#sync]
+
+Der Server synchronisiert jede Wallet einmal am Tag, früh am Morgen (UTC). Außerdem synchronisiert er eine Wallet sofort, nachdem Sie sie erstellt, eine Adresse hinzugefügt oder entfernt oder einen Token aus- oder abgewählt haben. Um sofort zu synchronisieren, öffnen Sie die Wallet und wählen „Jetzt synchronisieren“.
+
+Jede Adresse zeigt ihren eigenen Status:
+
+- Die Salden wurden noch nicht abgerufen: Es gab noch keinen Abruf.
+- Salden abgerufen: der Zeitpunkt des letzten Abrufs. Die Salden sind von diesem Zeitpunkt.
+- Der letzte Abruf ist fehlgeschlagen, und warum: Der Explorer hat zu lange gebraucht, hatte zu viele Anfragen, war nicht erreichbar, hat die Adresse abgelehnt oder eine Antwort gesendet, die der Server nicht lesen konnte, oder das Netzwerk wurde auf dem Server ausgeschaltet.
+
+Eine Adresse, bei der es fehlschlägt, hält die anderen nicht auf: Diese werden trotzdem synchronisiert, und die fehlgeschlagene behält die Salden des letzten erfolgreichen Abrufs. Der Server versucht es bei der nächsten Synchronisierung erneut.
+
+## Auswählen, welche Token zählen [#choose-which-tokens-count]
+
+Die eigenen Coins der Netzwerke, BTC und ETH, zählen von Anfang an. ERC-20-Token auf einer Ethereum-Adresse sind zuerst abgewählt: Wählen Sie die aus, die zählen sollen. Ein abgewählter Token wird nicht berücksichtigt, egal wie viel davon da ist.
+
+Adressen bekommen oft Token, um die niemand gebeten hat, in der Hoffnung, dass Sie danach suchen oder versuchen, sie zu verkaufen. Lassen Sie diese abgewählt.
+
+Token werden nach ihrem Symbol bewertet, nicht nach ihrem Vertrag. Ein wertloser Token kann sich `USDC` nennen und würde dann als USDC bewertet. Wählen Sie nur Token aus, die Sie kennen, und prüfen Sie die Vertragsadresse neben jedem.
+
+## So wird der Wert berechnet [#how-the-value-is-worked-out]
+
+- Der Wert eines Tages ist die Summe über alle ausgewählten Token: die Menge mal dem Kurs dieses Tages in US-Dollar. Eine Wallet hat einen Wert pro Tag. Zwischen zwei Synchronisierungen bleibt der letzte.
+- Eine Wallet ist immer in US-Dollar, weil Krypto in Dollar gehandelt wird. Ihr Nettovermögen rechnet sie wie jeden anderen Vermögenswert in einer anderen Währung in Ihre um.
+- Die Kurse kommen von den Anbietern der Marktdaten des Servers. Hat ein ausgewählter Token mit Saldo keinen Kurs, wird der Wert dieses Tages nicht aktualisiert: Die Wallet behält den letzten Wert und nennt den Token ohne Kurs. Wählen Sie ihn ab oder warten Sie, bis er einen Kurs hat. Auf einem Server, dessen Anbieter keine Kurse für Krypto haben, zeigt eine Wallet ihre Salden, hat aber keinen Wert.
+- Sie können keinen Wert selbst erfassen. Eine Bewertung entfernen können Sie weiterhin in der Liste „Bewertungen“ auf der Seite der Wallet.
+- Ein Vermögenswert einer anderen Art kann keine Krypto-Wallet werden, und aus einer Wallet kann keine andere Art werden.
+
+## Datenschutz [#privacy]
+
+Eine Wallet ist mit Ihrem Haushalt geteilt, außer Sie machen sie privat, genau wie bei anderen Vermögenswerten: Eine geteilte Wallet mit ihren Adressen sehen alle im Haushalt, eine private nur Sie. Siehe [Private Vermögenswerte in einem Haushalt](/de/docs/portfolio-investments/manual-assets#private-assets-in-a-household).
+
+Eine Adresse ist öffentlich, sagt aber trotzdem etwas über Sie aus. Um Salden abzurufen, fragt der Server den Blockchain-Explorer, den die Person gewählt hat, die ihn betreibt, nach jeder Adresse, auch nach jeder, die sich aus einem erweiterten öffentlichen Schlüssel ergibt. Der Explorer sieht diese Adressen und die IP-Adresse des Servers und kann erkennen, dass sie zusammen abgefragt werden. Ihr Name, Ihr WonderMoney-Konto, Ihre Beträge oder irgendetwas anderes aus WonderMoney werden ihm nicht gesendet. Wenn Ihnen das wichtig ist, fragen Sie die Person, die Ihren Server betreibt, welchen Explorer er verwendet.
+
+## Verwandte Seiten [#related-pages]
+
+- [Immobilien, Fahrzeuge und andere Vermögenswerte](/de/docs/portfolio-investments/manual-assets)
+- [Instanz konfigurieren](/de/docs/self-hosting/configure#crypto-wallets)
+- [Privatsphäre von Konten](/de/docs/household/account-privacy)

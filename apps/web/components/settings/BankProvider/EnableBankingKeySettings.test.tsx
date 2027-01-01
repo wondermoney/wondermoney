@@ -31,7 +31,12 @@ vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: h.signOut, useSession: () => ({ data: h.session }) } }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/api/user/useProfile", () => ({ useProfileField: () => ({ data: false }) }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer,
+  }),
+}));
 vi.mock("@/lib/api/useRateLimitToast", () => ({ useRateLimitToast: () => () => false }));
 vi.mock("./EnableBankingKeySetupDialog", () => ({ default: () => null }));
 vi.mock("./EnableBankingSetupWizard", () => ({
@@ -90,7 +95,18 @@ test("a household viewer, who cannot link a bank, is not offered the setup", () 
   h.viewer = true;
   renderSettings();
 
-  assert.equal(screen.queryByRole("button", { name: copy.createKeyCta }), null);
+  assert.equal(screen.queryByRole("button"), null);
+});
+
+test("a viewer with a key of their own can only remove it", () => {
+  h.viewer = true;
+  h.credential = ACTIVE;
+  renderSettings();
+
+  assert.deepEqual(
+    screen.getAllByRole("button").map((button) => button.textContent),
+    [copy.removeKey],
+  );
 });
 
 const ACTIVE = { applicationId: "3fa85f64-5717-4562-b3fc-2c963f66afa6", pending: null, status: "active" };

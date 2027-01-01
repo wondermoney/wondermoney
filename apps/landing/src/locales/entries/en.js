@@ -12188,7 +12188,6 @@ self.__WM_TRANSLATIONS__.en = {
       "metaDescription": "Six budgeting apps for Portugal: which Portuguese banks they link, their Portuguese, their price, and what bank apps do. Written by WonderMoney, one of them.",
       "heroTitle": "The best budgeting apps in Portugal",
       "heroSubtitle": "Six apps you can budget with in Portugal: which Portuguese banks each one links, which Portuguese it speaks and what it costs here. Then what your bank's own app may already do. They are in alphabetical order, not ranked.",
-      "answerTitle": "The short answer",
       "answerBody": "Look at your bank's own app first: Millennium's sets budgets and shows your spending at other banks too. Of the other apps made in Portugal, Guito has phone apps and follows PPR retirement plans and Certificados de Aforro, the state's savings certificates, and Navefi estimates your deductions in the IRS, Portugal's income tax; both charge for bank sync. WonderMoney, also built in Portugal, is free with bank sync included, but you first register a free key with Enable Banking.",
       "tableTitle": "The six apps in Portugal",
       "rows": {
@@ -12202,20 +12201,13 @@ self.__WM_TRANSLATIONS__.en = {
         "finary": "Nor is Finary: its budget comes with its paid plans, and the App Store lists it in German, Spanish, French and English:",
         "boonzi": "Nor is Boonzi, which is Portuguese too: the App Store dates its phone app's last update to 30 December 2020."
       },
-      "banksTitle": "What your bank's own app already does",
       "banksBody": "These are the banks' apps for their own customers. All seven say they show accounts you have at other banks.",
-      "bankRows": {
-        "otherBanks": "Accounts at other banks",
-        "spending": "Spending and budgets"
-      },
       "banksNote": "For Banco CTT, Banco Montepio, Bankinter and Crédito Agrícola we read only the App Store pages, not the banks' own sites. Those pages say nothing about accounts at other banks.",
       "missing": {
-        "bancoCtt": "It can't link Banco CTT, which isn't on Enable Banking's list for Portugal. Navefi names it; in WonderMoney you import the statement.",
+        "missingBank": "It can't link Banco CTT, which isn't on Enable Banking's list for Portugal. Navefi names it; in WonderMoney you import the statement.",
         "irs": "It doesn't estimate your IRS deductions, as Navefi does.",
-        "ppr": "It has no place made for a PPR, as Guito has: you can add one as an asset and update its value yourself.",
-        "payments": "It only reads your accounts. To make a transfer you still need your bank's app."
+        "ppr": "It has no place made for a PPR, as Guito has: you can add one as an asset and update its value yourself."
       },
-      "linkLine": "Do you live in Portugal?",
       "apps": {
         "guito": {
           "answer": "Made in Portugal, with phone apps, PPR and Certificados de Aforro",
@@ -12278,7 +12270,6 @@ self.__WM_TRANSLATIONS__.en = {
           "chooseIf": "You want a budget for every category, your Portuguese banks and your investments in one place without paying, and registering a key once is fine.",
           "skipIf": "You'd rather not register a key, or one of the limits below matters to you.",
           "rows": {
-            "budgeting": "Envelope budgets by category that start on the day of the month you choose, with optional rollover from one month to the next",
             "banks": "Free, read-only, through Enable Banking, with a free key you register once. You approve access again at your bank when it ends, at least every 180 days. Its list has {{count}} names for Portugal, most of them local Caixas de Crédito Agrícola, and includes Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI and Montepio",
             "language": "European Portuguese, on the web and in the phone apps",
             "local": "Certificados de Aforro, with estimated interest for séries D to F. Rules for Portuguese shops and utilities. It reads the statement files of Millennium BCP, ActivoBank, Bankinter, BPI and Montepio in each bank's own format"
@@ -12312,14 +12303,136 @@ self.__WM_TRANSLATIONS__.en = {
         "santander": {
           "otherBanks": "Accounts at the 27 institutions it names, in its app and in NetBanco. Transfers from them are in NetBanco. You sign in to the other bank again every 180 days"
         }
-      },
+      }
+    },
+    "countryApps": {
       "disclosure": "WonderMoney wrote this page, and WonderMoney is one of the apps on it. Every fact about the other apps was read on that app's own site, docs, app store listing or repository; the links and dates are under Sources.",
       "tableSubtitle": "Each app as its own pages describe it, read on {{date}}. Where an app's pages don't settle a row, the cell says so.",
       "textsTitle": "Who each app suits",
       "chooseOther": "Better than WonderMoney if",
       "chooseUs": "A good fit if",
       "missingTitle": "What WonderMoney doesn't do",
-      "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide."
+      "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide.",
+      "answerTitle": "The short answer",
+      "banksTitle": "What your bank's own app already does",
+      "bankRows": {
+        "otherBanks": "Accounts at other banks",
+        "spending": "Spending and budgets"
+      },
+      "missing": {
+        "payments": "It only reads your accounts. To make a transfer you still need your bank's app."
+      },
+      "wonderMoney": {
+        "budgeting": "Envelope budgets by category that start on the day of the month you choose, with optional rollover from one month to the next"
+      },
+      "linkLine": "Looking for an app in one country?"
+    },
+    "spainApps": {
+      "metaTitle": "The best budgeting apps in Spain — WonderMoney",
+      "metaDescription": "Five budgeting apps for Spain: which Spanish banks they link, their Spanish, their price, and what bank apps do. Written by WonderMoney, one of them.",
+      "heroTitle": "The best budgeting apps in Spain",
+      "heroSubtitle": "Five apps you can budget with in Spain: which Spanish banks each one links, whether it is in Spanish and what it costs there. Then what your bank's own app may already do. They are in alphabetical order, not ranked.",
+      "answerBody": "Look at your bank's own app first: ING's sets budgets, and six banks here show your accounts at other banks. Of the other apps, Tesora is the one made in Spain: it is free, links banks and some brokers with nothing to register and sets a limit for each category. WonderMoney is also free with bank sync, but you first register a free key with Enable Banking. In return, each person in your household gets their own login, you can budget by subcategory, and you can run it on your own server.",
+      "tableTitle": "The five apps in Spain",
+      "rows": {
+        "price": "Price in Spain",
+        "banks": "Spanish banks",
+        "language": "In Spanish",
+        "local": "Made for Spain"
+      },
+      "leftOut": {
+        "fintonic": "Fintonic isn't in the table: it is Spanish and free, but its pages are about loans and a credit score worked out from your linked banks, and don't mention budgets.",
+        "finary": "Nor is Finary: its budget comes only with the Plus and Pro plans, from €149.99 a year:",
+        "ynab": "Nor is YNAB: it is a paid subscription, and the App Store lists it in English only:",
+        "byHand": "Nor are apps you fill in yourself, such as Savi, which has budgets, and Tally, which reads Norma 43 statements but has no budgets by category."
+      },
+      "banksBody": "These are the banks' apps for their own customers. All six say they show accounts you have at other banks.",
+      "banksNote": "For Abanca, Bankinter, Ibercaja, imagin, Kutxabank and Sabadell we read only the App Store pages, not the banks' own sites. Those pages say nothing about accounts at other banks, so look in your app.",
+      "missing": {
+        "missingBank": "It can't link imagin, which isn't on Enable Banking's list for Spain. Spendee, Tesora and Toshl name it; in WonderMoney you import the statement.",
+        "homeValue": "It doesn't estimate what your home is worth, as Tesora does: you enter the value yourself."
+      },
+      "apps": {
+        "spendee": {
+          "answer": "One simple budget, with Spanish banks on the paid plan",
+          "chooseIf": "You want one simple budget, an Apple Watch app, or bank sync with nothing to register, and Premium is worth it to you.",
+          "skipIf": "You want more than one budget or wallet, or bank sync, without paying.",
+          "rows": {
+            "price": "Free for one cash wallet and one budget. On its pricing page for Spain, Plus costs €2.99 a month or €29.99 a year. Premium, with bank sync, costs €7.99 a month, €39.99 a year or €129.99 once",
+            "banks": "In Premium. Its list has 99 names for Spain, among them BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja and imagin",
+            "language": "Spanish, in the app and on its site for Spain"
+          }
+        },
+        "tesora": {
+          "answer": "Made in Spain and free, with banks and some brokers",
+          "chooseIf": "You want bank sync free with nothing to register, brokers such as MyInvestor and Trade Republic synced too, or imagin linked.",
+          "skipIf": "You want more than five institutions linked, a budget for a subcategory, an app in a language other than Spanish, or one you can run on your own server.",
+          "rows": {
+            "price": "Free: no paid plans and no subscriptions",
+            "banks": "Free, read-only, up to 5 institutions at a time. It lists 29 banks and brokers, among them BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja and imagin. You approve access at your bank, again after about 90 days, or type your online banking login on its provider's screen, which doesn't expire. DEGIRO, Interactive Brokers, Trading 212 and XTB come in by PDF statement",
+            "language": "Spanish only, support included",
+            "local": "Spanish brokers and robo-advisers such as MyInvestor and Indexa Capital, and an estimate of your home's value from the Ministry of Housing's index",
+            "platforms": "Web, iPhone and Android",
+            "budgeting": "A monthly limit for each main category, with alerts at 80% and 100% and limits it can suggest; none for subcategories, and no rollover listed"
+          }
+        },
+        "toshl": {
+          "answer": "Budgets for almost any period, with Spanish banks on the dearer plan",
+          "chooseIf": "You want a budget for a day, a week, a year or a period you set: WonderMoney's are monthly.",
+          "skipIf": "You want more than two budgets, or bank sync, without a subscription.",
+          "rows": {
+            "price": "Free for two accounts and two budgets. In the Spanish App Store, Pro costs €2.99 a month, and Medici, with bank sync, €4.99 a month",
+            "banks": "In Medici. Its list has 121 connections for Spain, some of them for companies, among them BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja and imagin",
+            "language": "Spanish, in the app and on its site"
+          }
+        },
+        "wallet": {
+          "answer": "Budgets on your phone, with bank sync on the paid plan",
+          "chooseIf": "You want an app that also works offline, or to pay once for bank sync rather than every month.",
+          "skipIf": "You want to check your bank is covered before you pay, or to see your budgets in the web app.",
+          "rows": {
+            "price": "Free to track by hand. Premium adds bank sync; the Spanish App Store lists Lifetime Premium at €29.99",
+            "banks": "In Premium. Its page cites more than 15,000 banks and doesn't list the ones in Spain",
+            "language": "Spanish, in the app and on its site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Free, with Spanish banks, for a whole household",
+          "chooseIf": "You want to budget with your household, each with their own login, with your Spanish banks and your investments in one place without paying, and registering a key once is fine.",
+          "skipIf": "You'd rather not register a key, or one of the limits below matters to you.",
+          "rows": {
+            "banks": "Free, read-only, through Enable Banking, with a free key you register once. You approve access again at your bank when it ends, at least every 180 days. Its list has {{count}} names for Spain, many of them local Cajas Rurales, and includes BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja and ING",
+            "language": "Spanish, on the web and in the phone apps",
+            "local": "Rules for 18 shops and services in Spain, such as Mercadona, Iberdrola and Renfe"
+          }
+        }
+      },
+      "bankApps": {
+        "bbva": {
+          "otherBanks": "The banks you link, with their accounts, cards and loans on one screen",
+          "spending": "Income and spending analysed, with a personalised plan, subscriptions found and a month by month view; no budgets listed"
+        },
+        "caixaBank": {
+          "otherBanks": "Information on your accounts at other banks, on its website and in its app",
+          "spending": "Spending sorted into categories, with alerts; no budgets listed"
+        },
+        "ing": {
+          "otherBanks": "Accounts at the main banks. You renew access at least every 180 days, and can't make transfers from them yet",
+          "spending": "Budgets and categories. If you allow it, it also sorts transactions at other banks by category, but its spending reports don't include them yet"
+        },
+        "openbank": {
+          "otherBanks": "The banks you add, with their balances and transactions, on its website and in the app. You give it your username and password for the other bank",
+          "spending": "Transactions sorted into categories, those at other banks included; spending compared with past months and years; no limits listed"
+        },
+        "santander": {
+          "otherBanks": "The accounts you add, with their transactions on one screen",
+          "spending": "Income and spending by category, with charts; no budgets listed"
+        },
+        "unicaja": {
+          "otherBanks": "Accounts, cards, deposits and pension plans you add, and you can move money from there",
+          "spending": "Transactions by date or category; no budgets listed"
+        }
+      }
     }
   },
   "article": {

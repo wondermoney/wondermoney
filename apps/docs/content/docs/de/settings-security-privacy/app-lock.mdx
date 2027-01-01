@@ -1,0 +1,73 @@
+---
+title: App-Sperre
+description: Zum Öffnen der mobilen App Face ID, Touch ID oder den Code des Geräts verlangen.
+---
+
+Die App-Sperre legt einen Sperrbildschirm vor die mobile App von WonderMoney. Um weiterzukommen, bestätigen Sie mit der Entsperrung Ihres Smartphones: mit Gesicht, Fingerabdruck oder dem Code des Geräts. Sie hilft, wenn andere manchmal Ihr entsperrtes Smartphone in der Hand haben.
+
+Die App-Sperre gibt es nur in der mobilen App, und sie ist ausgeschaltet, bis Sie sie einschalten. Sie sperrt den Bildschirm auf einem Smartphone. An der Anmeldung bei Ihrem WonderMoney-Konto ändert sie nichts.
+
+## Einschalten [#turn-it-on]
+
+1. Öffnen Sie in der mobilen App **Mehr > Einstellungen > Sicherheit** und gehen Sie zu **App-Sperre**.
+2. Wählen Sie **App-Sperre einschalten**.
+3. Bestätigen Sie die Abfrage Ihres Smartphones.
+
+Im Bereich steht dann **App-Sperre ist eingeschaltet**. Die App sperrt sich nicht sofort, sondern wenn sie das nächste Mal nicht mehr auf dem Bildschirm ist.
+
+Auf dem Smartphone muss das Entsperren mit Gesicht oder Fingerabdruck eingerichtet sein. Sonst zeigt der Bereich eine dieser Meldungen, und die App-Sperre bleibt aus:
+
+- **Dieses Gerät unterstützt keine Gesichts- oder Fingerabdruckerkennung.** Das Smartphone meldet keinen Sensor für Gesicht oder Fingerabdruck.
+- **Richten Sie in den Geräteeinstellungen Gesicht oder Fingerabdruck ein, bevor Sie die App-Sperre einschalten.** Das Smartphone hat einen Sensor, aber es ist kein Gesicht oder Fingerabdruck gespeichert. Fügen Sie eines in den Einstellungen des Smartphones hinzu und versuchen Sie es erneut.
+- **Bestätigung fehlgeschlagen. Versuchen Sie es erneut.** Die Abfrage wurde abgebrochen oder hat Sie nicht erkannt.
+
+## Wann sich die App sperrt [#when-the-app-locks]
+
+Mit eingeschalteter App-Sperre sperrt sich WonderMoney:
+
+- jedes Mal, wenn Sie die App öffnen, nachdem sie geschlossen war;
+- sobald sie nicht mehr im Vordergrund ist. Auf einem iPhone gehört dazu, zu einer anderen App zu wechseln, den App-Umschalter zu öffnen, das Kontrollzentrum zu öffnen oder einen Anruf anzunehmen. Unter Android sperrt sie sich, wenn sie in den Hintergrund geht, zum Beispiel beim Wechsel zu einer anderen App oder zum Startbildschirm.
+
+Es gibt keine Wartezeit. Auch wenn Sie nach einer Sekunde zurückkommen, müssen Sie wieder entsperren.
+
+Ab Version 1.0.31 der App bleibt unter dem Sperrbildschirm offen, was Sie geöffnet hatten, mit allem, was Sie eingegeben haben. Nach dem Entsperren sind Sie wieder dort, wo Sie waren. Ein Link oder eine Benachrichtigung, die Sie bei gesperrter App öffnen, öffnet die zugehörige Seite nach dem Entsperren.
+
+## App entsperren [#unlock-the-app]
+
+Auf dem Sperrbildschirm steht **WonderMoney ist gesperrt**. Wählen Sie **Entsperren** und bestätigen Sie mit Gesicht oder Fingerabdruck. Die App zeigt die Abfrage nicht von selbst. Sie wartet, bis Sie **Entsperren** wählen.
+
+- Wird Ihr Gesicht oder Fingerabdruck nicht erkannt, bietet das Smartphone stattdessen den Code des Geräts an.
+- WonderMoney hat dafür keine eigene PIN. Die Sperre verwendet das, womit sich das Smartphone entsperren lässt.
+- Brechen Sie die Abfrage ab oder schlägt sie fehl, zeigt der Bildschirm **Entsperren fehlgeschlagen. Versuchen Sie es erneut.** Wählen Sie **Entsperren**, um es erneut zu versuchen.
+- Wenn Sie Ihr Gesicht oder Ihren Fingerabdruck später vom Smartphone entfernen, entsperrt der Code des Geräts die App weiterhin.
+
+Einen anderen Weg hinein oder eine Schaltfläche zum Abmelden gibt es auf dem Sperrbildschirm nicht.
+
+## Unter Android [#on-android]
+
+Die App-Sperre funktioniert unter Android genauso, mit der Entsperrung des Smartphones. Der Sperrbildschirm nennt auf jedem Smartphone Face ID und Touch ID: Unter Android ist damit das Entsperren mit Fingerabdruck oder Gesicht gemeint, das in den Einstellungen des Smartphones gespeichert ist, und der Code des Geräts ist Ihre PIN, Ihr Muster oder Ihr Passwort. Wie auf einem iPhone muss zum Einschalten der App-Sperre ein Fingerabdruck oder Gesicht auf dem Smartphone gespeichert sein. Eine PIN allein reicht nicht.
+
+Ab Version 1.0.31 der App zeigt der App-Umschalter unter Android 13 und neuer bei eingeschalteter App-Sperre nicht die Seite, die Sie verlassen haben. Eigene Screenshots können Sie weiterhin machen. Unter Android 12 und älter zeigt der App-Umschalter noch ein Bild dieser Seite: Dort kann Android es nur weglassen, wenn auch Ihre eigenen Screenshots gesperrt werden. Deshalb tut WonderMoney das nicht. Um die Beträge darin zu verbergen, [blenden Sie Beträge aus](/de/docs/settings-security-privacy/privacy-mode).
+
+## Ausschalten [#turn-it-off]
+
+Öffnen Sie **Mehr > Einstellungen > Sicherheit** und wählen Sie **App-Sperre ausschalten**. Die App ist in diesem Moment schon entsperrt und fragt deshalb nicht noch einmal nach einer Bestätigung.
+
+## Was sie schützt [#what-it-protects]
+
+- Die App-Sperre verhindert, dass jemand mit Ihrem entsperrten Smartphone WonderMoney darauf öffnet. Wer den Code des Geräts kennt, kann die App trotzdem entsperren.
+- Sie ist kein zweiter Faktor. An Ihrer Anmeldung ändert sie nichts, und im Web und auf Ihren anderen Geräten wirkt sie nicht. Um das WonderMoney-Konto selbst zu schützen, verwenden Sie die [Zwei-Faktor-Authentifizierung](/de/docs/settings-security-privacy/two-factor-authentication) oder einen [Passkey](/de/docs/settings-security-privacy/passkeys).
+- Die Einstellung liegt auf dem Smartphone, nicht in Ihrem WonderMoney-Konto. Schalten Sie sie auf jedem Smartphone oder Tablet einzeln ein.
+- Sie gilt für die App, wenn Sie angemeldet sind. Die Bildschirme zum Anmelden liegen nicht hinter der Sperre.
+- Beim Abmelden bleibt sie eingeschaltet. Die Einstellung bleibt auf dem Smartphone und gilt wieder, sobald sich jemand anmeldet, mit demselben oder einem anderen WonderMoney-Konto.
+- Die Einstellung liegt im sicheren Speicher des Smartphones. Android entfernt sie beim Deinstallieren der App. Nach einer neuen Installation ist die App-Sperre also aus. Ein iPhone kann sie auch nach dem Löschen der App behalten. Die App-Sperre kann also noch eingeschaltet sein, wenn Sie die App wieder installieren.
+
+Um Beträge zu verbergen, während die App offen ist, [blenden Sie Beträge aus](/de/docs/settings-security-privacy/privacy-mode).
+
+## Verwandte Seiten [#related-pages]
+
+- [Zwei-Faktor-Authentifizierung](/de/docs/settings-security-privacy/two-factor-authentication)
+- [Passkeys](/de/docs/settings-security-privacy/passkeys)
+- [Beträge ausblenden](/de/docs/settings-security-privacy/privacy-mode)
+- [Mobile App mit Ihrem Server verwenden](/de/docs/self-hosting/mobile-app)
+- [Einstellungen, Sicherheit und Datenschutz](/de/docs/settings-security-privacy)

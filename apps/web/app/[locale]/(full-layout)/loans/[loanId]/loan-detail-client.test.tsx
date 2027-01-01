@@ -29,6 +29,10 @@ const projection = vi.hoisted(() => ({
   state: {} as { data?: object; isFetched: boolean },
   read: vi.fn(),
 }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true, checking: false }),
+}));
+
 vi.mock("@/lib/api/loan/useLoanProjection", () => ({
   default: (...query: unknown[]) => {
     projection.read(...query);

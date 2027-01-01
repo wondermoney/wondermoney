@@ -1,0 +1,46 @@
+---
+title: Falsche Salden
+description: Die Salden eines Kontos neu berechnen, wenn der laufende Saldo oder die Summe falsch aussieht.
+---
+
+Jede Transaktion eines Kontos hat einen laufenden Saldo: was direkt danach auf dem Konto war. Stimmen diese Zahlen nicht mehr, berechnet **Salden neu berechnen** sie von Grund auf neu.
+
+## Anzeichen [#symptoms]
+
+- Der laufende Saldo neben einer Transaktion ist nicht der vorherige plus der Betrag der Transaktion.
+- Der Saldo eines Kontos entspricht nicht dem Anfangssaldo plus den Transaktionen.
+- Das Diagramm zum Saldoverlauf springt an einem Tag ohne Transaktion.
+- Ein Konto in einer anderen Währung zeigt keinen umgerechneten Saldo oder einen, der dem Wechselkurs nicht mehr folgt.
+
+## Was Sie prüfen sollten [#what-to-check]
+
+- Ob eine vorgemerkte Transaktion beteiligt ist. Vorgemerkte und verfallene Transaktionen zählen nicht zum laufenden Saldo, bis sie gebucht sind. Ebenso wenig zählen von Ihnen hinzugefügte Einträge, die [die Bank noch nicht gesendet hat](/de/docs/accounts-transactions/understand-transactions#expected-balance).
+- Bei einem mit der Bank verbundenen Konto: ob die letzte Synchronisierung abgeschlossen ist. Der Saldo ist der, den Ihre Bank meldet.
+- Bei einem manuellen oder importierten Konto: ob der Anfangssaldo stimmt. Das ist der Saldo, den Sie beim Erstellen des Kontos eingegeben haben, und Sie können [ihn korrigieren](/de/docs/accounts-transactions/understand-transactions#opening-balance).
+
+## Was Sie versuchen können [#what-to-try]
+
+1. Öffnen Sie im Web das Menü auf der Seite des Kontos oder neben dem Konto unter **Konten** und wählen Sie **Salden neu berechnen**. In der mobilen App öffnen Sie das Konto, tippen auf das Menü mit weiteren Aktionen und wählen **Salden neu berechnen**.
+2. Bestätigen Sie. Die Berechnung läuft im Hintergrund. Sie können das Fenster also schließen oder den Bildschirm verlassen.
+3. Am Ende sagt eine Meldung, wie viele Transaktionen korrigiert wurden, und zeigt den Saldo davor und danach. Steht dort, dass alle Salden schon richtig waren, musste nichts korrigiert werden.
+
+Was bei der Berechnung geschieht:
+
+- Ein manuelles oder importiertes Konto beginnt mit dem Anfangssaldo, und jede gebuchte Transaktion kommt nach Datum dazu. Das Ergebnis wird der Saldo des Kontos.
+- Bei einem mit der Bank verbundenen Konto wird vom Saldo, den Ihre Bank meldet, rückwärts gerechnet. Dieser Saldo ändert sich nie.
+- Verliert ein Konto die Verbindung zur Bank, behält es den letzten Saldo der Bank. Neue Zahlungen, die Sie danach eingeben oder importieren, ändern diesen Saldo. Eine späte Synchronisierung oder ein neuer Wechselkurs für eine Zahlung, die die Bank schon berücksichtigt hat, passt stattdessen den Anfangssaldo an, außer Sie haben ihn selbst festgelegt.
+- Beträge, die ohne Wechselkurs gespeichert wurden, werden neu umgerechnet, wo es inzwischen einen Kurs gibt, und der Saldo in Ihrer Währung wird mit dem neuesten Kurs aktualisiert.
+- Eine Transaktion, die noch in einer anderen Währung als der des Kontos steht, wird [in die Währung des Kontos umgerechnet](/de/docs/accounts-transactions/currencies-exchange-rates#purchases-in-another-currency-than-the-account), und der eigene Betrag bleibt als Originalbetrag erhalten. Ohne Wechselkurs zählt sie nicht mehr zum Saldo, falls sie es tat, bis einer verfügbar ist.
+- Sonst ändert sich an den Transaktionen nichts (Datum, Beschreibung, Kategorie), und bei einem Konto, das schon stimmt, ändert sich gar nichts. Sie können die Berechnung also gefahrlos mehrmals starten.
+
+Alle Mitglieder des Haushalts, die das Konto bearbeiten können, können es neu berechnen. Wer es nur ansehen kann oder die Rolle Betrachter hat, kann das nicht. Jedes Konto lässt sich einmal pro Minute neu berechnen.
+
+## Wann Sie den Support kontaktieren sollten [#when-to-contact-support]
+
+Kontaktieren Sie den Support, wenn die Salden nach einer Neuberechnung noch falsch sind. Fehlt eine Transaktion oder erscheint sie doppelt, lesen Sie zuerst [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems). Ist bei einem mit der Bank verbundenen Konto der Saldo der Bank selbst falsch, lesen Sie [Probleme mit Bankanbindungen](/de/docs/troubleshooting/bank-connection-problems).
+
+## Verwandte Seiten [#related-pages]
+
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)
+- [Probleme mit Bankanbindungen](/de/docs/troubleshooting/bank-connection-problems)
+- [Support kontaktieren](/de/docs/troubleshooting/contact-support)

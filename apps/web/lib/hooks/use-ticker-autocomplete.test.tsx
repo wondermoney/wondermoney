@@ -6,13 +6,17 @@ import { afterEach, expect, test, vi } from "vitest";
 import messages from "../../messages/en/common.json";
 import { useTickerAutocomplete } from "./use-ticker-autocomplete";
 
-const { search } = vi.hoisted(() => ({ search: vi.fn() }));
+const { known, search } = vi.hoisted(() => ({ known: vi.fn(), search: vi.fn() }));
+vi.mock("@/lib/api/financial-markets/getKnownTicker", () => ({
+  getKnownTicker: known,
+}));
 vi.mock("@/lib/api/financial-markets/useTickerSearch", () => ({
   getTickerSearch: search,
 }));
 
 afterEach(() => {
   cleanup();
+  known.mockReset();
   search.mockReset();
 });
 
@@ -62,18 +66,57 @@ async function type(
   });
 }
 
-test("without market data it says so once and takes what is typed as the ticker", async () => {
+const AIRBUS = {
+  currency: "EUR",
+  exchange: "XPAR",
+  financialAssetId: 7,
+  isin: "NL0000235190",
+  name: "Airbus SE",
+  symbol: "AIR.PA",
+};
+
+test("without market data a typed ticker is looked up, and only a pick chooses it", async () => {
   search.mockRejectedValue(refused(501, "feature_disabled"));
+  known.mockResolvedValue([AIRBUS]);
   const onTickerSelected = vi.fn();
   const { result } = renderHook(
     () => useTickerAutocomplete({ acceptsTypedTicker: true, onTickerSelected }),
     { wrapper: Wrapper },
   );
-  await type(result, "aap");
+  await type(result, "ai");
   expect(result.current.searchProblem).toBe("unavailable");
-  await type(result, " aapl ");
-  expect(onTickerSelected).toHaveBeenLastCalledWith("AAPL");
-  expect(search.mock.calls).toEqual([["aap"]]);
+  await type(result, "air");
+  expect(search.mock.calls).toEqual([["ai"]]);
+  expect(known.mock.calls).toEqual([["ai"], ["air"]]);
+  expect(result.current.autocompleteState?.collections[0]?.items).toEqual([
+    expect.objectContaining(AIRBUS),
+  ]);
+  expect(onTickerSelected).not.toHaveBeenCalled();
+
+  act(() => result.current.onItemClick("AIR.PA", AIRBUS));
+  expect(onTickerSelected.mock.calls).toEqual([["AIR.PA", AIRBUS]]);
+  await type(result, "AIR.P");
+  expect(onTickerSelected).toHaveBeenLastCalledWith("");
+});
+
+test("an unknown ticker and a lookup that failed are told apart", async () => {
+  search.mockRejectedValue(refused(501, "feature_disabled"));
+  const { result } = renderHook(
+    () =>
+      useTickerAutocomplete({
+        acceptsTypedTicker: true,
+        onTickerSelected: vi.fn(),
+      }),
+    { wrapper: Wrapper },
+  );
+  known.mockResolvedValueOnce([]);
+  await type(result, "NOPEX");
+  expect(result.current.searchProblem).toBe("unknown");
+  known.mockRejectedValueOnce(new Error("Network Error"));
+  await type(result, "NOPE");
+  expect(result.current.searchProblem).toBe("lookup-failed");
+  await type(result, "");
+  expect(result.current.searchProblem).toBe("unavailable");
 });
 
 test("a picker that needs a search result never takes typed text", async () => {
