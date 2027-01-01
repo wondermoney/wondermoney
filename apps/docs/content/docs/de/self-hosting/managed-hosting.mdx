@@ -101,7 +101,7 @@ Um den Zeitpunkt selbst zu wählen, setzen Sie Auto Sync auf der Einstellungssei
 
 Diese Konfiguration braucht einen kostenpflichtigen Tarif, der dauerhaft laufende Dienste und etwa 2 GB Arbeitsspeicher erlaubt. Der [kostenlose Tarif](https://docs.railway.com/pricing/free-plan) von Railway verlangt, dass Dienste im Leerlauf anhalten, und begrenzt jeden Dienst auf 0,5 GB RAM. Er passt also nicht zu diesen Einstellungen.
 
-1. Fügen Sie einen Dienst aus `ghcr.io/wondermoney/wondermoney-aio:1.49.0` hinzu.
+1. Fügen Sie einen Dienst aus `ghcr.io/wondermoney/wondermoney-aio:1.51.0` hinzu.
 2. Hängen Sie **vor dem ersten Deploy** ein dauerhaftes Volume unter `/config` ein. Dort liegen die Datenbank, die hochgeladenen Dateien und die erzeugten geheimen Schlüssel.
 3. Erzeugen Sie eine öffentliche HTTPS-Domain mit dem Zielport `3000`. Fügen Sie diese Variablen zum Dienst hinzu:
 
