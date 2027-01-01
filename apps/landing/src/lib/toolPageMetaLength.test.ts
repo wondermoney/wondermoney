@@ -34,6 +34,7 @@ const LP_PAGES = [
 	"compareLunchMoney",
 	"compareMonarch",
 	"compareSure",
+	"compareToshl",
 	"compareWalletBudgetbakers",
 	"compareYnab",
 	"controloGastos",

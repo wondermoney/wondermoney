@@ -2,7 +2,7 @@
 export const STORE_PAGE_IDS = [
   'adFragmentation', 'adNetWorth', 'adOpenBanking', 'alternativaExcel', 'appFinancasPortugal', 'compareActualBudget',
   'compareFinary', 'compareFireflyIii', 'compareGhostfolio', 'compareGnucash', 'compareLunchMoney', 'compareMonarch',
-  'compareSure', 'compareWalletBudgetbakers', 'compareYnab', 'controloGastos', 'featureAccounts', 'featureAssistant', 'featureBudgeting', 'featureCategorization',
+  'compareSure', 'compareToshl', 'compareWalletBudgetbakers', 'compareYnab', 'controloGastos', 'featureAccounts', 'featureAssistant', 'featureBudgeting', 'featureCategorization',
   'featureCredits', 'featureFinancialMarkets', 'featureGoals', 'featureHousehold', 'featureImports', 'featureMultiCurrency',
   'featureNetWorth', 'featurePortfolio', 'featurePrivacy', 'featureRecurring', 'featureReports', 'featureSelfHosting',
   'gestaoFinanceira', 'guideMoneyCheckin', 'pageAbout', 'pageBestBudgetingApps', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',

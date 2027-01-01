@@ -11706,6 +11706,10 @@ self.__WM_TRANSLATIONS__.it = {
         "compareGnucash": {
           "bestFor": "Contabilità in partita doppia sul tuo computer, senza server e senza bisogno di connessione, in più di cento valute, con report che puoi modificare e salvare. Gratuito con licenza GNU GPL, e sviluppato dal 1997.",
           "skipIf": "Vuoi un'app web o per telefono, più persone che la usano insieme, o sincronizzare un conto personale fuori dalla Germania: GnuCash è un programma per computer per una persona alla volta."
+        },
+        "compareToshl": {
+          "bestFor": "Soldi in molte valute: più di 200, a tassi aggiornati ogni ora o a uno che imposti tu, con budget per quasi qualsiasi periodo. Il piano Medici collega banche di più di 30 paesi europei senza nulla da registrare.",
+          "skipIf": "Vuoi più di due conti o due budget, o il collegamento bancario, senza abbonamento, o un accesso separato per ogni persona: in Toshl tutti usano lo stesso."
         }
       },
       "leftOut": {
@@ -11951,6 +11955,36 @@ self.__WM_TRANSLATIONS__.it = {
       "chooseUs2": "Vuoi sincronizzare conti di banche in Europa, oltre alla Germania, tramite Open Banking, o budget a buste con riporto già incluso",
       "chooseUs3": "Condividi le tue finanze: ogni persona ha il proprio accesso, nello stesso momento, e condivide solo i conti che sceglie",
       "verdict": "Per la contabilità, GnuCash è avanti: ha la partita doppia, la riconciliazione con gli estratti conto, le fatture, report da modificare e salvare, più valute e l'uso offline, in un programma sviluppato dal 1997. WonderMoney non ha strumenti di partita doppia, report personalizzati salvati né uso offline. WonderMoney è adatto a chi preferisce seguire spese, budget e investimenti invece di tenere una contabilità, sul telefono o nel browser, con la sincronizzazione delle banche europee e un nucleo familiare che lo usa insieme. Sul tuo server ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
+    },
+    "compareToshl": {
+      "metaTitle": "Toshl vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "Toshl è un'app per il budget con un piano gratis, piani a pagamento e più di 200 valute; WonderMoney è gratis e open source. Prezzo e banche a confronto.",
+      "heroTitle": "WonderMoney vs Toshl",
+      "heroSubtitle": "Toshl è un'app per il budget per smartphone e web, che esiste dal 2010. Il piano gratis copre due conti, e il collegamento bancario arriva con il piano più caro. WonderMoney è gratis e open source, con i tuoi investimenti accanto al budget. Quante valute usi, e quanto pagheresti per un collegamento bancario senza nulla da registrare, decidono quasi tutto in questo confronto.",
+      "rows": {
+        "price": "Gratis per due conti e due budget, con movimenti aggiunti a mano o da un file. Pro costa 2,99 USD al mese o 19,99 USD all'anno e aggiunge conti e budget illimitati, movimenti ripetuti, grafici di pianificazione, foto degli scontrini ed esportazione in PDF ed Excel. Medici costa 4,99 USD al mese o 39,99 USD all'anno e aggiunge il collegamento bancario. Entrambi iniziano con un periodo di prova gratuito di 30 giorni, che chiede i tuoi dati di pagamento",
+        "openSource": "No",
+        "since": "Da aprile 2010, avviato da un team in Slovenia; prodotto da Toshl Inc., un'azienda statunitense la cui controllata slovena fornisce i collegamenti bancari nell'Unione europea",
+        "hosting": "Solo sul servizio di Toshl",
+        "platforms": "Android, iPhone e un'app web; per iPad e altri tablet, le sue FAQ rimandano all'app web",
+        "europeanBanks": "Incluso nel piano Medici, senza nulla da registrare, tramite Salt Edge o Plaid; il suo elenco di banche copre più di 30 paesi europei, Svizzera e Regno Unito compresi",
+        "northAmericanBanks": "Incluso nel piano Medici, per lo più tramite Plaid, per banche di Stati Uniti e Canada",
+        "budgeting": "Budget per tutte le spese, o per le categorie, i tag o i conti che scegli, per giorno, settimana, mese, anno o un periodo che fissi tu, in qualsiasi valuta, con riporto facoltativo del saldo; l'importo può seguire le tue entrate. Il piano gratis ne ha due",
+        "rules": "Assegna da sé una categoria e dei tag alle transazioni delle banche collegate, e impara da quelle che correggi; nessuna regola da scrivere indicata",
+        "reports": "Un grafico di come si muovono i tuoi soldi, un riepilogo mensile e grafici per categoria e tag; report settimanali, mensili e annuali via email. I grafici di pianificazione, con il patrimonio netto e le stime per i mesi successivi, e i report in PDF richiedono Pro o Medici",
+        "investments": "Nessuna posizione o portafoglio indicati; Medici collega anche alcuni broker, come Charles Schwab, ed exchange di criptovalute, come Coinbase e Bitstamp, e ne importa saldi e transazioni",
+        "multiCurrency": "Più di 200 valute, per qualsiasi transazione, conto o budget, a tassi di cambio aggiornati ogni ora o a un tasso che imposti tu; per la maggior parte delle valute i tassi passati risalgono al 1999. I totali sono nella tua valuta principale",
+        "household": "Un solo accesso per tutti: più persone possono usare lo stesso account nello stesso momento, e ne condividono tutti i dati",
+        "importExport": "Importa file CSV, TSV, Excel, OFX, QFX e QIF nell'app web; esporta in CSV con ogni piano, e in PDF ed Excel con Pro o Medici",
+        "api": "Un'API REST per il tuo account, con un token che crei tu"
+      },
+      "chooseThem1": "Usi valute oltre le 30 pubblicate dalla Banca centrale europea: Toshl ne converte più di 200, e puoi impostare tu il tasso",
+      "chooseThem2": "Vuoi il collegamento bancario senza registrare nulla prima, in Europa, negli Stati Uniti o in Canada, e il piano Medici per te vale la spesa",
+      "chooseThem3": "Fai il budget per giorno, per settimana o per un periodo tuo, o per un solo tag, oppure vuoi l'app in sloveno, russo o cinese",
+      "chooseUs1": "Preferisci non pagare per il collegamento bancario, né per più di due conti e due budget: WonderMoney è gratis su wonder.money e sul tuo server, senza piani a pagamento",
+      "chooseUs2": "Hai investimenti: WonderMoney valuta ogni giorno le posizioni che aggiungi o importi, e le conta nel tuo patrimonio netto",
+      "chooseUs3": "Condividi le tue finanze: ogni persona ha il proprio accesso e condivide solo i conti che sceglie",
+      "verdict": "Toshl è avanti se i tuoi soldi sono in molte valute, o se vuoi il collegamento bancario senza nulla da registrare: converte più di 200 valute a tassi aggiornati ogni ora, collega banche in Europa, Stati Uniti e Canada con il piano Medici e ti fa fare il budget per quasi qualsiasi periodo. Esiste dal 2010. Il piano gratis si ferma a due conti e due budget, e lascia fuori il collegamento bancario, i movimenti ripetuti, i grafici di pianificazione e l'esportazione in PDF ed Excel. WonderMoney fa il budget per mese e converte 30 valute, e per le banche europee ti chiede di registrare una volta una chiave gratuita di Enable Banking; le banche di Stati Uniti e Canada richiedono SimpleFIN su un server che gestisci tu. In cambio è gratis e open source, con gli investimenti, un accesso per ogni persona del nucleo familiare e regole che scrivi tu, e puoi installarlo sul tuo server. Lì ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
     },
     "homeFacts": {
       "title": "WonderMoney in cifre, con le fonti",

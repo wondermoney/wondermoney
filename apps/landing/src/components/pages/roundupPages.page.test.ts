@@ -2,6 +2,7 @@ import { getContainerRenderer } from "@astrojs/react"
 import { experimental_AstroContainer as AstroContainer } from "astro/container"
 import { loadRenderers } from "astro:container"
 import { beforeAll, describe, expect, it } from "vitest"
+import { ROUNDUP_TABLE_ROWS } from "@/lib/bestBudgetingApps"
 import { COMPARISONS, getComparison, type ComparisonRouteId } from "@/lib/comparisons"
 import { SUPPORTED_LANGS } from "@/lib/i18nLocale"
 import { selfHostingDocsUrl } from "@/lib/openSource"
@@ -132,6 +133,15 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		const link = `href="${toLocalizedPath("compareGnucash", locale)}"`
 		expect(await container.renderToString(SelfHostedAppsPage, { props: { locale } })).toContain(link)
 		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
+	})
+
+	it.each(["compareToshl"] as const)("lists %s in the Europe roundup, with its own cells and a link to its comparison", async (routeId) => {
+		const t = getTranslations(locale)
+		const roundup = decode(await container.renderToString(BestBudgetingAppsPage, { props: { locale } }))
+		const { ns } = getComparison(routeId)
+		expect(roundup).toContain(`href="${toLocalizedPath(routeId, locale)}"`)
+		for (const line of ["bestFor", "skipIf"]) expect(roundup).toContain(t(`lp.bestBudgetingApps.apps.${ns}.${line}`))
+		for (const row of ROUNDUP_TABLE_ROWS) expect(roundup, row).toContain(t(`lp.${ns}.rows.${row}`))
 	})
 
 	it("links it from the Europe roundup, a self-hosted app's comparison and the self-hosting page, and from no other comparison", async () => {

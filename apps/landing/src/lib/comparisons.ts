@@ -540,6 +540,44 @@ export const COMPARISONS = {
 		selfHostable: false,
 		roundupGroup: "openSource",
 	},
+	compareToshl: {
+		ns: "compareToshl",
+		competitor: "Toshl",
+		// No offline row: its pages don't say how it behaves without a connection. Its support site refuses
+		// automated reading, so nothing here rests on it. Older posts on its blog give lower prices than its
+		// pricing page and its store listings, which agree with each other.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "budgeting", "multiCurrency"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Toshl: Pricing (plans, trial and file formats)", url: "https://toshl.com/pricing/" },
+			{ title: "Toshl on the App Store (prices, brokers and platforms)", url: "https://apps.apple.com/us/app/toshl-finance-budget-planner/id921590251" },
+			{ title: "Toshl on Google Play (prices)", url: "https://play.google.com/store/apps/details?id=com.thirdframestudios.android.expensoor" },
+			{ title: "Toshl: Bank connections (list by country)", url: "https://toshl.com/bank-connections/" },
+			{ title: "Toshl: Budgeting", url: "https://toshl.com/budgeting/" },
+			{ title: "Toshl: Currencies", url: "https://toshl.com/currencies/" },
+			{ title: "Toshl: Terms of Service (Toshl Inc. and its Slovenian subsidiary)", url: "https://toshl.com/terms/" },
+			{ title: "Toshl blog: Press kit (history)", url: "https://toshl.com/blog/toshl-finance-press-kit/" },
+			{ title: "Toshl blog: Frequently Asked Questions (banks, tablets, several people, API, languages)", url: "https://toshl.com/blog/frequently-asked-questions-faq/" },
+			{ title: "Toshl blog: How to Set Up Your Finances with Bank Connections", url: "https://toshl.com/blog/how-to-set-up-your-finances-with-bank-connections-web-app/" },
+			{ title: "Toshl blog: How to Set Up Your Budgets", url: "https://toshl.com/blog/how-to-set-up-your-budgets-and-control-your-spending-web-app/" },
+			{ title: "Toshl blog: Spending Categories That Learn from You", url: "https://toshl.com/blog/spending-categories-that-learn-from-you/" },
+			{ title: "Toshl blog: The River Flow Graph", url: "https://toshl.com/blog/the-river-flow-graph-how-your-money-flows-each-month-web-app/" },
+			{ title: "Toshl blog: Financial Planning (estimates and net worth, in Pro)", url: "https://toshl.com/blog/financial-planning-web-app/" },
+			{ title: "Toshl blog: Email Reports and File Exports", url: "https://toshl.com/blog/email-reports-file-exports-and-the-unbearable-lightness-of-being-informed/" },
+			{ title: "Toshl blog: How to Import Financial Data", url: "https://toshl.com/blog/how-to-import-financial-data-web-app/" },
+			{ title: "Toshl Developer: API documentation", url: "https://developer.toshl.com/docs/" },
+		],
+		// Bank sync for more than 30 European countries: europeanBanks cell. Listed for currencies: it
+		// converts more than 200.
+		availableInEurope: true,
+		openSource: false,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {
