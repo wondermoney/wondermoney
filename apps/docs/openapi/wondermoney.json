@@ -19892,8 +19892,7 @@
                       "null"
                     ],
                     "maxLength": 200,
-                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$/u",
-                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Spaces around it are dropped; empty or null is no note."
+                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty or null is no note."
                   }
                 },
                 "required": [
@@ -20145,8 +20144,7 @@
                       "null"
                     ],
                     "maxLength": 200,
-                    "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$/u",
-                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Spaces around it are dropped; empty or null is no note."
+                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty or null is no note."
                   }
                 },
                 "required": [

@@ -130,12 +130,12 @@ const currencyCodeSchema = z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes
 const goalAmountCurrencySchema = currencyCodeSchema.optional()
   .describe('The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in.');
 
-/** One line: a control character has no place in it, and Postgres refuses a NUL. */
-const goalMoneyNoteSchema = z.string().trim().max(200).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, 'note must be a single line')
+/** One line: a pasted tab or line break becomes a space, as does a NUL, which Postgres refuses. */
+const goalMoneyNoteSchema = z.string().overwrite((note) => note.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim()).max(200)
   .nullable()
   .optional()
   .transform((note) => note || undefined)
-  .describe('What the money is for: one line, shown in the goal’s activity to everyone in the household. Spaces around it are dropped; empty or null is no note.');
+  .describe('What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty or null is no note.');
 
 export const availableToAssignRequestSchema = z.object({
   query: z.object({

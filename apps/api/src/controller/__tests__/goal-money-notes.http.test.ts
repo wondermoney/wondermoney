@@ -68,12 +68,15 @@ describe('a note on money assigned to a goal or moved out', () => {
   it.each(['assign', 'move-out'])('takes one line of at most 200 characters on %s', async (action) => {
     const { goalKey, notes, owner } = await setUp();
     await owner.post(`/v1/goals/${goalKey}/assign`).send({ amount: 100 }).expect(200);
-    for (const note of ['x'.repeat(201), 'two\nlines', 'two\u2028lines', 'nul\u0000', 7]) await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note }).expect(400);
+    for (const note of ['x'.repeat(201), 7]) await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note }).expect(400);
     expect(await notes()).toEqual([['assigned', null]]);
 
     const longest = `${'é'.repeat(199)}!`;
     await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note: ` ${longest} ` }).expect(200);
     expect((await notes())[0]![1]).toBe(longest);
+    // A cell copied from a spreadsheet, or a few lines of an email.
+    await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note: 'Flights\t\r\nand\u2028hotel\u0000\n' }).expect(200);
+    expect((await notes())[0]![1]).toBe('Flights and hotel');
   });
 
   it('is out of reach of another household', async () => {
