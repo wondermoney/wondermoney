@@ -5804,6 +5804,11 @@
     },
     "reviewTitle": "Review import",
     "readyRows": "Ready to import",
+    "readyTrades": {
+      "buys": "Buys",
+      "sales": "Sales",
+      "dividends": "Dividends"
+    },
     "duplicateRows": "Already imported",
     "invalidRows": "Could not be read",
     "needsAssetReviewRows": "Need manual review",

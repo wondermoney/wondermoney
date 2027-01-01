@@ -210,6 +210,29 @@ describe('PortfolioImportScreen', () => {
     })
   })
 
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('shows the buys, the sales and what a remembered layout settled, before the import, in %s', async (locale) => {
+    const preview = portfolioImportPreviewResponseSchema.parse({
+      ...readyPreview,
+      columnMapping: { confirmed: { columnMapping: { quantity: 'Units' }, derivedValues: { transactionType: 'quantitySign' }, fixedValues: { currency: 'USD' } } },
+      summary: { ...readyPreview.summary, readyTrades: { buys: 2, dividends: 0, sales: 1 } },
+    })
+    const { i18n, view } = await renderScreen({ phase: 'review', preview }, {}, locale)
+    const label = (key: string) => i18n.t(`portfolioImport.${key}`)
+    expect(view.getByLabelText(`${label('readyTrades.buys')}: 2`)).toBeOnTheScreen()
+    expect(view.getByLabelText(`${label('readyTrades.sales')}: 1`)).toBeOnTheScreen()
+    expect(view.queryByText(label('readyTrades.dividends'))).toBeNull()
+    expect(view.getByLabelText(`${label('columns.transactionType')}: ${label('directions.quantitySign')}`)).toBeOnTheScreen()
+    expect(view.getByLabelText(`${label('columns.currency')}: ${i18n.t('portfolioImport.fixed-currency', { currency: 'USD' })}`)).toBeOnTheScreen()
+  })
+
+  it('counts a dividend on its own, and nothing for an API without the counts', async () => {
+    const withDividend = { ...readyPreview, summary: { ...readyPreview.summary, readyTrades: { buys: 1, dividends: 1, sales: 1 } } }
+    expect((await renderScreen({ phase: 'review', preview: withDividend })).view.getByLabelText('Dividends: 1')).toBeOnTheScreen()
+    const older = await renderScreen({ phase: 'review', preview: { ...readyPreview, columnMapping: { confirmed: { columnMapping: { transactionType: 'Side' } } } } })
+    expect(older.view.queryByText('Buys')).toBeNull()
+    expect(older.view.queryByText('Transaction type')).toBeNull()
+  })
+
   it('disables confirm and explains why when rows need asset review but no structured groups are available', async () => {
     const preview = { ...readyPreview, summary: { ...readyPreview.summary, canConfirm: false, needsAssetReviewRows: 2 } }
     const { view } = await renderScreen({ phase: 'review', preview })
