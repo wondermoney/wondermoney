@@ -48,7 +48,7 @@ describe('manual account creation safety', () => {
     const hook = await renderHook(() => useCreateOfflineAccount(), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync(payload) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
-    expect(mockWrite.mock.calls[0][1].body).toEqual(payload)
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ ...payload, returnAccountKey: true })
     expect(mockWrite.mock.calls[0][1].body).not.toHaveProperty('accountType')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['accounts', 8], exact: true, refetchType: 'all' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account', 8] })
@@ -66,7 +66,7 @@ describe('manual account creation safety', () => {
       options.commit(result)
       return result
     })
-    const hook = await renderHook(() => useCreateOfflineAccount({ returnAccountKey: true }), { wrapper })
+    const hook = await renderHook(() => useCreateOfflineAccount(), { wrapper })
     await act(async () => { await expect(hook.result.current.mutateAsync(payload)).resolves.toEqual({ accountKey: 42 }) })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ ...payload, returnAccountKey: true })
     await hook.unmount(); client.clear()

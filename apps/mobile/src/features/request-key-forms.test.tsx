@@ -297,7 +297,7 @@ const FORMS: Record<string, FormCase> = {
 
 type Saved = Promise<unknown>
 /** The ones that take no second save after a lost answer until the person has gone to look. */
-const ONE_TRY: Record<string, Readonly<{ path: string; useSave: () => () => Saved; cache?: (client: QueryClient) => void; /** It stays open after a server error, over this list. */ staysOpenOver?: QueryKey; /** It keeps its key until the goal's activity shows an entry of this type. */ seenAs?: string }>> = {
+const ONE_TRY: Record<string, Readonly<{ path: string; /** With `read`, as after the person has refreshed the page, which lifts its lock. */ useSave: () => (read?: boolean) => Saved; cache?: (client: QueryClient) => void; /** It stays open after a server error, over this list. */ staysOpenOver?: QueryKey; /** It keeps its key until the goal's activity shows an entry of this type. */ seenAs?: string }>> = {
   'an account': {
     path: '/v1/account/offline',
     useSave: () => { const { mutateAsync } = useCreateOfflineAccount(); return () => mutateAsync({ name: 'Cash', currencyId: 1, currentBalance: 10 }) },
@@ -322,26 +322,26 @@ const ONE_TRY: Record<string, Readonly<{ path: string; useSave: () => () => Save
   'money for a goal': {
     path: '/v1/goals/2/assign',
     seenAs: 'assigned',
-    useSave: () => { const { mutateAsync } = useGoalMutations(); return () => mutateAsync({ kind: 'assign', goalId: 2, amount: 50 }) },
+    useSave: () => { const { clearGoalUnknown, mutateAsync } = useGoalMutations(); return (read) => { if (read) clearGoalUnknown(2); return mutateAsync({ kind: 'assign', goalId: 2, amount: 50 }) } },
   },
   'money out of a goal': {
     path: '/v1/goals/2/move-out',
     seenAs: 'moved_out',
-    useSave: () => { const { mutateAsync } = useGoalMutations(); return () => mutateAsync({ kind: 'move-out', goalId: 2, amount: 50 }) },
+    useSave: () => { const { clearGoalUnknown, mutateAsync } = useGoalMutations(); return (read) => { if (read) clearGoalUnknown(2); return mutateAsync({ kind: 'move-out', goalId: 2, amount: 50 }) } },
   },
   "a loan's adjustment": {
     path: '/v1/loan/5/adjustments',
     staysOpenOver: [...loanHistoryKey(EPOCH, 5), 'adjustments'],
-    useSave: () => { const { mutateAsync } = useLoanMetadataMutation(); return () => mutateAsync({ loanId: 5, kind: 'adjustment', value: { type: 'BALANCE_CORRECTION', amount: 900, effectiveDate: '2026-06-01' } }) },
+    useSave: () => { const { markAuthoritativeRefresh, mutateAsync } = useLoanMetadataMutation(); return (read) => { if (read) markAuthoritativeRefresh(5); return mutateAsync({ loanId: 5, kind: 'adjustment', value: { type: 'BALANCE_CORRECTION', amount: 900, effectiveDate: '2026-06-01' } }) } },
   },
   "a loan's rate": {
     path: '/v1/loan/5/rate-periods',
     staysOpenOver: [...loanHistoryKey(EPOCH, 5), 'rates'],
-    useSave: () => { const { mutateAsync } = useLoanMetadataMutation(); return () => mutateAsync({ loanId: 5, kind: 'rate', value: { effectiveDate: '2026-06-01', annualInterestRateBps: 375 } }) },
+    useSave: () => { const { markAuthoritativeRefresh, mutateAsync } = useLoanMetadataMutation(); return (read) => { if (read) markAuthoritativeRefresh(5); return mutateAsync({ loanId: 5, kind: 'rate', value: { effectiveDate: '2026-06-01', annualInterestRateBps: 375 } }) } },
   },
   'a budget': {
     path: '/v1/budget',
-    useSave: () => { const { mutateAsync } = useCreateBudget(); return () => mutateAsync({ dependentsNum: 0, houseHoldSize: 1, incomes: [] }) },
+    useSave: () => { const { mutateAsync } = useCreateBudget(); return () => mutateAsync({ draft: { household: 1, dependents: 0, incomes: [], visibility: 'household' }, payload: { dependentsNum: 0, houseHoldSize: 1, incomes: [] } }) },
   },
 }
 
@@ -422,7 +422,7 @@ describe.each(Object.entries(ONE_TRY).flatMap(([name, { staysOpenOver, ...form }
     const Form = () => {
       const save = useSave()
       useQuery({ queryKey: staysOpenOver, queryFn: async () => [] })
-      return <Button label="Save" onPress={() => { void save().catch(noop) }} />
+      return <Button label="Save" onPress={() => { void save(true).catch(noop) }} />
     }
     const { queryClient } = await show(<Form />)
     const attempt = async () => { await press('Save'); await act(async () => undefined) }
@@ -443,7 +443,7 @@ describe.each(Object.entries(ONE_TRY).flatMap(([name, { seenAs, ...form }]) => (
     const Form = () => {
       const save = useSave()
       useQuery({ queryKey: goalActivityKey(EPOCH, 2), queryFn: async () => ({ pages: [{ activities }], pageParams: [0] }) })
-      return <Button label="Save" onPress={() => { void save().catch(noop) }} />
+      return <Button label="Save" onPress={() => { void save(true).catch(noop) }} />
     }
     const { queryClient } = await show(<Form />)
     const attempt = async () => { await press('Save'); await act(async () => undefined) }

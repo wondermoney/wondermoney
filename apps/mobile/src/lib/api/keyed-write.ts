@@ -125,7 +125,8 @@ const wasRead = (queryClient: QueryClient, { before, lists }: UnreadSave) => (
  * - Changed since, the save goes with the kept key. The API refuses it if the first one did arrive:
  *   the save check then says that it is there, and the next save gets a key of its own.
  * - A form that stays open after a server error (`staysOpen`) keeps it until the lists were read.
- * - A form that can tell whether the save arrived (`untilSeen`) keeps it until it did.
+ * - A form that can tell whether the save arrived (`untilSeen`) keeps it until it did. The forms that only
+ *   create use `lookFor` of `useLostCreate`.
  * - Anything else is a new entry with a new key: the form was closed and opened again, or it has no
  *   way to send a lost save again. First the lists on screen must have been read since the lost
  *   answer. A form with a save check has the person look; for the others they are read here.

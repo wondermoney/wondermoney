@@ -91,6 +91,9 @@ describe.each<Page>(['accounts', 'onboarding'])('creating an account after one w
     await send(form)
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
     expect(mockWrite.mock.calls[1][1].body).toMatchObject({ name: 'Reserve', currentBalance: 25, currencyId: 151, returnAccountKey: true })
+    // Nothing was found, so it is the same save: the API makes it once, whichever request arrives.
+    expect(mockWrite.mock.calls[0][1].requestKey).toEqual(expect.any(String))
+    expect(mockWrite.mock.calls[1][1].requestKey).toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 
@@ -158,6 +161,8 @@ describe.each<Page>(['accounts', 'onboarding'])('creating an account after one w
     expect(form.getByLabelText('Account name').props.value).toBe('Reserve')
     await send(form)
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    // The first one is there, so this is another one.
+    expect(mockWrite.mock.calls[1][1].requestKey).not.toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 

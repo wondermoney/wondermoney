@@ -71,6 +71,9 @@ describe('creating a category after one without an answer', () => {
     await create(view, 'Travel')
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/categories'))
     expect(mockWrite).toHaveBeenCalledTimes(2)
+    // Nothing was found, so it is the same save: the API makes it once, whichever request arrives.
+    expect(mockWrite.mock.calls[0][1].requestKey).toEqual(expect.any(String))
+    expect(mockWrite.mock.calls[1][1].requestKey).toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 
@@ -179,6 +182,8 @@ describe('creating a category after one without an answer', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
     await create(view, 'Travel')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    // The first one is there, so this is another one.
+    expect(mockWrite.mock.calls[1][1].requestKey).not.toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 

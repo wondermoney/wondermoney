@@ -136,6 +136,9 @@ describe('creating a portfolio after one without an answer', () => {
     await loseFirst()
     await create(await another(), 'Pension')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    // Nothing was found, so it is the same save: the API makes it once, whichever request arrives.
+    expect(mockWrite.mock.calls[0][1].requestKey).toEqual(expect.any(String))
+    expect(mockWrite.mock.calls[1][1].requestKey).toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 
@@ -177,6 +180,8 @@ describe('creating a portfolio after one without an answer', () => {
     await fireEvent.press(form.getByRole('button', { name: 'Edit' }))
     await create(form, 'Pension')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    // The first one is there, so this is another one.
+    expect(mockWrite.mock.calls[1][1].requestKey).not.toBe(mockWrite.mock.calls[0][1].requestKey)
     client.clear()
   })
 
