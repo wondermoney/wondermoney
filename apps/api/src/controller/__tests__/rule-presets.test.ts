@@ -195,8 +195,8 @@ describe('rule presets', () => {
   it('answers 404 for a preset that does not exist, and 400 for a malformed code', async () => {
     const household = await seedHousehold(db.em());
 
-    expect((await rules.as(household.appuser).get('/v1/rule/presets/fr-FR')).status).toBe(404);
-    expect((await rules.as(household.appuser).post('/v1/rule/presets/fr-FR/install').send({})).status).toBe(404);
+    expect((await rules.as(household.appuser).get('/v1/rule/presets/nl-NL')).status).toBe(404);
+    expect((await rules.as(household.appuser).post('/v1/rule/presets/nl-NL/install').send({})).status).toBe(404);
     expect((await rules.as(household.appuser).get('/v1/rule/presets/not a code')).status).toBe(400);
   });
 
@@ -258,16 +258,20 @@ describe('rule presets', () => {
       expect((await list(household.appuser)).suggested).toBe('pt-BR');
     });
 
-    it('offers an Italian account the Italian preset', async () => {
+    it.each([
+      [SupportedLanguages.IT, 'it', 'it-IT'],
+      [SupportedLanguages.FR, 'fr', 'fr-FR'],
+      [SupportedLanguages.DE, 'de', 'de-DE'],
+    ])('offers a %s account in euros its country\'s preset', async (accountLanguage, language, code) => {
       const household = await seedHousehold(db.em());
       const em = db.em();
       const appuser = await em.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey });
-      appuser.language = SupportedLanguages.IT;
+      appuser.language = accountLanguage;
       appuser.currencyKey = await currencyFor(em, 'EUR');
       await em.flush();
 
-      expect((await list(household.appuser)).suggested).toBe('it-IT');
-      expect((await list(household.appuser, '?language=it')).suggested).toBe('it-IT');
+      expect((await list(household.appuser)).suggested).toBe(code);
+      expect((await list(household.appuser, `?language=${language}`)).suggested).toBe(code);
     });
 
     it('prefers the country the person banks in', async () => {

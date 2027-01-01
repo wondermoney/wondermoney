@@ -12638,7 +12638,7 @@ self.__WM_TRANSLATIONS__.en = {
           "rows": {
             "banks": "Free, read-only, through Enable Banking, with a free key you register once. You approve access again at your bank when it ends, at least every 180 days. Its list has {{count}} names for France, more than half of them regional banks of Crédit Agricole, Banque Populaire and Caisse d'Epargne, and includes Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; not BNP Paribas, Hello bank!, BforBank or Nickel",
             "language": "French, on the web and in the phone apps",
-            "local": "Nothing yet: its ready-made category rules don't cover French shops"
+            "local": "Rules for 25 shops, services and payments in France, such as Carrefour, SNCF, EDF and your salary"
           }
         }
       },
@@ -12771,7 +12771,7 @@ self.__WM_TRANSLATIONS__.en = {
           "rows": {
             "banks": "Free, read-only, through Enable Banking, with a free key you register once. You approve access again at your bank when it ends, at least every 180 days. Its list has {{count}} names for Germany, most of them Sparkassen, Volksbanken and Raiffeisenbanken, and includes Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; not comdirect, Postbank or Trade Republic",
             "language": "German, on the web and in the phone apps",
-            "local": "Nothing yet: its ready-made category rules don't cover German shops"
+            "local": "Rules for 25 shops, services and payments in Germany, such as REWE, Deutsche Bahn, Vattenfall and your salary"
           }
         }
       },

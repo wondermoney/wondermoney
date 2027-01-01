@@ -1,0 +1,799 @@
+{
+  "format": "wondermoney-rules",
+  "version": 1,
+  "preset": {
+    "code": "de-DE",
+    "countries": [
+      "DE"
+    ],
+    "language": "de",
+    "revision": 1
+  },
+  "rules": [
+    {
+      "name": "REWE",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "REWE"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "brewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "crewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "drewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "grewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "krewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "prewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "trewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "rewer"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "hrewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "arewe"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "REWE"
+        }
+      ]
+    },
+    {
+      "name": "EDEKA",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "EDEKA"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "EDEKA"
+        }
+      ]
+    },
+    {
+      "name": "Lidl",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Lidl"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Lidl"
+        }
+      ]
+    },
+    {
+      "name": "Aldi Süd",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "ALDI SU"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "baldi"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Aldi Süd"
+        }
+      ]
+    },
+    {
+      "name": "Aldi Nord",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "ALDI NORD"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "baldi"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Aldi Nord"
+        }
+      ]
+    },
+    {
+      "name": "Kaufland",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Kaufland"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Kaufland"
+        }
+      ]
+    },
+    {
+      "name": "Penny",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Penny Markt"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Penny"
+        }
+      ]
+    },
+    {
+      "name": "Netto Marken-Discount",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Netto Marken"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Netto Marken-Discount"
+        }
+      ]
+    },
+    {
+      "name": "dm",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "dm"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "drogerie"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "HEALTH"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "dm"
+        }
+      ]
+    },
+    {
+      "name": "Rossmann",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Dirk Rossmann"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "HEALTH"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Rossmann"
+        }
+      ]
+    },
+    {
+      "name": "Tankstelle",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Tankstelle"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "FUEL"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deutsche Bahn",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "DB Vertrieb"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "PUBLIC_TRANSPORT"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Deutsche Bahn"
+        }
+      ]
+    },
+    {
+      "name": "Telekom",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Telekom Deutschland"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "TV_PHONE_INTERNET"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Telekom"
+        }
+      ]
+    },
+    {
+      "name": "Vodafone",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Vodafone"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "TV_PHONE_INTERNET"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Vodafone"
+        }
+      ]
+    },
+    {
+      "name": "O2",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Telefonica Germany"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "TV_PHONE_INTERNET"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "O2"
+        }
+      ]
+    },
+    {
+      "name": "E.ON",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "E.ON Energie"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "ELECTRICITY"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "E.ON"
+        }
+      ]
+    },
+    {
+      "name": "Vattenfall",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Vattenfall"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "ELECTRICITY"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Vattenfall"
+        }
+      ]
+    },
+    {
+      "name": "Rundfunkbeitrag",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Rundfunkbeitrag"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "TV_PHONE_INTERNET"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Rundfunkbeitrag"
+        }
+      ]
+    },
+    {
+      "name": "Lieferando",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Lieferando"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "FOOD_DELIVERY"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Lieferando"
+        }
+      ]
+    },
+    {
+      "name": "Netflix",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Netflix"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "STREAMING_SERVICES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Netflix"
+        }
+      ]
+    },
+    {
+      "name": "Apotheke",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Apotheke"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Apotheker"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "HEALTH"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HUK-COBURG",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "HUK-COBURG"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_merchant",
+          "merchant": "HUK-COBURG"
+        }
+      ]
+    },
+    {
+      "name": "Finanzamt",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Finanzamt"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_merchant",
+          "merchant": "Finanzamt"
+        }
+      ]
+    },
+    {
+      "name": "Familienkasse",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "in"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Familienkasse"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_merchant",
+          "merchant": "Familienkasse"
+        }
+      ]
+    },
+    {
+      "name": "Gehalt",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "in"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Gehalt"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "gehalten"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "SALARY"
+          }
+        }
+      ]
+    }
+  ]
+}

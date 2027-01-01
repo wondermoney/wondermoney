@@ -121,12 +121,12 @@ Un archivo que no sea una exportación de reglas de WonderMoney, supere 1 MB o c
 
 ## Reglas predefinidas para tu país
 
-WonderMoney incluye listas cortas de reglas para tiendas y suministros conocidos de Portugal, España, Italia, Brasil, Reino Unido y Estados Unidos, para que los comercios habituales tengan categoría desde el primer día.
+WonderMoney incluye listas cortas de reglas para tiendas y suministros conocidos de Portugal, España, Italia, Francia, Alemania, Brasil, Reino Unido y Estados Unidos, para que los comercios habituales tengan categoría desde el primer día.
 
 - **Dónde se ofrecen.** Al final de la configuración inicial y arriba en **Configuración → Reglas**, WonderMoney te ofrece la predefinida que te corresponde. Mira primero los países de tus conexiones bancarias, después tu idioma y la región del navegador o del dispositivo, y por último tu moneda. En la web, **Predefinidas** arriba en **Configuración → Reglas** muestra todas. La app móvil ofrece la que corresponde en su pantalla Reglas.
 - **Nada se añade solo.** La oferta abre una vista previa de todas las reglas de la predefinida y de lo que fija cada una. Las reglas solo se añaden cuando eliges **Añadir N reglas**, después de las tuyas. **Ahora no** oculta la oferta.
 - **Añadir dos veces no duplica.** Una regla predefinida se omite cuando ya tienes una regla con el mismo nombre, así que añadirla de nuevo, o después de eliminar algunas, solo añade lo que falta.
-- **Qué puede hacer una predefinida.** Una regla predefinida solo fija una categoría, un comercio o una descripción. Una regla que fija una categoría de gasto solo coincide con dinero que sale, y una que fija una categoría de ingreso, como la regla de la nómina de la predefinida italiana, solo con dinero que entra. Una predefinida nunca marca una transacción como transferencia, nunca la oculta, nunca da a un ingreso una categoría de gasto y nunca decide una categoría a partir de un medio de pago como MB WAY, PIX, Bizum, SEPA o una transferencia, porque por ellos circula dinero en ambos sentidos. Una prueba revisa cada predefinida antes de publicarla.
+- **Qué puede hacer una predefinida.** Una regla predefinida solo fija una categoría, un comercio o una descripción. Una regla que fija una categoría de gasto solo coincide con dinero que sale, y una que fija una categoría de ingreso, como la regla de la nómina de las predefinidas italiana, francesa y alemana, solo con dinero que entra. Una predefinida nunca marca una transacción como transferencia, nunca la oculta, nunca da a un ingreso una categoría de gasto y nunca decide una categoría a partir de un medio de pago como MB WAY, PIX, Bizum, SEPA o una transferencia, porque por ellos circula dinero en ambos sentidos. Una prueba revisa cada predefinida antes de publicarla.
 - Después de añadir una predefinida puedes aplicar sus reglas a las transacciones que ya tienes (ver arriba) y editarlas o eliminarlas como cualquier otra regla.
 
 Cada regla compara la descripción original del banco, sin distinguir mayúsculas ni acentos. Las predefinidas contienen:
@@ -207,6 +207,66 @@ Cada regla compara la descripción original del banco, sin distinguir mayúscula
 | Modello F24 | “F24” | — | Modello F24 |
 | pagoPA | “pagoPA” | — | pagoPA |
 | Stipendio | “Stipendio” | Salario | — |
+
+### Francia (`fr-FR`, 25 reglas)
+
+| Regla | La descripción contiene | Categoría | Comercio |
+| --- | --- | --- | --- |
+| Carrefour | “Carrefour” pero no “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance” | Supermercado | Carrefour |
+| E.Leclerc | “E.Leclerc” pero no “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc” | Supermercado | E.Leclerc |
+| Intermarché | “Intermarché” pero no “wintermarche” | Supermercado | Intermarché |
+| Auchan | “Auchan” pero no “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance” | Supermercado | Auchan |
+| Lidl | “Lidl” | Supermercado | Lidl |
+| Monoprix | “Monoprix” | Supermercado | Monoprix |
+| Picard Surgelés | “Picard Surgelés” | Supermercado | Picard Surgelés |
+| TotalEnergies | “TotalEnergies”, “Relais” | Combustible | TotalEnergies |
+| SNCF | “SNCF” | Transporte público | SNCF |
+| RATP | “RATP” pero no “stratp”, “bratp” | Transporte público | RATP |
+| Free Mobile | “Free Mobile” | TV, teléfono e internet | Free Mobile |
+| SFR | “SFR” pero no “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru” | TV, teléfono e internet | SFR |
+| Bouygues Telecom | “Bouygues Telecom” | TV, teléfono e internet | Bouygues Telecom |
+| EDF | “EDF” pero no “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu” | Electricidad | EDF |
+| Engie | “Engie” pero no “engievre”, “engieß”, “engier”, “engieb”, “engiess” | — | Engie |
+| Veolia | “Veolia” | Agua | Veolia |
+| Uber Eats | “Uber”, “Eats” | Comida a domicilio | Uber Eats |
+| Deliveroo | “Deliveroo” | Comida a domicilio | Deliveroo |
+| Netflix | “Netflix” | Servicios de streaming | Netflix |
+| Spotify | “Spotify” | Servicios de streaming | Spotify |
+| Pharmacie | “Pharmacie” pero no “pharmacien” | Salud | — |
+| MAIF | “MAIF” pero no “maiff”, “maife” | — | MAIF |
+| DGFiP | “DGFIP” | — | DGFiP |
+| France Travail | “France Travail” | — | France Travail |
+| Salaire | “Salaire” | Salario | — |
+
+### Alemania (`de-DE`, 25 reglas)
+
+| Regla | La descripción contiene | Categoría | Comercio |
+| --- | --- | --- | --- |
+| REWE | “REWE” pero no “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe” | Supermercado | REWE |
+| EDEKA | “EDEKA” | Supermercado | EDEKA |
+| Lidl | “Lidl” | Supermercado | Lidl |
+| Aldi Süd | “ALDI SU” pero no “baldi” | Supermercado | Aldi Süd |
+| Aldi Nord | “ALDI NORD” pero no “baldi” | Supermercado | Aldi Nord |
+| Kaufland | “Kaufland” | Supermercado | Kaufland |
+| Penny | “Penny Markt” | Supermercado | Penny |
+| Netto Marken-Discount | “Netto Marken” | Supermercado | Netto Marken-Discount |
+| dm | “dm”, “drogerie” | Salud | dm |
+| Rossmann | “Dirk Rossmann” | Salud | Rossmann |
+| Tankstelle | “Tankstelle” | Combustible | — |
+| Deutsche Bahn | “DB Vertrieb” | Transporte público | Deutsche Bahn |
+| Telekom | “Telekom Deutschland” | TV, teléfono e internet | Telekom |
+| Vodafone | “Vodafone” | TV, teléfono e internet | Vodafone |
+| O2 | “Telefonica Germany” | TV, teléfono e internet | O2 |
+| E.ON | “E.ON Energie” | Electricidad | E.ON |
+| Vattenfall | “Vattenfall” | Electricidad | Vattenfall |
+| Rundfunkbeitrag | “Rundfunkbeitrag” | TV, teléfono e internet | Rundfunkbeitrag |
+| Lieferando | “Lieferando” | Comida a domicilio | Lieferando |
+| Netflix | “Netflix” | Servicios de streaming | Netflix |
+| Apotheke | “Apotheke” pero no “Apotheker” | Salud | — |
+| HUK-COBURG | “HUK-COBURG” | — | HUK-COBURG |
+| Finanzamt | “Finanzamt” | — | Finanzamt |
+| Familienkasse | “Familienkasse” | — | Familienkasse |
+| Gehalt | “Gehalt” pero no “gehalten” | Salario | — |
 
 ### Brasil (`pt-BR`, 14 reglas)
 

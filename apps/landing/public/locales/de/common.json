@@ -12636,7 +12636,7 @@
           "rows": {
             "banks": "Kostenlos, nur lesend, über Enable Banking, mit einem kostenlosen Schlüssel, den Sie einmal registrieren. Den Zugriff bestätigen Sie bei Ihrer Bank erneut, wenn er endet, mindestens alle 180 Tage. Die Liste hat {{count}} Namen für Frankreich, mehr als die Hälfte davon Regionalbanken von Crédit Agricole, Banque Populaire und Caisse d'Epargne, und enthält Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; nicht aber BNP Paribas, Hello bank!, BforBank und Nickel",
             "language": "Französisch, im Web und in den Mobile-Apps",
-            "local": "Noch nichts: Die fertigen Kategorieregeln decken keine französischen Geschäfte ab"
+            "local": "Regeln für 25 Geschäfte, Dienste und Zahlungen in Frankreich, etwa Carrefour, SNCF, EDF und Ihr Gehalt"
           }
         }
       },
@@ -12769,7 +12769,7 @@
           "rows": {
             "banks": "Kostenlos, nur lesend, über Enable Banking, mit einem kostenlosen Schlüssel, den Sie einmal registrieren. Den Zugriff bestätigen Sie bei Ihrer Bank erneut, wenn er endet, mindestens alle 180 Tage. Die Liste hat {{count}} Namen für Deutschland, die meisten davon Sparkassen, Volksbanken und Raiffeisenbanken, und enthält Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; nicht aber comdirect, Postbank und Trade Republic",
             "language": "Deutsch, im Web und in den Mobile-Apps",
-            "local": "Noch nichts: Die fertigen Kategorieregeln decken keine deutschen Geschäfte ab"
+            "local": "Regeln für 25 Geschäfte, Dienste und Zahlungen in Deutschland, etwa REWE, Deutsche Bahn, Vattenfall und Ihr Gehalt"
           }
         }
       },
