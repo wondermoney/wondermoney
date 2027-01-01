@@ -48,3 +48,57 @@ test("rapid edits in one picker settle on the most recent request", async () => 
   });
   expect(search.mock.calls).toEqual([["ACME"]]);
 });
+
+const refused = (status: number, code: string) =>
+  Object.assign(new Error(code), { response: { data: { code }, status } });
+
+async function type(
+  result: { current: ReturnType<typeof useTickerAutocomplete> },
+  query: string,
+) {
+  await act(async () => {
+    result.current.autocomplete.setQuery(query);
+    await result.current.autocomplete.refresh();
+  });
+}
+
+test("without market data it says so once and takes what is typed as the ticker", async () => {
+  search.mockRejectedValue(refused(501, "feature_disabled"));
+  const onTickerSelected = vi.fn();
+  const { result } = renderHook(
+    () => useTickerAutocomplete({ acceptsTypedTicker: true, onTickerSelected }),
+    { wrapper: Wrapper },
+  );
+  await type(result, "aap");
+  expect(result.current.searchProblem).toBe("unavailable");
+  await type(result, " aapl ");
+  expect(onTickerSelected).toHaveBeenLastCalledWith("AAPL");
+  expect(search.mock.calls).toEqual([["aap"]]);
+});
+
+test("a picker that needs a search result never takes typed text", async () => {
+  search.mockRejectedValue(refused(501, "feature_disabled"));
+  const onTickerSelected = vi.fn();
+  const { result } = renderHook(
+    () => useTickerAutocomplete({ onTickerSelected }),
+    { wrapper: Wrapper },
+  );
+  await type(result, "AAPL");
+  expect(result.current.searchProblem).toBe("unavailable");
+  expect(onTickerSelected).not.toHaveBeenCalled();
+});
+
+test("a failed search can be tried again, and a good one clears the message", async () => {
+  search.mockRejectedValueOnce(refused(503, "internal_error"));
+  search.mockResolvedValueOnce([]);
+  const onTickerSelected = vi.fn();
+  const { result } = renderHook(
+    () => useTickerAutocomplete({ acceptsTypedTicker: true, onTickerSelected }),
+    { wrapper: Wrapper },
+  );
+  await type(result, "AAP");
+  expect(result.current.searchProblem).toBe("failed");
+  await type(result, "AAPL");
+  expect(result.current.searchProblem).toBeUndefined();
+  expect(onTickerSelected).not.toHaveBeenCalled();
+});

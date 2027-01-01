@@ -82,6 +82,8 @@ const Item: React.FC<ItemProps> = ({ hit, onTickerSelected }) => {
 };
 
 interface AutoCompleteProps {
+  /** Without market data to search, takes what is typed as the ticker. */
+  acceptsTypedTicker?: boolean;
   onTickerSelected: (ticker: string) => void;
   selectedTicker?: string | null;
   inputProps?: InputHTMLAttributes<HTMLInputElement>;
@@ -89,14 +91,15 @@ interface AutoCompleteProps {
 }
 
 const TickerAutoComplete: React.FC<AutoCompleteProps> = ({
+  acceptsTypedTicker = false,
   onTickerSelected,
   selectedTicker,
   inputProps,
   variant = "default",
 }) => {
   const t = useTranslations();
-  const { autocomplete, autocompleteState, inputElement, attachInput, panelRef, environmentRef, onItemClick } =
-    useTickerAutocomplete({ selectedTicker, onTickerSelected });
+  const { autocomplete, autocompleteState, inputElement, attachInput, panelRef, environmentRef, onItemClick, searchProblem } =
+    useTickerAutocomplete({ acceptsTypedTicker, selectedTicker, onTickerSelected });
 
   const showNoResults =
     (autocompleteState?.query?.trim().length ?? 0) > 0 &&
@@ -122,6 +125,21 @@ const TickerAutoComplete: React.FC<AutoCompleteProps> = ({
           />
         </div>
       </div>
+      {searchProblem && (
+        <Text
+          role="status"
+          variant="smallText"
+          className="text-muted-foreground mt-1 text-xs"
+        >
+          {t(
+            searchProblem === "failed"
+              ? "portfolio-import-external-symbol-search-error"
+              : acceptsTypedTicker
+                ? "ticker-search-unavailable-type-it"
+                : "ticker-search-unavailable",
+          )}
+        </Text>
+      )}
       {autocompleteState?.isOpen && (
         <Panel ref={panelRef} {...autocomplete.getPanelProps({})}>
           {showNoResults && (
