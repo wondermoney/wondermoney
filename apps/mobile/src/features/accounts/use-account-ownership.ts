@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import { accountOwnershipWriteSchema, createAccountOwnershipEndpoint, createUpdateAccountOwnershipEndpoint, type AccountOwnershipWrite } from './account-ownership-contract'
 import { isValidAccountId } from './accounts-contract'
@@ -70,8 +70,16 @@ export function useAccountOwnershipMutation() {
         },
       })
     },
-    onError: (error) => {
+    onError: (error, { accountId }) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      // Without an answer the split may be saved all the same, and net worth with it.
+      const maybeSaved = mayHaveBeenSaved(error)
+      if (maybeSaved) refreshAfterTransactionChange(queryClient, runtime.epochId, 'account-split')
+      // A refusal may be about what the form shows, such as a member who has left: with the list read
+      // again, the next save can work.
+      if (maybeSaved || ['invalid', 'manager-required'].includes(classifyAccountOwnershipFailure(error))) {
+        void queryClient.invalidateQueries({ queryKey: accountOwnershipKey(runtime.epochId, accountId) })
+      }
     },
   })
 }
