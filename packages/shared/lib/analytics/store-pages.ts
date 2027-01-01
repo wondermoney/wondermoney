@@ -7,7 +7,7 @@ export const STORE_PAGE_IDS = [
   'featureNetWorth', 'featurePortfolio', 'featurePrivacy', 'featureRecurring', 'featureReports', 'featureSelfHosting',
   'gestaoFinanceira', 'guideMoneyCheckin', 'pageAbout', 'pageBestAppsFrance', 'pageBestAppsGermany', 'pageBestAppsItaly', 'pageBestAppsPortugal', 'pageBestAppsSpain', 'pageBestBudgetingApps', 'pageBudgetApp', 'pageEtfTracker', 'pageFireCalculator', 'pageGlossary', 'pageGuidedStart',
   'pageHome', 'pageHowToCalculateNetWorth', 'pageLearn', 'pageNetWorthTracker', 'pageOpenBankingApp', 'pagePersonalFinanceApp',
-  'pagePortfolioTracker', 'pageResources', 'pageSavingsGuide', 'pageSelfHostedApps', 'pageSupportUs', 'pageToolsHub', 'pageYnabAlternatives', 'resourceBooks', 'resourceCourses', 'resourceEvents',
+  'pagePortfolioTracker', 'pageResources', 'pageSavingsGuide', 'pageSelfHostedApps', 'pageSpreadsheetGuide', 'pageSupportUs', 'pageToolsHub', 'pageYnabAlternatives', 'resourceBooks', 'resourceCourses', 'resourceEvents',
   'resourceForums', 'resourceNewsletters', 'resourcePodcasts', 'resourceYoutube', 'toolApplianceCost', 'toolBorrowingCapacity',
   'toolBrokerFees', 'toolBuyVsRent', 'toolCarLoan', 'toolCategoryBRegime', 'toolChildcare', 'toolChristmasAllowance',
   'toolCompoundInterest', 'toolCryptoTax', 'toolDebtToIncome', 'toolDepositRateIndex', 'toolDismissalCompensation',

@@ -3,12 +3,15 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container"
 import { loadRenderers } from "astro:container"
 import { beforeAll, describe, expect, it } from "vitest"
 import { ROUNDUP_TABLE_ROWS, roundupApps, roundupCellKey } from "@/lib/bestBudgetingApps"
-import { COMPARISONS, getComparison, type ComparisonRouteId } from "@/lib/comparisons"
+import { COMPARISONS, COMPARISON_STALE_AFTER_DAYS, daysSinceChecked, getComparison, type ComparisonRouteId } from "@/lib/comparisons"
 import { COUNTRY_APPS, COUNTRY_APPS_ROWS, COUNTRY_BANK_ROWS, countryAppListings, countryAppsCited } from "@/lib/countryApps"
 import { SUPPORTED_LANGS } from "@/lib/i18nLocale"
 import { selfHostingDocsUrl, ynabImportDocsUrl } from "@/lib/openSource"
-import { bankDirectoryPath, toLocalizedPath } from "@/lib/routes"
+import { pageMarkdown, wordsMissingFromPage } from "@/lib/pageMarkdown"
+import { bankDirectoryPath, toLocalizedPath, toLocalizedPathname } from "@/lib/routes"
 import { SELF_HOSTED_COMPETITORS, SELF_HOSTED_ROWS, selfHostedListings } from "@/lib/selfHostedApps"
+import { isSitemapPage } from "@/lib/sitemap"
+import { EXCEL_CSV_VALUES, SPREADSHEET_EXPORT_CHECKED, SPREADSHEET_EXPORTS } from "@/lib/spreadsheetGuide"
 import { inLanguage } from "@/lib/structuredData"
 import { getTranslations } from "@/lib/translations"
 import { YNAB_ALTERNATIVES, YNAB_ALTERNATIVES_LEFT_OUT, YNAB_ALTERNATIVES_ROWS, ynabAlternativeListings } from "@/lib/ynabAlternatives"
@@ -18,6 +21,7 @@ import ComparisonPage from "./ComparisonPage.astro"
 import CountryAppsPage from "./CountryAppsPage.astro"
 import FeaturePage from "./FeaturePage.astro"
 import SelfHostedAppsPage from "./SelfHostedAppsPage.astro"
+import SpreadsheetGuidePage from "./SpreadsheetGuidePage.astro"
 import TopLevelPage from "./TopLevelPage.astro"
 import YnabAlternativesPage from "./YnabAlternativesPage.astro"
 
@@ -44,8 +48,39 @@ const texts = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].map
 /** The markup with the apostrophes and quotes its texts hold as they were written. */
 const decode = (html: string) => html.replaceAll("&#39;", "'").replaceAll("&#34;", '"').replaceAll("&quot;", '"')
 
+it("keeps spreadsheet export instructions current", () => {
+	const days = daysSinceChecked(SPREADSHEET_EXPORT_CHECKED, new Date())
+	expect(days).toBeGreaterThanOrEqual(0)
+	expect(days).toBeLessThanOrEqual(COMPARISON_STALE_AFTER_DAYS)
+})
+
 describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 	const path = toLocalizedPath("pageSelfHostedApps", locale)
+
+	it("publishes the spreadsheet guide, its sources and its Markdown copy", async () => {
+		const guide = toLocalizedPath("pageSpreadsheetGuide", locale)
+		const url = `https://wonder.money${guide}`
+		const html = await container.renderToString(SpreadsheetGuidePage, { props: { locale }, request: new Request(url) })
+		const t = getTranslations(locale)
+		expect(html).not.toMatch(/>\s*lp\.\w+/)
+		expect(html).toContain('data-page-id="pageSpreadsheetGuide"')
+		expect(html).toContain(`href="${url}.md"`)
+		expect(isSitemapPage(url)).toBe(true)
+		for (const other of SUPPORTED_LANGS) expect(toLocalizedPathname(guide, other)).toBe(toLocalizedPath("pageSpreadsheetGuide", other))
+		expect(jsonLd(html)).toContainEqual(expect.objectContaining({ "@type": "WebPage", dateModified: SPREADSHEET_EXPORT_CHECKED, url }))
+		expect(decode(html)).toContain(t("lp.spreadsheetGuide.heroTitle"))
+		const markdown = pageMarkdown(html, guide)
+		expect(wordsMissingFromPage(markdown, html)).toEqual([])
+		for (const source of [...SPREADSHEET_EXPORTS.map(({ url }) => url), EXCEL_CSV_VALUES]) expect(markdown).toContain(source)
+		expect(markdown).toContain(`https://docs.wonder.money/${locale}/docs/accounts-transactions/import-transactions-csv`)
+		expect(markdown).toContain("transactions.csv")
+	})
+
+	it("links the spreadsheet guide from the comparison list and imports feature", async () => {
+		const link = `href="${toLocalizedPath("pageSpreadsheetGuide", locale)}"`
+		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
+		expect(await container.renderToString(FeaturePage, { props: { locale, routeId: "featureImports" } })).toContain(link)
+	})
 
 	it("prints the self-hosted apps page with every app, row and source", async () => {
 		const html = await container.renderToString(SelfHostedAppsPage, { props: { locale } })

@@ -90,6 +90,7 @@ export const FEATURE_DETAILS = {
 	},
 	featureImports: {
 		ns: "featureImports",
+		compare: { routeId: "pageSpreadsheetGuide", title: "lp.spreadsheetGuide.heroTitle" },
 		Preview: ImportsPreview,
 		sections: [
 			{ key: "what", body: true, icons: [FileSpreadsheet, FileCode, Landmark, Layers, Import, ArrowLeftRight] },

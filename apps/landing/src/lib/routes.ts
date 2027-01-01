@@ -1002,6 +1002,14 @@ const ROUTE_SLUGS = {
 		de: "beste-budget-apps-deutschland",
 		it: "migliori-app-budget-germania",
 	},
+	pageSpreadsheetGuide: {
+		pt: "da-folha-de-calculo-para-uma-app",
+		en: "from-spreadsheet-to-app",
+		es: "de-la-hoja-de-calculo-a-una-app",
+		fr: "du-tableur-a-une-application",
+		de: "von-der-tabelle-zur-app",
+		it: "dal-foglio-di-calcolo-a-un-app",
+	},
 	pageYnabAlternatives: {
 		pt: "alternativas-gratis-ynab-europa",
 		en: "free-ynab-alternatives-europe",
@@ -1219,6 +1227,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageBestAppsFrance",
 	"pageBestAppsGermany",
 	"pageYnabAlternatives",
+	"pageSpreadsheetGuide",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the
