@@ -326,6 +326,7 @@ type EditingBundle = Readonly<{
   onAmountChange: (value: string) => void
   onDescriptionChange: (value: string) => void
   onDateChange: (value: string | null) => void
+  onTypingChange: (typing: boolean) => void
   onCancel: () => void
   onSave: () => void
 }>
@@ -891,6 +892,7 @@ function TransactionsContent({
     onAmountChange: (amount) => edit.change({ amount }),
     onDescriptionChange: (description) => edit.change({ description }),
     onDateChange: (date) => edit.change({ date }),
+    onTypingChange: edit.setTyping,
     onCancel: () => void discardBefore(cancelEditAmount),
     onSave: () => saveEditAmount(editedRow.id),
   }
@@ -1825,7 +1827,9 @@ const TransactionRow = memo(function TransactionRow({
                 {...expressionKeyboard}
                 label={editing.row.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: editing.row.chargedCurrency }) : t('transactions.editAmountInput')}
                 invalid={editing.amountInvalid}
+                onFocus={() => editing.onTypingChange(true)}
                 onBlur={() => {
+                  editing.onTypingChange(false)
                   const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(editing.row))
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
@@ -1839,6 +1843,8 @@ const TransactionRow = memo(function TransactionRow({
                 label={t('transactions.editDescriptionInput')}
                 maxLength={255}
                 multiline
+                onBlur={() => editing.onTypingChange(false)}
+                onFocus={() => editing.onTypingChange(true)}
                 onChangeText={editing.onDescriptionChange}
                 placeholder={t('transactions.descriptionPlaceholder')}
                 value={editing.descriptionDraft}
