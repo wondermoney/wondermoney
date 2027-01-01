@@ -39,21 +39,29 @@ function useTimesBack(when: boolean): number {
  * alert's. What is inside an `RCTOverKeyboardView` that doesn't show is in no window.
  *
  * There is no window in front once the app is in the background, which may come before the cover is
- * drawn. So an alert gets its overlay as it opens, empty until the app locks. Both go up again when
+ * drawn. So an alert gets an overlay as it opens, empty until the app locks. That one may have come up
+ * before the alert's window did, so a second goes up as the app locks. All of them go up again when
  * the app is back, above whatever came up since.
+ *
+ * VoiceOver is held in one of them only: the last over an alert, or else the one on the app's window.
  */
 function WindowCover({ alerts, children }: { alerts: number; children: ReactNode }) {
   const locked = children !== null
   const back = useTimesBack(locked)
-  const overlay = (
-    <FullWindowOverlay key={back} unstable_accessibilityContainerViewIsModal={locked}>
-      {locked ? <View style={styles.fill}>{children}</View> : null}
+  const overlay = (name: string, readable: boolean) => (
+    <FullWindowOverlay key={`${name}-${back}`} unstable_accessibilityContainerViewIsModal={locked && readable}>
+      {locked ? <View accessibilityElementsHidden={!readable} style={styles.fill}>{children}</View> : null}
     </FullWindowOverlay>
   )
   return (
     <>
-      {locked ? overlay : null}
-      {alerts > 0 ? <RCTOverKeyboardView key={`alerts-${alerts}`} visible={false}>{overlay}</RCTOverKeyboardView> : null}
+      {locked ? overlay('app', alerts === 0) : null}
+      {alerts > 0 ? (
+        <RCTOverKeyboardView key={`alerts-${alerts}`} visible={false}>
+          {overlay('ready', false)}
+          {locked ? overlay('locked', true) : null}
+        </RCTOverKeyboardView>
+      ) : null}
     </>
   )
 }

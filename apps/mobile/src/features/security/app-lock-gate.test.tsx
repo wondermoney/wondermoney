@@ -171,45 +171,89 @@ describe('AppLockGate over an open page', () => {
     await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
   })
 
-  it('puts one more lock screen over an alert that is open already, which iOS keeps in a window of its own', async () => {
-    const { view, set } = await renderPage()
-    await act(async () => { Alert.alert('Delete?') })
-    await set(true)
-    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
-    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
-    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(1)
-  })
+  describe('with an alert open, which iOS keeps in a window of its own', () => {
+    type Listener = (state: string) => void
+    let change: Listener
+    beforeEach(() => {
+      jest.mocked(AppState.addEventListener).mockImplementation(((_event: string, listener: Listener) => {
+        change = listener
+        return { remove: () => undefined }
+      }) as never)
+    })
+    afterEach(() => {
+      jest.mocked(AppState.addEventListener).mockImplementation(() => ({ remove: () => undefined }) as never)
+    })
 
-  it('has a place ready over an open alert before the app locks, and goes up again when the app is back', async () => {
-    let change: (state: string) => void = () => undefined
-    jest.mocked(AppState.addEventListener).mockImplementation(((_event: string, listener: typeof change) => {
-      change = listener
-      return { remove: () => undefined }
-    }) as never)
-    const { view, set } = await renderPage()
-    const overlays = () => view.container.queryAll((element) => element.type === 'RNSFullWindowOverlay')
-    expect(overlays()).toHaveLength(0)
-    await act(async () => { Alert.alert('Delete?') })
-    // Empty, and VoiceOver still reads the alert.
-    const [ready] = overlays()
-    expect(ready.children).toHaveLength(0)
-    expect(ready.props.accessibilityContainerViewIsModal).toBe(false)
+    const closeAlert = () => act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
 
-    await set(true)
-    expect(overlays()).toHaveLength(2)
-    expect(overlays()[1]).toBe(ready)
-    expect(overlays().map((overlay) => overlay.props.accessibilityContainerViewIsModal)).toEqual([true, true])
-    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+    async function renderWithAlert(sheet = false) {
+      const page = await renderPage(sheet)
+      const overlays = () => page.view.container.queryAll((element) => element.type === 'RNSFullWindowOverlay')
+      expect(overlays()).toHaveLength(0)
+      await act(async () => { Alert.alert('Delete?') })
+      return { ...page, overlays, held: () => overlays().map((overlay) => overlay.props.accessibilityContainerViewIsModal) }
+    }
 
-    await act(async () => { change('active') })
-    expect(overlays()).toHaveLength(2)
-    expect(overlays()).not.toContain(ready)
-    expect(view.getAllByText('WonderMoney is locked')).toHaveLength(2)
+    it('has an empty cover ready, adds a filled one as the app locks, and removes both after the unlock', async () => {
+      const { view, set, overlays, held } = await renderWithAlert()
+      // VoiceOver still reads the alert.
+      const [ready] = overlays()
+      expect(ready.children).toHaveLength(0)
+      expect(held()).toEqual([false])
 
-    await set(false)
-    await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
-    expect(overlays()).toHaveLength(0)
-    jest.mocked(AppState.addEventListener).mockImplementation(() => ({ remove: () => undefined }) as never)
+      await set(true)
+      // The app's window, the one that was ready, and the one of this moment.
+      expect(overlays()).toHaveLength(3)
+      expect(overlays()[1]).toBe(ready)
+      for (const overlay of overlays()) expect(overlay.children).toHaveLength(1)
+      // VoiceOver is held in the last, and finds one lock screen.
+      expect(held()).toEqual([false, false, true])
+      expect(view.getAllByText('WonderMoney is locked')).toHaveLength(1)
+
+      await set(false)
+      expect(overlays()).toEqual([ready])
+      expect(ready.children).toHaveLength(0)
+      expect(held()).toEqual([false])
+      await closeAlert()
+      expect(overlays()).toHaveLength(0)
+    })
+
+    it('puts the covers up again when the app is back', async () => {
+      const { view, set, overlays, held } = await renderWithAlert()
+      await set(true)
+      const before = overlays()
+      await act(async () => { change('active') })
+      expect(overlays()).toHaveLength(3)
+      for (const overlay of overlays()) expect(before).not.toContain(overlay)
+      expect(held()).toEqual([false, false, true])
+
+      await set(false)
+      expect(view.queryByText('WonderMoney is locked', { includeHiddenElements: true })).toBeNull()
+      await closeAlert()
+      expect(overlays()).toHaveLength(0)
+    })
+
+    it('leaves one cover, which VoiceOver is held in, when the alert closes while locked', async () => {
+      const { view, set, overlays, held } = await renderWithAlert()
+      await set(true)
+      await closeAlert()
+      expect(overlays()).toHaveLength(1)
+      expect(held()).toEqual([true])
+      expect(view.getAllByText('WonderMoney is locked')).toHaveLength(1)
+      // The alert is asked again after the unlock.
+      await set(false)
+      await closeAlert()
+      expect(overlays()).toHaveLength(0)
+    })
+
+    it('does not hold VoiceOver in an open sheet under the alert either', async () => {
+      const { view, set } = await renderWithAlert(true)
+      await set(true)
+      const holding = view.container.queryAll((element) => element.props.accessibilityViewIsModal === true || element.props.accessibilityContainerViewIsModal === true)
+      expect(holding).toHaveLength(1)
+      await set(false)
+      await closeAlert()
+    })
   })
 
   it('leaves the app with Back on Android, and never reaches the page', async () => {
