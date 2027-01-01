@@ -55,7 +55,8 @@ export function AccountSharingField({
   isError: boolean;
   /** The control's state; null until `shares` has loaded. */
   state: SharingState | null;
-  onChange: (state: SharingState) => void;
+  /** What the person just changed: one member's choice, or the private switch. */
+  onChange: (edit: Partial<SharingState>) => void;
   disabled?: boolean;
 }) {
   const t = useTranslations();
@@ -100,7 +101,7 @@ export function AccountSharingField({
               id="account-private"
               checked={state.isPrivate}
               disabled={!editable}
-              onCheckedChange={(isPrivate) => onChange({ ...state, isPrivate })}
+              onCheckedChange={(isPrivate) => onChange({ isPrivate })}
             />
           </div>
           <p className="text-muted-foreground text-xs">
@@ -153,9 +154,7 @@ export function AccountSharingField({
                     value={state.choices[member.appuserKey] ?? "hidden"}
                     onValueChange={(value) =>
                       onChange({
-                        ...state,
                         choices: {
-                          ...state.choices,
                           [member.appuserKey]: value as SharingChoice,
                         },
                       })

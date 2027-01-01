@@ -608,7 +608,8 @@
   "toast-receipt-already-saved": "Ce reçu était déjà enregistré. Si vous avez changé quelque chose depuis, modifiez la transaction.",
   "saveUnconfirmed": {
     "title": "L’enregistrement n’a pas pu être confirmé",
-    "description": "Il a peut-être abouti. Vérifiez si l’élément est déjà là avant d’enregistrer à nouveau."
+    "description": "Il a peut-être abouti. Vérifiez si l’élément est déjà là avant d’enregistrer à nouveau.",
+    "repeatable": "Il a peut-être abouti. Vous pouvez enregistrer à nouveau sans risque."
   },
   "toast-edit-transaction-success": "Transaction mise à jour.",
   "toast-edit-transaction-error": "La transaction n’a pas pu être mise à jour. Réessayez plus tard.",

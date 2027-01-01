@@ -609,7 +609,8 @@
   "toast-receipt-already-saved": "This receipt was already saved. If you changed anything since, edit the transaction.",
   "saveUnconfirmed": {
     "title": "We couldn't confirm that this was saved",
-    "description": "It may have gone through. Look for it before you save again."
+    "description": "It may have gone through. Look for it before you save again.",
+    "repeatable": "It may have gone through. You can safely save again."
   },
   "toast-edit-transaction-success": "Transaction updated successfully.",
   "toast-edit-transaction-error": "Error updating transaction. Please, try again later.",
