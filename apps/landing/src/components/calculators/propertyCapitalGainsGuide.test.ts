@@ -45,4 +45,16 @@ describe("property capital gains guide content", () => {
 		expect(cents(CAPITAL_GAINS_EXAMPLE.saleValue - result.adjustedPurchase - result.expenses)).toBe(cents(result.gain))
 		expect(cents(CAPITAL_GAINS_EXAMPLE.purchaseValue * result.coefficient)).toBe(cents(result.adjustedPurchase))
 	})
+
+	it.each(SUPPORTED_LANGS)("names the limits of the 2027 rules and the year of the coefficients in %s", (lang) => {
+		const guide = buildPropertyCapitalGainsGuide(lang)
+		const body = (id: string) => guide.notes.find((note) => note.id === id)?.body ?? ""
+		const money = (value: number) => formatMoney(lang, value, { decimals: 0 })
+		for (const value of [300_000, 500_000, 50_000]) {
+			expect(body(PROPERTY_CAPITAL_GAINS_GUIDE_IDS.relief)).toContain(money(value))
+		}
+		for (const text of ["2026", "2027", "457/2026/1"]) {
+			expect(body(PROPERTY_CAPITAL_GAINS_GUIDE_IDS.coefficient)).toContain(text)
+		}
+	})
 })
