@@ -331,11 +331,12 @@
     outline-offset: 2px;
   }
   /* Where messages start on a phone (`sonner-options.tsx`): under the 56px header of a full-height
-     form, which can hold its Save button. Elsewhere that would cover a page's main button. */
+     form, which can hold its Save button. Elsewhere that would cover a page's main button. A form
+     that is closing is still on the page, and no longer counts. */
   :root {
     --toast-top: 16px;
   }
-  :root:has([data-form-header]) {
+  :root:has([data-state="open"] [data-form-header]) {
     --toast-top: 64px;
   }
   body {

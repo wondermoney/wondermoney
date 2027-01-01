@@ -224,7 +224,8 @@ test("a full-height form marks its header, so that messages start under it", () 
     </NextIntlClientProvider>
   );
   const { unmount } = render(form("single-action"));
-  const header = document.querySelector("[data-form-header]");
+  // As `globals.css` looks for it.
+  const header = document.querySelector('[data-state="open"] [data-form-header]');
   assert.ok(header?.contains(screen.getByRole("button", { name: "Save" })));
   unmount();
 
