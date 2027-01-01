@@ -70,6 +70,114 @@ test("keeps goals in a different currency out of the funding picker", () => {
   ];
   render(dialog());
   expect(screen.getByRole("combobox").textContent).toBe("Euro savings");
+  expect(
+    screen.getByText("Only goals in EUR can fund this transaction."),
+  ).toBeTruthy();
+});
+
+const inTwoCurrencies = [
+  { currencyCode: "EUR", maxAmount: 90 },
+  { currencyCode: "USD", maxAmount: 100 },
+];
+
+test("says which goals can pay when none of them can", () => {
+  state.goals = [
+    {
+      goalKey: 1,
+      name: "Pound savings",
+      status: "active",
+      targetAmount: 100,
+      currencyCode: "GBP",
+    },
+  ];
+  render(dialog(inTwoCurrencies));
+  expect(
+    screen.getByText("Only goals in EUR or USD can fund this transaction."),
+  ).toBeTruthy();
+  expect(
+    screen.queryByText(messages.goals["fund-transaction-no-goals"]),
+  ).toBeNull();
+  expect(
+    screen.getByRole("button", {
+      name: messages.goals["fund-transaction-submit"],
+    }),
+  ).toHaveProperty("disabled", true);
+});
+
+test("asks for the amount in the goal's currency, up to the transaction's amount in it", async () => {
+  state.goals = [
+    {
+      goalKey: 1,
+      name: "Trip",
+      status: "active",
+      targetAmount: 100,
+      currencyCode: "USD",
+    },
+  ];
+  const user = userEvent.setup();
+  render(dialog(inTwoCurrencies));
+  expect(screen.getByRole("combobox").textContent).toBe("Trip · USD");
+  const input = screen.getByRole("textbox", { name: /^Amount \(USD\)/ });
+  const submit = screen.getByRole("button", {
+    name: messages.goals["fund-transaction-submit"],
+  });
+  await user.type(input, "100.01");
+  await user.click(submit);
+  expect(
+    await screen.findByText("Amount cannot exceed $100.00."),
+  ).toBeTruthy();
+  await user.clear(input);
+  await user.type(input, "100");
+  await user.click(submit);
+  await waitFor(() => expect(state.fund).toHaveBeenCalledOnce());
+  expect(state.fund.mock.calls[0]?.[0]).toEqual({
+    amount: 100,
+    transactionKey: 3,
+  });
+});
+
+test.each([
+  {
+    code: "goal_funding_exceeds_transaction",
+    details: { currency: "USD", max: "66.66" },
+    says: "That is more than is left to fund. This goal can pay up to $66.66.",
+  },
+  {
+    code: "goal_funding_exceeds_transaction",
+    details: { currency: "USD", max: "0" },
+    says: messages.goals["fund-transaction-nothing-left"],
+  },
+  {
+    code: "goal_currency_not_payable",
+    details: undefined,
+    says: "This transaction has no amount in USD, so this goal can't fund it.",
+  },
+])("says why the server refused: $code, $details", async ({
+  code,
+  details,
+  says,
+}) => {
+  state.goals = [
+    {
+      goalKey: 1,
+      name: "Trip",
+      status: "active",
+      targetAmount: 100,
+      currencyCode: "USD",
+    },
+  ];
+  state.fund.mockRejectedValueOnce({
+    response: { status: 400, data: { code, details } },
+  });
+  const user = userEvent.setup();
+  render(dialog(inTwoCurrencies));
+  await user.type(screen.getByRole("textbox"), "70");
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.goals["fund-transaction-submit"],
+    }),
+  );
+  expect(await screen.findByText(says)).toBeTruthy();
 });
 
 test("caps the amount at the goal balance and accepts a corrected amount", async () => {
@@ -126,13 +234,12 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
   );
 });
 
-function dialog() {
+function dialog(amounts = [{ currencyCode: "EUR", maxAmount: 10 }]) {
   return (
     <NextIntlClientProvider locale="en" messages={messages}>
       <FundTransactionFromGoalDialog
         transactionKey={3}
-        maxAmount={10}
-        currencyCode="EUR"
+        amounts={amounts}
         isOpen
         onOpenChange={vi.fn()}
       />

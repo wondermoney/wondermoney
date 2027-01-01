@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
-import { Text } from 'react-native'
+import { Alert, Text } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 
@@ -58,15 +58,15 @@ jest.mock('./use-add-budget-category', () => {
   return { ...actual, useAddBudgetCategory: () => mockAddCategory }
 })
 jest.mock('./budget-create-screen', () => ({
-  BudgetCreateScreen: (props: { currency: string | null; candidates: readonly { id: number }[] | null; reconciliationFailed: boolean; failure: string | null; onSubmit: (value: BudgetCreateWrite) => Promise<void>; onCreateAnother: () => void }) => {
+  BudgetCreateScreen: (props: { currency: string | null; candidates: readonly { id: number }[] | null; reconciliationFailed: boolean; failure: string | null; onSubmit: (value: BudgetCreateWrite) => Promise<void>; onCreateAnother: () => void; onBack: () => void; onDirtyChange?: (dirty: boolean) => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`create:${props.failure ?? 'none'}:${props.reconciliationFailed ? 'failed' : props.candidates?.map((item) => item.id).join(',') ?? 'open'}`}</Native.Text><Native.Text>{`currency:${props.currency}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit create" onPress={() => void props.onSubmit(mockCreatePayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Create another test" onPress={props.onCreateAnother} /></>
+    return <><Native.Text>{`create:${props.failure ?? 'none'}:${props.reconciliationFailed ? 'failed' : props.candidates?.map((item) => item.id).join(',') ?? 'open'}`}</Native.Text><Native.Text>{`currency:${props.currency}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit create" onPress={() => void props.onSubmit(mockCreatePayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Create another test" onPress={props.onCreateAnother} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Change a value" onPress={() => props.onDirtyChange?.(true)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close form" onPress={props.onBack} /></>
   },
 }))
 jest.mock('./budget-add-category-screen', () => ({
-  BudgetAddCategoryScreen: (props: { status: string; failure: string | null; reconciliation: string | null; onSubmit: (value: BudgetAddCategoryWrite) => Promise<void>; onNewAttempt: () => void; onBack: () => void }) => {
+  BudgetAddCategoryScreen: (props: { status: string; failure: string | null; reconciliation: string | null; onSubmit: (value: BudgetAddCategoryWrite) => Promise<void>; onNewAttempt: () => void; onBack: () => void; onDirtyChange?: (dirty: boolean) => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`state:${props.status}`}</Native.Text><Native.Text>{`category:${props.failure ?? 'none'}:${props.reconciliation ?? 'open'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit category" onPress={() => void props.onSubmit(mockCategoryPayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="New category attempt" onPress={props.onNewAttempt} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close category" onPress={props.onBack} /></>
+    return <><Native.Text>{`state:${props.status}`}</Native.Text><Native.Text>{`category:${props.failure ?? 'none'}:${props.reconciliation ?? 'open'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit category" onPress={() => void props.onSubmit(mockCategoryPayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="New category attempt" onPress={props.onNewAttempt} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close category" onPress={props.onBack} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Change category" onPress={() => props.onDirtyChange?.(true)} /></>
   },
 }))
 
@@ -85,6 +85,27 @@ describe('cancelled budget creation reconciliation', () => {
     mockRead.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/budget/full'
       ? { budgets: [budgetFixture] }
       : { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }, { budgetKey: 9, name: 'Candidate', budgetTemplates: [] }] })
+  })
+
+  it('asks before it closes a changed form, not an untouched or a saved one', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    await fireEvent.press(view.getByRole('button', { name: 'Change a value' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Close form' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+    await act(async () => alert.mock.lastCall?.[2]?.[0]?.onPress?.())
+    expect(mockReplace).not.toHaveBeenCalled()
+
+    // Saved, and the new budget is still loading: nothing is lost any more.
+    mockCreate.mutateAsync.mockResolvedValue({ budgetKey: 9 })
+    mockRead.mockReturnValue(new Promise(() => undefined))
+    await fireEvent.press(view.getByRole('button', { name: 'Submit create' }))
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Close form' }))
+    expect(mockReplace).toHaveBeenCalledWith('/budgets')
+    expect(alert).toHaveBeenCalledTimes(1)
+    alert.mockRestore()
   })
 
   it('keeps a viewer out of setup even on direct navigation', async () => {
@@ -224,6 +245,33 @@ describe('cancelled category-add reconciliation', () => {
       pathname: '/budgets/[budgetId]/[year]/[month]',
       params: { budgetId: '7', year: '2027', month: '4' },
     })
+  })
+
+  it('asks before it closes a changed category, and not once it is added, even while the month is read again', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    mockParams = { budgetId: '7', year: '2027', month: '4' }
+    let answer: (value: object) => void = () => undefined
+    mockUseBudgetMonth.mockReturnValue({ data: month([11]), isLoading: false, refetch: () => new Promise((resolve) => { answer = resolve }) })
+    const changed = await render(<BudgetAddCategoryRoute />)
+    await fireEvent.press(changed.getByRole('button', { name: 'Change category' }))
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
+    await fireEvent.press(changed.getByRole('button', { name: 'Close category' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(mockReplace).toHaveBeenCalledTimes(1)
+    await changed.unmount()
+    alert.mockClear()
+
+    mockAddCategory.mutateAsync.mockResolvedValue(undefined)
+    const saved = await render(<BudgetAddCategoryRoute />)
+    await fireEvent.press(saved.getByRole('button', { name: 'Change category' }))
+    await fireEvent.press(saved.getByRole('button', { name: 'Submit category' }))
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
+    await act(async () => answer({ data: month([11, 12]) }))
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(2))
+    expect(alert).not.toHaveBeenCalled()
+    alert.mockRestore()
   })
 
   it.each([

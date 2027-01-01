@@ -1,9 +1,9 @@
 import { amountToUse, isBelowSmallestAmount, roundDownToCurrency, roundToCurrency, roundUpToCurrency, smallestAmount } from '@wondermoney/shared/budget-recurrence'
 import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
@@ -32,6 +32,7 @@ import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { confirmDiscard, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -78,6 +79,8 @@ export type GoalDetailViewState =
 
 export type GoalDetailScreenProps = Readonly<{
   state: GoalDetailViewState
+  /** The goal's details are open for editing and differ from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRefresh: () => void | Promise<void>
   onRetryActivity?: () => void | Promise<void>
@@ -127,7 +130,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, takesNote, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, takesNote, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -139,12 +142,11 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
   const [archiveFailure, setArchiveFailure] = useState<GoalWriteFailure | null>(null)
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
 
-  const requestBack = () => {
-    if (!metadataDirty) { onBack(); return }
-    Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('goalDetail.editor.discard'), style: 'destructive', onPress: onBack },
-    ])
+  useReportDirty(metadataDirty, onDirtyChange)
+  /** The editor's Cancel, its ✕, the area around it and Android Back. */
+  const closeEditor = async () => {
+    if (mutationPending) return
+    if (!metadataDirty || await confirmDiscard(t, 'goalDetail.editor')) setSheet(null)
   }
 
   const archive = () => {
@@ -178,7 +180,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
       >
         <View style={styles.page}>
           <View style={styles.header}>
-            <BackControl fallback="/goals" label={t('goalDetail.back')} onPress={requestBack} disabled={mutationPending} />
+            <BackControl fallback="/goals" label={t('goalDetail.back')} onPress={onBack} disabled={mutationPending} />
             {state.status === 'refresh-error' ? <Notice title={t('goalDetail.stale')} /> : null}
             {goalWriteUnknown ? <Notice tone="warning" title={t('goalDetail.reserve.unknown')} /> : null}
             <ObjectHeader
@@ -276,7 +278,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               />
             ) : null}
           </Sheet>
-          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'edit'} onClose={() => setSheet(null)} title={t('goalDetail.editTitle')}>
+          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'edit'} onClose={() => void closeEditor()} title={t('goalDetail.editTitle')}>
             {sheet === 'edit' ? (
               <MetadataEditor
                 key={goal.id}
@@ -285,7 +287,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
                 disabled={mutationDisabled}
                 onSave={async (value) => { await onSaveMetadata(value); setSheet(null) }}
                 onDirtyChange={setMetadataDirty}
-                onCancel={() => setSheet(null)}
+                onCancel={() => void closeEditor()}
               />
             ) : null}
           </Sheet>
@@ -558,32 +560,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     dateChanged || descriptionChanged || priority !== goal.priority || debt.some(({ changed }) => changed)
   const dirty = Object.keys(changes).length > 0 || (rawChanged && invalid)
   const saveEnabled = !disabled && dirty
-  useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
-
-  const discard = useCallback(() => {
-    setDescriptionDraft(null)
-    setDateDraft(null)
-    setPriorityDraft(null)
-    setDebtDrafts({})
-    setNameDraft(null)
-    setTargetDraft(null)
-    setMonthlyDraft(null)
-    setFailure(null)
-  }, [])
-  const confirmDiscard = useCallback((then?: () => void) => {
-    Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('goalDetail.editor.discard'), style: 'destructive', onPress: () => { discard(); then?.() } },
-    ])
-  }, [discard, t])
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!dirty || disabled) return false
-      confirmDiscard()
-      return true
-    })
-    return () => subscription.remove()
-  }, [confirmDiscard, dirty, disabled])
+  useReportDirty(dirty, onDirtyChange)
 
   const save = async () => {
     if (!saveEnabled) return
@@ -648,7 +625,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
       <Field label={t('goalCreate.description')} value={description} editable={!disabled} maxLength={500} onChange={changeDescription} />
       <View style={styles.formActions}>
         <Button block disabled={!saveEnabled} label={pending ? t('goalDetail.editor.saving') : t('goalDetail.editor.save')} loading={pending} onPress={save} />
-        <Button block label={t('common.cancel')} onPress={() => (dirty ? confirmDiscard(onCancel) : onCancel())} variant="secondary" />
+        <Button block label={t('common.cancel')} onPress={onCancel} variant="secondary" />
       </View>
     </View>
   )

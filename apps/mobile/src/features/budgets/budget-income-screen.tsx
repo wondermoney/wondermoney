@@ -15,6 +15,7 @@ import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { useSaveCheck } from '@/lib/api/use-save-check'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -34,6 +35,8 @@ export type BudgetIncomeViewState =
 type Props = Readonly<{
   state: BudgetIncomeViewState
   pending: boolean
+  /** Something differs from what the form opened with. An income that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSave: (income: BudgetIncomeWrite) => Promise<void>
@@ -65,7 +68,7 @@ export function BudgetIncomeScreen(props: Props) {
   )
 }
 
-function IncomeForm({ income, currency, pending, onBack, onSave, isSaved, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string }>) {
+function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, isSaved, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string }>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -75,6 +78,8 @@ function IncomeForm({ income, currency, pending, onBack, onSave, isSaved, onDele
   const [cadence, setCadence] = useState<Cadence>(recurrence)
   const [failure, setFailure] = useState<BudgetIncomeFailure | null>(null)
   const saveCheck = useSaveCheck()
+  const changed = useChangedSinceOpening([name, amount, cadence])
+  useReportDirty(changed && !saveCheck.blocksSave && saveCheck.status !== 'found', onDirtyChange)
 
   const payment = parseNumberInput(amount, locale)
   const recurring = cadence === ONE_TIME ? { isRecurrent: false } : { isRecurrent: true, recurrency: cadence }

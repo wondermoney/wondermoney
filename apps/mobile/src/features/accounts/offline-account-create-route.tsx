@@ -1,10 +1,10 @@
-import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -22,9 +22,7 @@ export function OfflineAccountCreateRoute() {
   // The new account opens on its first transactions when the list shows which one it is.
   const created = useCreatedAccount()
   const router = useRouter()
-  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
-  const disablePrevention = usePreventRemove(create.isPending && !navigationUnlocked)
-  const unlockNavigation = () => { setNavigationUnlocked(true); disablePrevention() }
+  const guard = useDiscardGuard({ busy: create.isPending })
 
   if (options.isAccessTransition) return null
   if (!options.currencies.data && !create.unknownGuard) {
@@ -40,13 +38,14 @@ export function OfflineAccountCreateRoute() {
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={create.isPending}
     unknownGuard={create.unknownGuard}
-    onBack={() => router.replace('/accounts' as Href)}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/accounts' as Href))}
     onConfirm={async (payload) => {
       try {
         const before = created.snapshot()
         await create.mutateAsync(payload)
+        guard.release()
         const accountKey = await created.find(before)
-        unlockNavigation()
         router.replace(afterAccountCreated(params.then, '/accounts', accountKey))
         return null
       } catch (error) {

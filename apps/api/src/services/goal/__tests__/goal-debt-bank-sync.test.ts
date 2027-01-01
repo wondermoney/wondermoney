@@ -5,11 +5,12 @@ vi.mock('@service/transaction/transaction-deterministic-categorization.service',
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
 
-import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { GoalType } from '@entity/Goal';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
@@ -43,20 +44,22 @@ describe('a debt goal whose payment the bank sync changes', () => {
   });
 
   /** The bank's row of a payment to the lender: pending, or booked on `booked`. */
-  const payment = (input: { amount?: string; booked?: number; day: number; name?: string }) => ({
+  const payment = (input: { amount?: string; booked?: number; currency?: string; day: number; name?: string }) => ({
     ...(input.booked ? { booking_date: october(input.booked), entry_reference: `booked-${input.booked}` } : { transaction_id: `pending-${input.day}` }),
     credit_debit_indicator: 'DBIT',
     creditor: { name: input.name ?? 'Card Lender' },
     remittance_information: [`PAGAMENTO ${(input.name ?? 'Card Lender').toUpperCase()}`],
     status: input.booked ? 'BOOK' : 'PDNG',
-    transaction_amount: { amount: input.amount ?? '400.00', currency: 'EUR' },
+    transaction_amount: { amount: input.amount ?? '400.00', currency: input.currency ?? 'EUR' },
     value_date: october(input.booked ?? input.day),
   });
 
-  /** A debt of 1000, its goal made on 1 October with 800 reserved, and a bank account. */
-  async function setUp() {
+  /** A debt of 1000, its goal made on 1 October with 800 reserved, and a bank account, both in `code`. Their owner's money is in euros. */
+  async function setUp(code = 'EUR') {
     const em = db.em();
     const household = await seedHousehold(em);
+    const own = await currencyFor(em, code);
+    if (own !== household.currency) em.create(ExchangeRate, { date: new Date('2026-10-01T00:00:00Z'), fromCurrency: own, rate: 0.9, toCurrency: household.currency }, { partial: true });
     const { appuser, tenant } = household;
     for (const name of ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT']) {
       if (!(await em.findOne(TransactionType, { name }))) em.create(TransactionType, { displayName: name, name }, { partial: true });
@@ -65,11 +68,11 @@ describe('a debt goal whose payment the bank sync changes', () => {
     const accessValidUntil = new Date('2027-01-01T00:00:00Z');
     const bank = em.create(BankConnection, { accessValidUntil, appuserKey: appuser, externalId: session, provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: tenant }, { partial: true });
     const connection = em.create(EnableBankingConnection, { accessValidUntil, appuserKey: appuser, aspspCountry: 'PT', aspspName: 'Test Bank', bankConnectionKey: bank, sessionId: session, state: `state-${session}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: tenant }, { partial: true });
-    const account = em.create(Account, { accountId: `eb-${session}`, accountName: 'Checking', accountOwnerAppuserKey: appuser, appuserCurrencyBalance: 10_000, balance: 10_000, bankConnectionKey: bank, closed: false, currencyKey: household.currency, enableBankingConnectionKey: connection, isPrivate: false, tenantKey: tenant, transactionsRefreshedAt: new Date() }, { partial: true });
+    const account = em.create(Account, { accountId: `eb-${session}`, accountName: 'Checking', accountOwnerAppuserKey: appuser, appuserCurrencyBalance: 10_000, balance: 10_000, bankConnectionKey: bank, closed: false, currencyKey: own, enableBankingConnectionKey: connection, isPrivate: false, tenantKey: tenant, transactionsRefreshedAt: new Date() }, { partial: true });
     await em.flush();
 
     const context = { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey };
-    const currency = { currencyKey: household.currency.currencyKey };
+    const currency = { currencyKey: own.currencyKey };
     const service = () => new GoalService(db.em());
     const { goalKey } = await service().createGoal({ ...context, ...currency, currentBalance: 1000, name: 'Card', targetAmount: 1000, type: GoalType.DEBT_PAYDOWN });
     await service().assignMoneyToGoal({ ...context, amount: 800, goalKey });
@@ -133,6 +136,18 @@ describe('a debt goal whose payment the bank sync changes', () => {
     await goal.link((await goal.rows())[0]);
     await goal.sync([payment({ amount: '398.00', booked: 5, day: 4 })]);
     await expect(goal.stored()).resolves.toEqual([{ amount: -398, date: '2026-10-05', status: 'BOOKED' }]);
+    await expect(goal.owed()).resolves.toBe(602);
+  });
+
+  it('counts it in the goal\'s currency when that is the account\'s and not the person\'s', async () => {
+    const goal = await setUp('USD');
+    on(4);
+    await goal.sync([payment({ currency: 'USD', day: 4 })]);
+    await goal.link((await goal.rows())[0]);
+    await expect(goal.owed()).resolves.toBe(600);
+    await goal.sync([payment({ amount: '398.00', booked: 5, currency: 'USD', day: 4 })]);
+    const [row, ...others] = await goal.rows();
+    expect([others.length, Number(row?.settlementAmount), Number(row?.appuserSettlementAmount)]).toEqual([0, -398, -358.2]);
     await expect(goal.owed()).resolves.toBe(602);
   });
 

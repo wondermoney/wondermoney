@@ -1,0 +1,40 @@
+name: transfer-amount-question-web
+title: Change a transfer whose added entry was corrected by hand
+steps:
+  - on: app
+    # The only payment of this merchant. The entry added with it has none, so it is left out.
+    open: /en/accounts/transactions?merchant=savings
+    do:
+      - wait: { for: Monthly savings, timeout: 30000 }
+      - wait: { ms: 1400 }
+      - tap: { id: atlas-row-menu }
+      - tap: { id: atlas-edit }
+      - wait: { for: { id: atlas-edit-amount } }
+      - type: { into: { id: atlas-edit-amount }, text: '150' }
+      - tap: Save
+      - wait: { for: Update the incoming transaction? }
+    screen: transfer-amount-question
+    landmarks: [Update the incoming transaction?, Keep, Update]
+  # Nothing was saved, and the new amount is still in the editor.
+  - on: app
+    do:
+      - tap: { id: atlas-question-cancel }
+      - wait: { ms: 1400 }
+    screen: transfer-amount-draft
+    landmarks: [{ id: atlas-edit-amount }, Save]
+    expect:
+      - notVisible: Update the incoming transaction?
+  - on: app
+    do:
+      - tap: Save
+      - wait: { for: Update the incoming transaction? }
+      - tap: Update
+      # Saving shows no message.
+      - wait: { ms: 5000 }
+  - on: app
+    open: /en/accounts/transactions
+    do:
+      - wait: { for: Incoming transfer, timeout: 30000 }
+      - wait: { ms: 1400 }
+    screen: transfer-amount-updated
+    landmarks: [Incoming transfer, Monthly savings]

@@ -94,3 +94,34 @@ test("nothing to spend prints no share, and a carried overspend fills the bar", 
     "width:100%;",
   );
 });
+
+test("a month with a plan never says nothing is planned, whatever its adjustment took out", () => {
+  const text = (props: Parameters<typeof lead>[0]) => {
+    const { container } = lead(props);
+    const content = container.textContent ?? "";
+    cleanup();
+    return content;
+  };
+  assert.match(text({ planned: 50, available: 0 }), /Nothing available/);
+  assert.match(text({ planned: 50, available: -10 }), /Nothing available/);
+  assert.match(text({ planned: 0 }), /Nothing planned/);
+  assert.match(text({ planned: 0, available: -10 }), /Nothing planned/);
+});
+
+test("the share names the available amount when that is more or less than the plan", () => {
+  const more = lead({ planned: 50, available: 450, spent: 90 });
+  assert.match(
+    more.container.textContent ?? "",
+    /20% of the available amount spent/,
+  );
+  cleanup();
+  const less = lead({ planned: 50, available: 20, spent: 5 });
+  assert.match(
+    less.container.textContent ?? "",
+    /25% of the available amount spent/,
+  );
+  cleanup();
+  // What floating point leaves of a carry and an adjustment that cancel out is no difference.
+  const same = lead({ planned: 0.3, available: 0.1 + 0.2, spent: 0.15 });
+  assert.match(same.container.textContent ?? "", /50% of the plan spent/);
+});

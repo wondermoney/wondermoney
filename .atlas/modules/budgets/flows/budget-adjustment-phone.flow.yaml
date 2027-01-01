@@ -1,0 +1,23 @@
+name: budget-adjustment-phone
+title: Correct what a category that rolls over has this month
+steps:
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Rolling plan, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Rolling plan
+      - wait: { for: '+€400.00 adjustment', timeout: 30000 }
+      - scroll: { to: '+€400.00 adjustment' }
+    screen: budget-adjustment-line
+    # The amount and the word are two texts in the page's tree.
+    landmarks: ['+€400.00', adjustment]
+  - on: app
+    do:
+      - tap: { id: budget-category-menu }
+      - tap: Edit
+      - wait: { for: Adjustment this month }
+      - scroll: { to: Adjustment this month }
+    screen: budget-adjustment-edit
+    landmarks: [Adjustment this month, Take out]

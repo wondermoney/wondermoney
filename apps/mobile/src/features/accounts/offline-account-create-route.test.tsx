@@ -1,4 +1,5 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 
 import { OfflineAccountCreateRoute } from './offline-account-create-route'
 
@@ -34,10 +35,10 @@ const mockScreen = jest.fn()
 const mockSnapshot = jest.fn()
 const mockFindCreated = jest.fn()
 jest.mock('./use-created-account', () => ({ useCreatedAccount: () => ({ snapshot: mockSnapshot, find: mockFindCreated }) }))
-jest.mock('./offline-account-create-screen', () => ({ OfflineAccountCreateScreen: (props: { quickAdd?: boolean; onConfirm: (payload: unknown) => Promise<unknown>; onCheckAccounts: () => Promise<void> }) => {
+jest.mock('./offline-account-create-screen', () => ({ OfflineAccountCreateScreen: (props: { quickAdd?: boolean; onConfirm: (payload: unknown) => Promise<unknown>; onCheckAccounts: () => Promise<void>; onBack: () => void; onDirtyChange?: (dirty: boolean) => void }) => {
   mockScreen(props)
   const Native = jest.requireActual<typeof import('react-native')>('react-native')
-  return <><Native.Pressable accessibilityRole="button" accessibilityLabel="Confirm" onPress={() => void props.onConfirm({ name: 'Cash', currentBalance: 1, currencyId: 151 })}><Native.Text>Confirm</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Check" onPress={() => void props.onCheckAccounts()}><Native.Text>Check</Native.Text></Native.Pressable></>
+  return <><Native.Pressable accessibilityRole="button" accessibilityLabel="Confirm" onPress={() => void props.onConfirm({ name: 'Cash', currentBalance: 1, currencyId: 151 })}><Native.Text>Confirm</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Check" onPress={() => void props.onCheckAccounts()}><Native.Text>Check</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Change a value" onPress={() => props.onDirtyChange?.(true)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close form" onPress={props.onBack} /></>
 } }))
 
 describe('manual account creation route', () => {
@@ -99,6 +100,26 @@ describe('manual account creation route', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Check' }))
     expect(mockReconcile).toHaveBeenCalledTimes(1)
     expect(mockReplace).toHaveBeenCalledWith('/accounts')
+  })
+
+  it('asks before it closes a changed form, not an untouched or a saved one', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const view = await render(<OfflineAccountCreateRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Change a value' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Close form' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+    await act(async () => alert.mock.lastCall?.[2]?.[0]?.onPress?.())
+
+    // Saved, and the list is still being read for the new account.
+    mockMutate.mockResolvedValue(undefined)
+    mockFindCreated.mockReturnValue(new Promise(() => undefined))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Close form' }))
+    expect(mockReplace).toHaveBeenCalledWith('/accounts')
+    expect(alert).toHaveBeenCalledTimes(1)
+    alert.mockRestore()
   })
 
   it('registers a pending navigation removal lock', async () => {

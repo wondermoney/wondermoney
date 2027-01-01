@@ -4,7 +4,7 @@
 
 Goals are budget-backed reserves. They track what money is for, not where money is held. Account balances remain the source of truth for where money lives; goal activity records are the source of truth for goal progress.
 
-V1 supports save-up goals and spending from goals. It intentionally does not support account-balance-only goals, debt payoff strategies, investment projections, or funding a transaction in another currency than the goal's.
+V1 supports save-up goals and spending from goals. It intentionally does not support account-balance-only goals, debt payoff strategies, investment projections, or funding a transaction that has no amount in the goal's currency.
 
 ## How money is linked to goals
 
@@ -49,6 +49,17 @@ This means:
 - the funded amount cannot exceed the transaction remaining amount,
 - the funded amount cannot exceed the goal available balance, and
 - the goal balance is reduced separately through the ledger.
+
+#### Currencies
+
+A funding is in the goal's currency. A transaction stores two amounts: the settled one, in its account's currency, and `appuserSettlementAmount`, in its owner's main currency. A goal can pay when its currency is that of either (`payableIn` in `services/goal/goal-payment.ts`); any other answers 400 `goal_currency_not_payable`. So does:
+
+- the owner's currency while the converted amount is missing. The account's currency can pay.
+- a row's own currency while it still waits to be converted into its account's.
+
+Fundings in both currencies can pay for one transaction. Their amounts are never added up. Each is a share of the transaction's amount in its own currency, and the shares together are at most 1. What is left for a goal is the amount in its currency less the other fundings' shares of it, rounded down to the currency's smallest amount for display. More answers 400 `goal_funding_exceeds_transaction`, with the most the goal can pay in `details.max` and `details.currency`. No other exchange rate is used.
+
+An estimated converted amount can be paid. When either stored amount changes, what left the goals stays and only the shares move; if they then cover more than the transaction, nothing more can be added. Nothing more can be added either while a funding is in a currency the transaction no longer has an amount in, which happens when its owner changed main currency and the bank sent it again: that share isn't known.
 
 Undoing transaction funding sets `GoalTransactionFunding.reversedAt` and creates a `transaction_funding_reversed` activity. Do not delete ledger history to undo goal funding.
 
@@ -153,7 +164,7 @@ Non-money/audit types:
 - The first balance of a goal that has paid nothing includes nothing of the day it is entered, so the day before is stored. Every later one stores the day itself.
 - The day is the one in the request's `timezone`, else UTC.
 - Without these two (goals from before it was recorded), the larger of the lowered balance and all spending counts as paid. Without a balance, the target amount and all spending are used.
-- Unlinked fundings do not count. A payment counts for no more than its present amount less its refunds, shared among the goals that funded it, and is compared in the goal's currency. One that is deleted or expired counts nothing; a hidden one counts.
+- Unlinked fundings do not count. A payment counts for no more than its present amount less its refunds, shared among the goals that funded it by the share each paid, and is compared in the goal's currency (see [Currencies](#currencies)). One that is deleted or expired counts nothing; a hidden one counts.
 
 - It is worked out for the whole household (`loadGoalSpending`), payments on accounts the member asking cannot see included, so every member reads one figure. Only totals of it leave the API.
 - An export leaves some payments out (deleted, or on an account the member cannot see). For those the goal's activity carries `countedAmount`, what still counts, and `inBalanceWhenSpent`, and a restore reads the figures from them.
@@ -263,6 +274,7 @@ yarn migrate:dev:check
 - No account-balance-only goals.
 - No debt payoff strategies.
 - No investment/retirement projections.
-- No funding of a transaction in another currency than the goal's.
+- No funding of a transaction whose account and converted amount are both in other currencies than the goal's.
+- The mobile app can't fund a transaction from a goal.
 - No automatic transaction rules.
 - No reciprocal goal-to-goal/category movement accounting.

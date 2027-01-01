@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { BudgetMoveRequest } from "@wondermoney/shared/budget-recurrence";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
@@ -29,9 +30,12 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
   save: vi.fn(),
   move: vi.fn(),
+  read: vi.fn(),
   track: vi.fn(),
 }));
-vi.mock("@/lib/api/api", () => ({ default: { post: state.move } }));
+vi.mock("@/lib/api/api", () => ({
+  default: { get: state.read, post: state.move },
+}));
 vi.mock("@/lib/analytics/track", () => ({ track: state.track }));
 vi.mock("@/lib/privacy/usePrivacyMode", () => ({
   usePrivacyMode: () => ({ hidden: state.hidden }),
@@ -204,6 +208,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+  for (const request of [state.move, state.read, state.refresh])
+    request.mockReset();
   localStorage.clear();
 });
 const review = () =>
@@ -590,6 +596,150 @@ test("a failed move shows at once, keeps the typed amount and never claims that 
   target.category_budgeted_amount = 105;
   refresh();
   assert.equal(screen.getByRole("alert").textContent, budgetMove.failed);
+});
+
+const networkError = () => new Error("Network Error");
+
+/**
+ * The form with €4 typed, over an API that keeps the plans: it refuses a move that names other
+ * figures than the stored ones, and answers a read with them. `refreshPage` is the page reading
+ * them too.
+ */
+async function openMoveOnServer() {
+  const page = await openMove();
+  const { data, user, refresh } = page;
+  const plans = { groceries: 100, lunch: 600 };
+  const stored = () => {
+    const month = structuredClone(data);
+    month.budget.categories[1]!.category_budgeted_amount = plans.groceries;
+    month.budget.categories[2]!.category_budgeted_amount = plans.lunch;
+    return month;
+  };
+  const save = async (
+    _url: string,
+    { amount, source, target }: BudgetMoveRequest,
+  ) => {
+    if (source.planned !== plans.lunch || target.planned !== plans.groceries)
+      throw conflict;
+    plans.lunch -= amount;
+    plans.groceries += amount;
+  };
+  state.move.mockImplementation(save);
+  state.read.mockImplementation(async () => ({ data: stored() }));
+  const type = async (amount: string) => {
+    await user.clear(moveAmount()!);
+    await user.type(moveAmount()!, amount);
+  };
+  await type("4");
+  return {
+    ...page,
+    plans,
+    /** The next move is saved, and its answer never arrives. */
+    loseAnswer: () =>
+      state.move.mockImplementationOnce(
+        async (...request: Parameters<typeof save>) => {
+          await save(...request);
+          throw networkError();
+        },
+      ),
+    type,
+    refreshPage: () => {
+      data.budget = stored().budget;
+      refresh();
+    },
+  };
+}
+
+test("a move that was saved without an answer closes the form and is not sent again", async () => {
+  const { loseAnswer, plans, user } = await openMoveOnServer();
+  loseAnswer();
+  await user.click(submitMove());
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.deepEqual(plans, { groceries: 104, lunch: 596 });
+  assert.deepEqual(state.read.mock.calls, [["/v1/budget/7/2027/1"]]);
+  assert.equal(state.refresh.mock.calls.length, 1);
+});
+
+test("a move that never arrived says that nothing moved, and can be sent again", async () => {
+  const { plans, user } = await openMoveOnServer();
+  state.move.mockRejectedValueOnce(networkError());
+  await user.click(submitMove());
+  await screen.findByText(budgetMove.notMoved);
+  assert.equal(moveAmount()!.value, "4");
+  assert.deepEqual(plans, { groceries: 100, lunch: 600 });
+
+  await user.click(submitMove());
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.deepEqual(plans, { groceries: 104, lunch: 596 });
+});
+
+test("while the month can't be read, a lost move is not sent again", async () => {
+  const { loseAnswer, plans, refreshPage, user } = await openMoveOnServer();
+  loseAnswer();
+  state.read.mockRejectedValueOnce(networkError());
+  state.read.mockRejectedValueOnce(networkError());
+  await user.click(submitMove());
+  await screen.findByText(budgetMove.failed);
+  // The page has the new plans, so the API would accept the same move again.
+  refreshPage();
+  await user.click(submitMove());
+  await waitFor(() => assert.equal(state.read.mock.calls.length, 2));
+  await screen.findByText(budgetMove.failed);
+  assert.equal(state.move.mock.calls.length, 1);
+
+  await user.click(submitMove());
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.equal(state.move.mock.calls.length, 1);
+  assert.deepEqual(plans, { groceries: 104, lunch: 596 });
+});
+
+test.each([
+  ["the same amount closes the form", "4"],
+  ["another amount asks to check the figures", "3"],
+])(
+  "a lost move that arrives after the month was read is not followed by a second: %s",
+  async (_name, amount) => {
+    const { plans, refreshPage, type, user } = await openMoveOnServer();
+    state.move.mockRejectedValueOnce(networkError());
+    await user.click(submitMove());
+    await screen.findByText(budgetMove.notMoved);
+
+    Object.assign(plans, { groceries: 104, lunch: 596 });
+    refreshPage();
+    // "Nothing was moved" is no longer true.
+    assert.equal(screen.getByRole("alert").textContent, budgetMove.failed);
+    await type(amount);
+    await user.click(submitMove());
+    if (amount === "4") {
+      await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+    } else {
+      await screen.findByText(budgetMove.stale);
+      // What is still over, in place of the amount typed for the old figures.
+      assert.equal(moveAmount()!.value, "1");
+    }
+    assert.equal(state.move.mock.calls.length, 1);
+    assert.deepEqual(plans, { groceries: 104, lunch: 596 });
+  },
+);
+
+test("a lost move on a month someone else changed shows the new figures", async () => {
+  const { plans, user } = await openMoveOnServer();
+  state.move.mockImplementationOnce(async () => {
+    plans.lunch = 500;
+    throw networkError();
+  });
+  await user.click(submitMove());
+  await screen.findByText(budgetMove.stale);
+  assert.equal(moveAmount()!.value, "5");
+  assert.equal(state.move.mock.calls.length, 1);
+});
+
+test("a refused move is an answer, so the month is not read to check it", async () => {
+  const { plans, user } = await openMoveOnServer();
+  plans.lunch = 500;
+  await user.click(submitMove());
+  await screen.findByText(budgetMove.stale);
+  assert.equal(state.read.mock.calls.length, 0);
 });
 
 test("turning the move off leaves the page under it mounted", async () => {

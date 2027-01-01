@@ -66,7 +66,7 @@ describe("learn content files", () => {
   });
 
   it("holds the guides and glossary terms the site was built from", () => {
-    // 8 guides and 40 terms each in en and pt, exported from the CMS; no monthly items yet.
+    // 8 guides and 40 terms each in en and pt, exported from the CMS.
     expect(guides.entries.length).toBeGreaterThanOrEqual(16);
     expect(glossary.entries.length).toBeGreaterThanOrEqual(80);
   });

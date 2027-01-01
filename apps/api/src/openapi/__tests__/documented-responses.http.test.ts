@@ -19,6 +19,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { Loan } from '@entity/Loan';
+import { RecurringSeries } from '@entity/RecurringSeries';
 import { Tag } from '@entity/Tag';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import accountRoutes from '@route/account';
@@ -28,6 +29,7 @@ import configRoutes from '@route/configs';
 import goalRoutes from '@route/goal';
 import loanRoutes from '@route/loan';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 
 import { OPERATIONS } from '../route-catalog';
 
@@ -111,6 +113,26 @@ describe('documented responses match the API', () => {
     const { budget } = await addBudget(db.em(), household, { lines: [{ amount: 100, category, year: thisYear }] });
     const january = await db.em().findOneOrFail(BudgetTemplateCategory, { budgetKey: { budgetKey: budget.budgetKey }, month: 1 });
     return { budget, category, january };
+  };
+
+  /**
+   * A budget that fills every part of a month, a year and a forecast: an account, spending in a
+   * subcategory that rolls over with an adjustment, a recurring payment expected in another, an
+   * income, and a goal the budget counts.
+   */
+  const fullBudget = async (household: Household) => {
+    const em = db.em();
+    const food = await addCategory(em, household, 'Food');
+    const groceries = await addCategory(em, household, 'Groceries', food);
+    const restaurants = await addCategory(em, household, 'Restaurants', food);
+    const line = { accounts: [household.account], year: thisYear };
+    const { budget } = await addBudget(em, household, { lines: [{ ...line, adjustment: 20, amount: 100, category: groceries, rolloverEnabled: true }, { ...line, amount: 50, category: restaurants }] });
+    await addTransaction(em, household, { amount: -30, category: groceries, date: new Date(), status: 'BOOKED' });
+    em.create(RecurringSeries, { accountKey: household.account, amountType: RecurringAmountType.fixed, appuserKey: household.appuser, averageAmount: 12, cadence: RecurringCadence.weekly, categoryKey: restaurants, confidenceScore: 100, currencyKey: household.currency, displayName: 'Meal box', expectedAmount: 12, nextExpectedAt: new Date(Date.now() + 86_400_000), normalizedMerchantKey: 'meal box', status: RecurringSeriesStatus.confirmed, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+    await budgets.as(household.appuser).post(`/v1/budget/${budget.budgetKey}/incomes`).send({ incomes: [{ amount: 1850.5, isRecurrent: true, name: 'Net salary', recurrency: 'MONTHLY' }] }).expect(200);
+    await createGoal(household, { monthlyContributionTarget: 50, name: 'Holiday', targetAmount: 500 });
+    return budget;
   };
 
   /**
@@ -360,6 +382,49 @@ describe('documented responses match the API', () => {
     {
       call: (household) => budgets.as(household.appuser).post('/v1/budget').send({ houseHoldSize: 1 }),
       route: 'POST /v1/budget',
+    },
+    {
+      call: async (household) => {
+        await fullBudget(household);
+        return budgets.as(household.appuser).get('/v1/budget');
+      },
+      route: 'GET /v1/budget',
+    },
+    {
+      call: async (household) => {
+        await fullBudget(household);
+        return budgets.as(household.appuser).get('/v1/budget/full');
+      },
+      route: 'GET /v1/budget/full',
+    },
+    {
+      call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}`),
+      route: 'GET /v1/budget/:budgetKey',
+    },
+    {
+      call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}/${thisYear}/${new Date().getMonth() + 1}`),
+      route: 'GET /v1/budget/:budgetKey/:year/:month',
+    },
+    {
+      call: async (household) => {
+        const category = await addCategory(db.em(), household, 'Groceries', await addCategory(db.em(), household, 'Food'));
+        const { budget } = await addBudget(db.em(), household, { lines: [{ amount: 100, category, year: thisYear - 1 }] });
+        return budgets.as(household.appuser).get(`/v1/budget/${budget.budgetKey}/${thisYear - 1}/6`);
+      },
+      route: 'GET /v1/budget/:budgetKey/:year/:month',
+      variant: 'a past month, without accounts, incomes or goals',
+    },
+    {
+      call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}/${thisYear}`),
+      route: 'GET /v1/budget/:budgetKey/:year',
+    },
+    {
+      call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}/${thisYear}/until/12`),
+      route: 'GET /v1/budget/:budgetKey/:year/until/:month',
+    },
+    {
+      call: async (household) => budgets.as(household.appuser).get(`/v1/budget/${(await fullBudget(household)).budgetKey}/forecast?months=3`),
+      route: 'GET /v1/budget/:budgetKey/forecast',
     },
     {
       call: async (household) => {

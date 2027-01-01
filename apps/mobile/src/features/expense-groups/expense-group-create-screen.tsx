@@ -11,6 +11,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
 import type { SaveCheck } from '@/lib/api/use-save-check'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -31,6 +32,8 @@ export type ExpenseGroupCreateScreenProps = Readonly<{
   saveCheck?: SaveCheck
   error: string | null
   onSubmit: (draft: CreateGroupDraft) => void
+  /** Something differs from what the form opened with. A group that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onClose: () => void
 }>
 
@@ -39,7 +42,7 @@ export type ExpenseGroupCreateScreenProps = Readonly<{
  * their own; other household members join as themselves, and anyone else by name, with an email
  * kept only for reference (nothing is ever sent to it).
  */
-export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidates, pending, saveCheck, error, onSubmit, onClose }: ExpenseGroupCreateScreenProps) {
+export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidates, pending, saveCheck, error, onSubmit, onDirtyChange, onClose }: ExpenseGroupCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const palette = usePalette()
@@ -51,6 +54,8 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
   const [people, setPeople] = useState<readonly PersonLine[]>([])
   const [nextId, setNextId] = useState(1)
   const [touched, setTouched] = useState(false)
+  const changed = name !== '' || currency !== defaultCurrency || household.length > 0 || people.length > 0
+  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
 
   const nameMissing = name.trim() === ''
   const personErrors = people.map((person) => ({

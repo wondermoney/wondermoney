@@ -128,7 +128,11 @@ export function BudgetIncomeSection({
     try {
       await write();
     } catch (error) {
-      if (isSaveUnconfirmedError(error)) return false;
+      if (isSaveUnconfirmedError(error)) {
+        // The list behind the dialog comes with the page: read it again, so the income shows if it was saved.
+        router.refresh();
+        return false;
+      }
       if (notifyIfRateLimited(error)) return false;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
@@ -347,7 +351,10 @@ export function BudgetIncomeSection({
 }
 
 /** An income as its editor takes it: the amount of one payment, not the monthly equivalent. */
-const editableIncome = (income: BudgetIncome, currency: string): IncomeData => ({
+const editableIncome = (
+  income: BudgetIncome,
+  currency: string,
+): IncomeData => ({
   id: String(income.budgetTemplateIncomeKey),
   name: income.name,
   amount: incomePayment(income.amount, paymentsPerYear(income), currency),
