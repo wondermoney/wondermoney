@@ -1,9 +1,13 @@
+import path from 'node:path'
+
+import { createCanvas, GlobalFonts } from '@napi-rs/canvas'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert } from 'react-native'
+import { Alert, StyleSheet } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { themeTokens } from '@/theme/tokens'
 
 import { AccountEditScreen, createAccountMetadataChanges, createCreditCardChanges, type AccountEditModel } from './account-edit-screen'
 import type { AccountSharesDto } from './account-sharing-contract'
@@ -163,6 +167,30 @@ describe('per-member sharing', () => {
     expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true)
   })
 
+  // On Android "Inhaber" was cut to "nha…" beside its member with bold, very large text.
+  it('shows a whole role, under the name when it does not fit beside it (#2750)', async () => {
+    const { view } = await renderEditor({ sharing: loadedSharing({ canManage: false }) })
+    const styleOf = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never)
+    for (const role of ['Owner', 'Can edit', 'Can view']) {
+      const text = view.getByText(role)
+      expect(text.props.numberOfLines).toBeUndefined()
+      // As wide as its words, and then to the row's end.
+      expect(styleOf(text)).toMatchObject({ flexGrow: 1, flexShrink: 0, maxWidth: '100%', textAlign: 'right' })
+      expect(styleOf(text.parent!)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
+    }
+  })
+
+  it.each(['en', 'es', 'pt-PT', 'fr', 'de', 'it'])('has room for the words of every role in bold at twice the text size on a narrow phone, in %s', async (locale) => {
+    const i18n = await initMobileI18n(locale)
+    GlobalFonts.registerFromPath(path.resolve(__dirname, '../../../assets/fonts/Geist-Variable.ttf'), 'GeistRoles')
+    const ctx = createCanvas(400, 100).getContext('2d')
+    ctx.font = `700 ${themeTokens.typography.scale.body.fontSize * 2}px GeistRoles`
+    // The page's sides, the group's border and the row's own inset.
+    const row = 320 - 2 * (themeTokens.layout.screenPadding + 1 + themeTokens.spacing[4])
+    const words = ['owner', 'choices.hidden', 'choices.read', 'choices.write'].flatMap((role) => i18n.t(`accountEdit.sharing.${role}`).split(' '))
+    expect(words.filter((word) => ctx.measureText(word).width > row)).toEqual([])
+  })
+
   it('offers a viewer only Hidden and Can view, and a member all three', async () => {
     const { view } = await renderEditor({ sharing: loadedSharing(), onSaveSharing: jest.fn() })
     await fireEvent.press(view.getByRole('button', { name: 'Access for Eva, Can view' }))
@@ -212,7 +240,7 @@ describe('per-member sharing', () => {
     const { view } = await renderEditor({ state: { status: 'loaded', model: sharedModel }, sharing: loadedSharing({ canManage: false }), onSaveSharing: jest.fn() })
     expect(view.queryByRole('button', { name: /^Access for/ })).not.toBeOnTheScreen()
     expect(view.getByLabelText('Rui, Can edit')).toBeOnTheScreen()
-    expect(view.getByLabelText('Eva, Can view')).toBeOnTheScreen()
+    expect(view.getByLabelText('Eva, Can view, Viewers can only view, never edit.')).toBeOnTheScreen()
     expect(view.getByText(/Only the account's owner or the household owner can change/)).toBeOnTheScreen()
   })
 

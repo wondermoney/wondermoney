@@ -283,7 +283,7 @@ describe('form row labels', () => {
       expect(node.props.numberOfLines).toBeUndefined()
       expect(StyleSheet.flatten(node.props.style)).toMatchObject({ flexShrink: 0 })
     }
-    expect(StyleSheet.flatten(view.getByText('A very long chosen value that must give way').props.style)).toMatchObject({ flex: 1, minWidth: 0 })
+    expect(StyleSheet.flatten(view.getByText('A very long chosen value that must give way').props.style)).toMatchObject({ flexGrow: 1, width: 0, minWidth: 0 })
     expect(StyleSheet.flatten(view.getByLabelText('Opening/current balance').props.style)).toMatchObject({ flexGrow: 1, width: 0, minWidth: 0 })
   })
 })

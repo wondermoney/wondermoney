@@ -117,13 +117,13 @@ export function AccountSharingPlaceholder({ status, onRetry }: { status: 'loadin
   )
 }
 
-/** A form row that only reads: the member on the left, their access on the right. */
+/** A form row that only reads: the member on the left, their access on the right, or below when they don't fit together. */
 function StaticRow({ label, value, hint }: { label: string; value: string; hint?: string | null }) {
   return (
-    <View accessibilityLabel={`${label}, ${value}`} accessible>
+    <View accessibilityLabel={[label, value, hint].filter(Boolean).join(', ')} accessible>
       <View style={styles.row}>
         <Text style={styles.label} variant="body">{label}</Text>
-        <Text numberOfLines={1} style={styles.value} tone="muted" variant="body">{value}</Text>
+        <Text style={styles.value} tone="muted" variant="body">{value}</Text>
       </View>
       {hint ? <FormRowNote>{hint}</FormRowNote> : null}
     </View>
@@ -135,11 +135,15 @@ const styles = StyleSheet.create({
   row: {
     minHeight: FORM_ROW_HEIGHT,
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'center',
     alignItems: 'center',
-    gap: themeTokens.spacing[4],
+    columnGap: themeTokens.spacing[4],
+    rowGap: themeTokens.spacing[1],
     paddingHorizontal: themeTokens.spacing[4],
     paddingVertical: themeTokens.spacing[2],
   },
   label: { flexShrink: 0, maxWidth: '66%' },
-  value: { flex: 1, minWidth: 0, textAlign: 'right' },
+  // It must not shrink: on Android a text that can stays beside the name, cut.
+  value: { flexGrow: 1, flexShrink: 0, maxWidth: '100%', textAlign: 'right' },
 })
