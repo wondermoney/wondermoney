@@ -3723,6 +3723,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Les catégories de votre budget contiennent déjà {{amount}}. Cet argent est toujours compris dans « Disponible à affecter ».",
+      "moreThanAvailable": "Les catégories de budget contiennent déjà {{amount}}, plus que le montant disponible à affecter.",
+      "incomplete": "Certaines dépenses n’ont pas pu être converties : ce montant n’est pas exact."
+    },
     "contribution": {
       "review": "Vérifier la contribution",
       "dismiss": "Masquer ce mois-ci",

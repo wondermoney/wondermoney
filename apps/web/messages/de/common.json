@@ -2446,6 +2446,11 @@
   "got-it": "Verstanden",
   "demo-mode-restricted": "In diesem Modus sind einige Aktionen nicht möglich.",
   "goals": {
+    "held-in-budget": {
+      "line": "In Ihren Budgetkategorien liegen bereits <money></money>. Dieses Geld ist weiterhin in „Für Ziele verfügbar“ enthalten.",
+      "more-than-available": "In den Budgetkategorien liegen bereits <money></money>, mehr als für Ziele verfügbar ist.",
+      "incomplete": "Einige Ausgaben konnten nicht umgerechnet werden. Dieser Betrag ist daher nicht genau."
+    },
     "contribution": {
       "review": "Einzahlung prüfen",
       "dismiss": "Diesen Monat ausblenden",

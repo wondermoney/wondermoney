@@ -1,3 +1,4 @@
+import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { isBudgetVsActualReportQueryForEpoch } from '@/features/reports/query-keys'
 
@@ -54,9 +55,10 @@ export const isBudgetContentQueryForEpoch = (queryKey: readonly unknown[], epoch
   && queryKey[2] === epochId
 )
 
-/** What a budget's own write changes: its screens, budget versus actual, and the pace Home's insights warn about. */
+/** What a budget's own write changes: its screens, budget versus actual, the pace Home's insights warn about, and what its categories hold beside the money for goals. */
 export const isBudgetWriteAffectedQueryForEpoch = (queryKey: readonly unknown[], epochId: number) => (
   isBudgetQueryForEpoch(queryKey, epochId)
   || isBudgetVsActualReportQueryForEpoch(queryKey, epochId)
   || isInsightsQueryForEpoch(queryKey, epochId)
+  || isAvailableToAssignQueryForEpoch(queryKey, epochId)
 )
