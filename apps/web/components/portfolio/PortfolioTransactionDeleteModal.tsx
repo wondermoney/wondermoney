@@ -54,9 +54,9 @@ const PortfolioTransactionDeleteModal = (
             type="button"
             color="danger"
             onClick={handleDelete}
-            disabled={deleteMutation.isPending}
+            loading={deleteMutation.isPending}
           >
-            {deleteMutation.isPending ? t("deleting") : t("delete")}
+            {t("delete")}
           </Button>
           <Button type="button" variant="outline" onClick={closeModal}>
             {t("cancel")}
