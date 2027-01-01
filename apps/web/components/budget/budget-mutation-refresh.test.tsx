@@ -147,7 +147,7 @@ test.each([
     .mockRejectedValueOnce(error)
     .mockRejectedValueOnce({ response: { status: 422 } })
     .mockResolvedValue(undefined);
-  renderWithClient(
+  const invalidated = renderWithClient(
     <BudgetEditModal
       isOpen
       onOpenChange={onOpenChange}
@@ -177,14 +177,16 @@ test.each([
         enMessages.saveUnconfirmed.title,
         {
           description: enMessages.saveUnconfirmed.repeatable,
-          id: "save-unconfirmed",
+          id: "budget-save-unconfirmed-4",
         },
       ],
     ]),
   );
   assert.equal(h.toastError.mock.calls.length, 0);
-  // It may have been saved, so what is behind the sheet is read again.
-  assert.equal(h.refresh.mock.calls.length, 1);
+  // It may have been saved, so what is behind the sheet is read again. Not the page itself: with the
+  // server down it would fail and take the sheet, and what was typed, with it.
+  assert.ok(touchesBudgetList(invalidated));
+  assert.equal(h.refresh.mock.calls.length, 0);
 
   await fill("Home", "Ours");
   const asOpened = {
@@ -201,7 +203,31 @@ test.each([
   await userEvent.click(save);
   await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
   assert.deepEqual(h.edit.mock.calls.slice(1), [[asOpened], [asOpened]]);
-  assert.deepEqual(h.toastDismiss.mock.calls, [["save-unconfirmed"]]);
+  assert.deepEqual(h.toastDismiss.mock.calls, [["budget-save-unconfirmed-4"]]);
+  assert.equal(h.refresh.mock.calls.length, 1);
+});
+
+test.each([
+  ["after a lost answer reads the page again", new Error("Network Error"), 1],
+  ["after a refusal does not", { response: { status: 422 } }, 0],
+])("closing the sheet %s", async (_what, error, refreshes) => {
+  const onOpenChange = vi.fn();
+  h.edit.mockRejectedValueOnce(error);
+  renderWithClient(
+    <BudgetEditModal isOpen onOpenChange={onOpenChange} budgetName="Home" budgetKey={4} />,
+  );
+  await userEvent.type(screen.getByRole("textbox", { name: /^Name/ }), "s");
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+  await vi.waitFor(() =>
+    assert.equal(
+      h.toastWarning.mock.calls.length + h.toastError.mock.calls.length,
+      1,
+    ),
+  );
+  assert.equal(h.refresh.mock.calls.length, 0);
+  await userEvent.keyboard("{Escape}");
+  assert.deepEqual(onOpenChange.mock.calls, [[false]]);
+  assert.equal(h.refresh.mock.calls.length, refreshes);
 });
 
 test("the budget name must have a non-whitespace character", async () => {

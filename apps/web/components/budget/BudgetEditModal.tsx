@@ -29,11 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import type { Budget, GoalCountingSetting } from "@/lib/api/budget/useBudgets";
 import useEditBudget from "@/lib/api/budget/useEditBudget";
-import {
-  isAnswerLost,
-  isDemoReadOnlyError,
-  SAVE_UNCONFIRMED_TOAST_ID,
-} from "@/lib/api/errors";
+import { isAnswerLost, isDemoReadOnlyError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { BUDGET_PERIOD_START_DAYS } from "@/lib/budget/period";
 import { useUnansweredFields } from "@/lib/query/useUnansweredFields";
@@ -133,6 +129,17 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   const router = useRouter();
   const notifyIfRateLimited = useRateLimitToast();
   const unanswered = useUnansweredFields<keyof FormSchema>();
+  // Its own, so that it never replaces or clears the warning of another form.
+  const unconfirmedToastId = `budget-save-unconfirmed-${budgetKey}`;
+  // The page behind may show an old budget. It is read again once the sheet closes: with the server
+  // down it fails, and its error would take the place of the sheet and of what was typed.
+  const [isPageStale, setIsPageStale] = useState(false);
+  const changeOpen = (open: boolean) => {
+    onOpenChange(open);
+    if (open || !isPageStale) return;
+    setIsPageStale(false);
+    router.refresh();
+  };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     const changes = {
@@ -170,9 +177,10 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
       if (isAnswerLost(error)) {
         toast.warning(t("saveUnconfirmed.title"), {
           description: t("saveUnconfirmed.repeatable"),
-          id: SAVE_UNCONFIRMED_TOAST_ID,
+          id: unconfirmedToastId,
         });
-        void invalidateBudgets(qc, { refresh: () => router.refresh() });
+        setIsPageStale(true);
+        void invalidateBudgets(qc);
         return;
       }
       if (notifyIfRateLimited(error)) return;
@@ -187,14 +195,15 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
       return;
     }
 
-    toast.dismiss(SAVE_UNCONFIRMED_TOAST_ID);
+    setIsPageStale(false);
+    toast.dismiss(unconfirmedToastId);
     await invalidateBudgets(qc, { refresh: () => router.refresh() });
     methods.reset(data);
     onOpenChange(false);
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={onOpenChange}>
+    <Sheet open={isOpen} onOpenChange={changeOpen}>
       <SheetContent
         className="flex flex-col gap-0 px-0"
         onCloseAutoFocus={onCloseAutoFocus}
