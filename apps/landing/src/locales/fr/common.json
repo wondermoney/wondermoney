@@ -4914,6 +4914,8 @@
         "ownHome": "C'était ma résidence principale et je compte réinvestir le produit",
         "reinvested": "Montant réinvesti dans une autre résidence principale",
         "lettingReinvested": "Montant réinvesti dans des logements à louer",
+        "retiredOr65": "À la date de la vente, moi, mon conjoint ou mon partenaire était à la retraite ou avait 65 ans ou plus",
+        "savingsReinvested": "Montant placé dans des produits d'épargne",
         "loanRepaid": "Capital de prêt remboursé grâce à la vente",
         "taxValue": "Valeur fiscale (VPT), facultatif"
       },
@@ -4926,6 +4928,7 @@
         "joint": "Divise le revenu en deux, comme en imposition commune. Laissez désactivé pour une déclaration individuelle.",
         "reinvested": "Prend en compte les achats réalisés entre 24 mois avant et 36 mois après la vente, au Portugal ou dans l'UE/EEE.",
         "lettingReinvested": "Le prix des logements déjà construits que vous achetez au Portugal pour les louer jusqu'à {{rentLimit}} par mois. Le terrain, la construction et les travaux ne comptent pas.",
+        "savingsReinvested": "Comptent le contrat d'assurance-vie financier, le fonds de pension ouvert, le régime public de capitalisation et le PEPP (produit paneuropéen d'épargne-retraite individuelle).",
         "loanRepaid": "La part du prix de vente qui rembourse le prêt du bien vendu.",
         "taxValue": "Le valor patrimonial tributário inscrit sur la caderneta predial du bien à la date de la vente. S'il dépasse le prix, la plus-value est calculée sur lui. Laissez vide si vous ne le connaissez pas.",
         "purchaseValue": "La valeur sur laquelle vous avez payé l'IMT à l'achat : le prix, ou la VPT de l'époque si elle était plus élevée (art. 46, n° 1, du CIRS)."
@@ -4977,6 +4980,7 @@
         "loanPartNotCalculated": "Nous ne calculons pas l'exonération quand une partie seulement va au prêt. La loi impose le reste selon les règles générales, mais ne montre pas comment faire le calcul (CIRS, article 10, n.º 38). L'IRS ci-dessus ne comprend aucune exonération.",
         "aboveLimit": "La valeur de vente dépasse {{limit}}, cette règle ne s'applique donc pas.",
         "lettingNothingLeft": "Le prêt remboursé absorbe toute la valeur de vente, il ne reste donc rien à réinvestir. La loi ne dit pas s'il y a exonération dans ce cas. L'IRS ci-dessus ne comprend aucune exonération.",
+        "savingsWithLettingNotCalculated": "Nous ne calculons pas l'épargne avec des logements à louer : la loi ne dit pas comment les combiner. L'IRS ci-dessus ne tient pas compte du montant placé en épargne.",
         "conditionsTitle": "Conditions à vérifier pour cette règle",
         "conditionUse": "Le bien doit servir de résidence principale dans les six mois suivant la vente et pendant au moins cinq ans. Sinon, la plus-value est imposée cette année-là.",
         "conditionRent": "S'il est loué, le loyer doit respecter les plafonds du loyer abordable (Decreto-Lei n.º 97/2026).",
@@ -4988,7 +4992,12 @@
         "conditionLettingLet": "Le logement doit être loué pour l'habitation dans les six mois suivant l'achat, ou la vente si elle est plus tardive, et pendant au moins 36 mois au cours des cinq premières années.",
         "conditionLettingKeep": "Pendant ces cinq ans, le loyer ne peut pas dépasser {{rentLimit}} par mois et le logement ne peut être ni vendu ni donné.",
         "conditionLettingDeclare": "Déclarez l'intention de réinvestir, et le montant, dans la déclaration d'IRS de l'année de la vente.",
-        "conditionLettingLost": "Si vous manquez à l'une de ces conditions, la plus-value est imposée, avec en plus un montant égal aux intérêts compensatoires."
+        "conditionLettingLost": "Si vous manquez à l'une de ces conditions, la plus-value est imposée, avec en plus un montant égal aux intérêts compensatoires.",
+        "conditionsSavingsTitle": "Conditions à vérifier pour les produits d'épargne",
+        "conditionSavingsWho": "Le logement vendu était votre résidence principale.",
+        "conditionSavingsWhen": "L'argent est placé dans les six mois suivant la vente. Avant la vente, il ne compte pas.",
+        "conditionSavingsPayments": "L'assurance et le fonds de pension vous versent une prestation régulière pendant au moins 10 ans, jusqu'à {{yearlyPercent}} du montant placé par an. Pour le montant saisi, cela fait {{yearlyAmount}}.",
+        "conditionSavingsContract": "Le contrat ne peut ni permettre de rachats ni suspendre les versements pendant ces 10 ans. Si vous dépassez la limite ou si les versements s'arrêtent, la plus-value est imposée cette année-là."
       },
       "checklist": {
         "title": "Conditions à vérifier pour l'exclusion par remploi",
@@ -5009,7 +5018,8 @@
         "methodHalf": "Seuls {{inclusion}} d'une plus-value positive s'ajoutent aux autres revenus de l'année et sont imposés selon le barème progressif de l'IRS de l'année de la vente. L'IRS supplémentaire affiché est l'impôt avec la plus-value moins l'impôt sans elle.",
         "methodExemption": "La plus-value de la résidence principale est exclue quand le produit de la vente, net du prêt remboursé, est réinvesti dans une autre dans les délais légaux. Si une partie seulement est réinvestie, la même proportion de la plus-value est exclue.",
         "methodLetting": "Pour les ventes entre le 1er janvier 2026 et le 31 décembre 2029, la plus-value d'un logement est aussi exonérée quand la valeur de vente, nette du prêt remboursé, est réinvestie dans l'achat de logements au Portugal à louer jusqu'à {{rentLimit}} par mois (CIRS, article 10, n.os 7 à 9). Le plafond est de 2,5 fois le salaire minimum de 2026 et un arrêté du gouvernement peut l'actualiser. Si une partie seulement est réinvestie, la même proportion est exclue (n.º 12). Si le logement vendu était votre résidence principale, vous pouvez répartir l'argent entre la nouvelle et des logements à louer, et les deux parts s'additionnent. Selon l'administration fiscale, seul compte l'achat de logements déjà construits, pas le terrain, la construction ni les travaux.",
-        "methodCash": "Le solde retranche du prix de vente les frais de vente, le prêt remboursé et l'IRS estimé. Il ne retranche pas ce que vous dépensez pour le logement suivant.",
+        "methodSavings": "Si vous avez vendu votre résidence principale et que, à la date de la vente, vous, votre conjoint ou votre partenaire étiez à la retraite ou aviez au moins 65 ans, vous pouvez aussi placer l'argent dans des produits d'épargne (CIRS, article 10, n.os 10 à 12). Compte ce que vous placez dans les six mois suivant la vente dans un contrat d'assurance-vie financier, un fonds de pension ouvert, le régime public de capitalisation ou un PEPP. L'assurance et le fonds doivent verser une prestation régulière pendant au moins 10 ans, jusqu'à {{yearlyPercent}} du montant placé par an. La même proportion de la plus-value est exclue, et elle s'ajoute à la part réinvestie dans une nouvelle résidence. La loi ne dit pas comment la combiner avec des logements à louer, le calculateur ne calcule donc pas ce cas.",
+        "methodCash": "Le solde retranche du prix de vente les frais de vente, le prêt remboursé et l'IRS estimé. Il ne retranche pas ce que vous dépensez pour d'autres logements ou des produits d'épargne.",
         "scopeTitle": "Ce qui est couvert",
         "scopeSupported": "Les personnes physiques résidentes fiscales au Portugal qui vendent en {{coefficientsYear}} ou {{saleYear}} un bien de leur patrimoine privé acheté depuis {{firstYear}}.",
         "assumptionsTitle": "Hypothèses",
@@ -5021,6 +5031,7 @@
         "sourceExemption": "CIRS, article 10 : exclusion par remploi dans la résidence principale (consulté le 20 novembre 2026)",
         "sourceLetting": "Decreto-Lei n.º 97/2026 du 20 mai, articles 2, 5 et 18 : remploi dans des logements à louer et plafond de loyer",
         "sourceLettingRuling": "Administration fiscale, avis contraignant 30696 du 11 juillet 2026 : répartir l'argent entre la nouvelle résidence et des logements à louer",
+        "sourceSavingsRuling": "Administration fiscale, avis contraignant 29093 du 30 juin 2026 : conditions de l'assurance et cumul avec la nouvelle résidence",
         "sourceCoefficients": "{{portaria}} : coefficients de dévaluation pour {{coefficientsYear}}",
         "reviewed": "Règles de {{coefficientsYear}} et {{saleYear}} et coefficients de {{coefficientsYear}} revus le {{reviewed}}.",
         "methodTaxValue": "La valeur de vente est le prix, sauf si la valeur sur laquelle est payé l'IMT de la vente est plus élevée (art. 44, n° 2, du CIRS). L'IMT est payé sur le montant le plus élevé entre le prix et la VPT (art. 12, n° 1, du CIMT) : une VPT supérieure au prix augmente donc la plus-value et le montant à réinvestir pour l'exclusion. Vous pouvez prouver que le prix réel était inférieur par la procédure de l'art. 139 du CIRC (art. 44, n° 5 et 6, du CIRS) ; le calculateur ne modélise pas cette preuve.",
@@ -5050,7 +5061,8 @@
           "educational": "Estimation pédagogique",
           "supported": "Couvert",
           "relief": "Nouvelles règles de 2027",
-          "letting": "Logements à louer"
+          "letting": "Logements à louer",
+          "savings": "Produits d'épargne à 65 ans ou à la retraite"
         },
         "formulasLabel": "Formules",
         "methodRelief": "Elles valent pour les ventes entre le 1er janvier 2027 et le 31 décembre 2029 d'un logement qui n'est pas votre résidence principale, s'il devient celle de l'acheteur ou d'un locataire au loyer abordable. Jusqu'à {{excludedLimit}}, la plus-value est exonérée. Au-delà et jusqu'à {{reducedLimit}}, {{reducedInclusion}} comptent au lieu de {{inclusion}}. Une autre règle couvre les ventes jusqu'à {{loanLimit}} : si tout l'argent restant rembourse, en six mois, le prêt d'une résidence principale, jusqu'à {{maxExcluded}} de la plus-value sont exonérés. Si une partie seulement va au prêt, le calculateur signale qu'il ne calcule pas l'exonération.",

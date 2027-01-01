@@ -4914,6 +4914,8 @@
         "ownHome": "Era la mia abitazione principale e intendo reinvestire il ricavato",
         "reinvested": "Importo reinvestito in un'altra abitazione principale",
         "lettingReinvested": "Importo reinvestito in case da affittare",
+        "retiredOr65": "Alla data della vendita io, il mio coniuge o il mio convivente eravamo in pensione o avevamo almeno 65 anni",
+        "savingsReinvested": "Importo versato in prodotti di risparmio",
         "loanRepaid": "Capitale del mutuo estinto con la vendita",
         "taxValue": "Valore fiscale (VPT), facoltativo"
       },
@@ -4926,6 +4928,7 @@
         "joint": "Divide il reddito per due, come nella tassazione congiunta. Lascialo disattivato per una dichiarazione individuale.",
         "reinvested": "Considera gli acquisti effettuati da 24 mesi prima a 36 mesi dopo la vendita, in Portogallo o nell'UE/SEE.",
         "lettingReinvested": "Il prezzo delle case già costruite che compri in Portogallo per affittarle fino a {{rentLimit}} al mese. Terreno, costruzione e lavori non contano.",
+        "savingsReinvested": "Contano l'assicurazione finanziaria sulla vita, il fondo pensione aperto, il regime pubblico di capitalizzazione e il PEPP (prodotto pensionistico individuale paneuropeo).",
         "loanRepaid": "La parte del ricavato che estingue il mutuo dell'immobile venduto.",
         "taxValue": "Il valor patrimonial tributário indicato nella caderneta predial dell'immobile alla data della vendita. Se supera il prezzo, la plusvalenza si calcola su di esso. Lascia vuoto se non lo conosci.",
         "purchaseValue": "Il valore su cui hai pagato l'IMT all'acquisto: il prezzo, o il VPT di allora se era più alto (art. 46, n. 1, del CIRS)."
@@ -4977,6 +4980,7 @@
         "loanPartNotCalculated": "Non calcoliamo l'esenzione quando solo una parte va al mutuo. La legge tassa il resto con le regole generali, ma non mostra come si fa il calcolo (CIRS, articolo 10, n.º 38). L'IRS qui sopra non comprende alcuna esenzione.",
         "aboveLimit": "Il valore di vendita supera {{limit}}, quindi questa regola non si applica.",
         "lettingNothingLeft": "Il mutuo rimborsato assorbe tutto il valore di vendita, quindi non resta nulla da reinvestire. La legge non dice se in questo caso c'è l'esenzione. L'IRS qui sopra non comprende alcuna esenzione.",
+        "savingsWithLettingNotCalculated": "Non calcoliamo il risparmio insieme alle case da affittare: la legge non dice come si combinano. L'IRS qui sopra non tiene conto dell'importo versato in risparmio.",
         "conditionsTitle": "Condizioni da verificare per questa regola",
         "conditionUse": "L'immobile deve essere usato come abitazione principale entro sei mesi dalla vendita e per almeno cinque anni. Altrimenti la plusvalenza è tassata in quell'anno.",
         "conditionRent": "Se viene affittato, l'affitto deve rispettare i limiti dell'affitto accessibile (Decreto-Lei n.º 97/2026).",
@@ -4988,7 +4992,12 @@
         "conditionLettingLet": "La casa deve essere affittata a uso abitativo entro sei mesi dall'acquisto, o dalla vendita se è successiva, e per almeno 36 mesi nei primi cinque anni.",
         "conditionLettingKeep": "In quei cinque anni l'affitto non può superare {{rentLimit}} al mese e la casa non può essere venduta né donata.",
         "conditionLettingDeclare": "Dichiara l'intenzione di reinvestire, e l'importo, nella dichiarazione IRS dell'anno della vendita.",
-        "conditionLettingLost": "Se manchi una di queste condizioni, la plusvalenza è tassata, più un importo pari agli interessi compensativi."
+        "conditionLettingLost": "Se manchi una di queste condizioni, la plusvalenza è tassata, più un importo pari agli interessi compensativi.",
+        "conditionsSavingsTitle": "Condizioni da verificare per i prodotti di risparmio",
+        "conditionSavingsWho": "La casa venduta era la tua abitazione principale.",
+        "conditionSavingsWhen": "Il denaro va versato entro sei mesi dopo la vendita. Prima della vendita non conta.",
+        "conditionSavingsPayments": "L'assicurazione e il fondo pensione ti pagano una prestazione regolare per almeno 10 anni, fino al {{yearlyPercent}} dell'importo versato all'anno. Per l'importo indicato sono {{yearlyAmount}}.",
+        "conditionSavingsContract": "Il contratto non può permettere riscatti né sospendere i pagamenti in quei 10 anni. Se superi il limite o i pagamenti si interrompono, la plusvalenza è tassata in quell'anno."
       },
       "checklist": {
         "title": "Condizioni da verificare per l'esclusione per reinvestimento",
@@ -5009,7 +5018,8 @@
         "methodHalf": "Solo il {{inclusion}} di una plusvalenza positiva si somma agli altri redditi dell'anno ed è tassato negli scaglioni progressivi dell'IRS dell'anno della vendita. L'IRS aggiuntivo mostrato è l'imposta con la plusvalenza meno l'imposta senza.",
         "methodExemption": "La plusvalenza sull'abitazione principale è esclusa quando il ricavato, al netto del mutuo estinto, è reinvestito in un'altra entro i termini di legge. Se solo una parte è reinvestita, si esclude la stessa proporzione della plusvalenza.",
         "methodLetting": "Per le vendite tra il 1° gennaio 2026 e il 31 dicembre 2029, la plusvalenza di una casa è esente anche quando il valore di vendita, al netto del mutuo rimborsato, è reinvestito nell'acquisto di case in Portogallo da affittare fino a {{rentLimit}} al mese (CIRS, articolo 10, n.os 7-9). Il limite è 2,5 volte il salario minimo del 2026 e un decreto del governo può aggiornarlo. Se si reinveste solo una parte, si esclude la stessa proporzione (n.º 12). Se la casa venduta era la tua abitazione principale, puoi dividere il denaro tra quella nuova e le case da affittare, e le due quote si sommano. Secondo l'autorità fiscale conta solo l'acquisto di case già costruite, non terreno, costruzione o lavori.",
-        "methodCash": "Il ricavato che resta sottrae dal prezzo di vendita le spese di vendita, il mutuo estinto e l'IRS stimato. Non sottrae ciò che spendi per la casa successiva.",
+        "methodSavings": "Se hai venduto la tua abitazione principale e, alla data della vendita, tu, il tuo coniuge o il tuo convivente eravate in pensione o avevate almeno 65 anni, puoi anche versare il denaro in prodotti di risparmio (CIRS, articolo 10, n.os 10-12). Conta quanto versi entro sei mesi dopo la vendita in un'assicurazione finanziaria sulla vita, in un fondo pensione aperto, nel regime pubblico di capitalizzazione o in un PEPP. L'assicurazione e il fondo devono pagare una prestazione regolare per almeno 10 anni, fino al {{yearlyPercent}} dell'importo versato all'anno. Si esclude la stessa proporzione della plusvalenza, che si somma alla quota reinvestita in una nuova abitazione. La legge non dice come si combina con le case da affittare, quindi il calcolatore non calcola questo caso.",
+        "methodCash": "Il ricavato che resta sottrae dal prezzo di vendita le spese di vendita, il mutuo estinto e l'IRS stimato. Non sottrae ciò che spendi per altre case o per prodotti di risparmio.",
         "scopeTitle": "Cosa è coperto",
         "scopeSupported": "Persone fisiche residenti fiscali in Portogallo che vendono nel {{coefficientsYear}} o nel {{saleYear}} un immobile del patrimonio privato acquistato dal {{firstYear}}.",
         "assumptionsTitle": "Ipotesi",
@@ -5021,6 +5031,7 @@
         "sourceExemption": "CIRS, articolo 10: esclusione per reinvestimento nell'abitazione principale (consultato il 20 novembre 2026)",
         "sourceLetting": "Decreto-Lei n.º 97/2026 del 20 maggio, articoli 2, 5 e 18: reinvestimento in case da affittare e limite dell'affitto",
         "sourceLettingRuling": "Autorità fiscale, parere vincolante 30696 dell'11 luglio 2026: dividere il denaro tra la nuova abitazione e case da affittare",
+        "sourceSavingsRuling": "Autorità fiscale, parere vincolante 29093 del 30 giugno 2026: condizioni dell'assicurazione e somma con la nuova abitazione",
         "sourceCoefficients": "{{portaria}}: coefficienti di svalutazione per il {{coefficientsYear}}",
         "reviewed": "Regole del {{coefficientsYear}} e del {{saleYear}} e coefficienti del {{coefficientsYear}} rivisti il {{reviewed}}.",
         "methodTaxValue": "Il valore di vendita è il prezzo, a meno che il valore su cui si paga l'IMT della vendita sia più alto (art. 44, n. 2, del CIRS). L'IMT si paga sul maggiore tra il prezzo e il VPT (art. 12, n. 1, del CIMT), quindi un VPT sopra il prezzo aumenta la plusvalenza e l'importo da reinvestire per l'esclusione. Puoi provare che il prezzo reale era più basso con la procedura dell'art. 139 del CIRC (art. 44, nn. 5 e 6, del CIRS); il calcolatore non modella questa prova.",
@@ -5050,7 +5061,8 @@
           "educational": "Stima educativa",
           "supported": "Coperto",
           "relief": "Nuove regole del 2027",
-          "letting": "Case da affittare"
+          "letting": "Case da affittare",
+          "savings": "Prodotti di risparmio a 65 anni o in pensione"
         },
         "formulasLabel": "Formule",
         "methodRelief": "Valgono per le vendite tra il 1° gennaio 2027 e il 31 dicembre 2029 di una casa che non è la tua abitazione principale, se diventa l'abitazione principale di chi compra o di un inquilino con affitto accessibile. Fino a {{excludedLimit}} la plusvalenza è esente. Oltre e fino a {{reducedLimit}} conta il {{reducedInclusion}} invece del {{inclusion}}. Un'altra regola copre le vendite fino a {{loanLimit}}: se tutto il denaro che resta rimborsa, entro sei mesi, il mutuo di un'abitazione principale, sono esenti fino a {{maxExcluded}} della plusvalenza. Se solo una parte va al mutuo, il calcolatore avvisa che non calcola l'esenzione.",

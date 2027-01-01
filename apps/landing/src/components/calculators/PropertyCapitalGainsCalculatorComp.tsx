@@ -11,6 +11,7 @@ import {
   CAPITAL_GAINS_SALE_YEARS,
   CAPITAL_GAINS_TABLES,
   LETTING_RENT_LIMIT,
+  SAVINGS_YEARLY_PAYMENT_BP,
   computeCapitalGains,
   effectiveRelief,
   type CapitalGainsField,
@@ -32,7 +33,15 @@ const RELIEF_CONDITIONS = {
   homeUse: ["conditionUse", "conditionRent", "conditionPayer"],
   loan: ["conditionDeadline", "conditionLoan"],
   letting: ["conditionLettingBuy", "conditionLettingLet", "conditionLettingKeep", "conditionLettingDeclare", "conditionLettingLost"],
+  savings: ["conditionSavingsWho", "conditionSavingsWhen", "conditionSavingsPayments", "conditionSavingsContract", "conditionLettingDeclare"],
 } as const;
+
+const CONDITION_TITLES = {
+  homeUse: "relief.conditionsTitle",
+  loan: "relief.conditionsTitle",
+  letting: "relief.conditionsLettingTitle",
+  savings: "relief.conditionsSavingsTitle",
+} as const satisfies Record<keyof typeof RELIEF_CONDITIONS, string>;
 
 export default function PropertyCapitalGainsCalculatorComp({ locale }: { locale: Lang }) {
   return (
@@ -112,7 +121,14 @@ function PropertyCapitalGainsCalculator() {
   const relief = effectiveRelief(input);
   const reliefKind = relief === "loanAll" || relief === "loanPart" ? "loan" : relief;
   // The homes to let have the same conditions when the home sold was the own permanent one.
-  const conditionsOf = input.ownPermanentHome && input.lettingReinvested > 0 ? "letting" : reliefKind;
+  const conditionLists: Array<keyof typeof RELIEF_CONDITIONS> = reliefKind === "none" ? [] : [reliefKind];
+  if (input.ownPermanentHome && input.lettingReinvested > 0) conditionLists.push("letting");
+  if (input.ownPermanentHome && input.retiredOr65 && input.savingsReinvested > 0) conditionLists.push("savings");
+  const conditionValues = {
+    rentLimit,
+    yearlyPercent: formatPercent(locale, SAVINGS_YEARLY_PAYMENT_BP / 100, { decimals: 1 }),
+    yearlyAmount: money((input.savingsReinvested * SAVINGS_YEARLY_PAYMENT_BP) / 10_000),
+  };
   const reliefNote = () => {
     if (!result || result.reliefOutcome === "none") return undefined;
     const { homeUse, loan } = CAPITAL_GAINS_RELIEF;
@@ -203,6 +219,16 @@ function PropertyCapitalGainsCalculator() {
               <>
                 {amountField("reinvested", true)}
                 {amountField("lettingReinvested", true)}
+                <label className="flex cursor-pointer items-start gap-3 text-sm font-medium text-foreground">
+                  <Checkbox
+                    id="capitalGains-retiredOr65"
+                    checked={input.retiredOr65}
+                    onChange={(event) => setInput((current) => ({ ...current, retiredOr65: event.target.checked }))}
+                    className="mt-1"
+                  />
+                  <span>{t(k("fields.retiredOr65"))}</span>
+                </label>
+                {input.retiredOr65 && amountField("savingsReinvested", true)}
                 {amountField("loanRepaid", true)}
               </>
             )}
@@ -319,19 +345,19 @@ function PropertyCapitalGainsCalculator() {
               {result.taxValueApplied && <p className="text-foreground">{t(k("result.taxValueApplied"))}</p>}
             </div>
             <ResultSaveCard />
-            {conditionsOf !== "none" && (
-              <div className="space-y-2 text-sm">
+            {conditionLists.map((list) => (
+              <div key={list} className="space-y-2 text-sm">
                 <p className="font-medium text-foreground">
-                  {t(k(conditionsOf === "letting" ? "relief.conditionsLettingTitle" : "relief.conditionsTitle"))}
+                  {t(k(CONDITION_TITLES[list]))}
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                  {RELIEF_CONDITIONS[conditionsOf].map((item) => (
-                    <li key={item}>{t(k(`relief.${item}`), { rentLimit })}</li>
+                  {RELIEF_CONDITIONS[list].map((item) => (
+                    <li key={item}>{t(k(`relief.${item}`), conditionValues)}</li>
                   ))}
                 </ul>
                 <p className="text-xs text-muted-foreground">{t(k("checklist.note"))}</p>
               </div>
-            )}
+            ))}
             {input.ownPermanentHome && (
               <div className="space-y-2 text-sm">
                 <p className="font-medium text-foreground">{t(k("checklist.title"))}</p>

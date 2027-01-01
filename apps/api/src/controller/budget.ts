@@ -19,7 +19,7 @@ import { visibleAccountWhere } from '@service/account/account-access';
 import { recordBudgetCreated, requestPlatform } from '@service/analytics/service-events.service';
 import { applyAdjustment, assertAdjustmentCovered, ownFigures } from '@service/budget/budget-adjustment';
 import { getBudgetForecast as forecastBudget } from '@service/budget/budget-forecast.service';
-import { chooseGoalCounting, goalCountingOf, loadGoalContributions, loadGoalCounting } from '@service/budget/budget-goals.service';
+import { chooseGoalCounting, goalCountingOf, keepGoalCounting, loadGoalContributions, loadGoalCounting } from '@service/budget/budget-goals.service';
 import { addIncomesToBudget, deleteBudgetIncome, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
 import { budgetMonthOf, budgetPeriodDays, budgetPeriodRange, shiftBudgetMonth } from '@service/budget/budget-period';
 import { getMonthRollover, rolloverRowsOf, withRollover } from '@service/budget/budget-rollover.service';
@@ -225,6 +225,8 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
   // A deleted budget still counts. A shared budget somebody else created does not.
   const firstBudget = await DI.em.transactional(async (tx) => {
     await tx.lock(user, LockMode.PESSIMISTIC_WRITE);
+    // After the member's row, which the same member's running restore holds until it ends.
+    if (budgetVisibilityOf(budget) === 'household') await keepGoalCounting(tx, budget.tenantKey.tenantKey);
     const previous = await tx.findOne(Budget, { appuserKey: user, tenantKey: budget.tenantKey }, { fields: ['budgetKey'] });
     await tx.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
     return !previous;

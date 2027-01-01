@@ -305,3 +305,50 @@ describe("gains reinvested in homes to let (art. 10(7) and (12) CIRS)", () => {
     expect(LETTING_RENT_LIMIT).toBe(920 * 2.5);
   });
 });
+
+describe("own home sold by a pensioner or at 65, with the money put into savings products (art. 10(10) CIRS)", () => {
+  const own = { ownPermanentHome: true, retiredOr65: true, loanRepaid: 100_000 } as const;
+
+  it("excludes the share of the net proceeds put into the products, in both years", () => {
+    // 300,000 - 100,000 = 200,000 to put into the products.
+    for (const sale of [{ saleYear: 2026, saleMonth: 12 }, { saleYear: 2027, saleMonth: 1 }] as const) {
+      expect(resultFor({ ...sale, ...own, savingsReinvested: 200_000 })).toMatchObject({ exemptPercent: 100, extraTax: 0 });
+      expect(resultFor({ ...sale, ...own, savingsReinvested: 199_980 }).exemptPercent).toBe(99.99);
+      expect(resultFor({ ...sale, ...own, savingsReinvested: 50_000 })).toMatchObject({
+        exemptPercent: 25, taxableGain: 67_875, reliefOutcome: "none",
+      });
+      expect(resultFor({ ...sale, ...own, savingsReinvested: 900_000 }).exemptPercent).toBe(100);
+    }
+  });
+
+  it("adds to the next permanent home", () => {
+    expect(resultFor({ ...own, reinvested: 100_000, savingsReinvested: 50_000 })).toMatchObject({
+      exemptPercent: 75, taxableGain: 22_625, reliefOutcome: "none",
+    });
+    expect(resultFor({ ...own, reinvested: 150_000, savingsReinvested: 50_000 }).exemptPercent).toBe(100);
+  });
+
+  it("leaves the savings out and says so when there are homes to let too", () => {
+    const withLetting = { ...own, reinvested: 50_000, lettingReinvested: 50_000 } as const;
+    const { reliefOutcome, ...both } = resultFor({ ...withLetting, savingsReinvested: 50_000 });
+    const { reliefOutcome: none, ...withoutSavings } = resultFor(withLetting);
+    expect(reliefOutcome).toBe("savingsWithLettingNotCalculated");
+    expect(none).toBe("none");
+    expect(both).toEqual(withoutSavings);
+    // Nothing is missing when the homes already exclude the whole gain, or when there is a loss.
+    expect(resultFor({ ...withLetting, lettingReinvested: 150_000, savingsReinvested: 50_000 }).reliefOutcome).toBe("none");
+    expect(resultFor({ ...withLetting, saleValue: 120_000, savingsReinvested: 50_000 }).reliefOutcome).toBe("none");
+  });
+
+  it("ignores the amount for everybody else", () => {
+    const amount = { savingsReinvested: 100_000 } as const;
+    expect(resultFor({ ...own, ...amount, retiredOr65: false })).toEqual(resultFor({ ...own, retiredOr65: false }));
+    expect(resultFor({ retiredOr65: true, ...amount })).toEqual(resultFor());
+    expect(resultFor({ relief: "letting", lettingReinvested: 50_000, retiredOr65: true, ...amount })).toEqual(
+      resultFor({ relief: "letting", lettingReinvested: 50_000 }),
+    );
+    expect(errorsFor({ ...own, retiredOr65: false, savingsReinvested: NaN })).toEqual({});
+    expect(errorsFor({ ...own, savingsReinvested: NaN }).savingsReinvested).toBe("required");
+    expect(errorsFor({ ...own, savingsReinvested: -1 }).savingsReinvested).toBe("negative");
+  });
+});

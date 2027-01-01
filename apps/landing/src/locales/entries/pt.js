@@ -4918,6 +4918,8 @@ self.__WM_TRANSLATIONS__.pt = {
         "ownHome": "Era a minha habitação própria e permanente e vou reinvestir o valor",
         "reinvested": "Valor reinvestido noutra habitação própria e permanente",
         "lettingReinvested": "Valor reinvestido em casas para arrendar",
+        "retiredOr65": "Na data da venda, eu, o meu cônjuge ou unido de facto estava reformado ou tinha 65 anos ou mais",
+        "savingsReinvested": "Valor aplicado em produtos de poupança",
         "loanRepaid": "Capital de empréstimo amortizado com a venda",
         "taxValue": "Valor patrimonial tributário (VPT), opcional"
       },
@@ -4930,6 +4932,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "joint": "Divide o rendimento por dois, como na tributação conjunta. Deixa desligado para uma declaração individual.",
         "reinvested": "Conta compras desde 24 meses antes até 36 meses depois da venda, em Portugal ou na UE/EEE.",
         "lettingReinvested": "O preço das casas já construídas que compras em Portugal para arrendar por até {{rentLimit}} por mês. Terreno, construção e obras não contam.",
+        "savingsReinvested": "Contam o seguro financeiro do ramo vida, o fundo de pensões aberto, o regime público de capitalização e o PEPP (produto individual de poupança pan-europeu).",
         "loanRepaid": "A parte do valor da venda que paga o crédito habitação do imóvel vendido.",
         "taxValue": "O valor patrimonial tributário que consta da caderneta predial na data da venda. Se for superior ao preço, a mais-valia é calculada sobre ele. Deixa vazio se não o souberes.",
         "purchaseValue": "O valor sobre o qual pagaste o IMT na compra: o preço, ou o VPT à data se era superior (art. 46.º, n.º 1, do CIRS)."
@@ -4981,6 +4984,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "loanPartNotCalculated": "Não calculamos a isenção quando só uma parte vai para o crédito. A lei manda tributar o resto pelas regras gerais, mas não mostra como se faz a conta (art. 10.º, n.º 38, do CIRS). O IRS acima não inclui nenhuma isenção.",
         "aboveLimit": "O valor de venda passa de {{limit}}, por isso esta regra não se aplica.",
         "lettingNothingLeft": "O empréstimo amortizado leva todo o valor da venda, por isso não sobra nada para reinvestir. A lei não diz se há isenção neste caso. O IRS acima não inclui nenhuma isenção.",
+        "savingsWithLettingNotCalculated": "Não calculamos a poupança em conjunto com casas para arrendar: a lei não diz como se combinam. O IRS acima não conta com o valor aplicado em poupança.",
         "conditionsTitle": "Condições a verificar para esta regra",
         "conditionUse": "A casa tem de ser usada como habitação permanente nos seis meses depois da venda e durante pelo menos cinco anos. Se não for, a mais-valia paga IRS nesse ano.",
         "conditionRent": "Se for arrendada, a renda tem de respeitar os limites do arrendamento acessível (Decreto-Lei n.º 97/2026).",
@@ -4992,7 +4996,12 @@ self.__WM_TRANSLATIONS__.pt = {
         "conditionLettingLet": "A casa tem de estar arrendada para habitação nos seis meses depois da compra, ou da venda se for mais tarde, e durante pelo menos 36 meses nos primeiros cinco anos.",
         "conditionLettingKeep": "Nesses cinco anos, a renda não pode passar de {{rentLimit}} por mês, e a casa não pode ser vendida nem doada.",
         "conditionLettingDeclare": "Declara a intenção de reinvestir, e o valor, na declaração de IRS do ano da venda.",
-        "conditionLettingLost": "Se falhares uma destas condições, a mais-valia paga IRS e ainda um valor igual a juros compensatórios."
+        "conditionLettingLost": "Se falhares uma destas condições, a mais-valia paga IRS e ainda um valor igual a juros compensatórios.",
+        "conditionsSavingsTitle": "Condições a verificar para os produtos de poupança",
+        "conditionSavingsWho": "A casa vendida era a tua habitação própria e permanente.",
+        "conditionSavingsWhen": "O dinheiro é aplicado nos seis meses depois da venda. Antes da venda não conta.",
+        "conditionSavingsPayments": "No seguro e no fundo de pensões, recebes uma prestação regular durante pelo menos 10 anos, até {{yearlyPercent}} do valor aplicado por ano. Para o valor que indicaste, são {{yearlyAmount}}.",
+        "conditionSavingsContract": "O contrato não pode permitir resgates nem suspender os pagamentos nesses 10 anos. Se passares o limite ou os pagamentos pararem, a mais-valia paga IRS nesse ano."
       },
       "checklist": {
         "title": "Condições a verificar para a exclusão por reinvestimento",
@@ -5013,7 +5022,8 @@ self.__WM_TRANSLATIONS__.pt = {
         "methodHalf": "Só {{inclusion}} de uma mais-valia positiva se soma aos outros rendimentos do ano e é tributada nos escalões progressivos de IRS do ano da venda. O IRS adicional mostrado é o imposto com a mais-valia menos o imposto sem ela.",
         "methodExemption": "A mais-valia da habitação própria e permanente é excluída de tributação quando o valor da venda, líquido do empréstimo amortizado, é reinvestido noutra nos prazos legais. Se só parte for reinvestida, exclui-se a mesma proporção da mais-valia.",
         "methodLetting": "Nas vendas entre 1 de janeiro de 2026 e 31 de dezembro de 2029, a mais-valia de uma casa também fica isenta quando o valor da venda, líquido do empréstimo amortizado, é reinvestido na compra de casas em Portugal para arrendar por até {{rentLimit}} por mês (CIRS, artigo 10.º, n.os 7 a 9). O limite é 2,5 vezes o salário mínimo de 2026 e pode ser atualizado por portaria. Se só parte for reinvestida, exclui-se a mesma proporção (n.º 12). Se a casa vendida era a tua habitação própria e permanente, podes dividir o valor entre a nova e as casas para arrendar, e as duas partes somam-se. Segundo a Autoridade Tributária, só conta a compra de casas já construídas, não terreno, construção ou obras.",
-        "methodCash": "O valor que fica subtrai ao valor de venda as despesas de venda, o empréstimo amortizado e o IRS estimado. Não subtrai o que gastas na casa seguinte.",
+        "methodSavings": "Se vendeste a tua habitação própria e permanente e, na data da venda, tu, o teu cônjuge ou unido de facto estavam reformados ou tinham pelo menos 65 anos, também podes aplicar o dinheiro em produtos de poupança (CIRS, artigo 10.º, n.os 10 a 12). Conta o que aplicas nos seis meses depois da venda num seguro financeiro do ramo vida, num fundo de pensões aberto, no regime público de capitalização ou num PEPP. O seguro e o fundo têm de pagar uma prestação regular durante pelo menos 10 anos, até {{yearlyPercent}} do valor aplicado por ano. Exclui-se a mesma proporção da mais-valia, e soma-se à parte reinvestida numa nova habitação. A lei não diz como se combina com casas para arrendar, por isso o simulador não calcula esse caso.",
+        "methodCash": "O valor que fica subtrai ao valor de venda as despesas de venda, o empréstimo amortizado e o IRS estimado. Não subtrai o que gastas noutras casas nem em produtos de poupança.",
         "scopeTitle": "O que está coberto",
         "scopeSupported": "Pessoas singulares residentes fiscais em Portugal que vendem em {{coefficientsYear}} ou {{saleYear}} um imóvel do património privado comprado desde {{firstYear}}.",
         "assumptionsTitle": "Pressupostos",
@@ -5025,6 +5035,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "sourceExemption": "CIRS, artigo 10.º: exclusão por reinvestimento na habitação própria e permanente (consultado a 20 de novembro de 2026)",
         "sourceLetting": "Decreto-Lei n.º 97/2026, de 20 de maio, artigos 2.º, 5.º e 18.º: reinvestimento em casas para arrendar e limite da renda",
         "sourceLettingRuling": "Autoridade Tributária, informação vinculativa 30696, de 11 de julho de 2026: dividir o valor entre a nova habitação e casas para arrendar",
+        "sourceSavingsRuling": "Autoridade Tributária, informação vinculativa 29093, de 30 de junho de 2026: condições do seguro e soma com a nova habitação",
         "sourceCoefficients": "{{portaria}}: coeficientes de desvalorização para {{coefficientsYear}}",
         "reviewed": "Regras de {{coefficientsYear}} e {{saleYear}} e coeficientes de {{coefficientsYear}} revistos em {{reviewed}}.",
         "methodTaxValue": "O valor de venda é o preço, a menos que o valor sobre o qual se paga o IMT da venda seja superior (art. 44.º, n.º 2, do CIRS). O IMT incide sobre o maior entre o preço e o VPT (art. 12.º, n.º 1, do CIMT), por isso um VPT acima do preço aumenta a mais-valia e o valor a reinvestir para a exclusão. Podes provar que o preço real foi inferior pelo procedimento do art. 139.º do CIRC (art. 44.º, n.os 5 e 6, do CIRS); o simulador não modela essa prova.",
@@ -5054,7 +5065,8 @@ self.__WM_TRANSLATIONS__.pt = {
           "educational": "Estimativa educativa",
           "supported": "Abrangido",
           "relief": "Novas regras de 2027",
-          "letting": "Casas para arrendar"
+          "letting": "Casas para arrendar",
+          "savings": "Produtos de poupança aos 65 anos ou na reforma"
         },
         "formulasLabel": "Fórmulas",
         "methodRelief": "Valem para vendas entre 1 de janeiro de 2027 e 31 de dezembro de 2029 de uma casa que não seja a tua habitação própria e permanente, se passar a ser a habitação permanente de quem compra ou de um inquilino com renda acessível. Até {{excludedLimit}}, a mais-valia fica isenta. Acima disso e até {{reducedLimit}}, conta {{reducedInclusion}} em vez de {{inclusion}}. Há outra regra para vendas até {{loanLimit}}: se todo o dinheiro que sobra amortizar, em seis meses, o crédito de uma habitação permanente, ficam isentos até {{maxExcluded}} da mais-valia. Se só uma parte for para o crédito, o simulador avisa que não calcula a isenção.",
