@@ -5705,6 +5705,14 @@
     "mapping-title": "Asigna columnas a los campos de cartera",
     "mapping-save": "Guardar asignación",
     "not-mapped": "Sin asignar",
+    "direction-missing": "Asigna un tipo de transacción o elige una regla de dirección.",
+    "directions": {
+      "quantitySign": "Deducir del signo de la cantidad",
+      "totalAmountSign": "Deducir del signo del importe",
+      "allBuys": "Usar BUY para todas las filas",
+      "allSales": "Usar SELL para todas las filas"
+    },
+    "fixed-currency": "Usar {{currency}} para todas las filas",
     "mapping-error-description": "Revisa la asignación e inténtalo de nuevo.",
     "columns": {
       "transactionDate": "Fecha de transacción",
