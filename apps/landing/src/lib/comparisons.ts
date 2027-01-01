@@ -592,9 +592,8 @@ export const COMPARISONS = {
 		// No offline row: its pages don't say how it behaves without a connection. Bank sync covers the
 		// countries of its bank list, 31 of them European, not the higher count its About page gives.
 		// Its pricing page and the US App Store give different monthly prices: the cell quotes the first.
-		// Apple Watch: the App Store's notes for 6.0.15 (5 December 2026) say "now on Apple Watch", its
-		// YNAB page still says it has no such app. The platforms cell gives both, and nothing else
-		// counts on it, until the two agree.
+		// Its Apple Watch app is from version 6.0.15, 5 December 2026, in the App Store's release notes.
+		// Its YNAB page, which still says there is none, is out of date.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
 			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
@@ -610,8 +609,7 @@ export const COMPARISONS = {
 			{ title: "Spendee: About (history)", url: "https://www.spendee.com/about/" },
 			{ title: "Spendee: Terms of use", url: "https://www.spendee.com/terms-of-use/" },
 			{ title: "Spendee Help: Security (hosting)", url: "https://www.spendee.com/help/security/" },
-			{ title: "Spendee on the US App Store (platforms, languages and Apple Pay)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
-			{ title: "Spendee: YNAB alternative (Apple Watch)", url: "https://www.spendee.com/ynab-alternative/" },
+			{ title: "Spendee on the US App Store (platforms, Apple Watch, languages and Apple Pay)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
 			{ title: "Spendee on Google Play (Google Wallet)", url: "https://play.google.com/store/apps/details?id=com.cleevio.spendee" },
 			{ title: "Spendee: Banks by country", url: "https://www.spendee.com/banks/" },
 			{ title: "Spendee Help: Anti-money laundering law", url: "https://www.spendee.com/help/anti-money-laundering/" },

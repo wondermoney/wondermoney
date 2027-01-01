@@ -12139,7 +12139,7 @@ self.__WM_TRANSLATIONS__.en = {
         "openSource": "No",
         "since": "Since 2013, by SPENDEE a.s., a company in Prague",
         "hosting": "Spendee's own service only, on Google Cloud",
-        "platforms": "Android, iPhone, iPad and a web app. Whether it has an Apple Watch app isn't settled: its App Store listing announced one in December 2026, while its own page comparing it with YNAB says it has none",
+        "platforms": "Android, iPhone, iPad, Apple Watch and a web app",
         "europeanBanks": "Built into Premium, with nothing to register first, through Salt Edge or Plaid; its bank list covers 31 European countries. Spendee says it needs its users' nationality, personal ID and permanent address, under anti-money-laundering law",
         "northAmericanBanks": "Built into Premium, through Salt Edge or Plaid; its bank list covers the US and Canada",
         "budgeting": "One total budget, weekly or monthly from the day you choose, with what's left to spend each day. The free plan has one budget, which can be a custom one instead. Plus and Premium add category budgets and unlimited custom ones, for the categories, accounts or labels you choose; no rollover listed",
@@ -12153,11 +12153,11 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "chooseThem1": "You want one simple budget that tells you what you can still spend today, with Apple Pay payments (on iOS 27) and Google Wallet payments that log themselves, and entering the rest by hand suits you",
       "chooseThem2": "You want bank sync with nothing to register first, in the US, Canada or one of 31 European countries, and Premium is worth it to you",
-      "chooseThem3": "You want to use the app in one of the 21 languages it has and WonderMoney doesn't, such as Polish, Czech or Dutch",
+      "chooseThem3": "You want to add expenses from an Apple Watch, or use the app in one of the 21 languages it has and WonderMoney doesn't, such as Polish, Czech or Dutch",
       "chooseUs1": "You'd rather not pay for bank sync, or for more than one wallet or one budget: WonderMoney is free at wonder.money and on your own server, with no paid tier",
       "chooseUs2": "You share your finances: each person has their own login and shares only the accounts they choose, connected bank accounts included, and you can keep a budget together",
       "chooseUs3": "You have investments: WonderMoney values the holdings you add or import daily, and counts them in your net worth",
-      "verdict": "Spendee is ahead if you want bank sync with nothing to register, or your own exchange rate for a purchase: its Premium plan connects banks in 31 European countries, the US and Canada, and it takes transactions in any currency. It has been around since 2013 and comes in 27 languages. Its free plan stops at one cash wallet and one budget, and leaves out bank sync, sharing a wallet of your own and export of your full history. WonderMoney converts 30 currencies, and its European bank sync asks you to register a free Enable Banking key once; banks in the US and Canada need SimpleFIN on a server you run. In return it's free and open source, with investments, shared bank accounts and budgets, and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
+      "verdict": "Spendee is ahead if you want bank sync with nothing to register, or your own exchange rate for a purchase: its Premium plan connects banks in 31 European countries, the US and Canada, and it takes transactions in any currency. It has been around since 2013, has an Apple Watch app and comes in 27 languages. Its free plan stops at one cash wallet and one budget, and leaves out bank sync, sharing a wallet of your own and export of your full history. WonderMoney converts 30 currencies, and its European bank sync asks you to register a free Enable Banking key once; banks in the US and Canada need SimpleFIN on a server you run. In return it's free and open source, with investments, shared bank accounts and budgets, and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",
