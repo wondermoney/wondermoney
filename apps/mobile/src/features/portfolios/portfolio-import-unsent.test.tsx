@@ -188,14 +188,39 @@ describe('assets matched by hand', () => {
     expect(page.view.queryByRole('button', { name: 'Check preview again' })).toBeNull()
   })
 
-  it('are still gone after a save that may have arrived', async () => {
-    answerWith({ '?limit=25': [reviewed], '/asset-mappings': [unanswered()] })
+  it.each([
+    ['arrived', ready, 1],
+    ['did not arrive', reviewed, 2],
+  ])('are checked with the server after a save without an answer that %s', async (_case, found, saves) => {
+    answerWith({ '?limit=25': [reviewed, found, ready], '/asset-mappings': [unanswered(), { importSessionId: 1, status: 'ready_to_import' }] })
+    const page = await openImport()
+    const { view, press } = page
+    await waitFor(() => expect(view.getByText('1 of 3 resolved')).toBeOnTheScreen())
+    await skipAll(page)
+    await press('Confirm asset mappings')
+    await waitFor(() => expect(view.getByRole('button', { name: 'Check preview again' })).toBeOnTheScreen())
+    expect(view.queryByRole('button', { name: 'Confirm asset mappings' })).toBeNull()
+
+    await press('Check preview again')
+    if (saves === 2) {
+      await waitFor(() => expect(view.getByText('1 of 3 resolved')).toBeOnTheScreen())
+      await skipAll(page)
+      await press('Confirm asset mappings')
+    }
+    await waitFor(() => expect(view.getByRole('button', { name: 'Import transactions' })).toBeEnabled())
+    expect(sent('/asset-mappings')).toHaveLength(saves)
+    expect(sent('/portfolio/7/import-sessions')).toHaveLength(1)
+    expect(sent('/confirm')).toHaveLength(0)
+  })
+
+  it('go when the server refuses the save', async () => {
+    answerWith({ '?limit=25': [reviewed], '/asset-mappings': [new ApiError('http', 409)] })
     const page = await openImport()
     await waitFor(() => expect(page.view.getByText('1 of 3 resolved')).toBeOnTheScreen())
     await skipAll(page)
     await page.press('Confirm asset mappings')
     await waitFor(() => expect(page.view.getByRole('button', { name: 'Try again' })).toBeOnTheScreen())
-    expect(page.view.queryByRole('button', { name: 'Confirm asset mappings' })).toBeNull()
+    expect(page.view.queryByRole('button', { name: 'Check preview again' })).toBeNull()
   })
 })
 

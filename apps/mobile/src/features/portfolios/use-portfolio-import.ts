@@ -7,7 +7,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
-import { ApiError, isPostDispatchCancellation, isUnsentWrite, keepsLastRead } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite, keepsLastRead, mayHaveBeenSaved } from '@/lib/api/errors'
 import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -453,7 +453,8 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    * A request that never left the phone keeps the review and its choices. When earlier ones were
    * saved it shows what is left. If that can't be read, it stays whole: the API takes a decision again.
    *
-   * With every decision saved and only the preview unread, the same preview can be checked again.
+   * A save without an answer may have arrived: the same preview can be checked again. So it can with
+   * every decision saved and only the preview unread.
    */
   const resolveAssetGroups = useCallback(async (decisions: readonly PortfolioImportAssetMappingDecision[]) => {
     const importSessionId = sessionIdRef.current
@@ -481,7 +482,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       showReview(await readReview())
     } catch (error) {
       recordRequestFailed(funnelRef.current, error, 'review')
-      if (allSaved && keepsLastRead(error) && classifyFailure(error) !== 'cancelled') { setState({ phase: 'failed', reason: 'preview-recover' }); return }
+      if (allSaved ? keepsLastRead(error) && classifyFailure(error) !== 'cancelled' : mayHaveBeenSaved(error)) { setState({ phase: 'failed', reason: 'preview-recover' }); return }
       if (!isUnsentWrite(error)) { fail(error); return }
       try {
         showReview(partSaved ? await readReview() : shown, { chosenFor, unsent: true })
