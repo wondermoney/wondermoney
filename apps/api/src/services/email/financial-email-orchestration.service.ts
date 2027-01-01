@@ -134,7 +134,8 @@ export class FinancialEmailOrchestrationService {
     if (!snapshot.rendered || !(await this.reservations.recordProviderStart(appuserKey, deliveryKey))) return { reason: 'reservation_blocked', result: 'suppressed' };
     let outcome: RenderedEmailOutcome;
     try {
-      outcome = await this.adapter({ ...snapshot.rendered, to: { email: recipient } });
+      // A retry sends the stored render again, so Resend drops it if it took the first one and answered with an error.
+      outcome = await this.adapter({ ...snapshot.rendered, idempotencyKey: `financial-email/${appuserKey}/${deliveryKey}`, to: { email: recipient } });
     } catch {
       outcome = { type: 'unknown' } as const;
     }

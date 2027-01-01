@@ -286,7 +286,12 @@ function sendInviteEmail(email: string, inviter: Appuser, token: string): void {
       inviterName: inviterLabel(inviter),
       language: copyLocale(inviter.language),
     });
-    return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: { email } });
+    const outcome = await sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: { email } });
+    if (outcome.type === 'rejected') {
+      logger.warn({ appuserKey: inviter.appuserKey, errorCode: outcome.errorCode }, 'Household invite email refused by the email provider');
+    } else if (outcome.type === 'unknown') {
+      logger.warn({ appuserKey: inviter.appuserKey }, 'Household invite email: the email provider did not say whether it was sent');
+    }
   };
   fireAndForget(send(), { email, scope: 'household-invite' });
 }
