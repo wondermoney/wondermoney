@@ -138,6 +138,18 @@ describe('a database error as it may be reported', () => {
     expect(allOf(scrubbed)).not.toMatch(ROW);
   });
 
+  it('scrubs a database error and its text in the lists and plain objects an error keeps', () => {
+    const duplicate = quotingDuplicate();
+    const held = { results: [{ reason: duplicate, status: 'rejected' }], seen: { texts: [duplicate.message] } };
+    const scrubbed = scrubDatabaseError(Object.assign(new Error('Could not save'), held)) as Error & typeof held;
+
+    expect(scrubbed.results[0]?.reason).toBeInstanceOf(ScrubbedDatabaseError);
+    expect(scrubbed.results[0]?.status).toBe('rejected');
+    expect(allOf(scrubbed)).not.toMatch(ROW);
+    // The error itself is left as it was.
+    expect(held.results[0]?.reason).toBe(duplicate);
+  });
+
   it.each<[string, () => unknown]>([
     ['a frozen error', () => Object.freeze(new Error('Could not save', { cause: quotingDuplicate() }))],
     ['a cause that cannot be redefined', () => Object.defineProperty(new Error('Could not save'), 'cause', { value: quotingDuplicate() })],

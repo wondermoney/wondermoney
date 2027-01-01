@@ -4,7 +4,7 @@ import { DriverException, MetadataError, ValidationError } from '@mikro-orm/core
 const SQLSTATE_PATTERN = /^[0-9A-Z]{5}$/;
 
 /** What is said of an error that can't be read, for one whose fields throw. */
-const UNREADABLE = 'An error that could not be described';
+export const UNREADABLE = 'An error that could not be described';
 
 /** A field of any value; a getter that throws counts as missing. */
 function read(holder: unknown, key: string): unknown {
@@ -81,7 +81,7 @@ export function driverMessageOf(message: string): string {
   return message.replace(/\n - (?:detail|hint): .*$/su, '');
 }
 
-const repeats = (text: string | undefined, quoted: readonly string[]) => text !== undefined && quoted.some((part) => text.includes(part));
+const repeats = (text: string, quoted: readonly string[]) => quoted.some((part) => text.includes(part));
 
 /**
  * The frames of a stack, for locating an error. A stack also repeats the message, which can quote a row
@@ -118,15 +118,41 @@ export class ScrubbedDatabaseError extends Error {
   }
 }
 
-/** What an error holds: its `cause`, an `AggregateError`'s `errors`, and any error kept in a field of its own. */
+/** How far below an argument of a log call, or below an error, another error is looked for: `{ results: [{ reason: error }] }`. */
+const LEVELS = 3;
+
+const isError = (value: unknown): value is object => value instanceof Error || quotesRow(value);
+
+/** Only what is written field by field is searched: an object of a class (a request, a socket) is not, except as the argument itself. */
+function isSearched(value: unknown, levels: number): value is object {
+  if (!value || typeof value !== 'object' || isError(value) || levels === 0) return false;
+  return levels === LEVELS || Array.isArray(value) || [null, Object.prototype].includes(Object.getPrototypeOf(value) as null | object);
+}
+
+/** What `value` is, or what its lists and plain objects hold, at most `levels` down. */
+function partsOf(value: unknown, levels: number): unknown[] {
+  return isSearched(value, levels) ? Object.keys(value).flatMap((key) => partsOf(read(value, key), levels - 1)) : [value];
+}
+
+/** `value` with each of its {@link partsOf} changed; the same value when none was. */
+function withParts(value: unknown, levels: number, change: (part: unknown) => unknown): unknown {
+  if (!isSearched(value, levels)) return change(value);
+  const fields = Object.keys(value).map((key) => {
+    const was = read(value, key);
+    return { key, now: withParts(was, levels - 1, change), was };
+  });
+  if (fields.every(({ now, was }) => Object.is(now, was))) return value;
+  return Array.isArray(value) ? fields.map(({ now }) => now) : Object.fromEntries(fields.map(({ key, now }) => [key, now]));
+}
+
+/** What an error holds: its `cause`, an `AggregateError`'s `errors`, and its own fields, with what lists and plain objects in them hold. */
 function heldBy(error: object): unknown[] {
-  const errors = read(error, 'errors');
-  return [read(error, 'cause'), ...(Array.isArray(errors) ? errors : []), ...Object.keys(error).map((key) => read(error, key))];
+  return [read(error, 'cause'), read(error, 'errors'), ...Object.keys(error).map((key) => read(error, key))].flatMap((held) => partsOf(held, LEVELS - 1));
 }
 
 /** `error` and the errors it holds, however deep. A plain copy of a database error counts as one. */
 export function errorsIn(error: unknown, seen = new Set<unknown>()): object[] {
-  if (!(error instanceof Error || quotesRow(error)) || seen.has(error)) return [];
+  if (!isError(error) || seen.has(error)) return [];
   seen.add(error);
   return [error, ...heldBy(error).flatMap((held) => errorsIn(held, seen))];
 }
@@ -155,12 +181,12 @@ export function reportable(error: unknown): ReportableError {
   const quoted = texts.flatMap((text) => text.quoted);
   // Its own text is kept only when it repeats nothing; else the reason of what it repeats says enough.
   const safeText = (text: string) => texts.find((candidate) => repeats(text, candidate.quoted))?.reason ?? text;
-  const isClean = (held: object) => !quotesRow(held) && !repeats(readText(held, 'message'), quoted) && !repeats(readText(held, 'stack'), quoted) && !Object.keys(held).some((key) => repeats(readText(held, key), quoted));
+  const isClean = (held: object) => !quotesRow(held) && ![readText(held, 'message'), readText(held, 'stack'), ...heldBy(held)].some((part) => typeof part === 'string' && repeats(part, quoted));
 
   // Two errors can hold each other: the second time round, the copy already made is the answer.
   const copies = new Map();
   const scrub = (held: unknown): unknown => {
-    if (!(held instanceof Error || quotesRow(held))) return typeof held === 'string' ? safeText(held) : held;
+    if (!isError(held)) return typeof held === 'string' ? safeText(held) : held;
     if (copies.has(held)) return copies.get(held);
     if (quotesRow(held)) {
       const scrubbed = new ScrubbedDatabaseError(held);
@@ -174,7 +200,7 @@ export function reportable(error: unknown): ReportableError {
     const fields = Object.fromEntries(Object.entries<PropertyDescriptor>(Object.getOwnPropertyDescriptors(held)).map(([key, { enumerable }]) => [key, { configurable: true, enumerable, value: read(held, key), writable: true }]));
     const copy = Object.create(Object.getPrototypeOf(held) as object, fields) as Record<string, unknown>;
     copies.set(held, copy);
-    for (const key of Object.keys(fields)) copy[key] = key === 'errors' && Array.isArray(copy[key]) ? copy[key].map(scrub) : scrub(copy[key]);
+    for (const key of Object.keys(fields)) copy[key] = withParts(copy[key], LEVELS - 1, scrub);
     const own = (value: string) => ({ configurable: true, enumerable: false, value, writable: true });
     return Object.defineProperties(copy, {
       message: own(message),
@@ -210,28 +236,10 @@ export function errorText(error: unknown): string {
   return text instanceof Error ? text.message : text;
 }
 
-/** How far below an argument of a log call an error is looked for: `{ results: [{ reason: error }] }`. */
-const LOG_LEVELS = 3;
-
-/** Only what is written field by field is searched: an object of a class (a request, a socket) is not, except as the argument itself. */
-const isPlain = (value: object) => Array.isArray(value) || [null, Object.prototype].includes(Object.getPrototypeOf(value) as null | object);
-
-function scrubFields(value: unknown, levels: number): unknown {
-  if (!value || typeof value !== 'object') return value;
-  if (value instanceof Error || quotesRow(value)) return reportable(value).error;
-  if (levels === 0 || (levels < LOG_LEVELS && !isPlain(value))) return value;
-  const fields = Object.keys(value).map((key) => {
-    const was = read(value, key);
-    return { key, now: scrubFields(was, levels - 1), was };
-  });
-  if (fields.every(({ now, was }) => Object.is(now, was))) return value;
-  return Array.isArray(value) ? fields.map(({ now }) => now) : Object.fromEntries(fields.map(({ key, now }) => [key, now]));
-}
-
 /**
  * One argument of a log call as it may be written: an error scrubbed, and so is each error among the
  * fields of an object (`{ error }`, `{ shutdownCause }`), one it holds or a list. It never throws.
  */
 export function scrubLogArgument(argument: unknown): unknown {
-  return orUnreadable(() => scrubFields(argument, LOG_LEVELS));
+  return orUnreadable(() => withParts(argument, LEVELS, (part) => isError(part) ? reportable(part).error : part));
 }

@@ -147,6 +147,17 @@ describe('a write the database refuses', () => {
     expect(sentry).toContain('not_found');
   });
 
+  it('still sends an error that cannot be read, in fixed words', async () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    const refused = await refusedWrite();
+    Sentry.captureException(Object.assign(new Error(refused.message), { held: proxy }));
+
+    const { sentry } = await everything();
+    expect(events()[0]?.exception?.values?.[0]?.value).toBe('An error that could not be described');
+    expect(sentry).not.toMatch(ROW);
+  });
+
   describe('reported another way', () => {
     it.each<[string, (error: Error) => void]>([
       ['captured as it is', (error) => { Sentry.captureException(error); }],

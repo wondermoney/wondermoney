@@ -5,7 +5,7 @@ import { inspect } from 'util';
 import * as Sentry from '@sentry/node';
 
 import { APP_ENV, SHOULD_ENABLE_SENTRY } from '@config/env';
-import { databaseErrorsIn, errorsIn, isDatabaseError, reportable, safeErrorReason, ScrubbedDatabaseError, scrubDatabaseError, scrubLogArgument } from '@utils/database-error';
+import { databaseErrorsIn, errorsIn, isDatabaseError, reportable, safeErrorReason, ScrubbedDatabaseError, scrubDatabaseError, scrubLogArgument, UNREADABLE } from '@utils/database-error';
 import { normalizeRequestPath, redactSensitiveData, sanitizeErrorRequestBody } from '@utils/error-sanitizer';
 
 import { GITHUB_SHA } from '../utils/constants';
@@ -116,7 +116,14 @@ export function buildSentryOptions(): Sentry.NodeOptions {
       ) {
         return null;
       }
-      scrubDatabaseEvent(event, hint.originalException);
+      try {
+        scrubDatabaseEvent(event, hint.originalException);
+      } catch { // no-excuse-ok: catch -- an error that can't be read is still reported, without what nobody could check
+        for (const exception of event.exception?.values ?? []) {
+          exception.value = UNREADABLE;
+          delete exception.stacktrace;
+        }
+      }
       if (request) {
         const sanitizedPath = normalizeRequestPath(requestUrl ?? '');
         event.request = {

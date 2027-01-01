@@ -1,8 +1,8 @@
 /**
  * A process that ends on an error nobody caught, for `process-failure-reports.test.ts`: the app's own
  * Sentry options, logger and (for a rejection) shutdown, with what Sentry would send written to stdout.
- * Run with `exception`, `exceptions` (two of them), `rejection` or `plain` (an error that quotes nothing),
- * and the row the error quotes.
+ * Run with `exception`, `exceptions` (two of them), `rejection`, `plain` (an error that quotes nothing) or
+ * `start` (the API without its port), and the row the error quotes.
  */
 import { buildSentryOptions } from '@service/sentry-options';
 
@@ -35,7 +35,10 @@ function refusal(): Error {
   return new NotNullConstraintViolationException(Object.assign(new Error(`null value in column "name" violates not-null constraint\n - detail: ${detail}`), { code: '23502', column: 'name', detail, severity: 'ERROR', table: 'account' }));
 }
 
-if (kind === 'rejection') {
+if (kind === 'start') {
+  // The API itself, without the port it needs.
+  await import('@app/server');
+} else if (kind === 'rejection') {
   setupGracefulShutdown({ close: async () => { await Sentry.close(2_000); }, logger, name: 'test' });
   void Promise.reject(refusal());
 } else {

@@ -8,7 +8,7 @@ const script = fileURLToPath(new URL('./__helpers__/failing-process.ts', import.
 /** A real process, since Sentry and Node decide together what an uncaught error prints and how the process ends. */
 function endedOn(kind: string) {
   const { status, stderr, stdout } = spawnSync(process.execPath, ['--import', 'tsx', script, kind, 'Corner Shop, 4273.91'], {
-    encoding: 'utf8', env: { APP_ENV: 'test', DOTENV_CONFIG_PATH: '/dev/null', HOME: process.env['HOME'], NODE_ENV: 'test', PATH: process.env['PATH'] }, timeout: 60_000,
+    encoding: 'utf8', env: { APP_ENV: 'test', DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none', DOTENV_CONFIG_PATH: '/dev/null', HOME: process.env['HOME'], NODE_ENV: 'test', PATH: process.env['PATH'] }, timeout: 60_000,
   });
   return { output: stderr + stdout, sent: stdout.split('\n').filter((line) => line.startsWith('SENT ')).join('\n'), status };
 }
@@ -24,6 +24,13 @@ describe('a process that ends on an error nobody caught', () => {
     expect(sent).toContain('code 23502, table account, column name');
     // Printed as well, for the container's log.
     expect(output.replace(sent, '')).toContain('code 23502, table account, column name');
+  }, 90_000);
+
+  it('exits with 1 when the API cannot start', () => {
+    const { output, status } = endedOn('start');
+
+    expect(output).toContain('Failed to start server');
+    expect(status).toBe(1);
   }, 90_000);
 
   it('prints any other exception as it is', () => {
