@@ -276,6 +276,7 @@ describe('shared broker parser specs', () => {
 
     it.each([
       ['that every row is a sale', { derivedValues: {}, fixedValues: { currency: 'EUR', transactionType: 'SELL' } }, ['SELL', 'SELL']],
+      ['the sign of the total', { derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } }, ['BUY', 'SELL']],
     ] satisfies [string, Pick<PortfolioColumnMappingSuggestion, 'derivedValues' | 'fixedValues'>, string[]][])('imports the next file as the web client accepts its preview: %s', async (_, chosen, directions) => {
       const importer = await seedImporter();
       const first = [SIGNED_HEADERS.join(','), '10/02/2026,WRLD,XX0000000011,2,-200', '11/02/2026,WRLD,XX0000000011,3,300'].join('\n');
