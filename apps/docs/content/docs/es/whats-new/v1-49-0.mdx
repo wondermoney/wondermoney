@@ -1,0 +1,42 @@
+---
+title: WonderMoney 1.49.0
+description: Ve las aportaciones previstas a tus objetivos en el presupuesto, añade el otro lado de una transferencia y usa calculadoras con las reglas de 2027.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.49.0)
+
+## Actualizar
+
+Haz antes una copia de seguridad de la base de datos. Al arrancar, la API aplica tres migraciones que solo añaden columnas; los datos existentes no cambian. No se necesitan ajustes nuevos. Las exportaciones usan el formato 1.35. Si generas un cliente a partir del documento OpenAPI, `BudgetTemplate` se sustituye por `BudgetMonthResponse`, `BudgetYearResponse` y `BudgetForecast`.
+
+## Nuevo
+
+- Las aportaciones previstas a los objetivos ahora cuentan en [**Por planificar**](/es/docs/budgets/envelope-method#objetivos-en-lo-que-queda-por-planificar), así que el importe puede ser menor que antes. Un objetivo con la fecha pasada cuenta con todo lo que aún le falta en el mes actual. Con varios presupuestos del hogar, eliges cuál cuenta los objetivos.
+- [Marca un pago como transferencia](/es/docs/accounts-transactions/categorize-transactions#marcar-como-transferencia) a una de tus cuentas manuales, y WonderMoney añade la transacción de entrada y actualiza el saldo.
+- [Cubre una categoría del presupuesto que supera el plan](/es/docs/budgets/track-monthly-spending#revisa-una-categoría-por-encima-del-plan) con dinero de otra.
+- Da a una categoría con traspaso un [saldo inicial o un ajuste](/es/docs/budgets/track-monthly-spending#empieza-con-lo-que-ya-tienes).
+- Añade una [nota](/es/docs/goals-loans/create-fund-goal#asignar-dinero) cuando asignas dinero a un objetivo o lo retiras, y consulta [lo que ya guardan las categorías del presupuesto](/es/docs/goals-loans/create-fund-goal#lo-que-ya-guardan-las-categorías-del-presupuesto).
+- Las [calculadoras](https://wonder.money/es/tools) portuguesas de salarios e impuestos siguen las reglas en vigor desde el 1 de enero de 2027. Cuando una cifra de 2027 aún no se ha publicado, la página lo dice y usa la de 2026.
+- La aplicación web puede pasar las ventas de un año a la calculadora de acciones y ETF, con el [archivo para revisión fiscal](/es/docs/portfolio-investments/portfolio-metrics-explained#archivo-para-revisión-fiscal-en-portugal).
+
+## Aplicación móvil
+
+Estos cambios llegan con la versión 1.0.31 de la app, no con esta actualización.
+
+- La app incorpora el [asistente](/es/docs/settings-security-privacy/assistant-settings#en-la-aplicación-móvil), previsiones, [objetivos de amortización de deuda](/es/docs/goals-loans/create-fund-goal#objetivos-de-amortización-de-deuda), [condiciones y herramientas de amortización de préstamos](/es/docs/goals-loans/track-repayments#en-la-aplicación-móvil) y un gestor de etiquetas.
+- Pregunta antes de descartar los cambios que has escrito, y el mensaje después de un guardado rechazado sigue a la vista.
+- Los nombres, los importes y las fechas se ven enteros con texto grande y en móviles pequeños.
+- Ya no dice que no se pudo verificar el cambio de un pago recurrente cuando sí se había guardado.
+
+## Correcciones
+
+- Las importaciones de inversiones podían guardar ventas como compras. Está corregido en las importaciones nuevas, pero la actualización no corrige las ventas ya guardadas como compras: [elimínalas y después vuelve a importar el archivo](/es/docs/portfolio-investments/troubleshoot-portfolio-imports#ventas-guardadas-como-compras).
+- Si un archivo no muestra qué operaciones son compras y cuáles son ventas, la importación ahora pregunta. En la aplicación móvil solo una columna puede responder a eso, así que termina la importación de ese archivo en la web, aunque solo tenga compras.
+- La calculadora de la pensión de jubilación daba resultados erróneos para la jubilación anticipada, también en 2026.
+- El historial del patrimonio neto empieza el día de tu primera cuenta, así que un saldo inicial ya no parece una ganancia.
+- La previsión y la página del año del presupuesto ya no tratan el dinero apartado como gasto de más.
+- Un objetivo en otra moneda puede recibir dinero, vaciarse y archivarse.
+
+## Agradecimientos
+
+- @nip10
