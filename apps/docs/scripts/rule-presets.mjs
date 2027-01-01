@@ -120,39 +120,39 @@ const COPY = {
     columns: ['Regel', 'Beschreibung enthält', 'Kategorie', 'Händler'],
     excludes: (values) => `aber nicht ${values}`,
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} Regeln) [#${englishAnchor(code, count)}]`,
-    names: { en: 'Großbritannien und USA', 'es-ES': 'Spanien', 'it-IT': 'Italien', 'pt-BR': 'Brasilien', 'pt-PT': 'Portugal' },
+    names: { en: 'Großbritannien und USA', 'es-ES': 'Spanien', 'it-IT': 'Italien', 'fr-FR': 'Frankreich', 'pt-BR': 'Brasilien', 'pt-PT': 'Portugal' },
     quotes: ['„', '“'],
   },
   en: {
     columns: ['Rule', 'Description contains', 'Category', 'Merchant'],
     excludes: (values) => `but not ${values}`,
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} rules)`,
-    names: { en: 'United Kingdom and United States', 'es-ES': 'Spain', 'it-IT': 'Italy', 'pt-BR': 'Brazil', 'pt-PT': 'Portugal' },
+    names: { en: 'United Kingdom and United States', 'es-ES': 'Spain', 'it-IT': 'Italy', 'fr-FR': 'France', 'pt-BR': 'Brazil', 'pt-PT': 'Portugal' },
   },
   es: {
     columns: ['Regla', 'La descripción contiene', 'Categoría', 'Comercio'],
     excludes: (values) => `pero no ${values}`,
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} reglas)`,
-    names: { en: 'Reino Unido y Estados Unidos', 'es-ES': 'España', 'it-IT': 'Italia', 'pt-BR': 'Brasil', 'pt-PT': 'Portugal' },
+    names: { en: 'Reino Unido y Estados Unidos', 'es-ES': 'España', 'it-IT': 'Italia', 'fr-FR': 'Francia', 'pt-BR': 'Brasil', 'pt-PT': 'Portugal' },
   },
   fr: {
     columns: ['Règle', 'La description contient', 'Catégorie', 'Commerçant'],
     excludes: (values) => `mais pas ${values}`,
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} règles) [#${englishAnchor(code, count)}]`,
-    names: { en: 'Royaume-Uni et États-Unis', 'es-ES': 'Espagne', 'it-IT': 'Italie', 'pt-BR': 'Brésil', 'pt-PT': 'Portugal' },
+    names: { en: 'Royaume-Uni et États-Unis', 'es-ES': 'Espagne', 'it-IT': 'Italie', 'fr-FR': 'France', 'pt-BR': 'Brésil', 'pt-PT': 'Portugal' },
     quotes: ['«\u202F', '\u202F»'],
   },
   it: {
     columns: ['Regola', 'La descrizione contiene', 'Categoria', 'Commerciante'],
     excludes: (values) => `ma non ${values}`,
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} regole) [#${englishAnchor(code, count)}]`,
-    names: { en: 'Regno Unito e Stati Uniti', 'es-ES': 'Spagna', 'it-IT': 'Italia', 'pt-BR': 'Brasile', 'pt-PT': 'Portogallo' },
+    names: { en: 'Regno Unito e Stati Uniti', 'es-ES': 'Spagna', 'it-IT': 'Italia', 'fr-FR': 'Francia', 'pt-BR': 'Brasile', 'pt-PT': 'Portogallo' },
   },
   pt: {
     columns: ['Regra', 'A descrição contém', 'Categoria', 'Comerciante'],
     excludes: (values) => `mas não ${values}`,
     heading: (name, code, count) => `### ${name} (\`${code}\`, ${count} regras)`,
-    names: { en: 'Reino Unido e Estados Unidos', 'es-ES': 'Espanha', 'it-IT': 'Itália', 'pt-BR': 'Brasil', 'pt-PT': 'Portugal' },
+    names: { en: 'Reino Unido e Estados Unidos', 'es-ES': 'Espanha', 'it-IT': 'Itália', 'fr-FR': 'França', 'pt-BR': 'Brasil', 'pt-PT': 'Portugal' },
   },
 };
 
@@ -162,7 +162,7 @@ function englishAnchor(code, count) {
   return heading(names[code] ?? code, code, count).replace(/^#+ /, '').toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
 }
 
-const ORDER = ['pt-PT', 'es-ES', 'it-IT', 'pt-BR', 'en'];
+const ORDER = ['pt-PT', 'es-ES', 'it-IT', 'fr-FR', 'pt-BR', 'en'];
 
 const presets = readdirSync(presetsDirectory)
   .filter((name) => name.endsWith('.json'))

@@ -1,0 +1,75 @@
+import { getRulePreset } from '@wondermoney/shared';
+import { describe, expect, it } from 'vitest';
+
+import { type EvaluableRule, evaluateRules } from '@service/rules/rule-engine';
+import type { RuleCondition } from '@service/rules/rule-schema';
+
+/*
+ * A preset rule finds its text anywhere in the bank's line, inside other words too, and cannot ask
+ * for a whole word. These lines hold the presets to both sides of that: the shop is recognised as a
+ * statement writes it (capitals, no accents), and a surname, a street or an ordinary word that
+ * contains a shop's name is left alone.
+ */
+
+/** The names of the preset's rules that match a line with this text, money out unless said otherwise. */
+function matched(code: string, text: string, direction: 'in' | 'out' = 'out'): string[] {
+  const rules = getRulePreset(code)?.rules ?? [];
+  const evaluable = rules.map((rule, index): EvaluableRule => ({
+    actions: [], active: true, conditions: rule.conditions as RuleCondition[], match: rule.match ?? 'all', ownerAppuserKey: 1, position: index, ruleKey: index, stopProcessing: false, tenantKey: 1,
+  }));
+  const { matchedRuleKeys } = evaluateRules(evaluable, {
+    account: { accountKey: 1, isPrivate: false, ownerAppuserKey: 1 }, amount: direction === 'out' ? -20 : 20, categoryKey: null, currency: 'EUR', description: text, hidden: false, merchant: null, notes: null, rawDescription: text, reviewed: false, tagKeys: [], tenantKey: 1, transactionKey: 1, transactionType: null, userEdited: { category: false, description: false, merchant: false },
+  });
+  return matchedRuleKeys.map((key) => rules[key]?.name ?? '');
+}
+
+describe('the French preset', () => {
+  it.each([
+    ['CARTE 12/03 CARREFOUR CITY PARIS', 'Carrefour'],
+    ['PAIEMENT CB E.LECLERC NANTES', 'E.Leclerc'],
+    ['CARTE INTERMARCHE LYON', 'Intermarché'],
+    ['CB AUCHAN DRIVE', 'Auchan'],
+    ['CB PICARD SURGELES 0456', 'Picard Surgelés'],
+    ['CARTE TOTALENERGIES RELAIS DU LAC', 'TotalEnergies'],
+    ['SNCF CONNECT', 'SNCF'],
+    ['CB RATP PARIS', 'RATP'],
+    ['PRLV SEPA FREE MOBILE', 'Free Mobile'],
+    ['PRLV SEPA SFR', 'SFR'],
+    ['PRLV SEPA BOUYGUES TELECOM', 'Bouygues Telecom'],
+    ['PRLV SEPA EDF CLIENTS PARTICULIERS', 'EDF'],
+    ['PRLV SEPA ENGIE', 'Engie'],
+    ['PRLV SEPA VEOLIA EAU', 'Veolia'],
+    ['CB PHARMACIE DU MARCHE', 'Pharmacie'],
+    ['PRLV SEPA MAIF', 'MAIF'],
+    ['PRLV SEPA DGFIP IMPOT', 'DGFiP'],
+  ])('recognises "%s"', (text, name) => {
+    expect(matched('fr-FR', text)).toEqual([name]);
+  });
+
+  it('recognises a salary and an unemployment benefit coming in, and neither going out', () => {
+    expect(matched('fr-FR', 'VIR SALAIRE MARS', 'in')).toEqual(['Salaire']);
+    expect(matched('fr-FR', 'VIR SEPA FRANCE TRAVAIL', 'in')).toEqual(['France Travail']);
+    expect(matched('fr-FR', 'VIR SALAIRE NOUNOU')).toEqual([]);
+  });
+
+  it.each([
+    'VIR SEPA MARIE LECLERC',
+    'VIR SEPA MME.LECLERC',
+    'VIR SEPA JEAN PICARD',
+    'VIR SEPA ROBERT REDFORD',
+    'VIR SEPA GERALDINE MARTIN',
+    'CB HOTEL BEDFORD',
+    'CB RESTAURANT L ORANGE BLEUE',
+    'CB BOULANGERIE DU CARREFOUR',
+    'PRLV SEPA CARREFOUR BANQUE',
+    'CB FRAIS TRANSFRONTALIERS',
+    'CB STRATPLAN CONSEIL',
+    'PRLV SEPA TOTALENERGIES ELECTRICITE ET GAZ',
+    'CB CASINO DE DEAUVILLE',
+    'CB TOTAL FREE ACTION',
+    'RETRAIT DAB CAFE DE LA POSTE',
+  ])('leaves "%s" alone', (text) => {
+    expect(matched('fr-FR', text)).toEqual([]);
+    expect(matched('fr-FR', text, 'in')).toEqual([]);
+  });
+});
