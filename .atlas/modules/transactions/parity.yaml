@@ -316,3 +316,4 @@ manual-transfer-decision:
       any: [Cancel]
   notes:
     - Asked before undoing, choosing another destination or deleting either side. The text says an entry you keep counts as income. Cancel saves nothing and goes back to the open sheet with everything typed still there. Web uses a dialog, native the system alert.
+    - A new amount or date that the added entry can't follow asks too, with the reason and both amounts. The answers are Update, Keep or Delete, or only Save when the entry has to stay. In another currency it takes the amount received, on web in the dialog and on native in a sheet. "Keep" is the secondary button beside "Update". The fixture's payment keys move with the date, so component tests cover this question.

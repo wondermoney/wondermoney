@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   type AddedEntryAnswer,
@@ -21,6 +22,7 @@ import {
   type AddedEntryReply,
   addedEntryTexts,
 } from "@/lib/account/added-entry-question";
+import { cn } from "@/lib/utils";
 import { formatLocaleNumberInput, parseAmountInput } from "@/lib/utils/number";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -141,7 +143,10 @@ function Question({
         <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
         {answers.includes("keep") && (
           <AlertDialogAction
-            className="mt-2 sm:mt-0"
+            className={cn(
+              answers.includes("update") && buttonVariants({ variant: "secondary" }),
+              "mt-2 sm:mt-0",
+            )}
             onClick={() => onAnswer({ choice: "keep" })}
           >
             {confirms ? t("save") : tt("keep")}
