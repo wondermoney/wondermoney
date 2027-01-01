@@ -189,6 +189,7 @@ holding-prices:
       any: [Set price]
   notes:
     - Web has the same section in the holding's details dialog. The app has it on the holding's page, above the transactions. Someone who can only view the household sees the prices and no Set price or Edit.
+    - After a price is set or removed, every client reads the portfolio's chart and net worth over time again a few seconds later, once the history has been rebuilt.
     - With a single price the app says there is not enough history to chart. Web draws the chart with that one point.
 holding-price-form:
   checks:

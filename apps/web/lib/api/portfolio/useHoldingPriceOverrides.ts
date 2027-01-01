@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
-import { invalidateAfterPortfolioTransaction } from "./portfolioInvalidation";
+import { invalidateAfterPortfolioTransaction, portfolioHistoryKeys } from "./portfolioInvalidation";
 
 export type HoldingPriceSource = "manual" | "market";
 
@@ -74,8 +74,28 @@ export function useHoldingPriceOnDay(financialAssetKey: number, date: string, en
   });
 }
 
-/** A manual price changes the holding's value and its portfolio history, so both refresh. */
+/** What the worker usually needs to rebuild the history of a few portfolios. The app waits as long. */
+export const HISTORY_REBUILD_MS = 5000;
+
+/**
+ * Reads the portfolio's history and net worth over time again once the worker has had time to
+ * rebuild them, which nothing reports. They stay out of date after that, so the next visit reads
+ * them once more if the worker took longer.
+ */
+function refreshHistoryLater(queryClient: QueryClient) {
+  const invalidate = (refetchType: "active" | "none") =>
+    Promise.all(portfolioHistoryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey, refetchType })));
+  setTimeout(() => {
+    void invalidate("active").finally(() => invalidate("none"));
+  }, HISTORY_REBUILD_MS);
+}
+
+/**
+ * A manual price counts in the holding's value at once, so everything a trade moves refreshes.
+ * Unlike after a trade, the stored history isn't rebuilt yet, so that is read a second time later.
+ */
 async function invalidateAfterPriceChange(queryClient: QueryClient, financialAssetKey: number) {
+  refreshHistoryLater(queryClient);
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: historyKey(financialAssetKey) }),
     queryClient.invalidateQueries({ queryKey: dayKey(financialAssetKey) }),
