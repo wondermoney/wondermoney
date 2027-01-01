@@ -118,6 +118,12 @@ describe("zLocaleNumber", () => {
     }
     expect(schema.safeParse(Number.NaN).success).toBe(false);
   });
+
+  it("reports a field nobody touched with the message, not Zod's own text", () => {
+    for (const input of [undefined, null, Number.NaN]) {
+      expect(schema.safeParse(input).error?.issues[0]?.message).toBe(INVALID);
+    }
+  });
 });
 
 describe("zOptionalLocaleNumber", () => {

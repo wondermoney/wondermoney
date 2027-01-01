@@ -119,16 +119,21 @@ export interface LocaleNumberOptions {
 }
 
 /**
- * A required number field typed in the user's locale. Blank or unreadable input is an error
- * carrying `message`; it never becomes 0 or another number.
+ * A required number field typed in the user's locale. Untouched (undefined), blank or unreadable
+ * input is an error carrying `message`; it never becomes 0 or another number.
  */
 export function zLocaleNumber(
   locale: string,
   message: string,
   options: LocaleNumberOptions = {},
 ) {
+  // Not a union: the form resolver shows a union's first branch, which is Zod's own text, for a
+  // field nobody touched.
   return z
-    .union([z.string(), z.number()])
+    .custom<string | number>(
+      (value) => typeof value === "string" || typeof value === "number",
+      message,
+    )
     .transform((value, ctx): number =>
       toNumber(value, locale, message, ctx, options.expressions),
     );
