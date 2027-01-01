@@ -12636,7 +12636,7 @@
           "rows": {
             "banks": "Gratuit, en lecture seule, via Enable Banking, avec une clé gratuite que vous enregistrez une fois. Vous approuvez à nouveau l'accès auprès de votre banque quand il prend fin, au moins tous les 180 jours. Sa liste compte {{count}} noms pour la France, dont plus de la moitié de banques régionales du Crédit Agricole, de la Banque Populaire et de la Caisse d'Epargne, et comprend Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank ; pas BNP Paribas, Hello bank!, BforBank ni Nickel",
             "language": "Français, sur le web et dans les applis mobiles",
-            "local": "Rien pour l'instant : ses règles de catégories toutes prêtes ne couvrent pas les commerces français"
+            "local": "Règles pour 25 commerces, services et paiements en France, comme Carrefour, SNCF, EDF et votre salaire"
           }
         }
       },
@@ -12769,7 +12769,7 @@
           "rows": {
             "banks": "Gratuit, en lecture seule, via Enable Banking, avec une clé gratuite que vous enregistrez une fois. Vous approuvez à nouveau l'accès auprès de votre banque quand il prend fin, au moins tous les 180 jours. Sa liste compte {{count}} noms pour l'Allemagne, pour la plupart des Sparkassen, Volksbanken et Raiffeisenbanken, et comprend Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24 ; pas comdirect, Postbank ni Trade Republic",
             "language": "Allemand, sur le web et dans les applis mobiles",
-            "local": "Rien pour l'instant : ses règles de catégories toutes prêtes ne couvrent pas les commerces allemands"
+            "local": "Règles pour 25 commerces, services et paiements en Allemagne, comme REWE, Deutsche Bahn, Vattenfall et votre salaire"
           }
         }
       },
