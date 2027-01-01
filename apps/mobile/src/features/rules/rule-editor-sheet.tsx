@@ -12,7 +12,8 @@ import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useDebouncedValue } from '@/features/markets/use-debounced-value'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
-import { useSaveCheck } from '@/lib/api/use-save-check'
+import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { RulePreviewPanel } from './rule-preview-panel'
@@ -82,10 +83,12 @@ export function RuleEditorSheet({
   onSaved: (rule: RuleDto) => void
 }) {
   const { t } = useTranslation()
+  const [dirty, setDirty] = useState(false)
+  const close = useDiscardOnClose({ dirty, onClose })
   return (
     <Sheet
       closeLabel={t('common.close')}
-      onClose={onClose}
+      onClose={() => void close()}
       title={rule ? t('rules.editor.editTitle') : t('rules.editor.createTitle')}
       visible={visible}
     >
@@ -93,6 +96,7 @@ export function RuleEditorSheet({
         <RuleEditorBody
           key={rule ? `rule-${rule.ruleKey}` : seed ? 'seed' : 'new'}
           onClose={onClose}
+          onDirtyChange={setDirty}
           onSaved={onSaved}
           rule={rule}
           seed={seed}
@@ -106,11 +110,13 @@ function RuleEditorBody({
   rule,
   seed,
   onClose,
+  onDirtyChange,
   onSaved,
 }: {
   rule: RuleDto | null
   seed: RuleEditorForm | null
   onClose: () => void
+  onDirtyChange: (dirty: boolean) => void
   onSaved: (rule: RuleDto) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -131,6 +137,11 @@ function RuleEditorBody({
   const options = useRuleOptions()
   const pending = create.isPending || update.isPending
   const readOnly = rule !== null && !isRuleEditable(rule)
+  // A rule being saved can be left to it, and one that may already be saved has nothing to lose until it is changed again.
+  const content = [formContent(form)]
+  const changed = useChangedSinceOpening(content)
+  const unsent = useChangedSinceSent(content, maybeSaved(saveCheck))
+  useReportDirty(changed && unsent && !pending, onDirtyChange)
 
   // Serialized so an unchanged rule is the same query, whatever re-rendered it.
   const draftKey = useMemo(() => {
@@ -362,6 +373,9 @@ function RuleEditorBody({
     </View>
   )
 }
+
+/** What the form says, without the ids its rows have only on screen. */
+const formContent = (form: RuleEditorForm) => JSON.stringify(form, (key, value: unknown) => (key === 'id' ? undefined : value))
 
 type EditorProblem = RuleRowProblem | RuleNotFound['problem']
 

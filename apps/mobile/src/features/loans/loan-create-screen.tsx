@@ -14,8 +14,8 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
-import type { SaveCheck } from '@/lib/api/use-save-check'
-import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -85,7 +85,8 @@ export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadat
   const typed = useChangedSinceOpening([name, type, amortizationMethod, rateType, originalPrincipal, openingPrincipalBalance, openingBalanceDate, providerName, paymentDayOfMonth, regularPaymentAmount, annualInterestRateBps, termMonths, includeInNetWorth, notes, securedAssetKey])
   // The currency can fill itself in after the form opens.
   const changed = typed || currencyId !== defaultCurrencyId
-  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([name, type, amortizationMethod, rateType, originalPrincipal, openingPrincipalBalance, openingBalanceDate, providerName, paymentDayOfMonth, regularPaymentAmount, annualInterestRateBps, termMonths, includeInNetWorth, notes, securedAssetKey, currencyId], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   if (loading) return <StatePage palette={palette} title={t('loanCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage palette={palette} title={t('loanCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />
