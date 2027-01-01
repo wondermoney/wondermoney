@@ -5705,6 +5705,14 @@
     "mapping-title": "Spalten den Portfoliofeldern zuordnen",
     "mapping-save": "Zuordnung speichern",
     "not-mapped": "Nicht zugeordnet",
+    "direction-missing": "Ordnen Sie eine Transaktionsart zu oder wählen Sie eine Regel für die Richtung.",
+    "directions": {
+      "quantitySign": "Aus dem Vorzeichen der Anzahl ableiten",
+      "totalAmountSign": "Aus dem Vorzeichen des Betrags ableiten",
+      "allBuys": "KAUF für alle Zeilen verwenden",
+      "allSales": "VERKAUF für alle Zeilen verwenden"
+    },
+    "fixed-currency": "{{currency}} für alle Zeilen verwenden",
     "mapping-error-description": "Prüfen Sie die Zuordnung und versuchen Sie es erneut.",
     "columns": {
       "transactionDate": "Datum der Transaktion",
