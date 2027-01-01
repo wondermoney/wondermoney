@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -22,6 +22,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => {
   return { useProductRuntime: () => value }
 })
 
+const ANOTHER = { name: 'Create another category' }
 const ARRIVED = /^This category wasn't sent\. One with the same name/
 const UP_TO_DATE = /^Your categories are up to date\. Check whether the new one is there/
 
@@ -35,7 +36,15 @@ const setup = async () => {
     await fireEvent.press(view.getByRole('button', { name: 'Review category' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm category' }))
   }
-  /** Loses the answer to the first "Travel", and opens the form again once the list was read. */
+  /** Opens the form on the one without an answer and goes on to another, for which everything is still filled in. */
+  const another = async () => {
+    const view = await open()
+    await waitFor(() => expect(view.getByRole('button', ANOTHER)).toBeOnTheScreen())
+    await fireEvent.press(view.getByRole('button', ANOTHER))
+    expect(view.getByLabelText('Name').props.value).toBe('Travel')
+    return view
+  }
+  /** Loses the answer to the first "Travel", closes the form, opens it again and goes on to another. */
   const loseFirst = async () => {
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
     const view = await open()
@@ -43,9 +52,9 @@ const setup = async () => {
     await waitFor(() => expect(view.getByText(UP_TO_DATE)).toBeOnTheScreen())
     expect(view.queryByRole('button', { name: 'Confirm category' })).not.toBeOnTheScreen()
     await view.unmount()
-    return open()
+    return another()
   }
-  return { client, create, loseFirst, open }
+  return { another, client, create, loseFirst, open }
 }
 
 describe('creating a category after one without an answer', () => {
@@ -74,7 +83,30 @@ describe('creating a category after one without an answer', () => {
     await view.unmount()
     const again = await open()
     await waitFor(() => expect(again.getByText(/^Your categories could not be refreshed/)).toBeOnTheScreen())
+    expect(again.queryByRole('button', ANOTHER)).toBeNull()
     expect(again.queryByRole('button', { name: 'Confirm category' })).not.toBeOnTheScreen()
+    client.clear()
+  })
+
+  it('shows the one without an answer again when the form was closed before the list was read, or after', async () => {
+    const { another, client, create, open } = await setup()
+    let answer: (categories: typeof arrived) => void = () => undefined
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve })).mockResolvedValue(arrived)
+    const closed = await open()
+    await fireEvent.changeText(closed.getByLabelText('Color'), '#AA0000')
+    await create(closed, 'Travel')
+    await waitFor(() => expect(closed.getByText(/^Refreshing your categories/)).toBeOnTheScreen())
+    expect(closed.queryByRole('button', ANOTHER)).toBeNull()
+    await closed.unmount()
+    await act(async () => { answer(arrived) })
+    const read = await open()
+    await waitFor(() => expect(read.getByText(UP_TO_DATE)).toBeOnTheScreen())
+    expect(read.queryByRole('button', { name: 'Confirm category' })).toBeNull()
+    await read.unmount()
+    const view = await another()
+    expect(view.getByLabelText('Color').props.value).toBe('#AA0000')
+    expect(mockWrite).toHaveBeenCalledTimes(1)
     client.clear()
   })
 

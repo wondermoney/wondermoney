@@ -20,6 +20,7 @@ const base = {
   reconciliation: null,
   onBack: jest.fn(),
   onRefresh: jest.fn(async () => undefined),
+  onCreateAnother: jest.fn(),
 }
 
 describe('the color as typed', () => {

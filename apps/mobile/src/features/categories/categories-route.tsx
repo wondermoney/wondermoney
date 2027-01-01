@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -13,9 +13,16 @@ import { useCategoryWrite, useCategoryWriteDemoLocked, useCategoryWriteReview } 
 
 export function CategoriesRoute() {
   const query = useCategories()
-  const { gate: writeGate, review } = useCategoryWriteReview()
+  const { paused, review } = useCategoryWriteReview()
+  const isShown = useRef(false)
   // Every way to change a category starts here, so this page ends the pause after a save without an answer.
-  useFocusEffect(useCallback(() => { void review() }, [review]))
+  useFocusEffect(useCallback(() => {
+    isShown.current = true
+    if (paused) void review(() => isShown.current)
+    return () => { isShown.current = false }
+    // Again whenever the list was read some other way, which ends a read of this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, query.dataUpdatedAt]))
   const demoLocked = useCategoryWriteDemoLocked()
   const write = useCategoryWrite()
   const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
@@ -33,5 +40,5 @@ export function CategoriesRoute() {
       onError: () => Alert.alert(t('categories.toggleFailedTitle'), t('categories.toggleFailedMessage')),
     })
   }
-  return <CategoriesScreen state={state} createBlocked={writeGate !== null || demoLocked} demoLocked={demoLocked} readOnly={access !== 'allowed'} togglePending={write.isPending} onToggleCountsAsSpending={onToggleCountsAsSpending} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }} onRetry={async () => { await Promise.all([writeGate ? review() : query.refetch(), refetchAccess()]) }} onCreate={() => router.push('/settings/categories/create')} onEdit={(categoryId) => router.push({ pathname: '/settings/categories/[categoryId]/edit', params: { categoryId: String(categoryId) } })} />
+  return <CategoriesScreen state={state} createBlocked={paused || demoLocked} demoLocked={demoLocked} readOnly={access !== 'allowed'} togglePending={write.isPending} onToggleCountsAsSpending={onToggleCountsAsSpending} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/more') }} onRetry={async () => { await Promise.all([paused ? review(() => isShown.current) : query.refetch(), refetchAccess()]) }} onCreate={() => router.push('/settings/categories/create')} onEdit={(categoryId) => router.push({ pathname: '/settings/categories/[categoryId]/edit', params: { categoryId: String(categoryId) } })} />
 }

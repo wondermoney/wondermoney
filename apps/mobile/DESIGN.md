@@ -162,11 +162,11 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   would add the same thing twice keeps what was typed, holds its save button and shows
   `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or
   `FormBar`'s `saveCheck`). After a goal, portfolio, category, account or budget without an
-  answer, nothing else of its kind is created until its list has been read. Except for categories,
-  the form also shows what it found and waits for the person to go on to another; opened again
-  before that, it shows the same. The next one reads the list again just before it is sent
-  (`lost-create.ts`, `useLostCreate`). Names tell the entries apart, except for budgets, which all
-  begin with the same one: there any new budget counts. Setting a value can simply be saved again.
+  answer, nothing else of its kind is created until its list has been read. The form shows what it
+  found and waits for the person to go on to another; opened again before that, it shows the same.
+  The next one reads the list again just before it is sent (`lost-create.ts`, `useLostCreate`).
+  Names tell the entries apart, except for budgets, which all begin with the same one: there any
+  new budget counts. Setting a value can simply be saved again.
 - **Wide screens.** At 1,024pt, move the same destinations to a 248pt rail. Centre phone
   content inside `layout.contentMaxWidth` (760pt) and account for the rail when positioning
   sheets. Use `pageColumn` in a padded scroll view or `paddedPageColumn` for a block with its

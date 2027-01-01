@@ -42,17 +42,21 @@ export type CategoryManageScreenProps = Readonly<{
   onBack: () => void
   onDirtyChange?: (dirty: boolean) => void
   onRefresh: () => Promise<void>
+  /** After a create without an answer, once the categories were read. The form keeps what was typed. */
+  onCreateAnother: () => void
   onSubmit: (payload: CategoryCreateWrite | CategoryEditWrite) => Promise<void>
 }>
 
 export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
-  const [name, setName] = useState(props.initial?.name ?? '')
-  const [color, setColor] = useState(props.initial?.color ?? '#2563EB')
-  const [icon, setIcon] = useState(props.initial?.icon ?? 'folder')
-  const [parent, setParent] = useState<number | null>(null)
-  const [counts, setCounts] = useState(props.initial?.countsAsSpending ?? true)
+  // What was typed for a category that got no answer, when the form opens on it again.
+  const draft = props.mode === 'create' ? props.initialReview as Readonly<CategoryCreateWrite> | undefined : undefined
+  const [name, setName] = useState(draft?.name ?? props.initial?.name ?? '')
+  const [color, setColor] = useState<string>(draft?.color ?? props.initial?.color ?? '#2563EB')
+  const [icon, setIcon] = useState<string>(draft?.icon ?? props.initial?.icon ?? 'folder')
+  const [parent, setParent] = useState<number | null>(draft?.parentCategoryKey === undefined ? null : Number(draft.parentCategoryKey))
+  const [counts, setCounts] = useState(draft?.countsAsSpending ?? props.initial?.countsAsSpending ?? true)
   const [reviewed, setReviewed] = useState<CategoryCreateWrite | CategoryEditWrite | null>(props.initialReview ?? null)
   const [validation, setValidation] = useState(false)
   // Back at the form, the message answers a category that is being changed.
@@ -68,7 +72,8 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const previousResetToken = useRef(props.resetReviewToken)
   const onDirtyChange = props.onDirtyChange
 
-  useReportDirty(dirty, onDirtyChange)
+  // A create without an answer is kept, so leaving it loses nothing.
+  useReportDirty(dirty && !(props.mode === 'create' && locked), onDirtyChange)
   useEffect(() => {
     if (props.resetReviewToken === undefined || previousResetToken.current === props.resetReviewToken) return
     previousResetToken.current = props.resetReviewToken
@@ -208,6 +213,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
         <View style={styles.actions}>
           <Button disabled={props.pending} label={t('categoryManage.backToCategories')} onPress={props.onBack} variant="secondary" />
           {props.reconciliation === 'refresh-failed' ? <Button label={t('categoryManage.refreshCategories')} onPress={props.onRefresh} /> : null}
+          {props.reconciliation === 'create-neutral' ? <Button label={t('categoryManage.createAnother')} onPress={() => { setReviewed(null); setEdited(true); props.onCreateAnother() }} variant="secondary" /> : null}
         </View>
       </View> : <View style={styles.block}>
         {arrived ? <Text tone="muted" variant="meta">{t('common.mayHaveTwice')}</Text> : null}

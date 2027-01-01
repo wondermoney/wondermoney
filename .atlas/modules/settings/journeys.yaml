@@ -49,6 +49,7 @@ money-settings:
     - apps/mobile/src/features/household
     - apps/mobile/src/features/categories
     - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
     - apps/web/app/[locale]/(full-layout)/settings/page.tsx
     - apps/mobile/src/app/(app)/settings/household.tsx
     - apps/mobile/src/app/(app)/settings/categories.tsx
@@ -147,6 +148,7 @@ native-personal:
     - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/features/categories
     - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
     - apps/mobile/src/features/household
     - apps/mobile/src/app/(app)/settings/profile/edit.tsx
     - apps/mobile/src/app/(app)/settings/categories/create.tsx
