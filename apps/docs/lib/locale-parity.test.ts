@@ -98,6 +98,17 @@ describe('Italian, translated page by page', () => {
     }
   });
 
+  it('reads a French number with a no-break space between the thousands', () => {
+    const found = (limit: string) =>
+      failures({
+        'en/budgets.mdx': ENGLISH.replace('Wait 3 days', 'Wait 5,000 days'),
+        'fr/budgets.mdx': ITALIAN.replaceAll('/it/', '/fr/').replace('3 giorni', `${limit} jours`),
+      });
+    expect(found('5\u202f000')).toEqual([]);
+    expect(found('5\u00a0000')).toEqual([]);
+    expect(found('5\u202f001')[0]).toContain('numbers: missing 5000; not in en: 5001');
+  });
+
   it('fails when a heading has no English anchor, so links to it would break', () => {
     expect(italianPage(' [#common-issues]', '')[0]).toContain('headings: missing ## #common-issues');
   });

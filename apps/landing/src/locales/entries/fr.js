@@ -11975,7 +11975,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "check": "Vérifiez les lignes et importez-les. Celles qui sont déjà dans le compte sont ignorées."
       },
       "importNote": "Les montants budgétés et les objectifs ne sont pas importés, et l'import se fait sur le web, pas dans l'application mobile.",
-      "importLink": "Lire le guide d'import YNAB (en anglais)",
+      "importLink": "Lire le guide d'import YNAB",
       "sourcesNote": "Tout ce que cette page dit des autres applications a été lu sur leurs propres pages, listées ici avec la date. Les fonctionnalités et les prix changent : vérifiez-les là-bas avant de décider.",
       "linkLine": "Vous voulez remplacer YNAB par une application gratuite ?"
     },

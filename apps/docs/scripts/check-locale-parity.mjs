@@ -98,7 +98,8 @@ export function pageOutline(source, locale) {
         links: links.sort(),
         'inline code': code.sort(),
         'bold labels': matches(words, /\*\*[^*]+\*\*/g).length,
-        numbers: matches(words, /\d+(?:[.,]\d+)*/g).map((number) => number.replace(/[.,]/g, '')).sort(),
+        // French groups thousands with a no-break space: `5 000` is the English `5,000`.
+        numbers: matches(words.replace(/(?<=\d)[\u00a0\u202f](?=\d{3}(?!\d))/g, ''), /\d+(?:[.,]\d+)*/g).map((number) => number.replace(/[.,]/g, '')).sort(),
       },
     };
   });

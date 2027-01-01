@@ -1,0 +1,61 @@
+---
+title: Importer des relevés bancaires PDF
+description: Transformez un relevé bancaire PDF en transactions grâce à un modèle d’IA qui lit chaque page, puis vérifiez les lignes et les soldes avant tout import.
+---
+
+Beaucoup de banques ne proposent leurs relevés qu’en PDF. Avec l’import de relevés PDF, un modèle d’IA lit le relevé page par page et liste les transactions trouvées pour que vous les vérifiiez. Rien n’est importé avant votre confirmation.
+
+## Avant de commencer [#before-you-start]
+
+- Le serveur doit disposer du stockage de fichiers et d’un modèle d’IA qui lit les images. Sur un serveur auto-hébergé, [Configurer votre instance](/fr/docs/self-hosting/configure#ai-features) indique quel modèle il utilise. S’il manque l’un des deux, **Importer un relevé PDF** n’est pas proposé.
+- Si vous avez activé **Réglages > Confidentialité > Masquer les fonctionnalités d’IA**, l’import est masqué et le serveur le refuse pour votre compte.
+- Le relevé doit être un PDF de 10 Mo et 20 pages au maximum, sauf si la personne qui gère le serveur a fixé d’autres limites ; la fenêtre d’import les affiche. Votre foyer peut importer 10 relevés par jour, sauf autre limite fixée par cette personne ; chaque relevé compte pour un, quel que soit son nombre de pages.
+- L’import est prévu pour les relevés de compte courant. Les relevés d’investissement ou de carte de crédit, dont la mise en page diffère, peuvent être mal lus.
+
+## Ce qui est envoyé, et ce qui est conservé [#what-is-sent-and-what-is-kept]
+
+Chaque page du relevé est transformée en image et envoyée, une page à la fois, au fournisseur d’IA du serveur. La fenêtre d’import nomme ce fournisseur avant tout envoi ; pour un serveur qui utilise son propre service compatible avec OpenAI, elle indique que les pages vont au fournisseur d’IA configuré sur le serveur. Les pages sont vos propres données, envoyées pour que le modèle lise les transactions : la date, la description, le montant et, s’ils sont imprimés, la devise et le solde de chaque ligne, ainsi que les soldes initial et final du relevé.
+
+Le PDF et les images de ses pages sont supprimés dès que le relevé a été lu, que la lecture ait réussi ou non. Les images ne sont jamais écrites sur un disque. WonderMoney ne garde que les lignes trouvées, pour votre vérification, et les soldes du relevé pour le contrôle ci-dessous. Un import que vous ne terminez pas expire après sept jours, comme tout [import](/fr/docs/accounts-transactions/import-transactions-csv).
+
+## Étapes [#steps]
+
+1. Ouvrez le compte et choisissez **Importer des transactions**, puis **Importer un relevé PDF**.
+2. Lisez à quel fournisseur vont les pages, et ajoutez le PDF.
+3. Choisissez **Vérifier les transactions**. Le relevé est envoyé et le modèle le lit page par page ; la vérification montre combien de pages sont lues. Choisissez **Annuler l’import** pour l’arrêter : l’import s’interrompt après la page en cours, et le PDF est supprimé.
+4. Regardez le contrôle des soldes en haut de la vérification (voir ci-dessous).
+5. Comparez les lignes à votre relevé, comme pour tout import : les nouvelles sont incluses, celles déjà présentes dans le compte sont ignorées, et les doublons possibles le sont aussi, sauf si vous les incluez. Une ligne que le modèle n’a pas pu lire correctement est marquée **Illisible**, avec la raison, et n’est jamais importée.
+6. Choisissez **Importer**. L’import se fait en arrière-plan.
+
+## Le contrôle des soldes [#the-balance-check]
+
+Un relevé porte son propre contrôle : le solde initial plus toutes ses transactions donne le solde final. WonderMoney compare les soldes et les lignes lues par le modèle avec quatre décimales au plus.
+
+- **Les soldes concordent.** Le solde initial et les lignes lues donnent le solde final.
+- **Les soldes ne concordent pas.** La vérification montre le solde initial, les lignes lues, le solde final et l’écart. Un écart signifie en général qu’une transaction a été oubliée, lue deux fois ou mal lue. Comparez les lignes à votre relevé : décochez une ligne fausse, et ajoutez à la main une ligne manquante après l’import. Le bouton d’import reste désactivé jusqu’à ce que vous cochiez **J’ai vérifié les lignes et je veux les importer quand même**.
+- **Rien à contrôler.** Un solde manque ou le relevé utilise plusieurs devises. Comparez avec votre relevé avant d’importer.
+
+Les lignes que vous ignorez ne changent pas le contrôle : il porte sur ce que dit le relevé, pas sur ce que vous importez.
+
+## Doublons [#duplicates]
+
+Un relevé PDF ne contient pas d’identifiants de transaction : chaque ligne est reconnue par sa date et son montant dans le compte. Importer à nouveau le même relevé retrouve ses lignes déjà dans le compte et les ignore, même si le modèle formule une description autrement. Une ligne de même montant qu’une transaction déjà dans le compte, à 3 jours d’écart au plus (amenée par la synchronisation bancaire, par exemple), est un [doublon possible](/fr/docs/accounts-transactions/import-transactions-csv#possible-duplicates) : elle est ignorée, sauf si vous l’incluez.
+
+## Dans l’application mobile [#in-the-mobile-app]
+
+Sur votre téléphone, choisissez le PDF dans l’écran d’import du compte. Vérifiez le fournisseur et acceptez le traitement par l’IA avant l’envoi. Contrôlez les lignes et confirmez tout écart entre les soldes avant d’importer.
+
+## Problèmes courants [#common-issues]
+
+- Le relevé a plus de pages que le serveur n’en lit. Téléchargez une période plus courte auprès de votre banque, ou coupez le PDF.
+- Le PDF est protégé par un mot de passe. Téléchargez une copie sans mot de passe.
+- Aucune transaction n’a été trouvée. Le PDF est peut-être un scan trop pâle pour être lu, ou ce n’est pas un relevé bancaire.
+- Le modèle n’a pas pu lire une page après quelques essais. Rien n’est importé et le PDF est supprimé ; réessayez plus tard.
+- Certaines lignes sont dans une autre devise que le compte. La vérification l’indique ; contrôlez que les montants sont bien ceux débités sur le compte.
+
+## Liens utiles [#related-links]
+
+- [Importer des transactions depuis un fichier CSV, OFX, QIF ou CAMT.053](/fr/docs/accounts-transactions/import-transactions-csv)
+- [Confidentialité des données](/fr/docs/settings-security-privacy/data-privacy)
+- [Configurer votre instance](/fr/docs/self-hosting/configure#ai-features)
+- [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems)

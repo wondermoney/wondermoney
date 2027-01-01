@@ -1,0 +1,95 @@
+---
+title: Devises et taux de change
+description: Comment WonderMoney convertit les montants dans d’autres devises, et ce que signifient les mentions « Non converti » et « Estimé ».
+---
+
+Vos comptes et vos transactions peuvent être dans n’importe quelle devise. WonderMoney affiche chaque total dans la vôtre et convertit les autres montants avec les taux de change quotidiens de la Banque centrale européenne, qui couvrent les 30 devises ci-dessous.
+
+## Devises converties [#currencies-that-convert]
+
+Un montant se convertit entre deux devises quelconques de cette liste, celles pour lesquelles la Banque centrale européenne publie chaque jour un taux de référence. Les taux remontent à 1999, ou à la date où la banque a commencé à publier la devise.
+
+| Code | Devise |
+|---|---|
+| AUD | Dollar australien |
+| BRL | Réal brésilien |
+| CAD | Dollar canadien |
+| CHF | Franc suisse |
+| CNY | Yuan chinois |
+| CZK | Couronne tchèque |
+| DKK | Couronne danoise |
+| EUR | Euro |
+| GBP | Livre sterling |
+| HKD | Dollar de Hong Kong |
+| HUF | Forint hongrois |
+| IDR | Roupie indonésienne |
+| ILS | Shekel israélien |
+| INR | Roupie indienne |
+| ISK | Couronne islandaise |
+| JPY | Yen japonais |
+| KRW | Won sud-coréen |
+| MXN | Peso mexicain |
+| MYR | Ringgit malaisien |
+| NOK | Couronne norvégienne |
+| NZD | Dollar néo-zélandais |
+| PHP | Peso philippin |
+| PLN | Zloty polonais |
+| RON | Leu roumain |
+| SEK | Couronne suédoise |
+| SGD | Dollar de Singapour |
+| THB | Baht thaïlandais |
+| TRY | Livre turque |
+| USD | Dollar américain |
+| ZAR | Rand sud-africain |
+
+Un montant dans toute autre devise s’affiche dans sa propre devise avec la mention **Non converti**.
+
+## Comment chaque montant est converti [#how-each-amount-is-converted]
+
+Chaque montant dans une autre devise est converti au taux de sa date. Une transaction ou le solde d’un compte peut se trouver dans l’un de ces trois états :
+
+- **Converti.** Un taux existe pour la date : le montant apparaît dans votre devise, avec le montant d’origine en dessous. Il n’y a pas de mention.
+- **Estimé.** Le seul taux disponible est antérieur de plus d’une semaine à la date du montant. Le montant est converti à ce taux et marqué **Estimé** ; l’infobulle de la mention donne la date du taux. Il compte dans vos totaux, et il est converti à nouveau dès qu’un taux plus récent est publié.
+- **Non converti.** Il n’existe aucun taux pour la devise. Le montant s’affiche dans sa propre devise, marqué **Non converti**, et n’entre dans aucun total de votre devise. Il n’est jamais compté comme s’il était déjà dans votre devise.
+
+Sur mobile, les mentions apparaissent sur les mêmes lignes ; les écrans des comptes et des transactions les lisent à voix haute avec le montant.
+
+## Achats dans une autre devise que celle du compte [#purchases-in-another-currency-than-the-account]
+
+Le solde d’un compte est dans la devise du compte. Quand vous ajoutez, scannez ou importez une transaction dans une autre devise, WonderMoney calcule ce qu’elle coûte dans la devise du compte au taux de sa date, fait varier le solde de ce montant et garde à côté le montant propre de l’achat comme montant d’origine. Un achat de 42,50 USD à un taux de 0,90 prend 38,25 EUR sur un compte en euros.
+
+Ce montant est calculé une seule fois, et les taux ultérieurs ne le changent pas. L’exception est un montant marqué **Estimé**, calculé à partir d’un taux vieux de plus d’une semaine : il est recalculé, et le solde avec lui, quand un meilleur taux arrive pour son jour. Si votre banque a débité autre chose, modifiez la transaction et saisissez le montant réel : il reste alors tel que vous l’avez saisi. Quand vous changez la date, un montant calculé par WonderMoney est converti à nouveau au taux de la nouvelle date ; un montant que vous avez saisi reste. Si la nouvelle date n’a pas de taux, le montant reste et il est marqué **Estimé**.
+
+Quand il n’y a pas de taux pour la date :
+
+- **Transaction ajoutée à la main ou à partir d’un reçu.** WonderMoney demande combien votre compte a été débité, et n’enregistre rien avant votre réponse.
+- **Transaction importée d’un fichier.** Elle est enregistrée dans sa propre devise, marquée **Non converti**, et ne compte pas dans le solde. Quand un taux arrive, elle est convertie et le solde change. Pour régler la question plus tôt, modifiez-la et saisissez ce que votre compte a payé.
+
+Un compte connecté à une banque garde le solde indiqué par la banque.
+
+Les transactions enregistrées avant ce fonctionnement sont corrigées quand vous modifiez leur montant ou [recalculez le compte](/fr/docs/troubleshooting/wrong-balances). D’ici là, elles gardent l’effet qu’elles avaient sur le solde. Une transaction sans taux de change cesse de compter dans le solde à ce moment-là, jusqu’à l’arrivée d’un taux ou jusqu’à ce que vous saisissiez la somme débitée. Une transaction liée à un remboursement reçu, à un remboursement de prêt ou à un groupe de dépenses garde sa devise jusqu’à ce que vous la dissociiez.
+
+## Totaux qui laissent des montants de côté [#totals-that-leave-amounts-out]
+
+Quand un total laisse de côté des montants qu’il n’a pas pu convertir, il l’indique :
+
+- **Patrimoine net.** Un symbole d’avertissement à côté du chiffre de l’accueil explique combien de comptes, de prêts ou de portefeuilles sont laissés de côté et quelles devises n’ont pas de taux. Les actifs et dettes, en dessous, le répètent.
+- **Historique du patrimoine net.** Le graphique de l’accueil, la tendance de l’application mobile et le rapport sur le patrimoine net gardent un mois dans lequel quelque chose n’a pas pu être évalué, par exemple un portefeuille dont les positions n’ont jamais eu de cours. Le mois montre le total de tout le reste, ou son dernier total d’avant l’ajout sans valeur, et une note sous le graphique le signale comme incomplet. Aucune évolution n’est calculée depuis, vers ou à travers un tel mois : un premier cours ne passe donc pas pour un gain. Un mois où rien n’a pu être évalué n’apparaît pas dans le graphique, et aucune évolution n’est calculée à travers lui non plus. L’export CSV a une colonne `isComplete`, qui vaut `false` pour un mois incomplet. Quand on ne sait rien de ce que vous possédez, ou de ce que vous devez, ce total est un tiret au lieu de zéro, à l’accueil et dans le rapport, et une cellule vide dans le CSV. Les mois enregistrés à zéro par d’anciennes versions, avant le premier cours d’un portefeuille, sont aussi signalés comme incomplets, et leur patrimoine net ne change pas. Un mois qui se termine un jour où seule une partie des positions d’un portefeuille avait un cours compte celles-là et est signalé comme incomplet. C’est enregistré à partir de maintenant, et pour les jours passés quand l’historique du portefeuille est reconstruit.
+- **Comptes.** Le total de la page Comptes s’affiche comme indisponible, avec un avertissement qui nomme les devises sans taux.
+- **Rapports, budgets et flux de trésorerie.** Une note sous le total indique combien de transactions sont laissées de côté, et dans quelles devises.
+
+Les taux se mettent à jour automatiquement les jours ouvrés. Si la source ne couvre pas une devise ou une date, l’avertissement précise ce qui manque ; sur le web, il n’y a pas d’étape pour saisir un taux à la main.
+
+## Totaux et arrondis [#totals-and-rounding]
+
+Un montant converti peut avoir des fractions de centime. Les rapports sur le flux de trésorerie, les dépenses par catégorie et Sankey calculent chaque total à partir de ces montants exacts et l’arrondissent une seule fois : ils montrent donc le même total pour les mêmes transactions. Les lignes sont arrondies une par une, et leur somme peut s’écarter du total d’un ou de quelques centimes. Trois catégories de 0,014 affichent chacune 0,01, alors que leur total, 0,042, affiche 0,04. **Autres** dans les dépenses par catégorie et le total de tous les portefeuilles dans la performance du portefeuille fonctionnent de la même façon.
+
+## Quand les mentions disparaissent [#when-the-labels-go-away]
+
+Les taux sont récupérés chaque jour ouvré. Après chaque mise à jour, WonderMoney convertit à nouveau les montants estimés et non convertis, et le solde de chaque compte dans une autre devise au dernier taux. Une mention disparaît dès qu’il existe un taux pour la date du montant.
+
+## Liens utiles [#related-links]
+
+- [Compte manuel](/fr/docs/accounts-transactions/manual-offline-account)
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Taux de change automatiques](/fr/docs/settings-security-privacy/exchange-rates)
