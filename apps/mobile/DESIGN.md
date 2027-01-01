@@ -182,8 +182,8 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
   The five bottom tabs, and the labels of a segmented control, share the size their longest
   label fits in (`useSharedLabelSize`). A header title shrinks until its words are whole, down to
-  its normal size (`useTitleFit`). So do form labels, section headings and buttons
-  (`useWholeWords`), where a form label takes the whole line first. From a font scale of 2, a
+  its normal size (`useTitleFit`). So do form labels, section headings, buttons and
+  the options of a menu or list (`useWholeWords`), where a form label takes the whole line first. From a font scale of 2, a
   `Sheet`'s title and footer scroll with its content, so a field stays in view above the keyboard.
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
