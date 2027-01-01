@@ -14,7 +14,7 @@ import { enableBankingPlatform } from '@service/analytics/bank-connection-events
 import { recordAccountCreated } from '@service/analytics/service-events.service';
 import { createEnableBankingClient, type EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
 import { enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
-import { enableBankingErrorOf, isEnableBankingApplicationInactive, isEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
+import { enableBankingErrorOf, isEnableBankingApplicationInactive, isEnableBankingCallFailure, isEnableBankingKeyRefused } from '@service/enable-banking/enable-banking-error';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
 import { resolveReconnectTarget } from '@service/enable-banking/enable-banking-reconnect-target';
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
@@ -27,7 +27,7 @@ import { buildEnableBankingInstitutionRecordId, decodeEnableBankingInstitutionId
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, GatewayTimeoutError, InternalServerError, NotFoundError } from '@utils/errors';
 import { isNetworkFailure, isNetworkTimeout } from '@utils/network-failure';
 
-import { AccountUnavailableError, BankConnectionNotFoundError, BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderForbiddenError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError, UserActionRequiredError } from './errors';
+import { AccountUnavailableError, BankConnectionNotFoundError, BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderCredentialRefusedError, ProviderForbiddenError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError, UserActionRequiredError } from './errors';
 import type {
   BankAccountsResult,
   BankCompleteConnectionInput,
@@ -227,7 +227,7 @@ export class EnableBankingProvider implements BankProvider {
         name: institution.name,
       }));
     } catch (error) {
-      throw mapEnableBankingError(error);
+      throw mapSessionlessCallError(error);
     }
   }
 
@@ -264,7 +264,7 @@ export class EnableBankingProvider implements BankProvider {
       const institutions = await client.listInstitutions({ country: institutionRef.country });
       institution = institutions.find((candidate) => candidate.name === institutionRef.name);
     } catch (error) {
-      throw mapEnableBankingError(error);
+      throw mapSessionlessCallError(error);
     }
     if (!institution) throw new NotFoundError('Institution not found');
     const maxConsentValiditySeconds = institution.maximum_consent_validity;
@@ -286,7 +286,7 @@ export class EnableBankingProvider implements BankProvider {
         validUntil,
       });
     } catch (error) {
-      throw mapEnableBankingError(error);
+      throw mapSessionlessCallError(error);
     }
 
     await DI.em.getRepository(EnableBankingConnection).createConnection(
@@ -380,7 +380,7 @@ const PSU_ACTION_REQUIRED_CODES = new Set(['ASPSP_PSU_ACTION_REQUIRED']);
  *
  * A 400 is a rejected request, not a lost consent: a bank whose balances endpoint answers 400 on
  * every call still serves transactions, and a reconnect does not change that. The consent is over
- * only on a 401 or a session-ended code. A 400 that says the bank itself failed (`ASPSP_ERROR`) is
+ * only on a 401 that is not about the key, or a session-ended code. A 400 that says the bank itself failed (`ASPSP_ERROR`) is
  * the bank's outage, not a rejection. Enable Banking's own code and message ride along on
  * `providerError` for the sync's logs.
  *
@@ -399,12 +399,25 @@ export function mapEnableBankingError(error: unknown) {
   return mapped;
 }
 
+/**
+ * {@link mapEnableBankingError} for a call made before there is a session (the bank list, starting an
+ * authorization): a 401 there is always about the key, never about a consent.
+ */
+function mapSessionlessCallError(error: unknown) {
+  const mapped = mapEnableBankingError(error);
+  if (!(mapped instanceof ConsentExpiredError)) return mapped;
+  const refused = new ProviderCredentialRefusedError('Enable Banking refused the key');
+  refused.providerError = mapped.providerError;
+  return refused;
+}
+
 function mapToProviderError(error: unknown): BankProviderError {
   const status = (error as null | { status?: unknown })?.status;
   const code = enableBankingErrorOf(error)?.code;
   // Before the consent: an application Enable Banking refuses fails every call, and only the
   // household can fix it there, whatever else the answer says.
   if (isEnableBankingApplicationInactive(status, enableBankingErrorOf(error))) return new ProviderApplicationInactiveError('Enable Banking says the application is not active');
+  if (isEnableBankingKeyRefused(enableBankingErrorOf(error))) return new ProviderCredentialRefusedError('Enable Banking refused the key');
   if (code && ACCOUNT_GONE_CODES.has(code)) return new AccountUnavailableError('Enable Banking says the bank no longer gives access to this account');
   if (status === 429 || (code && RATE_LIMIT_CODES.has(code))) return new RateLimitedError('Enable Banking rate limit reached', retryAfterOf(error));
   if (status === 401 || (code && SESSION_ENDED_CODES.has(code))) {

@@ -39,6 +39,7 @@ const APPLICATION_INACTIVE_MESSAGE = /\bapplication is not active\b/i;
  * "Application does not exist".
  */
 const KEY_MISMATCH_MESSAGE = /\bwrong signature\b/i;
+const UNKNOWN_APPLICATION_MESSAGE = /\bapplication does not exist\b/i;
 
 /**
  * The codes that say a session no longer exists or has ended, so there is nothing left to end.
@@ -79,6 +80,11 @@ export function isEnableBankingApplicationInactive(status: unknown, info: Enable
 /** The application exists, but the key registered on it is not the one that signed the call. */
 export function isEnableBankingKeyMismatch(info: EnableBankingErrorInfo | undefined): boolean {
   return info?.status === 401 && KEY_MISMATCH_MESSAGE.test(info.message ?? '');
+}
+
+/** Enable Banking refused the key itself: {@link isEnableBankingKeyMismatch}, or an application it does not know. */
+export function isEnableBankingKeyRefused(info: EnableBankingErrorInfo | undefined): boolean {
+  return isEnableBankingKeyMismatch(info) || (info?.status === 403 && UNKNOWN_APPLICATION_MESSAGE.test(info.message ?? ''));
 }
 
 /** Enable Banking says the session has already ended ({@link SESSION_OVER_CODES}). */

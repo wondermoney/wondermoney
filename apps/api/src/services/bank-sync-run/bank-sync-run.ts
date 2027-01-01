@@ -27,7 +27,7 @@ import { BankProviderError, type BankReportedErrorCode } from '@service/bank-pro
 import type { BankConnectionRef, BankProvider } from '@service/bank-providers/types';
 import logger from '@utils/logger';
 
-import { isInstitutionFailure, isProviderApplicationInactive, providerErrorInfoOf, providerIncidentCodeOf, type ProviderRateLimit, providerRateLimitOf } from './provider-failure';
+import { isInstitutionFailure, isProviderApplicationRefused, providerErrorInfoOf, providerIncidentCodeOf, type ProviderRateLimit, providerRateLimitOf } from './provider-failure';
 
 export type BankSyncPhaseStatus = 'failed' | 'full_success' | 'partial';
 
@@ -54,22 +54,22 @@ export interface AccountFailureContext {
 export type AccountFailureReporter = (error: unknown, context: AccountFailureContext) => void;
 
 /**
- * A phase run on its own reports each account it fails on as it goes. An application the provider
- * refuses is the household's to fix there, not a fault to investigate: it is logged, never sent.
+ * A phase run on its own reports each account it fails on as it goes. An application or key the
+ * provider refuses is the household's to fix, not a fault to investigate: it is logged, never sent.
  * A bank that failed the call is sent as a warning ({@link sentryLevelOf}).
  */
 export const captureAccountFailure: AccountFailureReporter = (error, context) => {
-  if (isProviderApplicationInactive(error)) {
-    logApplicationInactive(error, { ...context.tags, accountsFailedThisWay: 1 });
+  if (isProviderApplicationRefused(error)) {
+    logApplicationRefused(error, { ...context.tags, accountsFailedThisWay: 1 });
     return;
   }
   Sentry.captureException(error, { ...context, ...sentryLevelOf(error) });
 };
 
-function logApplicationInactive(error: unknown, context: Record<string, unknown>) {
+function logApplicationRefused(error: unknown, context: Record<string, unknown>) {
   logger.warn(
     { ...context, providerError: providerErrorInfoOf(error) },
-    'Bank sync: the bank data provider says the household\'s application is not active; the household must fix it there',
+    'Bank sync: the bank data provider refuses the household\'s application or its key; the household must fix it',
   );
 }
 
@@ -368,8 +368,8 @@ function collectAccountFailures() {
     }) satisfies AccountFailureReporter,
     report(run: { correlationId: string; status: 'threw' | BankSyncPhaseStatus }) {
       for (const { accountIds, context, error } of kinds.values()) {
-        if (isProviderApplicationInactive(error)) {
-          logApplicationInactive(error, { ...context.tags, accountsFailedThisWay: accountIds.size, correlationId: run.correlationId, runStatus: run.status });
+        if (isProviderApplicationRefused(error)) {
+          logApplicationRefused(error, { ...context.tags, accountsFailedThisWay: accountIds.size, correlationId: run.correlationId, runStatus: run.status });
           continue;
         }
         Sentry.captureException(error, {

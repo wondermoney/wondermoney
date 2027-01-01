@@ -18,7 +18,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { markEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { ENABLE_BANKING_CALLBACK_URL } from '@utils/constants';
 import { encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
-import { BadGatewayError, BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
+import { BadGatewayError, BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 
 import { mockReq, mockRes } from '../../__tests__/__helpers__/mock-request';
 import { startBankConnection } from '../banking';
@@ -218,6 +218,19 @@ describe('startBankConnection (Enable Banking)', () => {
       expect(error).toMatchObject({ code: ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, status: 400 });
       expect(outboxEvents()).toEqual([
         expect.objectContaining({ eventName: 'bank_connection_failed', properties: expect.objectContaining({ reason: 'provider_application_inactive', step: 'start' }) }),
+      ]);
+    });
+
+    it.each([['bank list', listInstitutions], ['authorization', startAuthorization]])('answers 400 enable_banking_credential_refused when the %s call refuses the key, and records it', async (_call, call) => {
+      call.mockReset().mockRejectedValueOnce(markEnableBankingCallFailure(Object.assign(new UnauthorizedError('refused'), { enableBankingError: { message: 'Wrong signature', status: 401 } })));
+
+      const error = await startBankConnection(createReq(bankId), createRes()).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(BadRequestError);
+      expect(error).toMatchObject({ code: ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED, status: 400 });
+      expect(createConnection).not.toHaveBeenCalled();
+      expect(outboxEvents()).toEqual([
+        expect.objectContaining({ eventName: 'bank_connection_failed', properties: expect.objectContaining({ reason: 'authentication', step: 'start' }) }),
       ]);
     });
 

@@ -132,6 +132,11 @@ export const ERROR_CODE = {
    * the feature rather than reporting an outage. `GET /v1/configs` lists what is available.
    */
   FEATURE_DISABLED: 'feature_disabled',
+  /**
+   * A change sent with the session cookie from a web address this server does not accept (403).
+   * Signing in again does not help: the server's `APP_URL` or `CSRF_ALLOWED_ORIGINS` is another one.
+   */
+  REQUEST_ORIGIN_REFUSED: 'request_origin_refused',
   /** The demo account attempted a mutation. Show the read-only affordance. */
   DEMO_READ_ONLY: 'demo_read_only',
   /**
@@ -162,7 +167,8 @@ export const ERROR_CODE = {
    */
   ENABLE_BANKING_APPLICATION_NOT_ACTIVATED: 'enable_banking_application_not_activated',
   /**
-   * Enable Banking refused the key for another reason than an unknown application (400). A newly
+   * Enable Banking refused the key (400). Listing banks or starting a bank link: any refusal of the
+   * key. Setting a key up: another reason than an unknown application. A newly
    * registered application can be refused for a few minutes; the apps retry a fresh key on their
    * own for a while (#1591). Registering the application again would replace it, so it is not suggested.
    */
@@ -655,11 +661,14 @@ export class UnauthorizedError extends ApplicationError {
  * scheduled sync job goes to use it. This is a per-user secret only the user themselves can fix (re-paste Application ID/private key
  * in Settings) — retrying the same scheduled job on a backoff can never succeed on its own, so
  * `isPermanentBankSyncError` treats this as permanent rather than a transient provider outage.
- * Extends `UnauthorizedError` since a bad/expired credential is, semantically, an auth failure
- * against the provider — matching the existing `authentication` bank-sync error category/code in
- * `analytics/bank-sync-contract.ts` (no new category/code needed).
+ * The sync records it as `authentication`. A 400, never a 401: it says nothing about the person's
+ * own session, which is what the clients read a 401 as.
  */
-export class EnableBankingCredentialInvalidError extends UnauthorizedError {}
+export class EnableBankingCredentialInvalidError extends BadRequestError {
+  constructor(message?: string) {
+    super(message, ERROR_CODE.BANK_CREDENTIAL_INVALID);
+  }
+}
 
 /**
  * Fallback code for an error that reaches the handler without one — a raw `Error`, or a

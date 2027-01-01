@@ -11,7 +11,7 @@ vi.mock('@service/enable-banking/enable-banking-credential.service', () => ({
 
 import { markEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
-import { BadGatewayError, BadRequestError, ERROR_CODE, ForbiddenError } from '@utils/errors';
+import { BadGatewayError, BadRequestError, ERROR_CODE, ForbiddenError, UnauthorizedError } from '@utils/errors';
 
 import { mockRes } from '../../__tests__/__helpers__/mock-request';
 import { getBankList } from '../banking';
@@ -84,6 +84,23 @@ describe('getBankList (Enable Banking)', () => {
 
     expect(error).toBeInstanceOf(BadRequestError);
     expect(error).toMatchObject({ code: ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, status: 400 });
+  });
+
+  // Nothing but the key signs this call. As a 401 the web app counted it towards a lost session, and
+  // signed the person out after two.
+  it.each<[string, object, Error]>([
+    ['the key does not match the application', { message: 'Wrong signature', status: 401 }, new UnauthorizedError('refused')],
+    ['a 401 gives no reason', { status: 401 }, new UnauthorizedError('refused')],
+    ['the application does not exist', { message: 'Application does not exist', status: 403 }, new ForbiddenError('refused')],
+  ])('answers 400 enable_banking_credential_refused, in our own words, when %s', async (_case, enableBankingError, refused) => {
+    resolveForNewLink.mockResolvedValueOnce({ credential: { applicationId: 'app-1', privateKeyPem: 'pem' }, entity: null, source: 'user' });
+    listInstitutions.mockRejectedValueOnce(markEnableBankingCallFailure(Object.assign(refused, { enableBankingError })));
+
+    const error = await getBankList(createReq('PT') as unknown as Parameters<typeof getBankList>[0], createRes().res).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(error).toMatchObject({ code: ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED, status: 400 });
+    expect((error as Error).message).not.toMatch(/app-1|pem|signature|does not exist/iu);
   });
 
   it('maps a typed provider failure to the HTTP error the handler speaks', async () => {

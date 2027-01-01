@@ -46,7 +46,7 @@ A connection is **failing** when its latest sync failed and the failures started
 
 | Code | Usually means |
 |---|---|
-| `consent_expired`, `authentication`, `invalid_requisition`, `cancelled` | The bank no longer accepts the consent. The person has to reconnect the bank in **Settings → Connections** |
+| `consent_expired`, `authentication`, `invalid_requisition`, `cancelled` | The bank no longer accepts the consent. The person has to reconnect the bank in **Settings → Connections**. `authentication` also covers Enable Banking refusing the key the connection uses: the person adds a new key in **Settings → Bank Provider** first, then reconnects the bank. That refusal is not sent to Sentry; the worker logs a warning |
 | `provider_application_inactive` | Enable Banking says the Enable Banking application the connection uses is no longer active, so it refuses every call. Waiting or reconnecting alone does not help. The person reactivates the application in Enable Banking's Control Panel. Or they register a new one, add its key in **Settings → Bank Provider**, then reconnect each bank: a connection keeps the key it was made with. An instance-wide key is the operator's to fix. The run is not retried and is not sent to Sentry; the worker logs a warning. It counts as failing, so the person is alerted after 48 hours |
 | `rate_limited` | The bank limited how often it may be asked. Syncs resume once the limit has passed |
 | `provider_unavailable` | The aggregator was down. Usually passes on its own |
