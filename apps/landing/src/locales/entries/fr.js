@@ -11332,7 +11332,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "schemaName": "WonderMoney Auto-hébergement",
       "schemaDescription": "Logiciel open source de finances personnelles sous licence AGPL, qui tourne sur votre propre serveur avec Docker Compose ou Kubernetes, avec authentification unique et une API REST à jetons personnels.",
       "whatTitle": "La même application, sur votre machine",
-      "whatBody": "Un serveur auto-hébergé fait tourner la même application que wonder.money : comptes, synchronisation bancaire, budgets, objectifs, prêts, foyers et portefeuilles. Les options supplémentaires s'activent quand vous les configurez, et restent masquées sinon.",
+      "whatBody": "Un serveur auto-hébergé fait tourner la même application que wonder.money : comptes, synchronisation bancaire, budgets, objectifs, prêts, foyers et portefeuilles. Les prix de marché demandent votre propre clé EODHD, ou Stooq et CoinGecko activés. Les autres options supplémentaires s'activent quand vous les configurez, et restent masquées sinon.",
       "whatPoint1": "Un seul fichier Docker Compose fait tourner Postgres, l'API, un processus en arrière-plan et l'application web",
       "whatPoint2": "Environ 2 Go de mémoire libre : un petit VPS, un serveur domestique ou un NAS",
       "whatPoint3": "Fonctionnalités IA avec n'importe quel endpoint compatible OpenAI, y compris un Ollama local",
@@ -11764,7 +11764,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "rows": {
             "install": "Avec Docker Compose, deux fichiers de configuration et une tâche planifiée ; ou sur votre propre serveur web avec PHP",
             "update": "Vous faites une sauvegarde, téléchargez les nouvelles images et les relancez",
-            "needs": "L'application et une base de données, MariaDB par défaut, plus une seconde installation pour le Data Importer ; sa documentation n'indique pas la mémoire nécessaire",
+            "needs": "L'application et une base de données, MariaDB par défaut. Le Data Importer est une seconde installation, nécessaire seulement pour la synchronisation bancaire et l'import de fichiers. Sa documentation n'indique pas la mémoire nécessaire",
             "bankSync": "Enable Banking via le Data Importer, un outil séparé, gratuit pour vos propres comptes ; GoCardless seulement pour qui a déjà un compte",
             "languages": "Plus de 30, dont l'anglais, le portugais (du Portugal et du Brésil), l'espagnol, le français, l'allemand et l'italien"
           }
@@ -11781,7 +11781,7 @@ self.__WM_TRANSLATIONS__.fr = {
             "bankSync": "Aucune mentionnée ; vous ajoutez les opérations à la main ou les importez depuis un fichier",
             "budgeting": "Aucun mentionné",
             "investments": "Actions, ETF, obligations, cryptomonnaies et matières premières, avec performance, répartition, indices de référence, dividendes et une vérification des risques ; prix de Yahoo Finance, de CoinGecko ou de son propre service de données payant",
-            "household": "Pas de foyer partagé ; vous pouvez laisser une autre personne voir ou modifier votre portefeuille, ou partager un lien public",
+            "household": "Pas de foyer partagé ; vous pouvez laisser une autre personne voir votre portefeuille (la modification est expérimentale), ou partager un lien public",
             "platforms": "Une application web à installer sur le téléphone ; son application Android est réservée à la version cloud",
             "languages": "11 : anglais, chinois, néerlandais, français, allemand, italien, coréen, polonais, portugais, espagnol et turc",
             "importExport": "Importe les opérations d'investissement depuis des fichiers CSV ou JSON, et les exporte"
@@ -11789,12 +11789,12 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "sure": {
           "answer": "Des comptes de banques et de courtiers synchronisés dans une seule application",
-          "chooseIf": "Vous voulez synchroniser opérations et positions depuis des courtiers comme Trading 212 et Trade Republic, ce que WonderMoney ne fait pas. Il demande aussi moins de mémoire.",
+          "chooseIf": "Vous voulez synchroniser opérations et positions depuis des courtiers comme Trading 212 et Trade Republic, ce que WonderMoney ne fait pas.",
           "skipIf": "Vous voulez des applications mobiles de l'App Store et de Google Play : celles de Sure sont encore des versions de test.",
           "rows": {
             "install": "Avec Docker Compose, après avoir généré une clé secrète",
             "update": "Vous faites une sauvegarde, téléchargez les nouvelles images et les relancez ; il ne se met pas à jour tout seul",
-            "needs": "Quatre conteneurs : application web, processus en arrière-plan, PostgreSQL et Redis. Sa documentation dit qu'il tourne sur des machines avec 512 Mo de mémoire, ou au moins 1 Go avec les fonctions d'IA",
+            "needs": "Quatre conteneurs : application web, processus en arrière-plan, PostgreSQL et Redis. Sa documentation dit que Sure tourne sur des machines ou des conteneurs limités à 512 Mo de mémoire, ou au moins 1 Go avec les fonctions d'IA, mais ne donne pas de total avec PostgreSQL et Redis",
             "bankSync": "Enable Banking avec votre propre application Enable Banking, gratuit, avec un accès de 180 jours au plus à chaque fois ; aussi des connexions directes, comme Wise et Trade Republic, et Lunch Flow, un service payant",
             "languages": "20, dont l'anglais, le portugais (du Portugal et du Brésil), l'espagnol, le français, l'allemand et l'italien"
           }
@@ -11805,8 +11805,8 @@ self.__WM_TRANSLATIONS__.fr = {
           "skipIf": "L'une des limites indiquées plus bas compte pour vous.",
           "rows": {
             "install": "Avec un script d'installation ou Docker Compose ; aussi un chart Helm pour Kubernetes et un conteneur unique pour Unraid",
-            "update": "Vous téléchargez les nouvelles images et les relancez, ou relancez le script d'installation ; un service de sauvegarde est inclus, à activer",
-            "needs": "Quatre conteneurs : application web, API, processus en arrière-plan et PostgreSQL, avec environ 2 Go de mémoire libre. L'import de fichiers demande aussi un stockage de fichiers : celui fourni ou votre propre S3",
+            "update": "Si vous avez utilisé le script d'installation, relancez-le ; sinon, téléchargez les nouvelles images et relancez-les. Un service de sauvegarde est inclus, à activer",
+            "needs": "Quatre conteneurs : application web, API, processus en arrière-plan et PostgreSQL, avec environ 2 Go de mémoire libre. L'import de fichiers demande aussi un stockage de fichiers : celui fourni ou votre propre S3. Les prix de marché demandent votre propre clé EODHD, ou Stooq et CoinGecko activés. La lecture des relevés PDF demande votre propre fournisseur d'IA, avec un modèle qui lit les images",
             "languages": "Six : anglais, portugais (du Portugal), espagnol, français, allemand et italien"
           }
         }
@@ -11816,6 +11816,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "missing": {
         "offline": "Il ne fonctionne pas hors ligne : l'application web et les applications mobiles ont besoin d'une connexion à votre serveur.",
         "brokers": "Il ne se synchronise pas avec les courtiers : vous ajoutez les positions à la main ou les importez depuis un fichier.",
+        "prices": "Sur votre propre serveur, il n'affiche aucun prix de marché tant que vous n'avez pas configuré une source : votre propre clé EODHD, ou Stooq et CoinGecko, qui couvrent moins de marchés.",
         "bankSetup": "La synchronisation bancaire n'est pas prête d'emblée : elle demande une clé Enable Banking gratuite, que vous enregistrez une fois.",
         "method": "Il n'a ni comptabilité en partie double ni budget à base zéro strict.",
         "reports": "Vous ne pouvez pas créer et enregistrer vos propres rapports.",

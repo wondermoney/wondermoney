@@ -11330,7 +11330,7 @@
       "schemaName": "WonderMoney Self-Hosting",
       "schemaDescription": "Open-source personal finance software under the AGPL that runs on your own server with Docker Compose or Kubernetes, with single sign-on and a REST API with personal tokens.",
       "whatTitle": "The same app, on your machine",
-      "whatBody": "A self-hosted server has the same app as wonder.money: accounts, bank sync, budgets, goals, loans, households and portfolios. The optional extras switch on when you configure them, and stay hidden when you don't.",
+      "whatBody": "A self-hosted server has the same app as wonder.money: accounts, bank sync, budgets, goals, loans, households and portfolios. Market prices need your own EODHD key, or Stooq and CoinGecko turned on. The other optional extras switch on when you configure them, and stay hidden when you don't.",
       "whatPoint1": "One Docker Compose file runs Postgres, the API, a background worker and the web app",
       "whatPoint2": "About 2 GB of free memory: a small VPS, a home server or a NAS",
       "whatPoint3": "AI features with any OpenAI-compatible endpoint, a local Ollama included",
@@ -11762,7 +11762,7 @@
           "rows": {
             "install": "With Docker Compose, two settings files and a scheduled task; or on your own web server with PHP",
             "update": "Back up, pull the new images and start them again",
-            "needs": "The app and a database, MariaDB by default, and a second install for the Data Importer; its docs give no memory figure",
+            "needs": "The app and a database, MariaDB by default. The Data Importer is a second install, needed only for bank sync and file imports. Its docs give no memory figure",
             "bankSync": "Enable Banking through the separate Data Importer, free for your own accounts; GoCardless only for those who already have an account",
             "languages": "More than 30, with English, Portuguese (Portugal and Brazil), Spanish, French, German and Italian among them"
           }
@@ -11779,7 +11779,7 @@
             "bankSync": "None listed; you add activities by hand or import them from a file",
             "budgeting": "None listed",
             "investments": "Shares, ETFs, bonds, crypto and commodities, with performance, allocation, benchmarks, dividends and a risk check; prices from Yahoo Finance, CoinGecko or its own paid data service",
-            "household": "No shared household; you can let another person view or edit your portfolio, or share a public link",
+            "household": "No shared household; you can let another person view your portfolio (editing is experimental), or share a public link",
             "platforms": "A web app you can install on your phone; its Android app is for the cloud version only",
             "languages": "11: English, Chinese, Dutch, French, German, Italian, Korean, Polish, Portuguese, Spanish and Turkish",
             "importExport": "Imports investment activities from CSV or JSON files, and exports them"
@@ -11787,12 +11787,12 @@
         },
         "sure": {
           "answer": "Bank and broker accounts that sync into one app",
-          "chooseIf": "You want trades and holdings to sync from brokers such as Trading 212 and Trade Republic, which WonderMoney can't do. It also runs with less memory.",
+          "chooseIf": "You want trades and holdings to sync from brokers such as Trading 212 and Trade Republic, which WonderMoney can't do.",
           "skipIf": "You want phone apps from the App Store and Google Play: Sure's are still test versions.",
           "rows": {
             "install": "With Docker Compose, after you generate a secret key",
             "update": "Back up, pull the new images and start them again; it doesn't update itself",
-            "needs": "Four containers: web app, worker, PostgreSQL and Redis. Its docs say it runs on hosts with 512 MB of memory, or at least 1 GB with AI features",
+            "needs": "Four containers: web app, worker, PostgreSQL and Redis. Its docs say Sure runs on hosts or containers limited to 512 MB of memory, or at least 1 GB with AI features, but give no total with PostgreSQL and Redis",
             "bankSync": "Enable Banking with your own application, free, with access for up to 180 days at a time; also direct connections such as Wise and Trade Republic, and Lunch Flow, a paid service",
             "languages": "20, with English, Portuguese (Portugal and Brazil), Spanish, French, German and Italian among them"
           }
@@ -11803,8 +11803,8 @@
           "skipIf": "One of the limits listed below matters to you.",
           "rows": {
             "install": "With an install script or Docker Compose; also a Helm chart for Kubernetes, and a single container for Unraid",
-            "update": "Pull the new images and start them again, or run the install script again; a backup service is included for you to turn on",
-            "needs": "Four containers: web app, API, worker and PostgreSQL, with about 2 GB of free memory. File imports also need file storage: the bundled one or your own S3",
+            "update": "If you used the install script, run it again; otherwise pull the new images and start them again. A backup service is included for you to turn on",
+            "needs": "Four containers: web app, API, worker and PostgreSQL, with about 2 GB of free memory. File imports also need file storage: the bundled one or your own S3. Market prices need your own EODHD key, or Stooq and CoinGecko turned on. Reading PDF statements needs your own AI provider, with a model that reads images",
             "languages": "Six: English, Portuguese (Portugal), Spanish, French, German and Italian"
           }
         }
@@ -11814,6 +11814,7 @@
       "missing": {
         "offline": "It doesn't work offline: the web and phone apps need a connection to your server.",
         "brokers": "It doesn't sync with brokers: you add holdings by hand or import them from a file.",
+        "prices": "On your own server it shows no market prices until you set up a source: your own EODHD key, or Stooq and CoinGecko, which cover fewer markets.",
         "bankSetup": "Bank sync isn't ready from the start: it needs a free Enable Banking key, which you register once.",
         "method": "It has no double-entry bookkeeping and no strict zero-based budget.",
         "reports": "You can't build and save your own reports.",

@@ -11332,7 +11332,7 @@ self.__WM_TRANSLATIONS__.it = {
       "schemaName": "WonderMoney Self-hosting",
       "schemaDescription": "Software open source di finanza personale con licenza AGPL che gira sul tuo server con Docker Compose o Kubernetes, con single sign-on e un'API REST con token personali.",
       "whatTitle": "La stessa app, sulla tua macchina",
-      "whatBody": "Un server self-hosted ha la stessa app di wonder.money: conti, sincronizzazione bancaria, budget, obiettivi, prestiti, famiglie e portafogli. Gli extra facoltativi si attivano quando li configuri e restano nascosti altrimenti.",
+      "whatBody": "Un server self-hosted ha la stessa app di wonder.money: conti, sincronizzazione bancaria, budget, obiettivi, prestiti, famiglie e portafogli. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Gli altri extra facoltativi si attivano quando li configuri e restano nascosti altrimenti.",
       "whatPoint1": "Un solo file Docker Compose esegue Postgres, l'API, un worker in background e l'app web",
       "whatPoint2": "Circa 2 GB di memoria libera: un piccolo VPS, un server di casa o un NAS",
       "whatPoint3": "Funzioni IA con qualsiasi endpoint compatibile con OpenAI, incluso un Ollama locale",
@@ -11764,7 +11764,7 @@ self.__WM_TRANSLATIONS__.it = {
           "rows": {
             "install": "Con Docker Compose, due file di configurazione e un'attività pianificata; oppure sul tuo server web con PHP",
             "update": "Fai un backup, scarichi le nuove immagini e le riavvii",
-            "needs": "L'app e un database, MariaDB se non cambi nulla, più una seconda installazione per il Data Importer; la documentazione non indica quanta memoria serve",
+            "needs": "L'app e un database, MariaDB se non cambi nulla. Il Data Importer è una seconda installazione, necessaria solo per la sincronizzazione bancaria e per importare file. La documentazione non indica quanta memoria serve",
             "bankSync": "Enable Banking tramite il Data Importer, uno strumento separato, gratis per i tuoi conti; GoCardless solo per chi ha già un account",
             "languages": "Più di 30, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
           }
@@ -11781,7 +11781,7 @@ self.__WM_TRANSLATIONS__.it = {
             "bankSync": "Nessuna indicata; aggiungi le operazioni a mano o le importi da un file",
             "budgeting": "Nessuno indicato",
             "investments": "Azioni, ETF, obbligazioni, criptovalute e materie prime, con rendimento, allocazione, indici di riferimento, dividendi e un controllo dei rischi; prezzi da Yahoo Finance, CoinGecko o dal suo servizio dati a pagamento",
-            "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda o modifichi il tuo portafoglio, o condividere un link pubblico",
+            "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda il tuo portafoglio (la modifica è sperimentale), o condividere un link pubblico",
             "platforms": "Un'app web che puoi installare sul telefono; la sua app Android è solo per la versione cloud",
             "languages": "11: inglese, cinese, olandese, francese, tedesco, italiano, coreano, polacco, portoghese, spagnolo e turco",
             "importExport": "Importa operazioni di investimento da file CSV o JSON, e le esporta"
@@ -11789,12 +11789,12 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "sure": {
           "answer": "Conti di banche e broker sincronizzati in un'unica app",
-          "chooseIf": "Vuoi sincronizzare operazioni e posizioni da broker come Trading 212 e Trade Republic, cosa che WonderMoney non fa. Ha anche bisogno di meno memoria.",
+          "chooseIf": "Vuoi sincronizzare operazioni e posizioni da broker come Trading 212 e Trade Republic, cosa che WonderMoney non fa.",
           "skipIf": "Vuoi app per telefono dall'App Store e da Google Play: quelle di Sure sono ancora versioni di prova.",
           "rows": {
             "install": "Con Docker Compose, dopo aver generato una chiave segreta",
             "update": "Fai un backup, scarichi le nuove immagini e le riavvii; non si aggiorna da solo",
-            "needs": "Quattro container: app web, worker, PostgreSQL e Redis. La documentazione dice che funziona su macchine con 512 MB di memoria, o almeno 1 GB con le funzioni di IA",
+            "needs": "Quattro container: app web, worker, PostgreSQL e Redis. La documentazione dice che Sure funziona su macchine o container limitati a 512 MB di memoria, o almeno 1 GB con le funzioni di IA, ma non dà un totale con PostgreSQL e Redis",
             "bankSync": "Enable Banking con la tua applicazione, gratis, con accesso fino a 180 giorni alla volta; anche collegamenti diretti, come Wise e Trade Republic, e Lunch Flow, un servizio a pagamento",
             "languages": "20, tra cui inglese, portoghese (del Portogallo e del Brasile), spagnolo, francese, tedesco e italiano"
           }
@@ -11805,8 +11805,8 @@ self.__WM_TRANSLATIONS__.it = {
           "skipIf": "Uno dei limiti elencati più sotto è importante per te.",
           "rows": {
             "install": "Con uno script di installazione o Docker Compose; anche un chart Helm per Kubernetes e un unico container per Unraid",
-            "update": "Scarichi le nuove immagini e le riavvii, o esegui di nuovo lo script di installazione; è incluso un servizio di backup che puoi attivare",
-            "needs": "Quattro container: app web, API, worker e PostgreSQL, con circa 2 GB di memoria libera. Per importare file serve anche uno spazio di archiviazione: quello incluso o il tuo S3",
+            "update": "Se hai usato lo script di installazione, lo esegui di nuovo; altrimenti scarichi le nuove immagini e le riavvii. È incluso un servizio di backup che puoi attivare",
+            "needs": "Quattro container: app web, API, worker e PostgreSQL, con circa 2 GB di memoria libera. Per importare file serve anche uno spazio di archiviazione: quello incluso o il tuo S3. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Per leggere gli estratti conto PDF serve un tuo fornitore di IA, con un modello che legge le immagini",
             "languages": "Sei: inglese, portoghese (del Portogallo), spagnolo, francese, tedesco e italiano"
           }
         }
@@ -11816,6 +11816,7 @@ self.__WM_TRANSLATIONS__.it = {
       "missing": {
         "offline": "Non funziona offline: l'app web e le app per telefono hanno bisogno di una connessione al tuo server.",
         "brokers": "Non si sincronizza con i broker: aggiungi le posizioni a mano o le importi da un file.",
+        "prices": "Sul tuo server non mostra prezzi di mercato finché non configuri una fonte: una tua chiave EODHD, o Stooq e CoinGecko, che coprono meno mercati.",
         "bankSetup": "La sincronizzazione bancaria richiede una preparazione: serve una chiave Enable Banking gratuita, che registri una volta.",
         "method": "Non ha la contabilità in partita doppia né un budget a base zero rigoroso.",
         "reports": "Non puoi costruire e salvare report tuoi.",

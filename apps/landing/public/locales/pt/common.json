@@ -11332,7 +11332,7 @@
       "schemaName": "WonderMoney Alojamento Próprio",
       "schemaDescription": "Software de finanças pessoais open source sob a AGPL que corre no teu próprio servidor com Docker Compose ou Kubernetes, com início de sessão único e uma API REST com tokens pessoais.",
       "whatTitle": "A mesma app, na tua máquina",
-      "whatBody": "Um servidor próprio tem a mesma app que wonder.money: contas, sincronização bancária, orçamentos, metas, empréstimos, agregados familiares e carteiras. Os extras opcionais ligam-se quando os configuras, e ficam escondidos quando não.",
+      "whatBody": "Um servidor próprio tem a mesma app que wonder.money: contas, sincronização bancária, orçamentos, metas, empréstimos, agregados familiares e carteiras. Os preços de mercado precisam de uma chave EODHD tua, ou do Stooq e da CoinGecko ligados. Os outros extras opcionais ligam-se quando os configuras, e ficam escondidos quando não.",
       "whatPoint1": "Um ficheiro Docker Compose corre o Postgres, a API, um processo em segundo plano e a app web",
       "whatPoint2": "Cerca de 2 GB de memória livre: um VPS pequeno, um servidor em casa ou um NAS",
       "whatPoint3": "Funcionalidades de IA com qualquer endpoint compatível com OpenAI, incluindo um Ollama local",
@@ -11764,7 +11764,7 @@
           "rows": {
             "install": "Com Docker Compose, dois ficheiros de configuração e uma tarefa agendada; ou no teu próprio servidor web com PHP",
             "update": "Fazes uma cópia de segurança, descarregas as novas imagens e voltas a iniciá-las",
-            "needs": "A app e uma base de dados, por omissão o MariaDB, e uma segunda instalação para o Data Importer; a documentação não indica a memória necessária",
+            "needs": "A app e uma base de dados, por omissão o MariaDB. O Data Importer é uma segunda instalação, só necessária para a sincronização bancária e para importar ficheiros. A documentação não indica a memória necessária",
             "bankSync": "Enable Banking através do Data Importer, uma ferramenta à parte, grátis para as tuas próprias contas; a GoCardless só para quem já tem conta",
             "languages": "Mais de 30, entre eles inglês, português (de Portugal e do Brasil), espanhol, francês, alemão e italiano"
           }
@@ -11781,7 +11781,7 @@
             "bankSync": "Nenhuma indicada; adicionas as operações à mão ou importas de um ficheiro",
             "budgeting": "Nenhum indicado",
             "investments": "Ações, ETF, obrigações, criptomoedas e matérias-primas, com desempenho, alocação, índices de referência, dividendos e uma verificação de riscos; preços do Yahoo Finance, da CoinGecko ou do seu próprio serviço de dados pago",
-            "household": "Sem agregado partilhado; podes deixar outra pessoa ver ou editar a tua carteira, ou partilhar uma ligação pública",
+            "household": "Sem agregado partilhado; podes deixar outra pessoa ver a tua carteira (editar é experimental), ou partilhar uma ligação pública",
             "platforms": "Uma app web que podes instalar no telemóvel; a app para Android é só para a versão na cloud",
             "languages": "11: inglês, chinês, neerlandês, francês, alemão, italiano, coreano, polaco, português, espanhol e turco",
             "importExport": "Importa operações de investimento de ficheiros CSV ou JSON, e exporta-as"
@@ -11789,12 +11789,12 @@
         },
         "sure": {
           "answer": "Contas de bancos e corretoras sincronizadas numa só app",
-          "chooseIf": "Queres que as transações e as posições sejam sincronizadas a partir de corretoras como a Trading 212 e a Trade Republic, o que o WonderMoney não faz. Também precisa de menos memória.",
+          "chooseIf": "Queres que as transações e as posições sejam sincronizadas a partir de corretoras como a Trading 212 e a Trade Republic, o que o WonderMoney não faz.",
           "skipIf": "Queres apps de telemóvel da App Store e do Google Play: as do Sure ainda são versões de teste.",
           "rows": {
             "install": "Com Docker Compose, depois de gerares uma chave secreta",
             "update": "Fazes uma cópia de segurança, descarregas as novas imagens e voltas a iniciá-las; não se atualiza sozinho",
-            "needs": "Quatro contentores: app web, processo em segundo plano, PostgreSQL e Redis. A documentação diz que corre em máquinas com 512 MB de memória, ou pelo menos 1 GB com as funções de IA",
+            "needs": "Quatro contentores: app web, processo em segundo plano, PostgreSQL e Redis. A documentação diz que o Sure corre em máquinas ou contentores limitados a 512 MB de memória, ou pelo menos 1 GB com as funções de IA, mas não dá um total com o PostgreSQL e o Redis",
             "bankSync": "Enable Banking com a tua própria aplicação, grátis, com acesso até 180 dias de cada vez; também ligações diretas, como a Wise e a Trade Republic, e a Lunch Flow, um serviço pago",
             "languages": "20, entre eles inglês, português (de Portugal e do Brasil), espanhol, francês, alemão e italiano"
           }
@@ -11805,8 +11805,8 @@
           "skipIf": "Um dos limites indicados mais abaixo é importante para ti.",
           "rows": {
             "install": "Com um script de instalação ou Docker Compose; também um Helm chart para Kubernetes e um único contentor para Unraid",
-            "update": "Descarregas as novas imagens e voltas a iniciá-las, ou corres de novo o script de instalação; inclui um serviço de cópias de segurança que podes ligar",
-            "needs": "Quatro contentores: app web, API, processo em segundo plano e PostgreSQL, com cerca de 2 GB de memória livre. Importar ficheiros também exige armazenamento de ficheiros: o incluído ou o teu próprio S3",
+            "update": "Se usaste o script de instalação, corres o script de novo; caso contrário, descarregas as novas imagens e voltas a iniciá-las. Inclui um serviço de cópias de segurança que podes ligar",
+            "needs": "Quatro contentores: app web, API, processo em segundo plano e PostgreSQL, com cerca de 2 GB de memória livre. Importar ficheiros também exige armazenamento de ficheiros: o incluído ou o teu próprio S3. Os preços de mercado precisam de uma chave EODHD tua, ou do Stooq e da CoinGecko ligados. Ler extratos em PDF precisa do teu próprio fornecedor de IA, com um modelo que leia imagens",
             "languages": "Seis: inglês, português (de Portugal), espanhol, francês, alemão e italiano"
           }
         }
@@ -11816,6 +11816,7 @@
       "missing": {
         "offline": "Não funciona offline: a app web e as apps de telemóvel precisam de ligação ao teu servidor.",
         "brokers": "Não sincroniza com corretoras: adicionas as posições à mão ou importas de um ficheiro.",
+        "prices": "No teu próprio servidor, não mostra preços de mercado até configurares uma fonte: uma chave EODHD tua, ou o Stooq e a CoinGecko, que cobrem menos mercados.",
         "bankSetup": "A sincronização bancária não vem pronta a usar: precisa de uma chave Enable Banking gratuita, que registas uma vez.",
         "method": "Não tem contabilidade por partidas dobradas nem um orçamento de base zero rigoroso.",
         "reports": "Não podes construir e guardar os teus próprios relatórios.",

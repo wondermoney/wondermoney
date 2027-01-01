@@ -51,7 +51,7 @@ export const SELF_HOSTED_ROWS = [
 export type SelfHostedRow = (typeof SELF_HOSTED_ROWS)[number]
 
 /** What WonderMoney doesn't do, as `lp.selfHostedApps.missing.<key>`, each checked against its docs. */
-export const SELF_HOSTED_MISSING = ["offline", "brokers", "bankSetup", "method", "reports", "memory"] as const
+export const SELF_HOSTED_MISSING = ["offline", "brokers", "prices", "bankSetup", "method", "reports", "memory"] as const
 
 /** GnuCash's own site, linked from the line that says why it isn't in the table. */
 export const GNUCASH_URL = "https://www.gnucash.org/"
@@ -153,6 +153,7 @@ export const SELF_HOSTED_COMPETITORS: ReadonlyArray<SelfHostedApp> = [
 		sources: [
 			{ title: "Ghostfolio on GitHub (licence, install and upgrade)", url: "https://github.com/ghostfolio/ghostfolio" },
 			{ title: "Ghostfolio on GitHub: portfolio risk rules", url: "https://github.com/ghostfolio/ghostfolio/tree/main/apps/api/src/models/rules" },
+			{ title: "Ghostfolio on GitHub: Changelog (shared access)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/CHANGELOG.md" },
 			{ title: "Ghostfolio: Features", url: "https://ghostfol.io/en/features" },
 			{ title: "Ghostfolio: Frequently asked questions", url: "https://ghostfol.io/en/faq" },
 			{ title: "Ghostfolio: Self-hosting questions", url: "https://ghostfol.io/en/faq/self-hosting" },
