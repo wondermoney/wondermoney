@@ -7,6 +7,8 @@ import { z } from 'zod';
 
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
+import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
 import { RecurringCadence } from '@service/recurring/recurring-types';
 import { Recurrency } from '@utils/budget';
 import {
@@ -1127,31 +1129,77 @@ export const securedAssetSchema = open('LoanSecuredAsset', {
 });
 
 export const loanSchema = open('Loan', {
-  currencyKey: z.object({ code: z.string() }).optional(),
-  interestRate: nullableNumber,
+  amortizationMethod: z.enum(LoanAmortizationMethod),
+  annualInterestRateBps: nullableNumber.openapi({ description: 'The rate in force today, in basis points (350 is 3.5%).' }),
+  currency: z.object({ code: z.string(), currencyKey: id }),
+  firstPaymentDate: dateTime.nullable(),
+  includeInNetWorth: z.boolean(),
+  initialAnnualInterestRateBps: nullableNumber.openapi({ description: 'The rate before any rate change, in basis points.' }),
   loanKey: id,
+  maturityDate: dateTime.nullable(),
   name: z.string(),
-  outstandingBalance: nullableNumber,
-  principal: nullableNumber,
-  status: z.string().optional(),
+  nextPaymentDate: dateTime.nullable().openapi({ description: 'Null when nothing more is due or the payment day is not known.' }),
+  notes: nullableString,
+  openingBalanceDate: dateTime.openapi({ description: 'The day `openingPrincipalBalance` was owed.' }),
+  openingPrincipalBalance: money,
+  originalPrincipal: nullableNumber.openapi({ description: 'The amount first borrowed.' }),
+  outstandingPrincipal: money.openapi({ description: 'The principal owed today, in the loan\u2019s currency.' }),
+  paymentDayOfMonth: nullableNumber,
+  paymentFrequency: z.enum(LoanPaymentFrequency),
+  progressBasis: z.enum(['OPENING_BALANCE', 'ORIGINAL_PRINCIPAL']).openapi({ description: 'The amount `progressPercentage` is measured against.' }),
+  progressPercentage: z.number().openapi({ description: 'How much of `progressBasis` is paid off, in percent.' }),
+  providerName: nullableString,
+  rateType: z.enum(LoanRateType),
+  regularPaymentAmount: nullableNumber,
+  remainingTermMonthsEstimated: nullableNumber.openapi({ description: 'Null without a rate or a regular payment, or when the payment never pays the loan off.' }),
   securedAsset: securedAssetSchema.nullable().describe('The asset the loan is secured against, or null. Presentation only: net worth is unchanged.'),
+  status: z.enum(LoanStatus),
+  termMonths: nullableNumber,
+  type: z.enum(LoanType),
 });
 
-export const loanSummarySchema = open('LoanSummary', {
-  loan: loanSchema,
-  summary: z.record(z.string(), z.unknown()),
+/** `GET /v1/loan/overview`: the viewer's active loans together, in their currency. */
+export const loanOverviewSchema = open('LoanOverview', {
+  currency: z.string(),
+  interestFeesThisMonth: money,
+  monthlyRepaymentTotal: money.openapi({ description: 'The loans\u2019 regular payments added up.' }),
+  netWorthImpact: money.openapi({ description: 'What the loans that count in net worth take from it: zero or negative.' }),
+  repaymentsNeedingReviewCount: z.number().int(),
+  totalOutstandingDebt: money,
+  unconvertedLoanCount: z.number().int().openapi({ description: 'Loans left out of every total because no rate converts them.' }),
 });
 
 export const loanProjectionSchema = open('LoanProjection', {
-  projection: z.array(z.record(z.string(), z.unknown())),
+  aheadOrBehindMonths: nullableNumber.openapi({ description: 'Months the payoff is before (positive) or after (negative) the contract\u2019s end; null when the loan is never paid off.' }),
+  contractInterest: money.openapi({ description: 'The interest left on the contract schedule.' }),
+  contractMonths: z.number().int().openapi({ description: 'The payments left on the contract schedule.' }),
+  interestSaved: money,
+  months: nullableNumber.openapi({ description: 'Payments until the payoff.' }),
+  monthsSaved: z.number().int(),
+  payoffDate: date.nullable(),
+  paysOff: z.boolean(),
+  reason: z.literal('PAYMENT_BELOW_INTEREST').nullable().openapi({ description: 'Why the loan is never paid off.' }),
+  series: z.array(open('LoanProjectionPoint', {
+    baselineBalance: money.openapi({ description: 'Without the extra payment.' }),
+    date: dateTime,
+    month: z.number().int(),
+    withExtraBalance: money,
+  })),
+  totalInterest: money,
 });
 
-export const loanScheduleEntrySchema = open('LoanScheduleEntry', {
-  amount: money,
-  balance: nullableNumber,
-  dueDate: date,
-  interest: nullableNumber,
-  principal: nullableNumber,
+export const loanScheduleSchema = open('LoanSchedule', {
+  rows: z.array(open('LoanScheduleRow', {
+    date: dateTime,
+    endingBalance: money,
+    interest: money,
+    number: z.number().int().openapi({ description: 'The payment\u2019s place in the schedule, from 1.' }),
+    paid: z.boolean().openapi({ description: 'A linked repayment falls in this payment\u2019s period.' }),
+    payment: money,
+    principal: money,
+  })),
+  totalInterest: money,
+  totalPaid: money,
 });
 
 export const loanAdjustmentSchema = open('LoanAdjustment', {
@@ -1197,17 +1245,51 @@ export const assetLinkedLoanSchema = open('ManualAssetLinkedLoan', {
   outstandingPrincipalInAssetCurrency: nullableNumber.describe('The same in the asset\'s currency at the latest rate; null when no rate exists.'),
 });
 
+export const valuationSchema = open('Valuation', {
+  date,
+  manualAssetValuationKey: id,
+  note: nullableString,
+  value: money.openapi({ description: 'In the asset\u2019s currency.' }),
+});
+
 export const manualAssetSchema = open('ManualAsset', {
-  assetType: z.string().optional(),
-  kind: z.enum(['property', 'vehicle', 'valuable', 'other', 'crypto_wallet']).optional().describe('A `crypto_wallet` is valued in USD by the daily sync of its public addresses, never by hand.'),
-  currencyKey: z.object({ code: z.string() }).optional(),
-  currentValue: nullableNumber,
+  archived: z.boolean(),
+  archivedAt: dateTime.nullable(),
+  createdAt: dateTime,
+  currency: z.string().openapi({ description: 'The code of the currency the asset is valued in.' }),
+  currencyKey: id,
+  growthRule: z.object({ annualRatePercent: z.number(), startDate: date.nullable() }).nullable().openapi({ description: 'How the value grows from a valuation on; null when it stays as recorded.' }),
+  isOwner: z.boolean().openapi({ description: 'The caller owns the asset.' }),
+  isPrivate: z.boolean(),
+  kind: z.enum(ManualAssetKind).describe('A `crypto_wallet` is valued in USD by the daily sync of its public addresses, never by hand.'),
+  lastValuation: valuationSchema.nullable().openapi({ description: 'The latest valuation recorded, before any growth.' }),
   manualAssetKey: id,
   name: z.string(),
+  notes: nullableString,
+  ownerAppuserKey: id,
+  ownerFirstName: nullableString,
+  purchaseDate: date.nullable(),
+  purchasePrice: nullableNumber,
+  updatedAt: dateTime,
+  userCurrency: z.string().openapi({ description: 'The caller\u2019s currency code.' }),
+  value: nullableNumber.openapi({ description: 'Today\u2019s value in `currency`; null for an archived asset.' }),
+  valueInUserCurrency: nullableNumber.openapi({ description: '`value` in `userCurrency`; null when there is no value or no rate converts it.' }),
   linkedLoans: z.array(assetLinkedLoanSchema).describe('The viewer\'s loans secured against the asset. Loans are personal, so other members\' loans are not listed.'),
   linkedDebt: nullableNumber.describe('Their total outstanding principal in the asset\'s currency: 0 with none, null when a loan has no exchange rate.'),
   equity: nullableNumber.describe('Today\'s value less linkedDebt, in the asset\'s currency. Null when the asset has no value today or linkedDebt is null.'),
   unconvertedLoanCurrencies: z.array(z.string()).describe('Currencies of linked loans no rate converts into the asset\'s currency.'),
+});
+
+/** `GET /v1/manual-assets`: the assets the caller can see and what they are worth together. */
+export const manualAssetListSchema = open('ManualAssetList', {
+  assets: z.array(manualAssetSchema),
+  summary: open('ManualAssetsSummary', {
+    currencyCode: z.string().openapi({ description: 'The caller\u2019s currency: the one `totalValue` is in.' }),
+    isComplete: z.boolean().openapi({ description: 'False when an asset is left out of `totalValue` because no rate converts it.' }),
+    totalValue: money,
+    unconvertedAssets: z.number().int(),
+    unconvertedCurrencies: z.array(z.string()),
+  }),
 });
 
 /** A coin or token one crypto wallet address holds, as the explorer last reported it. */
@@ -1243,16 +1325,43 @@ export const cryptoWalletSchema = open('CryptoWallet', {
   unpricedSymbols: z.array(z.string()).describe('Ticked tokens with a balance and no price at the last sync.'),
 });
 
-export const valuationSchema = open('Valuation', {
-  manualAssetKey: id,
-  notes: nullableString,
-  valuationId: id,
-  value: money,
-  valuedAt: date,
+/** `GET /v1/manual-assets/:manualAssetId`. */
+export const manualAssetDetailSchema = open('ManualAssetResponse', {
+  asset: manualAssetSchema,
+  history: z.array(open('ManualAssetHistoryPoint', { date, value: money })).openapi({ description: 'The asset\u2019s value over time in its own currency, growth included.' }),
+  valuations: z.array(valuationSchema),
+  wallet: cryptoWalletSchema.nullable(),
 });
 
+const netWorthKind = z.enum(['accounts', 'loans', 'manualAssets', 'portfolios']);
+
 export const netWorthSchema = open('NetWorth', {
-  netWorth: z.record(z.string(), z.unknown()),
+  assets: z.object({
+    accounts: money,
+    manualAssets: money,
+    portfolios: money.openapi({ description: 'Only the portfolios that add to the total (see `rows[].countedInAccountId`).' }),
+  }),
+  currencyCode: z.string(),
+  isComplete: z.boolean().openapi({ description: 'False when something was left out because it could not be valued in `currencyCode`.' }),
+  liabilities: z.object({ loans: money }),
+  rows: z.array(open('NetWorthRow', {
+    balance: money,
+    countedInAccountId: id.optional().openapi({ description: 'A portfolio already inside this account\u2019s balance: it is shown as a breakdown and adds nothing to the totals.' }),
+    id: id.optional().openapi({ description: 'The key of the account, loan, manual asset or portfolio.' }),
+    name: z.string(),
+    sharePercent: z.number().optional().openapi({ description: 'The share of the account that counts, when it is not all of it.' }),
+    supportedCurrency: z.boolean().optional().openapi({ description: 'Portfolios only: false when part of it could not be valued, and `balance` leaves that part out.' }),
+    type: netWorthKind,
+  })),
+  suggestPortfolioLink: z.boolean().openapi({ description: 'There is an investment account no portfolio is linked to and a portfolio with no account: ask whether they hold the same money.' }),
+  totalNetWorth: money,
+  unconvertedCurrencies: z.array(z.string()).openapi({ description: 'The currencies of the accounts, loans and manual assets left out for want of a rate.' }),
+  unsupportedCurrencies: z.object({
+    accounts: z.number().int(),
+    loans: z.number().int(),
+    manualAssets: z.number().int(),
+    portfolios: z.number().int(),
+  }).openapi({ description: 'How many of each kind are left out.' }),
 });
 
 export const netWorthHistoryPointSchema = open('NetWorthHistoryPoint', {
@@ -1263,7 +1372,7 @@ export const netWorthHistoryPointSchema = open('NetWorthHistoryPoint', {
   manualAssetsTotal: nullableNumber,
   portfoliosTotal: nullableNumber,
   totalNetWorth: nullableNumber,
-  uncounted: z.array(z.enum(['accounts', 'loans', 'manualAssets', 'portfolios'])).describe('The kinds with nothing to count that day: their total is 0 for want of items, not a value known to be 0.'),
+  uncounted: z.array(netWorthKind).describe('The kinds with nothing to count that day: their total is 0 for want of items, not a value known to be 0.'),
 });
 
 export const netWorthHistorySchema = open('NetWorthHistory', {

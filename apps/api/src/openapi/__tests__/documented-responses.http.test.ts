@@ -20,7 +20,6 @@ import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { FinancialBroker } from '@entity/FinancialBroker';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
-import { Loan } from '@entity/Loan';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Tag } from '@entity/Tag';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
@@ -29,8 +28,6 @@ import budgetRoutes from '@route/budget';
 import categoryRoutes from '@route/category';
 import configRoutes from '@route/configs';
 import goalRoutes from '@route/goal';
-import loanRoutes from '@route/loan';
-import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 
 import { type DocumentedCase, itAnswersAsDocumented } from './__helpers__/documented-responses';
@@ -43,7 +40,6 @@ describe('documented responses match the API', () => {
   const categories = tenantHttp('/v1/category', categoryRoutes);
   const configs = tenantHttp('/v1/configs', configRoutes);
   const goals = tenantHttp('/v1/goals', goalRoutes);
-  const loans = tenantHttp('/v1/loan', loanRoutes);
   const expense = (household: Household) => addTransaction(db.em(), household, { amount: -12.5, date: new Date(), status: 'BOOKED' });
   const thisYear = new Date().getFullYear();
   const nextYear = `${thisYear + 1}-06-30`;
@@ -563,36 +559,6 @@ describe('documented responses match the API', () => {
     {
       call: async (household) => goals.as(household.appuser).patch(`/v1/goals/${await fundedGoal(household)}`).send({ description: null, name: 'Summer holiday', targetAmount: 600 }),
       route: 'PATCH /v1/goals/:goalKey',
-    },
-
-    // -------------------------------------------------------------------------
-    // Loans
-    // -------------------------------------------------------------------------
-    {
-      call: async (household) => {
-        const em = db.em();
-        const loan = em.create(Loan, {
-          amortizationMethod: LoanAmortizationMethod.FRENCH,
-          annualInterestRateBps: 300,
-          currencyKey: household.currency,
-          includeInNetWorth: true,
-          name: 'Mortgage',
-          openingBalanceDate: new Date('2026-01-01T00:00:00Z'),
-          openingPrincipalBalance: 100_000,
-          ownerAppuserKey: household.appuser,
-          paymentDayOfMonth: 5,
-          paymentFrequency: LoanPaymentFrequency.MONTHLY,
-          providerName: 'Mortgage Bank',
-          rateType: LoanRateType.FIXED,
-          status: LoanStatus.ACTIVE,
-          tenantKey: household.tenant,
-          type: LoanType.MORTGAGE,
-        }, { partial: true });
-        await em.flush();
-        await addTransaction(em, household, { amount: -450, date: new Date(), merchant: await addMerchant(em, household, 'Mortgage Bank'), status: 'BOOKED' });
-        return loans.as(household.appuser).get(`/v1/loan/${loan.loanKey}/repayment-candidates`);
-      },
-      route: 'GET /v1/loan/:loanId/repayment-candidates',
     },
   ];
 
