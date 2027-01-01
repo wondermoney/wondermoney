@@ -3926,7 +3926,7 @@
       "mfa": "Conclui a autenticação multifator antes de criares um objetivo",
       "cancelled": "A criação foi cancelada antes de o pedido ser enviado. Nenhum objetivo foi criado",
       "general": "Não foi possível criar o objetivo. Revê os detalhes ou volta a Objetivos",
-      "arrived": "Este objetivo não foi enviado. Nos teus objetivos há agora um com o mesmo nome do que ficou sem resposta. Vê lá antes de enviares este"
+      "arrived": "Este objetivo não foi enviado. Nos teus objetivos há agora um com o mesmo nome do que ficou sem resposta. Confirma aí antes de enviares este"
     },
     "fieldErrors": {
       "name": "Introduz um nome com até 100 carateres.",
@@ -4258,7 +4258,7 @@
       "unknown": "Não se sabe se o portefólio foi criado",
       "request": "Não foi possível criar com estes dados",
       "general": "Não foi possível criar o portefólio",
-      "arrived": "Este portefólio não foi enviado. Nos teus portefólios há agora um com o mesmo nome do que ficou sem resposta. Vê lá antes de enviares este"
+      "arrived": "Este portefólio não foi enviado. Nos teus portefólios há agora um com o mesmo nome do que ficou sem resposta. Confirma aí antes de enviares este"
     }
   },
   "portfolioSettings": {
