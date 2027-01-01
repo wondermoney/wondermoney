@@ -218,7 +218,7 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
         </ul>
       )}
       {editable ? (
-        <WritersOnly>
+        <WritersOnly formOpen={form.formState.isDirty || editing !== null}>
           <Form {...form}>
             <FormContent
               className="mt-4"

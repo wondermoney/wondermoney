@@ -20,7 +20,7 @@
  * (`src/content/bank-coverage.json`), whose count the page prints.
  */
 import coverage from "@/content/bank-coverage.json"
-import { getComparison, type ComparisonRouteId, type ComparisonSource } from "./comparisons"
+import { getComparison, type ComparisonRouteId, type ComparisonRow, type ComparisonSource } from "./comparisons"
 import { FRANCE_APPS } from "./franceApps"
 import { GERMANY_APPS } from "./germanyApps"
 import { ITALY_APPS } from "./italyApps"
@@ -36,7 +36,7 @@ export const COUNTRY_APPS_ROWS = ["price", "banks", "language", "local", "platfo
 
 export type CountryAppsRow = (typeof COUNTRY_APPS_ROWS)[number]
 
-/** The rows a comparison page also has: their labels are `lp.comparison.rows.<row>.label`. */
+/** The rows every comparison page also has: their labels are `lp.comparison.rows.<row>.label`. */
 const isSharedRow = (row: CountryAppsRow): row is "platforms" | "budgeting" => row === "platforms" || row === "budgeting"
 
 /** The rows of the table of the banks' own apps. */
@@ -64,6 +64,11 @@ export type CountryApp = CitedApp &
 		routeId: ComparisonRouteId | null
 		/** The rows its own pages don't settle: the table says so. */
 		notStated: ReadonlyArray<CountryAppsRow>
+		/**
+		 * More rows that print the cell of its comparison page, for an app made for this country, where
+		 * both pages say the same: its price there and its banks.
+		 */
+		comparisonCells?: Readonly<Partial<Record<CountryAppsRow, ComparisonRow>>>
 	}>
 
 export type CountryBankApp = CitedApp &
@@ -141,7 +146,8 @@ export function countryAppsCellKey({ ns }: CountryApps, { key, competitor }: Cou
 		return row === "platforms" || row === "price" ? `lp.comparison.rows.${row}.wonderMoney` : own
 	}
 	if (competitor.notStated.includes(row)) return null
-	return competitor.routeId && isSharedRow(row) ? `lp.${getComparison(competitor.routeId).ns}.rows.${row}` : own
+	const compared = competitor.comparisonCells?.[row] ?? (isSharedRow(row) ? row : null)
+	return competitor.routeId && compared ? `lp.${getComparison(competitor.routeId).ns}.rows.${compared}` : own
 }
 
 /** The copy key of a bank app's cell; null when its pages don't settle the row. */

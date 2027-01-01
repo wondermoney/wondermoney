@@ -25,9 +25,8 @@ const mockOpenControlPanel = jest.fn().mockResolvedValue(true)
 const mockRetryValues = jest.fn()
 let mockCredential: { data: unknown; isLoading: boolean } = { data: null, isLoading: false }
 let mockCertificate: { certificatePem: string; expiresAt: string } | undefined
-let mockViewerRole: string | null = 'owner'
-let mockHousehold = { isLoading: false }
-let mockRoleKnown = true
+let mockAccess = 'allowed'
+let mockDemo = false
 let mockWebAppUrl: string | null = null
 const mockShareLink = jest.fn().mockResolvedValue(true)
 let mockFeatures: { bankKeySetupEmail?: boolean } = {}
@@ -57,11 +56,11 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 jest.mock('@/components/providers/server-switch-provider', () => ({
   useServerSwitch: () => ({ apiBaseUrl: SERVER }),
 }))
-jest.mock('@/features/household/use-household', () => ({
-  useHousehold: () => mockHousehold,
-}))
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ viewerRole: mockViewerRole, roleKnown: mockRoleKnown }),
+  useHouseholdMembers: () => ({ viewerRole: 'owner' }),
+}))
+jest.mock('@/features/household/use-write-access', () => ({
+  useHouseholdWriteAccess: () => ({ access: mockAccess, demo: mockDemo }),
 }))
 jest.mock('@/lib/server/use-instance', () => ({
   useWebAppUrl: () => mockWebAppUrl,
@@ -127,9 +126,8 @@ describe('EnableBankingSetupRoute', () => {
     mockSessionStartedAt.mockReset().mockResolvedValue(new Date().toISOString())
     mockCredential = { data: null, isLoading: false }
     mockCertificate = undefined
-    mockViewerRole = 'owner'
-    mockHousehold = { isLoading: false }
-    mockRoleKnown = true
+    mockAccess = 'allowed'
+    mockDemo = false
     mockWebAppUrl = null
     mockFeatures = {}
     mockEmailLink.mockReset().mockResolvedValue({ emailAddress: 'person@example.test' })
@@ -247,22 +245,22 @@ describe('EnableBankingSetupRoute', () => {
   })
 
   it('shows a household viewer the read-only notice, not the steps', async () => {
-    mockViewerRole = 'viewer'
+    mockAccess = 'refused'
     const { view } = await renderRoute()
     expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
   })
 
   it('waits for the household before showing any step', async () => {
-    mockHousehold = { isLoading: true }
+    mockAccess = 'checking'
     const { view } = await renderRoute(jest.fn(), { waitForScreen: false })
     expect(view.queryByTestId(/^enable-banking-setup-/)).not.toBeOnTheScreen()
   })
 
-  it('shows the read-only notice when the household can\'t be read', async () => {
-    mockHousehold = { isLoading: false }
-    mockRoleKnown = false
+  it('leaves the steps to the demo account, which the server answers', async () => {
+    mockAccess = 'refused'
+    mockDemo = true
     const { view } = await renderRoute()
-    expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
+    expect(view.queryByTestId('enable-banking-setup-read-only')).not.toBeOnTheScreen()
   })
 
   it('comes back to the picker as it was opened after signing in again, inside first run when that opened it', async () => {

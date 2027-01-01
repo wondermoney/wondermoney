@@ -1,0 +1,73 @@
+---
+title: Verrouillage de l’application
+description: Demandez Face ID, Touch ID ou le code de votre appareil pour ouvrir l’application mobile.
+---
+
+Le verrouillage place un écran devant l’application mobile WonderMoney. Pour le passer, vous confirmez avec le déverrouillage du téléphone lui-même : votre visage, votre empreinte ou le code de l’appareil. Utilisez-le quand d’autres personnes tiennent parfois votre téléphone déverrouillé.
+
+Ce verrouillage n’existe que dans l’application mobile, et il reste désactivé jusqu’à ce que vous l’activiez. C’est un verrou d’écran sur un seul téléphone ; il ne change pas la façon de vous connecter à votre compte.
+
+## L’activer [#turn-it-on]
+
+1. Dans l’application mobile, ouvrez **Plus > Réglages > Sécurité** et trouvez **Verrouillage de l’application**.
+2. Sélectionnez **Activer le verrouillage**.
+3. Confirmez avec la demande qu’affiche votre téléphone.
+
+La section indique alors **Le verrouillage est activé**. L’application ne se verrouille pas aussitôt : elle le fait la prochaine fois qu’elle quitte l’écran.
+
+Le déverrouillage par le visage ou l’empreinte doit être configuré sur le téléphone. Sinon, la section affiche l’un de ces messages et le verrouillage reste désactivé :
+
+- **Cet appareil ne prend pas en charge la reconnaissance du visage ou de l’empreinte.** Le téléphone ne signale aucun capteur de visage ou d’empreinte.
+- **Enregistrez un visage ou une empreinte dans les réglages de votre appareil avant d’activer le verrouillage.** Le téléphone a un capteur, mais aucun visage ni empreinte n’y est enregistré. Ajoutez-en un dans les réglages du téléphone et réessayez.
+- **La confirmation a échoué. Réessayez.** La demande a été annulée, ou la reconnaissance a échoué.
+
+## Quand l’application se verrouille [#when-the-app-locks]
+
+Une fois le verrouillage activé, WonderMoney se verrouille :
+
+- chaque fois que vous l’ouvrez après l’avoir fermée ;
+- dès qu’elle quitte le premier plan. Sur un iPhone, cela inclut le passage à une autre application, l’ouverture du sélecteur d’applications, celle du centre de contrôle et la réponse à un appel. Sur Android, elle se verrouille quand elle passe en arrière-plan, par exemple quand vous passez à une autre application ou à l’écran d’accueil.
+
+Il n’y a pas de délai. Revenir après une seconde demande à nouveau de déverrouiller.
+
+À partir de la version 1.0.31 de l’application, ce que vous aviez ouvert le reste sous l’écran de verrouillage, avec ce que vous aviez saisi. Après le déverrouillage, vous vous retrouvez au même endroit. Un lien ou une notification ouverts pendant le verrouillage mènent à leur page une fois l’application déverrouillée.
+
+## Déverrouiller l’application [#unlock-the-app]
+
+L’écran indique **WonderMoney est verrouillé**. Sélectionnez **Déverrouiller** et confirmez avec votre visage ou votre empreinte. L’application n’affiche pas la demande d’elle-même ; elle attend que vous sélectionniez **Déverrouiller**.
+
+- Si votre visage ou votre empreinte ne sont pas reconnus, le téléphone propose le code de l’appareil.
+- WonderMoney n’a pas de code PIN à lui pour cela. Le verrouillage utilise ce qui déverrouille le téléphone.
+- Si vous annulez la demande ou si elle échoue, l’écran affiche **Le déverrouillage a échoué. Réessayez.** Sélectionnez **Déverrouiller** pour recommencer.
+- Si vous retirez plus tard votre visage ou votre empreinte du téléphone, le code de l’appareil déverrouille toujours l’application.
+
+L’écran de verrouillage n’a pas d’autre accès ni de bouton de déconnexion.
+
+## Sur Android [#on-android]
+
+Le verrouillage fonctionne de la même façon sur Android, avec le déverrouillage du téléphone. L’écran nomme Face ID et Touch ID sur tous les téléphones : sur Android, ces noms désignent le déverrouillage par empreinte ou par visage enregistré dans les réglages du téléphone, et le code de l’appareil est votre code PIN, votre schéma ou votre mot de passe. Comme sur un iPhone, activer le verrouillage demande une empreinte ou un visage enregistré sur le téléphone ; un code PIN seul ne suffit pas.
+
+À partir de la version 1.0.31 de l’application, sur Android 13 et plus récent, le sélecteur d’applications ne montre pas la page que vous avez quittée tant que le verrouillage est activé. Vous pouvez toujours faire vos propres captures d’écran. Sur Android 12 et plus ancien, le sélecteur montre encore une image de cette page : Android ne peut l’y cacher qu’en bloquant aussi vos propres captures d’écran, et WonderMoney ne le fait donc pas. Pour y masquer les montants, activez le [mode confidentialité](/fr/docs/settings-security-privacy/privacy-mode).
+
+## Le désactiver [#turn-it-off]
+
+Ouvrez **Plus > Réglages > Sécurité** et sélectionnez **Désactiver le verrouillage**. L’application est déjà déverrouillée à ce moment-là : elle ne demande donc pas d’autre confirmation.
+
+## Ce qu’il protège [#what-it-protects]
+
+- Le verrouillage empêche une personne qui a votre téléphone déverrouillé d’y ouvrir WonderMoney. Une personne qui connaît le code de l’appareil peut toujours déverrouiller l’application.
+- Ce n’est pas un second facteur. Il ne change pas la façon de vous connecter et n’a aucun effet sur le web ou sur vos autres appareils. Pour protéger le compte lui-même, utilisez l’[authentification à deux facteurs](/fr/docs/settings-security-privacy/two-factor-authentication) ou une [clé d’accès](/fr/docs/settings-security-privacy/passkeys).
+- Le réglage est gardé sur le téléphone, pas dans votre compte. Activez-le séparément sur chaque téléphone ou tablette.
+- Il couvre l’application une fois la session ouverte. Les écrans de connexion ne sont pas derrière le verrou.
+- Vous déconnecter ne le désactive pas. Le réglage reste sur le téléphone et s’applique à nouveau dès qu’une personne se connecte, avec le même compte ou un autre.
+- Le réglage est gardé dans le stockage sécurisé du téléphone. Android l’efface quand l’application est désinstallée : le verrouillage est donc désactivé après une réinstallation. Un iPhone peut le garder après la suppression de l’application : le verrouillage peut donc être encore activé quand vous la réinstallez.
+
+Pour masquer les montants pendant que l’application est ouverte, utilisez le [mode confidentialité](/fr/docs/settings-security-privacy/privacy-mode).
+
+## Pages liées [#related-pages]
+
+- [Authentification à deux facteurs](/fr/docs/settings-security-privacy/two-factor-authentication)
+- [Clés d’accès](/fr/docs/settings-security-privacy/passkeys)
+- [Mode confidentialité](/fr/docs/settings-security-privacy/privacy-mode)
+- [Utiliser l’application mobile avec votre serveur](/fr/docs/self-hosting/mobile-app)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)

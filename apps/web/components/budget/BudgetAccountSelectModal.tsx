@@ -22,6 +22,7 @@ import {
   linkedAccountKeysWithin,
 } from "@/lib/budget/visibility";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useStaysOpen } from "@/lib/household/useStaysOpen";
 
 import {
   Accordion,
@@ -66,7 +67,9 @@ const BudgetAccountSelectModal = ({
   onAddOfflineAccountClick,
 }: BudgetAccountSelectModalProps) => {
   const t = useTranslations();
-  const { canWrite } = useHouseholdWriteAccess();
+  const { canWrite: writer } = useHouseholdWriteAccess();
+  const staysOpen = useStaysOpen(isOpen, writer);
+  const canWrite = writer || staysOpen;
   const accounts = useMemo(
     () =>
       visibleAccounts

@@ -1,0 +1,74 @@
+---
+title: Installation
+description: Téléchargez WonderMoney, créez sa configuration et démarrez-le avec Docker Compose.
+---
+
+## Installer avec le script [#install-with-the-script]
+
+```sh
+curl -fsSLO https://github.com/wondermoney/wondermoney/releases/latest/download/install.sh
+curl -fsSLO https://github.com/wondermoney/wondermoney/releases/latest/download/install.sh.sha256
+sha256sum -c install.sh.sha256
+sh install.sh
+```
+
+Le script vérifie la présence de Docker, du plugin Compose, d’`openssl` et de `curl`, et s’arrête avec des instructions s’il en manque un. Il télécharge les fichiers du serveur depuis le tag de la version, écrit `.env` avec de nouveaux secrets, démarre l’ensemble et attend l’API jusqu’à trois minutes. Il demande l’adresse de l’application web et celle de l’API ; `--yes` prend les valeurs par défaut, `http://localhost:3000` et `http://localhost:3001`. Relancez-le pour mettre à jour : il ne réécrit jamais `.env` et propose de passer à la dernière version.
+
+Il installe dans `./wondermoney` (`--dir` choisit un autre dossier, `--version` une autre version) et règle `WM_VERSION` dans `.env` sur la version installée. Lancez les commandes `docker compose` de ces pages depuis ce dossier. Sur macOS, vérifiez le téléchargement avec `shasum -a 256 -c install.sh.sha256` au lieu de `sha256sum`.
+
+### Le lire d’abord [#read-it-first]
+
+Le programme d’installation est un court script `sh` POSIX. Téléchargez-le, lisez-le, puis lancez-le :
+
+```sh
+curl -fsSLO https://github.com/wondermoney/wondermoney/releases/latest/download/install.sh
+less install.sh
+sh install.sh
+```
+
+Ou faites les mêmes étapes à la main, depuis le tag de la version :
+
+```sh
+# v1.49.0 here: the release you want
+git clone --depth 1 --branch v1.49.0 https://github.com/wondermoney/wondermoney.git
+cd wondermoney/apps/api/deploy/selfhost
+./generate-env.sh
+docker compose up -d
+```
+
+`generate-env.sh` écrit un fichier `.env` avec de nouveaux secrets. Il ne s’exécute qu’une fois : si `.env` existe déjà, il s’arrête sans le modifier, car de nouveaux secrets mettraient fin aux sessions existantes et rendraient illisibles les identifiants bancaires enregistrés. Gardez `.env` en lieu sûr, avec vos sauvegardes.
+
+Au premier démarrage, l’API crée la base de données et charge les données de référence (devises, catégories et catalogue des actifs). Cela prend une minute ou deux. Pour suivre l’opération :
+
+```sh
+docker compose logs -f api
+```
+
+## Créer votre compte [#create-your-account]
+
+Ouvrez http://localhost:3000. Un nouveau serveur s’ouvre sur sa page de configuration : créez-y le premier compte. Ce compte est l’administrateur du serveur : il en est propriétaire, peut inviter d’autres personnes et peut ouvrir les pages d’administration, comme [État de la synchronisation bancaire](/fr/docs/self-hosting/bank-sync-health). Une fois ce compte créé, vous continuez avec les premières étapes habituelles dans l’application.
+
+<Callout type="warn" title="Terminez la configuration avant que le serveur ne soit accessible depuis Internet">
+  Tant que le premier compte n’existe pas, la première personne qui ouvre l’application devient l’administrateur de ce serveur. Créez-le sur votre propre réseau, puis ajoutez [HTTPS et un domaine](/fr/docs/self-hosting/https-and-domains).
+</Callout>
+
+Après le premier compte, `SIGNUP_MODE` dans `.env` décide qui d’autre peut créer un compte :
+
+| Valeur | Qui peut créer un compte |
+|---|---|
+| `open` | Toute personne qui peut atteindre l’application web |
+| `invite` | Seulement les personnes invitées dans un foyer, avec leur lien d’invitation (ou avec Google, Apple ou l’authentification unique, quand le fournisseur a vérifié l’adresse invitée) |
+| `closed` | Personne ; les comptes existants continuent de fonctionner |
+
+## Avant de configurer l’e-mail [#before-you-set-up-email]
+
+Tant qu’aucun fournisseur d’e-mail n’est configuré, les e-mails ne sont pas envoyés. Ils sont écrits dans le journal de l’API, liens compris. Pour réinitialiser un mot de passe ou accepter une invitation en attendant :
+
+```sh
+docker compose logs api | grep "Email not sent"
+```
+
+## Étapes suivantes [#next-steps]
+
+- [Configurer votre instance](/fr/docs/self-hosting/configure)
+- [HTTPS et domaines](/fr/docs/self-hosting/https-and-domains), avant de l’utiliser en dehors de votre réseau

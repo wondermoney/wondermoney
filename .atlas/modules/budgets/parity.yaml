@@ -102,6 +102,9 @@ budget-page-details:
         - Save
   notes:
     - Native edits the description with the name in the budget's settings (budget-controls). A viewer gets no menu.
+    - Both clients wait for the first household read. If it fails, the server decides on save. A known viewer gets no new editing actions.
+    - Native hides budget edits in the demo account. Web lets the demo open a form and explains the refusal on save.
+    - Open a category editor as a member and type a new amount. If the role changes to viewer, the draft should stay until closed. Check that the edit menu then disappears.
 budget-category-add:
   checks:
     - label: Category
@@ -137,6 +140,7 @@ budget-move-preview:
   notes:
     - Preview only. Confirm both resulting plans, €35 left in the source and €0 left in groceries.
     - The category menu also offers the move. Hide it on incomplete figures, when amounts are hidden or for viewers.
+    - A change to viewer keeps an open move and the amount typed. Hiding amounts or changing households closes it.
 budget-adjustment-line:
   checks:
     - label: Adjustment

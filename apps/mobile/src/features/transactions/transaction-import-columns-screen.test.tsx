@@ -81,6 +81,17 @@ describe('TransactionImportColumnsScreen', () => {
     expect(view.getByText(found)).toBeOnTheScreen()
   })
 
+  it('asks which column says money in or out when a type is unclear', async () => {
+    const { view, props } = await renderScreen({
+      preview: { ...notFound, ambiguousDirection: true, headers: ['Date', 'Description', 'Amount', 'Type'] },
+      mapping: missing,
+    })
+    expect(view.getByText(/which amounts are expenses/i)).toBeOnTheScreen()
+    await pick(view, /^Money in or out,/, 'Type')
+    expect(props.onMappingChange).toHaveBeenLastCalledWith({ ...missing, columns: { direction: 3 } })
+    expect(view.getByRole('button', { name: 'Review transactions' })).toBeDisabled()
+  })
+
   it('exposes an uncertain number format and lets the person correct it before review', async () => {
     const { view, props } = await renderScreen({ preview: { ...preview, ambiguousDecimalSeparator: true } })
     expect(view.getByText(/decimal comma/i)).toBeOnTheScreen()
@@ -121,6 +132,7 @@ describe('TransactionImportColumnsScreen', () => {
     const { view, props } = await renderScreen({ preview: notFound, mapping: missing })
     await pick(view, /^Amounts,/, 'Money in and money out')
     expect(view.queryByRole('button', { name: /^Amount,/ })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: /^Money in or out,/ })).not.toBeOnTheScreen()
     await pick(view, /^Money out,/, 'Valor')
     expect(props.onMappingChange).toHaveBeenLastCalledWith({ ...missing, columns: { debit: 2 } })
     expect(view.getByRole('button', { name: 'Money in, None' })).toBeOnTheScreen()

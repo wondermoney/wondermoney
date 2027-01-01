@@ -53,8 +53,9 @@ import { type Migration, Migrator } from '@mikro-orm/migrations';
 import { type EntityManager, MikroORM, type Options } from '@mikro-orm/postgresql';
 import { TsMorphMetadataProvider } from '@mikro-orm/reflection';
 import { types } from 'pg';
-import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, inject } from 'vitest';
 
+import { locksJoinedRows } from '@app/__tests__/__helpers__/joined-locks';
 import { cloneTemplate, dropTestDatabaseInBackground, fileDatabaseName, templateDatabaseName, type TestRun } from '@app/__tests__/__helpers__/pg-test-run';
 import { DI } from '@app/database/di';
 import { createMikroOrmOptions } from '@app/mikro-orm.config';
@@ -421,8 +422,17 @@ export function useTestDatabase(options: TestDatabaseOptions = {}): TestDatabase
     reset: () => database?.reset() ?? Promise.resolve(),
   };
 
+  /** The queries of the running test that locked rows they only join (`joined-locks.ts`). */
+  const joinedLocks = new Set<string>();
   beforeAll(async () => {
     database = await startTestDatabase(options);
+    const connection = database.orm.em.getConnection();
+    const execute = connection.execute.bind(connection) as (...args: unknown[]) => Promise<unknown>;
+    connection.execute = ((query: string | { sql: string }, ...rest: unknown[]) => {
+      const sql = typeof query === 'string' ? query : query.sql;
+      if (locksJoinedRows(sql)) joinedLocks.add(sql);
+      return execute(query, ...rest);
+    }) as typeof connection.execute;
   }, START_TIMEOUT_MS);
   beforeEach(async () => {
     await handle.reset();
@@ -431,6 +441,12 @@ export function useTestDatabase(options: TestDatabaseOptions = {}): TestDatabase
     // it, and on every fork made from it, for the tests after.
     DI.em = handle.orm.em.fork({ useContext: true });
     DI.orm = handle.orm;
+  });
+  // Not thrown at the query, where the code under test could handle it.
+  afterEach(() => {
+    const found = [...joinedLocks];
+    joinedLocks.clear();
+    expect(found, 'A row lock takes the rows it joins too: lock the row alone (joined-locks.ts)').toEqual([]);
   });
   afterAll(async () => {
     DI.orm = null;

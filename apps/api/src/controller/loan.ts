@@ -973,14 +973,16 @@ function loanViewer(appuser: Appuser, tenant: Tenant): LoanViewer {
 }
 
 async function lockOwnedOutflowTransaction(em: EntityManager, transactionKey: number, tenant: Tenant) {
-  return em.findOne(Transaction, {
+  const transaction = await em.findOne(Transaction, {
     // Filter status without a join, so the write lock applies to the transaction row.
     deletedAt: undefined,
     [raw(notExpiredTransactionSql)]: true,
     ...repaymentOutflow(),
     tenantKey: tenant,
     transactionKey,
-  }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'], strategy: LoadStrategy.SELECT_IN });
+  }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+  // Loaded apart: beside the lock, the merchant would be locked too, and every new transaction there with it.
+  return transaction && em.populate(transaction, ['transactionMerchantKey']);
 }
 
 function rateDateTaken() {

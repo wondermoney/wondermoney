@@ -469,6 +469,56 @@ test("asks to check the currency only until the person picks one", async () => {
   assert.ok(!screen.queryByText(messages["receipt-currency-unread"]));
 });
 
+test.each(["picked", "default"])(
+  "losing edit access to the %s account requires a new choice and keeps the amount and currency",
+  async (source) => {
+    const initial = source === "picked" ? [everyday, savings] : [savings];
+    const { user, showAccounts } = renderPage(initial);
+    if (source === "picked")
+      await pick(user, messages["transaction-account-placeholder"], /Savings/);
+    picker("GBP");
+    await user.type(amountField()!, "27.50");
+    await pickType(user);
+    await pick(user, messages["transaction-merchant-placeholder"], /Diner NYC/);
+
+    // Everyday is the only account left to write to, but this was a Savings expense.
+    const original = mocks.accounts;
+    const refreshed = original.accounts.map((account) => ({
+      ...account,
+      myAccess: account.accountKey === everyday.accountKey ? "write" : "read",
+    }));
+    try {
+      mocks.accounts = { accounts: refreshed };
+      showAccounts(
+        initial.map((account) => ({
+          ...account,
+          myAccess: account.accountKey === everyday.accountKey ? "write" : "read",
+        })),
+      );
+      picker(messages["transaction-account-placeholder"]);
+      picker("GBP");
+      assert.equal(amountField()?.value, "27.50");
+      await user.click(button(messages["add-transaction"]));
+      await screen.findByText(messages["invalid-account"]);
+      assert.equal(mocks.api.post.mock.calls.length, 0);
+
+      await pick(user, messages["transaction-account-placeholder"], /Everyday/);
+      picker("Everyday");
+      picker("GBP");
+      assert.equal(amountField()?.value, "27.50");
+      mocks.api.post.mockResolvedValue({ data: {} });
+      await user.click(button(messages["add-transaction"]));
+      await waitFor(() => assert.equal(mocks.api.post.mock.calls.length, 1));
+      const [path, body] = mocks.api.post.mock.calls[0];
+      assert.equal(path, "/v1/account/9/transaction");
+      assert.equal(body.settlementAmount, "27.5");
+      assert.equal(body.settlementCurrencyId, "47");
+    } finally {
+      mocks.accounts = original;
+    }
+  },
+);
+
 test("a typed transaction takes the currency of the account picked, until the person picks one", async () => {
   const { user } = renderPage(allAccounts);
 

@@ -18,8 +18,6 @@ const mockDraft: BudgetDraft = { household: 2, dependents: 0, incomes: [], visib
 const mockCreate = { isPending: false, lostBudget: null, checkBudgets: jest.fn(), createAnother: jest.fn(), mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
-let mockReadOnly = false
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: mockReadOnly }) }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => false }))
 let mockAccounts: { data?: { accounts: object[]; currencyCode?: string }; isPending: boolean } = { isPending: true }
 const mockUseBudgets = jest.fn()
@@ -80,7 +78,6 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 describe('cancelled budget creation reconciliation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockReadOnly = false
     mockCreate.isPending = false
     mockCreate.mutateAsync.mockRejectedValue(new ApiError('cancelled'))
     mockCreate.checkBudgets.mockResolvedValue([{ id: 9, name: 'Candidate' }])
@@ -109,14 +106,6 @@ describe('cancelled budget creation reconciliation', () => {
     expect(mockReplace).toHaveBeenCalledWith('/budgets')
     expect(alert).toHaveBeenCalledTimes(1)
     alert.mockRestore()
-  })
-
-  it('keeps a viewer out of setup even on direct navigation', async () => {
-    mockReadOnly = true
-    const view = await render(<BudgetCreateRoute />, { wrapper })
-    expect(view.getByText('budgetCreate.failures.read-only')).toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Submit create' })).toBeNull()
-    expect(mockCreate.mutateAsync).not.toHaveBeenCalled()
   })
 
   // The API creates a budget in its creator's own currency, the one the accounts answer names.

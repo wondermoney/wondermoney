@@ -25,13 +25,14 @@ const household = (role: 'owner' | 'viewer' = 'owner', count = 2) => householdMe
 const followsAccount: TransactionDto = { ...transactionFixture, attribution: { appuserKey: 11, displayName: 'Ana', overridden: false } }
 const sharedRow: TransactionDto = { ...transactionFixture, transactionKey: 42, transactionMerchantKey: { name: 'Bakery' }, attribution: { appuserKey: null, displayName: null, overridden: true } }
 
-async function renderScreen({ members, transactions = [followsAccount, sharedRow], perAccount = false, readOnlyAccountIds }: { members: HouseholdMembersModel; transactions?: TransactionDto[]; perAccount?: boolean; readOnlyAccountIds?: ReadonlySet<number> }) {
+async function renderScreen({ members, transactions = [followsAccount, sharedRow], perAccount = false, readOnlyAccountIds, canWrite }: { members: HouseholdMembersModel; transactions?: TransactionDto[]; perAccount?: boolean; readOnlyAccountIds?: ReadonlySet<number>; canWrite?: boolean }) {
   const i18n = await initMobileI18n('en')
   const onFiltersChange = jest.fn()
   const onSetSpentBy = jest.fn().mockResolvedValue('success')
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <TransactionsScreen
+        canWrite={canWrite}
         accountAttributions={new Map([[7, { appuserKey: 11, displayName: 'Ana' }]])}
         filters={{}}
         members={members}
@@ -126,7 +127,7 @@ describe('transactions member attribution', () => {
   })
 
   it('offers a household viewer no "Spent by"', async () => {
-    const { view } = await renderScreen({ members: household('viewer') })
+    const { view } = await renderScreen({ members: household('viewer'), canWrite: false })
     await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
     expect(view.queryByRole('menuitem', { name: 'Change spent by' })).toBeNull()
     // They still see whose each row is.

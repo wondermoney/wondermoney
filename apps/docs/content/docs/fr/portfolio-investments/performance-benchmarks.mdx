@@ -1,0 +1,69 @@
+---
+title: Performance et indices de référence
+description: Comparez la performance du portefeuille à un indice de référence.
+---
+
+Un indice de référence vous aide à comparer vos positions à un indice ou à un autre point de repère du marché.
+
+Cette vue est purement informative. WonderMoney ne vous dit pas quoi acheter, vendre ou garder.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/performance-benchmarks-performance.png"
+  alt="Partie basse de la page Portefeuille avec la liste des portefeuilles, les dividendes, Comparaison avec l’indice de référence et Rendement et risque."
+  caption="Comparaison avec l’indice de référence et Rendement et risque se trouvent sous le graphique de la valeur et les positions."
+  width={1440}
+  height={900}
+/>
+
+## Où la trouver [#where-to-find-it]
+
+- Le graphique de la valeur du portefeuille est en haut de la page des portefeuilles, pour tous vos portefeuilles ensemble, et de la page de chaque portefeuille.
+- **Comparaison avec l’indice de référence** compare tous les portefeuilles à `SPY` sur la page des portefeuilles. La page de chaque portefeuille utilise son propre **Symbole de l’indice de référence**, modifiable dans les réglages du portefeuille. Laissez-le vide pour utiliser `SPY`, un fonds coté qui suit le S&P 500. Les deux existent sur le web et dans l’application mobile.
+- Les deux suivent la période que vous choisissez : 1 mois, 3 mois, 6 mois, Depuis le 1er janvier, 1 an ou Depuis le début. La page s’ouvre sur Depuis le 1er janvier.
+- Dans un foyer de plus d’un membre, la page des portefeuilles a un filtre par membre, et les deux graphiques le suivent. Consultez [Filtrer par membre](/fr/docs/household/filter-by-member).
+
+## Ce que montre cette vue [#what-this-view-shows]
+
+- **Rendement (pondéré par le temps)**, dans la comparaison : le rendement cumulé du portefeuille, pondéré par le temps, depuis le premier jour de la période. L’argent que vous versez ou retirez ne le fait pas bouger : un dépôt n’apparaît donc pas comme un gain, ni un retrait comme une perte. Il compte à partir de ce que vous avez payé, comme **Rendement et risque** : la ligne peut donc commencer au-dessus ou au-dessous de 0 %. Cela arrive quand votre premier achat tombe après le début de la période, pour la différence entre ce que vous avez payé, frais compris, et la clôture du jour ; ou quand la dernière valeur enregistrée avant la période est antérieure à son premier jour.
+- Le graphique de la valeur : ce que valait le portefeuille chaque jour, dépôts et retraits compris. Les jours avec un dépôt ou un retrait y sont marqués.
+- Le rendement de l’indice de référence sur la même période : la variation de son cours depuis le même premier jour. Un indice n’a ni dépôts ni retraits : les deux lignes ont donc la même base.
+- La performance relative entre les deux.
+- Dans **Rendement et risque** (**Rendement** sur la page d’un portefeuille), les rendements de la période pondérés par le temps et par les capitaux (consultez [Rendements pondérés par le temps et par les capitaux](/fr/docs/portfolio-investments/portfolio-metrics-explained#time-weighted-and-money-weighted-return)).
+
+## Comment la lire [#how-to-read-it]
+
+- Un indice de référence est une ligne de comparaison, pas une recommandation.
+- Comparez ensemble le [rendement](/fr/docs/glossary#return), l’[indice de référence](/fr/docs/glossary#benchmark) et la [période](/fr/docs/portfolio-investments/portfolio-metrics-explained#time-range).
+- Vérifiez si les frais, les dividendes et les [effets de change](/fr/docs/glossary#currency-effect) sont compris dans les chiffres affichés.
+- Si possible, restez dans la même devise.
+- Comparez l’indice de référence au rendement pondéré par le temps. Comme le cours d’un indice, il ne bouge pas avec les dépôts ou les retraits. Le rendement pondéré par les capitaux reflète aussi le moment où vous avez ajouté ou retiré de l’argent : il peut donc différer des deux.
+- Si vous vendez la plus grande partie d’un portefeuille alors que sa valeur complète manque, la comparaison mesure la variation suivante par rapport à la valeur d’avant la vente. Une perte ultérieure peut alors sembler faible en pourcentage, même si elle a effacé une grande part de ce qui restait.
+
+## L’évolution du cours d’une position [#how-a-holdings-price-moved]
+
+Sur le web, le tableau **Positions** de la page des portefeuilles et de la page de chaque portefeuille a une colonne **Cours** pour la période choisie, comme **Cours, depuis le 1er janvier** : la variation du cours du titre, `(current price - price at the start of the period) / price at the start of the period`. Le cours de départ est le dernier cours du premier jour de la période ou d’avant, et un [cours manuel](/fr/docs/portfolio-investments/holdings-allocation#set-a-manual-price) compte. Un écran étroit et l’application mobile n’affichent pas la colonne et gardent l’actif, son gain total et sa valeur.
+
+Ce qu’elle ne prend pas en compte :
+
+- Elle mesure le titre, pas vos ordres. Une position achetée au milieu de la période est quand même mesurée à partir du premier jour de la période.
+- Les dividendes et les frais ne sont pas compris.
+- Les mouvements des taux de change. Les deux cours sont dans la devise propre au titre.
+- Quand il n’y a pas de cours le premier jour de la période ou avant, la colonne montre à la place la plus-value latente de la position par rapport à son prix de revient. C’est fréquent avec Depuis le début, qui remonte à dix ans.
+
+La colonne a besoin d’au moins deux positions avec un cours. Une position dont le cours n’a pas changé montre un tiret.
+
+## Erreurs courantes [#common-mistakes]
+
+- Prendre la colonne **Cours** pour votre propre rendement sur cette position. C’est la variation du cours sur la période, quelle que soit la date de votre achat. Votre propre gain est sous **Gain/perte**.
+- Comparer de courtes périodes comme si c’étaient des résultats significatifs à long terme.
+- Voir dans un retard sur l’indice la preuve qu’un actif est meilleur.
+- Utiliser un indice au profil de risque très différent de celui du portefeuille.
+- Prendre un bond du graphique de la valeur pour un gain. Un dépôt augmente la valeur, pas le rendement ; regardez le rendement pondéré par le temps pour savoir comment s’en sont sortis les investissements.
+
+
+## Pages liées [#related-pages]
+
+- [Portefeuille et investissements](/fr/docs/portfolio-investments)
+- [Positions et répartition](/fr/docs/portfolio-investments/holdings-allocation)
+- [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv)
+- [Comprendre les chiffres du portefeuille](/fr/docs/portfolio-investments/portfolio-metrics-explained)

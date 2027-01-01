@@ -60,6 +60,8 @@ function prose(mdx: string): string[] {
     .replace(/=\{[^}\n]*\}/g, '')
     .replace(/="([^"]*)"/g, '. $1')
     .replace(ENGLISH_NAMES, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
     .split('\n')
     .flatMap((line) => line.split('|'))
     .map((line) => line.replace(/[*[\]]/g, '').replace(/^[\s>#-]*(?:\d+\.\s)?\s*/, '').trim())
@@ -78,6 +80,7 @@ it('catches the wrong form in a page, and passes the right one', () => {
     ['Mot de passe oublié ?', 'Mot de passe oublié\u202F?'],
     ['Sélectionnez « Suivant ».', 'Sélectionnez «\u202FSuivant\u202F».'],
     ['caption="Tout — en un coup d’œil"', 'caption="Tout en un coup d’œil"'],
+    ['**Avec &lt;nom&gt;** : oui', '**Avec &lt;nom&gt;**, oui'],
     ['50 % utilisés', '50\u00A0% utilisés'],
     ['Votre clé bancaire', 'Votre [clé Enable Banking](/fr/docs/x "Titre")'],
   ] as const) {

@@ -121,12 +121,12 @@ Un fichier qui n’est pas un export de règles de WonderMoney, qui dépasse 1 M
 
 ## Règles prédéfinies pour votre pays [#rule-presets-for-your-country]
 
-WonderMoney fournit de courtes listes de règles pour des enseignes et des fournisseurs connus au Portugal, en Espagne, en Italie, au Brésil, ainsi qu’au Royaume-Uni et aux États-Unis : les commerçants courants ont ainsi une catégorie dès le premier jour.
+WonderMoney fournit de courtes listes de règles pour des enseignes et des fournisseurs connus au Portugal, en Espagne, en Italie, en France, en Allemagne, au Brésil, ainsi qu’au Royaume-Uni et aux États-Unis : les commerçants courants ont ainsi une catégorie dès le premier jour.
 
 - **Où elles sont proposées.** À la fin de la prise en main et en haut de **Réglages → Règles**, WonderMoney propose la liste qui vous correspond. Il regarde d’abord les pays de vos connexions bancaires, puis votre langue et la région de votre navigateur ou de votre appareil, puis votre devise. Sur le web, **Règles prédéfinies** en haut de **Réglages → Règles** montre toutes les listes. L’application mobile propose la liste correspondante sur son écran des règles.
 - **Rien ne s’ajoute tout seul.** La proposition ouvre un aperçu de toutes les règles de la liste et de ce qu’elles attribuent. Les règles ne sont ajoutées que si vous choisissez **Ajouter N règles**, à la suite des vôtres. **Pas maintenant** masque la proposition.
 - **Ajouter deux fois n’ajoute rien.** Une règle prédéfinie est ignorée quand vous avez déjà une règle du même nom : ajouter à nouveau une liste, ou après avoir supprimé certaines de ses règles, n’ajoute que ce qui manque.
-- **Ce qu’une règle prédéfinie peut faire.** Elle attribue seulement une catégorie, un commerçant ou une description. Une règle qui attribue une catégorie de dépense ne reconnaît que les sorties d’argent, et une règle qui attribue une catégorie de revenu, comme celle du salaire dans la liste italienne, que les entrées. Aucune ne marque une transaction comme virement, n’en masque une, ne donne une catégorie de dépense à un revenu ni ne déduit une catégorie d’un moyen de paiement comme MB WAY, PIX, Bizum, SEPA ou un virement, car l’argent y circule dans les deux sens. Un test le vérifie pour chaque liste avant sa publication.
+- **Ce qu’une règle prédéfinie peut faire.** Elle attribue seulement une catégorie, un commerçant ou une description. Une règle qui attribue une catégorie de dépense ne reconnaît que les sorties d’argent, et une règle qui attribue une catégorie de revenu, comme celle du salaire dans les listes italienne, française et allemande, que les entrées. Aucune ne marque une transaction comme virement, n’en masque une, ne donne une catégorie de dépense à un revenu ni ne déduit une catégorie d’un moyen de paiement comme MB WAY, PIX, Bizum, SEPA ou un virement, car l’argent y circule dans les deux sens. Un test le vérifie pour chaque liste avant sa publication.
 - Après avoir ajouté une liste, vous pouvez appliquer ses règles aux transactions que vous avez déjà (voir ci-dessus), et les modifier ou les supprimer comme toute autre règle.
 
 Chaque règle compare la description d’origine de la banque, sans tenir compte des majuscules ni des accents. Les listes contiennent :
@@ -207,6 +207,66 @@ Chaque règle compare la description d’origine de la banque, sans tenir compte
 | Modello F24 | « F24 » | — | Modello F24 |
 | pagoPA | « pagoPA » | — | pagoPA |
 | Stipendio | « Stipendio » | Salaire | — |
+
+### France (`fr-FR`, 25 règles) [#france-fr-fr-25-rules]
+
+| Règle | La description contient | Catégorie | Commerçant |
+| --- | --- | --- | --- |
+| Carrefour | « Carrefour » mais pas « du Carrefour », « Carrefour Banque », « le Carrefour », « au Carrefour », « Carrefour de », « station », « carburant », « essence », « voyage », « assurance », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Carrefour |
+| E.Leclerc | « E.Leclerc » mais pas « Mme.Leclerc », « Mlle », « M E.Leclerc », « M. E.Leclerc », « ie.Leclerc », « Mme E.Leclerc », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | E.Leclerc |
+| Intermarché | « Intermarché » mais pas « wintermarche », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Intermarché |
+| Auchan | « Auchan » mais pas « auchand », « Auchan Banque », « station », « carburant », « essence », « voyage », « assurance », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Auchan |
+| Lidl | « Lidl » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Lidl |
+| Monoprix | « Monoprix » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Monoprix |
+| Picard Surgelés | « Picard Surgelés » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Picard Surgelés |
+| TotalEnergies | « TotalEnergies », « Relais » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Carburant | TotalEnergies |
+| SNCF | « SNCF » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Transports en commun | SNCF |
+| RATP | « RATP » mais pas « stratp », « bratp », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Transports en commun | RATP |
+| Free Mobile | « Free Mobile » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | Free Mobile |
+| SFR | « SFR » mais pas « transfr », « sfrp », « sfra », « sfre », « sfri », « sfro », « sfru », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | SFR |
+| Bouygues Telecom | « Bouygues Telecom » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | Bouygues Telecom |
+| EDF | « EDF » mais pas « edfa », « edfe », « edfi », « edfo », « edfr », « edfu », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Électricité | EDF |
+| Engie | « Engie » mais pas « engievre », « engieß », « engier », « engieb », « engiess », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | — | Engie |
+| Veolia | « Veolia » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Eau | Veolia |
+| Uber Eats | « Uber », « Eats » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Livraison de repas | Uber Eats |
+| Deliveroo | « Deliveroo » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Livraison de repas | Deliveroo |
+| Netflix | « Netflix » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Services de streaming | Netflix |
+| Spotify | « Spotify » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Services de streaming | Spotify |
+| Pharmacie | « Pharmacie » mais pas « pharmacien », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Santé | — |
+| MAIF | « MAIF » mais pas « maiff », « maife », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | — | MAIF |
+| DGFiP | « DGFIP » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | — | DGFiP |
+| France Travail | « France Travail » | — | France Travail |
+| Salaire | « Salaire » | Salaire | — |
+
+### Allemagne (`de-DE`, 25 règles) [#germany-de-de-25-rules]
+
+| Règle | La description contient | Catégorie | Commerçant |
+| --- | --- | --- | --- |
+| REWE | « REWE » mais pas « brewe », « crewe », « drewe », « grewe », « krewe », « prewe », « trewe », « rewer », « hrewe », « arewe », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | REWE |
+| EDEKA | « EDEKA » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | EDEKA |
+| Lidl | « Lidl » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Lidl |
+| Aldi Süd | « ALDI SU » mais pas « baldi », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Aldi Süd |
+| Aldi Nord | « ALDI NORD » mais pas « baldi », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Aldi Nord |
+| Kaufland | « Kaufland » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Kaufland |
+| Penny | « Penny Markt » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Penny |
+| Netto Marken-Discount | « Netto Marken » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Courses | Netto Marken-Discount |
+| dm | « dm », « drogerie » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Santé | dm |
+| Rossmann | « Dirk Rossmann » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Santé | Rossmann |
+| Tankstelle | « Tankstelle » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Carburant | — |
+| Deutsche Bahn | « DB Vertrieb » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Transports en commun | Deutsche Bahn |
+| Telekom | « Telekom Deutschland » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | Telekom |
+| Vodafone | « Vodafone » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | Vodafone |
+| O2 | « Telefonica Germany » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | O2 |
+| E.ON | « E.ON Energie » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Électricité | E.ON |
+| Vattenfall | « Vattenfall » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Électricité | Vattenfall |
+| Rundfunkbeitrag | « Rundfunkbeitrag » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | TV, téléphone et internet | Rundfunkbeitrag |
+| Lieferando | « Lieferando » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Livraison de repas | Lieferando |
+| Netflix | « Netflix » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Services de streaming | Netflix |
+| Apotheke | « Apotheke » mais pas « Apotheker », « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | Santé | — |
+| HUK-COBURG | « HUK-COBURG » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | — | HUK-COBURG |
+| Finanzamt | « Finanzamt » mais pas « VIR », « Wero », « Überweisung », « Ueberweisung », « Transfer » | — | Finanzamt |
+| Familienkasse | « Familienkasse » | — | Familienkasse |
+| Gehalt | « Gehalt » mais pas « gehalten » | Salaire | — |
 
 ### Brésil (`pt-BR`, 14 règles) [#brazil-pt-br-14-rules]
 

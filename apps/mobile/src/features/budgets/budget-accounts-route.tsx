@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { keepsLastRead } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
@@ -19,7 +20,8 @@ export function BudgetAccountsRoute() {
   const linked = useBudgetAccounts(budgetId)
   const detail = useBudgetDetail(budgetId)
   const accounts = useAccounts()
-  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
+  const { refetch: refetchRole } = useHouseholdWriteAccess()
+  const access = useFormWriteAccess()
   const mutation = useBudgetAccountsMutation()
   const [failure, setFailure] = useState<BudgetAccountsWriteFailure | null>(null)
   const router = useRouter()
@@ -65,6 +67,6 @@ export function BudgetAccountsRoute() {
     onDirtyChange={guard.setDirty}
     onBack={() => void guard.leave(() => router.replace('/budgets'))}
     onRefresh={async () => { await Promise.all([linked.refetch(), detail.refetch(), accounts.refetch(), refetchRole()]) }}
-    onSubmit={roleKnown && !readOnly ? submit : undefined}
+    onSubmit={access === 'allowed' ? submit : undefined}
   />
 }

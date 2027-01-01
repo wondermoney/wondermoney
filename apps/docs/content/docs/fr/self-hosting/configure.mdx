@@ -1,0 +1,397 @@
+---
+title: Configurer votre instance
+description: Activez l’e-mail, le stockage de fichiers, les fonctionnalités d’IA et les données de marché, et décidez qui peut créer un compte.
+---
+
+Toute la configuration se trouve dans le fichier `.env` à côté de `docker-compose.yml`, commenté section par section. Après l’avoir modifié, appliquez les changements avec :
+
+```sh
+docker compose up -d
+```
+
+## Adresses et secrets [#addresses-and-secrets]
+
+`generate-env.sh`, que lance le script d’installation, écrit ces réglages une seule fois. L’API ne démarre pas sans eux.
+
+| Réglage | Ce que c’est |
+|---|---|
+| `APP_URL`, `API_URL` | Les adresses publiques de l’application web et de l’API. `GET /v1/instance` donne `APP_URL` sous le nom `appUrl`, et les liens vers la configuration de la clé Enable Banking que l’application mobile envoie par e-mail ou partage s’ouvrent à cette adresse : indiquez donc celle à laquelle on ouvre l’application web. Consultez [HTTPS et domaines](/fr/docs/self-hosting/https-and-domains) |
+| `POSTGRES_PASSWORD` | Le mot de passe de la base de données Postgres fournie, défini à la création de la base |
+| `BETTER_AUTH_SECRET` | Le secret de connexion, qui protège les sessions |
+| `CREDENTIAL_ENCRYPTION_KEY_V1` | Chiffre les identifiants bancaires enregistrés de chaque utilisateur. Ne la changez jamais une fois utilisée, et gardez-en une copie à part de vos sauvegardes de la base de données : une base restaurée est illisible sans elle |
+| `EMAIL_OPT_OUT_SIGNING_SECRET` | Signe et chiffre les liens de désabonnement des e-mails. Le worker les crée et l’API les vérifie : les deux ont donc besoin de la même valeur. La changer rend inutilisables les liens déjà envoyés |
+| `ADMIN_API_KEY` | La clé des points d’accès d’administration, envoyée dans l’en-tête `x-api-key` (consultez [État de la synchronisation bancaire](/fr/docs/self-hosting/bank-sync-health#from-a-script)) |
+| `INTERNAL_SERVICE_API_KEY` | Une clé de service interne que l’API exige au démarrage. Gardez la valeur créée |
+
+Certains réglages de `.env` sont décrits sur d’autres pages :
+
+- `TRUST_PROXY`, `BIND_ADDRESS`, `AUTH_COOKIE_DOMAIN`, `NEXT_PUBLIC_AUTH_COOKIE_DOMAIN` et le profil `proxy` dans `COMPOSE_PROFILES` : [HTTPS et domaines](/fr/docs/self-hosting/https-and-domains).
+- `WM_VERSION`, `WM_IMAGE_REGISTRY`, `BACKUP_DIR`, `BACKUP_SCHEDULE`, `BACKUP_KEEP_DAYS`, `BACKUP_TZ`, `BACKUP_DESTINATION`, `BACKUP_OFFSITE_SCHEDULE` et `BACKUP_OFFSITE_KEEP_DAYS` : [Mises à jour et sauvegardes](/fr/docs/self-hosting/upgrade-and-backup).
+- `HEALTH_MAX_JOB_AGE_MINUTES` : [Supervision](/fr/docs/self-hosting/monitoring).
+- `IOS_APP_TEAM_ID`, `IOS_APP_BUNDLE_ID`, `ANDROID_APP_PACKAGE` et `ANDROID_APP_CERT_SHA256` : [Utiliser l’application mobile avec votre serveur](/fr/docs/self-hosting/mobile-app).
+
+## E-mail [#email]
+
+Définissez un serveur SMTP :
+
+```sh
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASSWORD=...
+EMAIL_FROM=money@example.com
+```
+
+Ou définissez `RESEND_API_KEY` pour utiliser plutôt Resend. Pour essayer sans vrai fournisseur, utilisez le Mailpit fourni : ajoutez `mail` à `COMPOSE_PROFILES`, définissez `SMTP_HOST=mailpit` et `SMTP_PORT=1025`, lancez `docker compose up -d` et lisez les messages sur http://localhost:8025.
+
+`SMTP_PORT` vaut `587` par défaut. La connexion utilise TLS implicite sur le port 465 et, sur tout autre port, STARTTLS quand le serveur le propose ; réglez `SMTP_SECURE` sur `true` ou `false` pour choisir vous-même. L’API doit faire confiance au certificat du serveur : avec un certificat autosigné, ou émis par votre propre autorité de certification, aucun e-mail n’est envoyé. Pour lui faire confiance, montez le certificat de l’autorité (ou le certificat autosigné) sous forme de fichier PEM dans les conteneurs `api` et `worker`, réglez `NODE_EXTRA_CA_CERTS` dans `.env` sur son chemin à l’intérieur de ceux-ci et lancez `docker compose up -d`.
+
+Si votre serveur demande une identification, définissez à la fois `SMTP_USER` et `SMTP_PASSWORD`. Avec l’utilisateur seul, l’API et le worker écrivent un avertissement dans leurs journaux au démarrage, et aucun e-mail n’est envoyé. S’il n’en demande pas, laissez les deux vides.
+
+L’API choisit le fournisseur d’après ce qui est défini : Resend quand `RESEND_API_KEY` l’est, sinon SMTP quand `SMTP_HOST` l’est. Pour choisir vous-même, réglez `EMAIL_DRIVER` sur `smtp`, `resend` ou `log` ; `log` écrit chaque message dans le journal de l’API au lieu de l’envoyer. `EMAIL_FROM_NAME` définit le nom de l’expéditeur, qui est `INSTANCE_NAME` quand il est vide.
+
+Sans fournisseur configuré, l’API écrit chaque message dans son journal, le worker n’envoie aucun rappel en arrière-plan (rappels de relevé de carte à payer, expiration des jetons d’API), et la configuration de la clé Enable Banking dans l’application mobile propose de partager son lien au lieu de l’envoyer par e-mail. Les rappels de relevé de carte à payer partent quelques jours avant l’échéance d’un relevé : définissez `CREDIT_CARD_DUE_REMINDER_DAYS` sur le worker pour changer ce délai (3 par défaut, un nombre entier de jours).
+
+Un serveur auto-hébergé avec un fournisseur d’e-mail envoie aussi un rappel aux personnes qui s’inscrivent et n’ajoutent jamais de compte. Toutes les 15 minutes, le worker qui exécute le planificateur écrit à la personne de chaque inscription faite au moins une heure plus tôt, sans étape de configuration depuis une heure et dont le foyer n’a toujours aucun compte, avec les trois façons d’ajouter le premier. Chaque personne le reçoit une fois au plus, et peut le désactiver sous **Conseils de prise en main** dans ses réglages de notification. Il n’y a pas de réglage pour cela : sans fournisseur d’e-mail, rien n’est envoyé.
+
+Environ trois jours après l’inscription, le même worker envoie un second et dernier rappel aux personnes qui ont reçu le premier et ne voient toujours aucune transaction, ni la leur ni celle de leur foyer. Il part entre deux et cinq jours après le premier. Un premier rappel envoyé avant la mise à jour du serveur vers la version qui contient cet e-mail indiquait qu’il serait le seul : une personne qui a reçu celui-là n’en reçoit donc pas de second. Avec le stockage de fichiers configuré, il commence par l’import d’un relevé, et avec `SUPPORT_EMAIL` défini, il demande ce qui a bloqué.
+
+Le même worker écrit aussi une fois à chaque personne, après que sa première synchronisation bancaire ou son premier import a apporté des transactions, avec leur nombre et depuis quand, jamais un montant. Seules comptent les données qui arrivent après la mise à jour du serveur vers la version qui contient cet e-mail : une personne qui avait déjà des données ne le reçoit donc pas. Il se trouve aussi sous **Conseils de prise en main**.
+
+Une fois par jour, à 14:30 heure de Lisbonne, le même worker écrit à 100 personnes au plus dont les propres comptes ont de nouvelles transactions et qui ont utilisé le serveur pour la dernière fois 21 à 35 jours plus tôt, au plus une fois tous les six mois pour chacune. L’API enregistre le jour de la dernière utilisation de chaque personne (sauf si elle a désactivé ces conseils ou tous les e-mails facultatifs) à partir de la version qui contient cet e-mail : les premiers de ces e-mails partent donc environ trois semaines après votre mise à jour, et les personnes qui ne sont pas revenues depuis n’en reçoivent pas. Celui-ci se trouve aussi sous **Conseils de prise en main**.
+
+Dans les premiers jours de chaque mois, du 4 au 8 à 15:30 heure de Lisbonne, le même worker rappelle à 100 personnes au plus par jour d’importer le relevé du mois terminé, pour les comptes qu’elles tiennent en important des fichiers. Les rappels ont besoin du stockage de fichiers et s’arrêtent d’eux-mêmes après deux sans import. La première exécution après votre mise à jour compte les imports des trois mois précédents : si vous mettez à jour pendant ces jours-là, ou juste avant, les personnes qui importent déjà peuvent donc en recevoir un aussitôt. Ils ont leur propre catégorie, **Rappels d’import**.
+
+## Stockage de fichiers [#file-storage]
+
+Les imports CSV et les copies des reçus ont besoin d’un stockage compatible S3. Pour utiliser le stockage fourni ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), définissez ceci dans `.env` et lancez `docker compose up -d` :
+
+```sh
+COMPOSE_PROFILES=storage
+AWS_ACCESS_KEY_ID=choose-a-user
+AWS_SECRET_ACCESS_KEY=choose-a-long-password
+S3_ENDPOINT=http://storage:8333
+S3_PUBLIC_ENDPOINT=http://localhost:9000
+S3_BUCKET=wondermoney
+```
+
+Les deux clés deviennent les identifiants du stockage, qui ne démarre pas sans elles. `S3_PUBLIC_ENDPOINT` est l’adresse par laquelle les navigateurs atteignent le stockage ; derrière un proxy, donnez-lui son propre nom d’hôte en HTTPS, dirigé vers le port 9000. Tout service compatible S3 convient aussi, comme Cloudflare R2, Backblaze B2 ou AWS S3 : définissez `S3_REGION` quand le service en demande une (`us-east-1` est utilisé quand elle est vide et que `S3_ENDPOINT` est défini). Avec `S3_ENDPOINT`, les requêtes utilisent des adresses de type chemin ; définissez `S3_FORCE_PATH_STYLE=false` pour un service qui n’accepte que celles avec un hôte virtuel. Les pièces jointes des transactions utilisent le même stockage : sans lui, la section des pièces jointes est masquée et ses points d’accès répondent 503.
+
+## Fonctionnalités d’IA [#ai-features]
+
+La lecture des reçus, l’association des colonnes CSV, l’import de relevés PDF, la catégorisation des transactions, le résumé du mois et l’assistant fonctionnent avec tout point d’accès compatible avec OpenAI : OpenAI, OpenRouter, ou un modèle qui tourne en local avec Ollama, LM Studio ou vLLM.
+
+```sh
+AI_BASE_URL=http://host.docker.internal:11434/v1
+AI_MODEL=llama3.1
+```
+
+Définissez `AI_API_KEY` quand le point d’accès en demande une. Pour utiliser un autre modèle pour une fonctionnalité, définissez `AI_MODEL_<FEATURE>` ; la lecture des reçus, par exemple, a besoin d’un modèle qui lit les images, défini avec `AI_MODEL_OCR`. Les fonctionnalités sont `ASSISTANT`, `CSV_MAPPING`, `ENRICHMENT` (la catégorisation des transactions), `MONTHLY_STORY`, `OCR` et `STATEMENT_IMPORT`. Les réglages sont `AI_MODEL_ASSISTANT`, `AI_MODEL_CSV_MAPPING`, `AI_MODEL_ENRICHMENT`, `AI_MODEL_MONTHLY_STORY`, `AI_MODEL_OCR` et `AI_MODEL_STATEMENT_IMPORT`.
+
+Pour utiliser Anthropic avec votre propre clé d’API, choisissez-le explicitement :
+
+```sh
+AI_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+AI_MODEL=claude-sonnet-4-5
+```
+
+`AI_MODEL`, ou `AI_MODEL_<FEATURE>` pour une fonctionnalité, est obligatoire : il n’y a pas de modèle par défaut intégré. La lecture des reçus a besoin d’un modèle qui lit les images : définissez donc `AI_MODEL_OCR` si votre modèle par défaut ne le fait pas. Anthropic l’emporte sur `AI_BASE_URL`, mais une configuration Azure complète reste prioritaire. Consultez [Azure](#azure).
+
+[L’import de relevés PDF](/fr/docs/accounts-transactions/import-pdf-statements) envoie chaque page d’un relevé au modèle sous forme d’image : il a donc besoin d’un modèle qui lit les images. Sur un point d’accès compatible avec OpenAI, il reste désactivé jusqu’à ce que vous en nommiez un avec `AI_MODEL_STATEMENT_IMPORT` ; `AI_MODEL` n’est pas utilisé pour lui, car un modèle local par défaut ne lit souvent que du texte. Avec Anthropic, il utilise `AI_MODEL_STATEMENT_IMPORT`, ou `AI_MODEL` quand celui-ci est vide. Avec Azure, il utilise `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT`, ou le déploiement de la lecture des reçus, `AZURE_OPENAI_OCR_DEPLOYMENT`, quand celui-ci est vide ; jamais celui de l’assistant. L’application nomme le fournisseur à la personne avant l’envoi de la moindre page : Anthropic ou Azure OpenAI par leur nom, un point d’accès compatible avec OpenAI comme le fournisseur d’IA configuré sur le serveur. L’adresse du point d’accès n’est jamais montrée, et `GET /v1/instance` n’indique que la famille du fournisseur.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `AI_MODEL_STATEMENT_IMPORT` | Le modèle qui lit les relevés PDF. Obligatoire sur un point d’accès compatible avec OpenAI |
+| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | Le nombre de relevés PDF qu’un foyer peut importer par jour ; chaque relevé compte pour un, quel que soit son nombre de pages. `10` par défaut ; `0` n’en permet aucun. Pour plus, indiquez un nombre plus élevé |
+| `STATEMENT_IMPORT_MAX_BYTES` | La taille maximale d’un PDF accepté, en octets. `10485760` par défaut (10 Mo) |
+| `STATEMENT_IMPORT_MAX_PAGES` | Le nombre maximal de pages d’un relevé. Chaque page est une requête au modèle : cela limite donc aussi ce que coûte un relevé. `20` par défaut |
+
+Définissez les deux limites sur l’API et le worker ; une valeur qui n’est pas un nombre entier positif les arrête au démarrage.
+
+Si l’inscription est ouverte et que vous payez le modèle, définissez `AI_REQUIRES_VERIFIED_EMAIL=true` sur l’API. Aucun e-mail de confirmation n’est envoyé à l’inscription, et les conseils et les rappels ne sont pas concernés ; en revanche, les comptes créés avec un e-mail et un mot de passe doivent demander et suivre un lien de confirmation à la première utilisation de l’assistant, de la lecture des reçus, de l’association des colonnes par l’IA ou de l’import de relevés PDF. Les comptes Google et Apple comptent comme vérifiés. L’e-mail doit être configuré pour cela.
+
+Pour limiter ce que chaque foyer peut dépenser par jour avec le modèle, définissez `AI_DAILY_LIMIT_ASSISTANT` (messages à l’assistant), `AI_DAILY_LIMIT_OCR` (lectures de reçus) et `AI_DAILY_LIMIT_CSV_MAPPING` (imports CSV dont le modèle associe les colonnes). Les membres d’un foyer partagent la limite, et elle repart de zéro à minuit UTC. Laissez-les vides pour n’avoir aucune limite. Quand un foyer atteint une limite, l’application l’indique jusqu’au lendemain ; les imports CSV fonctionnent toujours, avec les colonnes associées à la main.
+
+### Résumé du mois [#monthly-story]
+
+L’e-mail du résumé du mois part le 1er de chaque mois à 09:00 heure de Lisbonne, depuis le worker qui exécute le planificateur, dès qu’un fournisseur d’e-mail est configuré, vers toutes les personnes qui ne l’ont pas désactivé et qui ont eu dans le mois une transaction, autre qu’un virement entre comptes, sur l’un de leurs propres comptes ouverts. Il couvre le mois qui vient de se terminer, et chaque personne le reçoit au plus une fois par mois. Ses premières phrases sont construites à partir des chiffres du mois.
+
+Quand un fournisseur d’IA est configuré sur le worker, comme ci-dessus, le modèle les reformule : les chiffres du mois et les noms de catégories de chaque personne lui sont envoyés une fois par mois, et un garde-fou garde les phrases simples quand le modèle change un nombre ou un nom. Il n’y a pas de réglage distinct ; `AI_MODEL_MONTHLY_STORY` choisit un autre modèle pour cela. Sans fournisseur, l’e-mail garde les phrases simples. Pour chaque appel, le worker écrit dans son journal une ligne `Monthly story narrative` avec les tokens utilisés et aucun chiffre : la somme de ces lignes donne donc ce qu’a coûté une exécution. Les personnes qui activent **Masquer les fonctionnalités d’IA** gardent les phrases simples, et rien de leur mois n’est envoyé au modèle.
+
+### Azure [#azure]
+
+Azure OpenAI et Azure AI Foundry se décident fonctionnalité par fonctionnalité. Une fonctionnalité dont tous les réglages Azure sont présents utilise Azure, quoi qu’indiquent `AI_PROVIDER` et `AI_BASE_URL` ; une fonctionnalité à laquelle il en manque un revient à Anthropic ou au point d’accès compatible avec OpenAI, ou reste désactivée.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION` | Votre ressource Azure OpenAI, sa clé et la version de l’API à appeler. Les trois sont nécessaires pour l’assistant, la lecture des reçus, l’association des colonnes CSV, le résumé du mois et l’import de relevés PDF |
+| `AZURE_OPENAI_DEPLOYMENT` | Le déploiement qu’utilise l’assistant. Sans lui, l’assistant n’utilise pas Azure |
+| `AZURE_OPENAI_OCR_DEPLOYMENT` | Le déploiement qui lit les reçus ; il doit lire les images. Sans lui, la lecture des reçus n’utilise pas Azure |
+| `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT` | Le déploiement qui lit les relevés PDF ; il doit lire les images. Quand il est vide, l’import de relevés PDF utilise `AZURE_OPENAI_OCR_DEPLOYMENT` ; sans aucun des deux, il n’utilise pas Azure |
+| `AZURE_AI_FOUNDRY_ENDPOINT`, `AZURE_AI_FOUNDRY_API_KEY`, `AZURE_AI_FOUNDRY_API_VERSION` | Votre ressource Azure AI Foundry, pour la catégorisation des transactions seulement. Les trois sont nécessaires |
+
+Deux noms sont fixés dans le code. Sur Azure OpenAI, l’association des colonnes CSV et le résumé du mois appellent un déploiement nommé `gpt-5.4-nano` : la ressource a donc besoin d’un déploiement de ce nom. Sur Azure AI Foundry, la catégorisation des transactions appelle le modèle `DeepSeek-V4-Flash` ; définissez `TRANSACTION_ENRICHMENT_GPT_MODEL_VERSION` sur le worker pour en nommer un autre. Définissez les réglages Azure sur l’API et le worker.
+
+## Données de marché [#market-data]
+
+Définissez `EODHD_API_KEY` pour activer la recherche de symboles, les cours en direct et le module Marchés financiers.
+
+`MARKET_DATA_PROVIDERS` liste les fournisseurs de données de marché à interroger, dans l’ordre, séparés par des virgules. La valeur par défaut est `eodhd,yahoo`. Une liste explicite la remplace. Quand un fournisseur échoue ou n’a rien pour un titre, le suivant de la liste est interrogé, et une fonctionnalité qu’aucun fournisseur de la liste ne propose est masquée. Un fournisseur inconnu ou répété arrête l’API et le worker au démarrage. Définissez-le sur les deux.
+
+| Fournisseur | Ce qu’il donne | Ce qu’il faut |
+|---|---|---|
+| `eodhd` | La recherche, les derniers cours, l’historique quotidien, les dividendes et les divisions d’actions, sur la plupart des places boursières | `EODHD_API_KEY` |
+| `yahoo` | Les chiffres clés, un profil de l’entreprise, le chiffre d’affaires et le résultat net annuels, les bénéfices par action trimestriels et les estimations, quand ils existent | Une autorisation d’accès automatisé |
+| `stooq` | Le dernier cours de clôture et l’historique quotidien pour les titres cotés aux États-Unis, à Londres, sur Xetra et à Tokyo, et les principaux indices américains. Ni recherche, ni dividendes, ni divisions d’actions | Rien |
+| `coingecko` | La recherche de cryptomonnaies, les derniers cours et jusqu’à un an d’historique quotidien, pour les paires écrites comme `BTC-USD` | Rien |
+
+Yahoo Finance limite la redistribution. Consultez les [conditions](https://legal.yahoo.com/ie/en/yahoo/terms/otos/index.html) avant de l’utiliser. Pour désactiver Yahoo Finance, définissez `MARKET_DATA_PROVIDERS=eodhd` ou laissez `yahoo` hors de votre propre liste.
+
+L’API enregistre un rapport par symbole dans PostgreSQL et le réutilise pendant 12 heures. Le worker vérifie chaque jour à 04:15 UTC les listes de suivi et les symboles négociés dans les portefeuilles ouverts. Les autres symboles se chargent à la demande. Si Yahoo Finance est indisponible, l’API fournit le dernier rapport enregistré pendant que le worker réessaie.
+
+`MARKET_DATA_PROVIDERS=eodhd,stooq,coingecko` interroge d’abord EODHD, puis les fournisseurs gratuits quand il ne peut pas répondre. `MARKET_DATA_PROVIDERS=stooq,coingecko` évalue les positions sans clé EODHD ; les titres ne se trouvent alors que par la recherche de cryptomonnaies de CoinGecko : les actions doivent donc déjà être dans votre catalogue.
+
+Stooq et CoinGecko sont des services extérieurs avec leurs propres conditions d’utilisation, et ils restent désactivés jusqu’à ce que vous les listiez. Lisez leurs conditions avant de le faire : c’est à vous de les respecter, y compris les limites sur les requêtes et sur l’utilisation commerciale. Le service hébergé de WonderMoney ne les utilise pas.
+
+Chaque cours enregistré indique de quel fournisseur il vient. L’historique des cours d’une position le montre, et les administrateurs voient les fournisseurs et les cours récents de chacun avec `GET /v1/admin/market-data/sources`.
+
+## Portefeuilles crypto [#crypto-wallets]
+
+Les [portefeuilles crypto](/fr/docs/portfolio-investments/crypto-wallets) évaluent les bitcoins et les ethers que vos utilisateurs détiennent à des adresses publiques. Ils sont désactivés par défaut : aucun explorateur n’est appelé, et les applications ne les proposent pas. Chaque chaîne s’active quand vous nommez l’explorateur de blocs où le serveur lit ses soldes.
+
+| Réglage | Ce qu’il attend |
+|---|---|
+| `CRYPTO_BTC_EXPLORER_URL` | La racine REST d’une API compatible avec mempool.space ou Esplora, comme `https://mempool.example.org/api`. Le serveur demande `<url>/address/<address>` pour chaque adresse Bitcoin, y compris chacune de celles dérivées d’une clé publique étendue |
+| `CRYPTO_ETH_EXPLORER_URL` | La racine d’une instance Blockscout, comme `https://blockscout.example.org`. Le serveur demande `<url>/api/v2/addresses/<address>` et `<url>/api/v2/addresses/<address>/token-balances` pour chaque adresse Ethereum |
+
+Chacune doit être une adresse `https` sans nom d’utilisateur, mot de passe, requête ni fragment ; toute autre valeur arrête l’API et le worker au démarrage. Définissez-les sur les deux. L’API ne propose des portefeuilles que pour les chaînes dont elle a un explorateur, et `GET /v1/instance` les liste dans `features.cryptoWalletChains`. Le worker synchronise chaque portefeuille une fois par jour à 04:30 UTC, et à nouveau quand un membre crée un portefeuille, ajoute une adresse, coche un jeton ou choisit Synchroniser. Il interroge chaque explorateur une requête à la fois, en les espaçant, avec un délai maximal de 15 secondes, et essaie jusqu’à trois fois après un délai dépassé, une erreur du serveur ou un `429` (en attendant aussi longtemps que le demande `Retry-After`, jusqu’à 30 secondes).
+
+L’explorateur voit chaque adresse sur laquelle il est interrogé et l’adresse IP de votre serveur, et comme un seul serveur l’interroge sur toutes les adresses d’un foyer, il peut les relier entre elles. Rien d’autre n’est envoyé : ni noms, ni montants, ni identifiants d’utilisateur. Le choix le plus discret est votre propre nœud Bitcoin ou Ethereum avec un explorateur devant lui : [mempool](https://github.com/mempool/mempool) ou [Esplora](https://github.com/Blockstream/esplora) pour Bitcoin, [Blockscout](https://github.com/blockscout/blockscout) pour Ethereum. Il existe des instances publiques, comme `https://mempool.space/api` et `https://eth.blockscout.com`. Ce sont des services extérieurs avec leurs propres conditions d’utilisation et limites de requêtes : en utiliser un est votre choix, respecter ses conditions est votre responsabilité, et votre politique de confidentialité devrait indiquer que les adresses de vos utilisateurs lui sont envoyées. Le service hébergé de WonderMoney n’active pas les portefeuilles crypto.
+
+Les cours viennent des fournisseurs de `MARKET_DATA_PROVIDERS` ([Données de marché](#market-data)) : chaque jeton est recherché par son symbole face au dollar américain, sous la forme `<SYMBOL>-USD.CC`. EODHD et CoinGecko cotent tous les deux les cryptomonnaies. Sans un fournisseur qui le fait, les portefeuilles montrent leurs soldes mais n’ont pas de valeur. Les jetons ERC-20 sont évalués par symbole : un jeton peut donc se faire passer pour un autre ; les membres cochent les jetons qu’ils veulent compter, et l’application leur indique de ne cocher que ceux qu’ils reconnaissent.
+
+## Logos des commerçants [#merchant-logos]
+
+Les logos des commerçants sont désactivés par défaut. Chaque commerçant montre alors la première lettre de son nom dans un cercle de couleur, et rien sur les commerçants de vos utilisateurs ne quitte le serveur.
+
+Réglez `MERCHANT_LOGO_URL_TEMPLATE` sur l’adresse d’un service de logos, avec `{domain}` à la place du domaine du site web du commerçant, par exemple `https://logos.example.com/{domain}.png`. Ce doit être une adresse `https`, et `{domain}` doit venir après l’hôte ; toute autre valeur arrête l’API au démarrage. Définissez-le sur l’API.
+
+Quand un membre ajoute un site web à un commerçant, l’API demande au service le logo de ce domaine, le garde un jour (une heure pour un domaine sans logo) et le fournit aux applications web et mobile depuis votre propre serveur. Le service voit l’adresse de votre serveur et le domaine du commerçant, comme `example.com`. Il ne voit jamais les adresses, les navigateurs, les comptes ni les transactions de vos utilisateurs, et les applications ne le contactent jamais. Choisissez un service dont vous acceptez les conditions pour cet usage, et indiquez-le dans votre politique de confidentialité.
+
+Une adresse de logo saisie par un membre l’emporte sur le modèle. Les applications chargent cette image directement depuis l’adresse choisie par le membre, sans référent : ce site voit donc l’adresse de chaque membre du foyer qui l’affiche. Seules les adresses `https` sur un hôte nommé sont acceptées.
+
+## Notifications push [#push-notifications]
+
+Les notifications push n’ont besoin d’aucun réglage. L’application mobile enregistre les téléphones et reçoit les notifications par le service push d’Expo : alertes de budget, rappels de relevé de carte à payer, alertes de connexion bancaire, rappel du bilan hebdomadaire et une notification de test. Chaque catégorie reste désactivée jusqu’à ce qu’une personne l’active dans l’application, et le téléphone ne demande l’autorisation qu’à ce moment-là. Un téléphone n’est enregistré qu’alors : un serveur où personne n’en active une ne contacte donc jamais Expo.
+
+Le texte indique ce qui s’est passé, jamais combien : « Your budget Groceries is over plan » ou « A card payment is due in 3 days ». Les montants, les soldes et les commerçants restent dans l’application. Expo reçoit le jeton push de chaque téléphone enregistré, le titre et le texte de la notification, et l’écran de l’application qu’elle ouvre.
+
+L’application WonderMoney publiée utilise le projet Expo de WonderMoney, qui détient les identifiants push d’Apple et de Google : votre serveur joint donc les téléphones qui l’utilisent sans rien configurer, mais seulement tant que ce projet laisse désactivée la sécurité renforcée d’Expo pour les notifications push. Cela peut changer sans préavis. Une application que vous construisez vous-même a besoin de votre propre projet Expo avec vos propres identifiants. Si le projet Expo à partir duquel l’application a été construite exige un jeton d’accès pour les demandes push, définissez `EXPO_ACCESS_TOKEN` sur l’API et le worker. Consultez [Notifications push](/fr/docs/self-hosting/mobile-app#push-notifications) pour savoir quelles versions de l’application votre serveur peut joindre.
+
+## Synchronisation bancaire [#bank-sync]
+
+La synchronisation avec les banques européennes n’a besoin d’aucune configuration du serveur. Chaque personne ajoute la clé de sa propre application Enable Banking dans les réglages : les identifiants bancaires ne sont donc jamais partagés entre utilisateurs.
+
+`BANK_PROVIDERS` liste les fournisseurs de connexion bancaire que propose votre instance, séparés par des virgules. Non défini ou vide, il signifie tous les fournisseurs intégrés sauf ceux à activer explicitement, soit aujourd’hui `enable_banking` seul. Définissez-le sur l’API et le worker.
+
+| Fournisseur | Ce qu’il connecte | Ce qu’il faut |
+|---|---|---|
+| `enable_banking` | Des banques en Europe, par l’application Enable Banking de chaque personne ou celle du serveur | Rien sur le serveur, ou une application Enable Banking pour tout le serveur ([ci-dessous](#one-enable-banking-application-for-the-server)). Activé sauf si `BANK_PROVIDERS` l’omet |
+| `simplefin` | Des banques aux États-Unis et au Canada, par SimpleFIN Bridge, un service payant auquel chaque personne s’abonne | À activer explicitement : désactivé jusqu’à ce qu’il soit listé, comme dans `BANK_PROVIDERS=enable_banking,simplefin`. Consultez [SimpleFIN](/fr/docs/self-hosting/simplefin) |
+
+Un identifiant que cette version n’a pas est ignoré : `BANK_PROVIDERS=none` désactive donc la synchronisation bancaire. `GET /v1/instance` indique les fournisseurs activés dans `features.bankSyncProviders`, et les applications ne proposent que ceux-là.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `ENABLE_BANKING_ALLOW_SANDBOX` | `true` permet d’enregistrer comme sa propre clé celle d’une application Enable Banking Sandbox, que WonderMoney refuse sinon parce qu’elle n’atteint jamais une vraie banque. Seulement pour développer avec les banques fictives d’Enable Banking ; ne le définissez pas sur un serveur que des personnes utilisent. Définissez-le sur l’API |
+| `SIMPLEFIN_BRIDGE_HOSTS` | Les hôtes que le serveur peut appeler pour SimpleFIN, séparés par des virgules. Vide signifie SimpleFIN Bridge, `bridge.simplefin.org` et `beta-bridge.simplefin.org`. Définissez-le seulement pour un autre serveur qui parle le protocole SimpleFIN ; il remplace la liste par défaut. Chaque adresse SimpleFIN doit être en `https` sur le port 443, sur l’un de ces hôtes, et n’être résolue que vers des adresses publiques ([SimpleFIN](/fr/docs/self-hosting/simplefin#privacy-and-security)). Définissez-le sur l’API et le worker |
+
+Le worker synchronise chaque connexion bancaire au plus une fois toutes les `BANK_SYNC_MIN_INTERVAL_HOURS` heures, 20 par défaut. Selon la DSP2, une banque peut limiter l’accès sans intervention à quatre appels par jour et par compte : indiquez donc `6` ou plus pour rester dans cette limite. SimpleFIN Bridge s’attend à environ 24 requêtes par jour ou moins pour chaque connexion : ne le baissez donc pas beaucoup si vous proposez SimpleFIN. Une synchronisation en échec attend le même intervalle avant l’essai suivant. Définissez-le sur le worker ; une valeur qui n’est pas un nombre positif arrête le worker au démarrage.
+
+### Une application Enable Banking pour le serveur [#one-enable-banking-application-for-the-server]
+
+Pour permettre à votre foyer d’associer des banques sans que chaque personne enregistre une application, enregistrez-en une vous-même auprès d’Enable Banking et donnez au serveur son identifiant d’application et sa clé privée :
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `ENABLE_BANKING_APP_ID` | L’identifiant de l’application. Avec le fichier de la clé, il active l’application du serveur |
+| `ENABLE_BANKING_PRIVATE_KEY_FILE` | La clé privée de l’application (le fichier `.pem` que vous avez créé en l’enregistrant, pas son certificat). Avec Docker Compose, son chemin sur le serveur, comme `./enable-banking.pem` à côté de `docker-compose.yml` : l’API et le worker la lisent comme un secret Docker. Ailleurs, le chemin où l’API et le worker la lisent |
+| `ENABLE_BANKING_PRODUCTION_CONTRACT` | `true` lève la limite d’un foyer décrite ci-dessous. Définissez-le seulement quand Enable Banking vous a donné un contrat de production complet |
+
+Les conteneurs tournent sous l’utilisateur `1000`, qui doit donc pouvoir lire le fichier de la clé : `chmod 644 enable-banking.pem`, ou `chown 1000 enable-banking.pem`. Sur Kubernetes, placez la clé dans un Secret et nommez-le dans `enableBanking.privateKeySecret` dans les valeurs du chart. Définissez les trois sur l’API et le worker.
+
+Les deux vérifient la clé au démarrage : un fichier qu’ils ne peuvent pas lire, ou qui n’est pas une clé privée RSA, les arrête avec une erreur qui nomme le fichier. La clé n’est jamais écrite dans un journal, conservée dans la base de données ni envoyée aux applications. `GET /v1/instance` indique `features.bankSyncCredentials: "instance"` (`"user"` sans elle), et les applications web et mobile sautent l’étape d’ajout de sa propre clé pour toutes les personnes que couvre l’application.
+
+Une personne qui ajoute sa propre clé dans les réglages continue d’associer ses banques avec la sienne. Chaque connexion garde l’application avec laquelle elle a été faite : si vous supprimez ou remplacez l’application du serveur, les connexions faites avec elle cessent de se synchroniser et les personnes à qui elles appartiennent doivent se reconnecter à leur banque.
+
+### La limite de la licence : un seul foyer [#the-licence-limit-one-household]
+
+Une nouvelle application Enable Banking fonctionne en mode Restricted Production, dans lequel elle ne peut associer que les comptes de la personne qui l’a enregistrée. Sans contrat de production complet, l’application du serveur sert donc un seul foyer :
+
+- Tant que le serveur a un seul foyer, chaque membre peut associer des banques avec elle.
+- Le premier foyer qui associe une banque avec elle la garde, pour de nouvelles associations et pour les reconnexions, après l’inscription d’autres foyers. Ses connexions continuent de se synchroniser.
+- Tous les autres foyers voient l’étape habituelle d’ajout de leur propre clé, avec une ligne qui indique que la connexion partagée du serveur ne couvre qu’un foyer.
+- Si un second foyer s’inscrit avant qu’une banque n’ait été associée, aucun foyer ne reçoit l’application du serveur jusqu’à ce que vous définissiez `ENABLE_BANKING_PRODUCTION_CONTRACT=true`.
+
+Le compte de démo ne compte jamais. Enable Banking applique aussi la limite lui-même : en mode Restricted Production, il refuse les comptes qui n’appartiennent pas au propriétaire de l’application, y compris ceux des autres personnes de son foyer. Vérifiez ce que votre application peut atteindre dans le Control Panel d’Enable Banking. Dans ce mode, elle ne lit que les comptes qui y sont associés à elle : avant de connecter une nouvelle banque avec elle, associez les comptes de cette banque à l’application avec **Link accounts**, sinon WonderMoney indique **Aucun compte n’a été partagé**.
+
+## Connexion avec Google [#google-sign-in]
+
+Définissez à la fois `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` (d’un client OAuth dans Google Cloud, avec `<API_URL>/api/auth/callback/google` comme URI de redirection autorisé) pour proposer « Continuer avec Google » sur les pages de connexion et d’inscription. Sans les deux, le bouton est masqué.
+
+Pour que le bouton fonctionne aussi dans l’application iOS et Android, réglez également `GOOGLE_NATIVE_AUDIENCE` sur l’API sur l’identifiant client Google intégré à l’application qu’utilisent vos utilisateurs. Pour l’application publiée, c’est `451087586190-68nm12njce2tf8bbcn3ktcssj1pido3p.apps.googleusercontent.com` ; pour une application que vous avez construite vous-même, c’est le `webClientId` avec lequel vous l’avez construite. Il n’accepte qu’un identifiant client ; toute autre valeur arrête l’API au démarrage. Sans lui, l’application apprend que cette connexion est indisponible, sauf si elle a été construite avec votre `GOOGLE_CLIENT_ID`.
+
+## Connexion avec Apple [#sign-in-with-apple]
+
+La connexion avec Apple ne fonctionne que dans l’application iOS ; l’application web n’a pas de bouton Apple. L’application iOS montre le bouton sur tous les serveurs : tant que vous ne l’avez pas configurée, une personne qui le touche sur votre serveur apprend donc que cette connexion est indisponible.
+
+Réglez `APPLE_NATIVE_AUDIENCE` sur l’API sur le bundle ID de l’application iOS qu’utilisent vos utilisateurs : `money.wonder.app` pour l’application publiée, ou le bundle ID d’une application que vous avez construite vous-même. L’API accepte alors le jeton d’identité qu’Apple émet pour cette application et le vérifie avec les clés publiques d’Apple. Il n’accepte qu’un bundle ID, sans espaces ni caractères génériques ; toute autre valeur arrête l’API au démarrage. Un nouveau compte créé de cette façon suit `SIGNUP_MODE`.
+
+`APPLE_CLIENT_ID` et `APPLE_CLIENT_SECRET` (un Services ID d’Apple et son secret client, un jeton signé que vous créez vous-même) enregistrent sur l’API la connexion d’Apple par navigateur. Aucune page de l’application web ne l’utilise : laissez-les donc vides. `APPLE_CLIENT_SECRET` sans `APPLE_CLIENT_ID` arrête l’API au démarrage.
+
+## Authentification unique (OIDC) [#single-sign-on-oidc]
+
+Connectez-vous avec votre propre fournisseur d’identité, comme Authentik ou Keycloak : les pages de connexion et d’inscription, sur le web et dans l’application mobile, proposent alors `Sign in with <name>`. [Authentification unique](/fr/docs/self-hosting/single-sign-on) explique pas à pas comment configurer le fournisseur.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | L’URL de l’émetteur du fournisseur (HTTPS) et le client que vous y avez enregistré, avec `<API_URL>/api/auth/callback/oidc` comme URI de redirection. Les trois activent ensemble l’authentification unique ; tout autre réglage `OIDC_` sans eux arrête l’API au démarrage |
+| `OIDC_DISPLAY_NAME` | Le nom sur le bouton. `SSO` par défaut |
+| `OIDC_SCOPES` | Les scopes à demander, séparés par des espaces ; ils doivent comprendre `openid`. `openid email profile` par défaut |
+| `OIDC_GROUPS_CLAIM` | L’attribut qui liste les groupes de la personne. `groups` par défaut |
+| `OIDC_ALLOWED_GROUPS` | Des groupes séparés par des virgules. Quand il est défini, seuls leurs membres (et ceux des groupes d’administrateurs) peuvent se connecter |
+| `OIDC_ADMIN_GROUPS` | Les groupes, séparés par des virgules, dont les membres sont administrateurs du serveur. Vérifié à chaque connexion : quitter le groupe retire donc ce droit |
+| `OIDC_AUTO_SIGNUP` | `true` crée un compte à la première connexion par le fournisseur même quand `SIGNUP_MODE` vaut `invite` ou `closed`. L’inscription par mot de passe suit toujours `SIGNUP_MODE` |
+| `OIDC_ONLY` | `true` désactive la connexion, l’inscription et la réinitialisation par mot de passe, et les masque dans les applications. Les clés d’accès continuent de fonctionner |
+| `OIDC_TRUST_IDP_MFA` | `true` saute le code de l’application d’authentification de WonderMoney après une connexion par le fournisseur. Définissez-le seulement quand le fournisseur exige lui-même un second facteur |
+| `OIDC_ALLOW_UNVERIFIED_EMAIL` | `true` accepte une adresse e-mail que le fournisseur n’a pas vérifiée. Désactivé par défaut ; un tel compte n’est jamais rattaché à un compte existant |
+
+`GET /v1/instance` indique `features.oidc: { "name": "<OIDC_DISPLAY_NAME>" }` et, avec `OIDC_ONLY`, `features.passwordSignIn: false`.
+
+## Clés d’accès [#passkeys]
+
+Les clés d’accès n’ont besoin d’aucune variable d’environnement. Elles appartiennent au nom d’hôte d’`APP_URL`, l’adresse de l’application web, et le navigateur ne les propose que sur ce nom d’hôte. Cela fonctionne de la même façon que l’application web et l’API partagent un nom d’hôte ou en utilisent deux, comme `money.example.com` et `api.money.example.com`.
+
+Les navigateurs ne permettent les clés d’accès qu’en HTTPS, ou sur `http://localhost`. Une adresse IP comme `http://192.168.1.10:3000` ne fonctionne pas : donnez à l’application web un nom d’hôte en HTTPS (consultez [HTTPS et domaines](/fr/docs/self-hosting/https-and-domains)).
+
+Si l’application web change de nom d’hôte, les clés d’accès existantes cessent de fonctionner et vos utilisateurs doivent les ajouter à nouveau. Leurs mots de passe fonctionnent toujours. `GET /v1/instance` indique `features.passkey: true`.
+
+## Protection contre les robots à l’inscription [#bot-protection-on-sign-up]
+
+Désactivée sauf si vous l’activez : sans ces réglages, toute personne que permet `SIGNUP_MODE` s’inscrit avec un e-mail et un mot de passe, comme avant. Elle ne s’applique qu’à l’inscription par mot de passe ; les comptes Google, Apple et d’authentification unique viennent d’un fournisseur qui s’est déjà porté garant de la personne.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `SIGNUP_RECAPTCHA_ENABLED` | `true` : l’API refuse une inscription par mot de passe sans un jeton reCAPTCHA v3 auquel Google donne un score de 0,5 ou plus pour l’action `signup` sur le nom d’hôte de l’application web (celui d’`APP_URL`, ou ceux de `SIGNUP_RECAPTCHA_ALLOWED_HOSTNAMES`). Le formulaire d’inscription web en envoie un quand l’application web a `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`. L’API a besoin du secret de la même paire de clés : `SIGNUP_RECAPTCHA_SECRET_KEY`, ou `RECAPTCHA_SECRET_KEY` quand le formulaire de contact utilise la même paire de clés |
+| `SIGNUP_RECAPTCHA_ALLOWED_HOSTNAMES` | Les noms d’hôte d’où peut venir le jeton reCAPTCHA d’une inscription, séparés par des virgules, comme `example.com,www.example.com`, quand l’application web est accessible sous plusieurs : un domaine nu et un nom d’hôte `www`, ou un second domaine. Des noms d’hôte seuls, sans protocole, port ni chemin. Par défaut : le nom d’hôte d’`APP_URL` |
+| `IOS_APP_TEAM_ID`, `IOS_APP_BUNDLE_ID` | L’identifiant d’équipe Apple et le bundle ID de l’application iOS. L’application fait alors ses preuves avec Apple App Attest au lieu de reCAPTCHA. Définissez les deux, ou aucun |
+| `APP_ATTEST_ALLOW_DEVELOPMENT` | `true` accepte aussi les versions de développement de l’application iOS. Avec `NODE_ENV=production`, l’API refuse de démarrer quand il est activé, sauf si `APP_ATTEST_ALLOW_DEVELOPMENT_IN_PRODUCTION=true` indique que c’est un serveur de test |
+| `ANDROID_APP_PACKAGE`, `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER`, `PLAY_INTEGRITY_SERVICE_ACCOUNT_FILE` | Le nom de paquet de l’application Android, le numéro du projet Google Cloud lié à l’application dans la Play Console, et le chemin d’une clé JSON pour un compte de service de ce projet. L’application fait alors ses preuves avec Google Play Integrity. Le numéro du projet et le fichier de la clé ont besoin l’un de l’autre et du nom de paquet. L’API lit le fichier de la clé quand elle vérifie un jeton pour la première fois, et le contrôle au démarrage |
+| `PLAY_INTEGRITY_DAILY_DECODE_LIMIT` | Le nombre maximal de jetons d’intégrité que l’API envoie à Google pour décodage en un jour UTC, tous processus de l’API confondus. `8000` par défaut, avec une marge sous le quota par défaut de Google, qui est de 10 000. Au-delà, l’attestation des inscriptions Android est refusée jusqu’au lendemain : l’API écrit un avertissement dans son journal et envoie ce jour-là une erreur à Sentry. Chaque adresse IP a droit à 5 contrôles Android par heure : il faut donc beaucoup d’adresses pour l’atteindre |
+| `SIGNUP_APP_ATTESTATION_REQUIRED` | `true` : une inscription depuis l’application mobile a aussi besoin d’une attestation vérifiée. Jusque-là, les versions de l’application antérieures à l’attestation peuvent créer un compte sans en fournir. A besoin de `SIGNUP_RECAPTCHA_ENABLED` |
+| `SIGNUP_APP_UNATTESTED_HOURLY_LIMIT` | Tant que `SIGNUP_APP_ATTESTATION_REQUIRED` est désactivé, le nombre maximal d’inscriptions depuis l’application mobile sans attestation que le serveur accepte en une heure UTC, tous processus de l’API confondus. `100` par défaut. Au-delà, elles sont refusées jusqu’à l’heure suivante : l’API écrit un avertissement dans son journal et envoie cette heure-là une erreur à Sentry |
+
+L’application mobile ne peut pas afficher un reCAPTCHA : elle demande donc à l’API un défi à usage unique, le fait attester par le téléphone (App Attest sur iOS, Play Integrity sur Android) et envoie le résultat avec l’inscription. Seule une empreinte du défi et de l’adresse parvient à Apple ou à Google. L’application publiée n’atteste que de l’identité de l’application publiée : ces réglages sont donc destinés à un serveur dont les utilisateurs ont une application construite avec votre propre équipe Apple et votre propre fiche Play ; sur tout autre serveur, laissez-les vides et gardez `SIGNUP_APP_ATTESTATION_REQUIRED` désactivé.
+
+Tant que `SIGNUP_APP_ATTESTATION_REQUIRED` n’est pas activé, la protection est partielle : tout client peut se présenter comme l’application mobile (l’en-tête `expo-origin`) et créer un compte sans jeton reCAPTCHA ni attestation. Chaque processus de l’API limite ces inscriptions à 5 par heure pour chaque adresse IP, avec son propre compteur qu’un redémarrage efface, et un réseau IPv6 peut avoir beaucoup d’adresses : cette limite ralentit donc un client isolé mais ne borne pas le total. Ce qui le borne est `SIGNUP_APP_UNATTESTED_HOURLY_LIMIT`, compté dans la base de données pour tout le serveur. N’activez `SIGNUP_APP_ATTESTATION_REQUIRED` qu’une fois que la version de l’application qui atteste est celle qu’ont vos utilisateurs : une version plus ancienne ne peut pas attester, et est refusée une fois le réglage activé. Un réglage que l’API ne peut pas utiliser, comme un secret manquant ou un fichier de clé illisible, l’arrête au démarrage.
+
+## Votre instance [#your-instance]
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `INSTANCE_NAME` | Le nom de votre instance. L’application web le montre dans les titres des onglets, les aperçus de liens et les pages de connexion et d’inscription, et à la place du logo de WonderMoney quand vous le changez. Chaque e-mail l’utilise dans l’objet, le texte et la signature, et comme nom de l’expéditeur sauf si `EMAIL_FROM_NAME` est défini ; les applications d’authentification l’affichent comme libellé. L’application web le lit depuis l’API : ne le définissez donc que sur l’API ; un changement apparaît dans l’application web dans les cinq minutes |
+| `SIGNUP_MODE` | `open`, `invite` ou `closed` (consultez [Installation](/fr/docs/self-hosting/install)) |
+| `HOUSEHOLD_MAX_MEMBERS` | Le nombre maximal de personnes dans un foyer, propriétaire compris. Une invitation en attente occupe une place jusqu’à ce qu’elle soit acceptée, révoquée ou expirée. `6` par défaut ; un nombre entier positif. Définissez-le sur l’API ; une valeur qui n’est pas un nombre entier positif l’arrête au démarrage |
+| `SUPPORT_EMAIL` | La boîte de réception du formulaire de contact, des alertes de compte et des avis envoyés depuis l’application, et l’adresse d’assistance qu’affiche celle-ci ; les réponses aux e-mails qui y invitent (comme un e-mail sur une synchronisation incomplète) y arrivent aussi ; laissez-la vide pour les désactiver et masquer les liens vers l’assistance. Le formulaire « Donner votre avis » a aussi besoin de l’e-mail configuré ; sans lui, le formulaire est masqué |
+| `SPONSOR_URL` | Une page où vos utilisateurs peuvent participer aux frais de l’instance (Open Collective, GitHub Sponsors, etc.). La FAQ de l’application web y renvoie quand elle est définie |
+| `NEXT_PUBLIC_TERMS_URL`, `NEXT_PUBLIC_PRIVACY_URL` | Vos pages juridiques, liées depuis la page d’inscription quand les deux sont définies |
+| `PRIVACY_POLICY_URL` | Votre politique de confidentialité, liée dans le pied de page des e-mails. `{lang}` est remplacé par la langue du destinataire (`en`, `pt` ou `es` ; un compte en italien, en français ou en allemand reçoit `en`), par exemple `https://example.com/{lang}/privacy`. Par défaut, les réglages de confidentialité de l’application |
+| `MCP_ENABLED` | Le serveur MCP en lecture seule sur `POST /v1/mcp`, qui permet à un client d’IA d’interroger les finances d’un utilisateur avec un jeton d’API personnel portant `mcp:read` (consultez [Connecter un client d’IA](/fr/docs/settings-security-privacy/connect-ai-client)). Activé par défaut ; réglez-le sur `false` pour répondre `404` et indiquer `features.mcp: false` dans `GET /v1/instance` |
+| `MCP_OAUTH_ENABLED` | `true` permet à ChatGPT et à d’autres clients MCP de se connecter avec OAuth : le client s’enregistre ou s’identifie par un Client ID Metadata Document, la personne se connecte et donne son accord, et il lit avec `mcp:read` (consultez [Connecter ChatGPT](/fr/docs/settings-security-privacy/connect-ai-client#connect-chatgpt)). Désactivé par défaut, car il ouvre l’enregistrement de clients sans authentification. Un client qui s’identifie par un document de métadonnées amène l’API à récupérer ce document à l’adresse `https` du client (adresses publiques sur le port 443 seulement, sans redirection) : l’API doit donc pouvoir sortir en HTTPS vers des sites comme `chatgpt.com`. Ces récupérations résolvent les noms d’hôte sur le pool de threads de Node, que les images api et worker agrandissent avec `UV_THREADPOOL_SIZE=24` ; si vous faites tourner l’API en dehors des images, définissez vous-même `UV_THREADPOOL_SIZE=24`. A besoin de `MCP_ENABLED` et d’une `API_URL` en `https` (`http` simple seulement sur `localhost`) ; sinon, il reste désactivé. `GET /v1/instance` l’indique sous `features.mcpOAuth`. Avec un seul nom d’hôte, dirigez aussi `/.well-known/oauth-authorization-server` et `/.well-known/oauth-protected-resource` vers l’API. Le trafic ChatGPT de beaucoup de personnes arrive des mêmes quelques adresses : le point d’accès des jetons permet donc 300 requêtes et l’enregistrement 60 par adresse et par minute, et ces deux points d’accès et les documents de découverte échappent à la limite par adresse. Les appels MCP avec un jeton ont leur propre limite par adresse, 30 000 toutes les 15 minutes (dix fois la limite ordinaire), et chaque client MCP est aussi limité par jeton ou par connexion (`MCP_TOOL_CALLS_PER_MINUTE`). Les échecs d’authentification MCP (un jeton OAuth falsifié ou un jeton personnel inconnu ; un jeton expiré ou révoqué ne compte pas) sont limités à 300 par adresse toutes les 15 minutes, puis reçoivent `429` avec `Retry-After`. Au-delà de cette limite, les jetons personnels venant de l’adresse sont refusés aussi, tandis qu’un jeton OAuth valable fonctionne toujours. Avec `MCP_OAUTH_ENABLED` désactivé, la limite ordinaire par adresse s’applique comme avant. Définissez-le sur l’API et le worker : une fois par jour, le worker supprime les clients qui n’ont aucun accord et ont été enregistrés il y a plus de 7 jours, comme celui dont la connexion n’a jamais été terminée, ou qui ont été déconnectés il y a plus de 7 jours. Une exécution les supprime par lots de 1 000, en commençant par ceux inutilisés depuis le plus longtemps, jusqu’à ce qu’il n’en reste plus, pendant 15 minutes au plus ; l’exécution du lendemain s’occupe du reste |
+| `OPENAI_APPS_CHALLENGE` | Seulement pour inscrire votre propre serveur dans le répertoire de plugins ChatGPT d’OpenAI : le jeton de vérification de domaine que montre le tableau de bord d’OpenAI quand vous connectez le serveur MCP. L’API le sert en texte brut sur `/.well-known/openai-apps-challenge`, qui doit être sur le nom d’hôte du serveur MCP (celui d’`API_URL`) ; avec un seul nom d’hôte, dirigez aussi ce chemin vers l’API. Vide par défaut : le chemin répond `404`. Avec `MCP_OAUTH_ENABLED` activé, il échappe à la limite par adresse, comme les documents de découverte, car OpenAI le récupère depuis les mêmes quelques adresses que ChatGPT. Définissez-le sur l’API |
+| `DEMO_SIGN_IN_ENABLED` | `true` active une démo publique en lecture seule : un bouton **Essayer la démo** qui connecte n’importe qui à un même compte de démo partagé. Désactivé par défaut ; consultez [Démo publique](#public-demo) |
+| `TRANSFER_MATCH_FX_TOLERANCE` | L’écart permis entre les deux moitiés d’un virement entre des comptes de devises différentes, une fois le montant parti converti au taux de change du jour, sous forme de fraction du montant arrivé : `0.02` (la valeur par défaut) correspond à 2 pour cent. Augmentez-le si la marge de change et les frais de votre banque sont plus élevés ; `0.25` au plus. Définissez-le sur l’API et le worker |
+| `MIN_APP_VERSION` | La version la plus ancienne de l’application mobile qui peut se connecter, comme `1.0.3`. Une application plus ancienne reçoit l’indication de se mettre à jour quand on y saisit l’adresse de votre serveur. Vide signifie toutes les versions. `GET /v1/instance` l’indique sous `minAppVersion` |
+| `MCP_TOOL_CALLS_PER_MINUTE` | Le nombre d’appels d’outils MCP qu’un jeton peut faire par minute. `60` par défaut. Définissez-le sur l’API |
+| `CORS_ALLOWED_ORIGINS` | Les origines de navigateur qui peuvent appeler l’API, séparées par des virgules, comme `https://money.example.com,https://other.example.com`. Vide signifie l’origine d’`APP_URL`, et une installation ordinaire n’a besoin de rien d’autre. Une valeur remplace cette origine par défaut : ajoutez donc aussi celle de l’application web. Définissez-le sur l’API |
+| `NEXT_PUBLIC_DOCS_URL` | L’endroit vers lequel pointent les liens d’aide et de documentation de l’application web. Vide signifie `https://docs.wonder.money`. Indiquez votre propre copie de cette documentation si vous en hébergez une |
+| `TRANSACTION_BAYES_CATEGORIZATION_ENABLED` | Les nouvelles transactions sont catégorisées sur le serveur d’après les choix antérieurs de chaque personne, sans aucun fournisseur d’IA et aussi pour les personnes qui ont masqué les fonctionnalités d’IA. Activé par défaut ; `false` le désactive. `TRANSACTION_BAYES_MIN_POSTERIOR` (`0.8` par défaut) et `TRANSACTION_BAYES_MIN_MARGIN` (`0.2` par défaut) définissent le degré de certitude requis avant d’attribuer une catégorie, chacun étant un nombre de 0 à 1 |
+
+## Démo publique [#public-demo]
+
+Si votre instance active la démo, on peut y essayer WonderMoney sans compte. Définissez `DEMO_SIGN_IN_ENABLED=true` sur l’API : la page de connexion, sur le web et dans l’application mobile, montre alors **Essayer la démo**, qui connecte le visiteur à un même foyer de démo partagé sans mot de passe, et `GET /v1/instance` indique `features.demo: true`. Tant que le réglage est désactivé, `POST /v1/auth/demo` répond `404` et le bouton est masqué.
+
+Toutes les personnes qui utilisent la démo la partagent : elle est donc en lecture seule.
+
+- Chaque changement est refusé avec le message de lecture seule : les données du foyer, et le compte lui-même (nom, e-mail, mot de passe, application d’authentification, clés d’accès, et déconnexion des autres visiteurs).
+- Une session de démo se termine deux heures après son début. Les connexions à la démo sont limitées par adresse IP, comme celles par mot de passe.
+- Sur ordinateur, un bandeau explique que la démo partagée est en lecture seule et se réinitialise chaque jour. Sur téléphone, touchez **Démo** dans l’en-tête pour les mêmes informations, l’inscription (seulement quand `SIGNUP_MODE` vaut `open`) et ces guides d’auto-hébergement.
+- Le compte de démo n’a ni mot de passe ni application d’authentification. La connexion à la démo refuse un compte qui en a une, et ne connecte jamais à un autre compte.
+- Tant que la démo est activée, une personne dont la session est ouverte et qui n’a pas encore de compte peut aussi regarder le foyer de démo depuis l’application web, avec **Découvrir avec des données d’exemple**. Sa session reste ouverte, elle ne peut rien changer et n’y voit aucune de ses propres données. L’option est masquée jusqu’à ce que le foyer de démo existe (`features.exampleData`) et disparaît dès que son foyer a un compte.
+
+Créez le compte de démo et son foyer avant d’activer le réglage :
+
+```sh
+docker compose exec api node dist/database/scripts/seed-demo-household.js
+```
+
+Sur Kubernetes, lancez la même commande dans le pod de l’API. Elle n’écrit que le compte de démo (`demo@wonder.money`) et son foyer, ne touche à aucun autre compte et peut être relancée sans risque ; relancez-la pour remettre la démo dans son état d’origine. Elle refuse, sans rien changer, quand cette adresse appartient à un compte qui n’est pas celui de la démo. Sur un serveur sans données de marché, elle donne aussi un historique de cours aux six actions de la démo, mais seulement à une action qui n’a aucun cours.
+
+Le compte de démo ne compte pas comme le premier compte du serveur : le créer avant toute inscription laisse en place la page de configuration, et le premier vrai compte devient toujours l’administrateur du serveur.
+
+Réglages recommandés pour une instance de démo :
+
+| Réglage | Recommandation | Pourquoi |
+|---|---|---|
+| `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `ANALYTICS_OUTBOX_MODE` | Vides | Les visiteurs sont des inconnus : rien à leur sujet ne devrait être suivi (consultez [Statistiques d’utilisation](#analytics)) |
+| IA (`AI_BASE_URL`, `AI_PROVIDER`, `AZURE_OPENAI_*`) | Vide, ou limitée avec `AI_DAILY_LIMIT_*` | Le compte de démo ne peut pas utiliser l’assistant, la lecture des reçus ni l’association des colonnes par l’IA, qui enregistrent tous quelque chose. Avec l’IA désactivée, l’application les masque. Tous les visiteurs partagent un même foyer : les limites quotidiennes sont donc partagées aussi |
+| `BANK_PROVIDERS` | `none` | Masque la synchronisation bancaire. Le compte de démo ne peut de toute façon pas connecter une banque |
+| `ENABLE_PGBOSS_DEMO_DATA_REFRESH` (worker) | `true` | Avance les transactions de la démo chaque jour à 01:15 UTC, pour qu’elles restent récentes |
+| `SIGNUP_MODE` | `closed` sur un serveur réservé à la démo, `open` pour laisser les visiteurs créer un compte | L’avis de la démo ne propose l’inscription que lorsqu’il vaut `open` |
+
+## Statistiques d’utilisation [#analytics]
+
+Votre instance ne charge ni statistiques ni gestionnaire de balises et n’enregistre aucun événement d’utilisation, sauf si vous en activez un. Chaque réglage ci-dessous active un seul outil de suivi, qui envoie ses données à votre propre compte auprès de ce service ; laissez-les vides pour tout garder désactivé. Une mise à jour ne change rien pour une instance qui n’en définit aucun.
+
+| Réglage | Ce qu’il active |
+|---|---|
+| `NEXT_PUBLIC_GTM_ID` | Votre conteneur Google Tag Manager (`GTM-XXXXXXX`). Il ne se charge que pour une personne qui active **Google Tag Manager** dans **Réglages → Confidentialité**, dans ce navigateur |
+| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog dans l’application web, activé par défaut pour tout le monde : l’écran ouvert, par son nom et jamais son adresse, et les étapes de l’inscription, de la prise en main, des imports et des connexions bancaires ([la liste complète](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). L’enregistrement des sessions et l’identification par e-mail sont désactivés, et PostHog ne garde aucun identifiant dans le navigateur, seulement s’il peut enregistrer (`__ph_opt_in_out_<key>` dans `localStorage`). Avec `ANALYTICS_OUTBOX_MODE=live` en plus, les événements d’une personne dont la session est ouverte portent l’identifiant aléatoire de son compte (celui qu’utilisent les événements du service) ; sinon, ils restent anonymes. Chaque personne peut le désactiver dans **Réglages → Confidentialité** (**Statistiques d’utilisation**) |
+| `ANALYTICS_OUTBOX_MODE=live` avec `POSTHOG_API_KEY` | Les événements du service envoyés à PostHog par l’API et le worker : inscription, connexion, activité quotidienne, comptes, budgets, objectifs, portefeuilles et transactions ajoutées à ceux-ci à la main, imports, connexions et synchronisations bancaires, sans montants ni contenu ([la liste complète](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). Définissez les deux sur l’API et le worker ; tant que le mode est désactivé, aucun événement n’est enregistré. Tant qu’il est activé, un nouveau compte garde aussi le code à deux lettres du pays d’où il a été créé, lu hors ligne dans la base de données DB-IP que contient l’image publiée de l’API (`GEOIP_COUNTRY_DB_PATH`), et les événements l’enregistrent comme `country` de la personne. Une image dont la construction n’a pas pu télécharger la base de données (la construction avertit seulement ; `DBIP_REQUIRED=1` la fait échouer) n’enregistre aucun pays, et l’API l’indique dans son journal au démarrage. Désactiver **Statistiques d’utilisation** supprime le pays d’une personne. `ANALYTICS_INTERNAL_EMAILS` sur le worker liste les comptes de votre équipe, sous forme d’adresses ou de domaines entiers séparés par des virgules (`ana@example.com,@example.org`) : leurs événements définissent la propriété de personne `internal`, pour que vous puissiez les écarter de vos analyses. Les comptes de test la définissent toujours : `test+<something>@` n’importe quel domaine, où `<something>` se compose de lettres, de chiffres et de traits d’union. `POSTHOG_HOST` sur le worker définit l’adresse de PostHog, `https://eu.i.posthog.com` par défaut |
+
+**Statistiques d’utilisation** et **Rapports d’erreur** dans **Réglages → Confidentialité** sont activés par défaut et enregistrés sur le compte de chaque personne : ils valent donc dans tous les navigateurs et dans l’application mobile ; désactiver **Statistiques d’utilisation** arrête aussi les événements du service de cette personne. Les rapports d’erreur sont les rapports Sentry de l’application web dans le navigateur, avec `NEXT_PUBLIC_SENTRY_DSN` (consultez [Ce qu’envoie votre instance](#what-your-instance-sends)). Les interrupteurs n’apparaissent que là où ils servent à quelque chose : les statistiques avec `NEXT_PUBLIC_POSTHOG_KEY` ou `ANALYTICS_OUTBOX_MODE=live`, les rapports d’erreur avec `NEXT_PUBLIC_SENTRY_DSN`, Google Tag Manager avec `NEXT_PUBLIC_GTM_ID`.
+
+Si vous activez l’un de ces outils, indiquez-le à vos utilisateurs dans votre politique de confidentialité (`NEXT_PUBLIC_PRIVACY_URL`), et demandez leur consentement là où la loi l’exige : l’application web ne demande rien avant de démarrer PostHog ou Sentry.
+
+## Ce qu’envoie votre instance [#what-your-instance-sends]
+
+Rien n’est envoyé au projet WonderMoney. Voici chaque service extérieur que votre instance peut contacter, et ce qui l’active :
+
+| Service | Contacté par | Activé par |
+|---|---|---|
+| Banque centrale européenne | Le worker, une fois par jour, pour télécharger les taux de référence de l’euro d’environ 30 devises que publie la banque. Le premier téléchargement, et le premier après une mise à jour qui ajoute des devises, prend l’historique depuis 1999 : environ cinq millions de lignes, quelque 700 Mo dans la base de données. Ensuite, il ne télécharge que le dernier jour, ou les 90 derniers jours quand il a plus d’un week-end de retard, et n’enregistre que les jours qui lui manquent. Il n’envoie aucune donnée sur vous ni sur vos utilisateurs | Toujours activé |
+| E-mail (votre serveur SMTP ou Resend) | L’API et le worker, pour envoyer les réinitialisations de mot de passe, les invitations et les notifications | `SMTP_HOST` ou `RESEND_API_KEY` |
+| IA (votre point d’accès compatible avec OpenAI, ou Anthropic) | L’API et le worker, avec le reçu, les colonnes CSV, les pages de relevé, les transactions, les messages ou les phrases du résumé du mois dont la fonctionnalité a besoin | `AI_BASE_URL` et `AI_MODEL`, ou `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` et `AI_MODEL` |
+| IA (votre ressource Azure OpenAI ou Azure AI Foundry) | L’API et le worker, avec les mêmes données que la ligne ci-dessus | Les réglages `AZURE_OPENAI_*` ou `AZURE_AI_FOUNDRY_*` ([Azure](#azure)) |
+| Données de marché (EODHD) | L’API et le worker, avec des symboles, pas des données d’utilisateurs | `EODHD_API_KEY` |
+| Données de marché (Yahoo Finance) | L’API et le worker envoient des symboles à la demande, pendant les actualisations quotidiennes et lors des nouvelles tentatives | Par défaut, ou `yahoo` dans `MARKET_DATA_PROVIDERS` |
+| Données de marché (Stooq) | L’API et le worker, avec des symboles, pas des données d’utilisateurs | `stooq` dans `MARKET_DATA_PROVIDERS` |
+| Données de marché (CoinGecko) | L’API et le worker, avec des symboles de cryptomonnaies et des textes de recherche, pas des données d’utilisateurs | `coingecko` dans `MARKET_DATA_PROVIDERS` |
+| Portefeuilles crypto (les explorateurs de blocs que vous choisissez) | Le worker, avec les adresses publiques des portefeuilles crypto de vos utilisateurs, ni noms ni montants ([Portefeuilles crypto](#crypto-wallets)) | `CRYPTO_BTC_EXPLORER_URL`, `CRYPTO_ETH_EXPLORER_URL` |
+| Logos des commerçants (le service que vous choisissez) | L’API, avec le domaine du site web d’un commerçant, pas des données d’utilisateurs ([Logos des commerçants](#merchant-logos)) | `MERCHANT_LOGO_URL_TEMPLATE` |
+| Notifications push (service push d’Expo) | L’API et le worker, avec le jeton push de chaque téléphone enregistré et le texte de la notification, qui ne contient jamais un montant ni un commerçant ([Notifications push](#push-notifications)) | Toujours activé, pour les personnes qui activent une catégorie push dans l’application |
+| Stockage de fichiers (votre stockage compatible S3) | L’API et les navigateurs, pour les imports CSV et les copies des reçus | `S3_ENDPOINT` et `S3_BUCKET` |
+| Sauvegardes hors site (votre destination rclone) | Le service `backup-offsite`, une fois par jour, avec les sauvegardes de la base de données et des fichiers | Le profil `backup-offsite` et `BACKUP_DESTINATION` ([Mises à jour et sauvegardes](/fr/docs/self-hosting/upgrade-and-backup#off-site-copies)) |
+| Suivi des erreurs (Sentry) | L’API, le worker et l’application web, avec des rapports d’erreur | `SENTRY_DSN` (API et worker), `NEXT_PUBLIC_SENTRY_DSN` (application web). Les images publiées tournent en production, où `SENTRY_DSN` prend effet ; il est ignoré si vous réglez `APP_ENV` sur `development`. Chaque personne peut désactiver les rapports de son navigateur dans **Réglages → Confidentialité** (**Rapports d’erreur**) |
+| Statistiques (Google Tag Manager, PostHog) | Consultez [Statistiques d’utilisation](#analytics) | `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `ANALYTICS_OUTBOX_MODE=live` |
+| Synchronisation bancaire (Enable Banking) | L’API et le worker, pour les utilisateurs qui connectent une banque | La clé Enable Banking de chaque utilisateur, ajoutée dans les réglages, ou l’application du serveur (`ENABLE_BANKING_APP_ID`) |
+| Synchronisation bancaire (SimpleFIN) | L’API, pour échanger le jeton de configuration d’un utilisateur, et le worker, pour synchroniser, auprès de SimpleFIN Bridge ou des hôtes de `SIMPLEFIN_BRIDGE_HOSTS`. Désactivée par défaut | `simplefin` dans `BANK_PROVIDERS`, puis le jeton de configuration de chaque utilisateur |
+| Connexion avec Google | Les navigateurs et l’API, quand un utilisateur choisit « Continuer avec Google » | `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` |
+| Connexion avec Apple | L’application iOS, quand un utilisateur choisit Apple, et l’API, qui récupère les clés publiques d’Apple pour vérifier la connexion | `APPLE_NATIVE_AUDIENCE` |
+| Votre fournisseur d’identité (OIDC) | Les navigateurs et l’API, quand un utilisateur choisit `Sign in with <name>`. L’API récupère le document de découverte et les clés du fournisseur, et échange le code de connexion | `OIDC_ISSUER`, `OIDC_CLIENT_ID` et `OIDC_CLIENT_SECRET` |
+| reCAPTCHA | Les navigateurs sur les formulaires de contact et d’inscription, l’application web pour vérifier la réponse du formulaire de contact, et l’API pour vérifier celle d’une inscription | `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` et `RECAPTCHA_SECRET_KEY`, et `SIGNUP_RECAPTCHA_ENABLED` avec `SIGNUP_RECAPTCHA_SECRET_KEY` pour l’inscription |
+| Apple App Attest | L’application iOS, quand une personne s’inscrit avec un mot de passe, avec une empreinte de l’inscription. L’API vérifie elle-même le résultat et ne contacte personne ([Protection contre les robots à l’inscription](#bot-protection-on-sign-up)) | `IOS_APP_TEAM_ID` et `IOS_APP_BUNDLE_ID`, avec `SIGNUP_RECAPTCHA_ENABLED` |
+| Google Play Integrity | L’application Android, quand une personne s’inscrit avec un mot de passe, et l’API, qui envoie le jeton à l’API Play Integrity de Google pour lire le verdict | `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` et `PLAY_INTEGRITY_SERVICE_ACCOUNT_FILE`, avec `SIGNUP_RECAPTCHA_ENABLED` |
+
+Les navigateurs chargent aussi les logos des banques et des places boursières depuis les adresses enregistrées dans le catalogue des banques et des actifs, et le logo d’un commerçant depuis l’adresse qu’un membre a saisie pour lui. L’application mobile n’envoie ni statistiques ni rapports d’erreur tant qu’elle est connectée à votre serveur.

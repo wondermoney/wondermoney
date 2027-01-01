@@ -53,7 +53,7 @@
     "feature-singleSignOn": "Authentification unique",
     "on": "Activé",
     "off": "Désactivé",
-    "set-up-link": "Comment l’activer (en anglais)",
-    "set-up-link-label": "Comment activer {feature} (en anglais)"
+    "set-up-link": "Comment l’activer",
+    "set-up-link-label": "Comment activer {feature}"
   }
 }

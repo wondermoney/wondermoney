@@ -36,6 +36,7 @@ jest.mock('./use-budgets', () => ({
   },
 }))
 
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', refetch: jest.fn() }) }))
 let mockHouseholdMembers: unknown = null
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => mockHouseholdMembers ?? jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS,

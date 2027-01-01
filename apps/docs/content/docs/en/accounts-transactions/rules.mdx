@@ -121,12 +121,12 @@ A file that is not a WonderMoney rules export, is over 1 MB, or holds more than 
 
 ## Rule presets for your country
 
-WonderMoney comes with short lists of rules for well-known shops and utilities in Portugal, Spain, Italy, Brazil, and the UK and US, so common merchants get a category from day one.
+WonderMoney comes with short lists of rules for well-known shops and utilities in Portugal, Spain, Italy, France, Germany, Brazil, and the UK and US, so common merchants get a category from day one.
 
 - **Where they are offered.** At the end of onboarding and at the top of **Settings → Rules**, WonderMoney offers the preset that matches you. It looks at the countries of your bank connections first, then your language and your browser or device region, then your currency. On the web, **Presets** at the top of **Settings → Rules** shows every preset. The mobile app offers the matching preset on its Rules screen.
 - **Nothing is added on its own.** The offer opens a preview of every rule in the preset and what it sets. Rules are added only when you choose **Add N rules**, after your own rules. **Not now** hides the offer.
 - **Adding twice adds nothing.** A preset rule is skipped when you already have a rule with the same name, so adding a preset again, or after deleting some of its rules, adds only what is missing.
-- **What a preset may do.** A preset rule only sets a category, a merchant or a description. A rule that sets a spending category only matches money going out, and one that sets an income category, such as the Italian preset's salary rule, only money coming in. A preset never marks a transaction as a transfer, never hides one, never gives income a spending category, and never decides a category from a payment method such as MB WAY, PIX, Bizum, SEPA or a transfer, because money moves both ways on them. A test checks every preset for this before it ships.
+- **What a preset may do.** A preset rule only sets a category, a merchant or a description. A rule that sets a spending category only matches money going out, and one that sets an income category, such as the salary rule in the Italian, French and German presets, only money coming in. A preset never marks a transaction as a transfer, never hides one, never gives income a spending category, and never decides a category from a payment method such as MB WAY, PIX, Bizum, SEPA or a transfer, because money moves both ways on them. A test checks every preset for this before it ships.
 - After adding a preset you can apply its rules to the transactions you already have (see above), and edit or delete them like any other rule.
 
 Each rule matches the bank's original description, ignoring capitals and accents. The presets hold:
@@ -207,6 +207,66 @@ Each rule matches the bank's original description, ignoring capitals and accents
 | Modello F24 | “F24” | — | Modello F24 |
 | pagoPA | “pagoPA” | — | pagoPA |
 | Stipendio | “Stipendio” | Salary | — |
+
+### France (`fr-FR`, 25 rules)
+
+| Rule | Description contains | Category | Merchant |
+| --- | --- | --- | --- |
+| Carrefour | “Carrefour” but not “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Carrefour |
+| E.Leclerc | “E.Leclerc” but not “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | E.Leclerc |
+| Intermarché | “Intermarché” but not “wintermarche”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Intermarché |
+| Auchan | “Auchan” but not “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Auchan |
+| Lidl | “Lidl” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Lidl |
+| Monoprix | “Monoprix” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Monoprix |
+| Picard Surgelés | “Picard Surgelés” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Picard Surgelés |
+| TotalEnergies | “TotalEnergies”, “Relais” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Fuel | TotalEnergies |
+| SNCF | “SNCF” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Public Transport | SNCF |
+| RATP | “RATP” but not “stratp”, “bratp”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Public Transport | RATP |
+| Free Mobile | “Free Mobile” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Free Mobile |
+| SFR | “SFR” but not “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | SFR |
+| Bouygues Telecom | “Bouygues Telecom” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Bouygues Telecom |
+| EDF | “EDF” but not “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | EDF |
+| Engie | “Engie” but not “engievre”, “engieß”, “engier”, “engieb”, “engiess”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Engie |
+| Veolia | “Veolia” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Water | Veolia |
+| Uber Eats | “Uber”, “Eats” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Food delivery | Uber Eats |
+| Deliveroo | “Deliveroo” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Food delivery | Deliveroo |
+| Netflix | “Netflix” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Streaming Services | Netflix |
+| Spotify | “Spotify” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Streaming Services | Spotify |
+| Pharmacie | “Pharmacie” but not “pharmacien”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | — |
+| MAIF | “MAIF” but not “maiff”, “maife”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | MAIF |
+| DGFiP | “DGFIP” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | DGFiP |
+| France Travail | “France Travail” | — | France Travail |
+| Salaire | “Salaire” | Salary | — |
+
+### Germany (`de-DE`, 25 rules)
+
+| Rule | Description contains | Category | Merchant |
+| --- | --- | --- | --- |
+| REWE | “REWE” but not “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | REWE |
+| EDEKA | “EDEKA” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | EDEKA |
+| Lidl | “Lidl” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Lidl |
+| Aldi Süd | “ALDI SU” but not “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Aldi Süd |
+| Aldi Nord | “ALDI NORD” but not “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Aldi Nord |
+| Kaufland | “Kaufland” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Kaufland |
+| Penny | “Penny Markt” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Penny |
+| Netto Marken-Discount | “Netto Marken” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Groceries | Netto Marken-Discount |
+| dm | “dm”, “drogerie” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | dm |
+| Rossmann | “Dirk Rossmann” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | Rossmann |
+| Tankstelle | “Tankstelle” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Fuel | — |
+| Deutsche Bahn | “DB Vertrieb” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Public Transport | Deutsche Bahn |
+| Telekom | “Telekom Deutschland” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Telekom |
+| Vodafone | “Vodafone” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Vodafone |
+| O2 | “Telefonica Germany” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | O2 |
+| E.ON | “E.ON Energie” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | E.ON |
+| Vattenfall | “Vattenfall” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Electricity | Vattenfall |
+| Rundfunkbeitrag | “Rundfunkbeitrag” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Phone & Internet | Rundfunkbeitrag |
+| Lieferando | “Lieferando” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Food delivery | Lieferando |
+| Netflix | “Netflix” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Streaming Services | Netflix |
+| Apotheke | “Apotheke” but not “Apotheker”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Health | — |
+| HUK-COBURG | “HUK-COBURG” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | HUK-COBURG |
+| Finanzamt | “Finanzamt” but not “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Finanzamt |
+| Familienkasse | “Familienkasse” | — | Familienkasse |
+| Gehalt | “Gehalt” but not “gehalten” | Salary | — |
 
 ### Brazil (`pt-BR`, 14 rules)
 

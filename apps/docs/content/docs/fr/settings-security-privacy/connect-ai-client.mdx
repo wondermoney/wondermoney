@@ -1,0 +1,126 @@
+---
+title: Connecter un client d’IA
+description: Laissez ChatGPT, Claude Desktop, Cursor ou un autre client MCP répondre à des questions sur vos propres finances, en lecture seule.
+---
+
+WonderMoney fait tourner un serveur [Model Context Protocol](https://modelcontextprotocol.io) (MCP) en lecture seule. Un client MCP comme Claude Desktop, Cursor ou VS Code peut l’interroger sur vos comptes, vos dépenses, vos budgets, vos objectifs, votre patrimoine net et votre portefeuille, et répondre dans sa propre conversation.
+
+Le serveur se trouve à `POST /v1/mcp` sur votre API. Ce n’est pas un compte à part, et il n’a pas d’outils d’écriture : il peut lire et, si vous l’autorisez, proposer une modification à confirmer. Il ne modifie jamais rien lui-même.
+
+## Ce que le client peut voir [#what-the-client-can-see]
+
+Le client voit exactement ce que vous voyez :
+
+- Les comptes partagés du foyer, ses transactions, budgets, catégories, objectifs et portefeuilles.
+- Vos propres comptes privés et les comptes privés partagés avec vous, mais **pas** ceux d’un membre du foyer qui vous sont masqués.
+- Jamais les données d’un autre foyer.
+
+Chaque outil tire votre identité du jeton, ou de la connexion OAuth que vous avez autorisée : les règles de confidentialité de l’application valent donc aussi ici.
+
+## Ce que le client peut faire [#what-the-client-can-do]
+
+Le client peut appeler ces outils en lecture seule :
+
+- `get_account_balance_summary`, `list_accounts`, `get_net_worth_summary`
+- `get_cashflow_summary`, `get_spending_by_category`, `get_spending_trend`, `get_large_transactions_summary`
+- `search_transactions` (période, compte, catégorie, fourchette de montants, 100 lignes au plus)
+- `get_budget_status`, `compare_budget_periods`, `list_budgets`, `list_categories`
+- `get_goal_progress_summary`, `get_recurring_payments_summary`
+- `get_portfolio_summary`, `get_portfolio_income_summary`
+- `get_insights`
+
+Il ne peut rien créer, modifier ou supprimer, et il n’atteint ni le foyer, ni les connexions bancaires, ni les exports, ni la gestion des jetons.
+
+## Propositions [#proposals]
+
+Avec l’autorisation de proposer (`mcp:propose`), le client peut aussi appeler `propose_categorize_transactions`, `propose_mark_transactions_reviewed` et `propose_update_transaction_note`. Chacun vérifie que vous pouvez voir toutes les transactions concernées et prépare une proposition ; il ne modifie pas la transaction. La proposition attend dans **Réglages > Assistant > Modifications en attente** (et **Plus > Modifications en attente** sur mobile) jusqu’à ce que vous l’appliquiez ou la refusiez, et expire après sept jours. Le client ne peut pas l’appliquer, et aucun jeton d’API ne le peut. Consultez [Réglages de l’assistant](/fr/docs/settings-security-privacy/assistant-settings#proposals-and-pending-changes).
+
+## Créer un jeton [#create-a-token]
+
+1. Ouvrez **Réglages → Jetons d’API**.
+2. Sous **Connecter un client d’IA**, sélectionnez **Créer un jeton de client d’IA**.
+3. Copiez aussitôt le jeton. Il ne s’affiche qu’une fois.
+
+Ce raccourci crée un jeton nommé « AI client » avec l’autorisation **Client d’IA (MCP)** et une durée de 90 jours. Si vous utilisez l’authentification à deux facteurs, saisissez d’abord le code de votre application d’authentification. Cochez avant **Autoriser le client à proposer des changements à confirmer** pour ajouter l’autorisation de proposer. Vous pouvez aussi créer le jeton à la main dans le formulaire au-dessus, avec les mêmes autorisations.
+
+Les autorisations `mcp:read` et `mcp:propose` n’atteignent que l’adresse MCP : `mcp:read` ouvre les outils en lecture seule et `mcp:propose` les outils de proposition. Un jeton avec `mcp:propose` et sans `mcp:read` reçoit des propositions sans aperçu : chaque réponse ne contient que l’identifiant de la proposition, son état, un court résumé (combien de transactions et quel champ) et la date d’expiration, jamais la description, la date, la note, la catégorie ou la valeur actuelle d’une transaction. Vous vérifiez ces propositions dans l’application. Ces autorisations n’ouvrent pas les routes de données ordinaires, et un jeton `read` n’atteint pas MCP : les deux sont volontairement des accès séparés.
+
+## Configurer le client [#client-configuration]
+
+Claude Desktop relie un serveur MCP distant avec `mcp-remote`. Ajoutez ceci à son fichier `claude_desktop_config.json` :
+
+```json
+{
+  "mcpServers": {
+    "wondermoney": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.example.com/v1/mcp",
+        "--header",
+        "Authorization: Bearer <your-token>"
+      ]
+    }
+  }
+}
+```
+
+Cursor et les autres clients qui utilisent directement Streamable HTTP prennent la forme avec l’adresse et l’en-tête :
+
+```json
+{
+  "mcpServers": {
+    "wondermoney": {
+      "url": "https://api.example.com/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer <your-token>"
+      }
+    }
+  }
+}
+```
+
+Remplacez l’adresse de l’API par la vôtre et `<your-token>` par la valeur copiée. L’adresse ne garde pas d’état : le client envoie le jeton à chaque requête, et il n’y a pas de session à conserver.
+
+## Connecter ChatGPT [#connect-chatgpt]
+
+ChatGPT, et les autres clients qui se connectent avec OAuth, n’ont pas besoin de jeton, sur un serveur qui le propose (consultez [Auto-hébergement](#self-hosting)). Les réglages affichent alors **Connecter ChatGPT** sous **Connecter un client d’IA**.
+
+1. Dans ChatGPT, ajoutez une application (un connecteur), donnez-lui l’adresse MCP, `https://api.example.com/v1/mcp` avec l’adresse de votre API, et choisissez OAuth. Si le formulaire demande comment le client s’enregistre, choisissez **Client Identifier Metadata Document** ; l’enregistrement dynamique fonctionne aussi. Si le formulaire demande une icône (celui de ChatGPT prend un PNG de 10 Ko au plus), téléchargez `https://money.example.com/wondermoney-icon.png`, avec l’adresse de votre application, et envoyez-la.
+2. ChatGPT vous envoie vers WonderMoney. Connectez-vous si votre session n’est pas déjà ouverte, avec votre second facteur si vous en utilisez un.
+3. La page d’autorisation nomme le client (par le site qui publie ses informations, pour un client qui s’identifie par un document de métadonnées, comme ChatGPT peut le faire), l’adresse vers laquelle il vous renvoie et votre foyer, et liste ce qu’il peut faire. Sélectionnez **Autoriser**. Cela demande une connexion des dernières 24 heures et, si vous utilisez l’authentification à deux facteurs, le code de votre application d’authentification, comme pour créer un jeton.
+
+Le client ne reçoit qu’un accès en lecture (`mcp:read`) : les outils en lecture seule ci-dessus, jamais les outils de proposition, qui restent réservés à un jeton personnel. Il reste connecté jusqu’à ce que vous le déconnectiez ; son jeton d’accès dure 15 minutes et se renouvelle sans rien vous redemander. Les clients que vous avez autorisés sont listés sous **Connectés avec OAuth**, avec la date de leur dernier appel à un outil.
+
+Vérifiez l’adresse sur la page d’autorisation avant d’accepter : tout client peut s’enregistrer sous n’importe quel nom, et seule l’adresse vers laquelle il vous renvoie (comme `https://chatgpt.com`) indique où va votre réponse. Un client qui s’identifie par un document de métadonnées est nommé dans le titre par le site qui publie ses informations (comme `chatgpt.com`). Ce site est ce que le serveur a vérifié ; le nom que le client donne en dessous reste son propre choix : fiez-vous donc au site. Un client qui répond à une application de votre propre ordinateur est signalé comme tel, avec un avertissement. Les clients ne peuvent utiliser que des adresses `https`, ou `http` sur `127.0.0.1` ou `localhost`, quelle que soit la façon dont ils s’identifient.
+
+La connexion appartient au foyer dans lequel vous étiez en l’autorisant. Si vous le quittez ou en rejoignez un autre, le client est déconnecté.
+
+## Journal d’audit [#audit-log]
+
+Chaque appel à un outil est inscrit dans le journal d’audit de l’assistant avec le nom de l’outil, le jeton ou le client OAuth, et l’heure. Les montants et les descriptions n’y sont jamais écrits. **Réglages → Jetons d’API → Connecter un client d’IA** liste les derniers appels.
+
+## Révoquer l’accès [#revoke-access]
+
+Sélectionnez **Révoquer** à côté du jeton dans **Réglages → Jetons d’API**. L’effet est immédiat : la requête suivante du client reçoit `401 Unauthorized`. Supprimez aussi le serveur de la configuration du client, pour qu’il cesse de réessayer.
+
+Pour un client connecté avec OAuth, sélectionnez **Déconnecter** à côté de lui sous **Connectés avec OAuth**. Ses jetons cessent aussitôt de fonctionner, et sa requête suivante reçoit `401 Unauthorized`. Pour l’utiliser à nouveau, reconnectez-le depuis le client. Changer ou réinitialiser votre mot de passe, et fermer vos sessions sur les autres appareils ou partout, déconnecte aussi tous les clients OAuth.
+
+Le serveur supprime un client resté sept jours sans connexion : un client que personne n’a autorisé dans les sept jours après son enregistrement, ou un client déconnecté depuis plus de sept jours. Un client qui s’identifie par un document de métadonnées est recréé à sa prochaine connexion. Si un client qui s’est enregistré lui-même ne se connecte plus ensuite, supprimez l’application (le connecteur) dans le client et ajoutez-la à nouveau.
+
+## Limites de débit [#rate-limits]
+
+Le trafic MCP utilise le quota de requêtes du jeton, et chaque jeton peut faire un nombre limité d’appels d’outils par minute (60 par défaut). Un client au-delà de l’une des limites reçoit une erreur et peut réessayer peu après. Ce quota est distinct de votre session de navigateur.
+
+## Auto-hébergement [#self-hosting]
+
+Le serveur est actif par défaut. Définissez `MCP_ENABLED=false` sur l’API pour le désactiver : `POST /v1/mcp` répond alors `404`, et `GET /v1/instance` indique `features.mcp: false`, ce qui fait disparaître le panneau des réglages. Consultez [Configurer votre instance](/fr/docs/self-hosting/configure).
+
+OAuth, dont ChatGPT a besoin, est désactivé par défaut. Définissez `MCP_OAUTH_ENABLED=true` sur l’API pour le proposer. Il demande une `API_URL` en `https`, et il permet à tout client de s’enregistrer lui-même, ou de s’identifier par l’adresse `https` d’un Client ID Metadata Document, comme l’attendent les clients MCP ; chacun a toujours besoin de l’accord d’une personne. Pour un document de métadonnées, l’API récupère les informations du client à cette adresse, comme une page de `chatgpt.com` : elle a donc besoin d’un accès HTTPS sortant vers le site du client. Elle ne les récupère que depuis des adresses publiques sur le port 443, ne suit aucune redirection, accepte 5 Ko au plus et garde le document pendant une heure au maximum. Une fois OAuth activé, l’API sert les documents de découverte à `/.well-known/oauth-protected-resource` et `/.well-known/oauth-authorization-server`, et une réponse `401` de `POST /v1/mcp` y renvoie le client. Avec un seul nom d’hôte, dirigez aussi `/.well-known/oauth-*` vers l’API ; le proxy fourni le fait. Une fois OAuth désactivé à nouveau, aucun client ne peut se connecter ni appeler le serveur avec lui, et les clients déjà connectés restent listés dans les réglages pour que chacun puisse les déconnecter.
+
+## Pages liées [#related-pages]
+
+- [Jetons d’API](/fr/docs/settings-security-privacy/api-tokens)
+- [Accord pour l’assistant IA](/fr/docs/settings-security-privacy/ai-assistant-consent)
+- [Confidentialité des données](/fr/docs/settings-security-privacy/data-privacy)

@@ -1,0 +1,149 @@
+---
+title: Importer un portefeuille depuis un fichier CSV
+description: Importez un historique d’ordres, les positions que vous détenez aujourd’hui ou vos actifs manuels depuis un fichier CSV, XLS ou XLSX.
+---
+
+Importer un fichier est le moyen le plus rapide de charger les données d’un courtier dans WonderMoney. La fenêtre d’import demande d’abord ce que contient le fichier :
+
+Si la lecture du fichier échoue, vous pouvez réessayer avec le même envoi. Pour un format inconnu, associez les colonnes à la main ou demandez l’aide de l’IA quand elle est disponible. Vérifiez les ordres et les actifs avant de confirmer.
+
+- **Historique des ordres** : chaque achat et chaque vente, avec sa date.
+- **Positions actuelles** : ce que vous détenez aujourd’hui, une ligne par position, sans les ordres qui y ont mené.
+- **Actifs manuels** : logements, véhicules et objets de valeur, chacun avec sa valeur un jour donné.
+
+Ouvrez-la depuis un portefeuille : choisissez **Ajouter une transaction**, puis **Importer des transactions**, et sélectionnez le mode.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/import-portfolio-csv-import-modal.png"
+  alt="Fenêtre Importer des transactions demandant ce que vous importez (historique des ordres, positions actuelles ou actifs manuels), avec le choix du portefeuille et du courtier et une zone pour envoyer le fichier."
+  caption="La fenêtre d’import accepte l’export CSV, XLS ou XLSX d’un courtier pour le portefeuille choisi."
+  width={1440}
+  height={900}
+/>
+
+## Importer un historique d’ordres [#import-a-trade-history]
+
+1. Exportez vos ordres depuis votre courtier.
+2. Choisissez **Historique des ordres**, le portefeuille et, si vous le voulez, le courtier. La liste contient Degiro, Interactive Broker, Trading212, Coinbase et Revolut. Le fichier de tout autre courtier s’importe de la même façon, en associant ses colonnes.
+3. Envoyez le fichier et choisissez **Analyser le fichier**.
+4. Associez les colonnes du fichier aux champs des ordres : date, type (achat, vente ou dividende), quantité, prix unitaire ou montant total, devise et actif (ISIN, symbole ou nom). Des frais et l’identifiant de transaction du courtier sont facultatifs. Si cet identifiant est un petit nombre (1, 2, 3…), WonderMoney compare aussi le jour, l’actif, la quantité et le prix, car certains fichiers ne font que numéroter leurs lignes et recommencent dans le suivant.
+5. Résolvez chaque actif que WonderMoney n’a pas pu reconnaître (consultez [Vérifier avant tout enregistrement](#review-before-anything-is-saved)).
+6. Contrôlez le résumé et choisissez **Confirmer l’import**.
+
+### Un relevé d’actions de Revolut [#a-revolut-stocks-statement]
+
+Le relevé du compte d’actions de Revolut (un CSV avec les colonnes Date, Ticker, Type, Quantity, Price per share, Total Amount, Currency et FX Rate) est reconnu à ses colonnes : l’étape 4 arrive donc déjà remplie. Vérifiez-la et continuez.
+
+- Les achats et les ventes de tout type d’ordre (au marché, à cours limité ou stop) s’importent comme des achats et des ventes, et un dividende comme un dividende. Un dividende sans nombre d’actions est enregistré comme un seul versement de son total.
+- Les dépôts, les retraits, les remboursements de commission, les droits de garde, l’impôt sur les dividendes, les divisions d’actions et les transferts ne sont pas des ordres. Ces lignes sont comptées comme ignorées dans le résumé et ne bloquent pas l’import. Les divisions d’actions viennent plutôt des données de marché.
+- Un montant écrit avec sa devise, comme `EUR 12.5`, est lu dans cette devise. S’il diffère de la colonne Currency de la ligne, celle-ci est listée comme non valide. FX Rate n’est pas utilisé : les montants sont déjà dans la devise de la colonne Currency.
+- Si vous changez les colonnes remplies d’avance et que l’import n’a aucune ligne non valide, c’est votre version qui est proposée pour votre prochain relevé de Revolut.
+
+### Certificats d’épargne [#savings-certificates]
+
+Un fichier peut contenir vos Certificados de Aforro, une ligne par souscription ou remboursement. Cela vaut aussi pour le CSV des transactions de portefeuille d’un export de WonderMoney.
+
+| Champ | Souscription | Remboursement |
+| --- | --- | --- |
+| Type | achat | vente |
+| Symbole | `CA-SERIE-F`, avec la lettre de votre série à la place de F | Le même |
+| Quantité | Le montant souscrit | Le capital remboursé, sans les intérêts |
+| Prix unitaire | 1, ou laissez le champ sans association | 1, ou laissez le champ sans association |
+| Montant total | Vide, ou le montant souscrit | Le montant reçu |
+| Devise | `EUR` | `EUR` |
+
+Par exemple, un remboursement de 10 000 € de capital qui a versé 10 500,50 € :
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Si le fichier n’a pas de colonne de prix unitaire, chaque ligne a besoin d’un montant total. Un remboursement dont le total est vide ou égal à son capital est enregistré sans gain. Toute autre ligne de certificat dont le total diffère de la quantité est refusée, tout comme un prix unitaire différent de 1. Un remboursement que vous avez déjà importé reste tel quel quand vous importez à nouveau le fichier : modifiez-le pour ajouter le montant reçu.
+
+## Importer les positions actuelles [#import-current-positions]
+
+Utilisez ce mode quand vous partez de ce que vous détenez aujourd’hui plutôt que d’années d’historique. Chaque ligne est une position :
+
+| Colonne | Obligatoire | Remarques |
+| --- | --- | --- |
+| Symbole ou ISIN | Oui | Le nom de l’actif convient aussi, mais un ISIN est le plus fiable. |
+| Quantité | Oui | Supérieure à zéro. |
+| Prix de revient unitaire, ou prix de revient total | Oui | Avec les deux, c’est le prix unitaire qui est utilisé. Un prix total est divisé par la quantité. |
+| Devise | Oui | Une colonne, ou une seule devise pour tout le fichier. |
+| Date d’acquisition | Non | Les lignes qui n’en ont pas prennent la date de référence. |
+
+1. Choisissez **Positions actuelles**, le portefeuille et, si vous le voulez, le courtier. **Télécharger le modèle de positions** vous donne un fichier avec ces colonnes, qui s’associe de lui-même.
+2. Envoyez le fichier et choisissez **Analyser le fichier**.
+3. Associez les colonnes et choisissez la **Date de référence** : le jour d’achat d’une ligne sans date d’acquisition. C’est aujourd’hui par défaut.
+4. Résolvez chaque actif non reconnu, puis vérifiez les lignes des actifs pour lesquels le portefeuille a déjà des ordres (ci-dessous).
+5. Choisissez **Confirmer l’import**.
+
+### Ce que devient une position [#what-a-position-becomes]
+
+Chaque ligne devient un **achat d’ouverture** : un achat normal de cette quantité au prix de revient unitaire, à sa date d’acquisition ou à la date de référence, avec la mention « Opening position » dans ses notes. Comme c’est un achat ordinaire, le portefeuille le traite exactement comme un achat enregistré à la main :
+
+- Avec FIFO, c’est un lot ; avec le prix moyen pondéré, il s’ajoute à la moyenne. Une vente ultérieure reprend son prix de revient et indique la plus-value réalisée, avec l’une ou l’autre [méthode du prix de revient](/fr/docs/portfolio-investments/portfolio-metrics-explained#cost-basis-method-fifo-and-average-cost).
+- Il compte comme de l’argent mis dans le portefeuille à sa date pour les [rendements pondérés par le temps et par les capitaux](/fr/docs/portfolio-investments/portfolio-metrics-explained#time-weighted-and-money-weighted-return). Les rendements se mesurent à partir de ce jour : ce qui s’est passé avant n’en fait pas partie.
+- Le prix de revient est ce que le fichier dit que vous avez payé. Vérifiez-le donc : la plus-value latente se mesure par rapport à lui.
+
+### Actifs qui ont déjà des ordres [#assets-that-already-have-trades]
+
+Si le portefeuille a déjà des achats ou des ventes d’un actif du fichier, un achat d’ouverture en plus compterait la position deux fois. Ces lignes sont listées avec un avertissement et **ignorées par défaut**. Activez une ligne pour l’importer quand même, par exemple quand les ordres existants concernent une position que vous aviez vendue avant d’en racheter. Les lignes d’actifs sans ordres s’importent comme d’habitude.
+
+Importer deux fois le même fichier de positions dans le même portefeuille, avec le même choix de courtier, est repéré comme un doublon tant que chaque ligne tombe à la même date. Une ligne sans date d’acquisition prend la date de référence : avec une autre date de référence, ce n’est donc pas un doublon ; elle est alors listée avec l’avertissement ci-dessus et ignorée par défaut.
+
+## Importer des actifs manuels [#import-manual-assets]
+
+Les actifs manuels ne font pas partie d’un portefeuille : ils comptent dans votre patrimoine net à la valeur que vous fixez. Consultez [Logements, véhicules et autres actifs](/fr/docs/portfolio-investments/manual-assets).
+
+1. Choisissez **Actifs manuels** dans la fenêtre d’import, ou **Importer un CSV** sur la page Actifs.
+2. **Télécharger le modèle** vous donne le fichier ; remplissez une ligne par actif :
+
+| Colonne | Obligatoire | Remarques |
+| --- | --- | --- |
+| Nom | Oui | |
+| Sorte | Oui | `property`, `vehicle`, `valuable` ou `other`. |
+| Valeur | Oui | Dans la devise de l’actif. |
+| Date d’évaluation | Non | `YYYY-MM-DD`. Vide signifie aujourd’hui. |
+| Devise | Oui | Un code de trois lettres, comme `EUR`. |
+| Privé | Non | `yes` garde l’actif pour vous ; vide ou `no` le partage avec votre foyer. |
+
+3. Envoyez le fichier. WonderMoney vérifie chaque ligne et liste celles à corriger, par numéro.
+4. Choisissez **Importer**. Chaque actif est créé avec cette valeur comme première évaluation, et il est à vous, exactement comme si vous l’aviez ajouté à la main. Si une ligne ne peut pas être importée, aucune ne l’est.
+
+Le modèle des actifs manuels lit un fichier CSV de 500 actifs au plus.
+
+## Vérifier avant tout enregistrement [#review-before-anything-is-saved]
+
+Rien n’est ajouté à un portefeuille avant que vous ne choisissiez **Confirmer l’import**. Avant cela :
+
+- **Association des colonnes.** WonderMoney propose une association à partir des en-têtes du fichier ; vérifiez-la et complétez ce qui manque. Si vous avez déjà importé un fichier de la même présentation sans ligne non valide, vos choix de cette fois-là sont remplis, avec la devise et la façon dont le fichier distingue les achats des ventes. Si le fichier n’indique pas quels ordres sont des achats et lesquels sont des ventes, même quand il ne contient que des achats, choisissez-le sous **Type de transaction**. Si toutes les lignes sont des achats ou toutes des ventes, ce choix ne vaut que pour ce fichier, et l’import suivant le demande à nouveau. Sur le web, c’est possible pour tout fichier, et dans l’application mobile à partir de la version 1.0.31. Les versions plus anciennes de l’application ne peuvent utiliser pour cela qu’une colonne du fichier : importez donc sur le web un fichier qui n’en a pas. Quand les en-têtes ne suffisent pas et que l’IA a besoin d’une adresse e-mail vérifiée, l’import l’indique : vérifiez votre adresse et choisissez **Réessayer l’association**, sans envoyer à nouveau le fichier.
+- **Vérification des actifs.** Une ligne dont l’actif n’a pas pu être reconnu avec certitude passe par la vérification des actifs. Choisissez le bon titre parmi les suggestions, cherchez un autre symbole ou ignorez le groupe.
+- **Résumé.** Les lignes non valides (une quantité absente, une date illisible, future ou antérieure à 1900) et les doublons de lignes déjà importées sont comptés et laissés de côté. Pour un fichier d’ordres, vous voyez aussi combien d’achats, de ventes et de dividendes seront importés, ce qui distingue un achat d’une vente, et toute devise utilisée pour chaque ligne.
+- **Ordres exécutés en plusieurs fois.** Les lignes qui partagent l’identifiant de transaction du courtier mais diffèrent par la date, la quantité, le prix ou le sens sont des ordres distincts, tout comme des lignes identiques sans identifiant. Une ligne répétée en entier avec le même identifiant compte comme un doublon. Importer plus tard un autre fichier, avec plus de lignes ou seulement les plus récentes, n’ajoute que les ordres qui n’y sont pas encore, quel que soit l’ordre dans lequel il les liste.
+- **Ordres du même jour.** Ils gardent l’ordre du fichier, lu à l’envers quand le fichier commence par les plus récents, ou suivent l’heure quand la colonne de la date la contient. Sans heures, une vente qui vendrait plus que ce que vous déteniez à ce moment-là utilise des actions achetées plus loin dans la liste le même jour.
+- **Lignes qui ne sont ni un achat ni une vente.** L’argent versé ou retiré, les frais, les intérêts, l’impôt retenu, les divisions d’actions, les transferts sans actions, les conversions de devises et les dépenses par carte, comme les dépôts et les intérêts sur les liquidités de Trading 212, sont laissés de côté sans bloquer l’import. Le résumé en indique le nombre pour chaque sorte.
+
+## Pour de bons résultats [#best-results]
+
+- Utilisez un export récent du courtier.
+- Si possible, gardez un portefeuille par compte chez un courtier.
+- Préférez les ISIN : ils correspondent à un seul titre, alors qu’un symbole peut exister sur plusieurs places boursières.
+- Vérifiez les quantités, les dates, les prix et les devises du fichier avant de l’envoyer.
+
+## Erreurs courantes [#common-mistakes]
+
+- Importer un fichier de positions dans un portefeuille qui contient déjà les mêmes ordres : l’avertissement le repère, mais seulement pour les actifs du fichier.
+- Importer un historique d’ordres comme des positions actuelles, ou l’inverse.
+- Laisser vide la colonne de la devise quand le fichier en contient plusieurs.
+- Supposer que tous les courtiers donnent les mêmes noms à leurs colonnes.
+
+## Pages liées [#related-pages]
+
+- [Portefeuille et investissements](/fr/docs/portfolio-investments)
+- [Créer un portefeuille](/fr/docs/portfolio-investments/create-portfolio)
+- [Ajouter des transactions au portefeuille](/fr/docs/portfolio-investments/add-portfolio-transactions)
+- [Comprendre les chiffres du portefeuille](/fr/docs/portfolio-investments/portfolio-metrics-explained)
+- [Logements, véhicules et autres actifs](/fr/docs/portfolio-investments/manual-assets)
+- [Résoudre un problème d’import de portefeuille](/fr/docs/portfolio-investments/troubleshoot-portfolio-imports)

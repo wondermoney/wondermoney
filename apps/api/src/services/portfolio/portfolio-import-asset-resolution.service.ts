@@ -18,6 +18,7 @@ import {
 } from './portfolio-import-asset-resolution.utils';
 import { applyExistingTradesRule, countExistingTradeRows, isPositionsSession, resetExistingTradesSkips } from './portfolio-import-positions';
 import { buildImportSessionSummary, canConfirm } from './portfolio-import-session-state';
+import portfolioImportSessionService from './portfolio-import-session.service';
 
 export interface AssetSearchCandidate {
   Code?: string;
@@ -82,6 +83,7 @@ class PortfolioImportAssetResolutionService {
     ].includes(session.status)) {
       throw new ConflictError('Import session assets cannot be resolved');
     }
+    const statusBefore = session.status;
 
     const rows = await DI.em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { populate: ['assetGroupKey', 'financialAssetKey'] });
 
@@ -329,7 +331,7 @@ class PortfolioImportAssetResolutionService {
     session.summaryJson['canConfirm'] = canConfirm(session);
 
     persisted.push(session);
-    await DI.em.persist(persisted).flush();
+    await portfolioImportSessionService.saveIfStill(session, statusBefore, persisted);
 
     return { ambiguousGroups, matchedGroups, providerErrorGroups, status: session.status, totalGroups, unmatchedGroups };
   }

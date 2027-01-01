@@ -98,16 +98,16 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
       }),
     [t, locale, selectableAccounts, currencies],
   );
-  const defaultAccountId =
-    accounts.length === 1 &&
-    selectableAccounts.some(
-      (account) => account.accountKey === accounts[0].accountKey,
-    )
-      ? accounts[0].accountKey.toString()
-      : "";
-  const autoSelectedAccountIdRef = useRef<string | undefined>(
-    defaultAccountId || undefined,
-  );
+  // A default is for a new entry only. A link for an account that can no longer be
+  // edited must never start an entry for a different account.
+  const defaultAccount =
+    accounts.length === 1
+      ? selectableAccounts.find(
+          (account) => account.accountKey === accounts[0].accountKey,
+        )
+      : selectableAccounts.length === 1
+        ? selectableAccounts[0]
+        : undefined;
 
   // These two fields come and go while the form keeps their amounts.
   const originalSum = useState<SettledSum | null>(null);
@@ -116,7 +116,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      accountId: defaultAccountId,
+      accountId: defaultAccount?.accountKey.toString() ?? "",
       transactionDate: ocrData?.transactionDate
         ? receiptDate(ocrData.transactionDate)
         : new Date(),
@@ -194,39 +194,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     value: account.accountKey.toString(),
   }));
 
-  useEffect(() => {
-    const onlyAccountId = defaultAccountId
-      ? defaultAccountId
-      : selectableAccounts.length === 1
-        ? selectableAccounts[0].accountKey.toString()
-        : undefined;
-    const currentAccountId = getValues("accountId");
-    const currentAccountIsAvailable = selectableAccounts.some(
-      (account) => account.accountKey.toString() === currentAccountId,
-    );
-
-    if (onlyAccountId) {
-      if (
-        !currentAccountId ||
-        currentAccountId === autoSelectedAccountIdRef.current ||
-        !currentAccountIsAvailable
-      ) {
-        setValue("accountId", onlyAccountId);
-        autoSelectedAccountIdRef.current = onlyAccountId;
-      }
-      return;
-    }
-
-    if (
-      currentAccountId &&
-      (!currentAccountIsAvailable ||
-        currentAccountId === autoSelectedAccountIdRef.current)
-    ) {
-      setValue("accountId", "");
-    }
-
-    autoSelectedAccountIdRef.current = undefined;
-  }, [defaultAccountId, selectableAccounts, getValues, setValue]);
   const transactionMerchantsOptions =
     transactionMerchantsData?.transactionMerchants
       .map((transactionMerchant) => ({
@@ -285,6 +252,14 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   const formAccount = selectableAccounts.find(
     (account) => account.accountKey.toString() === selectedAccount,
   );
+  // A refresh can remove the selected account or make it read-only. Keep what was
+  // typed, including the currency, and require a fresh choice even if just one remains.
+  const lostSelection = Boolean(selectedAccount && !formAccount);
+  if (lostSelection && !hasOwnCurrency) setHasOwnCurrency(true);
+  useEffect(() => {
+    if (lostSelection) setValue("accountId", "");
+  }, [lostSelection, setValue]);
+
   const accountCurrency = configsData?.currencies.find(
     (currency) => currency.code === formAccount?.currencyKey.code,
   );

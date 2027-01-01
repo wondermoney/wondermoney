@@ -170,7 +170,7 @@ export default function PortfolioClient({
                 }}
               />
             )}
-            <WritersOnly>
+            <WritersOnly formOpen={isAddTransactionOpen}>
               <PortfolioTransactionAddModal
                 isOpen={isAddTransactionOpen}
                 setOpen={setIsAddTransactionOpen}

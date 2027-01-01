@@ -58,6 +58,7 @@ import {
   toShareRequest,
 } from "@/lib/expense-group/expense-group";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useStaysOpen } from "@/lib/household/useStaysOpen";
 import { cn } from "@/lib/utils";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -677,11 +678,12 @@ export function TransactionExpenseGroupField({
   const t = useTranslations("expenseGroups.share");
   const tRoot = useTranslations();
   const { canWrite } = useHouseholdWriteAccess();
-  const readOnly = !canWrite;
   const sharedKey = sharedGroupOf(transaction);
   const blocker = groupShareBlocker(transaction);
   const groupsQuery = useExpenseGroups();
   const [picking, setPicking] = useState(false);
+  const staysOpen = useStaysOpen(picking, canWrite);
+  const readOnly = !canWrite && !staysOpen;
 
   // Nothing to show: it cannot be shared, or a viewer could not share it.
   if (

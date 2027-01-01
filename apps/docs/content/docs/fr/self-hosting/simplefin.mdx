@@ -1,0 +1,70 @@
+---
+title: SimpleFIN pour les banques des États-Unis et du Canada
+description: Permettez aux personnes de votre instance de synchroniser des comptes bancaires des États-Unis et du Canada avec SimpleFIN Bridge, et découvrez ce que le serveur conserve et appelle alors.
+---
+
+Enable Banking connecte des banques en Europe. Pour les banques des États-Unis et du Canada, une instance auto-hébergée peut aussi proposer [SimpleFIN Bridge](https://bridge.simplefin.org/), un agrégateur bancaire payant, en lecture seule, auquel chaque personne s’abonne elle-même. WonderMoney n’est pas affilié à SimpleFIN.
+
+SimpleFIN est désactivé jusqu’à ce que la personne qui gère le serveur l’active. Le service hébergé de WonderMoney ne le propose pas.
+
+<Callout type="info" title="Une intégration récente">
+  L’intégration suit le [protocole SimpleFIN](https://www.simplefin.org/protocol.html) public et est testée avec des réponses enregistrées, pas encore avec un vrai compte SimpleFIN. Si une synchronisation vous semble fausse, [ouvrez un ticket](https://github.com/wondermoney/wondermoney/issues).
+</Callout>
+
+## L’activer [#turn-it-on]
+
+Ajoutez `simplefin` à `BANK_PROVIDERS` dans `.env`, et gardez `enable_banking` dans la liste si vos utilisateurs connectent aussi des banques européennes :
+
+```sh
+BANK_PROVIDERS=enable_banking,simplefin
+```
+
+Lancez ensuite `docker compose up -d`. L’API et le worker la lisent tous les deux ; sur Kubernetes, définissez `config.BANK_PROVIDERS` dans vos valeurs. `GET /v1/instance` liste alors `simplefin` dans `features.bankSyncProviders`, et les applications web et mobile affichent **Connecter avec SimpleFIN**. Consultez [Synchronisation bancaire](/fr/docs/self-hosting/configure#bank-sync) pour le réglage lui-même.
+
+SimpleFIN a aussi besoin de `CREDENTIAL_ENCRYPTION_KEY_V1`, que crée l’installation. Sans elle, la connexion est refusée avant que le jeton de configuration ne soit utilisé, car un jeton ne fonctionne qu’une fois.
+
+| Réglage | Ce qu’il fait |
+|---|---|
+| `SIMPLEFIN_BRIDGE_HOSTS` | Les hôtes que le serveur peut appeler pour SimpleFIN, séparés par des virgules. Vide signifie SimpleFIN Bridge, `bridge.simplefin.org` et `beta-bridge.simplefin.org`. Définissez-le seulement pour utiliser un autre serveur qui parle le protocole SimpleFIN : il remplace la liste par défaut, ajoutez donc aussi les hôtes de Bridge si vous les voulez toujours. Définissez-le sur l’API et le worker |
+| `BANK_SYNC_MIN_INTERVAL_HOURS` | Le nombre minimal d’heures entre deux synchronisations automatiques d’une même connexion, 20 par défaut. SimpleFIN Bridge s’attend à environ 24 requêtes par jour ou moins pour chaque jeton, et la valeur par défaut limite une connexion à une ou deux. Ne la baissez pas beaucoup |
+
+## Connecter vos banques [#connect-your-banks]
+
+1. Sur [SimpleFIN Bridge](https://bridge.simplefin.org/), créez un compte, connectez vos banques et créez un jeton de configuration.
+2. Dans WonderMoney, choisissez **Connecter avec SimpleFIN**, dans les réglages sur le web ou dans la partie bancaire de l’application mobile, et collez le jeton.
+3. WonderMoney échange le jeton auprès de SimpleFIN et reçoit une adresse d’accès privée, qu’il conserve chiffrée. Vos comptes et vos transactions apparaissent après la première synchronisation.
+
+Un jeton de configuration ne fonctionne qu’une fois. Si WonderMoney indique que le jeton a déjà été utilisé et que ce n’était pas par vous, quelqu’un d’autre l’a peut-être : désactivez-le dans SimpleFIN Bridge et créez-en un nouveau.
+
+Une connexion appartient au membre qui l’a faite. Personne d’autre ne peut voir son historique de synchronisation ni la déconnecter.
+
+## Comment fonctionne la synchronisation [#how-syncing-works]
+
+- **Une requête par synchronisation.** SimpleFIN renvoie tous les comptes, soldes et transactions d’une connexion en une seule réponse : chaque synchronisation fait donc une requête.
+- **Historique.** La première synchronisation lit les 89 derniers jours, car SimpleFIN Bridge fournit au plus 90 jours par requête. Les suivantes lisent à partir d’une semaine avant la dernière synchronisation réussie, pour ne pas manquer les transactions comptabilisées en retard.
+- **Calendrier.** Le worker synchronise chaque connexion automatiquement, au plus une fois toutes les `BANK_SYNC_MIN_INTERVAL_HOURS` heures.
+- **Les transactions en attente** arrivent comme telles et deviennent comptabilisées quand la banque les comptabilise, sans doublon.
+- **Les soldes** sont le solde comptabilisé et le solde disponible qu’indique SimpleFIN, à la date qu’il leur donne.
+- **Les problèmes signalés par SimpleFIN**, comme une banque qui demande de se reconnecter dans SimpleFIN Bridge, apparaissent dans l’historique de synchronisation de la connexion sous forme d’un message clair. Réglez-les dans SimpleFIN Bridge, et la synchronisation suivante reprend la banque.
+
+## Révoquer ou déconnecter [#revoke-or-disconnect]
+
+- **Désactivé dans SimpleFIN Bridge.** SimpleFIN refuse la synchronisation suivante, et la connexion s’affiche comme révoquée et cesse de se synchroniser. Pour reprendre, créez un nouveau jeton de configuration et connectez-vous avec lui.
+- **Déconnecté dans WonderMoney.** L’accès conservé est détruit aussitôt : plus rien ne peut donc synchroniser la connexion. WonderMoney ne peut pas désactiver le jeton à votre place : désactivez-le aussi dans SimpleFIN Bridge.
+
+## Confidentialité et sécurité [#privacy-and-security]
+
+- **Ce qui est conservé.** L’adresse d’accès que renvoie SimpleFIN, qui contient les identifiants de vos données SimpleFIN, est chiffrée avec AES-256-GCM sous `CREDENTIAL_ENCRYPTION_KEY_V1`, avec le nom du serveur vers lequel elle pointe. Elle n’est jamais montrée à personne ni écrite dans un journal, et le jeton de configuration lui-même n’est pas conservé. Les comptes, les soldes et les transactions qu’elle apporte sont conservés comme toutes les autres données bancaires.
+- **Lecture seule.** SimpleFIN ne donne qu’un accès en lecture : il ne peut ni déplacer de l’argent ni faire des paiements.
+- **Qui appelle SimpleFIN.** L’API, pour échanger le jeton quand quelqu’un se connecte, et le worker, qui fait les synchronisations. Chaque synchronisation porte les identifiants de la connexion et demande ses comptes et ses transactions ; rien n’est envoyé sur vos autres utilisateurs. Consultez [Ce qu’envoie votre instance](/fr/docs/self-hosting/configure#what-your-instance-sends).
+- **Une protection contre les jetons piégés.** Un jeton de configuration est une adresse codée, choisie par la personne qui l’a créé. Avant chaque requête, le serveur vérifie donc l’adresse : elle doit être en `https` sur le port 443, son hôte doit figurer dans `SIMPLEFIN_BRIDGE_HOSTS` (ou parmi les hôtes de SimpleFIN Bridge quand il est vide), elle ne doit pas être une adresse IP, et chaque adresse vers laquelle l’hôte est résolu doit être publique, jamais de bouclage, privée, de lien local ou de l’espace partagé des opérateurs (CGNAT). Les redirections ne sont pas suivies. Un jeton qui pointe ailleurs est refusé : il ne peut donc pas amener votre serveur à atteindre son propre réseau.
+
+Si vous proposez SimpleFIN, indiquez-le dans votre politique de confidentialité : les données bancaires de vos utilisateurs arrivent sur votre serveur par SimpleFIN Bridge, selon les conditions propres à SimpleFIN.
+
+## Limites [#limits]
+
+- SimpleFIN Bridge couvre des banques des États-Unis et du Canada, et c’est un abonnement payant que chaque personne prend auprès de SimpleFIN.
+- La première synchronisation remonte à 89 jours. L’historique plus ancien n’est pas récupéré.
+- Les comptes dans une devise particulière (sans code ISO 4217, comme des points de fidélité) sont laissés de côté, et l’historique de synchronisation de la connexion indique qu’un compte l’a été à cause de sa devise.
+- Les positions d’investissement ne sont pas encore importées ([ticket nº 22](https://github.com/wondermoney/wondermoney/issues/22)).
+- Le service hébergé de WonderMoney ne propose pas SimpleFIN.

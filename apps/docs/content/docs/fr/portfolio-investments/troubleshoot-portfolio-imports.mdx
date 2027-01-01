@@ -1,0 +1,45 @@
+---
+title: Résoudre un problème d’import de portefeuille
+description: Corrigez les problèmes courants de l’import CSV d’un portefeuille.
+---
+
+Si un import échoue ou si les chiffres ne semblent pas justes, suivez les vérifications ci-dessous.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/troubleshoot-portfolio-imports-error.png"
+  alt="Fenêtre Importer des transactions à l’étape de vérification, indiquant que les colonnes obligatoires n’ont pas pu être identifiées, avec tous les champs du portefeuille encore sans association."
+  caption="Quand WonderMoney ne peut pas identifier les colonnes du fichier, l’import s’arrête à l’étape d’association pour que vous les associiez avant de continuer."
+  width={1440}
+  height={900}
+/>
+
+## Problèmes courants [#common-issues]
+
+- Le fichier n’est pas un export CSV, XLS ou XLSX du courtier.
+- Des colonnes obligatoires manquent.
+- Les symboles ou les identifiants ne correspondent pas à la liste des actifs.
+- Les mêmes lignes ont été importées plus tôt.
+- La devise ou les séparateurs décimaux ne correspondent pas au format du fichier.
+
+## Que faire [#what-to-do]
+
+1. Exportez à nouveau le fichier depuis le courtier.
+2. Vérifiez que vous importez dans le bon portefeuille.
+3. Cherchez dans l’aperçu des doublons ou des valeurs absentes.
+4. Corrigez le fichier d’origine si des dates, des quantités ou des devises sont fausses.
+5. Ne relancez l’import qu’une fois l’aperçu correct.
+
+## Des ventes enregistrées comme des achats [#sales-saved-as-buys]
+
+Certains courtiers ne signalent une vente que par un signe plus ou moins. Avant la mise à jour de janvier 2027, WonderMoney pouvait lire ce signe à l’envers et enregistrer des ventes comme des achats. Les ordres déjà enregistrés ne sont pas corrigés. Supprimez d’abord ceux qui sont faux, puis importez à nouveau le fichier : si vous l’importez sans les supprimer, les ventes s’ajoutent à côté des faux achats.
+
+## Quand contacter l’assistance [#when-to-contact-support]
+
+Contactez l’assistance si le fichier est valable mais que l’import le refuse toujours, ou si les lignes s’importent bien mais que les positions obtenues sont clairement fausses.
+
+
+## Pages liées [#related-pages]
+
+- [Portefeuille et investissements](/fr/docs/portfolio-investments)
+- [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv)
+- [Ajouter des transactions au portefeuille](/fr/docs/portfolio-investments/add-portfolio-transactions)

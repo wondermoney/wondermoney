@@ -1,0 +1,129 @@
+---
+title: Confidentialité des données
+description: Découvrez comment WonderMoney conserve et utilise les données personnelles et financières.
+---
+
+WonderMoney conserve les données de votre compte dans le foyer qui lui est associé. Le foyer regroupe les comptes, les réglages et les données qui lui appartiennent.
+
+WonderMoney utilise un accès bancaire en lecture seule pour les comptes connectés. Il ne peut ni déplacer de l’argent, ni lancer des paiements, ni modifier les données de votre banque. WonderMoney est gratuit, n’affiche pas de publicité et ne vend pas les données financières de ses utilisateurs.
+
+<DocsImage
+  src="/images/docs/settings-security-privacy/data-privacy-connections.png"
+  alt="Section des connexions bancaires montrant où se gèrent les services connectés et leur accès en lecture seule."
+  caption="La section des connexions bancaires est l’endroit où vous contrôlez l’accès en lecture seule lié à votre compte."
+  width={1192}
+  height={900}
+/>
+
+## Comment fonctionne le consentement [#how-consent-works]
+
+Créer un compte, c’est accepter les conditions d’utilisation et la politique de confidentialité. L’assistant IA a son propre accord, enregistré avec votre compte : consultez [Accord pour l’assistant IA](/fr/docs/settings-security-privacy/ai-assistant-consent).
+
+## Statistiques et rapports d’erreur [#analytics-and-crash-reports]
+
+Sur le service hébergé, les statistiques d’utilisation (PostHog) et les rapports d’erreur (Sentry) sont actifs par défaut sur le site wonder.money, dans l’application web et dans l’application mobile. Rien ne le demande avant ; vous pouvez désactiver chacun à tout moment, et la [politique de confidentialité](/about/privacy-policy) (en anglais) indique la base juridique. Google Tag Manager et la mesure de la publicité sont désactivés, sauf si vous les activez.
+
+| Où | À désactiver dans | Où le choix est conservé |
+|---|---|---|
+| Site wonder.money | [**Paramètres de mesure d’audience**](https://wonder.money/fr#analytics-settings), aussi en lien en bas de chaque page : désactivez **Mesure d’audience**, puis sélectionnez **Enregistrer mes choix** | Ce navigateur |
+| Application web | **Réglages → Confidentialité → Statistiques d’utilisation et rapports d’erreur** : **Statistiques d’utilisation** et **Rapports d’erreur** | Votre compte, donc tous les navigateurs et l’application mobile, et ce navigateur |
+| Application mobile | **Plus → Réglages → Confidentialité** : **Statistiques d’utilisation** et **Rapports d’erreur** | Votre compte et l’appareil |
+
+- Les **statistiques d’utilisation** des applications envoient le nom de chaque écran que vous ouvrez, jamais son adresse, et une liste courte et fixe d’étapes, comme terminer la prise en main ou un import, ou un import qui s’est arrêté, avec une catégorie fixe pour la raison ([la liste complète](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). Quand vous ouvrez l’application web depuis un lien de l’un des e-mails facultatifs, comme le résumé de la semaine, l’un de ces événements indique de quel e-mail il s’agissait ; le lien nomme l’e-mail de la même façon pour tout le monde, et nous ne suivons pas si vous ouvrez un e-mail. L’enregistrement des sessions et l’identification par e-mail sont désactivés. Tant que votre session est ouverte, les événements portent un identifiant aléatoire de votre compte, jamais votre adresse e-mail ni votre nom ; avant cela, un identifiant aléatoire qui dure jusqu’à ce que la page soit rechargée ou l’application fermée, car PostHog ne garde aucun identifiant dans le stockage de l’application. Quand vous créez un compte dans l’application web, l’identifiant de la page d’inscription est relié au nouveau compte : les étapes de cette inscription sont donc comptées avec lui. Le même interrupteur couvre les **événements de service** ci-dessous.
+- Les **rapports d’erreur** envoient l’erreur et l’endroit du code où elle s’est produite, avec les versions du navigateur ou de l’application, de l’appareil et du système. Dans l’application web, ils comprennent un court enregistrement de l’écran dans les instants qui précèdent l’erreur, avec tous les textes, les champs et les images masqués, et jamais des pages d’invitation à un foyer, de désabonnement ou de réinitialisation du mot de passe, ni de la page d’autorisation où vous permettez à un client d’IA comme ChatGPT de se connecter ; l’application mobile n’envoie ni captures d’écran ni enregistrements. Ils ne sont jamais reliés à votre compte. Nos serveurs signalent leurs propres erreurs, quel que soit votre choix.
+- Avant votre connexion, une application suit le dernier choix fait dans ce navigateur ou sur cet appareil, et l’envoi est actif si aucun n’a été fait. Tant que votre session est ouverte, le choix de votre compte s’applique (dans un navigateur ou sur un appareil qui ne contient pas encore de choix, rien ne démarre avant qu’il n’ait été lu), et l’application en garde une copie sur l’appareil pour qu’il s’applique dès le début de la visite suivante et après votre déconnexion. Si vous aviez refusé l’ancienne demande de statistiques dans l’application web, les statistiques restent désactivées dans ce navigateur jusqu’à ce que vous les y activiez.
+- **Google Tag Manager** ne se charge dans l’application web que si vous l’activez dans **Réglages → Confidentialité**, et seulement dans ce navigateur. L’interrupteur n’apparaît que sur un serveur qui a un conteneur configuré.
+- Un serveur auto-hébergé n’envoie rien au PostHog ni au Sentry de WonderMoney. Son application web ne charge les statistiques ou les rapports d’erreur que si la personne qui le gère les configure (consultez [Statistiques](/fr/docs/self-hosting/configure#analytics)), et l’application mobile n’envoie des événements d’utilisation et des rapports d’erreur que lorsqu’elle est connectée au serveur pour lequel elle a été conçue.
+
+### Le site wonder.money [#the-wondermoney-website]
+
+Le site n’affiche pas de bannière. PostHog se charge à votre première visite et compte les pages vues et, sur les outils gratuits et les listes de ressources, l’outil que vous avez utilisé et l’entrée de la liste ou l’étape suivante que vous avez suivie, sous le nom de la page, jamais avec les montants que vous saisissez dans un outil. PostHog garde un identifiant aléatoire de votre navigateur dans un cookie et dans le stockage du navigateur, pendant un an au plus. Désactiver **Mesure d’audience** dans **Paramètres de mesure d’audience** l’arrête, supprime cet identifiant et le stockage de PostHog du navigateur, et le choix est retenu dans ce navigateur : PostHog ne se charge donc pas lors des visites suivantes. Si vous aviez refusé la mesure d’audience dans l’ancienne bannière du site, ce choix vaut toujours. **Publicité**, dans le même panneau, est désactivé sauf si vous l’activez : cela charge Google Tag Manager, avec les identifiants de campagne et de Meta qui mesurent la publicité.
+
+Un lien d’une page d’outil ou de liste vers la création d’un compte nomme la page. Sauf si vous avez désactivé les statistiques dans l’application web, il enregistre cette page avec l’inscription de votre compte, et les événements de votre premier budget et de votre premier objectif peuvent lui être attribués. C’est ainsi que nous voyons quels outils gratuits amènent des personnes à utiliser WonderMoney. Rien n’est enregistré quand les statistiques sont désactivées d’un côté ou de l’autre, et le nom de la page est conservé dans le service de statistiques, pas dans votre compte ni dans son export.
+
+À partir de la version 1.0.31, l’application Android du service hébergé peut aussi enregistrer la page, pour un nouveau compte créé par e-mail, avec Google ou avec l’authentification unique. Une fois que le serveur a confirmé que le compte est nouveau, l’application demande à Google Play quel lien a mené à l’installation, et n’envoie avec l’inscription de votre compte que le nom d’une page qu’elle reconnaît. Elle ne le demande pas quand **Statistiques d’utilisation** est désactivé sur ce téléphone.
+
+Les pages vues de PostHog sur le site enregistrent aussi, comme elles l’ont toujours fait, la page qui vous y a mené et les paramètres de campagne du lien. Le site lui-même détermine seulement de laquelle de cinq grandes sortes d’endroits il s’agissait : un assistant d’IA, un moteur de recherche, un réseau social, aucun autre site (une visite directe) ou tout autre site. En dehors du stockage propre à PostHog et de vos choix, cette sorte est la seule chose que le site garde dans votre navigateur, pour le reste de la visite dans cet onglet. Son lien pour créer un compte la transmet à l’application web, qui l’ajoute à l’inscription de votre compte à la même condition que le nom de la page. C’est ainsi que nous voyons combien de personnes viennent des assistants d’IA. Le lien porte aussi l’identifiant aléatoire que PostHog a donné à votre navigateur sur le site : sauf si les statistiques sont désactivées dans l’application web ou pour votre compte, le serveur indique à PostHog, à la création de votre compte, que cet identifiant et votre compte sont la même personne. Les visites du site qui ont mené à votre inscription sont donc comptées avec les événements de votre compte. Dès lors, les visites du site faites dans ce navigateur, avant et après votre inscription, sont reliées à votre compte. Le navigateur garde l’identifiant pendant un an au plus : sur un ordinateur que vous partagez, les visites d’une autre personne comptent donc aussi avec votre compte. Pour l’arrêter, désactivez **Mesure d’audience** dans **Paramètres de mesure d’audience** sur le site, ce qui supprime l’identifiant, ou effacez les données du site dans votre navigateur, ce qui lui donne un nouvel identifiant.
+
+### Événements de service [#service-events]
+
+Sur le service hébergé, l’API envoie aussi une liste courte et fixe d’**événements de service** : votre inscription ou votre connexion, que vous avez utilisé WonderMoney un jour donné (au plus une fois par jour pour le web, le mobile et l’API, en indiquant seulement lequel), que vous avez créé un compte, un budget, un objectif ou un portefeuille, que vous avez ajouté à la main une transaction à un portefeuille (avec son type, comme un achat ou un dividende), que vous avez terminé un import, ou qu’il s’est arrêté en cours de route après l’import de quelques lignes (avec le format du fichier et, s’il s’est arrêté ou si une ligne a été refusée, combien de lignes l’ont été, sous forme d’une fourchette comme 2 à 9, et une catégorie fixe pour la cause principale), comment s’est passée une connexion ou une synchronisation bancaire (avec le fournisseur et une catégorie fixe d’erreur), que vous avez invité quelqu’un dans votre foyer ou en avez rejoint un (avec le rôle, jamais l’adresse), que vous avez connecté ou déconnecté un client d’IA (en indiquant seulement ChatGPT, Claude, local ou autre), et que vous avez supprimé votre compte. Ils portent aussi le pays de votre inscription, sous forme d’un code de deux lettres déterminé sur le serveur à partir de l’adresse réseau de votre inscription avec la base de données hors ligne de DB-IP ; l’adresse elle-même n’est jamais conservée. Les comptes de notre équipe, et tout compte dont l’adresse commence par `test+`, sont marqués comme internes pour que nous puissions les laisser hors des chiffres ; l’adresse n’est pas envoyée. Ils sont associés à un identifiant aléatoire de votre compte, jamais à votre adresse e-mail ni à votre nom, et ne portent ni montants, ni soldes, ni noms, ni autre contenu. Ils nous disent si le service fonctionne et quelles parties sont utilisées. Pour vous y opposer, désactivez **Statistiques d’utilisation** dans **Réglages → Confidentialité** sur le web ou **Plus → Réglages → Confidentialité** dans l’application mobile : le choix est enregistré avec votre compte, il couvre donc toutes les applications, et les événements pas encore envoyés sont supprimés. Un serveur auto-hébergé n’en envoie aucun, sauf si la personne qui le gère définit `ANALYTICS_OUTBOX_MODE=live`.
+
+## Fonctionnalités d’IA [#ai-features]
+
+Chaque fonctionnalité d’IA est facultative, et vous pouvez toutes les désactiver pour votre compte, quelle que soit la configuration de ce serveur. Activez **Réglages > Confidentialité > Masquer les fonctionnalités d’IA** (dans l’application mobile, **Plus > Réglages > Confidentialité**, ou **Plus > Réglages > Apparence** dans la version 1.0.30 et les versions antérieures) pour :
+
+- masquer le bouton de l’assistant et son panneau, et **Assistant** dans l’application mobile ;
+- masquer la lecture des reçus et l’import de relevés PDF ;
+- masquer l’association des colonnes par l’IA : un import propose toujours des colonnes à partir d’une association que vous avez enregistrée ou des noms des colonnes, et vous demande de choisir les autres ;
+- éviter que l’e-mail du résumé du mois ne soit reformulé par un modèle : il arrive toujours, avec les mêmes faits en phrases simples ;
+- garder vos transactions en dehors de la catégorisation par l’IA.
+
+Tant que l’interrupteur est activé, le serveur refuse pour votre compte l’assistant, la lecture des reçus, l’import de relevés PDF et l’association des colonnes par l’IA, pas seulement les boutons de l’application. Le désactiver les rétablit, y compris l’accord déjà donné pour l’assistant. Ce choix n’appartient qu’à vous : les autres personnes de votre foyer gardent le leur.
+
+## À contrôler [#what-to-review]
+
+- À quel foyer appartiennent les données de votre compte
+- Les réglages de confidentialité de chaque compte, et s’ils correspondent à l’accès que vous voulez
+- Vos **Paramètres de mesure d’audience** sur le site wonder.money, dans chaque navigateur que vous utilisez, et **Statistiques d’utilisation** et **Rapports d’erreur** dans **Réglages → Confidentialité**
+- Si les services connectés sont encore actifs
+- Si l’accès bancaire connecté est encore nécessaire
+
+## Exporter vos données [#export-your-data]
+
+**Réglages > Confidentialité > Exporter toutes les données**, sur le web et dans l’application mobile (**Plus > Réglages > Sécurité** dans la version 1.0.30 et les versions antérieures), télécharge tout ce que vous pouvez voir dans votre foyer, sous forme d’un fichier zip nommé `wondermoney-export-YYYY-MM-DD.zip` :
+
+- `data/` : un fichier JSON par sorte de données : les membres du foyer (les autres membres seulement par leur prénom et leur rôle), les comptes (avec leur partage : partagés avec le foyer, ou privés et qui peut les voir ou les modifier), les transactions, les catégories et leurs réglages, les commerçants, les tags, les répartitions de transactions, les remboursements reliés aux dépenses qu’ils compensent, les groupes de dépenses partagées avec leurs membres, leurs dépenses et leurs règlements, les règles, les paiements récurrents, les budgets, les objectifs, les prêts, les actifs évalués à la main et leurs évaluations, les adresses publiques et les avoirs des portefeuilles de cryptomonnaies, les portefeuilles et leurs transactions, les réglages de relevé des cartes de crédit, les paiements en plusieurs fois et leurs échéanciers, les taux de change et les cours manuels propres au foyer, votre liste de suivi et vos préférences (devise, langue, notifications par e-mail, votre disposition du tableau de bord, les objectifs choisis à la configuration, l’avancement de votre bilan hebdomadaire, et si les fonctionnalités d’IA et les fonctionnalités expérimentales sont activées). Les lignes se renvoient les unes aux autres par des identifiants qui n’ont de sens que dans l’export.
+- `csv/` : les transactions, les comptes, les transactions de portefeuille et les positions actuelles, pour les tableurs. Les montants utilisent un point comme séparateur décimal et les dates s’écrivent `YYYY-MM-DD`. Le cours actuel d’une position garde les décimales que cote le marché : il peut donc en avoir plus de deux.
+- `manifest.json` : la version du format, la date de l’export, et le nombre de lignes et une somme de contrôle SHA-256 pour chaque fichier.
+
+Ce qui n’est pas inclus :
+
+- Les comptes privés d’autres membres qui ne sont pas partagés avec vous, et leurs transactions, répartitions, tags, paiements récurrents, règles, réglages de carte et paiements en plusieurs fois. Les actifs privés des autres membres, et leurs propres prêts, budgets personnels et liste de suivi, restent aussi en dehors.
+- Les mots de passe, les sessions, les secrets de l’authentification à deux facteurs, les identifiants bancaires et les jetons de connexion. Un compte qui était connecté à une banque l’indique, sans aucun détail de sa connexion.
+- Les journaux d’audit, les données d’usage de l’IA et de statistiques, le jour de votre dernière utilisation de WonderMoney, la date du dernier e-mail sur ce qui est arrivé pendant votre absence, les comptes que les rappels d’import ont nommés et quand, et les copies de réponses, conservées deux jours au plus, qui évitent qu’un changement envoyé deux fois ne soit fait deux fois. Désactiver **Conseils de prise en main**, ou tous les e-mails facultatifs, supprime ce jour et arrête son enregistrement ([Préférences d’e-mails](/fr/docs/settings-security-privacy/email-preferences)).
+- Les fichiers joints aux transactions, comme les reçus.
+
+Quand le serveur a un stockage de fichiers, l’export est préparé en arrière-plan. Vous recevez un e-mail quand il est prêt, et le fichier peut être téléchargé au même endroit pendant 24 heures, après quoi il est supprimé. Sur un serveur auto-hébergé sans stockage de fichiers, le zip est construit pendant son téléchargement, depuis l’application web. Vous pouvez lancer jusqu’à trois exports par jour.
+
+### Protéger l’export par un mot de passe [#protect-the-export-with-a-password]
+
+Cochez **Protéger le fichier par un mot de passe** (sur le web) ou activez-le (dans l’application mobile) avant de lancer l’export, et choisissez un mot de passe d’au moins 16 caractères. Chaque fichier du zip est alors chiffré avec AES-256, au format standard AES de WinZip :
+
+- Ouvrez-le avec [7-Zip](https://www.7-zip.org/) (Windows, Linux), [Keka](https://www.keka.io/) (macOS) ou WinRAR, et saisissez le mot de passe. Les outils zip intégrés à certains systèmes ne peuvent pas ouvrir les archives chiffrées.
+- Un petit fichier `README.txt` à côté des fichiers chiffrés explique comment l’ouvrir. Les noms et les tailles des fichiers restent visibles ; leur contenu, non.
+- Un fichier modifié ou endommagé est détecté à l’ouverture.
+- WonderMoney ne garde pas le mot de passe et ne peut pas le retrouver. Si vous l’oubliez, lancez un nouvel export.
+
+Le format tire sa clé du mot de passe avec une fonction rapide : c’est donc la longueur du mot de passe qui protège le fichier. Préférez une longue phrase de plusieurs mots à un mot de passe court et complexe. Le mot de passe est envoyé une seule fois au serveur, au lancement de l’export, n’est utilisé que pendant l’écriture du fichier, puis est supprimé. Il n’est jamais écrit dans les journaux, conservé avec l’export ni inclus dans l’e-mail, et le serveur ne garde jamais de copie non chiffrée d’un export protégé.
+
+## Restaurer à partir d’un export [#restore-from-an-export]
+
+Un export peut être rechargé dans WonderMoney, sur le même serveur ou sur un autre, par exemple quand vous passez du service hébergé à votre propre serveur ou l’inverse. La restauration ne remplit qu’un foyer vide : elle fonctionne tant que votre foyer n’a ni comptes, ni portefeuilles, ni budgets, ni objectifs, ni prêts, ni actifs évalués à la main, et elle ne fusionne jamais un export avec des données existantes. Seul le propriétaire du foyer peut restaurer, et le serveur a besoin d’un stockage de fichiers.
+
+1. Dans l’application web, ouvrez **Réglages > Confidentialité > Restaurer à partir d’un export**, ou choisissez **Restaurer à partir d’un export** sur le premier écran après votre inscription.
+2. Choisissez le fichier `wondermoney-export-YYYY-MM-DD.zip` (64 Mo au plus) et sélectionnez **Vérifier le fichier**. Pour un export protégé par un mot de passe, saisissez celui-ci quand il est demandé.
+3. WonderMoney vérifie tout le fichier avant d’écrire quoi que ce soit : que c’est un export de WonderMoney, qu’aucun fichier n’a été modifié, ajouté ou retiré depuis l’export (d’après les sommes de contrôle de `manifest.json`), et que chaque ligne peut être lue. Il montre ensuite ce que contient l’export et ce qu’il faut savoir avant de restaurer. Un ordre ou un cours manuel daté d’avant le 1er janvier 1900 ne peut pas être restauré : corrigez sa date à l’endroit d’où vient l’export, ou supprimez-le, et exportez à nouveau.
+4. Sélectionnez **Restaurer maintenant**. Tout est écrit d’un coup : si quelque chose échoue, rien n’est conservé et le foyer reste vide.
+
+À quoi s’attendre ensuite :
+
+- Les comptes qui étaient connectés à une banque reviennent comme des comptes manuels avec tout leur historique. Aucun identifiant bancaire n’est restauré : reconnectez-les dans **Réglages > Connexions** si vous voulez qu’ils se synchronisent à nouveau.
+- Tout ce que contient l’export devient à vous, y compris ce que d’autres membres partageaient avec vous. Invitez-les à nouveau pour partager le foyer. Les virements entre vos comptes sont à nouveau rapprochés en arrière-plan peu après : de l’argent déplacé entre des comptes que vous et un autre membre voyiez séparément peut donc apparaître maintenant comme un virement.
+- Votre devise, votre langue et vos préférences d’e-mails prennent les valeurs de l’export, tout comme la disposition de votre tableau de bord, vos objectifs de départ et les interrupteurs **Masquer les fonctionnalités d’IA** et **Fonctionnalités expérimentales**. Ils n’appartiennent qu’à vous : les autres membres du foyer gardent les leurs. Un export plus ancien qui ne les contient pas laisse les vôtres tels quels.
+- Les investissements sont rapprochés de la liste de ce serveur par leur symbole, ou par leur ISIN quand il n’a pas le symbole ou l’a pour un autre investissement, et un investissement qu’il ne connaît pas est cherché dans ses données de marché. Les ordres d’un investissement que ni l’un ni l’autre ne connaît sont laissés de côté, et la vérification les liste avant la restauration : ajoutez-les vous-même ensuite. Un cours manuel pour un investissement que ce serveur ne connaît pas, ou dont le cours est dans une autre devise, est laissé de côté de la même façon. Les soldes des comptes sont restaurés tels qu’exportés ; les soldes dans d’autres devises (avec vos propres taux de change) et l’historique des portefeuilles (avec vos cours manuels) sont recalculés en arrière-plan peu après.
+
+Le mot de passe d’un export protégé est envoyé une fois, à la vérification du fichier, et conservé chiffré seulement jusqu’à la fin de la restauration. Il n’est jamais écrit dans les journaux. Le fichier envoyé est supprimé à la fin de la restauration, et dans tous les cas en moins d’un jour. Vous pouvez lancer jusqu’à dix restaurations par jour.
+
+## Bonnes pratiques [#good-practice]
+
+Vérifiez les réglages de confidentialité après un changement de votre façon de vous connecter, de vos banques connectées ou de vos choix de consentement. Si quelque chose vous semble inattendu, commencez par la page de la fonctionnalité concernée plutôt que de changer plusieurs réglages à la fois.
+
+## Pages liées [#related-pages]
+
+- [Préférences d’e-mails](/fr/docs/settings-security-privacy/email-preferences)
+- [Accord pour l’assistant IA](/fr/docs/settings-security-privacy/ai-assistant-consent)
+- [Accès bancaire en lecture seule](/fr/docs/settings-security-privacy/read-only-bank-access)
+- [Créer un compte](/fr/docs/start-here/create-account)
+- [Glossaire](/fr/docs/glossary)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)

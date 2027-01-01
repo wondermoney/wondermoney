@@ -141,6 +141,30 @@ const rawFormControlRules = [
   },
 ];
 
+// Keep access checks in one place, especially during a failed household read.
+// Invitations, managing members and prompts that need a confirmed role also read it.
+const householdRoleReaders = [
+  "lib/household/useHouseholdWriteAccess.ts",
+  "lib/budget/budget-write-access.ts", // server-side counterpart
+  "lib/household/permissions.ts",
+  "lib/api/household/types.ts",
+  "lib/api/household/useJoinGuide.ts",
+  "lib/account/account-sharing.ts",
+  "components/settings/Household.tsx",
+  "components/activation/useFirstAccountChoices.ts",
+  "components/home-overview/HomeOverview.tsx",
+  "components/home-overview/ReturnReview.tsx",
+  "lib/home/ReturnVisitProvider.tsx",
+];
+
+const householdWriteRules = [
+  {
+    selector: "CallExpression[callee.name='findMe'], Literal[value='viewer']",
+    message:
+      "Use useHouseholdWriteAccess or WritersOnly for changes to the household, and useWriterForm for an open form.",
+  },
+];
+
 /** Modules that bind a locale themselves, or define the locale-less helpers. */
 const LOCALE_BINDING_MODULES = [
   "lib/utils/formatCurrency.ts",
@@ -177,6 +201,7 @@ function restrictedSyntax({
   palette = true,
   privacy = true,
   rawControls = true,
+  household = true,
 } = {}) {
   return [
     "error",
@@ -185,6 +210,7 @@ function restrictedSyntax({
     ...(privacy ? privacyRules : []),
     ...(palette ? paletteRules : []),
     ...popoverRules,
+    ...(household ? householdWriteRules : []),
     ...(rawControls ? rawFormControlRules : []),
   ];
 }
@@ -298,6 +324,10 @@ const config = [
       }),
       "no-restricted-imports": "off",
     },
+  },
+  {
+    files: householdRoleReaders,
+    rules: { "no-restricted-syntax": restrictedSyntax({ household: false }) },
   },
   {
     files: CHART_TOOLTIPS,

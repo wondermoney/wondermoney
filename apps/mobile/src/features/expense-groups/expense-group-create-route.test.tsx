@@ -21,7 +21,8 @@ jest.mock('expo-router', () => ({
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' } }) }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => ({ data: undefined }) }))
 jest.mock('@/features/loans/use-loan-currencies', () => ({ useLoanCurrencies: () => ({ data: { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }] } }) }))
-jest.mock('./use-group-access', () => ({ useGroupAccess: () => ({ access: mockAccess, candidates: [], canWrite: mockAccess === 'allowed' }) }))
+jest.mock('./use-group-access', () => ({ useGroupAccess: () => ({ candidates: [] }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, demo: false }) }))
 jest.mock('./use-expense-groups', () => ({ useCreateExpenseGroup: () => ({ mutateAsync: mockCreate, isPending: false }), useSavedInGroups: () => ({ group: jest.fn() }) }))
 
 const open = async () => render(<I18nextProvider i18n={await initMobileI18n('en')}><ExpenseGroupCreateRoute /></I18nextProvider>)

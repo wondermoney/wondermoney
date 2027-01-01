@@ -37,6 +37,7 @@ export interface StatementPreview {
   /** Every date could be day first or month first; `mapping.dateFormat` is the order used. */
   ambiguousDateFormat: boolean;
   ambiguousDecimalSeparator?: boolean;
+  ambiguousDirection?: boolean;
   bankName?: string;
   firstDate?: string;
   /** The format the import reads the file with, by its content. Absent on an older server. */

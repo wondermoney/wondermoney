@@ -56,4 +56,12 @@ export const ADVISORY_LOCK_NAMESPACE = {
    * waiting for. Taken after the member's row (`createBudget`), and no other lock is waited for after it.
    */
   GOAL_COUNTING: 650_074,
+  /**
+   * `portfolio-transaction.service.ts`: trades saved by hand in one portfolio; key `portfolioKey`.
+   * Each holds it shared from its insert to its commit, and waits for nothing while it does. A
+   * positions import takes it exclusively for an instant, to wait for those, and holds it over nothing:
+   * so a save by hand never waits for the length of an import. Taken after PORTFOLIO_TRADES by a sale,
+   * before it by an import.
+   */
+  PORTFOLIO_TRADES_BY_HAND: 650_075,
 } as const;

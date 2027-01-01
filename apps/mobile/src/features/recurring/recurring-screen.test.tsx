@@ -256,10 +256,14 @@ describe('RecurringScreen', () => {
     const changes = { name: /Confirm|Not recurring|not recurring|Restore|Edit|Scan|Detect/ }
     const view = await render(screen(false))
     expect(view.getAllByRole('button', changes)).not.toHaveLength(0)
-    // The editor closes when the household stops taking this person's changes.
+    // An editor that is open stays with what was typed; the refused save says why.
     await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
     expect(view.getByLabelText('Display name')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Choir')
     await view.rerender(screen(true))
+    expect(view.getByLabelText('Display name').props.value).toBe('Choir')
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Music service')
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
     expect(view.queryByLabelText('Display name')).toBeNull()
     expect(view.getAllByText('Music service')).not.toHaveLength(0)
     expect(view.queryAllByRole('button', changes)).toHaveLength(0)
@@ -268,6 +272,31 @@ describe('RecurringScreen', () => {
     await view.unmount()
     const none = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'no-account' }} readOnly onAddAccount={jest.fn()} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
     expect(none.queryByRole('button')).toBeNull()
+  })
+  it('offers nothing on a payment from an account shared as view only', async () => {
+    const i18n = await initMobileI18n('en')
+    const mine = { ...recurringItemFixture, accountKey: { accountKey: 3 }, displayName: 'Gym' }
+    const rows = mapRecurringItems({ items: [
+      { ...recurringItemFixture, confidenceScore: 80, status: 'candidate' },
+      { ...recurringItemFixture, recurringSeriesKey: 8 },
+      { ...recurringItemFixture, recurringSeriesKey: 9, status: 'dismissed' },
+      { ...mine, recurringSeriesKey: 10, confidenceScore: 80, status: 'candidate' },
+      { ...mine, recurringSeriesKey: 11, accountKey: null },
+    ] })
+    const screen = (shared: number[]) => <I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} readOnlyAccounts={new Set(shared)} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>
+    const view = await render(screen([2]))
+    expect(view.getAllByText('Music service')).not.toHaveLength(0)
+    expect(view.queryAllByRole('button', { name: /(Confirm|Not|not recurring|Restore).*Music service/ })).toHaveLength(0)
+    expect(view.getByRole('button', { name: 'Confirm Gym' })).toBeEnabled()
+    expect(view.getAllByTestId('recurring-edit')).toHaveLength(2)
+    expect(view.getByRole('button', { name: 'Scan again' })).toBeEnabled()
+    // An open editor stays when the account becomes view only, and no other opens.
+    await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
+    expect(view.getByLabelText('Display name')).toBeOnTheScreen()
+    await view.rerender(screen([2, 3]))
+    expect(view.getByLabelText('Display name')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+    expect(view.getAllByTestId('recurring-edit')).toHaveLength(1)
   })
   it('disables known demo writes and exposes a non-color explanation', async () => {
     const i18n = await initMobileI18n('en')

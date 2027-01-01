@@ -5,7 +5,7 @@ import { useColorScheme } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
@@ -24,7 +24,7 @@ export function PortfolioSettingsRoute() {
   const detail = usePortfolioMetadata(portfolioId)
   const mutation = usePortfolioSettings(portfolioId ?? 1)
   const deletion = useDeletePortfolio()
-  const { readOnly } = useHouseholdMembers()
+  const { access } = useHouseholdWriteAccess()
   // The accounts this member can see, for the link picker. The form opens without them.
   const accounts = useAccounts()
   const router = useRouter()
@@ -98,7 +98,7 @@ export function PortfolioSettingsRoute() {
       accounts={accounts.data?.accounts ?? []}
       pending={mutation.isPending || deletion.isPending}
       deleteFailed={deletion.isError}
-      onDelete={readOnly ? undefined : () => deletion.mutate(portfolio.portfolioKey, { onSuccess: () => {
+      onDelete={access !== 'allowed' ? undefined : () => deletion.mutate(portfolio.portfolioKey, { onSuccess: () => {
         guard.release()
         router.replace('/portfolio' as Href)
       } })}

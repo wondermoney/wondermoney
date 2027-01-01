@@ -232,6 +232,8 @@ type Props = Readonly<{
   readOnlyAccountIds?: ReadonlySet<number>
   /** The household's members: with more than one, rows carry whose they are and the list filters by member. */
   members?: HouseholdMembersModel
+  /** Whether the household takes this person's changes; each account still has its own rule. */
+  canWrite?: boolean
   /** Each account's own attribution, by account key, to name "Account default" in "Spent by". */
   accountAttributions?: ReadonlyMap<number, AccountAttributionDto>
   /** Set a row's "Spent by" (null: back to its account's default). Omitted, it is not offered. */
@@ -387,6 +389,7 @@ function TransactionsContent({
   focusTransactionId = null,
   readOnlyAccountIds = NO_READ_ONLY_ACCOUNTS,
   members = NO_HOUSEHOLD_MEMBERS,
+  canWrite = true,
   accountAttributions,
   onSetSpentBy,
   onSaveOpeningBalance,
@@ -799,8 +802,8 @@ function TransactionsContent({
     }).finally(() => setTransferPending(false))
   }
 
-  // "Spent by": a member, Shared, or back to the account's default. Read-only viewers aren't offered it.
-  const canSetSpentBy = Boolean(onSetSpentBy) && members.multiMember && !members.readOnly
+  // "Spent by": a member, Shared, or back to the account's default.
+  const canSetSpentBy = Boolean(onSetSpentBy) && members.multiMember && canWrite
   const spentByRow = spentById === null ? null : loaded.find((row) => row.id === spentById) ?? null
   const chooseSpentBy = (token: string) => {
     if (!onSetSpentBy || !spentByRow) return
@@ -939,7 +942,7 @@ function TransactionsContent({
       onMarkReviewed={markReviewed}
       onStartEditAmount={startEditAmount}
       onOpenMenu={openRowMenu}
-      onChooseCategory={spendingReview && onAssignCategory && !members.readOnly ? setCategoryReviewId : undefined}
+      onChooseCategory={spendingReview && onAssignCategory && canWrite ? setCategoryReviewId : undefined}
       onCreateRule={onCreateRule}
       onOpenInstallmentPlan={onOpenInstallmentPlan}
       onSplit={openSplit}
@@ -1091,7 +1094,7 @@ function TransactionsContent({
 
       {lead && !perAccount && hasAnyTransactions && state.status === 'loaded' && !spendingReview && !selecting && !scopeLocked &&
         period === DEFAULT_RANGE_DAYS && advancedFilterCount === 0 && !filters.excludeNonSpending && !focusTransactionId ? (
-          <FirstSpendingInsight writable={!!accountCount && !!onCreate && !!onAssignCategory && !members.readOnly} onReview={onFiltersChange} />
+          <FirstSpendingInsight writable={!!accountCount && !!onCreate && !!onAssignCategory && canWrite} onReview={onFiltersChange} />
         ) : null}
 
       <View style={styles.ledgerControls}>
@@ -1286,7 +1289,7 @@ function TransactionsContent({
         ListEmptyComponent={drawn.length === 0 ? emptyList : undefined}
       />
 
-      {reviewRow && onAssignCategory && !members.readOnly ? (
+      {reviewRow && onAssignCategory && canWrite ? (
         <ReviewCategoryPicker
           key={reviewRow.id}
           description={transactionTitle(reviewRow, t) ?? t('transactions.unnamed')}

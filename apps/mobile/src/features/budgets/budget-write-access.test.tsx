@@ -9,38 +9,60 @@ import { ApiError } from '@/lib/api/errors'
 const mockEditor = jest.fn(() => null)
 const mockHousehold = jest.fn()
 const mockRedirect = jest.fn((_props: unknown) => null)
+let mockDemo = false
 jest.mock('expo-router', () => ({ Redirect: (props: unknown) => mockRedirect(props) }))
 jest.mock('@/features/household/use-household', () => ({ useHousehold: () => mockHousehold() }))
+jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => mockDemo }))
 jest.mock('./budget-add-category-route', () => ({ BudgetAddCategoryRoute: () => mockEditor() }))
 jest.mock('./budget-edit-route', () => ({ BudgetEditRoute: () => mockEditor() }))
 jest.mock('./budget-create-route', () => ({ BudgetCreateRoute: () => mockEditor() }))
 jest.mock('./budget-income-route', () => ({ BudgetIncomeRoute: () => mockEditor() }))
 
-it.each([AddCategory, EditBudget, Income, CreateBudget])('guards direct navigation to %p until write access is confirmed', async Route => {
+const read = (role: string) => ({ data: { viewerAppuserKey: 7, members: [{ appuserKey: 7, role }] }, errorUpdateCount: 0 })
+const failed = { errorUpdateCount: 1, isError: true, error: new ApiError('network') }
+const FORMS = [AddCategory, EditBudget, Income, CreateBudget]
+
+beforeEach(() => {
+  mockDemo = false
   mockEditor.mockClear()
   mockRedirect.mockClear()
-  mockHousehold.mockReturnValue({ isPending: true })
+})
+
+it.each(FORMS)('opens %p from a link only once the person may change the household', async Route => {
+  mockHousehold.mockReturnValue({ data: undefined, errorUpdateCount: 0, isPending: true })
   const view = await render(<Route />)
   expect(mockEditor).not.toHaveBeenCalled()
   expect(mockRedirect).not.toHaveBeenCalled()
 
-  const household = (role: string) => ({ data: { viewerAppuserKey: 7, members: [{ appuserKey: 7, role }] } })
-  mockHousehold.mockReturnValue(household('viewer'))
+  mockHousehold.mockReturnValue(read('viewer'))
   await view.rerender(<Route />)
   expect(mockRedirect).toHaveBeenCalledWith({ href: '/budgets' })
   expect(mockEditor).not.toHaveBeenCalled()
 
-  mockHousehold.mockReturnValue({ ...household('member'), isError: true, error: new ApiError('http', 403, { serverCode: 'forbidden' }) })
-  await view.rerender(<Route />)
-  expect(mockEditor).not.toHaveBeenCalled()
-
-  mockHousehold.mockReturnValue(household('member'))
+  mockHousehold.mockReturnValue(read('member'))
   await view.rerender(<Route />)
   expect(mockEditor).toHaveBeenCalled()
+})
 
-  // A server that can't be reached doesn't close a form someone is filling in.
-  mockRedirect.mockClear()
-  mockHousehold.mockReturnValue({ ...household('member'), isError: true, error: new ApiError('network') })
-  await view.rerender(<Route />)
+it.each(FORMS)('keeps %p open when the household cannot be read, as the server decides', async Route => {
+  // The first read failed, and then a refresh did.
+  for (const household of [{ data: undefined, ...failed }, { ...read('member'), ...failed }]) {
+    mockEditor.mockClear()
+    mockHousehold.mockReturnValue(household)
+    const view = await render(<Route />)
+    expect(mockEditor).toHaveBeenCalled()
+    await view.unmount()
+  }
   expect(mockRedirect).not.toHaveBeenCalled()
+})
+
+it('still gives a viewer no form after a failed refresh, nor the demo account one', async () => {
+  mockHousehold.mockReturnValue({ ...read('viewer'), ...failed })
+  const view = await render(<EditBudget />)
+  await view.unmount()
+  mockDemo = true
+  mockHousehold.mockReturnValue(read('owner'))
+  await render(<EditBudget />)
+  expect(mockRedirect).toHaveBeenCalledTimes(2)
+  expect(mockEditor).not.toHaveBeenCalled()
 })

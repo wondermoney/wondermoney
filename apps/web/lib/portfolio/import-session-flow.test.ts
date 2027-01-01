@@ -7,6 +7,7 @@ import {
   getPortfolioImportLedgerCounts,
   getPortfolioImportTerminalFailureReason,
   hasBlockingAssetReview,
+  hasPartialImportEnded,
   isDuplicateOnlyResult,
   resolvePortfolioImportStep,
   resolvePortfolioImportVisibleStep,
@@ -321,6 +322,18 @@ test("keeps a positions file whose rows are all held back for existing trades on
   // Without the held-back rows, the same counts read as a finished duplicate-only import.
   assert.equal(resolvePortfolioImportVisibleStep({ status: "partial", summary: { ...heldBack, existingTradeSkippedRows: 0 } }), "terminal");
   assert.equal(resolvePortfolioImportVisibleStep({ status: "partial", summary: heldBack }), "confirm");
+  // Also when the import itself found the trades, and wrote nothing: it has ended, seen or not.
+  assert.equal(hasPartialImportEnded(false, heldBack), true);
+  assert.equal(hasPartialImportEnded(false, { ...heldBack, canConfirm: true, readyRows: 1 }), false);
+  assert.equal(
+    resolvePortfolioImportVisibleStep({ hasObservedImporting: true, isFinalizing: true, status: "partial", summary: heldBack }),
+    "confirm",
+  );
+  // Nor does another row that failed end it, as long as nothing was written.
+  assert.equal(
+    resolvePortfolioImportVisibleStep({ hasObservedImporting: true, isFinalizing: true, status: "partial", summary: { ...heldBack, existingTradeSkippedRows: 1, failedRows: 1, skippedRows: 1 } }),
+    "confirm",
+  );
   assert.equal(
     resolvePortfolioImportVisibleStep({ status: "partial", summary: { ...heldBack, terminalKind: "partial_success", importedRows: 1 } }),
     "terminal",

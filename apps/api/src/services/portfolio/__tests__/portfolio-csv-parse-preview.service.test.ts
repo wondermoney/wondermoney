@@ -15,6 +15,7 @@ const resolverMock = vi.hoisted(() => ({
 
 vi.mock('@app/database/di', () => ({ DI: { em } }));
 vi.mock('../portfolio-import-asset-resolution.service', () => ({ default: { resolveImportSessionAssets: resolverMock.resolveImportSessionAssets } }));
+vi.mock('../portfolio-import-session.service', () => ({ default: { saveIfStill: async (_session: unknown, _status: unknown, entities: object[]) => { await em.persist(entities).flush(); } } }));
 
 import { strToU8, zipSync } from 'fflate';
 

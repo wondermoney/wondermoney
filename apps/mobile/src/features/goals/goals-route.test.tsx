@@ -4,8 +4,8 @@ import { useEffect } from 'react'
 import { GoalsRoute } from './goals-route'
 import { goalFixture } from './test-fixtures'
 
-const mockMembers = { roleKnown: true, refetch: jest.fn(), readOnly: false }
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
+let mockAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, demo: false, refetch: jest.fn() }) }))
 
 const mockUseGoals = jest.fn()
 const mockPush = jest.fn()
@@ -40,9 +40,9 @@ jest.mock('./goals-screen', () => ({
 }))
 
 describe('GoalsRoute', () => {
-  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockReviewList.mockReset().mockResolvedValue({ goals: [] }); mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset(); mockMutation.clearGoalUnknown.mockReset(); mockMutation.isGoalUnknown.mockReturnValue(false) })
-  it('keeps the list readable without creation or restoration for viewers', async () => {
-    mockMembers.readOnly = true
+  beforeEach(() => { mockAccess = 'allowed'; mockUnknownGate = null; mockReviewList.mockReset().mockResolvedValue({ goals: [] }); mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset(); mockMutation.clearGoalUnknown.mockReset(); mockMutation.isGoalUnknown.mockReturnValue(false) })
+  it.each(['refused', 'checking'])('keeps the list readable without creation or restoration while writing is %s', async (access) => {
+    mockAccess = access
     mockUseGoals.mockReturnValue({ data: { goals: [] }, isLoading: false, isAccessTransition: false })
     await render(<GoalsRoute />)
     expect(capturedState?.status).toBe('loaded')

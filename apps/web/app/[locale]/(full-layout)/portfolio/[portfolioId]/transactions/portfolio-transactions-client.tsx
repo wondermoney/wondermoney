@@ -19,7 +19,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { GetPortfolioTransactionsResponse } from "@/lib/api/portfolio/usePortfolioTransactions";
 import usePortfolioTransactions from "@/lib/api/portfolio/usePortfolioTransactions";
-import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
+import { useWriterForm } from "@/lib/household/useStaysOpen";
 import { createPortfolioImportHandoff } from "@/lib/portfolio/portfolio-modal-transition";
 import { serverSeed } from "@/lib/query/server-seed";
 
@@ -53,7 +53,7 @@ export default function PortfolioTransactionsClient({
 
   // Table stuff
   // We track this to distinguish between the user filtering the table and the initial load
-  const { canWrite } = useHouseholdWriteAccess();
+  const showImport = useWriterForm(isImportTransactionModalOpen);
   const [hasUsedDateFilter, setHasUsedDateFilter] = useState(false);
   const [transactionDateRange, setTransactionDateRange] = useState<
     DateRange | undefined
@@ -132,7 +132,11 @@ export default function PortfolioTransactionsClient({
             : undefined
         }
         actions={
-          <WritersOnly>
+          <WritersOnly
+            formOpen={
+              isAddManualTransactionModalOpen || isImportTransactionModalOpen
+            }
+          >
             {showTransactionsEmptyState ? null : (
               <ImportTransactionsMenu
                 onImport={() => setImportTransactionModalOpen(true)}
@@ -158,7 +162,7 @@ export default function PortfolioTransactionsClient({
             <PortfolioTransactionImportModal
               trigger={null}
               defaultPortfolioId={portfolioId}
-              isOpen={canWrite && isImportTransactionModalOpen}
+              isOpen={showImport}
               setOpen={setImportTransactionModalOpen}
             />
           </WritersOnly>

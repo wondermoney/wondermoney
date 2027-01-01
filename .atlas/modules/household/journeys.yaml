@@ -36,7 +36,11 @@ role-viewer:
     - apps/mobile/src/features/accounts/accounts-route.tsx
     - apps/mobile/src/features/accounts/accounts-screen.tsx
     - apps/web/lib/household/useHouseholdWriteAccess.ts
+    - apps/web/lib/household/useStaysOpen.ts
+    - apps/mobile/src/features/household/use-write-access.ts
+    - apps/mobile/src/features/household/use-form-write-access.ts
     - apps/web/lib/account/useAccountCreationAccess.ts
+    - apps/web/lib/account/useTransactionFormAccounts.ts
     - apps/web/components/layout/CommandPalette.tsx
     - apps/web/app/[locale]/(full-layout)/goals/goals-client.tsx
     - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/goal-detail-client.tsx

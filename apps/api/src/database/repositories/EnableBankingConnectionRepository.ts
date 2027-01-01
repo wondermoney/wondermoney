@@ -8,6 +8,9 @@ import { Tenant } from '../entity/Tenant';
 
 import { ExtendedEntityRepository } from './_ExtendedEntityRepository';
 
+/** What the bank's callback reads of a connection. */
+const CALLBACK_POPULATE = ['appuserKey', 'bankConnectionKey', 'enableBankingCredentialKey', 'tenantKey'] as const;
+
 export class EnableBankingConnectionRepository extends ExtendedEntityRepository<EnableBankingConnection> {
   public changeToAuthorized = async (connection: EnableBankingConnection, authorizationId: EnableBankingConnection['authorizationId']) => {
     connection.authorizationId = authorizationId;
@@ -133,14 +136,15 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
    * appuser/tenant and the credential (needed to decrypt and resume the provider
    * call), matching what the callback needs in one query.
    */
-  public findByState = (state: EnableBankingConnection['state'], lock = false) => {
-    return this.findOne(
-      { deletedAt: undefined, state },
-      {
-        ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true, strategy: 'select-in' } : {}),
-        populate: ['appuserKey', 'bankConnectionKey', 'enableBankingCredentialKey', 'tenantKey'],
-      },
-    );
+  public findByState = (state: EnableBankingConnection['state']) => {
+    return this.findOne({ deletedAt: undefined, state }, { populate: CALLBACK_POPULATE });
+  };
+
+  /** {@link findByState} as it is now, with the connection's own row locked until the transaction ends. */
+  public lockByState = async (state: EnableBankingConnection['state']): Promise<EnableBankingConnection | null> => {
+    const connection = await this.findOne({ deletedAt: undefined, state }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+    // Loaded apart: beside the lock, the person and the household would be locked too, and every change in it.
+    return connection && this.em.populate(connection, CALLBACK_POPULATE, { refresh: true });
   };
 
   /**

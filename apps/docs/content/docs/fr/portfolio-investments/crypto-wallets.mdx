@@ -1,0 +1,77 @@
+---
+title: Portefeuilles crypto
+description: Comptez dans votre patrimoine net le Bitcoin et l’Ethereum détenus à des adresses publiques, évalués une fois par jour à partir de la blockchain.
+---
+
+Un portefeuille crypto est un actif dont WonderMoney calcule la valeur pour vous. Vous lui donnez une ou plusieurs adresses publiques ; une fois par jour, le serveur lit ce qu’elles détiennent dans un explorateur de blocs et l’évalue aux cours du jour. Comme un logement ou une voiture, il compte dans votre patrimoine net (consultez [Logements, véhicules et autres actifs](/fr/docs/portfolio-investments/manual-assets)), mais vous n’en saisissez jamais la valeur.
+
+<Callout type="warn" title="Adresses publiques uniquement">
+Ne saisissez jamais une clé privée ou une phrase de récupération (les 12 à 24 mots que votre portefeuille vous a demandé de noter). Toute personne qui a l’une ou l’autre peut dépenser vos cryptomonnaies, et WonderMoney n’en a jamais besoin pour lire un solde. L’application refuse tout ce qui y ressemble, vide le champ et ne l’envoie pas, ne le conserve pas et ne l’écrit pas dans ses journaux.
+</Callout>
+
+## Quand les portefeuilles crypto sont disponibles [#when-crypto-wallets-are-available]
+
+Les portefeuilles crypto n’apparaissent que si la personne qui gère votre serveur les a activés, en choisissant un explorateur de blocs pour chaque chaîne ([Configurer votre instance](/fr/docs/self-hosting/configure#crypto-wallets)). Sans explorateur, Ajouter un portefeuille crypto n’est pas affiché. Un serveur peut activer Bitcoin, Ethereum ou les deux, et l’application ne propose que les chaînes qu’il a. Le service hébergé de WonderMoney ne les active pas.
+
+## Ce que vous pouvez ajouter [#what-you-can-add]
+
+| Chaîne | Ce qu’il faut saisir | Ce qui est lu |
+|---|---|---|
+| Bitcoin | Une adresse (qui commence par `1`, `3`, `bc1q` ou `bc1p`), ou une clé publique étendue (`xpub`, `ypub` ou `zpub`) | Le solde en BTC |
+| Ethereum | Une adresse `0x` | Le solde en ETH et les jetons ERC-20 que détient l’adresse |
+
+Une clé publique étendue couvre toutes les adresses qu’a utilisées un compte du portefeuille. WonderMoney lit dans l’ordre ses adresses de réception et de monnaie rendue, jusqu’à en trouver 20 inutilisées de suite ou à avoir lu 1 000 des unes ou des autres. La plupart des applications de portefeuille l’affichent dans les réglages ou les détails du compte, parfois sous le nom « account public key ». Utilisez celle qui commence par `xpub`, `ypub` ou `zpub`, jamais une clé qui commence par `xprv`, `yprv` ou `zprv`.
+
+Seul Ethereum lui-même est lu : les jetons d’autres réseaux qui utilisent les mêmes adresses `0x` ne le sont pas.
+
+## Ajouter un portefeuille crypto [#add-a-wallet]
+
+1. Ouvrez Actifs et choisissez Ajouter un portefeuille crypto. Dans l’application mobile, c’est l’icône de pièces à côté du titre de la page.
+2. Saisissez un nom pour le portefeuille.
+3. Ajoutez chaque adresse : choisissez sa chaîne, collez l’adresse publique et donnez-lui un libellé si vous le voulez. Un portefeuille contient jusqu’à 20 adresses, et la même adresse ne peut être ajoutée qu’une fois.
+4. Choisissez si le portefeuille est privé, et ajoutez des notes si vous le voulez.
+5. Enregistrez.
+
+La première synchronisation commence aussitôt. Jusqu’à ce qu’elle se termine, le portefeuille n’a pas de valeur et ne compte pas dans votre patrimoine net.
+
+Vous pouvez plus tard ajouter, renommer et supprimer des adresses depuis la page du portefeuille. Renommez le portefeuille, changez ses notes ou sa confidentialité, archivez-le ou supprimez-le comme tout autre actif.
+
+## Synchronisation [#sync]
+
+Le serveur synchronise chaque portefeuille crypto une fois par jour, tôt le matin (UTC). Il en synchronise aussi un juste après sa création, l’ajout ou la suppression d’une adresse, ou quand vous cochez ou décochez un jeton. Pour synchroniser tout de suite, ouvrez le portefeuille et choisissez Synchroniser.
+
+Chaque adresse montre son propre état :
+
+- En attente de la première lecture : elle n’a pas encore été lue.
+- Lue : l’heure de la dernière lecture. Ses soldes datent de ce moment.
+- En échec : la dernière tentative n’a pas abouti, et pourquoi : l’explorateur a mis trop de temps, était occupé, était indisponible ou a refusé l’adresse, a envoyé une réponse que le serveur n’a pas pu lire, ou la chaîne a été désactivée sur le serveur.
+
+Une adresse en échec n’arrête pas les autres : elles se synchronisent quand même, et celle qui a échoué garde les soldes de sa dernière lecture réussie. Le serveur la réessaie à la synchronisation suivante.
+
+## Choisir les jetons qui comptent [#choose-which-tokens-count]
+
+Les monnaies natives, BTC et ETH, comptent dès le départ. Les jetons ERC-20 trouvés à une adresse Ethereum commencent décochés : cochez ceux que vous voulez compter. Un jeton décoché est ignoré, quelle que soit sa quantité.
+
+Les adresses reçoivent souvent des jetons que personne n’a demandés, envoyés dans l’espoir que vous les cherchiez ou tentiez de les vendre. Laissez-les décochés.
+
+Les jetons sont évalués d’après leur symbole, pas d’après leur contrat. Un jeton sans valeur peut se faire appeler `USDC` et serait alors évalué comme de l’USDC. Ne cochez que les jetons que vous reconnaissez, et vérifiez l’adresse du contrat affichée à côté de chacun.
+
+## Comment la valeur est calculée [#how-the-value-is-worked-out]
+
+- La valeur de chaque jour est la somme, pour les jetons cochés, de la quantité détenue multipliée par le cours du jour en dollars américains. Un portefeuille a une valeur par jour ; entre deux synchronisations, il garde la dernière.
+- Un portefeuille crypto est toujours en dollars américains, car les cryptomonnaies sont cotées en dollars. Votre patrimoine net le convertit dans votre devise comme tout autre actif dans une autre devise.
+- Les cours viennent des fournisseurs de données de marché du serveur. Si un jeton coché avec un solde n’a pas de cours, la valeur du jour n’est pas mise à jour : le portefeuille garde sa dernière valeur et nomme le jeton sans cours. Décochez-le, ou attendez qu’il ait un cours. Sur un serveur dont les fournisseurs ne cotent pas les cryptomonnaies, un portefeuille montre ses soldes mais n’a pas de valeur.
+- Vous ne pouvez pas enregistrer une valeur à la main. Vous pouvez quand même supprimer une évaluation de la liste Évaluations sur la page du portefeuille.
+- Un actif d’une autre sorte ne peut pas devenir un portefeuille crypto, et un portefeuille crypto ne peut pas devenir une autre sorte d’actif.
+
+## Confidentialité [#privacy]
+
+Un portefeuille crypto est partagé avec votre foyer sauf si vous le rendez privé, exactement comme les autres actifs : partagé, il est visible avec ses adresses par toutes les personnes du foyer ; privé, seulement par vous. Consultez [Actifs privés dans un foyer](/fr/docs/portfolio-investments/manual-assets#private-assets-in-a-household).
+
+Une adresse est publique, mais elle parle quand même de vous. Pour lire les soldes, le serveur interroge l’explorateur de blocs choisi par la personne qui le gère sur chaque adresse, y compris toutes celles tirées d’une clé publique étendue. L’explorateur voit ces adresses et l’adresse IP du serveur, et peut voir qu’elles sont lues ensemble. Il ne reçoit ni votre nom, ni votre compte, ni vos montants, ni rien d’autre de WonderMoney. Si cela compte pour vous, demandez à la personne qui gère le serveur quel explorateur il utilise.
+
+## Pages liées [#related-pages]
+
+- [Logements, véhicules et autres actifs](/fr/docs/portfolio-investments/manual-assets)
+- [Configurer votre instance](/fr/docs/self-hosting/configure#crypto-wallets)
+- [Confidentialité des comptes](/fr/docs/household/account-privacy)

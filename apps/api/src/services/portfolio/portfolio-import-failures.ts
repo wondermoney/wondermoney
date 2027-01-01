@@ -7,6 +7,8 @@ export const WORKER_FAILURE = 'The import stopped unexpectedly. Try again later.
 export const MAINTENANCE_FAILURE = 'The transactions were saved, but the portfolio could not be updated';
 export const ASSET_FAILURE = 'The assets could not be matched automatically';
 export const STORAGE_FAILURE = 'The uploaded file could not be retrieved. Try again later.';
+/** Of an import that wrote some rows and left the others out, with a reason on each of those. */
+export const PARTLY_IMPORTED = 'Some rows were not imported';
 export const ROW_FAILURE = 'This row could not be imported';
 
 /**

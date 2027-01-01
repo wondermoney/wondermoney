@@ -121,12 +121,12 @@ Um ficheiro que não seja uma exportação de regras do WonderMoney, tenha mais 
 
 ## Regras predefinidas para o teu país
 
-O WonderMoney inclui listas curtas de regras para lojas e serviços conhecidos em Portugal, Espanha, Itália, Brasil, Reino Unido e Estados Unidos, para que os comerciantes habituais tenham uma categoria desde o primeiro dia.
+O WonderMoney inclui listas curtas de regras para lojas e serviços conhecidos em Portugal, Espanha, Itália, França, Alemanha, Brasil, Reino Unido e Estados Unidos, para que os comerciantes habituais tenham uma categoria desde o primeiro dia.
 
 - **Onde são sugeridas.** No fim da configuração inicial e no topo de **Definições → Regras**, o WonderMoney sugere a predefinição que te corresponde. Olha primeiro para os países das tuas ligações bancárias, depois para o teu idioma e a região do navegador ou do dispositivo, e por fim para a tua moeda. Na web, **Predefinições** no topo de **Definições → Regras** mostra todas. A app móvel sugere a predefinição correspondente no ecrã Regras.
 - **Nada é adicionado sozinho.** A sugestão abre uma pré-visualização de todas as regras da predefinição e do que cada uma define. As regras só são adicionadas quando escolhes **Adicionar N regras**, depois das tuas. **Agora não** esconde a sugestão.
 - **Adicionar duas vezes não duplica.** Uma regra da predefinição é ignorada quando já tens uma regra com o mesmo nome, por isso adicionar de novo, ou depois de eliminar algumas, só acrescenta o que falta.
-- **O que uma predefinição pode fazer.** Uma regra predefinida só define uma categoria, um comerciante ou uma descrição. Uma regra que define uma categoria de despesa só corresponde a dinheiro que sai, e uma que define uma categoria de receita, como a regra do salário da predefinição italiana, só a dinheiro que entra. Uma predefinição nunca marca uma transação como transferência, nunca a esconde, nunca dá a uma receita uma categoria de despesa e nunca decide uma categoria a partir de um meio de pagamento como MB WAY, PIX, Bizum, SEPA ou uma transferência, porque por eles passa dinheiro nos dois sentidos. Um teste verifica cada predefinição antes de ser publicada.
+- **O que uma predefinição pode fazer.** Uma regra predefinida só define uma categoria, um comerciante ou uma descrição. Uma regra que define uma categoria de despesa só corresponde a dinheiro que sai, e uma que define uma categoria de receita, como a regra do salário das predefinições italiana, francesa e alemã, só a dinheiro que entra. Uma predefinição nunca marca uma transação como transferência, nunca a esconde, nunca dá a uma receita uma categoria de despesa e nunca decide uma categoria a partir de um meio de pagamento como MB WAY, PIX, Bizum, SEPA ou uma transferência, porque por eles passa dinheiro nos dois sentidos. Um teste verifica cada predefinição antes de ser publicada.
 - Depois de adicionares uma predefinição, podes aplicar as regras às transações que já tens (ver acima) e editá-las ou eliminá-las como qualquer outra regra.
 
 Cada regra compara a descrição original do banco, sem distinguir maiúsculas nem acentos. As predefinições contêm:
@@ -207,6 +207,66 @@ Cada regra compara a descrição original do banco, sem distinguir maiúsculas n
 | Modello F24 | “F24” | — | Modello F24 |
 | pagoPA | “pagoPA” | — | pagoPA |
 | Stipendio | “Stipendio” | Salário | — |
+
+### França (`fr-FR`, 25 regras)
+
+| Regra | A descrição contém | Categoria | Comerciante |
+| --- | --- | --- | --- |
+| Carrefour | “Carrefour” mas não “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Carrefour |
+| E.Leclerc | “E.Leclerc” mas não “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | E.Leclerc |
+| Intermarché | “Intermarché” mas não “wintermarche”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Intermarché |
+| Auchan | “Auchan” mas não “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Auchan |
+| Lidl | “Lidl” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Lidl |
+| Monoprix | “Monoprix” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Monoprix |
+| Picard Surgelés | “Picard Surgelés” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Picard Surgelés |
+| TotalEnergies | “TotalEnergies”, “Relais” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Combustível | TotalEnergies |
+| SNCF | “SNCF” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Transportes públicos | SNCF |
+| RATP | “RATP” mas não “stratp”, “bratp”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Transportes públicos | RATP |
+| Free Mobile | “Free Mobile” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | Free Mobile |
+| SFR | “SFR” mas não “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | SFR |
+| Bouygues Telecom | “Bouygues Telecom” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | Bouygues Telecom |
+| EDF | “EDF” mas não “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Eletricidade | EDF |
+| Engie | “Engie” mas não “engievre”, “engieß”, “engier”, “engieb”, “engiess”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Engie |
+| Veolia | “Veolia” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Água | Veolia |
+| Uber Eats | “Uber”, “Eats” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Entrega de Comida | Uber Eats |
+| Deliveroo | “Deliveroo” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Entrega de Comida | Deliveroo |
+| Netflix | “Netflix” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Serviços de "Streaming" | Netflix |
+| Spotify | “Spotify” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Serviços de "Streaming" | Spotify |
+| Pharmacie | “Pharmacie” mas não “pharmacien”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Saúde | — |
+| MAIF | “MAIF” mas não “maiff”, “maife”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | MAIF |
+| DGFiP | “DGFIP” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | DGFiP |
+| France Travail | “France Travail” | — | France Travail |
+| Salaire | “Salaire” | Salário | — |
+
+### Alemanha (`de-DE`, 25 regras)
+
+| Regra | A descrição contém | Categoria | Comerciante |
+| --- | --- | --- | --- |
+| REWE | “REWE” mas não “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | REWE |
+| EDEKA | “EDEKA” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | EDEKA |
+| Lidl | “Lidl” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Lidl |
+| Aldi Süd | “ALDI SU” mas não “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Aldi Süd |
+| Aldi Nord | “ALDI NORD” mas não “baldi”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Aldi Nord |
+| Kaufland | “Kaufland” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Kaufland |
+| Penny | “Penny Markt” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Penny |
+| Netto Marken-Discount | “Netto Marken” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Mercearia | Netto Marken-Discount |
+| dm | “dm”, “drogerie” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Saúde | dm |
+| Rossmann | “Dirk Rossmann” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Saúde | Rossmann |
+| Tankstelle | “Tankstelle” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Combustível | — |
+| Deutsche Bahn | “DB Vertrieb” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Transportes públicos | Deutsche Bahn |
+| Telekom | “Telekom Deutschland” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | Telekom |
+| Vodafone | “Vodafone” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | Vodafone |
+| O2 | “Telefonica Germany” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | O2 |
+| E.ON | “E.ON Energie” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Eletricidade | E.ON |
+| Vattenfall | “Vattenfall” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Eletricidade | Vattenfall |
+| Rundfunkbeitrag | “Rundfunkbeitrag” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | TV, Telefone & Internet | Rundfunkbeitrag |
+| Lieferando | “Lieferando” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Entrega de Comida | Lieferando |
+| Netflix | “Netflix” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Serviços de "Streaming" | Netflix |
+| Apotheke | “Apotheke” mas não “Apotheker”, “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | Saúde | — |
+| HUK-COBURG | “HUK-COBURG” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | HUK-COBURG |
+| Finanzamt | “Finanzamt” mas não “VIR”, “Wero”, “Überweisung”, “Ueberweisung”, “Transfer” | — | Finanzamt |
+| Familienkasse | “Familienkasse” | — | Familienkasse |
+| Gehalt | “Gehalt” mas não “gehalten” | Salário | — |
 
 ### Brasil (`pt-BR`, 14 regras)
 

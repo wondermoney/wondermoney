@@ -68,6 +68,13 @@ describe('moving a monthly category plan', () => {
     expect(await plans()).toEqual([60, 100]);
   });
 
+  it('leaves the budget of another household alone', async () => {
+    const { move, plans } = await setup();
+    const outsider = await seedHousehold(db.em());
+    await move({}, outsider.appuser).expect(404);
+    expect(await plans()).toEqual([60, 100]);
+  });
+
   it('can lower a plan to zero but cannot spend the source rollover', async () => {
     const { move, plans } = await setup({ carry: true });
     await move({ amount: 61 }).expect(400);

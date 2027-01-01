@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
 import { SettingsLoading } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
@@ -203,7 +203,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
 /** A saved link can reach a form the API would refuse to save: it leads to the list instead. */
 function CategoryWriteGuard({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const { access } = useHouseholdWriteAccess()
+  const access = useFormWriteAccess()
   if (access === 'checking') return <SafeAreaView style={styles.checking}><SettingsLoading label={t('categoryManage.states.loading')} /></SafeAreaView>
   return access === 'refused' ? <Redirect href="/settings/categories" /> : children
 }

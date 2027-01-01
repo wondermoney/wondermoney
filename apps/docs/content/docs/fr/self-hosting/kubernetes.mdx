@@ -1,0 +1,223 @@
+---
+title: Kubernetes (Helm)
+description: Installez WonderMoney sur un cluster Kubernetes avec le chart Helm, avec votre propre Postgres ou celui fourni.
+---
+
+Le chart Helm utilise les mêmes images que l’installation avec Docker Compose : l’API, son worker en arrière-plan et l’application web, avec un Ingress facultatif. Par défaut, Postgres est le vôtre ; un Postgres fourni est disponible pour les petites installations. Chaque version publie le chart à côté de ses images, avec le même numéro de version.
+
+Il vous faut un cluster avec Kubernetes 1.27 ou plus récent et Helm 3.8 ou plus récent.
+
+## Installer [#install]
+
+Avec le Postgres fourni :
+
+```sh
+helm install wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version 1.49.0 \
+  --namespace wondermoney --create-namespace \
+  --set postgresql.enabled=true
+```
+
+Le chart 1.49.0 utilise les images 1.49.0 ; `image.tag` en choisit d’autres. Au premier démarrage, l’API crée la base de données et charge les données de référence, ce qui prend une minute ou deux. Sans Ingress, accédez-y avec une redirection de port :
+
+```sh
+kubectl -n wondermoney port-forward svc/wondermoney-web 3000:3000 &
+kubectl -n wondermoney port-forward svc/wondermoney-api 3001:3001 &
+```
+
+Ouvrez ensuite http://localhost:3000 : un nouveau serveur s’ouvre sur sa page de configuration. Le premier compte que vous y créez est l’administrateur du serveur ; ensuite, `SIGNUP_MODE` décide qui d’autre peut créer un compte.
+
+<Callout type="warn" title="Terminez la configuration avant que le serveur ne soit accessible depuis Internet">
+  Tant que le premier compte n’existe pas, la première personne qui ouvre l’application devient l’administrateur de ce serveur. Créez-le par la redirection de port avant d’ajouter un Ingress.
+</Callout>
+
+Pour voir tous les réglages :
+
+```sh
+helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.49.0
+```
+
+## Votre propre Postgres [#your-own-postgres]
+
+Laissez `postgresql.enabled` désactivé et indiquez votre base de données au chart dans un fichier de valeurs :
+
+```yaml
+database:
+  host: postgres.example.com
+  name: wondermoney
+  user: wondermoney
+  # A Secret you created, with the password under the key `password`
+  existingSecret: wondermoney-db
+```
+
+Ou donnez une chaîne de connexion dans `database.url` (ajoutez `?sslmode=require` pour TLS), ou une chaîne conservée dans votre Secret avec `database.existingSecretUrlKey`. Le chart refuse de s’installer sans aucune base de données. Une chaîne de connexion arrive à l’API et au worker sous le nom `DATABASE_URL` : n’ajoutez pas de réglages `DB_*` dans `extraEnv` ou `existingSecret`, sinon ils refusent de démarrer. `pg`, le pilote qu’utilise WonderMoney, traite `sslmode=require` comme `verify-full` : le certificat du serveur doit être valable pour son nom d’hôte. Pour un certificat autosigné, utilisez `?uselibpqcompat=true&sslmode=require`, qui donne à `require` son sens dans libpq (chiffré, certificat non vérifié).
+
+## Un seul nom d’hôte [#one-hostname]
+
+Avec un Ingress, un seul nom d’hôte sert tout : `/v1` et `/api/auth` vont à l’API, tout le reste à l’application web. Aucun domaine de cookie n’est nécessaire.
+
+```yaml
+ingress:
+  enabled: true
+  className: traefik        # or nginx, or empty for the cluster's default
+  host: money.example.com
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  tls:
+    - secretName: wondermoney-tls
+      hosts: [money.example.com]
+```
+
+`APP_URL` et `API_URL` suivent l’Ingress (`https://money.example.com` ici, en https parce que `tls` est défini), et `TRUST_PROXY` passe à `1` pour le contrôleur d’Ingress. Définissez-les dans `config` si votre installation diffère, par exemple `TRUST_PROXY: "2"` avec, devant le contrôleur, un répartiteur de charge qui transmet l’adresse du visiteur.
+
+## Deux noms d’hôte [#two-hostnames]
+
+Définissez `ingress.apiHost` pour donner à l’API son propre nom d’hôte. Les deux ont alors besoin du domaine de cookie commun, comme dans l’installation avec Compose :
+
+```yaml
+ingress:
+  enabled: true
+  host: money.example.com
+  apiHost: api.money.example.com
+  tls:
+    - secretName: wondermoney-tls
+      hosts: [money.example.com, api.money.example.com]
+config:
+  AUTH_COOKIE_DOMAIN: .example.com
+  NEXT_PUBLIC_AUTH_COOKIE_DOMAIN: .example.com
+```
+
+Le chart refuse deux noms d’hôte sans le domaine de cookie, car la connexion ne fonctionnerait pas.
+
+## Configurer [#configure]
+
+La table `config` prend les réglages de [Configurer votre instance](/fr/docs/self-hosting/configure), sous les mêmes noms et dans les mêmes sections que `.env`. Les identifiants et les clés vont plutôt dans `secrets`, que le chart conserve dans un Secret. Tout le reste va dans `extraEnv`, qui arrive à l’API et au worker, ou dans `webExtraEnv` pour l’application web.
+
+```yaml
+config:
+  INSTANCE_NAME: Our money
+  SIGNUP_MODE: invite
+  EMAIL_FROM: money@example.com
+  SMTP_HOST: smtp.example.com
+  SMTP_USER: money@example.com
+secrets:
+  SMTP_PASSWORD: change-me
+```
+
+L’application web ne reçoit que les adresses, les réglages `NEXT_PUBLIC_` et `RECAPTCHA_SECRET_KEY`, jamais le mot de passe de la base de données ni les secrets de l’API. Pour garder tous les secrets hors des fichiers de valeurs, placez-les dans un Secret que vous gérez et nommez-le dans `existingSecret` ; ses clés l’emportent sur tout le reste.
+
+## La clé de chiffrement [#the-encryption-key]
+
+L’API refuse de démarrer sans cinq secrets : `BETTER_AUTH_SECRET`, `CREDENTIAL_ENCRYPTION_KEY_V1`, `EMAIL_OPT_OUT_SIGNING_SECRET`, `ADMIN_API_KEY` et `INTERNAL_SERVICE_API_KEY`. Le chart les crée à la première installation, avec le mot de passe du Postgres fourni, dans le Secret `wondermoney-generated` (pour une release nommée `wondermoney` ; les notes d’installation affichent son nom). Chaque mise à jour les garde, et Helm laisse ce Secret en place à la désinstallation.
+
+`CREDENTIAL_ENCRYPTION_KEY_V1` chiffre les identifiants bancaires enregistrés de tous les utilisateurs. Sans elle, ils sont illisibles, et une base de données restaurée ne sert à rien. Copiez-la en lieu sûr, à part de vos sauvegardes de la base de données :
+
+```sh
+kubectl -n wondermoney get secret wondermoney-generated \
+  -o jsonpath='{.data.CREDENTIAL_ENCRYPTION_KEY_V1}' | base64 -d; echo
+```
+
+Pour les créer, Helm doit pouvoir lire le cluster. Les outils qui produisent le chart sans cluster, comme Argo CD, créeraient de nouveaux secrets à chaque synchronisation. Avec eux, définissez `generatedSecrets.enabled: false` et fournissez les cinq dans `existingSecret`. Créez la clé avec `openssl rand -base64 32` et les autres avec `openssl rand -hex 32`.
+
+## Le worker [#the-worker]
+
+Le worker exécute les tâches en arrière-plan et leurs programmations (synchronisations bancaires et des cours, imports, e-mails programmés) : il y en a donc toujours exactement un. Le chart n’a pas de réglage de réplicas pour lui et refuse `worker.replicas`, et une mise à jour arrête l’ancien worker avant de démarrer le nouveau. L’API et l’application web s’étendent avec `api.replicas` et `web.replicas`.
+
+## État de santé [#health]
+
+Les sondes de l’API utilisent `GET /v1/health`, celles de l’application web `/health` et celles du worker `/health` sur le port 3002. `GET /v1/health/ready` vérifie toute l’instance, worker et file des tâches compris : utilisez-le pour un outil de surveillance (consultez [Supervision](/fr/docs/self-hosting/monitoring)) plutôt que comme sonde, car un worker en retard mettrait sinon toute l’application hors ligne. `helm test` fait les mêmes contrôles depuis l’intérieur du cluster :
+
+```sh
+helm test wondermoney -n wondermoney --logs
+```
+
+## Mettre à jour [#upgrade]
+
+```sh
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version 1.49.0 -n wondermoney --reuse-values
+```
+
+L’API applique les nouvelles migrations de la base de données à son démarrage, et les secrets créés restent tels quels.
+
+### Le Postgres fourni et Postgres 18 [#the-bundled-postgres-and-postgres-18]
+
+Le Postgres fourni (`postgresql.enabled`) est Postgres 16, pris en charge jusqu’en novembre 2028. Passer à Postgres 18 est facultatif : `--set postgresql.image.tag=18-alpine` l’utilise sur le même volume, mais Postgres 18 ne peut pas ouvrir une base de données créée par 16 ; déplacez donc d’abord les données. Une nouvelle installation peut définir le tag dès le départ. Une release qui utilise déjà 18 depuis le chart de développement a besoin du tag à chaque mise à jour.
+
+Pour déplacer les données : arrêtez l’application, exportez la base de données et contrôlez l’export, supprimez l’ancien volume, mettez à jour avec le tag, puis chargez l’export. L’étape 3 est nécessaire en entier : `helm upgrade` redémarre l’application, sur la nouvelle base de données vide.
+
+```sh
+# 1. Stop the app (the database keeps running), dump the database, and check the dump
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney wait --for=delete pod --timeout 5m \
+  -l 'app.kubernetes.io/component in (api,worker,web)'
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
+  pg_dump -U wondermoney -Fc wondermoney > wondermoney-pg16.dump
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -f /dev/null < wondermoney-pg16.dump && echo "dump ok" || echo "DUMP FAILED: stop here"
+```
+
+Ne continuez que si la commande a affiché `dump ok` :
+
+```sh
+# 2. Remove the old database and its volume, then upgrade to Postgres 18
+kubectl -n wondermoney scale statefulset wondermoney-postgresql --replicas 0
+kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=18-alpine \
+  --wait --timeout 15m
+
+# 3. The upgrade starts the app on the new, empty database, and the API creates its tables there:
+#    stop it again, recreate the database, load the dump, start the app
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney wait --for=delete pod --timeout 5m \
+  -l 'app.kubernetes.io/component in (api,worker,web)'
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- dropdb -U wondermoney wondermoney
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- createdb -U wondermoney wondermoney
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -U wondermoney -d wondermoney --no-owner --exit-on-error < wondermoney-pg16.dump
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 1
+```
+
+L’étape 2 supprime définitivement les anciennes données : gardez donc l’export jusqu’à ce que l’application montre vos données.
+
+Si vous définissez le tag avant d’avoir déplacé les données, le pod `wondermoney-postgresql-0` redémarre sans cesse, avec `database files are incompatible with server` dans son journal, et les données sont intactes. Mettez à nouveau à jour avec `--set postgresql.image.tag=16-alpine` et supprimez le pod : le StatefulSet ne remplace pas de lui-même un pod qui n’a jamais été prêt. Il démarre sur Postgres 16 avec vos données.
+
+```sh
+helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
+  --version <version> -n wondermoney --reuse-values --set postgresql.image.tag=16-alpine
+kubectl -n wondermoney delete pod wondermoney-postgresql-0
+```
+
+## Sauvegarder [#back-up]
+
+Les sauvegardes programmées de l’installation avec Compose (le profil `backup`) ne font pas partie du chart. Avec votre propre Postgres, sauvegardez-le comme vous sauvegardez ce serveur. Avec celui fourni, faites un export, à la main ou depuis votre propre CronJob :
+
+```sh
+# Back up
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- \
+  pg_dump -U wondermoney -Fc wondermoney > wondermoney-$(date +%F).dump
+
+# Restore: stop the app, load the dump into a fresh database, start the app again
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 0
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- dropdb -U wondermoney wondermoney
+kubectl -n wondermoney exec wondermoney-postgresql-0 -- createdb -U wondermoney wondermoney
+kubectl -n wondermoney exec -i wondermoney-postgresql-0 -- \
+  pg_restore -U wondermoney -d wondermoney < wondermoney-2026-10-04.dump
+kubectl -n wondermoney scale deploy wondermoney-api wondermoney-worker wondermoney-web --replicas 1
+```
+
+Gardez la clé de chiffrement avec vos sauvegardes.
+
+## Désinstaller [#uninstall]
+
+```sh
+helm uninstall wondermoney -n wondermoney
+```
+
+Cela garde les secrets créés et le volume du Postgres fourni : une réinstallation sous le même nom dans le même namespace retrouve donc vos données et vos clés. Pour les supprimer aussi :
+
+```sh
+kubectl -n wondermoney delete secret wondermoney-generated
+kubectl -n wondermoney delete pvc data-wondermoney-postgresql-0
+```

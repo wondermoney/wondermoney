@@ -1,0 +1,69 @@
+---
+title: Positions et répartition
+description: Voyez comment votre investissement se répartit entre les actifs.
+---
+
+La répartition montre comment se distribue votre portefeuille. La section **Positions** de la page des portefeuilles et de la page de chaque portefeuille la dessine en une seule barre, **Par actif**, **Par secteur** ou **Par type**. Sur le web, sur un écran large, le tableau en dessous donne la part de chaque position sous **Poids**.
+
+Pour comparer côte à côte le type, le prix moyen, le cours actuel et la plus-value réalisée de chaque position, ouvrez la page d’un portefeuille sur le web et choisissez **Tableau complet** dans sa section **Positions**.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/holdings-allocation-holdings.png"
+  alt="Tableau complet des positions avec, pour chacune, la valeur, le gain ou la perte, le poids, la quantité, le type, le prix moyen, le cours actuel et la plus-value réalisée."
+  caption="Le tableau complet liste toutes les positions avec leur poids dans la répartition et leur gain ou leur perte actuels."
+  width={1440}
+  height={900}
+/>
+
+## Ce qu’il faut regarder [#what-to-look-for]
+
+- Les plus grandes positions du portefeuille.
+- La concentration sur un seul actif.
+- L’évolution de la répartition après de nouveaux achats ou de nouvelles ventes.
+
+## Comment s’en servir [#how-to-use-it]
+
+- Regardez la répartition après l’import de nouvelles positions.
+- Comparez-la à la stratégie que vous vous étiez fixée.
+- Servez-vous-en pour comprendre la concentration, pas pour qu’elle décide à votre place.
+- [Répartition](/fr/docs/glossary#allocation) explique comment un portefeuille se divise.
+- [Comprendre les chiffres du portefeuille](/fr/docs/portfolio-investments/portfolio-metrics-explained) explique la place du poids d’une position dans la valeur totale et le rendement.
+
+## Quand un symbole n’est plus reconnu [#when-a-symbol-is-no-longer-recognised]
+
+Si le fournisseur de données de marché ne reconnaît plus le symbole d’une position (par exemple après un retrait de la cote ou un changement de symbole), la position garde son dernier cours de marché enregistré, et une petite icône d’historique à côté de sa valeur sur le web, ou une note dans les détails de la position dans l’application mobile, le signale. Le serveur interroge à nouveau le fournisseur sur ce symbole une fois par semaine, et aussitôt quand vous y ajoutez ou modifiez un ordre ou importez des ordres depuis un fichier CSV. Vous pouvez aussi définir un cours manuel, comme ci-dessous.
+
+Si aucun cours n’a jamais été enregistré pour le symbole, la position indique, à la place de la valeur, que le symbole n’est pas reconnu, et non qu’un cours va arriver : aucun n’arrivera tant que le fournisseur ne connaîtra pas à nouveau le symbole. Un cours manuel évalue la position en attendant.
+
+## Définir un cours manuel [#set-a-manual-price]
+
+Quand le cours de marché d’un titre est faux, en retard ou absent, vous pouvez définir le vôtre. Sur le web, ou dans l’application mobile à partir de la version 1.0.31, ouvrez les détails d’une position et choisissez **Définir le cours** dans **Historique du cours**. Saisissez la date (1er janvier 1900 ou après), le cours dans la devise propre au titre et, si vous le voulez, une note. Un cours manuel ne vaut que pour votre foyer : un autre foyer qui détient le même titre garde le cours de marché.
+
+Le cours manuel compte à partir de sa date : la valeur de la position l’utilise, et l’historique du portefeuille est recalculé à partir de cette date. Il reste le cours actuel jusqu’à l’arrivée d’un cours de marché plus récent ; à la même date, c’est votre cours qui l’emporte. Les cours manuels sont signalés par un point évidé sur le graphique du cours.
+
+Choisissez **Modifier** à côté d’un cours manuel pour le changer, ou **Supprimer le cours manuel** pour l’effacer. Le cours de marché s’applique à nouveau, et l’historique du portefeuille est recalculé à partir de cette date.
+
+## Répartition cible [#target-allocation]
+
+La page d’un portefeuille a une section **Répartition cible**, qui compare le portefeuille à une composition que vous choisissez.
+
+1. Choisissez un modèle (**Prudent**, **Équilibré** ou **Dynamique**), ou **Personnaliser**.
+2. Saisissez un pourcentage pour chaque classe d’actifs, et enregistrez. Choisissez **Modifier** pour changer les cibles plus tard.
+
+Pour chaque classe d’actifs, le tableau montre sa part actuelle, la cible et l’écart entre les deux, en points de pourcentage. Un écart de plus de 5 points est marqué **Surpondéré** ou **Sous-pondéré** ; un écart de 2 points ou moins, **Conforme à la cible**. Une position qui n’a pas encore de classe d’actifs est laissée hors de la comparaison et listée sous **Positions non classées**. Quand des classes sont marquées **Sous-pondéré**, une phrase sous le tableau indique que de futurs versements dans ces classes pourraient réduire l’écart. Elle constate un fait sur vos chiffres et ne recommande jamais d’acheter ou de vendre.
+
+Dans l’application mobile, vous choisissez et modifiez les cibles dans les réglages du portefeuille ; à partir de la version 1.0.31, la section se trouve aussi sur la page du portefeuille. Comme le reste de cette page, elle est purement éducative et n’est pas un conseil en investissement.
+
+## Erreurs courantes [#common-mistakes]
+
+- Lire la répartition comme un conseil.
+- Oublier que des positions absentes peuvent fausser le graphique ou le tableau.
+- Comparer des portefeuilles aux objectifs différents comme s’ils devaient se ressembler.
+
+
+## Pages liées [#related-pages]
+
+- [Portefeuille et investissements](/fr/docs/portfolio-investments)
+- [Créer un portefeuille](/fr/docs/portfolio-investments/create-portfolio)
+- [Ajouter des transactions au portefeuille](/fr/docs/portfolio-investments/add-portfolio-transactions)
+- [Importer un portefeuille depuis un fichier CSV](/fr/docs/portfolio-investments/import-portfolio-csv)

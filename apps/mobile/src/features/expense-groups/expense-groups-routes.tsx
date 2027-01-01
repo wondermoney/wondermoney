@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { useCategories } from '@/features/categories/use-categories'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 import { SettingsLoading } from '@/features/more/settings-ui'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
@@ -53,7 +54,8 @@ export function ExpenseGroupsRoute() {
 /** `/groups/create`: a new group, then its page. Someone who can't create one goes back to the list. */
 export function ExpenseGroupCreateRoute() {
   const { t } = useTranslation()
-  const { access, candidates } = useGroupAccess()
+  const access = useFormWriteAccess()
+  const { candidates } = useGroupAccess()
   if (access === 'checking') return <SafeAreaView style={styles.checking}><SettingsLoading label={t('expenseGroups.loading')} /></SafeAreaView>
   if (access === 'refused') return <Redirect href="/groups" />
   return <CreateGroup candidates={candidates} />

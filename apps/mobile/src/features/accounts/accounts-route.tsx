@@ -13,6 +13,7 @@ import { useAccountInsights } from '@/features/account-insights/use-account-insi
 import { useAccountsBalanceSeries } from '@/features/account-insights/use-balance-series'
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useToday } from '@/features/net-worth/use-today'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { useTransactions } from '@/features/transactions/use-transactions'
@@ -41,6 +42,7 @@ export function AccountsRoute() {
   const { today, refreshToday } = useToday()
   const scope = useMemo(() => getAccountsTimeframeScope(timeframe, today), [timeframe, today])
   const members = useHouseholdMembers()
+  const { access } = useHouseholdWriteAccess()
   const [memberChoice, setMemberChoice] = useState<MemberFilter>(null)
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const insights = useAccountInsights(scope, 6, memberKeysParam(memberFilter))
@@ -97,6 +99,7 @@ export function AccountsRoute() {
     <AccountsScreen
       memberFilter={{ value: memberFilter, onChange: setMemberChoice }}
       members={members}
+      writeAccess={access}
       onConnectBank={() => router.push(connectBankHref('add_account'))}
       onCreateAccount={() => router.push('/accounts/create' as Href)}
       onCreateTransaction={() => router.push('/accounts/transactions/create' as Href)}

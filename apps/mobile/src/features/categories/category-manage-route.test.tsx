@@ -43,8 +43,9 @@ async function renderRoute(element: React.ReactElement) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   client.setQueryData(['categories', 'read', 3], data)
-  const view = await render(<I18nextProvider i18n={i18n}><QueryClientProvider client={client}>{element}</QueryClientProvider></I18nextProvider>)
-  return { client, view }
+  const page = (route: React.ReactElement) => <I18nextProvider i18n={i18n}><QueryClientProvider client={client}>{route}</QueryClientProvider></I18nextProvider>
+  const view = await render(page(element))
+  return { client, view, refresh: (route: React.ReactElement) => view.rerender(page(route)) }
 }
 
 describe('category management routes', () => {
@@ -89,6 +90,18 @@ describe('category management routes', () => {
     const { client, view } = await renderRoute(<Route />)
     expect(mockRedirect).toHaveBeenCalledWith('/settings/categories')
     expect(view.queryByRole('button', { name: 'Submit category route' })).not.toBeOnTheScreen()
+    client.clear()
+  })
+
+  it.each([CategoryCreateRoute, CategoryEditRoute])('keeps a changed category open after a demotion: %p', async (Route) => {
+    mockParam = '2'
+    const { client, view, refresh } = await renderRoute(<Route />)
+    await fireEvent.press(view.getByRole('button', { name: 'Mark category dirty' }))
+    mockAccess = 'refused'
+    await refresh(<Route />)
+    expect(mockRedirect).not.toHaveBeenCalled()
+    expect(view.getByRole('button', { name: 'Submit category route' })).toBeOnTheScreen()
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
     client.clear()
   })
 

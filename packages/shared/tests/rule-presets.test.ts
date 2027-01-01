@@ -43,8 +43,8 @@ describe('every shipped rule preset', () => {
     expect(file.rules.length).toBeLessThanOrEqual(25);
   });
 
-  it('files an Italian salary as income, only when the money comes in', () => {
-    const salaryRules = (getRulePreset('it-IT')?.rules ?? []).filter((rule) =>
+  it.each(['it-IT', 'fr-FR', 'de-DE'])('%s files a salary as income, only when the money comes in', (code) => {
+    const salaryRules = (getRulePreset(code)?.rules ?? []).filter((rule) =>
       rule.actions.some((action) => action.type === 'set_category' && typeof action['category'] === 'object' && (action['category'] as { system?: string }).system === 'SALARY'),
     );
     expect(salaryRules.length).toBeGreaterThan(0);
@@ -55,8 +55,20 @@ describe('every shipped rule preset', () => {
     }
   });
 
-  it('covers Portugal, Spain, Italy, Brazil and English', () => {
-    expect(RULE_PRESETS.map((preset) => preset.preset.code).sort()).toEqual(['en', 'es-ES', 'it-IT', 'pt-BR', 'pt-PT']);
+  it('gives a shop that is in several presets the same rule name, so installing two adds it once', () => {
+    const namesByMerchant = new Map<string, Set<string>>();
+    for (const { rules } of RULE_PRESETS) {
+      for (const { actions, name } of rules) {
+        for (const action of actions) {
+          if (action.type === 'set_merchant') namesByMerchant.set(String(action['merchant']), (namesByMerchant.get(String(action['merchant'])) ?? new Set()).add(name));
+        }
+      }
+    }
+    expect([...namesByMerchant].filter(([, names]) => names.size > 1)).toEqual([]);
+  });
+
+  it('covers Portugal, Spain, Italy, France, Germany, Brazil and English', () => {
+    expect(RULE_PRESETS.map((preset) => preset.preset.code).sort()).toEqual(['de-DE', 'en', 'es-ES', 'fr-FR', 'it-IT', 'pt-BR', 'pt-PT']);
   });
 });
 
@@ -114,9 +126,18 @@ describe('the preset safety check', () => {
   });
 
   it('refuses to categorise by a payment rail name', () => {
-    for (const value of ['MB WAY', 'Compra MBWAY', 'PIX recebido', 'Bizum', 'SEPA Credit', 'Transferência', 'TRF 1234', 'Faster Payment', 'Bonifico SEPA', 'Bonifico istantaneo', 'Giroconto', 'Satispay']) {
+    for (const value of ['MB WAY', 'Compra MBWAY', 'PIX recebido', 'Bizum', 'SEPA Credit', 'Transferência', 'TRF 1234', 'Faster Payment', 'Bonifico SEPA', 'Bonifico istantaneo', 'Giroconto', 'Satispay', 'Virement instantané', 'VIR SEPA RECU', 'Prélèvement', 'Wero', 'Überweisung', 'SEPA-Lastschrift', 'Dauerauftrag', 'Gutschrift']) {
       expect(kinds(presetWith(rule({ conditions: [{ field: 'direction', operator: 'is', value: 'out' }, { field: 'description', operator: 'contains', value }] })))).toEqual(['payment-rail-to-category']);
     }
+  });
+
+  it('allows a transfer exclusion only alongside a required merchant match', () => {
+    const exclude = { field: 'description', operator: 'not_contains', source: 'raw', value: 'Wero' };
+    const conditions = [...rule().conditions, exclude];
+    expect(kinds(presetWith(rule({ conditions })))).toEqual([]);
+    expect(kinds(presetWith(rule({ conditions, match: 'any' })))).toContain('payment-rail-to-category');
+    expect(kinds(presetWith(rule({ conditions: [conditions[0], exclude] })))).toContain('payment-rail-to-category');
+    expect(kinds(presetWith(rule({ conditions: [...conditions, { ...exclude, operator: 'contains' }] })))).toContain('payment-rail-to-category');
   });
 
   it('reads rail names as whole words, not inside merchant names', () => {
@@ -143,6 +164,8 @@ describe('matching a person to a preset', () => {
     expect(code({ language: 'es' })).toBe('es-ES');
     expect(code({ language: 'en' })).toBe('en');
     expect(code({ language: 'it' })).toBe('it-IT');
+    expect(code({ language: 'fr' })).toBe('fr-FR');
+    expect(code({ language: 'de' })).toBe('de-DE');
   });
 
   it('lets a locale country choose between presets of one language', () => {
@@ -150,6 +173,8 @@ describe('matching a person to a preset', () => {
     expect(code({ language: 'pt_PT' })).toBe('pt-PT');
     expect(code({ language: 'en-GB' })).toBe('en');
     expect(code({ language: 'it-IT' })).toBe('it-IT');
+    expect(code({ language: 'fr-FR' })).toBe('fr-FR');
+    expect(code({ language: 'de-DE' })).toBe('de-DE');
   });
 
   it('reads a device region and a single-country currency', () => {
@@ -163,17 +188,21 @@ describe('matching a person to a preset', () => {
     expect(code({ bankCountries: ['PT'], language: 'en', region: 'US' })).toBe('pt-PT');
     expect(code({ bankCountries: ['es'], language: 'en' })).toBe('es-ES');
     expect(code({ bankCountries: ['IT'], language: 'en' })).toBe('it-IT');
+    expect(code({ bankCountries: ['FR'], language: 'en' })).toBe('fr-FR');
+    expect(code({ bankCountries: ['DE'], language: 'en' })).toBe('de-DE');
   });
 
   it('offers nothing for a country no preset covers, or with no signal at all', () => {
     expect(code({ language: 'es-MX' })).toBeUndefined();
-    expect(code({ language: 'fr' })).toBeUndefined();
+    expect(code({ language: 'nl' })).toBeUndefined();
+    expect(code({ language: 'fr-BE' })).toBeUndefined();
+    expect(code({ language: 'de-AT' })).toBeUndefined();
     expect(code({ language: 'pt', region: 'AO' })).toBeUndefined();
     expect(code({ language: 'it-CH' })).toBeUndefined();
     expect(code({})).toBeUndefined();
   });
 
   it('skips an uncovered country to reach a covered one', () => {
-    expect(code({ bankCountries: ['FR'], language: 'pt', region: 'PT' })).toBe('pt-PT');
+    expect(code({ bankCountries: ['NL'], language: 'pt', region: 'PT' })).toBe('pt-PT');
   });
 });

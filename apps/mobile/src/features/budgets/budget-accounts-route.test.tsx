@@ -12,8 +12,8 @@ const mockUseBudgetDetail = jest.fn()
 const mockMutation = { isPending: false, mutateAsync: jest.fn() }
 
 let mockReadOnly = false
-jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ roleKnown: true, refetch: jest.fn(), readOnly: mockReadOnly }),
+jest.mock('@/features/household/use-write-access', () => ({
+  useHouseholdWriteAccess: () => ({ access: mockReadOnly ? 'refused' : 'allowed', refetch: jest.fn() }),
 }))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }), usePreventRemove: () => jest.fn() }))
 jest.mock('./use-budget-accounts', () => ({ useBudgetAccounts: (...args: unknown[]) => mockUseBudgetAccounts(...args) }))

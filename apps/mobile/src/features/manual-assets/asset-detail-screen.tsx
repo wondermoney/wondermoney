@@ -81,11 +81,13 @@ export type AssetDetailViewState =
  * valuations, and shows its addresses and tokens (`CryptoWalletSection`) instead. Its own Edit
  * wallet, Archive (or Bring back) and Remove wallet sit under the details (`CryptoWalletManage`).
  */
-export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wallet: walletActions, manage, valuationActions }: {
+export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, readOnly = false, wallet: walletActions, manage, valuationActions }: {
   state: AssetDetailViewState
   onBack: () => void
   /** Absent for someone who cannot change the asset. */
   onUpdateValue?: () => void
+  /** The person may only look: the wallet offers nothing new, and a form of it that is open stays. */
+  readOnly?: boolean
   onRefresh: () => void | Promise<void>
   /** A crypto wallet's writes; without them its section is read-only. */
   wallet?: CryptoWalletActions
@@ -180,7 +182,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
           {isWallet && wallet ? (
             <CryptoWalletSection
               actions={walletActions ?? READ_ONLY_WALLET}
-              readOnly={asset.archived || walletActions === undefined}
+              readOnly={readOnly || asset.archived || walletActions === undefined}
               wallet={wallet}
             />
           ) : null}
@@ -212,7 +214,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
               {!asset.isOwner && asset.ownerFirstName ? <Fact label={t('manualAssetDetail.facts.owner')} value={asset.ownerFirstName} /> : null}
               {asset.notes ? <Fact label={t('manualAssetDetail.facts.notes')} value={asset.notes} /> : null}
             </View>
-            {isWallet && walletActions ? <CryptoWalletManage actions={walletActions} asset={asset} /> : null}
+            {isWallet && walletActions ? <CryptoWalletManage actions={walletActions} asset={asset} readOnly={readOnly} /> : null}
             {!isWallet && manage ? <AssetManage actions={manage} archived={asset.archived} /> : null}
           </Section>
         </View>

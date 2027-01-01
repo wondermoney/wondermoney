@@ -256,3 +256,104 @@ describe('bank CSV previews', () => {
     expect(spend).not.toHaveBeenCalled();
   });
 });
+
+describe('spreadsheet transactions', () => {
+  const layouts = [
+    ['Type', 'Income', 'Expense', 'Description', 'Income', 'Expenses'],
+    ['Tipo', 'Receita', 'Despesa', 'Descrição', 'Receitas', 'Despesas'],
+    ['Tipo', 'Ingreso', 'Gasto', 'Descripción', 'Ingresos', 'Gastos'],
+    ['Tipo', 'Entrata', 'Uscita', 'Descrizione', 'Entrate', 'Uscite'],
+    ['Type', 'Recette', 'Dépense', 'Libellé', 'Recettes', 'Dépenses'],
+    ['Typ', 'Einnahme', 'Ausgabe', 'Beschreibung', 'Einnahmen', 'Ausgaben'],
+  ];
+
+  it.each(layouts)('reads %s with %s and %s next to unsigned amounts', async (type, income, expense, description) => {
+    const buffer = Buffer.from(`Date;${type};${description};Category;Amount
+2026-03-15;${expense};Bus;Local travel;3.75
+2026-03-18;${income};Pay;Monthly salary;2040`);
+    const detection = await detectStatement({ buffer });
+    expect(detection.mapping?.columns).toMatchObject({ amount: 4, description: 2, direction: 1 });
+    expect(detection.applied?.rows).toMatchObject([{ amount: -3.75, description: 'Bus' }, { amount: 2040, description: 'Pay' }]);
+  });
+
+  it.each(layouts)('reads the two columns for %s with %s and %s', async (_type, _income, _expense, description, credit, debit) => {
+    const buffer = Buffer.from(`Date;${description};Category;${credit};${debit}
+2026-03-15;Bus;Local travel;;3.75
+2026-03-18;Pay;Monthly salary;2040;`);
+    const detection = await detectStatement({ buffer });
+    expect(detection.applied?.rows).toMatchObject([{ amount: -3.75, description: 'Bus' }, { amount: 2040, description: 'Pay' }]);
+  });
+
+  it.each(['Transfer', 'Sale', ''])('asks how to read an unsigned amount with the type "%s", even if a model is available', async (type) => {
+    const buffer = Buffer.from(`Date;Description;Type;Amount
+2026-03-15;Bus;Expense;3.75
+2026-03-18;Pay;${type};2040`);
+    const spend = vi.fn().mockResolvedValue(true);
+    const detection = await detectStatement({ buffer, model: { allowed: true, spend } });
+    expect(toStatementPreview(detection, 'EUR')).toMatchObject({ ambiguousDirection: true, source: 'none', totalRows: 0 });
+    expect(spend).not.toHaveBeenCalled();
+    const mapping = { columns: { amount: 3, date: 0, description: 1, direction: 2 }, dateFormat: 'YMD' as const, decimalSeparator: '.' as const, headerRowIndex: 0, invertAmounts: false };
+    const manual = await detectStatement({ buffer, mapping });
+    expect(toStatementPreview(manual, 'EUR')).toMatchObject({ invalidRows: 1, sample: [{ amount: -3.75 }], totalRows: 1 });
+  });
+
+  it('does not re-sign a signed statement or use a description as a type', async () => {
+    const signed = await detectStatement({ buffer: Buffer.from(`Date;Description;Type;Amount
+2026-04-14;Bus;Expense;-10
+2026-04-16;Refund;Expense;10`) });
+    expect(signed.applied?.rows.map((row) => row.amount)).toEqual([-10, 10]);
+    const described = await detectStatement({ buffer: Buffer.from(`Date;Description;Amount
+2026-04-14;Expense;10
+2026-04-16;Income;20`) });
+    expect(described.applied?.rows.map((row) => row.amount)).toEqual([10, 20]);
+  });
+
+  it.each([
+    ['15 Jan 2026', 'January 15, 2026', '01'],
+    ['15-Jan-26', '15 January 2026', '01'],
+    ['Mar 15, 2026', 'March 15, 2026', '03'],
+    ['Thursday, 15 January 2026', 'Thu, Jan 15, 2026', '01'],
+    ['15 de fev. de 2026', '15 de fevereiro de 2026', '02'],
+    ['15 mar 2026', '15 de marzo de 2026', '03'],
+    ['15 apr 2026', '15 aprile 2026', '04'],
+    ['15 déc. 2026', '15 décembre 2026', '12'],
+    ['15. Mär. 2026', '15. März 2026', '03'],
+  ])('reads %s and %s without asking for the date order', async (short, long, month) => {
+    const buffer = Buffer.from(`Date;Description;Amount
+${short};Bus;-3.75
+${long};Pay;2040`);
+    const detection = await detectStatement({ buffer });
+    expect(toStatementPreview(detection, 'EUR')).toMatchObject({ ambiguousDateFormat: false, firstDate: `2026-${month}-15`, lastDate: `2026-${month}-15`, totalRows: 2 });
+  });
+
+  it('uses the type for the first row even if the change in balance explains the second', async () => {
+    const buffer = Buffer.from('Date;Description;Amount;Type;Balance\n2026-03-15;Bus;3.75;Expense;96.25\n2026-03-18;Pay;2040;Income;2136.25');
+    const detection = await detectStatement({ buffer });
+    expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-3.75, 2040]);
+  });
+
+  it('keeps the explicit amount when a portfolio number looks like a lone credit column', async () => {
+    const buffer = Buffer.from('Datum;Beschreibung;Betrag;Depot\n2026-03-15;Kauf;-18;123456');
+    const detection = await detectStatement({ buffer });
+    expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-18]);
+  });
+
+  it('does not turn a tax column into an income column', async () => {
+    const buffer = Buffer.from('Date;Description;Amount;Income Tax\n2026-03-15;Bus;-3.75;0\n2026-03-18;Pay;2040;102');
+    const detection = await detectStatement({ buffer });
+    expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-3.75, 2040]);
+  });
+
+  it('asks about an unknown type beyond the initial column sample', async () => {
+    const buffer = Buffer.from(['Date;Description;Amount;Type', ...Array.from({ length: 60 }, () => '2026-03-15;Bus;3.75;D'), '2026-03-18;Pay;2040;Transfer'].join('\n'));
+    const detection = await detectStatement({ buffer });
+    expect(toStatementPreview(detection, 'EUR')).toMatchObject({ ambiguousDirection: true, source: 'none', totalRows: 0 });
+  });
+
+  it('still asks about ambiguous numeric dates alongside written months', async () => {
+    const buffer = Buffer.from(`Date;Description;Amount
+15 Jan 2026;Bus;-3.75
+03/04/2026;Pay;2040`);
+    expect(toStatementPreview(await detectStatement({ buffer }), 'EUR')).toMatchObject({ ambiguousDateFormat: true, totalRows: 2 });
+  });
+});

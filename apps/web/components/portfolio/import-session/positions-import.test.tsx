@@ -21,6 +21,7 @@ import ptMessages from "../../../messages/pt/common.json";
 import { PortfolioImportColumnMappingStep } from "./PortfolioImportColumnMappingStep";
 import { PortfolioImportConfirmStep } from "./PortfolioImportConfirmStep";
 import { PortfolioImportModeSelector } from "./PortfolioImportModeSelector";
+import { PortfolioImportTerminalStep } from "./PortfolioImportTerminalStep";
 
 const state = vi.hoisted(() => ({
   confirm: vi.fn(),
@@ -201,6 +202,22 @@ test("does not let the same holdings file through as a trade history", async () 
   assert.equal(onSubmit.mock.calls.length, 0);
 });
 
+test("says in the result which rows were held back because their asset already has trades", async () => {
+  const user = userEvent.setup();
+  renderWith(
+    <PortfolioImportTerminalStep
+      onClose={() => {}}
+      preview={positionsPreview([heldBackRow()], { importedRows: 1, readyRows: 0, terminalKind: "partial_success" })}
+    />,
+  );
+
+  screen.getByText(m["portfolio-import-terminal-partial"]);
+  assert.equal(screen.queryByText(m["portfolio-import-details-failed"]), null);
+  await user.click(screen.getByRole("button", { name: "1 row is for an asset that already has trades" }));
+  screen.getByText("AAPL");
+  screen.getByText("Row 2 · 10 units");
+});
+
 test("warns about rows for assets with trades and includes one when the person switches it on", async () => {
   state.updateInclusion.mockResolvedValue({});
   const refetch = vi.fn().mockResolvedValue(undefined);
@@ -241,6 +258,20 @@ test("skips an included row again", async () => {
   await user.click(screen.getByRole("switch", { name: "Include AAPL as an opening buy" }));
 
   await waitFor(() => assert.deepEqual(state.updateInclusion.mock.calls[0][0].rows, [{ include: false, rowId: 31 }]));
+});
+
+test("says that nothing was added yet when the import held its rows back, and that another one failed", () => {
+  renderWith(
+    <PortfolioImportConfirmStep
+      importSessionId={41}
+      onChooseAnotherFile={() => {}}
+      onConfirmed={() => {}}
+      preview={positionsPreview([heldBackRow()], { canConfirm: false, failedRows: 1, readyRows: 0 })}
+    />,
+  );
+
+  screen.getByText("Nothing has been added yet. Include a row above to import it, or choose another file.");
+  assert.equal(screen.getByText(m["portfolio-import-ledger-failed"]).nextSibling?.textContent, "1");
 });
 
 test("includes every held-back row at once, those the preview does not list too", async () => {

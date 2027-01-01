@@ -18,6 +18,7 @@ const mocked = vi.hoisted(() => ({
   getAppuserTenantByAppuser: vi.fn(),
   getRepository: vi.fn(),
   persist: vi.fn(),
+  populate: vi.fn((entity: unknown) => Promise.resolve(entity)),
   refresh: vi.fn((entity: unknown) => Promise.resolve(entity)),
 }));
 
@@ -32,6 +33,7 @@ vi.mock('@app/app', () => {
     flush: mocked.flush,
     getRepository: mocked.getRepository,
     persist: mocked.persist,
+    populate: mocked.populate,
     refresh: mocked.refresh,
   };
   return { DI: { em: { ...em, transactional: async <T>(run: (tx: typeof em) => Promise<T>) => run(em) } } };
@@ -154,7 +156,7 @@ describe('loan repayment mutation scoping and allocation validation', () => {
       2,
       Transaction,
       expect.objectContaining({ deletedAt: undefined, tenantKey: TENANT.tenantKey, transactionKey: 22 }),
-      expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'] }),
+      expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }),
     );
     expect(mocked.findOne).toHaveBeenCalledTimes(2);
   });

@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} rows couldn't be read and will be skipped.",
       "decimalComma": "The amounts could use either number format. We’re using a decimal comma. Check the preview and change the number format below if needed.",
       "decimalPoint": "The amounts could use either number format. We’re using a decimal point. Check the preview and change the number format below if needed.",
+      "ambiguousDirection": "We can’t tell which amounts are expenses. Choose the column that says whether money came in or went out, or check the signs in the file.",
       "ambiguousDates": {
         "DMY": "These dates could be day first or month first. We're reading them day first. If they look wrong, change the date format below.",
         "MDY": "These dates could be day first or month first. We're reading them month first. If they look wrong, change the date format below.",
@@ -1830,11 +1831,12 @@
         "date": "Date",
         "description": "Description",
         "amount": "Amount",
+        "direction": "Money in or out",
         "debit": "Money out",
         "credit": "Money in"
       },
       "amountLayout": "Amounts",
-      "amountOne": "One column, signed",
+      "amountOne": "One amount column",
       "amountTwo": "Money in and money out",
       "dateFormat": "Date format",
       "yearFirst": "Year first (2026-01-31)",
@@ -7163,6 +7165,8 @@
       "pt-PT": "Portugal",
       "es-ES": "Spain",
       "it-IT": "Italy",
+      "fr-FR": "France",
+      "de-DE": "Germany",
       "pt-BR": "Brazil",
       "en": "the UK and US"
     },
