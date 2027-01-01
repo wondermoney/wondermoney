@@ -213,3 +213,22 @@ test("the mobile form bar keeps Cancel and the linked submit available above the
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   assert.deepEqual(close.mock.calls, [[false]]);
 });
+
+test("a full-height form marks its header, so that messages start under it", () => {
+  setViewport(false);
+  const form = (mobileForm?: "single-action") => (
+    <NextIntlClientProvider locale="en" messages={enCommon}>
+      <DrawerDialog footer={<button>Save</button>} mobileForm={mobileForm} open title="Add">
+        <p>Form</p>
+      </DrawerDialog>
+    </NextIntlClientProvider>
+  );
+  const { unmount } = render(form("single-action"));
+  // As `globals.css` looks for it.
+  const header = document.querySelector('[data-state="open"] [data-form-header]');
+  assert.ok(header?.contains(screen.getByRole("button", { name: "Save" })));
+  unmount();
+
+  render(form());
+  assert.equal(document.querySelector("[data-form-header]"), null);
+});
