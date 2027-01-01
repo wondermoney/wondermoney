@@ -10,7 +10,7 @@ const mockUseDetail = jest.fn()
 const mockMutation = { isPending: false, mutateAsync: jest.fn() }
 const mockDeleteMutation = { isPending: false, mutateAsync: jest.fn() }
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, usePreventRemove: () => jest.fn(), useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useLocalSearchParams: () => mockParams, usePreventRemove: () => jest.fn(), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-budget-detail', () => ({ useBudgetDetail: (...args: unknown[]) => mockUseDetail(...args) }))
 jest.mock('./use-budget-metadata-mutation', () => ({ useBudgetMetadataMutation: () => mockMutation }))
 jest.mock('./use-budget-delete-mutation', () => ({ useBudgetDeleteMutation: () => mockDeleteMutation }))

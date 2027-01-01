@@ -12,8 +12,8 @@ import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useDebouncedValue } from '@/features/markets/use-debounced-value'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
-import { useSaveCheck } from '@/lib/api/use-save-check'
-import { useChangedSinceOpening, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { RulePreviewPanel } from './rule-preview-panel'
@@ -137,9 +137,11 @@ function RuleEditorBody({
   const options = useRuleOptions()
   const pending = create.isPending || update.isPending
   const readOnly = rule !== null && !isRuleEditable(rule)
-  // A rule being saved can be left to it, and one that may already be saved has nothing to lose.
-  const changed = useChangedSinceOpening([formContent(form)])
-  useReportDirty(changed && !pending && !saveCheck.blocksSave && saveCheck.status !== 'found', onDirtyChange)
+  // A rule being saved can be left to it, and one that may already be saved has nothing to lose until it is changed again.
+  const content = [formContent(form)]
+  const changed = useChangedSinceOpening(content)
+  const unsent = useChangedSinceSent(content, maybeSaved(saveCheck))
+  useReportDirty(changed && unsent && !pending, onDirtyChange)
 
   // Serialized so an unchanged rule is the same query, whatever re-rendered it.
   const draftKey = useMemo(() => {

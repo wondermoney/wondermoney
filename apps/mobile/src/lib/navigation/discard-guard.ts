@@ -1,8 +1,8 @@
-import { usePreventRemove } from 'expo-router'
+import { useIsFocused, usePreventRemove } from 'expo-router'
 import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from 'react-native'
+import { Alert, BackHandler } from 'react-native'
 
 /** Asks before something that cannot be undone. Dismissing the alert counts as Cancel. */
 export const confirmAlert = ({ title, message, cancel, proceed }: Readonly<{ title: string; message: string; cancel: string; proceed: string }>) => new Promise<boolean>((resolve) => {
@@ -92,4 +92,28 @@ export function useReportDirty(dirty: boolean, onDirtyChange: ((dirty: boolean) 
 export function useChangedSinceOpening(values: readonly (string | number | boolean | null)[]) {
   const [opening] = useState(values)
   return values.some((value, index) => value !== opening[index])
+}
+
+/**
+ * Whether these values differ from what a save that may have arrived sent. Until there is such a
+ * save everything typed is still to be lost. The fields can't change while a save runs, so what
+ * they hold when it may have arrived is what it sent.
+ */
+export function useChangedSinceSent(values: readonly (string | number | boolean | null)[], mayBeSaved: boolean) {
+  const [sent, setSent] = useState<typeof values | null>(null)
+  if (mayBeSaved !== (sent !== null)) setSent(mayBeSaved ? values : null)
+  return !mayBeSaved || (sent !== null && values.some((value, index) => value !== sent[index]))
+}
+
+/** Android Back on a page with a way out of its own. A page under another one leaves it to that one. */
+export function useAndroidBack(onBack: () => void) {
+  const focused = useIsFocused()
+  useEffect(() => {
+    if (!focused) return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBack()
+      return true
+    })
+    return () => subscription.remove()
+  })
 }

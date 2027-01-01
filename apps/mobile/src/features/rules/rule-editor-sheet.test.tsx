@@ -186,7 +186,7 @@ describe('RuleEditorSheet', () => {
     alert.mockRestore()
   })
 
-  it('closes at once while the rule is being saved, and when it may already be saved', async () => {
+  it('closes at once while the rule is being saved, and when it may already be saved as it is', async () => {
     let fail: (error: Error) => void = () => undefined
     mockWrite.mockImplementation((endpoint: { path: string }) => endpoint.path === '/v1/rule'
       ? new Promise((_resolve, reject) => { fail = reject })
@@ -204,6 +204,11 @@ describe('RuleEditorSheet', () => {
     await close()
     expect(onClose).toHaveBeenCalledTimes(2)
     expect(alert).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(view.getByTestId('rule-editor-name'), 'Groceries and more')
+    await close()
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(2)
     alert.mockRestore()
   })
 

@@ -10,8 +10,8 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
-import type { SaveCheck } from '@/lib/api/use-save-check'
-import { useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -55,7 +55,8 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
   const [nextId, setNextId] = useState(1)
   const [touched, setTouched] = useState(false)
   const changed = name !== '' || currency !== defaultCurrency || household.length > 0 || people.length > 0
-  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([name, currency, household.join(), JSON.stringify(people)], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   const nameMissing = name.trim() === ''
   const personErrors = people.map((person) => ({
