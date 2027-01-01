@@ -440,6 +440,8 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
   for (const [action, detail, failure] of [
     ['up', 'Command failed: xcrun simctl bootstatus', 'startup (simulator boot)'],
     ['up', 'Command failed: xcrun simctl list devices', 'startup (simulator discovery)'],
+    ['up', 'Command failed: xcrun simctl install', 'startup (simulator app installation)'],
+    ['up', 'Command failed: xcrun simctl get_app_container', 'startup (simulator app lookup)'],
     ['up', 'Supervisor exited.', 'startup (supervisor stopped)'],
     ['capture', 'Trazo run failed. No visible element', 'sign-in capture (screen assertion)'],
     [

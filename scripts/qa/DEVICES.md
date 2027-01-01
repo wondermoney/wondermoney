@@ -43,7 +43,12 @@ and raw capture logs stay on the runner. Only the journey names and these fixed 
 leave it, for [the failure issue](README.md#the-failure-issue). These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
-On iOS, simulator discovery and driver startup share one retry before the
+On iOS, installation and the check for the installed app share one retry
+on timeout. After five seconds the launcher rechecks simulator ownership
+and repeats only the operation that timed out. A failed lookup never
+reinstalls the app. A rejected build stops setup immediately.
+
+Simulator discovery and driver startup share one retry before the
 first capture. A failed discovery, a driver timeout or a connection failure
 triggers a fresh ownership check on the same simulator. The flows wait up
 to 30 seconds for the expected controls after opening a link or changing
