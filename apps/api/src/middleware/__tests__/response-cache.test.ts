@@ -98,6 +98,19 @@ describe('cacheJson', () => {
     expect(cache.stats().entries).toBe(0);
   });
 
+  it('does not store an answer its handler marked as incomplete', async () => {
+    const cache = createResponseCache('http', { maxBytes: 1024 * 1024, maxEntries: 100 });
+    const app = express();
+    app.get('/thing', cacheJson(cache, MINUTE, () => 'thing'), (_req, res) => {
+      res.set('Cache-Control', 'no-store').json({ part: null });
+    });
+
+    const { body, headers } = await request(app).get('/thing');
+
+    expect({ body, cacheControl: headers['cache-control'] }).toEqual({ body: { part: null }, cacheControl: 'no-store' });
+    expect(cache.stats().entries).toBe(0);
+  });
+
   it('passes the request through uncached when no key can be built', async () => {
     const { app, cache, calls } = appWith(() => null);
 

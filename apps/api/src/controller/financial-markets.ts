@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import type { Request, Response } from 'express';
 
 import {
@@ -16,6 +18,7 @@ import {
   companyInformationResponseSchema,
   earningsResponseSchema,
   financialsResponseSchema,
+  fundamentalsResponseSchema,
   type HistoricalDividendResponseDto,
   historicalDividendResponseSchema,
   type HistoricalPriceResponseDto,
@@ -30,6 +33,7 @@ import type { MarketDataProviderId } from '@config/market-data-providers';
 import { handleMarketDataError } from '@service/market-data/errors';
 import { findListing, listingSymbol, matchingListings } from '@service/market-data/listing';
 import { companyReports, latestQuote, symbolListings } from '@service/market-data/market-data-memo';
+import type { CompanyReports } from '@service/market-data/providers/types';
 import { marketData } from '@service/market-data/registry';
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
 import { isIsoCalendarDay, unixSecondsToIso } from '@utils/iso-date';;
@@ -50,31 +54,31 @@ export async function getCompanyInformation(req: Request, res: Response) {
     if (!profile) {
       return res.json({ companyInformation: null })
     }
-    // Fundamentals-tier fields (beta, ceo, description, employees, industry,
-    // sector, website, image) are unavailable without EODHD's Fundamentals
-    // tier (not in our plan) and stay null. Price and
-    // changePercentage are NOT fundamentals-gated — they come from the same
-    // real-time quote call `getQuote` uses below, so Explorer's header and
-    // the Watchlist row show the same "current price" concept from one
-    // source of truth instead of one live and one derived from EOD history
-    // (which can disagree, sometimes by a lot, mid-session).
-    const { changePercentage, price } = await fetchQuoteSnapshot(ticker)
+    // Price and changePercentage come from the same real-time quote call
+    // `getQuote` uses below, so Explorer's header and the Watchlist row show
+    // the same "current price" concept from one source of truth instead of one
+    // live and one derived from EOD history (which can disagree, sometimes by a
+    // lot, mid-session). What the company does comes from the saved report the
+    // other panels read. No provider gives its CEO or logo.
+    const [{ changePercentage, price }, report] = await Promise.all([fetchQuoteSnapshot(ticker), companyReportSoon(ticker)])
+    // Without the report the answer is incomplete: don't keep it for the next hour.
+    if (report === undefined) res.set('Cache-Control', 'no-store')
     const dto: CompanyInformationResponseDto = {
-      beta: null,
+      beta: report?.figures?.beta ?? null,
       ceo: null,
       changePercentage,
       country: stringValue(profile.Country),
       currency: upperCurrency(profile.Currency),
-      description: null,
-      employees: null,
+      description: report?.profile?.description ?? null,
+      employees: report?.profile?.employees ?? null,
       exchange: stringValue(profile.Exchange),
       image: null,
-      industry: null,
+      industry: report?.profile?.industry ?? null,
       name: stringValue(profile.Name),
       price,
-      sector: null,
+      sector: report?.profile?.sector ?? null,
       symbol: listingSymbol(profile),
-      website: null,
+      website: report?.profile?.website ?? null,
     }
     return res.json({ companyInformation: companyInformationResponseSchema.parse(dto) })
   } catch (error) {
@@ -108,10 +112,22 @@ export async function getFinancials(req: Request, res: Response) {
   }))
 }
 
-export async function getFundamentals(req: Request, _res: Response) {
-  await zParse(getFundamentalsRequestSchema, req)
-  // Not covered by the current EODHD plan tier (Fundamentals-gated).
-  throw new NotFoundError('Fundamentals data is not covered by the current market-data plan')
+export async function getFundamentals(req: Request, res: Response) {
+  const { params: { ticker } } = await zParse(getFundamentalsRequestSchema, req)
+  const { fetchedAt, provider, value } = await readReports(ticker)
+  if (!value.figures) throw new NotFoundError('No key figures for this symbol')
+  const { nextEarningsDate, ...figures } = value.figures
+  return res.json(fundamentalsResponseSchema.parse({
+    ...figures,
+    // The report is kept for hours, and longer through an outage: a day that has passed is no longer the next one.
+    nextEarningsDate: nextEarningsDate !== null && nextEarningsDate >= new Date().toISOString().slice(0, 10) ? nextEarningsDate : null,
+    pegRatio: null,
+    priceToBook: null,
+    priceToSales: null,
+    roe: null,
+    source: { asOf: fetchedAt.toISOString(), provider },
+    symbol: readSymbol(ticker),
+  }))
 }
 
 export async function getHistoricalDividend(req: Request, res: Response) {
@@ -269,6 +285,30 @@ async function readReports(ticker: string) {
     return await companyReports(ticker)
   } catch (error) {
     handleMarketDataError(error)
+  }
+}
+
+/** How long a company's name and price wait for its first report. */
+const REPORT_PATIENCE_MS = 3000
+
+/**
+ * The company's report for an answer that doesn't need it: `null` without a provider for reports
+ * here, `undefined` when it failed or takes too long. A lookup that is still going on carries on,
+ * and the next request finds its result.
+ */
+async function companyReportSoon(ticker: string): Promise<CompanyReports | null | undefined> {
+  if (!marketData().has('reports')) return null
+  const giveUp = new AbortController()
+  try {
+    return await Promise.race([
+      companyReports(ticker).then(({ value }) => value),
+      sleep(REPORT_PATIENCE_MS, undefined, { signal: giveUp.signal }),
+    ])
+  } catch (error) {
+    logger.warn({ error, ticker }, 'Failed to load the company report for company information')
+    return undefined
+  } finally {
+    giveUp.abort()
   }
 }
 

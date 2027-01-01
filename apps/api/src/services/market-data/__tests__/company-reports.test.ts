@@ -89,6 +89,24 @@ describe('shared company reports', () => {
     expect(await loadCompanyReport('ACME')).toMatchObject(answer(50));
   });
 
+  const figures = { avgVolume: 5, beta: null, dividendYield: 0.0042, earningsPerShare: null, fiftyTwoWeekHigh: 9, fiftyTwoWeekLow: 7, marketCap: null, nextEarningsDate: null, peRatio: null };
+  const nothing = { currency: null, earnings: [], financials: [] };
+
+  it('keeps the statements through a reply that only has the key figures', async () => {
+    vi.spyOn(marketData(), 'reports').mockResolvedValueOnce(answer(10)).mockResolvedValueOnce({ provider: 'yahoo', value: { ...nothing, figures } });
+    await loadCompanyReport('ACME');
+    await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: new Date(0) });
+    expect(await loadCompanyReport('ACME')).toMatchObject(answer(10));
+  });
+
+  it('keeps the key figures of a fund, which has no statements, through an empty reply', async () => {
+    vi.spyOn(marketData(), 'reports').mockResolvedValueOnce({ provider: 'yahoo', value: { ...nothing, figures } })
+      .mockResolvedValueOnce({ provider: 'yahoo', value: nothing });
+    await loadCompanyReport('FUND');
+    await db.em().nativeUpdate(CompanyReport, { symbol: 'FUND' }, { fetchedAt: new Date(0) });
+    expect((await loadCompanyReport('FUND')).value.figures).toEqual(figures);
+  });
+
   it('recovers a failed first lookup without waiting for another visitor', async () => {
     vi.spyOn(marketData(), 'reports').mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(answer(30));
     await expect(loadCompanyReport('ACME')).rejects.toThrow('offline');

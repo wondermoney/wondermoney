@@ -2,14 +2,42 @@ import type { MarketDataProviderId } from '@config/market-data-providers';
 
 export type { MarketDataProviderId } from '@config/market-data-providers';
 
-/** Reports contain the annual income figures and quarterly EPS for both ticker charts. */
+/** A report holds a company's annual income, quarterly EPS, key figures and profile, all from one lookup. */
 export const MARKET_DATA_CAPABILITIES = ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'reports'] as const;
+
+/** Key figures. Amounts per share are in the unit the listing is quoted in (pence in London); `dividendYield` is a fraction. */
+export interface CompanyFigures {
+  avgVolume: null | number;
+  beta: null | number;
+  dividendYield: null | number;
+  earningsPerShare: null | number;
+  fiftyTwoWeekHigh: null | number;
+  fiftyTwoWeekLow: null | number;
+  marketCap: null | number;
+  nextEarningsDate: null | string;
+  peRatio: null | number;
+}
+
+/** What the company does, in the provider's words (English). */
+export interface CompanyProfile {
+  description: null | string;
+  employees: null | number;
+  industry: null | string;
+  sector: null | string;
+  website: null | string;
+}
 
 export interface CompanyReports {
   currency: null | string;
   earnings: { date: null | string; eps: null | number; epsEstimated: null | number; periodEnd: string }[];
+  /** Null when the provider has none for the symbol. Absent in a report saved before it was asked for, as is `profile`. */
+  figures?: CompanyFigures | null;
   financials: { netIncome: null | number; period: string; revenue: null | number }[];
+  profile?: CompanyProfile | null;
 }
+
+export const hasStatements = (report: CompanyReports) => report.earnings.length > 0 || report.financials.length > 0;
+export const isEmptyReport = (report: CompanyReports) => !hasStatements(report) && !report.figures && !report.profile;
 
 export type MarketDataCapability = (typeof MARKET_DATA_CAPABILITIES)[number];
 

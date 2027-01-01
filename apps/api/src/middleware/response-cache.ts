@@ -129,7 +129,8 @@ export type CacheKeyFn = (req: Request) => null | Promise<null | string> | strin
 
 /**
  * Serves a 2xx JSON response from `cache` under `keyOf(req)` for `ttlMs`, and stores the
- * handler's 2xx `res.json` body on a miss. Error responses are never stored.
+ * handler's 2xx `res.json` body on a miss. Error responses are never stored, nor is an answer the
+ * handler itself marked `no-store` because part of it is missing for now.
  */
 export function cacheJson(cache: ResponseCache, ttlMs: number, keyOf: CacheKeyFn): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -149,7 +150,7 @@ export function cacheJson(cache: ResponseCache, ttlMs: number, keyOf: CacheKeyFn
 
     const sendJson = res.json.bind(res);
     res.json = (payload: unknown) => {
-      if (res.statusCode < 200 || res.statusCode >= 300) {
+      if (res.statusCode < 200 || res.statusCode >= 300 || res.get('Cache-Control') === 'no-store') {
         res.set('Cache-Control', 'no-store');
         return sendJson(payload);
       }

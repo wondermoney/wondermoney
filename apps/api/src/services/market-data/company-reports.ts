@@ -9,7 +9,7 @@ import { CompanyReport } from '@entity/CompanyReport';
 import logger from '@utils/logger';
 
 import { MarketDataProviderError } from './errors';
-import type { CompanyReports } from './providers/types';
+import { type CompanyReports, hasStatements, isEmptyReport } from './providers/types';
 import { marketData, type MarketDataAnswer } from './registry';
 
 const MINUTE = 60_000;
@@ -41,9 +41,9 @@ async function fetchReport(symbol: string, claim: string, previous: CompanyRepor
   let answer: MarketDataAnswer<CompanyReports>;
   try {
     answer = await marketData().reports(symbol);
-    // Yahoo can return a successful but empty summary during an outage.
+    // Yahoo can return a successful but empty summary during an outage, or one without the statements.
     const last = previous?.answer?.value;
-    if (last && (last.earnings.length || last.financials.length) && !answer.value.earnings.length && !answer.value.financials.length) {
+    if (last && ((hasStatements(last) && !hasStatements(answer.value)) || (!isEmptyReport(last) && isEmptyReport(answer.value)))) {
       throw new MarketDataProviderError(answer.provider, 'parse_error', 'Previously available company report was empty');
     }
   } catch (error) {

@@ -7,7 +7,7 @@ import { createCoinGeckoProvider } from './providers/coingecko.provider';
 import { createEodhdProvider } from './providers/eodhd.provider';
 import { createStooqProvider } from './providers/stooq.provider';
 import type { CompanyReports, DailyBar, DateRange, DividendEvent, MarketDataCapability, MarketDataProvider, MarketQuote, SecurityMatch, SplitEvent } from './providers/types';
-import { MARKET_DATA_CAPABILITIES } from './providers/types';
+import { isEmptyReport, MARKET_DATA_CAPABILITIES } from './providers/types';
 import { createYahooProvider } from './providers/yahoo.provider';
 
 /**
@@ -135,7 +135,7 @@ export function createMarketDataRegistry<TId extends MarketDataProviderId>(ids: 
     reports: (symbol) => ask('reports', symbol, async (provider) => {
       if (!provider.reports) throw new FeatureDisabledError(CAPABILITY_FEATURE.reports);
       return provider.reports(symbol);
-    }, (value) => !value.earnings.length && !value.financials.length),
+    }, isEmptyReport),
     search: (query, exchange) => ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query, exchange)), isEmptyList),
     splits: (symbol, range) => ask('splits', symbol, async (provider) => asList<SplitEvent>(await provider.splits?.(symbol, range)), isEmptyList),
   };
