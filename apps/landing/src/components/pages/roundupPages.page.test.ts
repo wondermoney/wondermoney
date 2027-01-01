@@ -96,6 +96,16 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 			expect(page, key).toContain(t(`lp.${ns}.${key}`))
 		}
 		for (const { url } of sources) expect(html).toContain(`href="${url}"`)
+		// A source read on another day than the rest says which.
+		for (const source of sources) {
+			if (!source.checked) continue
+			const date = new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(
+				new Date(`${source.checked}T00:00:00Z`),
+			)
+			expect(page.slice(page.indexOf(`href="${source.url}"`)).split("</li>")[0], source.url).toContain(
+				t("lp.bestBudgetingApps.checkedOn", { date }),
+			)
+		}
 		expect(jsonLd(html).find((entry) => entry["@type"] === "WebPage")).toMatchObject({
 			url: `https://wonder.money${toLocalizedPath(routeId, locale)}`,
 			dateModified: checked,

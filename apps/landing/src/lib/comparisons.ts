@@ -18,7 +18,7 @@ import { COMPARISON_ROUTE_IDS, type ComparisonRouteId } from "./routes"
 /**
  * A row of the comparison table, in the order the page shows them: its label and WonderMoney's
  * cell are `lp.comparison.rows.<row>`. Keep the keys: every page's copy is keyed by them.
- * `bookkeeping` is for a competitor made for accounting: leave it out of the others' rows.
+ * `bookkeeping` is for a competitor with double-entry books: leave it out of the others' rows.
  */
 export const COMPARISON_ROWS = [
 	"price",
@@ -178,9 +178,9 @@ export const COMPARISONS = {
 		// No offline row: its docs don't say how it behaves without a connection.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
-			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+			"bookkeeping", "budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
 		]),
-		ahead: ["since", "rules", "api"],
+		ahead: ["since", "bookkeeping", "rules", "api"],
 		checked: "2026-12-11",
 		sources: [
 			{ title: "Firefly III on GitHub (licence and contributors)", url: "https://github.com/firefly-iii/firefly-iii" },
@@ -202,6 +202,9 @@ export const COMPARISONS = {
 			{ title: "Firefly III docs: The API", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/api/" },
 			{ title: "Firefly III docs: Webhooks", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/webhooks/" },
 			{ title: "Firefly III docs: Multi-user", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/multi-user/", checked: "2027-01-01" },
+			{ title: "Firefly III docs on GitHub: Transactions", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/explanation/financial-concepts/transactions.md", checked: "2027-01-01" },
+			{ title: "Firefly III docs on GitHub: Reconciling accounts", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/how-to/firefly-iii/finances/reconcile.md", checked: "2027-01-01" },
+			{ title: "Firefly III docs on GitHub: Recurring transactions", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/explanation/financial-concepts/recurring.md", checked: "2027-01-01" },
 		],
 		// AGPL, on your own server or a third-party host: openSource and hosting cells.
 		availableInEurope: true,

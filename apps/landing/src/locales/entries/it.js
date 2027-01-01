@@ -11504,6 +11504,7 @@ self.__WM_TRANSLATIONS__.it = {
         "platforms": "Una web app; le app mobili sono progetti di terzi, come Abacus e Waterfly III",
         "europeanBanks": "Tramite il Data Importer, uno strumento separato, con Enable Banking (GoCardless solo per chi ha già un account), o da file CSV e CAMT",
         "northAmericanBanks": "Tramite il Data Importer, con SimpleFIN, Sophtron o Lunch Flow",
+        "bookkeeping": "Partita doppia: il denaro passa sempre da un conto a un altro, con suddivisioni, riconciliazione con l'estratto conto e transazioni ricorrenti; pensato per le finanze personali, non per la contabilità aziendale",
         "budgeting": "Un importo per budget per un periodo da un giorno a un anno, e salvadanai per gli obiettivi di risparmio; volutamente non a base zero",
         "rules": "Gruppi di regole con condizioni e azioni che impostano categoria, budget o tag, collegano un abbonamento o un salvadanaio e altro, su transazioni nuove o esistenti; nessuna categorizzazione con l'IA",
         "reports": "Report finanziario, di audit, di budget, di categoria, di tag e di spese e entrate, per qualsiasi periodo da un giorno a 20 anni, con grafici",

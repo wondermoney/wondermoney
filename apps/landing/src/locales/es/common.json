@@ -11502,6 +11502,7 @@
         "platforms": "Una app web; las apps móviles son proyectos de terceros, como Abacus y Waterfly III",
         "europeanBanks": "A través de Data Importer, una herramienta aparte, con Enable Banking (GoCardless solo para quien ya tiene cuenta), o desde archivos CSV y CAMT",
         "northAmericanBanks": "A través de Data Importer, con SimpleFIN, Sophtron o Lunch Flow",
+        "bookkeeping": "Partida doble: el dinero siempre pasa de una cuenta a otra, con divisiones, conciliación con el extracto y transacciones recurrentes; hecho para finanzas personales, no para la contabilidad de una empresa",
         "budgeting": "Un importe por presupuesto para un periodo de un día a un año, y huchas para objetivos de ahorro; a propósito no es de base cero",
         "rules": "Grupos de reglas con condiciones y acciones que fijan la categoría, el presupuesto o las etiquetas, vinculan una suscripción o una hucha y más, en transacciones nuevas o existentes; sin categorización por IA",
         "reports": "Informes financiero, de auditoría, de presupuesto, de categoría, de etiqueta y de gastos e ingresos, para cualquier periodo de un día a 20 años, con gráficos",

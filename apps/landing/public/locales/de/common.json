@@ -11502,6 +11502,7 @@
         "platforms": "Eine Web-App; Mobile-Apps sind Projekte Dritter, etwa Abacus und Waterfly III",
         "europeanBanks": "Über den separaten Data Importer, mit Enable Banking (GoCardless nur für bestehende Konten) oder aus CSV- und CAMT-Dateien",
         "northAmericanBanks": "Über den Data Importer, mit SimpleFIN, Sophtron oder Lunch Flow",
+        "bookkeeping": "Doppelte Buchführung: Geld geht immer von einem Konto auf ein anderes, mit Aufteilungen, Abgleich mit dem Kontoauszug und wiederkehrenden Buchungen; für private Finanzen gemacht, nicht für die Buchhaltung eines Unternehmens",
         "budgeting": "Ein Betrag je Budget für einen Zeitraum von einem Tag bis zu einem Jahr und Sparschweine für Sparziele; bewusst kein Zero-Based-Budgeting",
         "rules": "Regelgruppen mit Auslösern und Aktionen, die Kategorie, Budget oder Tags setzen, ein Abo oder ein Sparschwein verknüpfen und mehr, für neue oder bestehende Buchungen; keine Kategorisierung per KI",
         "reports": "Finanz-, Prüf-, Budget-, Kategorie-, Tag- sowie Ausgaben- und Einnahmenberichte für jeden Zeitraum von einem Tag bis zu 20 Jahren, mit Diagrammen",

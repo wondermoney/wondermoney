@@ -11504,6 +11504,7 @@ self.__WM_TRANSLATIONS__.en = {
         "platforms": "A web app; the mobile apps are third-party projects, such as Abacus and Waterfly III",
         "europeanBanks": "Through the separate Data Importer, with Enable Banking (GoCardless only for those who already have an account), or from CSV and CAMT files",
         "northAmericanBanks": "Through the Data Importer, with SimpleFIN, Sophtron or Lunch Flow",
+        "bookkeeping": "Double entry: money always moves from one account to another, with splits, statement reconciliation and recurring transactions; made for personal finances, not business accounting",
         "budgeting": "An amount per budget for a period from a day to a year, and piggy banks for savings goals; deliberately not zero-based",
         "rules": "Rule groups with triggers and actions that set the category, budget or tags, link a subscription or piggy bank and more, on new or existing transactions; no AI categorisation",
         "reports": "Default financial, audit, budget, category, tag and expense and revenue reports, for any period from a day to 20 years, with charts",
