@@ -14,6 +14,7 @@ budget-year:
         - Spent
   notes:
     - Categories with no plan and no spending sit together at the end on every client.
+    - Left is measured against the plans, the amount carried in from the year before and the adjustments. Carried in and Adjustments each have a figure only when there is one, and hidden amounts hide them.
 budget-forecast:
   checks:
     - label: 3 months
@@ -27,6 +28,8 @@ budget-forecast:
         - Left over
   notes:
     - The same months and figures as web. Phones show one month per block in place of the wide table.
+    - Goals show on every client, and only for the budget that counts them. Left over is income less expected spending less goals.
+    - Money set aside, such as a starting balance, shows as Carried in or Adjustments and not as expected spending.
 budget-month:
   checks:
     - label: Planned
