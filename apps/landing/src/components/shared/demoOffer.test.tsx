@@ -122,7 +122,7 @@ describe("the demo beside sign-up", () => {
     expect(read("components/pages/ComparisonPage.astro")).toMatch(
       /<HeroActions [^>]*demoPosition="comparison_hero" client:/,
     );
-    for (const page of ["components/pages/BestBudgetingAppsPage.astro", "components/pages/SelfHostedAppsPage.astro"]) {
+    for (const page of ["components/pages/BestBudgetingAppsPage.astro", "components/pages/SelfHostedAppsPage.astro", "components/pages/YnabAlternativesPage.astro"]) {
       expect(read(page), page).toMatch(/<CTABanner[^>]*demoPosition="roundup_banner"\s+client:/);
     }
     for (const page of ["components/pages/ToolDetailPage.astro", "components/landing/FireCalculatorPage.astro"]) {
