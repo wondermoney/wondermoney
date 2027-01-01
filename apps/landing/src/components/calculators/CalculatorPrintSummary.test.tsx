@@ -12,7 +12,7 @@ import { IRS_JOVEM_SOURCES } from "@/lib/calculators/irsJovem";
 import {
   HOME_PURCHASE_COSTS,
   HOME_PURCHASE_EXAMPLE,
-  PURCHASE_TAXES_TABLE,
+  PURCHASE_TAXES_TABLES,
   computeHomePurchaseCash,
 } from "@/lib/calculators/purchaseTaxes";
 import { SAVINGS_CERTIFICATES_BASE_RATE } from "@/lib/calculators/data/savingsCertificatesRate";
@@ -190,7 +190,7 @@ describe("cash at closing print summary", () => {
     if (!calculation.ok) throw new Error("example");
     const money = (value: number) => formatMoney(locale, value, { decimals: 2 });
 
-    expectFrame(node, locale, "toolPurchaseTaxes", [PURCHASE_TAXES_TABLE.reviewedOn, HOME_PURCHASE_COSTS.reviewedOn]);
+    expectFrame(node, locale, "toolPurchaseTaxes", [PURCHASE_TAXES_TABLES[HOME_PURCHASE_EXAMPLE.year].reviewedOn, HOME_PURCHASE_COSTS.reviewedOn]);
     expect(node.textContent).toContain(k("title"));
     expectRow(node, k("fields.price"), money(HOME_PURCHASE_EXAMPLE.price));
     expectRow(node, k("fields.downPayment"), money(HOME_PURCHASE_EXAMPLE.downPayment));

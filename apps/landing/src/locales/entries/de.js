@@ -3387,8 +3387,8 @@ self.__WM_TRANSLATIONS__.de = {
       "shortName": "Bargeld für den Kauf",
       "subtitle": "Rechnen Sie alles zusammen, was der Tag des Notartermins kostet, nicht nur IMT und Stempelsteuer: die Anzahlung, die Grundbucheintragung, das Gutachten der Bank und ihre Provisionen, jedes Feld änderbar.",
       "description": "Rechnen Sie das nötige Bargeld beim Kauf zusammen: IMT, Stempelsteuer, Eintragung, Gutachten und Bankgebühren.",
-      "pageTitle": "Bargeld für den Immobilienkauf 2026 in Portugal",
-      "pageDescription": "Das nötige Bargeld am Notartermin: IMT und Stempelsteuer 2026, Eintragung, Gutachten und Bankgebühren.",
+      "pageTitle": "Bargeld für den Immobilienkauf 2027 in Portugal",
+      "pageDescription": "Das nötige Bargeld am Notartermin: IMT und Stempelsteuer 2027, Eintragung, Gutachten und Bankgebühren.",
       "propertyTitle": "Immobilie",
       "financingTitle": "Anzahlung und Gutachten",
       "chargesTitle": "Eintragung und Bankgebühren",
@@ -3410,7 +3410,8 @@ self.__WM_TRANSLATIONS__.de = {
         "dossier": "Dossierprovision",
         "appraisalFee": "Gutachtenprovision",
         "otherCharges": "Weitere Bankgebühren",
-        "young": "Ich erfülle die Bedingungen für junge Käufer"
+        "young": "Ich erfülle die Bedingungen für junge Käufer",
+        "year": "Jahr der Beurkundung"
       },
       "help": {
         "price": "Der in der Urkunde genannte Preis.",
@@ -3491,7 +3492,9 @@ self.__WM_TRANSLATIONS__.de = {
         "tableNote": "Bis {{exempt}} ist die erste Stufe 0 %. Zweitwohnungen haben eine eigene Tabelle mit 1 % ab dem ersten Euro. Azoren und Madeira haben eigene Tabellen mit höheren Grenzen.",
         "sourcesTitle": "Quellen:",
         "sourceImt": "CIMT, Artikel 17 (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026: IMT-Tabellen (Steuerbehörde)",
+        "sourceCircular": "Ofício Circulado 40129/2026: IMT-Tabellen 2026 (Steuerbehörde)",
+        "sourceLaw2027": "Gesetz Nr. 71-D/2026, Art. 110: IMT-Stufen 2027 (Diário da República)",
+        "sourceIslands": "Gesetz Nr. 21/90: Koeffizient für die Azoren und Madeira (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Eintragungsgebühren (IRN)",
         "sourceCgd": "Preisverzeichnis der CGD: Immobiliendarlehen (2.1)",
@@ -3505,7 +3508,7 @@ self.__WM_TRANSLATIONS__.de = {
         "assumptionCharges": "Die Bankgebühren gehen vom Preisverzeichnis der Caixa Geral de Depósitos aus, gültig seit {{cgdDate}}: Bearbeitung {{dossierDefault}}, Gutachten {{appraisalDefault}}, Vertragsformalisierung {{otherChargesDefault}}. Millennium bcp verlangt {{millenniumAppraisalDefault}} für das Gutachten einer Wohnimmobilie (Preisverzeichnis gültig seit {{millenniumDate}}). Jede Bank veröffentlicht ihr eigenes Preisverzeichnis: ändern Sie jedes Feld. Die Stempelsteuer auf die Provisionen beträgt 4 % (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Nicht enthalten",
         "assumptionNotIncludedBody": "Die Urkunde selbst (Notarvertrag oder documento particular autenticado) und die Notar- oder Anwaltskosten, Umzug und Möbel, die IMI ab dem Folgejahr, Versicherungen, Hausgeld und die Stempelsteuer auf Zinsen oder andere Bankleistungen.",
-        "assumptionIslands": "Auf den Azoren und Madeira nutzt der Rechner die regionalen Grenzen der Tabellen IV bis VI des Ofício Circulado 40129/2026, mit denselben Sätzen wie das Festland.",
+        "assumptionIslands": "Auf den Azoren und Madeira gelten die Grenzen des Festlands, multipliziert mit 1,25 (Gesetz Nr. 21/90), mit denselben Sätzen. Die Grenzen für 2026 stehen in den Tabellen IV bis VI des Ofício Circulado 40129/2026. Die Steuerbehörde hatte die Tabellen für 2027 am {{date}} noch nicht veröffentlicht, daher haben wir die Grenzen wie in denen für 2026 auf den Euro gerundet.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Stempelsteuer des Kaufs",
@@ -3543,12 +3546,12 @@ self.__WM_TRANSLATIONS__.de = {
       "subtitle": "Sehen Sie, welche Bedingungen der staatlichen Garantie Ihre Angaben erfüllen, und schätzen Sie Monatsrate, die Steuern beim Kauf und die nötigen Eigenmittel bei der Beurkundung.",
       "description": "Schätzen Sie einen Immobilienkredit für junge Käufer in Portugal: Rate, Steuern und nötige Eigenmittel.",
       "pageTitle": "Immobilienkredit für junge Käufer in Portugal: Garantie",
-      "pageDescription": "Immobilienkredit für junge Käufer in Portugal 2026: Prüfen Sie die Staatsgarantie und schätzen Sie Rate, IMT und Stempelsteuer mit und ohne Befreiung.",
+      "pageDescription": "Immobilienkredit für junge Käufer in Portugal 2027: Prüfen Sie die Staatsgarantie und schätzen Sie Rate, IMT und Stempelsteuer mit und ohne Befreiung.",
       "checkTitle": "1. Staatsgarantie: welche Bedingungen Ihre Angaben erfüllen",
       "checkIntro": "Nur zur Information. Diese Liste zeigt, welche Bedingungen Ihre Angaben erfüllen; sie sagt nicht, ob Sie Anspruch haben. Bank und Staat entscheiden.",
       "checkSummary": "{{met}} von {{total}} Bedingungen durch Ihre Angaben erfüllt.",
       "checkNote": "Bedingungen geprüft am {{date}}. Die Garantie deckt bis zu {{percent}} % des Transaktionswerts, sodass die Finanzierung 100 % erreichen kann. Sie ändert den Zinssatz nicht.",
-      "deadlineNotice": "Die Staatsgarantie für Käufer bis 35 Jahre gilt nur für Kreditverträge, die bis zum 31. Dezember 2026 unterzeichnet werden. Wir aktualisieren diese Seite, sobald die Regeln für 2027 bekannt sind.",
+      "deadlineNotice": "Die Staatsgarantie für Käufer bis 35 Jahre gilt für Kreditverträge, die bis zum 31. Dezember 2027 unterzeichnet werden (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Kredit und nötige Eigenmittel schätzen",
       "years": "Jahre",
       "fields": {
@@ -3559,14 +3562,18 @@ self.__WM_TRANSLATIONS__.de = {
         "price": "Kaufpreis",
         "deposit": "Eigenkapital",
         "annualRate": "Sollzins (TAN)",
-        "termYears": "Kreditlaufzeit"
+        "termYears": "Kreditlaufzeit",
+        "applicationYear": "Jahr des Kreditantrags bei der Bank",
+        "year": "Jahr der Beurkundung"
       },
       "help": {
         "income": "Nur für die Bedingungsliste. Die Grenze ist die Obergrenze der 8. IRS-Stufe.",
         "price": "Der Preis laut Kaufvertrag. Die Bedingungsliste nutzt ebenfalls diesen Wert.",
         "deposit": "Das Geld, das Sie selbst einbringen. Es darf null sein.",
         "annualRate": "Nominaler Jahreszins. Die Garantie senkt ihn nicht.",
-        "termYears": "Bis zu 40 Jahre."
+        "termYears": "Bis zu 40 Jahre.",
+        "applicationYear": "Es zählt die Einkommensgrenze am Tag des Antrags, auch wenn der Kaufvertrag erst im Folgejahr beurkundet wird.",
+        "year": "Bestimmt die IMT-Tabelle."
       },
       "status": {
         "met": "Erfüllt",
@@ -3578,7 +3585,7 @@ self.__WM_TRANSLATIONS__.de = {
         "ownHome": "Die Immobilie dient als eigener dauerhafter Hauptwohnsitz.",
         "otherProperty": "Kein ganzer oder teilweiser Besitz einer anderen Wohnimmobilie.",
         "price": "Die Immobilie kostet höchstens {{maxPrice}}.",
-        "income": "Zu versteuerndes Jahreseinkommen bis zur 8. IRS-Stufe ({{maxIncome}} im Jahr 2026)."
+        "income": "Zu versteuerndes Jahreseinkommen bis zur 8. IRS-Stufe ({{maxIncome}} bei Kreditanträgen aus dem Jahr {{year}})."
       },
       "errors": {
         "required": "Geben Sie eine gültige Zahl ein.",
@@ -3607,7 +3614,7 @@ self.__WM_TRANSLATIONS__.de = {
         "example": "Der Kauf einer Immobilie für {{price}} ohne Eigenkapital, bei {{rate}} Zins und {{years}} Jahren Laufzeit, bedeutet einen Kredit von {{loan}} mit einer Rate von etwa {{monthly}} im Monat. IMT und Stempelsteuer betragen {{taxesWithout}} ohne Befreiung für junge Käufer und {{taxesWith}} mit ihr (nur die Stempelsteuer auf den Kredit bleibt). Mit der Befreiung betragen die nötigen Eigenmittel bei der Beurkundung {{cash}}.",
         "methodTitle": "So funktioniert die Schätzung",
         "methodPayment": "Kredit = Preis minus Eigenkapital. Die Monatsrate ist die einer Annuität mit festem Zins, dieselbe Rechenlogik wie im Hypothekenrechner. Der LTV ist der Kredit geteilt durch den Preis.",
-        "methodTaxes": "IMT und Stempelsteuer stammen aus dem Rechner für die Steuern beim Immobilienkauf, für den eigenen dauerhaften Wohnsitz auf dem Festland: Die Befreiung für junge Käufer streicht beide bis zur Grenze der vollen Befreiung und erhebt 8 % IMT auf den Mehrbetrag bis zur Grenze der Teilbefreiung.",
+        "methodTaxes": "IMT und Stempelsteuer stammen aus dem Rechner für die Steuern beim Immobilienkauf, für den eigenen dauerhaften Wohnsitz auf dem Festland: Die Befreiung für junge Käufer streicht beide bis zur Grenze der vollen Befreiung und erhebt 8 % IMT auf den Mehrbetrag bis zur Grenze der Teilbefreiung. Das Beispiel nutzt die IMT-Tabelle {{year}}.",
         "methodCash": "Die Eigenmittel bei der Beurkundung sind das Eigenkapital plus die Steuern. Wir zeigen sie mit und ohne Befreiung für junge Käufer.",
         "methodGuarantee": "Die Garantie fließt nicht in die Rate ein: Sie hilft der Bank nur, einen höheren LTV bis 100 % zu akzeptieren, den Zins legt die Bank fest.",
         "conditionsTitle": "Geprüfte Bedingungen der Staatsgarantie (Decreto-Lei Nr. 44/2024)",
@@ -3615,11 +3622,13 @@ self.__WM_TRANSLATIONS__.de = {
         "conditionHome": "Die Immobilie wird als eigener dauerhafter Hauptwohnsitz gekauft.",
         "conditionProperty": "Kein ganzer oder teilweiser Besitz einer anderen Wohnimmobilie.",
         "conditionPrice": "Die Immobilie kostet höchstens {{maxPrice}} (die Bankbewertung kann den Transaktionswert senken).",
-        "conditionIncome": "Einkommen bis zur 8. IRS-Stufe: {{maxIncome}} pro Jahr im Jahr 2026 (2025 waren es 83.696 Euro).",
-        "conditionDate": "Nur Kreditverträge, die bis zum 31. Dezember 2026 unterzeichnet werden, kommen infrage (Art. 5 Abs. 4 der Portaria n.º 236-A/2024/1), und die Garantie deckt bis zu {{percent}} % des Transaktionswerts für höchstens 10 Jahre.",
+        "conditionIncome": "Einkommen bis zur 8. IRS-Stufe, die am Tag des Kreditantrags gilt (Art. 4 Abs. 1 der Portaria n.º 236-A/2024/1): {{maxIncome}} pro Jahr bei Anträgen aus 2027 und {{maxIncome2026}} bei Anträgen aus 2026.",
+        "conditionDate": "Nur Kreditverträge, die bis zum 31. Dezember 2027 unterzeichnet werden, kommen infrage (Art. 5 Abs. 4 der Portaria n.º 236-A/2024/1, geändert durch die Portaria n.º 564/2026/1), und die Garantie deckt bis zu {{percent}} % des Transaktionswerts für höchstens 10 Jahre.",
         "sourceGovernment": "Portugiesische Regierung: Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, Art. 5 Abs. 4, konsolidierte Fassung im Diário da República: Verträge, die bis zum 31. Dezember 2026 unterzeichnet werden",
-        "review": "Bedingungen zuletzt geprüft am {{date}}. Die Einkommensgrenze 2026 ist die Obergrenze der 8. IRS-Stufe nach Artikel 68 des IRS-Gesetzbuchs, um 3,51 % angehoben durch das Gesetz 73-A/2025 (Staatshaushalt 2026). Die Banken entscheiden über jeden Antrag.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1: Bedingungen und Ermittlung des Einkommens (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1: Verträge, die bis zum 31. Dezember 2027 unterzeichnet werden",
+        "sourceBrackets": "Gesetz Nr. 71-D/2026, Art. 92: IRS-Stufen 2027",
+        "review": "Bedingungen zuletzt geprüft am {{date}}. Die Einkommensgrenze ist die Obergrenze der 8. IRS-Stufe nach Artikel 68 des IRS-Gesetzbuchs: Die Grenze für 2027 stammt aus dem Gesetz Nr. 71-D/2026 (Staatshaushalt 2027), die für 2026 aus dem Gesetz Nr. 73-A/2025. Die Banken entscheiden über jeden Antrag.",
         "assumptionsTitle": "Annahmen und Grenzen",
         "assumptionBanks": "Banken bewerten Ihr Kreditrisiko und können den Kredit ablehnen oder andere Konditionen bieten, unabhängig von der Liste. Bei einem gemeinsamen Kredit müssen beide Käufer die Bedingungen erfüllen.",
         "assumptionRate": "Der Zins ist der, den Sie eingeben. Die Garantie ändert den Zinssatz nicht.",

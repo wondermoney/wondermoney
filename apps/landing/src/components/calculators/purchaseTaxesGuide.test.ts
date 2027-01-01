@@ -48,7 +48,7 @@ describe("IMT, stamp duty and cash-at-closing guide content", () => {
 				result.totalFinanced,
 			].map(money),
 		)
-		expect(guide.rows).toHaveLength(imtBands("ownPermanent", "mainland").length)
+		expect(guide.rows).toHaveLength(imtBands("ownPermanent", "mainland", HOME_PURCHASE_EXAMPLE.year).length)
 	})
 
 		it.each(SUPPORTED_LANGS)("quotes the published emoluments and charge defaults in %s", (lang) => {

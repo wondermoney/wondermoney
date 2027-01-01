@@ -3387,8 +3387,8 @@ self.__WM_TRANSLATIONS__.fr = {
       "shortName": "Somme pour acheter",
       "subtitle": "Additionnez tout ce que coûte le jour de l'acte, pas seulement l'IMT et le droit de timbre : l'apport, l'inscription foncière, l'évaluation de la banque et ses commissions, chacun modifiable.",
       "description": "Additionnez la somme nécessaire le jour de l'acte : IMT, droit de timbre, inscription, évaluation et frais bancaires.",
-      "pageTitle": "Somme pour acheter au Portugal en 2026",
-      "pageDescription": "La somme nécessaire le jour de l'acte : IMT et droit de timbre 2026, inscription, évaluation et frais bancaires.",
+      "pageTitle": "Somme pour acheter au Portugal en 2027",
+      "pageDescription": "La somme nécessaire le jour de l'acte : IMT et droit de timbre 2027, inscription, évaluation et frais bancaires.",
       "propertyTitle": "Bien",
       "financingTitle": "Apport et évaluation",
       "chargesTitle": "Inscription et frais bancaires",
@@ -3410,7 +3410,8 @@ self.__WM_TRANSLATIONS__.fr = {
         "dossier": "Commission de dossier",
         "appraisalFee": "Commission d'évaluation",
         "otherCharges": "Autres frais bancaires",
-        "young": "Je remplis les conditions pour les jeunes"
+        "young": "Je remplis les conditions pour les jeunes",
+        "year": "Année de l'acte"
       },
       "help": {
         "price": "Le prix indiqué dans l'acte.",
@@ -3491,7 +3492,9 @@ self.__WM_TRANSLATIONS__.fr = {
         "tableNote": "Jusqu'à {{exempt}} la première tranche est à 0 %. Les résidences secondaires ont leur propre barème, avec 1 % dès le premier euro. Les Açores et Madère ont leurs propres barèmes, avec des plafonds plus élevés.",
         "sourcesTitle": "Sources :",
         "sourceImt": "CIMT, article 17 (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026 : barèmes IMT (administration fiscale)",
+        "sourceCircular": "Ofício Circulado 40129/2026 : barèmes IMT 2026 (administration fiscale)",
+        "sourceLaw2027": "Loi n° 71-D/2026, art. 110 : tranches de l'IMT 2027 (Diário da República)",
+        "sourceIslands": "Loi n° 21/90 : coefficient des Açores et de Madère (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Frais d'inscription (IRN)",
         "sourceCgd": "Tarif CGD : prêts immobiliers (2.1)",
@@ -3505,7 +3508,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "assumptionCharges": "Les frais bancaires partent du tarif de la Caixa Geral de Depósitos en vigueur depuis le {{cgdDate}} : étude {{dossierDefault}}, évaluation {{appraisalDefault}}, formalisation du contrat {{otherChargesDefault}}. Millennium bcp facture {{millenniumAppraisalDefault}} pour l'évaluation d'un bien résidentiel (tarif en vigueur depuis le {{millenniumDate}}). Chaque banque publie son tarif : modifiez chaque champ. Le droit de timbre sur les commissions est de 4 % (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Non inclus",
         "assumptionNotIncludedBody": "L'acte lui-même (acte notarié ou documento particular autenticado) et les honoraires du notaire ou de l'avocat, le déménagement et les meubles, l'IMI dû à partir de l'année suivante, les assurances, les charges de copropriété, et le droit de timbre sur les intérêts ou sur d'autres services bancaires.",
-        "assumptionIslands": "Aux Açores et à Madère, le calculateur utilise les plafonds régionaux des barèmes IV à VI de l'Ofício Circulado 40129/2026, avec les mêmes taux que le continent.",
+        "assumptionIslands": "Aux Açores et à Madère, les plafonds sont ceux du continent multipliés par 1,25 (loi n° 21/90), avec les mêmes taux. Ceux de 2026 figurent aux barèmes IV à VI de l'Ofício Circulado 40129/2026. L'administration fiscale n'avait pas encore publié les barèmes 2027 au {{date}} : nous avons donc arrondi les plafonds à l'euro, comme dans ceux de 2026.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Droit de timbre de l'achat",
@@ -3543,12 +3546,12 @@ self.__WM_TRANSLATIONS__.fr = {
       "subtitle": "Voyez quelles conditions de la garantie publique vos réponses remplissent, puis estimez la mensualité, les taxes d'achat et la somme à avoir le jour de la signature.",
       "description": "Estimez un crédit immobilier jeune au Portugal : mensualité, taxes et somme à prévoir à la signature.",
       "pageTitle": "Crédit immobilier jeune au Portugal : garantie publique",
-      "pageDescription": "Crédit immobilier jeune au Portugal 2026 : vérifiez la garantie publique et estimez la mensualité, l'IMT et le droit de timbre avec et sans exonération.",
+      "pageDescription": "Crédit immobilier jeune au Portugal 2027 : vérifiez la garantie publique et estimez la mensualité, l'IMT et le droit de timbre avec et sans exonération.",
       "checkTitle": "1. Garantie publique : les conditions que vos réponses remplissent",
       "checkIntro": "À titre informatif seulement. Cette liste montre quelles conditions vos réponses remplissent ; elle ne dit pas si vous y avez droit. La banque et l'État décident.",
       "checkSummary": "{{met}} conditions sur {{total}} remplies d'après vos réponses.",
       "checkNote": "Conditions vérifiées le {{date}}. La garantie couvre jusqu'à {{percent}} % de la valeur de la transaction, ce qui permet de financer jusqu'à 100 %. Elle ne change pas le taux d'intérêt.",
-      "deadlineNotice": "La garantie de l'État pour les acheteurs jusqu'à 35 ans ne couvre que les contrats de crédit signés au plus tard le 31 décembre 2026. Nous mettrons cette page à jour dès que les règles pour 2027 seront connues.",
+      "deadlineNotice": "La garantie de l'État pour les acheteurs jusqu'à 35 ans couvre les contrats de crédit signés au plus tard le 31 décembre 2027 (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Estimez le crédit et la somme nécessaire",
       "years": "ans",
       "fields": {
@@ -3559,14 +3562,18 @@ self.__WM_TRANSLATIONS__.fr = {
         "price": "Prix d'achat",
         "deposit": "Apport",
         "annualRate": "Taux d'intérêt (TAN)",
-        "termYears": "Durée du crédit"
+        "termYears": "Durée du crédit",
+        "applicationYear": "Année de la demande de crédit à la banque",
+        "year": "Année de l'acte"
       },
       "help": {
         "income": "Utilisé uniquement pour la liste de conditions. La limite est le haut de la 8e tranche de l'IRS.",
         "price": "Le prix de l'acte. La liste de conditions utilise aussi cette valeur.",
         "deposit": "La somme que vous apportez. Elle peut être nulle.",
         "annualRate": "Taux annuel nominal. La garantie ne le réduit pas.",
-        "termYears": "Jusqu'à 40 ans."
+        "termYears": "Jusqu'à 40 ans.",
+        "applicationYear": "C'est la limite de revenu en vigueur le jour de la demande qui compte, même si l'acte est signé l'année suivante.",
+        "year": "Détermine le barème de l'IMT."
       },
       "status": {
         "met": "Remplie",
@@ -3578,7 +3585,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "ownHome": "Le logement est votre résidence principale.",
         "otherProperty": "Ne pas posséder, en tout ou en partie, un autre bien à usage d'habitation.",
         "price": "Le logement coûte au plus {{maxPrice}}.",
-        "income": "Revenu imposable annuel jusqu'à la 8e tranche de l'IRS ({{maxIncome}} en 2026)."
+        "income": "Revenu imposable annuel jusqu'à la 8e tranche de l'IRS ({{maxIncome}} pour les demandes de crédit faites en {{year}})."
       },
       "errors": {
         "required": "Saisissez un nombre valide.",
@@ -3607,7 +3614,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "example": "Acheter un logement à {{price}} sans apport, avec un taux de {{rate}} sur {{years}} ans, revient à emprunter {{loan}} pour environ {{monthly}} par mois. L'IMT et le droit de timbre s'élèvent à {{taxesWithout}} sans exonération jeune et {{taxesWith}} avec elle (il ne reste que le timbre du crédit). Avec l'exonération, la somme à avoir à la signature est de {{cash}}.",
         "methodTitle": "Comment fonctionne l'estimation",
         "methodPayment": "Crédit = prix moins apport. La mensualité est celle d'un crédit à taux fixe à mensualités constantes, le même moteur que le simulateur de crédit immobilier. La LTV est le crédit divisé par le prix.",
-        "methodTaxes": "L'IMT et le droit de timbre viennent du simulateur de taxes d'achat, pour une résidence principale au Portugal continental : l'exonération jeune supprime les deux jusqu'à la limite totale et applique 8 % d'IMT sur l'excédent jusqu'à la limite partielle.",
+        "methodTaxes": "L'IMT et le droit de timbre viennent du simulateur de taxes d'achat, pour une résidence principale au Portugal continental : l'exonération jeune supprime les deux jusqu'à la limite totale et applique 8 % d'IMT sur l'excédent jusqu'à la limite partielle. L'exemple utilise le barème IMT {{year}}.",
         "methodCash": "La somme à la signature est l'apport plus les taxes. Nous l'affichons avec et sans exonération jeune.",
         "methodGuarantee": "La garantie n'entre pas dans la mensualité : elle aide seulement la banque à accepter une LTV plus élevée, jusqu'à 100 %, et le taux est fixé par la banque.",
         "conditionsTitle": "Conditions de la garantie publique vérifiées (décret-loi n° 44/2024)",
@@ -3615,11 +3622,13 @@ self.__WM_TRANSLATIONS__.fr = {
         "conditionHome": "Le logement est acheté comme résidence principale.",
         "conditionProperty": "Ne pas posséder, en tout ou en partie, un autre bien à usage d'habitation.",
         "conditionPrice": "Le logement coûte au plus {{maxPrice}} (l'expertise de la banque peut réduire la valeur de la transaction).",
-        "conditionIncome": "Revenu jusqu'à la 8e tranche de l'IRS : {{maxIncome}} par an en 2026 (83 696 euros en 2025).",
-        "conditionDate": "Seuls les contrats de crédit signés jusqu'au 31 décembre 2026 peuvent en bénéficier (art. 5, n° 4, de la Portaria n.º 236-A/2024/1), et la garantie couvre jusqu'à {{percent}} % de la valeur de la transaction pendant 10 ans au plus.",
+        "conditionIncome": "Revenu jusqu'à la 8e tranche de l'IRS en vigueur à la date de la demande de crédit (art. 4, n° 1, de la Portaria n.º 236-A/2024/1) : {{maxIncome}} par an pour les demandes faites en 2027 et {{maxIncome2026}} pour celles faites en 2026.",
+        "conditionDate": "Seuls les contrats de crédit signés jusqu'au 31 décembre 2027 peuvent en bénéficier (art. 5, n° 4, de la Portaria n.º 236-A/2024/1, modifié par la Portaria n.º 564/2026/1), et la garantie couvre jusqu'à {{percent}} % de la valeur de la transaction pendant 10 ans au plus.",
         "sourceGovernment": "Gouvernement portugais : Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, art. 5, n° 4, version consolidée au Diário da República : contrats signés au plus tard le 31 décembre 2026",
-        "review": "Conditions vérifiées pour la dernière fois le {{date}}. La limite de revenu 2026 est la limite supérieure de la 8e tranche de l'IRS de l'article 68 du code de l'IRS, revalorisée de 3,51 % par la loi 73-A/2025 (budget de l'État 2026). Les banques décident de chaque demande.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1 : conditions et calcul du revenu (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1 : contrats signés au plus tard le 31 décembre 2027",
+        "sourceBrackets": "Loi n° 71-D/2026, art. 92 : tranches de l'IRS 2027",
+        "review": "Conditions vérifiées pour la dernière fois le {{date}}. La limite de revenu est la limite supérieure de la 8e tranche de l'IRS de l'article 68 du code de l'IRS : celle de 2027 vient de la loi n° 71-D/2026 (budget de l'État 2027) et celle de 2026 de la loi n° 73-A/2025. Les banques décident de chaque demande.",
         "assumptionsTitle": "Hypothèses et limites",
         "assumptionBanks": "Les banques évaluent votre risque de crédit et peuvent refuser le prêt ou proposer d'autres conditions, quelle que soit la liste. Pour un prêt à deux emprunteurs, les deux doivent remplir les conditions.",
         "assumptionRate": "Le taux est celui que vous saisissez. La garantie ne change pas le taux d'intérêt.",
