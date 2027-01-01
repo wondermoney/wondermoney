@@ -218,12 +218,16 @@ export interface AssignGoalMoneyRequest {
   amount: number;
   /** What `amount` is in: the goal's. */
   currency?: string;
+  /** One line, for everyone who sees the goal. */
+  note?: string;
 }
 
 export interface MoveGoalMoneyOutRequest {
   amount: number;
   /** What `amount` is in: the goal's. */
   currency?: string;
+  /** One line, for everyone who sees the goal. */
+  note?: string;
 }
 
 export interface FundGoalTransactionRequest {

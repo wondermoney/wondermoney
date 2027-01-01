@@ -82,8 +82,9 @@ export function GoalDetailRoute() {
       onSaveMetadata={async (value) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'metadata', goalId, value }) }}
       onLinkAccount={async (accountId) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'link', goalId, accountId }) }}
       onUnlinkAccount={async (accountId) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'unlink', goalId, accountId }) }}
-      onAssign={async (amount) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'assign', goalId, amount, currency: query.data?.detail.goal.currencyCode }) }}
-      onMoveOut={async (amount) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'move-out', goalId, amount, currency: query.data?.detail.goal.currencyCode }) }}
+      takesNote={mutation.takesNote}
+      onAssign={async (amount, note) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'assign', goalId, amount, currency: query.data?.detail.goal.currencyCode, note }) }}
+      onMoveOut={async (amount, note) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'move-out', goalId, amount, currency: query.data?.detail.goal.currencyCode, note }) }}
       onArchive={async () => {
         if (goalId === null) return
         await mutation.mutateAsync({ kind: 'archive', goalId })
