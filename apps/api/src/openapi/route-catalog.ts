@@ -37,6 +37,7 @@ import {
   createBudgetRequestSchema,
   getBudgetForecastRequestSchema,
   getBudgetRequestSchema,
+  getBudgetsFullRequestSchema,
   getBudgetSuggestionsRequestSchema,
   getBudgetTemplateByYearAndMonthRequestSchema,
   getBudgetTemplateByYearRequestSchema,
@@ -165,7 +166,7 @@ import {
   assetPriceOnDaySchema,
   holdingSchema,
   importPreviewSchema,
-  importSessionSchema,
+  importSessionResponseSchema,
   installmentCommitmentSchema,
   installmentPlanDetailSchema,
   installmentPlanSchema,
@@ -175,11 +176,12 @@ import {
   loanAdjustmentSchema,
   loanRatePeriodSchema,
   loanRepaymentSchema,
-  loanScheduleEntrySchema,
+  loanScheduleSchema,
   loanSchema,
-  loanSummarySchema,
-  cryptoWalletSchema,
-  manualAssetSchema,
+  loanProjectionSchema as loanProjectionResponseSchema,
+  loanOverviewSchema,
+  manualAssetDetailSchema,
+  manualAssetListSchema,
   marketSchemas,
   accountMetricsSchema,
   metricsSchema,
@@ -196,6 +198,7 @@ import {
   recurringInstallmentSchema,
   recurringOccurrenceSchema,
   recurringSeriesSchema,
+  recurringSummarySchema,
   expenseGroupSchema,
   groupBalancesSchema,
   groupExpenseSchema,
@@ -203,6 +206,8 @@ import {
   reimbursementLinkSchema,
   reimbursementSuggestionSchema,
   reportSchema,
+  ruleExportSchema,
+  rulePresetRuleSchema,
   ruleSchema,
   ruleSuggestionSchema,
   settlementSuggestionSchema,
@@ -216,6 +221,7 @@ import {
   matchCandidatesSchema,
   transactionReimbursementsSchema,
   transactionReviewSummarySchema,
+  transferPreviewSchema,
   valuationSchema,
 } from './response-schemas';
 
@@ -257,10 +263,6 @@ export interface OperationDefinition {
 
 const transactionTypeSchema = z.object({ name: z.string(), transactionTypeKey: z.number().int() }).openapi('TransactionType');
 const brokerSchema = z.object({ brokerId: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
-const ruleExportSchema = z
-  .object({ rules: z.array(z.record(z.string(), z.unknown())), version: z.string() })
-  .passthrough()
-  .openapi('RuleExport');
 const rulePresetSummarySchema = z
   .object({
     code: z.string().describe('The preset code, such as pt-PT.'),
@@ -282,7 +284,7 @@ const rulePresetPreviewSchema = z
   .object({
     preset: rulePresetSummarySchema,
     rules: z
-      .array(z.looseObject({ status: z.enum(['installed', 'new', 'unavailable']) }))
+      .array(rulePresetRuleSchema)
       .describe('Every rule in the preset, in the rules export format, with what installing would do with it.'),
   })
   .openapi('RulePresetPreview');
@@ -497,7 +499,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Check whether an outgoing transfer can add a manual entry and suggest the amount received',
     description: 'Answers 404 `transfer_destination_not_found` for an account that does not exist or that the caller cannot see.',
     request: transferPreviewRequestSchema,
-    response: z.object({ amount: z.number().nullable().optional(), currency: z.string().optional(), differentCurrency: z.boolean().optional(), kind: z.enum(['manual', 'bank', 'unavailable']) }),
+    response: transferPreviewSchema,
   },
   'GET /v1/account/transaction/:transactionId/history': {
     tag: 'Transactions',
@@ -588,6 +590,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/budget/full': {
     tag: 'Budgets',
     summary: 'List budgets with their categories and amounts',
+    request: getBudgetsFullRequestSchema,
     response: listResponse('BudgetCurrentMonthList', 'budgets', budgetCurrentMonthSchema),
   },
   'GET /v1/budget/:budgetKey': {
@@ -822,7 +825,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Loans',
     summary: 'Get the loan overview',
     request: loanViewerSchema,
-    response: z.object({ overview: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: itemResponse('LoanOverviewResponse', 'overview', loanOverviewSchema),
   },
   'GET /v1/loan/:loanId': {
     tag: 'Loans',
@@ -834,19 +837,20 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Loans',
     summary: 'Get a loan summary',
     request: loanRequestSchema,
-    response: loanSummarySchema,
+    description: 'The same answer as `GET /v1/loan/{loanId}`.',
+    response: itemResponse('LoanResponse', 'loan', loanSchema),
   },
   'GET /v1/loan/:loanId/projection': {
     tag: 'Loans',
     summary: 'Project a loan’s payoff',
     request: loanProjectionSchema,
-    response: z.object({ projection: z.array(z.record(z.string(), z.unknown())) }).passthrough(),
+    response: itemResponse('LoanProjectionResponse', 'projection', loanProjectionResponseSchema),
   },
   'GET /v1/loan/:loanId/schedule': {
     tag: 'Loans',
     summary: 'Get a loan repayment schedule',
     request: loanRequestSchema,
-    response: listResponse('LoanScheduleList', 'schedule', loanScheduleEntrySchema),
+    response: itemResponse('LoanScheduleResponse', 'schedule', loanScheduleSchema),
   },
   'GET /v1/loan/:loanId/adjustments': {
     tag: 'Loans',
@@ -882,14 +886,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Manual assets',
     summary: 'List manual assets',
     request: manualAssetViewerSchema,
-    response: listResponse('ManualAssetList', 'assets', manualAssetSchema),
+    response: manualAssetListSchema,
   },
   'GET /v1/manual-assets/:manualAssetId': {
     tag: 'Manual assets',
     summary: 'Get one manual asset',
     description: 'A crypto wallet (kind `crypto_wallet`) also carries `wallet`: its public addresses, their sync status and tokens. Null for other kinds.',
     request: manualAssetRequestSchema,
-    response: z.object({ asset: manualAssetSchema, wallet: cryptoWalletSchema.nullable() }).passthrough().openapi('ManualAssetResponse'),
+    response: manualAssetDetailSchema,
   },
   'GET /v1/manual-assets/:manualAssetId/valuations': {
     tag: 'Manual assets',
@@ -1119,7 +1123,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Import sessions',
     summary: 'Get a transaction import session',
     request: getTransactionImportSchema,
-    response: importSessionSchema,
+    response: importSessionResponseSchema,
   },
 
   // ---------------------------------------------------------------------------
@@ -1134,7 +1138,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/recurring/summary': {
     tag: 'Recurring',
     summary: 'Get the recurring summary',
-    response: z.object({ summary: z.record(z.string(), z.unknown()) }).passthrough(),
+    description: 'What the items expected to go on take in a month: the confirmed ones and those detected with high confidence. The totals beside `currencyTotals` add up every currency\u2019s figures without converting them, so read `currencyTotals` when more than one is listed.',
+    response: recurringSummarySchema,
   },
   'GET /v1/recurring/occurrences': {
     tag: 'Recurring',

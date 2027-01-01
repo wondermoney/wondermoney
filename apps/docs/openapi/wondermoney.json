@@ -253,7 +253,36 @@
               "object",
               "null"
             ],
-            "additionalProperties": {}
+            "properties": {
+              "creditLimit": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "minimumPaymentPercent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The part of the statement balance that is the minimum payment, 0 to 100."
+              },
+              "paymentDueDay": {
+                "type": "integer",
+                "description": "Day of the month."
+              },
+              "statementCloseDay": {
+                "type": "integer",
+                "description": "Day of the month."
+              }
+            },
+            "required": [
+              "creditLimit",
+              "minimumPaymentPercent",
+              "paymentDueDay",
+              "statementCloseDay"
+            ],
+            "description": "The card settings; null for an account that is not a credit card."
           },
           "csvImportFormat": {
             "type": "string",
@@ -2617,17 +2646,60 @@
       "Cashflow": {
         "type": "object",
         "properties": {
-          "cashflow": {},
+          "cashflow": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashflowPoint"
+            }
+          },
           "completeness": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "day",
+              "month"
+            ]
           }
         },
         "required": [
-          "completeness"
+          "cashflow",
+          "completeness",
+          "groupBy"
+        ],
+        "additionalProperties": {}
+      },
+      "CashflowPoint": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string",
+            "description": "Midnight UTC of the day, or of the month’s first day when grouped by month."
+          },
+          "expenses": {
+            "type": "number"
+          },
+          "income": {
+            "type": "number"
+          },
+          "savingsRate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`income` less `expenses` as a part of `income` (0.25 is 25%); null without income."
+          }
+        },
+        "required": [
+          "amount",
+          "date",
+          "expenses",
+          "income",
+          "savingsRate"
         ],
         "additionalProperties": {}
       },
@@ -3006,6 +3078,25 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "displayName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "financialBrokerKey": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "displayName",
+                "financialBrokerKey",
+                "name"
+              ],
               "additionalProperties": {}
             }
           },
@@ -3034,6 +3125,18 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "financialTransactionTypeKey": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "financialTransactionTypeKey",
+                "name"
+              ],
               "additionalProperties": {}
             }
           },
@@ -3041,6 +3144,18 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "transactionTypeKey": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "name",
+                "transactionTypeKey"
+              ],
               "additionalProperties": {}
             }
           }
@@ -3635,16 +3750,18 @@
           "currencyKey": {
             "type": "integer"
           },
-          "name": {
-            "type": "string"
-          },
-          "symbol": {
-            "type": "string"
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The currency’s English name."
           }
         },
         "required": [
           "code",
-          "currencyKey"
+          "currencyKey",
+          "description"
         ],
         "additionalProperties": {}
       },
@@ -4065,6 +4182,480 @@
         ],
         "additionalProperties": {}
       },
+      "ExportedRule": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleAction"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleCondition"
+            }
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "description": "Whether a transaction must meet every condition or any one of them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "stopProcessing": {
+            "type": "boolean",
+            "description": "The rules after this one are not run on a transaction it acted on."
+          }
+        },
+        "required": [
+          "actions",
+          "active",
+          "conditions",
+          "match",
+          "name",
+          "stopProcessing"
+        ],
+        "additionalProperties": {}
+      },
+      "ExportedRuleAction": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_description",
+                  "set_notes"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "hide",
+                  "mark_reviewed"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "category": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "uncategorized"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "system": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "system"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ]
+                  }
+                ],
+                "description": "A built-in category by its key, such as `FOOD`, or one of the household’s by its name."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_category"
+                ]
+              }
+            },
+            "required": [
+              "category",
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "merchant": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_merchant"
+                ]
+              }
+            },
+            "required": [
+              "merchant",
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "add_tags"
+                ]
+              }
+            },
+            "required": [
+              "tags",
+              "type"
+            ]
+          }
+        ]
+      },
+      "ExportedRuleCondition": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "description"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "cleaned",
+                  "raw"
+                ],
+                "description": "`cleaned` is the description the app shows; `raw` is the bank’s own text."
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "source",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "merchant"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "description": "Compared without the amount’s sign."
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "between"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "max",
+              "min",
+              "operator"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "direction"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "is"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "out"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "transactionType"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "currency"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "account"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "category"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "uncategorized"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "system": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "system"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  ],
+                  "description": "A built-in category by its key, such as `FOOD`, or one of the household’s by its name."
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          }
+        ]
+      },
       "FinancialInstitution": {
         "type": "object",
         "properties": {
@@ -4082,16 +4673,12 @@
               "string",
               "null"
             ]
-          },
-          "name": {
-            "type": "string"
           }
         },
         "required": [
           "accountFinancialInstitutionKey",
           "displayName",
-          "logoUrl",
-          "name"
+          "logoUrl"
         ],
         "additionalProperties": {}
       },
@@ -4208,30 +4795,218 @@
       "Forecast": {
         "type": "object",
         "properties": {
-          "completeness": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": {}
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastAccountSeries"
+            }
           },
           "days": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+            "type": "integer"
           },
-          "forecast": {
+          "from": {
+            "type": "string",
+            "description": "The first day."
+          },
+          "total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForecastSeries"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The one total when everything is in one currency; null otherwise."
+              }
+            ]
+          },
+          "totals": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+              "$ref": "#/components/schemas/ForecastSeries"
+            },
+            "description": "One per currency, never converted."
           }
         },
         "required": [
-          "completeness"
+          "accounts",
+          "days",
+          "from",
+          "total",
+          "totals"
+        ],
+        "additionalProperties": {}
+      },
+      "ForecastAccountSeries": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ForecastSeries"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "accountKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "accountKey"
+            ],
+            "additionalProperties": {}
+          }
+        ]
+      },
+      "ForecastInstallment": {
+        "type": "object",
+        "properties": {
+          "accountKey": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number",
+            "description": "The money out, as a positive figure."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "installmentCount": {
+            "type": "integer"
+          },
+          "installmentNumber": {
+            "type": "integer"
+          },
+          "installmentPlanKey": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountKey",
+          "amount",
+          "currency",
+          "date",
+          "installmentCount",
+          "installmentNumber",
+          "installmentPlanKey",
+          "name"
+        ],
+        "additionalProperties": {}
+      },
+      "ForecastPoint": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "balance": {
+            "type": "number"
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "balance",
+          "date"
+        ],
+        "additionalProperties": {},
+        "description": "The day with the lowest balance."
+      },
+      "ForecastRecurringPayment": {
+        "type": "object",
+        "properties": {
+          "accountKey": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Null for a recurring item with no account, which counts in the totals only."
+          },
+          "amount": {
+            "type": "number",
+            "description": "The money out, as a positive figure."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "seriesKey": {
+            "type": "integer",
+            "description": "The recurring item’s `recurringSeriesKey`."
+          }
+        },
+        "required": [
+          "accountKey",
+          "amount",
+          "currency",
+          "date",
+          "name",
+          "seriesKey"
+        ],
+        "additionalProperties": {}
+      },
+      "ForecastSeries": {
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "False when something expected could not be placed, for want of an amount or in another currency."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lowPoint": {
+            "$ref": "#/components/schemas/ForecastPoint"
+          },
+          "openingBalance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The balance the line starts from; null when it is not known, and then there are no `points`."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastPoint"
+            },
+            "description": "One per day."
+          },
+          "projected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastRecurringPayment"
+            },
+            "description": "The recurring payments the line counts."
+          },
+          "projectedInstallments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastInstallment"
+            },
+            "description": "The credit-card installments the line counts."
+          }
+        },
+        "required": [
+          "complete",
+          "currency",
+          "lowPoint",
+          "openingBalance",
+          "points",
+          "projected",
+          "projectedInstallments"
         ],
         "additionalProperties": {}
       },
@@ -5632,50 +6407,55 @@
         "format": "binary",
         "description": "An image file"
       },
-      "ImportPreview": {
+      "ImportAssetCandidate": {
         "type": "object",
         "properties": {
-          "preview": {
-            "type": "object",
-            "additionalProperties": {}
-          }
-        },
-        "required": [
-          "preview"
-        ],
-        "additionalProperties": {}
-      },
-      "ImportSession": {
-        "type": "object",
-        "properties": {
-          "columnMapping": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": {}
+          "confidence": {
+            "type": "number"
           },
-          "importSessionId": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
+          "currency": {
+            "type": [
+              "string",
+              "null"
             ]
           },
-          "mappingSource": {
+          "exchange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasPriceHistory": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "isRecommended": {
+            "type": "boolean"
+          },
+          "isin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
             "type": "string"
           },
-          "status": {
-            "type": "string"
+          "rejectedReason": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "summary": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "warning": {
+          "symbol": {
             "type": [
               "string",
               "null"
@@ -5683,9 +6463,1151 @@
           }
         },
         "required": [
+          "confidence",
+          "currency",
+          "exchange",
+          "hasPriceHistory",
+          "id",
+          "isin",
+          "name",
+          "provider",
+          "rejectedReason",
+          "symbol"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportAssetGroup": {
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportAssetCandidate"
+            },
+            "description": "The assets it could be, most likely first; absent when there are none."
+          },
+          "id": {
+            "type": "integer"
+          },
+          "identity": {
+            "type": "object",
+            "properties": {
+              "brokerAssetName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brokerExchange": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brokerTicker": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "brokerAssetName",
+              "brokerExchange",
+              "brokerTicker",
+              "currency",
+              "isin"
+            ],
+            "description": "The asset as the file names it."
+          },
+          "recommendationReason": {
+            "type": "string"
+          },
+          "recommendedCandidateId": {
+            "type": "integer"
+          },
+          "resolutionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "selectedAction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "skip_group",
+              "use_candidate",
+              "use_existing_asset",
+              null
+            ]
+          },
+          "selectedFinancialAssetId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ambiguous",
+              "matched",
+              "provider_error",
+              "selected",
+              "skipped",
+              "unmatched"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "identity",
+          "resolutionReason",
+          "selectedAction",
+          "status"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportColumnMapping": {
+        "type": "object",
+        "properties": {
+          "asOfDate": {
+            "type": "string",
+            "description": "For a positions file, the day a row with no acquisition date is bought on."
+          },
+          "columnMapping": {
+            "type": "object",
+            "properties": {
+              "assetName": {
+                "type": "string"
+              },
+              "brokerExchange": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "externalTransactionId": {
+                "type": "string"
+              },
+              "feeAmount": {
+                "type": "string"
+              },
+              "isin": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "string"
+              },
+              "ticker": {
+                "type": "string"
+              },
+              "totalAmount": {
+                "type": "string"
+              },
+              "transactionDate": {
+                "type": "string"
+              },
+              "transactionType": {
+                "type": "string"
+              },
+              "unitPrice": {
+                "type": "string"
+              }
+            },
+            "description": "The file’s column for each field."
+          },
+          "confidence": {
+            "type": "number",
+            "description": "How sure a suggestion is, from 0 to 1."
+          },
+          "confirmedAt": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "dataStartRowIndex": {
+                "type": "integer"
+              },
+              "footerMatchers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "footerRowCount": {
+                "type": "integer"
+              },
+              "headerRowIndex": {
+                "type": "integer"
+              }
+            }
+          },
+          "transformations": {
+            "type": "object",
+            "properties": {
+              "dateFormat": {
+                "type": "string"
+              },
+              "decimalSeparator": {
+                "type": "string"
+              },
+              "negativeAmountMeansBuy": {
+                "type": "boolean"
+              },
+              "quantitySignIndicatesDirection": {
+                "type": "boolean"
+              },
+              "thousandsSeparator": {
+                "type": "string"
+              }
+            },
+            "description": "How the file writes dates, numbers and directions."
+          }
+        },
+        "additionalProperties": {}
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "aiMappingAvailable": {
+            "type": "boolean",
+            "description": "With status `needs_column_mapping`: whether the server can suggest the columns with AI."
+          },
+          "assetGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportAssetGroup"
+            },
+            "description": "The assets the file names, those to review first."
+          },
+          "broker": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "columnMapping": {
+            "type": "object",
+            "properties": {
+              "confirmed": {
+                "$ref": "#/components/schemas/ImportColumnMapping"
+              },
+              "suggestion": {
+                "$ref": "#/components/schemas/ImportColumnMapping"
+              },
+              "warning": {
+                "type": "string"
+              }
+            }
+          },
+          "importSessionId": {
+            "type": "integer"
+          },
+          "importType": {
+            "type": "string",
+            "enum": [
+              "positions",
+              "trades"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "rowsPerBucket": {
+                "type": "integer",
+                "description": "The most rows listed in each part of `rows`, from `limit`."
+              }
+            },
+            "required": [
+              "rowsPerBucket"
+            ]
+          },
+          "portfolioId": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "duplicate": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "existingTrades": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                },
+                "description": "In a positions file, rows whose asset already has trades in the portfolio."
+              },
+              "failed": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "invalid": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "needsAssetReview": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              },
+              "ready": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportPreviewRow"
+                }
+              }
+            },
+            "required": [
+              "duplicate",
+              "existingTrades",
+              "failed",
+              "invalid",
+              "needsAssetReview",
+              "ready"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "expired",
+              "failed",
+              "importing",
+              "needs_asset_review",
+              "needs_column_mapping",
+              "parsing",
+              "partial",
+              "ready_to_import",
+              "succeeded",
+              "uploaded",
+              "waiting_for_upload"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ImportPreviewSummary"
+          }
+        },
+        "required": [
+          "assetGroups",
           "importSessionId",
+          "importType",
+          "limits",
+          "portfolioId",
+          "rows",
           "status",
-          "warning"
+          "summary"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportPreviewRow": {
+        "type": "object",
+        "properties": {
+          "assetGroupId": {
+            "type": "integer"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "financialAssetId": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "internalTransactionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "normalized": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The row as read; absent when it could not be."
+          },
+          "raw": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The row as the file has it, by the file’s own columns."
+          },
+          "rowNumber": {
+            "type": "integer"
+          },
+          "skipReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "duplicate",
+              "failed",
+              "imported",
+              "invalid",
+              "needs_asset_review",
+              "ready",
+              "skipped",
+              "valid"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "internalTransactionId",
+          "raw",
+          "rowNumber",
+          "skipReason",
+          "status"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportPreviewSummary": {
+        "type": "object",
+        "properties": {
+          "assetGroups": {
+            "type": "object",
+            "properties": {
+              "ambiguousGroups": {
+                "type": "integer"
+              },
+              "matchedGroups": {
+                "type": "integer"
+              },
+              "providerErrorGroups": {
+                "type": "integer"
+              },
+              "totalGroups": {
+                "type": "integer"
+              },
+              "unmatchedGroups": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ambiguousGroups",
+              "matchedGroups",
+              "providerErrorGroups",
+              "totalGroups",
+              "unmatchedGroups"
+            ]
+          },
+          "blockingRows": {
+            "type": "integer"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "duplicateRows": {
+            "type": "integer"
+          },
+          "existingTradeRows": {
+            "type": "integer"
+          },
+          "existingTradeSkippedRows": {
+            "type": "integer",
+            "description": "Of `existingTradeRows`, those still skipped."
+          },
+          "failedRows": {
+            "type": "integer"
+          },
+          "failureClass": {
+            "type": "string",
+            "enum": [
+              "verification_required",
+              "size_limit",
+              "allowance_exhausted",
+              "rate_limited",
+              "storage",
+              "network",
+              "unknown",
+              "unsupported_file",
+              "unreadable",
+              "empty_file",
+              "columns_not_found",
+              "invalid_mapping",
+              "too_many_columns",
+              "too_many_rows",
+              "too_many_pages",
+              "mixed_number_formats",
+              "extraction_failed",
+              "unsupported_assets",
+              "duplicates_only",
+              "rows_rejected",
+              "access_denied",
+              "feature_disabled",
+              "session_expired",
+              "conflict",
+              "server_error",
+              "timeout"
+            ],
+            "description": "For a failed import: why the file could not be read or the import stopped."
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "importableRows": {
+            "type": "integer"
+          },
+          "importedRows": {
+            "type": "integer"
+          },
+          "invalidRows": {
+            "type": "integer"
+          },
+          "needsAssetReviewRows": {
+            "type": "integer"
+          },
+          "readyRows": {
+            "type": "integer"
+          },
+          "skippedRowReasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "cash_movement",
+                    "fee",
+                    "withheld_tax",
+                    "stock_split",
+                    "transfer",
+                    "interest",
+                    "currency_conversion",
+                    "card_activity"
+                  ]
+                },
+                "rows": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "reason",
+                "rows"
+              ]
+            },
+            "description": "The kinds of row left out as not trades, most first."
+          },
+          "skippedRows": {
+            "type": "integer"
+          },
+          "terminalKind": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "duplicate_only",
+              "expired",
+              "failed",
+              "partial_success",
+              "success"
+            ],
+            "description": "How the import ended."
+          },
+          "totalRows": {
+            "type": "integer"
+          },
+          "unsupportedAssets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skippedRows": {
+                  "type": "integer"
+                },
+                "symbol": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "skippedRows",
+                "symbol"
+              ]
+            }
+          }
+        },
+        "required": [
+          "blockingRows",
+          "canConfirm",
+          "duplicateRows",
+          "existingTradeRows",
+          "existingTradeSkippedRows",
+          "failedRows",
+          "importableRows",
+          "importedRows",
+          "invalidRows",
+          "needsAssetReviewRows",
+          "readyRows",
+          "skippedRows",
+          "totalRows"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportRow": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "import",
+              "skip",
+              null
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the line could not be read, or the row not imported."
+          },
+          "id": {
+            "type": "integer"
+          },
+          "matchReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "same_id",
+              "earlier_in_file",
+              "likely",
+              "ambiguous",
+              null
+            ],
+            "description": "Why the row is a duplicate or a possible one; null for any other row."
+          },
+          "matchedTransaction": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "amount",
+              "date",
+              "description",
+              "id"
+            ],
+            "description": "The transaction on the target account the row repeats, or likely repeats."
+          },
+          "normalized": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "Signed: negative is money leaving the account."
+              },
+              "categoryLabel": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string",
+                "description": "Absent when it is the target account’s."
+              },
+              "date": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "merchant": {
+                "type": "string"
+              },
+              "sourceAccountLabel": {
+                "type": "string"
+              },
+              "transferAccountLabel": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "date",
+              "description"
+            ],
+            "description": "The line as read; null when it could not be."
+          },
+          "raw": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The line as the file has it, by the file’s own columns."
+          },
+          "sourceRow": {
+            "type": "integer",
+            "description": "The line’s number in the file, from 1."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "duplicate",
+              "possible_duplicate",
+              "invalid",
+              "skipped",
+              "imported",
+              "failed"
+            ]
+          },
+          "targetAccountId": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "decision",
+          "error",
+          "id",
+          "matchReason",
+          "matchedTransaction",
+          "normalized",
+          "raw",
+          "sourceRow",
+          "status",
+          "targetAccountId"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportSession": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "accountMapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "The account each of the file’s accounts goes to, by the file’s label."
+          },
+          "canCommit": {
+            "type": "boolean"
+          },
+          "canRetry": {
+            "type": "boolean",
+            "description": "A read or commit that stopped can be started again."
+          },
+          "categoryMapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "description": "The category each of the file’s categories goes to, by the file’s label; null for none."
+          },
+          "committedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "correlationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The running job’s id, to follow on `GET /v1/operations/{operationId}`."
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "duplicate": {
+                "type": "integer"
+              },
+              "possible_duplicate": {
+                "type": "integer"
+              },
+              "invalid": {
+                "type": "integer"
+              },
+              "skipped": {
+                "type": "integer"
+              },
+              "imported": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              }
+            },
+            "description": "How many rows have each status."
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decisions": {
+            "type": "object",
+            "properties": {
+              "import": {
+                "type": "integer"
+              },
+              "skip": {
+                "type": "integer"
+              }
+            },
+            "description": "How many rows still to commit will import and how many will be skipped."
+          },
+          "detailsDeletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the rows and file of a committed import were deleted; only `counts` is kept."
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "statement",
+              "ofx",
+              "qif",
+              "generic-csv",
+              "camt053",
+              "ynab",
+              "actual",
+              "pdf"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "sourceAccounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "rowCount": {
+                  "type": "integer"
+                },
+                "suggestedAccountId": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "label",
+                "rowCount"
+              ]
+            }
+          },
+          "sourceCategories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "rowCount": {
+                  "type": "integer"
+                },
+                "suggestedCategoryId": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "label",
+                "name",
+                "rowCount"
+              ]
+            }
+          },
+          "statementExtraction": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "pageCount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "pagesRead": {
+                "type": "integer"
+              },
+              "reconciliation": {
+                "type": "object",
+                "properties": {
+                  "closingBalance": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "difference": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "openingBalance": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "rowsTotal": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "matched",
+                      "mismatch",
+                      "unavailable"
+                    ]
+                  },
+                  "unavailableReason": {
+                    "type": "string",
+                    "enum": [
+                      "mixed_currencies"
+                    ]
+                  }
+                },
+                "required": [
+                  "closingBalance",
+                  "currency",
+                  "difference",
+                  "openingBalance",
+                  "rowsTotal",
+                  "status"
+                ],
+                "description": "Whether the statement’s rows add up to the change in its balances; absent until it is read."
+              }
+            },
+            "required": [
+              "pageCount",
+              "pagesRead"
+            ],
+            "description": "How far a PDF statement is read; null for other formats."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_for_upload",
+              "parsing",
+              "needs_mapping",
+              "ready",
+              "importing",
+              "succeeded",
+              "partial",
+              "failed",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "upload": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "url"
+            ],
+            "description": "Where to send the file; given only when the import is started."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "sourceRow": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "accountId",
+          "accountMapping",
+          "canCommit",
+          "canRetry",
+          "categoryMapping",
+          "committedAt",
+          "correlationId",
+          "counts",
+          "createdAt",
+          "decisions",
+          "detailsDeletedAt",
+          "errorCode",
+          "expiresAt",
+          "fileName",
+          "format",
+          "id",
+          "sourceAccounts",
+          "sourceCategories",
+          "statementExtraction",
+          "status",
+          "upload",
+          "warnings"
+        ],
+        "additionalProperties": {}
+      },
+      "ImportSessionResponse": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImportRow"
+                }
+              },
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "page",
+              "pageSize",
+              "total"
+            ]
+          },
+          "session": {
+            "$ref": "#/components/schemas/ImportSession"
+          }
+        },
+        "required": [
+          "rows",
+          "session"
         ],
         "additionalProperties": {}
       },
@@ -6189,55 +8111,201 @@
       "Loan": {
         "type": "object",
         "properties": {
-          "currencyKey": {
+          "amortizationMethod": {
+            "type": "string",
+            "enum": [
+              "CONSTANT_PRINCIPAL",
+              "FRENCH"
+            ]
+          },
+          "annualInterestRateBps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The rate in force today, in basis points (350 is 3.5%)."
+          },
+          "currency": {
             "type": "object",
             "properties": {
               "code": {
                 "type": "string"
+              },
+              "currencyKey": {
+                "type": "integer"
               }
             },
             "required": [
-              "code"
+              "code",
+              "currencyKey"
             ]
           },
-          "interestRate": {
+          "firstPaymentDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "includeInNetWorth": {
+            "type": "boolean"
+          },
+          "initialAnnualInterestRateBps": {
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "The rate before any rate change, in basis points."
           },
           "loanKey": {
             "type": "integer"
           },
+          "maturityDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "name": {
             "type": "string"
           },
-          "outstandingBalance": {
+          "nextPaymentDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null when nothing more is due or the payment day is not known."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openingBalanceDate": {
+            "type": "string",
+            "description": "The day `openingPrincipalBalance` was owed."
+          },
+          "openingPrincipalBalance": {
+            "type": "number"
+          },
+          "originalPrincipal": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The amount first borrowed."
+          },
+          "outstandingPrincipal": {
+            "type": "number",
+            "description": "The principal owed today, in the loan’s currency."
+          },
+          "paymentDayOfMonth": {
             "type": [
               "number",
               "null"
             ]
           },
-          "principal": {
+          "paymentFrequency": {
+            "type": "string",
+            "enum": [
+              "MONTHLY"
+            ]
+          },
+          "progressBasis": {
+            "type": "string",
+            "enum": [
+              "OPENING_BALANCE",
+              "ORIGINAL_PRINCIPAL"
+            ],
+            "description": "The amount `progressPercentage` is measured against."
+          },
+          "progressPercentage": {
+            "type": "number",
+            "description": "How much of `progressBasis` is paid off, in percent."
+          },
+          "providerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rateType": {
+            "type": "string",
+            "enum": [
+              "FIXED",
+              "UNKNOWN",
+              "VARIABLE"
+            ]
+          },
+          "regularPaymentAmount": {
             "type": [
               "number",
               "null"
             ]
           },
-          "status": {
-            "type": "string"
+          "remainingTermMonthsEstimated": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Null without a rate or a regular payment, or when the payment never pays the loan off."
           },
           "securedAsset": {
             "$ref": "#/components/schemas/LoanSecuredAsset"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "CLOSED",
+              "PAID_OFF"
+            ]
+          },
+          "termMonths": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "AUTO_LOAN",
+              "MORTGAGE",
+              "OTHER",
+              "PERSONAL_LOAN",
+              "STUDENT_LOAN"
+            ]
           }
         },
         "required": [
-          "interestRate",
+          "amortizationMethod",
+          "annualInterestRateBps",
+          "currency",
+          "firstPaymentDate",
+          "includeInNetWorth",
+          "initialAnnualInterestRateBps",
           "loanKey",
+          "maturityDate",
           "name",
-          "outstandingBalance",
-          "principal",
-          "securedAsset"
+          "nextPaymentDate",
+          "notes",
+          "openingBalanceDate",
+          "openingPrincipalBalance",
+          "originalPrincipal",
+          "outstandingPrincipal",
+          "paymentDayOfMonth",
+          "paymentFrequency",
+          "progressBasis",
+          "progressPercentage",
+          "providerName",
+          "rateType",
+          "regularPaymentAmount",
+          "remainingTermMonthsEstimated",
+          "securedAsset",
+          "status",
+          "termMonths",
+          "type"
         ],
         "additionalProperties": {}
       },
@@ -6307,6 +8375,169 @@
         },
         "required": [
           "loans"
+        ],
+        "additionalProperties": {}
+      },
+      "LoanOverview": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "interestFeesThisMonth": {
+            "type": "number"
+          },
+          "monthlyRepaymentTotal": {
+            "type": "number",
+            "description": "The loans’ regular payments added up."
+          },
+          "netWorthImpact": {
+            "type": "number",
+            "description": "What the loans that count in net worth take from it: zero or negative."
+          },
+          "repaymentsNeedingReviewCount": {
+            "type": "integer"
+          },
+          "totalOutstandingDebt": {
+            "type": "number"
+          },
+          "unconvertedLoanCount": {
+            "type": "integer",
+            "description": "Loans left out of every total because no rate converts them."
+          }
+        },
+        "required": [
+          "currency",
+          "interestFeesThisMonth",
+          "monthlyRepaymentTotal",
+          "netWorthImpact",
+          "repaymentsNeedingReviewCount",
+          "totalOutstandingDebt",
+          "unconvertedLoanCount"
+        ],
+        "additionalProperties": {}
+      },
+      "LoanOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "overview": {
+            "$ref": "#/components/schemas/LoanOverview"
+          }
+        },
+        "required": [
+          "overview"
+        ],
+        "additionalProperties": {}
+      },
+      "LoanProjection": {
+        "type": "object",
+        "properties": {
+          "aheadOrBehindMonths": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Months the payoff is before (positive) or after (negative) the contract’s end; null when the loan is never paid off."
+          },
+          "contractInterest": {
+            "type": "number",
+            "description": "The interest left on the contract schedule."
+          },
+          "contractMonths": {
+            "type": "integer",
+            "description": "The payments left on the contract schedule."
+          },
+          "interestSaved": {
+            "type": "number"
+          },
+          "months": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Payments until the payoff."
+          },
+          "monthsSaved": {
+            "type": "integer"
+          },
+          "payoffDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paysOff": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "PAYMENT_BELOW_INTEREST"
+            ],
+            "description": "Why the loan is never paid off."
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoanProjectionPoint"
+            }
+          },
+          "totalInterest": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "aheadOrBehindMonths",
+          "contractInterest",
+          "contractMonths",
+          "interestSaved",
+          "months",
+          "monthsSaved",
+          "payoffDate",
+          "paysOff",
+          "reason",
+          "series",
+          "totalInterest"
+        ],
+        "additionalProperties": {}
+      },
+      "LoanProjectionPoint": {
+        "type": "object",
+        "properties": {
+          "baselineBalance": {
+            "type": "number",
+            "description": "Without the extra payment."
+          },
+          "date": {
+            "type": "string"
+          },
+          "month": {
+            "type": "integer"
+          },
+          "withExtraBalance": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "baselineBalance",
+          "date",
+          "month",
+          "withExtraBalance"
+        ],
+        "additionalProperties": {}
+      },
+      "LoanProjectionResponse": {
+        "type": "object",
+        "properties": {
+          "projection": {
+            "$ref": "#/components/schemas/LoanProjection"
+          }
+        },
+        "required": [
+          "projection"
         ],
         "additionalProperties": {}
       },
@@ -6616,55 +8847,76 @@
         ],
         "additionalProperties": {}
       },
-      "LoanScheduleEntry": {
+      "LoanSchedule": {
         "type": "object",
         "properties": {
-          "amount": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoanScheduleRow"
+            }
+          },
+          "totalInterest": {
             "type": "number"
           },
-          "balance": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "dueDate": {
-            "type": "string"
-          },
-          "interest": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "principal": {
-            "type": [
-              "number",
-              "null"
-            ]
+          "totalPaid": {
+            "type": "number"
           }
         },
         "required": [
-          "amount",
-          "balance",
-          "dueDate",
-          "interest",
-          "principal"
+          "rows",
+          "totalInterest",
+          "totalPaid"
         ],
         "additionalProperties": {}
       },
-      "LoanScheduleList": {
+      "LoanScheduleResponse": {
         "type": "object",
         "properties": {
           "schedule": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LoanScheduleEntry"
-            }
+            "$ref": "#/components/schemas/LoanSchedule"
           }
         },
         "required": [
           "schedule"
+        ],
+        "additionalProperties": {}
+      },
+      "LoanScheduleRow": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "endingBalance": {
+            "type": "number"
+          },
+          "interest": {
+            "type": "number"
+          },
+          "number": {
+            "type": "integer",
+            "description": "The payment’s place in the schedule, from 1."
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "A linked repayment falls in this payment’s period."
+          },
+          "payment": {
+            "type": "number"
+          },
+          "principal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "endingBalance",
+          "interest",
+          "number",
+          "paid",
+          "payment",
+          "principal"
         ],
         "additionalProperties": {}
       },
@@ -6702,62 +8954,124 @@
         "additionalProperties": {},
         "description": "The asset the loan is secured against, or null. Presentation only: net worth is unchanged."
       },
-      "LoanSummary": {
-        "type": "object",
-        "properties": {
-          "loan": {
-            "$ref": "#/components/schemas/Loan"
-          },
-          "summary": {
-            "type": "object",
-            "additionalProperties": {}
-          }
-        },
-        "required": [
-          "loan",
-          "summary"
-        ],
-        "additionalProperties": {}
-      },
       "ManualAsset": {
         "type": "object",
         "properties": {
-          "assetType": {
+          "archived": {
+            "type": "boolean"
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
             "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The code of the currency the asset is valued in."
+          },
+          "currencyKey": {
+            "type": "integer"
+          },
+          "growthRule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "annualRatePercent": {
+                "type": "number"
+              },
+              "startDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "annualRatePercent",
+              "startDate"
+            ],
+            "description": "How the value grows from a valuation on; null when it stays as recorded."
+          },
+          "isOwner": {
+            "type": "boolean",
+            "description": "The caller owns the asset."
+          },
+          "isPrivate": {
+            "type": "boolean"
           },
           "kind": {
             "type": "string",
             "enum": [
-              "property",
-              "vehicle",
-              "valuable",
+              "crypto_wallet",
               "other",
-              "crypto_wallet"
+              "property",
+              "valuable",
+              "vehicle"
             ],
             "description": "A `crypto_wallet` is valued in USD by the daily sync of its public addresses, never by hand."
           },
-          "currencyKey": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code"
-            ]
-          },
-          "currentValue": {
-            "type": [
-              "number",
-              "null"
-            ]
+          "lastValuation": {
+            "$ref": "#/components/schemas/Valuation"
           },
           "manualAssetKey": {
             "type": "integer"
           },
           "name": {
             "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownerAppuserKey": {
+            "type": "integer"
+          },
+          "ownerFirstName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchasePrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "userCurrency": {
+            "type": "string",
+            "description": "The caller’s currency code."
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Today’s value in `currency`; null for an archived asset."
+          },
+          "valueInUserCurrency": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`value` in `userCurrency`; null when there is no value or no rate converts it."
           },
           "linkedLoans": {
             "type": "array",
@@ -6789,13 +9103,47 @@
           }
         },
         "required": [
-          "currentValue",
+          "archived",
+          "archivedAt",
+          "createdAt",
+          "currency",
+          "currencyKey",
+          "growthRule",
+          "isOwner",
+          "isPrivate",
+          "kind",
+          "lastValuation",
           "manualAssetKey",
           "name",
+          "notes",
+          "ownerAppuserKey",
+          "ownerFirstName",
+          "purchaseDate",
+          "purchasePrice",
+          "updatedAt",
+          "userCurrency",
+          "value",
+          "valueInUserCurrency",
           "linkedLoans",
           "linkedDebt",
           "equity",
           "unconvertedLoanCurrencies"
+        ],
+        "additionalProperties": {}
+      },
+      "ManualAssetHistoryPoint": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "value"
         ],
         "additionalProperties": {}
       },
@@ -6841,10 +9189,14 @@
             "items": {
               "$ref": "#/components/schemas/ManualAsset"
             }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ManualAssetsSummary"
           }
         },
         "required": [
-          "assets"
+          "assets",
+          "summary"
         ],
         "additionalProperties": {}
       },
@@ -6854,13 +9206,61 @@
           "asset": {
             "$ref": "#/components/schemas/ManualAsset"
           },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualAssetHistoryPoint"
+            },
+            "description": "The asset’s value over time in its own currency, growth included."
+          },
+          "valuations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Valuation"
+            }
+          },
           "wallet": {
             "$ref": "#/components/schemas/CryptoWallet"
           }
         },
         "required": [
           "asset",
+          "history",
+          "valuations",
           "wallet"
+        ],
+        "additionalProperties": {}
+      },
+      "ManualAssetsSummary": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "The caller’s currency: the one `totalValue` is in."
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when an asset is left out of `totalValue` because no rate converts it."
+          },
+          "totalValue": {
+            "type": "number"
+          },
+          "unconvertedAssets": {
+            "type": "integer"
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "isComplete",
+          "totalValue",
+          "unconvertedAssets",
+          "unconvertedCurrencies"
         ],
         "additionalProperties": {}
       },
@@ -6879,13 +9279,99 @@
       "NetWorth": {
         "type": "object",
         "properties": {
-          "netWorth": {
+          "assets": {
             "type": "object",
-            "additionalProperties": {}
+            "properties": {
+              "accounts": {
+                "type": "number"
+              },
+              "manualAssets": {
+                "type": "number"
+              },
+              "portfolios": {
+                "type": "number",
+                "description": "Only the portfolios that add to the total (see `rows[].countedInAccountId`)."
+              }
+            },
+            "required": [
+              "accounts",
+              "manualAssets",
+              "portfolios"
+            ]
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when something was left out because it could not be valued in `currencyCode`."
+          },
+          "liabilities": {
+            "type": "object",
+            "properties": {
+              "loans": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "loans"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetWorthRow"
+            }
+          },
+          "suggestPortfolioLink": {
+            "type": "boolean",
+            "description": "There is an investment account no portfolio is linked to and a portfolio with no account: ask whether they hold the same money."
+          },
+          "totalNetWorth": {
+            "type": "number"
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The currencies of the accounts, loans and manual assets left out for want of a rate."
+          },
+          "unsupportedCurrencies": {
+            "type": "object",
+            "properties": {
+              "accounts": {
+                "type": "integer"
+              },
+              "loans": {
+                "type": "integer"
+              },
+              "manualAssets": {
+                "type": "integer"
+              },
+              "portfolios": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "accounts",
+              "loans",
+              "manualAssets",
+              "portfolios"
+            ],
+            "description": "How many of each kind are left out."
           }
         },
         "required": [
-          "netWorth"
+          "assets",
+          "currencyCode",
+          "isComplete",
+          "liabilities",
+          "rows",
+          "suggestPortfolioLink",
+          "totalNetWorth",
+          "unconvertedCurrencies",
+          "unsupportedCurrencies"
         ],
         "additionalProperties": {}
       },
@@ -6987,6 +9473,48 @@
           "portfoliosTotal",
           "totalNetWorth",
           "uncounted"
+        ],
+        "additionalProperties": {}
+      },
+      "NetWorthRow": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "number"
+          },
+          "countedInAccountId": {
+            "type": "integer",
+            "description": "A portfolio already inside this account’s balance: it is shown as a breakdown and adds nothing to the totals."
+          },
+          "id": {
+            "type": "integer",
+            "description": "The key of the account, loan, manual asset or portfolio."
+          },
+          "name": {
+            "type": "string"
+          },
+          "sharePercent": {
+            "type": "number",
+            "description": "The share of the account that counts, when it is not all of it."
+          },
+          "supportedCurrency": {
+            "type": "boolean",
+            "description": "Portfolios only: false when part of it could not be valued, and `balance` leaves that part out."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "accounts",
+              "loans",
+              "manualAssets",
+              "portfolios"
+            ]
+          }
+        },
+        "required": [
+          "balance",
+          "name",
+          "type"
         ],
         "additionalProperties": {}
       },
@@ -7111,7 +9639,19 @@
       "Operation": {
         "type": "object",
         "properties": {
-          "error": {
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastHeartbeatAt": {
             "type": [
               "string",
               "null"
@@ -7122,29 +9662,67 @@
           },
           "progress": {
             "type": [
-              "number",
-              "null"
-            ]
-          },
-          "result": {
-            "type": [
               "object",
               "null"
             ],
-            "additionalProperties": {}
+            "additionalProperties": {},
+            "description": "Counts that depend on the operation’s `type`; null before the first."
+          },
+          "queuedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resourceId": {
+            "type": "string",
+            "description": "What the operation works on, such as `account:12`."
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "failed",
+              "needs_action",
+              "partial",
+              "queued",
+              "running",
+              "stale",
+              "succeeded"
+            ],
+            "description": "It has ended when `succeeded`, `partial`, `needs_action`, `failed` or `stale`."
           },
           "type": {
             "type": "string"
           }
         },
         "required": [
-          "error",
+          "errorCode",
+          "finishedAt",
+          "lastHeartbeatAt",
           "operationId",
           "progress",
-          "status"
+          "queuedAt",
+          "resourceId",
+          "retryable",
+          "stage",
+          "startedAt",
+          "status",
+          "type"
         ],
         "additionalProperties": {}
       },
@@ -7898,6 +10476,59 @@
         ],
         "additionalProperties": {}
       },
+      "RecurringCurrencyTotals": {
+        "type": "object",
+        "properties": {
+          "billMaxTotal": {
+            "type": "number"
+          },
+          "billMinTotal": {
+            "type": "number"
+          },
+          "fixedTotal": {
+            "type": "number"
+          },
+          "monthlyMaxTotal": {
+            "type": "number"
+          },
+          "monthlyMinTotal": {
+            "type": "number"
+          },
+          "monthlyTotal": {
+            "type": "number",
+            "description": "The same as `monthlyMaxTotal`."
+          },
+          "subscriptionMaxTotal": {
+            "type": "number"
+          },
+          "subscriptionMinTotal": {
+            "type": "number"
+          },
+          "variableMaxTotal": {
+            "type": "number"
+          },
+          "variableMinTotal": {
+            "type": "number"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "billMaxTotal",
+          "billMinTotal",
+          "fixedTotal",
+          "monthlyMaxTotal",
+          "monthlyMinTotal",
+          "monthlyTotal",
+          "subscriptionMaxTotal",
+          "subscriptionMinTotal",
+          "variableMaxTotal",
+          "variableMinTotal",
+          "count"
+        ],
+        "additionalProperties": {}
+      },
       "RecurringInstallment": {
         "type": "object",
         "properties": {
@@ -7945,26 +10576,45 @@
       "RecurringOccurrence": {
         "type": "object",
         "properties": {
-          "amount": {
+          "currency": {
             "type": [
-              "number",
+              "string",
               "null"
             ]
           },
-          "expectedDate": {
+          "date": {
             "type": "string"
           },
-          "recurringSeriesId": {
-            "type": "integer"
+          "expectedAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "As a positive figure; null when the item records no amount."
+          },
+          "name": {
+            "type": "string"
+          },
+          "seriesKey": {
+            "type": "integer",
+            "description": "The item’s `recurringSeriesKey`."
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "due",
+              "overdue",
+              "paid",
+              "projected"
+            ]
           }
         },
         "required": [
-          "amount",
-          "expectedDate",
-          "recurringSeriesId",
+          "currency",
+          "date",
+          "expectedAmount",
+          "name",
+          "seriesKey",
           "status"
         ],
         "additionalProperties": {}
@@ -7994,10 +10644,77 @@
       "RecurringSeries": {
         "type": "object",
         "properties": {
-          "amount": {
+          "accountKey": {
+            "type": "object",
+            "properties": {
+              "accountKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "accountKey"
+            ],
+            "description": "The account it is paid from; absent when it is not known."
+          },
+          "amountType": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "variable"
+            ],
+            "description": "Whether each payment is about the same (`fixed`) or varies between `expectedAmountMin` and `expectedAmountMax`."
+          },
+          "averageAmount": {
             "type": [
               "number",
               "null"
+            ]
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "biweekly",
+              "monthly",
+              "quarterly",
+              "weekly",
+              "yearly"
+            ]
+          },
+          "cadenceConfidence": {
+            "type": "number"
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "bgColor": {
+                "type": "string"
+              },
+              "categoryKey": {
+                "type": "integer"
+              },
+              "icon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isSystemCategory": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "textColor": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bgColor",
+              "categoryKey",
+              "icon",
+              "isSystemCategory",
+              "name",
+              "textColor"
             ]
           },
           "chargeChange": {
@@ -8047,32 +10764,122 @@
               "id",
               "latest",
               "previous"
+            ],
+            "description": "With `includeChargeChanges=true`: the last two payments, when the latest differs clearly from the one before."
+          },
+          "confidenceScore": {
+            "type": "number",
+            "description": "How sure the detection is, 0 to 100."
+          },
+          "currency": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "currencyKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "code",
+              "currencyKey"
             ]
           },
-          "frequency": {
+          "displayName": {
             "type": "string"
           },
-          "name": {
-            "type": "string"
+          "expectedAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What a payment takes, as a positive figure."
           },
-          "nextExpectedDate": {
+          "expectedAmountMax": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "expectedAmountMin": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastSeenAt": {
             "type": [
               "string",
               "null"
             ]
           },
-          "recurringSeriesId": {
+          "nextExpectedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "normalizedMerchantKey": {
+            "type": "string",
+            "description": "The merchant’s name in the form the detection compares."
+          },
+          "occurrenceCount": {
             "type": "integer"
           },
+          "recurringSeriesKey": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "detected",
+              "user_created"
+            ]
+          },
           "status": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "candidate",
+              "confirmed",
+              "dismissed",
+              "ended",
+              "paused"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bill",
+              "subscription"
+            ]
           }
         },
         "required": [
-          "amount",
-          "name",
-          "nextExpectedDate",
-          "recurringSeriesId"
+          "amountType",
+          "averageAmount",
+          "cadence",
+          "cadenceConfidence",
+          "confidenceScore",
+          "displayName",
+          "expectedAmount",
+          "expectedAmountMax",
+          "expectedAmountMin",
+          "lastAmount",
+          "lastSeenAt",
+          "nextExpectedAt",
+          "normalizedMerchantKey",
+          "occurrenceCount",
+          "recurringSeriesKey",
+          "source",
+          "status",
+          "type"
         ],
         "additionalProperties": {}
       },
@@ -8088,6 +10895,79 @@
         },
         "required": [
           "items"
+        ],
+        "additionalProperties": {}
+      },
+      "RecurringSummary": {
+        "type": "object",
+        "properties": {
+          "billMaxTotal": {
+            "type": "number"
+          },
+          "billMinTotal": {
+            "type": "number"
+          },
+          "fixedTotal": {
+            "type": "number"
+          },
+          "monthlyMaxTotal": {
+            "type": "number"
+          },
+          "monthlyMinTotal": {
+            "type": "number"
+          },
+          "monthlyTotal": {
+            "type": "number",
+            "description": "The same as `monthlyMaxTotal`."
+          },
+          "subscriptionMaxTotal": {
+            "type": "number"
+          },
+          "subscriptionMinTotal": {
+            "type": "number"
+          },
+          "variableMaxTotal": {
+            "type": "number"
+          },
+          "variableMinTotal": {
+            "type": "number"
+          },
+          "currencyTotals": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RecurringCurrencyTotals"
+            },
+            "description": "The same totals for each currency, by its code; `unknown` for items with none."
+          },
+          "detectedIncludedCount": {
+            "type": "integer",
+            "description": "How many items the totals count."
+          },
+          "lastDetectedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "needsReviewCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "billMaxTotal",
+          "billMinTotal",
+          "fixedTotal",
+          "monthlyMaxTotal",
+          "monthlyMinTotal",
+          "monthlyTotal",
+          "subscriptionMaxTotal",
+          "subscriptionMinTotal",
+          "variableMaxTotal",
+          "variableMinTotal",
+          "currencyTotals",
+          "detectedIncludedCount",
+          "lastDetectedAt",
+          "needsReviewCount"
         ],
         "additionalProperties": {}
       },
@@ -8270,48 +11150,482 @@
           "actions": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+              "$ref": "#/components/schemas/RuleAction"
+            },
+            "description": "What the rule does to it. Categories, merchants and tags are given by key, or a merchant by name."
+          },
+          "active": {
+            "type": "boolean"
           },
           "conditions": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+              "$ref": "#/components/schemas/RuleCondition"
+            },
+            "description": "What a transaction must be for the rule to act on it. Accounts and categories are given by key."
           },
-          "enabled": {
-            "type": "boolean"
+          "createdAt": {
+            "type": "string"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "description": "Whether a transaction must meet every condition or any one of them."
           },
           "name": {
             "type": "string"
           },
-          "ruleId": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "name",
-          "ruleId"
-        ],
-        "additionalProperties": {}
-      },
-      "RuleExport": {
-        "type": "object",
-        "properties": {
-          "rules": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+          "ownerAppuserKey": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The member the rule acts for: it only touches transactions they can see."
           },
-          "version": {
+          "position": {
+            "type": "integer",
+            "description": "The rule’s place in the order they run."
+          },
+          "ruleKey": {
+            "type": "integer"
+          },
+          "stopProcessing": {
+            "type": "boolean",
+            "description": "The rules after this one are not run on a transaction it acted on."
+          },
+          "updatedAt": {
             "type": "string"
           }
         },
         "required": [
+          "actions",
+          "active",
+          "conditions",
+          "createdAt",
+          "match",
+          "name",
+          "ownerAppuserKey",
+          "position",
+          "ruleKey",
+          "stopProcessing",
+          "updatedAt"
+        ],
+        "additionalProperties": {}
+      },
+      "RuleAction": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_description",
+                  "set_notes"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "hide",
+                  "mark_reviewed"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "categoryId": {
+                "type": "integer"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_category"
+                ]
+              }
+            },
+            "required": [
+              "categoryId",
+              "type"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "merchantId": {
+                "type": "integer"
+              },
+              "merchantName": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "set_merchant"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "description": "With either `merchantId` or `merchantName`."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tagIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "add_tags"
+                ]
+              }
+            },
+            "required": [
+              "tagIds",
+              "type"
+            ]
+          }
+        ]
+      },
+      "RuleCondition": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "description"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "cleaned",
+                  "raw"
+                ],
+                "description": "`cleaned` is the description the app shows; `raw` is the bank’s own text."
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "source",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "merchant"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "not_contains",
+                  "equals",
+                  "starts_with",
+                  "ends_with"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "description": "Compared without the amount’s sign."
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "amount"
+                ]
+              },
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "between"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "max",
+              "min",
+              "operator"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "direction"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "is"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "out"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "transactionType"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "currency"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "account"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "category"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "uncategorized"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "values"
+            ]
+          }
+        ]
+      },
+      "RuleExport": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "wondermoney-rules"
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRule"
+            }
+          },
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          }
+        },
+        "required": [
+          "exportedAt",
+          "format",
           "rules",
           "version"
         ],
@@ -8363,21 +11677,7 @@
           "rules": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "installed",
-                    "new",
-                    "unavailable"
-                  ]
-                }
-              },
-              "required": [
-                "status"
-              ],
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/RulePresetRule"
             },
             "description": "Every rule in the preset, in the rules export format, with what installing would do with it."
           }
@@ -8386,6 +11686,60 @@
           "preset",
           "rules"
         ]
+      },
+      "RulePresetRule": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleAction"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRuleCondition"
+            }
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "description": "Whether a transaction must meet every condition or any one of them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "stopProcessing": {
+            "type": "boolean",
+            "description": "The rules after this one are not run on a transaction it acted on."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "installed",
+              "new",
+              "unavailable"
+            ],
+            "description": "What installing would do with it: add it, skip it as already there, or skip it for want of its category."
+          }
+        },
+        "required": [
+          "actions",
+          "active",
+          "conditions",
+          "match",
+          "name",
+          "stopProcessing",
+          "status"
+        ],
+        "additionalProperties": {}
       },
       "RulePresetSummary": {
         "type": "object",
@@ -9952,6 +13306,40 @@
         ],
         "description": "Where an outgoing transfer went, when the person said so; null otherwise."
       },
+      "TransferPreview": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "With kind `manual`: the amount to suggest as received, in `currency`; null when no rate converts it."
+          },
+          "currency": {
+            "type": "string",
+            "description": "With kind `manual`: the destination’s currency."
+          },
+          "differentCurrency": {
+            "type": "boolean",
+            "description": "With kind `manual`: whether the destination is in another currency than the amount sent."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bank",
+              "manual",
+              "review",
+              "unavailable"
+            ],
+            "description": "`manual`: an incoming entry can be added to the destination. `bank`: its bank sends the other side. `review`: the destination has deposits that could be the other side, for a person to look at. `unavailable`: neither."
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": {}
+      },
       "UpcomingDividend": {
         "type": "object",
         "properties": {
@@ -10130,35 +13518,36 @@
         "additionalProperties": {}
       },
       "Valuation": {
-        "type": "object",
+        "type": [
+          "object",
+          "null"
+        ],
         "properties": {
-          "manualAssetKey": {
+          "date": {
+            "type": "string"
+          },
+          "manualAssetValuationKey": {
             "type": "integer"
           },
-          "notes": {
+          "note": {
             "type": [
               "string",
               "null"
             ]
           },
-          "valuationId": {
-            "type": "integer"
-          },
           "value": {
-            "type": "number"
-          },
-          "valuedAt": {
-            "type": "string"
+            "type": "number",
+            "description": "In the asset’s currency."
           }
         },
         "required": [
-          "manualAssetKey",
-          "notes",
-          "valuationId",
-          "value",
-          "valuedAt"
+          "date",
+          "manualAssetValuationKey",
+          "note",
+          "value"
         ],
-        "additionalProperties": {}
+        "additionalProperties": {},
+        "description": "The latest valuation recorded, before any growth."
       },
       "ValuationList": {
         "type": "object",
@@ -13925,32 +17314,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "amount": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "currency": {
-                      "type": "string"
-                    },
-                    "differentCurrency": {
-                      "type": "boolean"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "manual",
-                        "bank",
-                        "unavailable"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "kind"
-                  ]
+                  "$ref": "#/components/schemas/TransferPreview"
                 }
               }
             }
@@ -16067,6 +19431,26 @@
         "x-required-scopes": [
           "read",
           "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "memberKeys",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -21517,17 +24901,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "overview": {
-                      "type": "object",
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "overview"
-                  ],
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/LoanOverviewResponse"
                 }
               }
             }
@@ -21853,20 +25227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "projection": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": {}
-                      }
-                    }
-                  },
-                  "required": [
-                    "projection"
-                  ],
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/LoanProjectionResponse"
                 }
               }
             }
@@ -22339,7 +25700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoanScheduleList"
+                  "$ref": "#/components/schemas/LoanScheduleResponse"
                 }
               }
             }
@@ -22389,7 +25750,7 @@
     },
     "/v1/loan/{loanId}/summary": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nThe same answer as `GET /v1/loan/{loanId}`.",
         "security": [
           {
             "bearerAuth": []
@@ -22434,7 +25795,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoanSummary"
+                  "$ref": "#/components/schemas/LoanResponse"
                 }
               }
             }
@@ -26720,7 +30081,7 @@
     },
     "/v1/recurring/summary": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nWhat the items expected to go on take in a month: the confirmed ones and those detected with high confidence. The totals beside `currencyTotals` add up every currency’s figures without converting them, so read `currencyTotals` when more than one is listed.",
         "security": [
           {
             "bearerAuth": []
@@ -26739,17 +30100,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "summary": {
-                      "type": "object",
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "summary"
-                  ],
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/RecurringSummary"
                 }
               }
             }
@@ -31052,7 +34403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportSession"
+                  "$ref": "#/components/schemas/ImportSessionResponse"
                 }
               }
             }
