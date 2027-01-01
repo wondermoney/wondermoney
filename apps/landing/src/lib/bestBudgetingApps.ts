@@ -4,8 +4,9 @@
  * (`comparisons.ts`) and the comparison pages' own table cells, so the roundup and the comparison
  * pages can't disagree:
  *
- * - it lists WonderMoney and every comparison whose competitor is `availableInEurope`, and leaves
- *   the others out with one line each (`lp.bestBudgetingApps.leftOut.<ns>`);
+ * - it lists WonderMoney and every comparison with a `roundupGroup`: the competitors someone living
+ *   in Europe can budget with. It leaves the others out with one line each
+ *   (`lp.bestBudgetingApps.leftOut.<ns>`);
  * - it groups them by what each does best (`roundupGroup`, backed by the comparison's `ahead` rows),
  *   in ROUNDUP_GROUPS order and alphabetically within a group, never ranked;
  * - its table prints the comparison pages' cells for ROUNDUP_TABLE_ROWS, and the oldest `checked`
@@ -61,21 +62,21 @@ const WONDERMONEY: RoundupApp = { key: WONDERMONEY_KEY, name: "WonderMoney", gro
 
 const byName = (a: RoundupApp, b: RoundupApp) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })
 
-/** The comparisons the roundup uses: those whose competitor someone living in Europe can use. */
+/** The comparisons the roundup uses: those whose competitor someone living in Europe can budget with. */
 export function roundupComparisons(): ComparisonRouteId[] {
-	return COMPARISON_ROUTE_IDS.filter((routeId) => getComparison(routeId).availableInEurope)
+	return COMPARISON_ROUTE_IDS.filter((routeId) => getComparison(routeId).roundupGroup !== null)
 }
 
 /** The comparisons it leaves out, each with a line saying why. */
 export function leftOutComparisons(): ComparisonRouteId[] {
-	return COMPARISON_ROUTE_IDS.filter((routeId) => !getComparison(routeId).availableInEurope)
+	return COMPARISON_ROUTE_IDS.filter((routeId) => getComparison(routeId).roundupGroup === null)
 }
 
 /** Every app the roundup lists, WonderMoney included, in alphabetical order. */
 export function roundupApps(): RoundupApp[] {
 	const competitors = roundupComparisons().map((routeId): RoundupApp => {
 		const { ns, competitor, roundupGroup } = getComparison(routeId)
-		if (!roundupGroup) throw new Error(`${routeId} is available in Europe but has no roundupGroup`)
+		if (!roundupGroup) throw new Error(`${routeId} has no roundupGroup`)
 		return { key: ns, name: competitor, group: roundupGroup, routeId }
 	})
 	return [...competitors, WONDERMONEY].sort(byName)

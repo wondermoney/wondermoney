@@ -18,6 +18,7 @@ import { COMPARISON_ROUTE_IDS, type ComparisonRouteId } from "./routes"
 /**
  * A row of the comparison table, in the order the page shows them: its label and WonderMoney's
  * cell are `lp.comparison.rows.<row>`. Keep the keys: every page's copy is keyed by them.
+ * `bookkeeping` is for a competitor with double-entry books: leave it out of the others' rows.
  */
 export const COMPARISON_ROWS = [
 	"price",
@@ -28,6 +29,7 @@ export const COMPARISON_ROWS = [
 	"offline",
 	"europeanBanks",
 	"northAmericanBanks",
+	"bookkeeping",
 	"budgeting",
 	"rules",
 	"reports",
@@ -79,13 +81,14 @@ export type ComparisonSource = Readonly<{
  * The headings the roundup ("The best budgeting apps for Europe", `bestBudgetingApps.ts`) lists
  * apps under, in the order it shows them: what each app does best. A competitor's group is backed
  * by its own page: the row in ROUNDUP_GROUP_ROW must be one where it is `ahead`, and
- * `openSource` needs `selfHostable`.
+ * `openSource` needs `openSource: true`, and `selfHostable` or, for a program that runs whole on
+ * your own computer, `offline` among its `ahead` rows.
  */
 export const ROUNDUP_GROUPS = ["budgetingMethod", "investments", "multiCurrency", "openSource"] as const
 
 export type RoundupGroup = (typeof ROUNDUP_GROUPS)[number]
 
-/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by `selfHostable` instead. */
+/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by the fields it names instead. */
 export const ROUNDUP_GROUP_ROW = {
 	budgetingMethod: "budgeting",
 	investments: "investments",
@@ -115,12 +118,17 @@ export type Comparison = Readonly<{
 	ownTrademarkLine?: true
 	/**
 	 * Whether someone living in Europe can sign up and use it, as its own `europeanBanks` and
-	 * `hosting` cells say. The roundup lists only these, and says why it leaves the others out.
+	 * `hosting` cells say. The roundup lists no other, and says why it leaves one out.
 	 */
 	availableInEurope: boolean
+	/** Whether the app itself is open source, as its own `openSource` cell says. */
+	openSource: boolean
 	/** Open source and runs on your own server, as its own `openSource` and `hosting` cells say. */
 	selfHostable: boolean
-	/** What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe. */
+	/**
+	 * What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe, or
+	 * has no budgets to be a budgeting app. The roundup then says why it leaves it out.
+	 */
 	roundupGroup: RoundupGroup | null
 }>
 
@@ -163,6 +171,7 @@ export const COMPARISONS = {
 		],
 		// Open source (MIT) and run on your own server, or on one device: hosting cell.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: "openSource",
 	},
@@ -172,9 +181,9 @@ export const COMPARISONS = {
 		// No offline row: its docs don't say how it behaves without a connection.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
-			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+			"bookkeeping", "budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
 		]),
-		ahead: ["since", "rules", "api"],
+		ahead: ["since", "bookkeeping", "rules", "api"],
 		checked: "2026-12-11",
 		sources: [
 			{ title: "Firefly III on GitHub (licence and contributors)", url: "https://github.com/firefly-iii/firefly-iii" },
@@ -196,9 +205,13 @@ export const COMPARISONS = {
 			{ title: "Firefly III docs: The API", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/api/" },
 			{ title: "Firefly III docs: Webhooks", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/webhooks/" },
 			{ title: "Firefly III docs: Multi-user", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/multi-user/", checked: "2027-01-01" },
+			{ title: "Firefly III docs on GitHub: Transactions", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/explanation/financial-concepts/transactions.md", checked: "2027-01-01" },
+			{ title: "Firefly III docs on GitHub: Reconciling accounts", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/how-to/firefly-iii/finances/reconcile.md", checked: "2027-01-01" },
+			{ title: "Firefly III docs on GitHub: Recurring transactions", url: "https://github.com/firefly-iii/docs/blob/main/docs/docs/explanation/financial-concepts/recurring.md", checked: "2027-01-01" },
 		],
 		// AGPL, on your own server or a third-party host: openSource and hosting cells.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: "openSource",
 	},
@@ -237,17 +250,21 @@ export const COMPARISONS = {
 		],
 		// "Not offered: Monarch is available in the United States and Canada": europeanBanks cell.
 		availableInEurope: false,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: null,
 	},
 	compareWalletBudgetbakers: {
 		ns: "compareWalletBudgetbakers",
 		competitor: "Wallet by BudgetBakers",
-		// Every row is settled by its own pages. They publish no monthly or yearly price (the help
+		// Every row but bookkeeping is settled by its own pages. They publish no monthly or yearly price (the help
 		// center says the app shows them), so the price cell quotes only the App Store's Lifetime
 		// Premium, the one in-app purchase whose name carries its period; and no list of the
 		// countries its bank sync covers, so the bank rows name none.
-		rows: COMPARISON_ROWS,
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
 		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "multiCurrency"],
 		checked: "2026-12-11",
 		sources: [
@@ -277,15 +294,19 @@ export const COMPARISONS = {
 		],
 		// From a Prague company, with bank sync for European banks in Premium: since and europeanBanks cells.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
 	},
 	compareYnab: {
 		ns: "compareYnab",
 		competitor: "YNAB",
-		// Every row: YNAB's own pages settle all of them. The offline cell says only what its help
+		// YNAB's own pages settle every row but bookkeeping. The offline cell says only what its help
 		// centre states, that the phone apps open plans already downloaded to the device.
-		rows: COMPARISON_ROWS,
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
 		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "budgeting"],
 		checked: "2026-12-11",
 		sources: [
@@ -314,6 +335,7 @@ export const COMPARISONS = {
 		],
 		// Plaid reaches banks in 18 European countries: europeanBanks cell.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "budgetingMethod",
 	},
@@ -352,6 +374,7 @@ export const COMPARISONS = {
 		],
 		// A Paris company whose bank sync is built in for European banks: since and europeanBanks cells.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "investments",
 	},
@@ -399,6 +422,7 @@ export const COMPARISONS = {
 		// AGPL, on your own server or a third-party host, with Enable Banking for European banks:
 		// openSource, hosting and europeanBanks cells. Listed for investments: synced brokers and exchanges.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: "investments",
 	},
@@ -435,8 +459,86 @@ export const COMPARISONS = {
 		// Plaid for banks in 17 European countries, and its own service only: europeanBanks and
 		// hosting cells. Listed for currencies: it converts more than 160.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
+	},
+	compareGhostfolio: {
+		ns: "compareGhostfolio",
+		competitor: "Ghostfolio",
+		// No offline or rules row: its pages don't say how it behaves without a connection, and it has
+		// no spending transactions to sort.
+		// Prices are the ones its pricing page shows, per year.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "investments"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Ghostfolio on GitHub (licence, README, API and contributors)", url: "https://github.com/ghostfolio/ghostfolio" },
+			{ title: "Ghostfolio on GitHub: Changelog", url: "https://github.com/ghostfolio/ghostfolio/blob/main/CHANGELOG.md" },
+			{ title: "Ghostfolio on GitHub: portfolio risk rules", url: "https://github.com/ghostfolio/ghostfolio/tree/main/apps/api/src/models/rules" },
+			{ title: "Ghostfolio on GitHub: the allocations page", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/pages/portfolio/allocations/allocations-page.html" },
+			{ title: "Ghostfolio on GitHub: the analysis page", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/pages/portfolio/analysis/analysis-page.html" },
+			{ title: "Ghostfolio on GitHub: the portfolio summary (cash, liabilities and net worth)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/components/portfolio-summary/portfolio-summary.component.html" },
+			{ title: "Ghostfolio on GitHub: the portfolio API (what Basic leaves out in its cloud)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/api/src/app/endpoints/portfolio/portfolio.controller.ts" },
+			{ title: "Ghostfolio on GitHub: default settings (price and exchange-rate sources)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/api/src/services/configuration/configuration.service.ts" },
+			{ title: "Ghostfolio: Features", url: "https://ghostfol.io/en/features" },
+			{ title: "Ghostfolio: Pricing", url: "https://ghostfol.io/en/pricing" },
+			{ title: "Ghostfolio: About", url: "https://ghostfol.io/en/about" },
+			{ title: "Ghostfolio: Frequently asked questions", url: "https://ghostfol.io/en/faq" },
+			{ title: "Ghostfolio: Self-hosting questions", url: "https://ghostfol.io/en/faq/self-hosting" },
+			{ title: "Ghostfolio: Cloud questions (Premium, Android app)", url: "https://ghostfol.io/en/faq/saas" },
+		],
+		// Someone in Europe can use it, but it lists no budgets, so the budgeting apps roundup leaves it out.
+		availableInEurope: true,
+		openSource: true,
+		selfHostable: true,
+		roundupGroup: null,
+	},
+	compareGnucash: {
+		ns: "compareGnucash",
+		competitor: "GnuCash",
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"bookkeeping", "budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "offline", "bookkeeping", "reports", "multiCurrency"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "GnuCash", url: "https://www.gnucash.org/" },
+			{ title: "GnuCash: Features", url: "https://www.gnucash.org/features.phtml" },
+			{ title: "GnuCash: News (releases)", url: "https://www.gnucash.org/news.phtml" },
+			{ title: "GnuCash on GitHub: Licence", url: "https://github.com/Gnucash/gnucash/blob/stable/LICENSE" },
+			{ title: "GnuCash on GitHub: the command-line tool", url: "https://github.com/Gnucash/gnucash/blob/stable/gnucash/gnucash-cli.cpp" },
+			{ title: "GnuCash guide: Storing your financial data", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/basics-files1.html" },
+			{ title: "GnuCash guide: Creating a Budget", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/budget_creation1.html" },
+			{ title: "GnuCash guide: Budget Reporting", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/budget_reporting1.html" },
+			{ title: "GnuCash guide: Setting Share Price", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/invest-stockprice1.html" },
+			{ title: "GnuCash guide: Multiple Currencies", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/currency_concepts1.html" },
+			{ title: "GnuCash guide: Trading Accounts", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/currency_trading_accts.html" },
+			{ title: "GnuCash guide: Standard Reports", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/rpt_standardrpts.html" },
+			{ title: "GnuCash guide: Saved Reports Configurations", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/rpt_savedconfigsinfo.html" },
+			{ title: "GnuCash manual: Importing Transactions from Files", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/trans-import.html" },
+			{ title: "GnuCash manual: Exporting Transactions", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/trans-export.html" },
+			{ title: "GnuCash manual: Online Banking Setup (protocols and countries)", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/tools-on-line-banking.html" },
+			{ title: "GnuCash manual: Setting Up the Quote Retrieval", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/finance-quote.html" },
+			{ title: "GnuCash manual: Reports Listed By Class (cost basis)", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/report-classes.html" },
+			{ title: "GnuCash wiki: FAQ (phones, several users)", url: "https://wiki.gnucash.org/wiki/FAQ" },
+			{ title: "GnuCash wiki: AqBanking", url: "https://wiki.gnucash.org/wiki/AqBanking" },
+			{ title: "GnuCash wiki: Online-Banking (in German)", url: "https://wiki.gnucash.org/wiki/De/Online-Banking" },
+			{ title: "GnuCash wiki: OFX Direct Connect", url: "https://wiki.gnucash.org/wiki/Setting_up_OFXDirectConnect" },
+			{ title: "GnuCash wiki: Online Quotes", url: "https://wiki.gnucash.org/wiki/Online_Quotes" },
+			{ title: "GnuCash wiki: Budgets (envelopes)", url: "https://wiki.gnucash.org/wiki/Budgets" },
+			{ title: "GnuCash wiki: Python Bindings", url: "https://wiki.gnucash.org/wiki/Python_Bindings" },
+		],
+		// A desktop program: nothing to run on a server, so the self-hosted comparison leaves it out of its
+		// table. Listed for open source: GNU GPL, and it runs whole on your own computer (offline).
+		availableInEurope: true,
+		openSource: true,
+		selfHostable: false,
+		roundupGroup: "openSource",
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

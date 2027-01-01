@@ -2,7 +2,7 @@ import { getContainerRenderer } from "@astrojs/react"
 import { experimental_AstroContainer as AstroContainer } from "astro/container"
 import { loadRenderers } from "astro:container"
 import { beforeAll, describe, expect, it } from "vitest"
-import { getComparison } from "@/lib/comparisons"
+import { COMPARISONS, getComparison, type ComparisonRouteId } from "@/lib/comparisons"
 import { SUPPORTED_LANGS } from "@/lib/i18nLocale"
 import { selfHostingDocsUrl } from "@/lib/openSource"
 import { toLocalizedPath } from "@/lib/routes"
@@ -77,6 +77,61 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 			t("lp.bestBudgetingApps.checkedOn", { date }),
 		)
 		expect(decode(await container.renderToString(SelfHostedAppsPage, { props: { locale } }))).toContain(sharing)
+	})
+
+	it.each(Object.keys(COMPARISONS) as ComparisonRouteId[])("prints %s with every cell and source, and says whose page it is", async (routeId) => {
+		const t = getTranslations(locale)
+		const { ns, competitor, rows, sources, checked } = getComparison(routeId)
+		const html = await container.renderToString(ComparisonPage, { props: { locale, routeId } })
+		const page = decode(html)
+
+		expect(html).not.toMatch(/\{\{\s*\w+\s*\}\}/)
+		expect(html).not.toMatch(/>\s*lp\.\w+/)
+		expect(page).toContain(decode(t("lp.comparison.disclosure", { name: competitor })))
+		for (const row of rows) {
+			expect(page, row).toContain(t(`lp.${ns}.rows.${row}`))
+			expect(page, row).toContain(t(`lp.comparison.rows.${row}.wonderMoney`))
+		}
+		for (const key of ["chooseThem1", "chooseThem2", "chooseThem3", "chooseUs1", "chooseUs2", "chooseUs3", "verdict"]) {
+			expect(page, key).toContain(t(`lp.${ns}.${key}`))
+		}
+		for (const { url } of sources) expect(html).toContain(`href="${url}"`)
+		// A source read on another day than the rest says which.
+		for (const source of sources) {
+			if (!source.checked) continue
+			const date = new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(
+				new Date(`${source.checked}T00:00:00Z`),
+			)
+			expect(page.slice(page.indexOf(`href="${source.url}"`)).split("</li>")[0], source.url).toContain(
+				t("lp.bestBudgetingApps.checkedOn", { date }),
+			)
+		}
+		expect(jsonLd(html).find((entry) => entry["@type"] === "WebPage")).toMatchObject({
+			url: `https://wonder.money${toLocalizedPath(routeId, locale)}`,
+			dateModified: checked,
+		})
+	})
+
+	it("says the same about Ghostfolio on its comparison page and here", async () => {
+		const t = getTranslations(locale)
+		const here = decode(await container.renderToString(SelfHostedAppsPage, { props: { locale } }))
+		for (const row of ["openSource", "europeanBanks", "investments", "household", "platforms", "importExport"]) {
+			expect(here, row).toContain(t(`lp.compareGhostfolio.rows.${row}`))
+		}
+		expect(here).toContain(`href="${toLocalizedPath("compareGhostfolio", locale)}"`)
+	})
+
+	it("leaves Ghostfolio out of the Europe roundup, says why and links its comparison", async () => {
+		const t = getTranslations(locale)
+		const roundup = decode(await container.renderToString(BestBudgetingAppsPage, { props: { locale } }))
+		expect(roundup).toContain(t("lp.bestBudgetingApps.leftOut.compareGhostfolio"))
+		expect(roundup).toContain(`href="${toLocalizedPath("compareGhostfolio", locale)}"`)
+	})
+
+	it("links the GnuCash comparison from the line that leaves it out of the table, and from the Europe roundup", async () => {
+		const link = `href="${toLocalizedPath("compareGnucash", locale)}"`
+		expect(await container.renderToString(SelfHostedAppsPage, { props: { locale } })).toContain(link)
+		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
 	})
 
 	it("links it from the Europe roundup, a self-hosted app's comparison and the self-hosting page, and from no other comparison", async () => {

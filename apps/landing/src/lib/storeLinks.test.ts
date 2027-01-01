@@ -6,30 +6,20 @@ import { APP_STORE_URL, PLAY_STORE_URL } from "./appLinks";
 import { ANALYTICS_CHOICE_COOKIE, createConsentDecision, writeConsentDecision } from "./consent";
 import { capturePostHogEvent } from "./posthog";
 import {
-  AD_LANDING_ROUTE_IDS,
-  COMPARISON_ROUTE_IDS,
-  CURATED_LIST_ROUTE_IDS,
-  FEATURE_ROUTE_IDS,
-  STANDALONE_PAGE_ROUTE_IDS,
+  PAGE_IDS,
   SUPPORTED_LANGS,
-  TOOL_ROUTE_IDS,
-  TOP_LEVEL_PAGE_ROUTE_IDS,
   pageIdForPathname,
   toLocalizedPath,
+  type RouteId,
 } from "./routes";
 import { PHONE_STORE_SCRIPT, installStoreLinks, storeUrl } from "./storeLinks";
 
 vi.mock("./posthog", () => ({ capturePostHogEvent: vi.fn() }));
 
-const ROUTE_IDS = [
-  ...TOP_LEVEL_PAGE_ROUTE_IDS,
-  ...STANDALONE_PAGE_ROUTE_IDS,
-  ...CURATED_LIST_ROUTE_IDS,
-  ...FEATURE_ROUTE_IDS,
-  ...TOOL_ROUTE_IDS,
-  ...AD_LANDING_ROUTE_IDS,
-  ...COMPARISON_ROUTE_IDS,
-];
+const SECTION_IDS = ["pageHome", "pageToolsHub", "pageLearn", "pageGlossary"];
+// The pricing page is gone: its slugs are kept for the redirects (`routes.test.ts`).
+const LIVE_PAGE_IDS = PAGE_IDS.filter((id) => id !== "pagePricing");
+const ROUTE_IDS = (LIVE_PAGE_IDS as RouteId[]).filter((id) => !SECTION_IDS.includes(id));
 const TAG = { pageId: "toolMortgage", position: "footer" };
 const TAGGED_PLAY_URL = `${PLAY_STORE_URL}&referrer=utm_source%3DtoolMortgage%26utm_campaign%3Dfooter`;
 
@@ -37,8 +27,9 @@ const setAnalytics = (analytics: boolean) =>
   writeConsentDecision(window.localStorage, createConsentDecision({ analytics, ads: false }));
 
 describe("the page's id", () => {
+  // Every page has a store link in its footer, so a new page's id belongs in the list.
   it("keeps the Android install allowlist in step with the site", () => {
-    expect([...STORE_PAGE_IDS].sort()).toEqual([...ROUTE_IDS, "pageHome", "pageToolsHub", "pageLearn", "pageGlossary"].sort());
+    expect([...STORE_PAGE_IDS].sort()).toEqual([...LIVE_PAGE_IDS].sort());
   });
 
   it.each(SUPPORTED_LANGS)("is the route id in every locale, or the section's (%s)", (lang) => {

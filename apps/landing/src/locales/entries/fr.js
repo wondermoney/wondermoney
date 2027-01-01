@@ -11368,6 +11368,7 @@ self.__WM_TRANSLATIONS__.fr = {
     },
     "comparison": {
       "eyebrow": "Comparatif",
+      "disclosure": "Cette page est rédigée par WonderMoney. Ce qu'elle dit de {{name}} vient de ses propres pages, listées dans Sources.",
       "tableTitle": "Côte à côte",
       "tableSubtitle": "Fonctionnalités, prix et plateformes, tels que chaque produit les décrivait le {{date}}.",
       "featureLabel": "Fonctionnalité",
@@ -11403,6 +11404,10 @@ self.__WM_TRANSLATIONS__.fr = {
         "northAmericanBanks": {
           "label": "Synchronisation des banques américaines et canadiennes",
           "wonderMoney": "SimpleFIN, sur un serveur auto-hébergé"
+        },
+        "bookkeeping": {
+          "label": "Comptabilité",
+          "wonderMoney": "Pas de partie double : les transactions vont dans des catégories, un paiement peut être réparti, et un virement relie deux de vos comptes ; ni plan comptable, ni journal, ni factures"
         },
         "budgeting": {
           "label": "Budget",
@@ -11499,6 +11504,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "platforms": "Une application web ; les applications mobiles sont des projets tiers, comme Abacus et Waterfly III",
         "europeanBanks": "Via le Data Importer, un outil séparé, avec Enable Banking (GoCardless seulement pour qui a déjà un compte), ou à partir de fichiers CSV et CAMT",
         "northAmericanBanks": "Via le Data Importer, avec SimpleFIN, Sophtron ou Lunch Flow",
+        "bookkeeping": "Partie double : l'argent passe toujours d'un compte à un autre, avec des répartitions, le rapprochement avec le relevé et des transactions récurrentes ; conçu pour les finances personnelles, pas pour la comptabilité d'entreprise",
         "budgeting": "Un montant par budget pour une période d'un jour à un an, et des tirelires pour les objectifs d'épargne ; volontairement pas en base zéro",
         "rules": "Des groupes de règles avec déclencheurs et actions qui définissent la catégorie, le budget ou les étiquettes, lient un abonnement ou une tirelire et plus, sur les transactions nouvelles ou existantes ; pas de catégorisation par IA",
         "reports": "Rapports financier, d'audit, de budget, de catégorie, d'étiquette et de dépenses et revenus, pour toute période d'un jour à 20 ans, avec graphiques",
@@ -11696,10 +11702,15 @@ self.__WM_TRANSLATIONS__.fr = {
         "compareLunchMoney": {
           "bestFor": "L'argent en de nombreuses devises : plus de 160, chaque transaction convertie au taux de sa date. La connexion bancaire est intégrée pour certaines ou la plupart des banques de 17 pays européens, et vous pouvez budgéter sur d'autres périodes que le mois.",
           "skipIf": "Vous préférez ne pas payer d'abonnement, vous voulez une application open source que vous pouvez faire tourner vous-même, ou que chaque personne du foyer ne partage que les comptes de son choix : dans Lunch Money, tout le monde voit tous les comptes."
+        },
+        "compareGnucash": {
+          "bestFor": "La comptabilité en partie double sur votre ordinateur, sans serveur ni connexion nécessaire, dans plus de cent devises, avec des rapports que vous pouvez modifier et enregistrer. Gratuit sous GNU GPL, et développé depuis 1997.",
+          "skipIf": "Vous voulez une application web ou mobile, plusieurs personnes en même temps, ou la synchronisation d'un compte personnel hors d'Allemagne : GnuCash est un programme de bureau pour une personne à la fois."
         }
       },
       "leftOut": {
-        "compareMonarch": "Monarch Money ne figure pas dans cette liste : il n'est disponible qu'aux États-Unis et au Canada."
+        "compareMonarch": "Monarch Money ne figure pas dans cette liste : il n'est disponible qu'aux États-Unis et au Canada.",
+        "compareGhostfolio": "Ghostfolio ne figure pas dans cette liste : il suit les investissements et le patrimoine net, et ses pages ne mentionnent pas de budgets."
       },
       "tableTitle": "Côte à côte",
       "tableSubtitle": "Chaque application telle que ses propres pages la décrivent ; la vérification la plus ancienne date du {{date}}. Quand les pages d'une application ne tranchent pas une ligne, la case le dit.",
@@ -11770,21 +11781,14 @@ self.__WM_TRANSLATIONS__.fr = {
           }
         },
         "ghostfolio": {
-          "answer": "Un portefeuille d'investissement, sans budgets",
-          "chooseIf": "Vous ne voulez suivre que vos investissements, avec un contrôle de la part placée sur un même compte ou dans une même devise. Le niveau de risque de WonderMoney n'en tient pas compte.",
+          "answer": "Investissements et patrimoine net, sans budgets",
+          "chooseIf": "Vous ne voulez suivre que vos investissements et votre patrimoine net, avec un contrôle de la part placée sur un même compte ou dans une même devise. Le niveau de risque de WonderMoney n'en tient pas compte.",
           "skipIf": "Vous voulez des budgets ou une synchronisation bancaire, que ses pages ne mentionnent pas, ou une application des magasins d'applis pour votre propre serveur.",
           "rows": {
-            "openSource": "Oui, sous AGPL-3.0",
             "install": "Avec Docker Compose, à partir d'une copie de son dépôt et d'un fichier de configuration",
             "update": "Vous téléchargez la nouvelle image et la relancez ; la base de données est mise à jour au démarrage",
             "needs": "L'application, PostgreSQL et Redis, sur une machine x86 ou ARM ; sa documentation n'indique pas la mémoire nécessaire",
-            "bankSync": "Aucune mentionnée ; vous ajoutez les opérations à la main ou les importez depuis un fichier",
-            "budgeting": "Aucun mentionné",
-            "investments": "Actions, ETF, obligations, cryptomonnaies et matières premières, avec performance, répartition, indices de référence, dividendes et une vérification des risques ; prix de Yahoo Finance, de CoinGecko ou de son propre service de données payant",
-            "household": "Pas de foyer partagé ; vous pouvez laisser une autre personne voir votre portefeuille (la modification est expérimentale), ou partager un lien public",
-            "platforms": "Une application web à installer sur le téléphone ; son application Android est réservée à la version cloud",
-            "languages": "11 : anglais, chinois, néerlandais, français, allemand, italien, coréen, polonais, portugais, espagnol et turc",
-            "importExport": "Importe les opérations d'investissement depuis des fichiers CSV ou JSON, et les exporte"
+            "languages": "11 : anglais, chinois, néerlandais, français, allemand, italien, coréen, polonais, portugais, espagnol et turc"
           }
         },
         "sure": {
@@ -11886,6 +11890,67 @@ self.__WM_TRANSLATIONS__.fr = {
       "chooseUs2": "Vous voulez vos investissements sous forme de positions valorisées chaque jour à côté de votre budget, et un foyer où chacun ne partage que les comptes qu'il choisit",
       "chooseUs3": "Vous voulez un code que vous pouvez lire et faire tourner vous-même, avec des applis officielles qui se connectent aussi à votre propre serveur",
       "verdict": "Lunch Money est en avance sur plusieurs points qui comptent quand votre argent est dans plus d'un pays : il convertit plus de 160 devises au taux de la date de chaque transaction, synchronise les banques des États-Unis, du Canada et de 17 pays européens sans rien à configurer, vous laisse faire votre budget sur d'autres périodes que le mois, enregistre des rapports personnalisés et compte plus d'outils construits sur son API. Il existe depuis 2019. WonderMoney est gratuit et open source, tourne sur votre propre serveur si vous le souhaitez, suit les positions de vos investissements et permet à chaque personne d'un foyer de garder certains comptes pour elle. Si vous vivez entre de nombreuses devises et que l'abonnement en vaut la peine pour vous, Lunch Money est aujourd'hui le plus proche de vos besoins ; si votre argent est en euros, en livres, en dollars ou dans les autres devises que WonderMoney convertit, et que vous préférez ne pas payer, essayez WonderMoney."
+    },
+    "compareGhostfolio": {
+      "metaTitle": "Ghostfolio vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Ghostfolio suit investissements et patrimoine net ; WonderMoney ajoute budgets, banques et comptes partagés. Comparés d'après ses propres pages.",
+      "heroTitle": "WonderMoney vs Ghostfolio",
+      "heroSubtitle": "Les deux sont open source, sous AGPL, et s'utilisent en service hébergé ou sur votre propre serveur. Ghostfolio suit les investissements et le patrimoine net, et analyse les investissements plus en détail. WonderMoney place votre portefeuille à côté de votre budget et de vos comptes bancaires synchronisés.",
+      "rows": {
+        "price": "Gratuit sur votre propre serveur. Dans son cloud, la formule Basic est gratuite ; Premium, qui y ajoute, entre autres, le résumé avec patrimoine net, liquidités et passifs, la répartition, les indices de référence, la vérification des risques, les graphiques d'évolution et de dividendes et le calculateur FIRE, coûte 48 USD par an, et Max, jusqu'à cinq comptes utilisateur, 149 USD par an. Premium ne se renouvelle pas tout seul",
+        "openSource": "Oui, sous AGPL-3.0",
+        "since": "Open source depuis 2021, lancé par un développeur ; environ 340 contributeurs sur GitHub, et de nouvelles versions presque chaque semaine",
+        "hosting": "Sur votre propre serveur avec Docker Compose, PostgreSQL et Redis, ou dans son propre cloud",
+        "platforms": "Une application web à installer sur le téléphone ; son application Android est réservée à la version cloud",
+        "europeanBanks": "Aucune mentionnée ; vous ajoutez les opérations à la main ou les importez depuis un fichier",
+        "northAmericanBanks": "Aucune mentionnée",
+        "budgeting": "Aucun mentionné",
+        "reports": "La performance de votre portefeuille, son évolution, vos investissements et vos dividendes dans le temps, et un calculateur FIRE pour la retraite anticipée ; patrimoine net, avec liquidités et passifs ; aucun rapport de revenus ou de dépenses mentionné",
+        "investments": "Actions, ETF, obligations, cryptomonnaies et matières premières, avec performance, répartition, indices de référence, dividendes et une vérification des risques ; prix de Yahoo Finance, de CoinGecko ou de son propre service de données payant",
+        "multiCurrency": "Des investissements dans plusieurs devises, avec des totaux dans celle de votre choix, par défaut aux taux de change de Yahoo Finance ; il montre l'effet du change sur votre rendement. Sur votre propre serveur, vous devrez peut-être charger une fois les taux passés",
+        "household": "Pas de foyer partagé ; vous pouvez laisser une autre personne voir votre portefeuille (la modification est expérimentale), ou partager un lien public",
+        "importExport": "Importe les opérations d'investissement depuis des fichiers CSV ou JSON, et les exporte",
+        "api": "Une API REST qui importe et exporte votre portefeuille, et un serveur MCP pour les assistants IA, encore expérimental et désactivé par défaut sur votre propre serveur"
+      },
+      "chooseThem1": "Vous ne voulez suivre que vos investissements, et en détail : répartition par compte, devise, pays, secteur et selon les titres contenus dans vos ETF, et un contrôle de la part placée sur un même compte, dans une même devise ou une même région",
+      "chooseThem2": "Vous avez votre propre serveur et voulez des prix de marché sans configurer de source : Ghostfolio utilise Yahoo Finance et CoinGecko dès le départ, alors que WonderMoney demande votre propre clé EODHD, ou Stooq et CoinGecko activés",
+      "chooseThem3": "Vous voulez un calculateur de retraite anticipée à côté de votre portefeuille, ou une application en chinois, néerlandais, coréen, polonais ou turc",
+      "chooseUs1": "Vous voulez vos dépenses au même endroit : budgets mensuels, comptes synchronisés depuis des banques européennes et règles qui classent vos transactions",
+      "chooseUs2": "Vous voulez des applications iOS et Android qui se connectent à votre propre serveur",
+      "chooseUs3": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit",
+      "verdict": "Pour les seuls investissements, Ghostfolio va plus loin : il décompose un portefeuille de plus de façons, vérifie s'il est trop concentré, calcule ce que le change a modifié dans votre rendement, et est open source depuis 2021, avec bien plus de contributeurs. WonderMoney compare vos portefeuilles à un indice de référence et à une répartition cible, et montre leur volatilité et leur plus forte baisse, mais son niveau de risque ne tient pas compte de la concentration. Aucun des deux ne mentionne de synchronisation avec les courtiers. WonderMoney convient à ceux qui veulent leurs investissements à côté d'un budget, de comptes bancaires et d'un foyer partagé, avec des applications iOS et Android. Sur votre propre serveur, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "GnuCash, c'est la comptabilité en partie double sur ordinateur ; WonderMoney, une application web et mobile reliée aux banques. Les deux sont gratuits.",
+      "heroTitle": "WonderMoney vs GnuCash",
+      "heroSubtitle": "Les deux sont gratuits et open source. GnuCash est un programme de comptabilité en partie double qui garde ses données sur votre ordinateur. WonderMoney est une application web et mobile pour les budgets, les comptes bancaires et les investissements, sur wonder.money ou sur votre propre serveur.",
+      "rows": {
+        "price": "Gratuit ; les dons sont les bienvenus",
+        "openSource": "Oui, sous GNU GPL, version 2 ou 3",
+        "since": "En développement depuis 1997, avec une première version stable en 1998 ; réalisé par des bénévoles, avec une nouvelle version environ tous les trois mois",
+        "hosting": "Sur votre ordinateur, sans serveur : vos données sont un fichier que vous gardez. Il peut aussi utiliser une base SQLite, MySQL ou PostgreSQL, que son site qualifie d'expérimentale",
+        "platforms": "Un programme pour Linux, Windows et macOS, avec des menus en 61 langues ; ni application web ni mobile, et sa FAQ dit qu'il ne peut être compilé que pour des ordinateurs",
+        "offline": "Oui : le programme et vos données sont sur votre ordinateur ; il se connecte pour récupérer des prix ou des opérations bancaires",
+        "bookkeeping": "Partie double : chaque transaction s'équilibre entre des comptes, avec des répartitions, le rapprochement avec le relevé et des transactions planifiées ; aussi clients, fournisseurs et factures pour une petite entreprise",
+        "europeanBanks": "FinTS, pour les banques allemandes : soldes, opérations, virements et prélèvements. EBICS en Autriche, en France, en Allemagne et en Suisse, en général pour les entreprises ; sa documentation cherche encore des personnes pour le tester. Aussi PayPal. Pour les autres banques, vous importez un fichier",
+        "northAmericanBanks": "OFX Direct Connect, que, selon son wiki, la plupart des banques qui le proposaient avaient abandonné en 2024 ; sinon, vous importez les fichiers de votre banque",
+        "budgeting": "Un montant prévu pour chaque compte et période, par exemple douze mois, comparé au réel dans ses rapports de budget ; il peut estimer les montants d'après vos transactions passées. Les enveloppes demandent des comptes supplémentaires tenus à la main",
+        "rules": "Aucune à écrire : à l'import, il propose un compte d'après vos imports précédents, et vous pouvez modifier ce qu'il a appris",
+        "reports": "Bilan, compte de résultat, flux de trésorerie, patrimoine net, transactions, budgets, portefeuille et rapports d'entreprise ; vous pouvez changer leurs options et enregistrer vos propres versions",
+        "investments": "Actions, obligations et fonds, avec dividendes, divisions d'actions et plus-values, et le rendement de chaque position au coût moyen, FIFO ou LIFO ; prix saisis à la main, ou récupérés auprès de sources comme Yahoo Finance une fois le module Finance::Quote installé",
+        "multiCurrency": "Plus de cent devises ; avec les comptes de change activés, il enregistre pour vous les gains et pertes entre elles. Taux saisis à la main, ou récupérés par défaut auprès d'Alpha Vantage avec une clé gratuite ; d'autres sources, comme la Banque centrale européenne, ne demandent pas de clé, mais un réglage en dehors du programme",
+        "household": "Une personne à la fois : vous pouvez partager le fichier, mais une seule peut l'avoir ouvert pour le modifier. Il n'a pas d'identifiants",
+        "importExport": "Importe des fichiers CSV, QIF, OFX, QFX, MT940 et MT942, et d'autres formats bancaires comme CAMT.052 ; exporte les comptes et les transactions en CSV",
+        "api": "Aucune API web mentionnée ; des liaisons Python, absentes de ses paquets Windows, macOS et Flatpak, et un outil en ligne de commande qui récupère des prix et produit des rapports"
+      },
+      "chooseThem1": "Vous voulez une vraie comptabilité : partie double, rapprochement avec vos relevés et factures pour une petite entreprise. WonderMoney n'a pas de partie double",
+      "chooseThem2": "Vous voulez tout sur un seul ordinateur, qui fonctionne sans connexion, sans serveur à gérer ni compte à créer",
+      "chooseThem3": "Vous voulez des rapports à modifier et à enregistrer, ou envoyer des virements depuis le programme via une banque allemande",
+      "chooseUs1": "Vous voulez voir votre argent sur votre téléphone ou dans n'importe quel navigateur, pas seulement sur l'ordinateur où un programme est installé",
+      "chooseUs2": "Vous voulez synchroniser des comptes de banques en Europe, au-delà de l'Allemagne, via l'Open Banking, ou des budgets par enveloppes avec report déjà intégré",
+      "chooseUs3": "Vous partagez vos finances : chaque personne a son propre identifiant, en même temps, et ne partage que les comptes qu'elle choisit",
+      "verdict": "Pour la comptabilité, GnuCash est devant : partie double, rapprochement avec les relevés, factures, rapports à modifier et à enregistrer, plus de devises et utilisation hors ligne, dans un programme développé depuis 1997. WonderMoney n'a ni outils de partie double, ni rapports personnalisés enregistrés, ni utilisation hors ligne. WonderMoney convient à ceux qui préfèrent suivre leurs dépenses, leurs budgets et leurs investissements plutôt que tenir une comptabilité, sur un téléphone ou dans un navigateur, avec la synchronisation des banques européennes et un foyer qui l'utilise ensemble. Sur votre propre serveur, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en chiffres, avec leurs sources",

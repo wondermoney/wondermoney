@@ -14,7 +14,7 @@
  * `lp.selfHostedApps.apps.<key>.rows.<row>`.
  *
  * GnuCash is not in the table: it is a desktop program with no server to run. The page says so and
- * links it (`GNUCASH_URL`).
+ * links it (`GNUCASH_URL`) and its comparison page.
  */
 import { getComparison, type ComparisonRow, type ComparisonRouteId, type ComparisonSource } from "./comparisons"
 
@@ -64,6 +64,8 @@ export type SelfHostedApp = Readonly<{
 	url: string
 	/** Its comparison page with WonderMoney, when it has one. */
 	routeId: ComparisonRouteId | null
+	/** Its bank sync cell is the comparison page's European one: there is no cost to add. */
+	sharesBankSync?: true
 	/** The rows its own pages don't settle: the table says so. */
 	notStated: ReadonlyArray<SelfHostedRow>
 	/** The day everything the page says about it was last read on `sources` (YYYY-MM-DD). */
@@ -147,7 +149,8 @@ export const SELF_HOSTED_COMPETITORS: ReadonlyArray<SelfHostedApp> = [
 		key: "ghostfolio",
 		name: "Ghostfolio",
 		url: "https://ghostfol.io",
-		routeId: null,
+		routeId: "compareGhostfolio",
+		sharesBankSync: true,
 		notStated: [],
 		checked: "2027-01-01",
 		sources: [
@@ -209,7 +212,8 @@ export function selfHostedLabelKey(row: SelfHostedRow): string {
 /**
  * The copy key of an app's cell: the comparison pages' own where they have the row, this page's
  * otherwise; null when the app's own pages don't settle it. WonderMoney's bank sync is the
- * comparison pages' European one, which already says what it costs.
+ * comparison pages' European one, which already says what it costs, and so is Ghostfolio's, which
+ * has none.
  */
 export function selfHostedCellKey({ key, competitor }: SelfHostedListing, row: SelfHostedRow): string | null {
 	const own = `lp.${SELF_HOSTED_NS}.apps.${key}.rows.${row}`
@@ -218,6 +222,9 @@ export function selfHostedCellKey({ key, competitor }: SelfHostedListing, row: S
 		return isSharedRow(row) ? `lp.comparison.rows.${row}.wonderMoney` : own
 	}
 	if (competitor.notStated.includes(row)) return null
+	if (competitor.routeId && row === "bankSync" && competitor.sharesBankSync) {
+		return `lp.${getComparison(competitor.routeId).ns}.rows.europeanBanks`
+	}
 	if (competitor.routeId && isSharedRow(row)) {
 		const { ns, rows } = getComparison(competitor.routeId)
 		if ((rows as ReadonlyArray<ComparisonRow>).includes(row)) return `lp.${ns}.rows.${row}`

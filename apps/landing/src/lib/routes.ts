@@ -1034,6 +1034,22 @@ const ROUTE_SLUGS = {
 		de: "wondermoney-vs-lunch-money",
 		it: "wondermoney-vs-lunch-money",
 	},
+	compareGhostfolio: {
+		pt: "wondermoney-vs-ghostfolio",
+		en: "wondermoney-vs-ghostfolio",
+		es: "wondermoney-vs-ghostfolio",
+		fr: "wondermoney-vs-ghostfolio",
+		de: "wondermoney-vs-ghostfolio",
+		it: "wondermoney-vs-ghostfolio",
+	},
+	compareGnucash: {
+		pt: "wondermoney-vs-gnucash",
+		en: "wondermoney-vs-gnucash",
+		es: "wondermoney-vs-gnucash",
+		fr: "wondermoney-vs-gnucash",
+		de: "wondermoney-vs-gnucash",
+		it: "wondermoney-vs-gnucash",
+	},
 	toolChildcare: {
 	
 		pt: "simulador-custo-creche",
@@ -1245,6 +1261,8 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareFinary",
 	"compareSure",
 	"compareLunchMoney",
+	"compareGhostfolio",
+	"compareGnucash",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]
@@ -1303,6 +1321,12 @@ const SECTION_PAGE_IDS = {
 } as const
 
 export type PageId = RouteId | (typeof SECTION_PAGE_IDS)[keyof typeof SECTION_PAGE_IDS]
+
+/** Every id `pageIdForPathname` can give, and so every id a store link can carry. */
+export const PAGE_IDS: ReadonlyArray<PageId> = [
+	...(Object.keys(ROUTE_SLUGS) as RouteId[]),
+	...Object.values(SECTION_PAGE_IDS),
+]
 
 let pageIdByPath: Map<string, PageId> | undefined
 
