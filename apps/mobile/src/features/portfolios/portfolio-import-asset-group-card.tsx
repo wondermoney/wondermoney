@@ -24,6 +24,8 @@ export type PortfolioImportAssetGroupCardProps = Readonly<{
   choice: PortfolioImportAssetChoice | null
   onChoose: (choice: PortfolioImportAssetChoice) => void
   onClear: () => void
+  /** The ticker last sent for this group, when the server didn't know it. */
+  unknownTicker?: string
   disabled?: boolean
 }>
 
@@ -32,7 +34,7 @@ export type PortfolioImportAssetGroupCardProps = Readonly<{
  * listings the provider found (pick one with a tap), a ticker search, a holding already in this
  * portfolio, or a skip. The choice is held by the review step and sent with the whole review.
  */
-export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, choice, onChoose, onClear, disabled = false }: PortfolioImportAssetGroupCardProps) {
+export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, choice, onChoose, onClear, unknownTicker, disabled = false }: PortfolioImportAssetGroupCardProps) {
   const { t } = useTranslation()
   const [pickingHolding, setPickingHolding] = useState(false)
   const title = assetGroupTitle(group) ?? t('portfolioImport.assetReview.unknownAsset')
@@ -41,6 +43,8 @@ export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, 
   const resolvedLabel = choice?.action === 'skip_group'
     ? t('portfolioImport.assetReview.resolvedSkipped')
     : choice ? t('portfolioImport.assetReview.resolvedAs', { symbol: choice.symbol }) : null
+
+  const isUnknownTicker = choice?.action === 'use_external_symbol' && choice.symbol === unknownTicker
 
   return (
     <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.muted }]}>
@@ -56,7 +60,11 @@ export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, 
           </Text>
           <PortfolioButton label={t('portfolioImport.assetReview.change')} onPress={onClear} palette={palette} secondary disabled={disabled} />
         </View>
-      ) : (
+      ) : null}
+      {isUnknownTicker ? (
+        <Text accessibilityRole="alert" style={[styles.details, { color: palette.destructive }]}>{t('portfolioTickerSearch.unknownTicker')}</Text>
+      ) : null}
+      {resolvedLabel ? null : (
         <View style={styles.body}>
           {candidates.length > 0 ? (
             <View style={styles.candidates}>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
@@ -48,12 +48,18 @@ export function useTickerSearch(searchTerm: string) {
   }, [blockAccess, query.error])
 
   const error = query.error instanceof ApiError ? query.error : null
+  // A 501 is the server saying it has no market data. Kept while the next term is on its way.
+  const [isUnavailable, setIsUnavailable] = useState(false)
+  const answeredUnavailable = query.isFetching || query.isPending ? isUnavailable : error?.status === 501
+  if (answeredUnavailable !== isUnavailable) setIsUnavailable(answeredUnavailable)
   const isAccessTransition = error?.code === 'mfa-required'
   const suppressData = !isCurrentTerm || error?.code === 'invalid-response' || isAccessTransition
   return {
     ...query,
     data: suppressData ? undefined : query.data,
     isAccessTransition,
+    /** The server has no market data, so no search finds anything. */
+    isUnavailable: answeredUnavailable,
     isInitialFailure: isCurrentTerm && query.isError && (query.data === undefined || suppressData),
   }
 }

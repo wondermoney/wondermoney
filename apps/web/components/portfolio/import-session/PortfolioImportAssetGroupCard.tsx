@@ -2,7 +2,7 @@
 
 import { Check, Circle, SkipForward } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,8 @@ interface PortfolioImportAssetGroupCardProps {
   selectedExternalSymbol?: string;
   selectedExternalSymbolName?: string;
   selectedSkipReason?: string;
+  /** The ticker last sent for this group, when the server didn't know it. */
+  unknownTicker?: string;
 }
 
 function formatConfidence(confidence: number | undefined, locale: string) {
@@ -63,6 +65,7 @@ export function PortfolioImportAssetGroupCard({
   selectedExternalSymbol,
   selectedExternalSymbolName,
   selectedSkipReason,
+  unknownTicker,
 }: PortfolioImportAssetGroupCardProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -102,6 +105,9 @@ export function PortfolioImportAssetGroupCard({
   const displayedSkipReason = skipReasonKey
     ? t(skipReasonKey as never)
     : skipReason;
+  const unknownTickerId = useId();
+  const isUnknownTicker =
+    Boolean(chosenExternalSymbol) && chosenExternalSymbol === unknownTicker;
   const selectedExternalSymbolLabel = chosenExternalSymbol
     ? {
         name: chosenExternalSymbolName,
@@ -417,16 +423,29 @@ export function PortfolioImportAssetGroupCard({
 
           <div className="space-y-2">
             <TickerAutoComplete
+              acceptsTypedTicker
               variant="compact"
               onTickerSelected={(symbol) =>
                 onSelectExternalSymbol({ symbol })
               }
               selectedTicker={selectedExternalSymbol}
               inputProps={{
+                "aria-describedby": isUnknownTicker
+                  ? unknownTickerId
+                  : undefined,
+                "aria-invalid": isUnknownTicker || undefined,
                 "aria-label": t("portfolio-import-external-symbol-search-title"),
                 placeholder: t("portfolio-import-external-symbol-search-placeholder"),
               }}
             />
+            {isUnknownTicker ? (
+              <p
+                id={unknownTickerId}
+                className="text-destructive-text text-sm font-medium"
+              >
+                {t("ticker-unknown-without-market-data")}
+              </p>
+            ) : null}
             <p className="text-muted-foreground text-xs leading-5">
               {t("portfolio-import-external-symbol-search-description")}
             </p>

@@ -5904,7 +5904,10 @@
   "portfolioTickerSearch": {
     "placeholder": "es. AAPL",
     "searching": "Ricerca in corso…",
-    "noResults": "Nessun ticker corrispondente"
+    "noResults": "Nessun ticker corrispondente",
+    "unavailable": "Questo server non ha dati di mercato configurati, quindi non è possibile cercare i ticker. Scrivi il ticker esatto, ad es. AAPL.",
+    "useTyped": "Usa questo ticker",
+    "unknownTicker": "Questo server non conosce questo ticker e non ha dati di mercato per cercarlo."
   },
   "portfolioRedemption": {
     "moreThanHeld": "È più dei {{amount}} di capitale presenti nel portafoglio.",
@@ -5941,6 +5944,7 @@
     "loading": "Caricamento dei dettagli della transazione",
     "metadataError": "Impossibile caricare i dettagli necessari per aggiungere una transazione",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "L'aggiunta di transazioni non è disponibile in modalità demo.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Non hai più l'accesso per modificare questo portafoglio.",

@@ -2,6 +2,7 @@ import { fork } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
+import { keepCategory } from './fixtures/category.mjs'
 import { dividendEnvironment, verifyDividends } from './fixtures/dividends.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
 import { verifySales } from './fixtures/sales.mjs'
@@ -140,6 +141,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     )
       throw Error('Expected the seeded owner current account at key ' + plan.accountKey)
     if (plan.sales) await verifySales(read)
+    if (plan.categoryKey) await keepCategory(plan.categoryKey, { read, write })
     if (fixture === 'calculator') {
       const proposal = {
         version: 1,

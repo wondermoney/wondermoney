@@ -98,6 +98,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   existingAssets={existingAssets}
                   palette={palette}
                   busy={resolvingAssetGroups}
+                  unknownTickers={state.unknownTickers}
                   onSubmit={onResolveAssetGroups}
                   onDirtyChange={onDirtyChange}
                 />
