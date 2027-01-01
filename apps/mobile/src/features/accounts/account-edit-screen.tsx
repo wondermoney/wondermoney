@@ -162,7 +162,6 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   // An older API has no per-member sharing: the owner's private switch is saved with the name.
   const legacyPrivacy = sharing.status === 'unsupported'
   const shares = sharing.status === 'loaded' ? sharing.shares : null
-  const isOldSharing = sharing.status === 'loaded' && sharing.isOld === true
   const [shareOverrides, setShareOverrides] = useState<ShareChoices>({})
   const [privateOverride, setPrivateOverride] = useState<boolean | null>(null)
   const [sharingFailure, setSharingFailure, sharingTurn] = useRefusal<AccountSharingFailure>()
@@ -170,11 +169,9 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const initialChoices = shares ? initialShareChoices(shares) : {}
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
-  // Whether it was private before a save without an answer, whatever is read again after it. An old
-  // list can say shared of an account that is private by now, so it counts as private.
-  const [wasPrivate, setWasPrivate] = useState(false)
   // A private account stays private, whoever can edit it, until the person shares it with the household.
-  const sharedPrivately = privateOverride ?? (unanswered.has('sharing') ? wasPrivate : shares?.isPrivate) ?? false
+  // After a save without an answer nobody knows what it is, so it counts as private too.
+  const sharedPrivately = privateOverride ?? (unanswered.has('sharing') || (shares?.isPrivate ?? false))
   // With no save of it open, what is back as the list has it is no change, whatever the list says later.
   const changeShare = (appuserKey: number, choice: ShareChoice) => setShareOverrides((current) => {
     const others = Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== appuserKey))
@@ -273,7 +270,6 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       return
     }
     if (sharingChanges && onSaveSharing) {
-      if (!unanswered.has('sharing')) setWasPrivate(shares?.isPrivate || isOldSharing)
       try {
         await unanswered.watch(['sharing'], () => onSaveSharing(sharingChanges))
         // Stored, and the list shows it: sent again it would undo what someone else changes next.
@@ -293,6 +289,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       choices={choices}
       disabled={locked || !sharingEditable}
       onChange={changeShare}
+      isOld={sharing.status === 'loaded' && sharing.isOld === true}
       isPrivate={sharedPrivately}
       onPrivateChange={changePrivate}
       shares={shares}

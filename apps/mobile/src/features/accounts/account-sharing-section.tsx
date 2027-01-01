@@ -31,6 +31,8 @@ type Props = Readonly<{
    * every member has the most they can get, or with nobody else in the household.
    */
   isPrivate: boolean
+  /** The list is being read again, so the household choice may still change. */
+  isOld: boolean
   onChange: (appuserKey: number, choice: ShareChoice) => void
   onPrivateChange: (value: boolean) => void
   disabled: boolean
@@ -47,7 +49,7 @@ export const memberName = (member: Pick<AccountShareMemberDto, 'firstName' | 'la
  * everyone has the most they can get, a switch shares it with people who join later too. A
  * household with nobody else keeps the plain private switch.
  */
-export function AccountSharingSection({ shares, choices, isPrivate, onChange, onPrivateChange, disabled }: Props) {
+export function AccountSharingSection({ shares, choices, isPrivate, isOld, onChange, onPrivateChange, disabled }: Props) {
   const { t } = useTranslation()
   const others = shareableMembers(shares)
   const owner = shares.members.find((member) => member.isAccountOwner) ?? null
@@ -102,7 +104,7 @@ export function AccountSharingSection({ shares, choices, isPrivate, onChange, on
             {canShareWithHousehold && shares.canManage ? (
               <FormSwitchRow
                 key="household"
-                disabled={disabled}
+                disabled={disabled || isOld}
                 hint={t('accountEdit.sharing.wholeHouseholdHint')}
                 label={t('accountEdit.sharing.wholeHousehold')}
                 onValueChange={(shared) => onPrivateChange(!shared)}

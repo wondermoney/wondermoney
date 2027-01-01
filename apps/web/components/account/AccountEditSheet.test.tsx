@@ -38,6 +38,7 @@ import AccountEditSheet from "./AccountEditSheet";
 const api = vi.hoisted(() => ({
   shares: undefined as AccountSharesResponse | undefined,
   sharesReadAgain: true,
+  sharesFailed: false,
   ownership: undefined as AccountOwnershipResponse | undefined,
   editAccount: vi.fn(),
   updateCard: vi.fn(),
@@ -79,7 +80,7 @@ vi.mock("@/lib/api/account/useAccountShares", () => ({
   default: () => ({
     data: api.shares,
     isLoading: false,
-    isError: api.shares === undefined,
+    isError: api.sharesFailed || api.shares === undefined,
     isFetchedAfterMount: api.sharesReadAgain,
   }),
   useUpdateAccountShares: () => ({ mutateAsync: api.updateShares }),
@@ -117,7 +118,11 @@ beforeEach(() => {
   api.ownership = undefined;
   api.householdMembers = [];
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  api.sharesReadAgain = true;
+  api.sharesFailed = false;
+});
 
 const answered = (status: number) =>
   Object.assign(new Error(String(status)), { response: { status } });
@@ -442,6 +447,25 @@ describe("sharing in the account edit sheet", () => {
     };
     expect(await optionsOf("Eva")).toEqual(["Hidden", "Can view"]);
     expect(await optionsOf("Rui")).toEqual(["Hidden", "Can view", "Can edit"]);
+  });
+
+  test("the choice waits for the newest list, which the name does not", () => {
+    api.shares = namesEveryone(false);
+    api.sharesReadAgain = false;
+    const sheet = () => ownershipSheet({ isOwner: true });
+    const view = renderOwnership({ isOwner: true });
+    const isDisabled = (element: HTMLElement) =>
+      (element as HTMLButtonElement | HTMLInputElement).disabled;
+    expect(isDisabled(wholeHousehold()!)).toBe(true);
+    expect(isDisabled(screen.getByRole("textbox", { name: /^Name/ }))).toBe(false);
+
+    // It could not be read: the list from before stays, and can be changed.
+    api.sharesReadAgain = true;
+    api.sharesFailed = true;
+    view.rerender(sheet());
+    expect(screen.queryByText(/Sharing could not be loaded/)).toBeNull();
+    expect(accessFor("Rui").textContent).toBe("Can edit");
+    expect(isDisabled(wholeHousehold()!)).toBe(false);
   });
 
   test("a private account on which everyone gets their maximum stays private until it is shared with the whole household", async () => {
@@ -989,7 +1013,7 @@ describe("after a save without an answer", () => {
     expect(api.updateCard).toHaveBeenCalledTimes(2);
   });
 
-  test("sharing that was taken back is sent as it was", async () => {
+  test("sharing that was taken back is sent, and only for the people named", async () => {
     const user = userEvent.setup();
     api.updateShares.mockRejectedValueOnce(noAnswer);
     renderOwnership({ isOwner: true });
@@ -999,8 +1023,8 @@ describe("after a save without an answer", () => {
     await saveAnswered();
     expect(api.updateShares).toHaveBeenCalledTimes(2);
     expect(api.updateShares).toHaveBeenLastCalledWith({
-      isPrivate: false,
-      shares: [],
+      isPrivate: true,
+      shares: everyone,
     });
   });
 
@@ -1169,33 +1193,50 @@ describe("after a save without an answer", () => {
     },
   );
 
-  test.each([
-    ["is private by now", false, true, { isPrivate: true, shares: everyone }],
-    ["was read on opening", true, false, { isPrivate: false, shares: [] }],
-  ])(
-    "a list that says shared and %s, with a change taken back",
-    async (_what, readAgain, staysPrivate, sent) => {
-      const user = userEvent.setup();
-      api.shares = namesEveryone(false);
-      api.sharesReadAgain = readAgain;
-      api.updateShares.mockRejectedValueOnce(noAnswer);
-      const view = renderOwnership({ isOwner: true });
-      await chooseAccess(user, "Rui", "Can view");
-      await saveUnanswered();
-      api.sharesReadAgain = true;
-      api.shares = shares({
-        isPrivate: true,
-        members: [ana, ruiCan("read"), evaCanView],
-      });
-      view.rerender(ownershipSheet({ isOwner: true }));
-      await chooseAccess(user, "Rui", "Can edit");
-      expect(wholeHousehold()!.getAttribute("aria-checked")).toBe(
-        String(!staysPrivate),
-      );
-      await saveAnswered();
-      expect(api.updateShares).toHaveBeenLastCalledWith(sent);
-    },
-  );
+  test("a shared account stays private after a save without an answer, until it is shared again", async () => {
+    const user = userEvent.setup();
+    api.shares = namesEveryone(false);
+    api.updateShares.mockRejectedValue(noAnswer);
+    const view = renderOwnership({ isOwner: true });
+    await chooseAccess(user, "Rui", "Can view");
+    await saveUnanswered();
+    api.shares = shares({
+      isPrivate: true,
+      members: [ana, ruiCan("read"), evaCanView],
+    });
+    view.rerender(ownershipSheet({ isOwner: true }));
+    await chooseAccess(user, "Rui", "Can edit");
+    expect(wholeHousehold()!.getAttribute("aria-checked")).toBe("false");
+    await saveUnanswered(2);
+    expect(api.updateShares).toHaveBeenLastCalledWith({
+      isPrivate: true,
+      shares: everyone,
+    });
+    await user.click(wholeHousehold()!);
+    api.updateShares.mockResolvedValue(undefined);
+    await saveAnswered();
+    expect(api.updateShares).toHaveBeenLastCalledWith({
+      isPrivate: false,
+      shares: [],
+    });
+  });
+
+  test("a shared account isn't shared again because the member hidden from it leaves", async () => {
+    const user = userEvent.setup();
+    api.shares = namesEveryone(false);
+    api.updateShares.mockRejectedValueOnce(noAnswer);
+    const view = renderOwnership({ isOwner: true });
+    await chooseAccess(user, "Rui", "Hidden");
+    await saveUnanswered();
+    api.shares = shares({ isPrivate: false, members: [ana, evaCanView] });
+    view.rerender(ownershipSheet({ isOwner: true }));
+    expect(wholeHousehold()!.getAttribute("aria-checked")).toBe("false");
+    await saveAnswered();
+    expect(api.updateShares).toHaveBeenLastCalledWith({
+      isPrivate: true,
+      shares: [{ appuserKey: 5, access: "read" }],
+    });
+  });
 
   test("a card that keeps failing holds back neither the name nor the sharing", async () => {
     const user = userEvent.setup();

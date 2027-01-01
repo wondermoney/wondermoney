@@ -150,18 +150,15 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   const shares = sharesQuery.data;
   const [sharingEdits, setSharingEdits] = useState<Partial<SharingState>>({});
   const sharingStart = shares ? initialSharingState(shares) : null;
-  // Whether it was private before a save without an answer, whatever is read again after it. An old
-  // list can say shared of an account that is private by now, so it counts as private.
-  const [wasPrivate, setWasPrivate] = useState(false);
-  const isOldSharing = !sharesQuery.isFetchedAfterMount || sharesQuery.isError;
   // A private account stays private, whoever can edit it, until the person shares it with the household.
+  // After a save without an answer nobody knows what it is, so it counts as private too.
   const sharing: SharingState | null =
     sharingStart
       ? {
           choices: { ...sharingStart.choices, ...sharingEdits.choices },
           isPrivate:
             sharingEdits.isPrivate ??
-            (unanswered.has("sharing") ? wasPrivate : sharingStart.isPrivate),
+            (unanswered.has("sharing") || sharingStart.isPrivate),
         }
       : null;
   const changeSharing = (edit: Partial<SharingState>) =>
@@ -361,8 +358,6 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       }
       if (sharesBody) {
         step = "sharing";
-        if (!unanswered.has("sharing"))
-          setWasPrivate(shares?.isPrivate || isOldSharing);
         await send(["sharing"], { sharing: true }, () =>
           updateShares.mutateAsync(sharesBody),
         );
@@ -453,7 +448,8 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
             <AccountSharingField
               shares={shares}
               isLoading={sharesQuery.isLoading}
-              isError={sharesQuery.isError}
+              isError={sharesQuery.isError && !shares}
+              isOld={!sharesQuery.isFetchedAfterMount}
               state={sharing}
               onChange={changeSharing}
               disabled={isSubmitting}

@@ -48,6 +48,7 @@ export function AccountSharingField({
   shares,
   isLoading,
   isError,
+  isOld,
   state,
   onChange,
   disabled,
@@ -55,6 +56,8 @@ export function AccountSharingField({
   shares: AccountSharesResponse | undefined;
   isLoading: boolean;
   isError: boolean;
+  /** The list was kept from an earlier visit and is being read again: the choice may still change. */
+  isOld: boolean;
   /** The control's state; null until `shares` has loaded. */
   state: SharingState | null;
   /** What the person just changed: one member's choice, or whether the account is private. */
@@ -207,7 +210,7 @@ export function AccountSharingField({
               id="account-whole-household"
               aria-describedby="account-whole-household-description"
               checked={!state.isPrivate}
-              disabled={!editable}
+              disabled={!editable || isOld}
               onCheckedChange={(shared) => onChange({ isPrivate: !shared })}
             />
           </div>
