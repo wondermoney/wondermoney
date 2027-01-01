@@ -3,7 +3,74 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import timers from 'node:timers/promises'
-import { appPath, captureAndroid, targetFlags, waitForIOS } from './mobile.mjs'
+import { appPath, captureAndroid, configureDevice, targetFlags, waitForIOS } from './mobile.mjs'
+
+test('a slow simulator rechecks ownership and retries only the interrupted install or lookup', async (t) => {
+  const device = { platform: 'ios', id: 'leased' }
+  const app = 'Local.app'
+  const waits = []
+  t.mock.method(timers, 'setTimeout', async (ms) => waits.push(ms))
+  for (const failed of ['install', 'get_app_container']) {
+    const calls = []
+    let first = true
+    await configureDevice(device, 3001, app, {
+      verify: (d) => {
+        assert.equal(d, device)
+        calls.push('verify')
+      },
+      simctl: async (command, id, ...args) => {
+        assert.equal(id, device.id)
+        assert.deepEqual(args, command === 'install' ? [app] : ['money.wonder.app', 'app'])
+        calls.push(command)
+        if (command === failed && first) {
+          first = false
+          throw Object.assign(
+            Error('slow device'),
+            command === 'install' ? { timedOut: true } : { stderr: '(domain=NSPOSIXErrorDomain, code=60)' },
+          )
+        }
+      },
+    })
+    assert.deepEqual(
+      calls,
+      failed === 'install'
+        ? ['verify', 'install', 'verify', 'install', 'get_app_container']
+        : ['verify', 'install', 'get_app_container', 'verify', 'get_app_container'],
+    )
+  }
+  assert.deepEqual(waits, [5000, 5000])
+})
+
+test('a bad build, a replaced simulator or a second timeout stops setup', async (t) => {
+  t.mock.method(timers, 'setTimeout', async () => {})
+  for (const mode of ['invalid', 'replaced', 'persistent', 'lookup after retry']) {
+    let checks = 0
+    const calls = []
+    await assert.rejects(
+      configureDevice({ platform: 'ios', id: 'leased' }, 3001, 'Local.app', {
+        verify: () => {
+          if (++checks > 1 && mode === 'replaced') throw Error('changed identity')
+        },
+        simctl: async (command) => {
+          calls.push(command)
+          if (mode === 'invalid') throw Error('invalid signature')
+          if (mode === 'lookup after retry' && calls.length === 2) return
+          throw Object.assign(Error('timeout'), { timedOut: true })
+        },
+      }),
+      mode === 'invalid' ? /signature/ : mode === 'replaced' ? /identity/ : /timeout/,
+    )
+    assert.equal(checks, mode === 'invalid' ? 1 : 2)
+    assert.deepEqual(
+      calls,
+      mode === 'lookup after retry'
+        ? ['install', 'install', 'get_app_container']
+        : mode === 'persistent'
+          ? ['install', 'install']
+          : ['install'],
+    )
+  }
+})
 
 test('hosted iOS waits for slow read-only probes and rechecks the same lease each time', async (t) => {
   const waits = []
