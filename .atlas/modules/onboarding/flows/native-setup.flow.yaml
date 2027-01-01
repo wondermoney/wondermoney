@@ -16,23 +16,26 @@ steps:
   do:
   - tap: See everything in one place
   - tap: Continue
-  - wait: { for: Read-only means read-only., timeout: 20000 }
+  # Relaunch to pick up the saved goal and open the first-action path.
+  - restart: true
+  - wait: { for: How we protect your data, timeout: 20000 }
+  - tap: How we protect your data
   screen: native-privacy
   landmarks:
-  - Read-only means read-only.
-  - Continue
+  - Read-only Open Banking
+  - Got it
 - on: app
   do:
-  - tap: Continue
-  - wait: { for: Add account manually, timeout: 20000 }
+  - tap: Got it
+  - wait: { for: Add an account manually, timeout: 20000 }
   screen: native-connect
   landmarks:
-  - Connect bank account
-  - Add account manually
-  - Skip setup
+  - Connect your bank
+  - Add an account manually
+  - Finish later
 - on: app
   do:
-  - tap: Add account manually
+  - tap: Add an account manually
   - wait: { for: Review account, timeout: 20000 }
   screen: native-alternative
   landmarks:
