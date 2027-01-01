@@ -332,6 +332,12 @@ ${long};Pay;2040`);
     expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-3.75, 2040]);
   });
 
+  it('keeps the explicit amount when a portfolio number looks like a lone credit column', async () => {
+    const buffer = Buffer.from('Datum;Beschreibung;Betrag;Depot\n2026-03-15;Kauf;-18;123456');
+    const detection = await detectStatement({ buffer });
+    expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-18]);
+  });
+
   it('does not turn a tax column into an income column', async () => {
     const buffer = Buffer.from('Date;Description;Amount;Income Tax\n2026-03-15;Bus;-3.75;0\n2026-03-18;Pay;2040;102');
     const detection = await detectStatement({ buffer });

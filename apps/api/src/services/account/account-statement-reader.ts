@@ -682,9 +682,13 @@ export function matchStatementColumns(grid: StatementGrid, headerRowIndex: numbe
     }
     if (best) { columns[field] = best.index; taken.add(best.index); }
   }
-  if (columns.amount !== undefined && (columns.debit !== undefined || columns.credit !== undefined)) {
-    // "Valor" beside "Débito"/"Crédito" is usually the balance or a value date; the split columns are the money.
+  if (columns.debit !== undefined && columns.credit !== undefined) {
+    // "Valor" beside "Débito"/"Crédito" is usually the balance or a value date.
     delete columns.amount;
+  } else if (columns.amount !== undefined) {
+    // A lone name like "Depot" can be a portfolio number in German or a deposit in French.
+    delete columns.credit;
+    delete columns.debit;
   }
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
   const marker = profiles.find((profile) => !taken.has(profile.index) && isMarkerColumn(profile));
