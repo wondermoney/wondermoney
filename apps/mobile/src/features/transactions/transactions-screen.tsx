@@ -1612,6 +1612,7 @@ const TransactionRow = memo(function TransactionRow({
         // With no "…" button, its width stays free so the amounts keep one right edge.
         style={item.synthetic ? styles.withoutMenu : undefined}
         title={title}
+        wholeWords
       >
         {showAccount || memberMark ? (
           <View style={styles.accountLine}>
