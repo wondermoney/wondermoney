@@ -174,6 +174,95 @@ test("saves nothing when the question about the added entry is cancelled", async
   expect(state.close).not.toHaveBeenCalled();
 });
 
+describe("asks what becomes of a transfer's added entry when the payment's amount changes", () => {
+  const sent = { ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } } as Transaction;
+  const question = (details: Record<string, string>) => Object.assign(new Error("409"), {
+    response: { status: 409, data: { code: "transfer_decision_required", details: { entryAmount: "41", entryCurrency: "USD", paymentAmount: "-50", paymentCurrency: "USD", question: "q1", ...details } } },
+  });
+  const save = async (user: ReturnType<typeof userEvent.setup>, row = sent, locale = "en") => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    renderEditor(row, locale);
+    const amount = screen.getByRole("textbox", { name: "Amount" });
+    await user.clear(amount);
+    await user.type(amount, "50");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    return within(await screen.findByRole("alertdialog"));
+  };
+  const request = { transactionKey: 3, updatedAmount: -50 };
+  const buttons = (dialog: Awaited<ReturnType<typeof save>>) => dialog.getAllByRole("button").map((button) => button.textContent);
+
+  test.each([["Update", "update"], ["Keep", "keep"]])("%s answers that question", async (button, pairedEntry) => {
+    state.edit.mockRejectedValueOnce(question({ answers: "update,keep", reason: "amount_differs" }));
+    const user = userEvent.setup();
+    const dialog = await save(user);
+    expect(dialog.getByText("The incoming transaction is $41.00, but this payment will be $50.00.")).toBeTruthy();
+    await user.click(dialog.getByRole("button", { name: button }));
+    await waitFor(() => expect(state.edit.mock.calls).toEqual([[request], [{ ...request, pairedEntry, pairedEntryQuestion: "q1" }]]));
+    await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
+  });
+
+  test("takes the amount received in another currency, in the reader's format", async () => {
+    state.edit.mockRejectedValueOnce(question({ answers: "update,keep", entryCurrency: "EUR", reason: "currency", suggestedAmount: "33.7" }));
+    const user = userEvent.setup();
+    const dialog = await save(user, sent, "pt");
+    const received = dialog.getByRole("textbox", { name: "Amount received (EUR)" });
+    expect(received).toHaveProperty("value", "33,7");
+    await user.clear(received);
+    expect(dialog.getByRole("button", { name: "Update" })).toHaveProperty("disabled", true);
+    await user.type(received, "33,25");
+    await user.click(dialog.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(state.edit).toHaveBeenNthCalledWith(2, { ...request, pairedEntry: "update", pairedEntryAmount: 33.25, pairedEntryQuestion: "q1" }));
+  });
+
+  test.each([
+    ["linked", messages.transferEdit.changed.linked],
+    ["account_closed", messages.transferEdit.changed.closed],
+    ["account_connected", messages.transferEdit.changed.connected],
+    ["read_only", messages.transferEdit.changed.readOnly],
+    ["a reason from a newer server", messages.transferEdit.changed.stays],
+  ])("says why the entry stays, and saves or not: %s", async (reason, text) => {
+    state.edit.mockRejectedValueOnce(question({ answers: "keep", reason }));
+    const user = userEvent.setup();
+    const dialog = await save(user);
+    expect(dialog.getByText(text.replace("{entry}", "$41.00"))).toBeTruthy();
+    expect(buttons(dialog)).toEqual(["Cancel", "Save"]);
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(state.edit).toHaveBeenNthCalledWith(2, { ...request, pairedEntry: "keep", pairedEntryQuestion: "q1" }));
+  });
+
+  test.each([["keep,delete", ["Cancel", "Keep", "Delete"]], ["keep", ["Cancel", "Save"]]])("offers %s when the pair ends", async (answers, expected) => {
+    state.edit.mockRejectedValueOnce(question({ answers, paymentAmount: "0", reason: "transfer_ends" }));
+    expect(buttons(await save(userEvent.setup()))).toEqual(expected);
+  });
+
+  test("asks again when something changed meanwhile, with the new question", async () => {
+    state.edit.mockRejectedValueOnce(question({ answers: "update,keep", reason: "amount_differs" }));
+    state.edit.mockRejectedValueOnce(question({ answers: "keep", entryAmount: "40", question: "q2", reason: "linked" }));
+    const user = userEvent.setup();
+    const first = await save(user);
+    await user.click(first.getByRole("button", { name: "Update" }));
+    expect(await screen.findByText(messages.transferEdit.changed.linked.replace("{entry}", "$40.00"))).toBeTruthy();
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(state.edit).toHaveBeenNthCalledWith(3, { ...request, pairedEntry: "keep", pairedEntryQuestion: "q2" }));
+  });
+
+  test("cancelling saves nothing, also of a date, a split or tags, and keeps what was typed", async () => {
+    state.edit.mockRejectedValueOnce(question({ answers: "update,keep", reason: "amount_differs" }));
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    renderEditor({ ...sent, dateEditable: true } as Transaction);
+    const user = userEvent.setup();
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-07-10" } });
+    await user.click(screen.getByRole("button", { name: "Pick a tag" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, transactionDate: "2026-07-10" }]]);
+    expect(state.tags).not.toHaveBeenCalled();
+    expect(state.close).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Date")).toHaveProperty("value", "2026-07-10");
+  });
+});
+
 test("a bank destination explains matching and has no option to create an entry", async () => {
   state.preview.mockReturnValue({ kind: "bank" });
   renderEditor();
@@ -497,7 +586,7 @@ describe("a refused edit", () => {
   });
 
   test.each([
-    ["transfer_matching_busy", messages["toast-edit-transaction-error"]],
+    ["transfer_matching_busy", messages.transferEdit.busy],
     ["transfer_match_review", messages.transferEdit.ambiguous],
     ["conflict", messages["toast-edit-transaction-error"]],
   ])("words a transfer refused with %s itself", async (code, message) => {

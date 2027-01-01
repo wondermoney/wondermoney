@@ -336,7 +336,12 @@ export function createGoalActivityEndpoint(goalId: number, offset: number) {
   })
 }
 
+// Beside the available amount, never taken off it. Servers up to v1.48.0 send none.
+const heldInBudgetSchema = z.object({ amount: z.number().finite(), isComplete: z.boolean() })
+export type HeldInBudgetDto = z.infer<typeof heldInBudgetSchema>
+
 const availableToAssignSchema = z.object({
+  heldInBudget: heldInBudgetSchema.nullish(),
   availableToAssign: z.number().finite(),
   isComplete: z.boolean(),
   unconvertedAccounts: z.number().int().nonnegative(),
@@ -356,7 +361,7 @@ export function availableForGoalEndpoint(currency: string) {
     path: `/v1/goals/available-to-assign?currency=${encodeURIComponent(currency)}`,
     schema: availableToAssignSchema.extend({ currency: z.string().optional(), exchangeRateMissing: z.boolean().optional() })
       .transform((answer) => (answer.currency === currency
-        ? { amount: answer.availableToAssign, exchangeRateMissing: answer.exchangeRateMissing === true }
+        ? { amount: answer.availableToAssign, exchangeRateMissing: answer.exchangeRateMissing === true, heldInBudget: answer.heldInBudget ?? null }
         : null)),
   })
 }

@@ -1,6 +1,6 @@
 import type { Query, QueryClient, QueryKey } from '@tanstack/react-query'
 
-import { isGoalProgressQueryForEpoch } from '@/features/goals/query-keys'
+import { isAvailableToAssignQueryForEpoch, isGoalProgressQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { isTagFilteredReportQueryForEpoch } from '@/features/reports/query-keys'
@@ -58,11 +58,12 @@ const SPENDING_REPORTS: ReadonlySet<unknown> = new Set(['cashflow', 'spending-by
 /** Budget reads that hold no spending: their names and their accounts. */
 const BUDGET_SETTINGS: ReadonlySet<unknown> = new Set(['inventory', 'accounts'])
 
-/** What was spent and earned: Home's cash flow and categories, the budgets and the reports. */
+/** What was spent and earned: Home's cash flow and categories, the budgets with what their categories still hold, and the reports. */
 const spending: Affects = (key, epochId) => (
   (key[0] === 'account-insights' && key[1] === epochId && (key[2] === 'cashflow' || key[2] === 'category-spending'))
   || (key[0] === 'budgets' && key[2] === epochId && !BUDGET_SETTINGS.has(key[1]))
   || (key[0] === 'reports' && key[1] === epochId && SPENDING_REPORTS.has(key[2]))
+  || isAvailableToAssignQueryForEpoch(key, epochId)
 )
 
 /** The reports counted for some tags only. */

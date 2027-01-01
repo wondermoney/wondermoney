@@ -351,6 +351,14 @@ export function transferMatchingBusy(): ConflictError {
   return new ConflictError('Transfers are being matched. Try again in a moment', ERROR_CODE.TRANSFER_MATCHING_BUSY);
 }
 
+/**
+ * Whether a change to the row's type, pair or life takes {@link lockTransferMatchingForPairing}. Its type
+ * decides, which whoever changes the row sees, so the wait and its refusal are the same for every transfer.
+ */
+export const maybePaired = (row: Pick<Transaction, 'manualTransferRole' | 'transactionTypeKey'>): boolean =>
+  row.manualTransferRole != null || TRANSFER_TYPES.includes(row.transactionTypeKey?.name ?? '');
+export const TRANSFER_TYPES = ['TRANSFER_IN', 'TRANSFER_OUT'];
+
 /** {@link lockTransferMatching} for a change to a pair a person made: a bounded wait, then 409 `transfer_matching_busy`. */
 export async function lockTransferMatchingForPairing(em: EntityManager, tenantKey: number): Promise<void> {
   try {

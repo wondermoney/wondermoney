@@ -192,6 +192,28 @@ describe('GoalDetailScreen', () => {
     expect(view.getByLabelText(/Available.*€48.21/)).toBeOnTheScreen()
   })
 
+  it('says what budget categories hold beside the available amount, and when that is not exact', async () => {
+    const state = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const assignable = { amount: 48.21, exchangeRateMissing: false }
+    const { view, rerender } = await renderScreen(state, 'en', false, false, { assignable: { ...assignable, heldInBudget: { amount: 30, isComplete: true } } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByText(/hold €30\.00\..*still included in Available to assign\.$/)).toBeOnTheScreen()
+    await rerender(state, { assignable: { ...assignable, heldInBudget: { amount: 30, isComplete: false } } })
+    expect(view.getByText(/hold €30\.00\..*isn’t exact\.$/)).toBeOnTheScreen()
+    await rerender(state, { assignable: { ...assignable, heldInBudget: null } })
+    expect(view.queryByTestId('held-in-budget')).toBeNull()
+  })
+
+  it.each([
+    ['nothing is available', 0, 300, /hold €300\.00, more than is available to assign\.$/],
+    ['less is available, by a cent as shown', 166.66, 166.6666, /hold €166\.67, more than is available to assign\.$/],
+    ['as much is available, as shown', 166.67, 166.6666, /hold €166\.67\..*still included in Available to assign\.$/],
+  ])('compares what categories hold with the available amount when %s', async (_label, amount, heldAmount, text) => {
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: { amount, exchangeRateMissing: false, heldInBudget: { amount: heldAmount, isComplete: true } } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByTestId('held-in-budget')).toHaveTextContent(text)
+  })
+
   it('waits for the available amount, and leaves the limit to the API when it could not be read', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
     const onCheckAvailable = jest.fn()

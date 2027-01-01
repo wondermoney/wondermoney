@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { AddedEntryAnswer } from "@/lib/account/added-entry-question";
 import type { TransferEdit } from "@/lib/account/transaction-transfer";
 import { invalidateRetypedTransactions } from "@/lib/utils/queryInvalidation";
 
@@ -7,7 +8,9 @@ import api from "../api";
 
 export interface TransactionEditRequest extends TransferEdit {
   transferIncoming?: { amount?: number };
-  pairedEntry?: "keep" | "delete";
+  pairedEntry?: AddedEntryAnswer;
+  pairedEntryAmount?: number;
+  pairedEntryQuestion?: string;
   transactionKey: number;
   categoryKey?: string;
   notes?: string | null;
@@ -42,6 +45,8 @@ const useEditTransaction = () => {
       transferDestination,
       transferIncoming,
       pairedEntry,
+      pairedEntryAmount,
+      pairedEntryQuestion,
     }: TransactionEditRequest) =>
       api.patch<EditedTransactionResponse>(`/v1/account/transaction/${transactionKey}`, {
         categoryKey,
@@ -52,7 +57,11 @@ const useEditTransaction = () => {
         transactionType,
         transferDestination,
         ...(transferIncoming && { transferIncoming }),
-        ...(pairedEntry && { pairedEntry }),
+        // Either can leave the entry added with a transfer behind; the sheet asks (`usePairedEntryChoice`).
+        ...((updatedAmount !== undefined || transactionDate !== undefined) && { asksAboutEntry: true }),
+        pairedEntry,
+        pairedEntryAmount,
+        pairedEntryQuestion,
       }),
   });
 };

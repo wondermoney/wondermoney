@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import {
   Keyboard,
   LayoutAnimation,
@@ -14,6 +14,7 @@ import {
   type KeyboardEvent,
   type LayoutChangeEvent,
   type ScrollViewInstance,
+  type ScrollViewProps,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { KeyboardEvents, useKeyboardContext } from 'react-native-keyboard-controller'
@@ -261,6 +262,22 @@ function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
 }
 
 /**
+ * A sheet's scrolling part. On iOS the view around it clips it to its place in the panel. React Native's
+ * layout animation, which moves the panel with the keyboard, skips to the end for any view that changes on
+ * the way, and a scroll view changes with the height of its content. A calendar opening as the keyboard
+ * leaves gave the scroll view its full height at once, drawn past a panel still growing. The view around it
+ * keeps the panel's pace. The panel itself can't clip: its shadow is on the same layer.
+ * Android's panel has no layout animation.
+ */
+function SheetScrollView({ ref, ...props }: Omit<ScrollViewProps, 'style'> & { ref?: Ref<ScrollViewInstance> }) {
+  return (
+    <View style={[styles.scrollArea, Platform.OS === 'ios' && styles.clipped]}>
+      <ScrollView {...props} ref={ref} style={styles.scroll} />
+    </View>
+  )
+}
+
+/**
  * Web's `DrawerDialog` / `Sheet` at phone width: a bottom sheet with its title
  * and a close control on one line, scrolling content, and an optional footer.
  * Tapping the scrim closes it.
@@ -300,17 +317,16 @@ export function Sheet({
           <Text accessibilityRole="header" style={styles.title} variant="section">{title}</Text>
           {closeLabel ? <Button icon="x" label={closeLabel} onPress={onClose} size="icon" variant="ghost" /> : null}
         </View>
-        <ScrollView
+        <SheetScrollView
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
           onLayout={onLayout}
           onScroll={onScroll}
           ref={scroll}
           scrollEventThrottle={16}
-          style={styles.scroll}
         >
           <ScrollIntoViewContext value={scrollIntoView}>{children}</ScrollIntoViewContext>
-        </ScrollView>
+        </SheetScrollView>
         {footer ? <View style={[styles.footer, { borderTopColor: palette.border }]}>{footer}</View> : null}
       </FullScreenSafeAreaView>
     </SheetModal>
@@ -420,7 +436,7 @@ function OptionPanel<T extends string | number>({
         />
       ) : null}
       {noMatches ? <Text accessibilityLiveRegion="polite" style={styles.noMatches} tone="muted" variant="meta">{t('reports.filters.noResults')}</Text> : null}
-      <ScrollView accessibilityLabel={title} accessibilityRole={choice ? 'radiogroup' : 'menu'} keyboardShouldPersistTaps="handled" style={styles.scroll}>
+      <SheetScrollView accessibilityLabel={title} accessibilityRole={choice ? 'radiogroup' : 'menu'} keyboardShouldPersistTaps="handled">
         {runs.map((group, groupIndex) => (
           <Fragment key={group.label ?? groupIndex}>
             {group.label ? (
@@ -457,7 +473,7 @@ function OptionPanel<T extends string | number>({
             })}
           </Fragment>
         ))}
-      </ScrollView>
+      </SheetScrollView>
     </FullScreenSafeAreaView>
   )
 }
@@ -488,6 +504,8 @@ const styles = StyleSheet.create({
   },
   noMatches: { paddingVertical: themeTokens.spacing[3] },
   optionTitle: { paddingBottom: themeTokens.spacing[2] },
+  scrollArea: { flexShrink: 1 },
+  clipped: { overflow: 'hidden' },
   scroll: { flexGrow: 0 },
   body: { gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
   footer: { borderTopWidth: 1, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
