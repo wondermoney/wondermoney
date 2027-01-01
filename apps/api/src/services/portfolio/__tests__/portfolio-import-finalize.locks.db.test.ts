@@ -1,3 +1,4 @@
+import { RequestContext } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -5,17 +6,24 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 import { addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { type PortfolioSetup, seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
-import { isLocked, TEST_SERVER_URL, withoutWaiting } from '@app/__tests__/__helpers__/row-locks';
+import { isLocked, TEST_SERVER_URL, untilSomeoneWaits, withoutWaiting } from '@app/__tests__/__helpers__/row-locks';
 import { useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Appuser } from '@entity/Appuser';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialBroker } from '@entity/FinancialBroker';
+import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { Tenant } from '@entity/Tenant';
+import { parseCsvRows } from '@service/account/csv-upload-boundary.service';
 
+import portfolioCsvColumnMappingService from '../portfolio-csv-column-mapping.service';
+import PortfolioCsvParsePreviewService from '../portfolio-csv-parse-preview.service';
+import portfolioImportAssetResolutionService from '../portfolio-import-asset-resolution.service';
 import service from '../portfolio-import-finalize.service';
+import portfolioImportSessionService from '../portfolio-import-session.service';
+import portfolioTransactionService from '../portfolio-transaction.service';
 
 vi.mock('../stock-split-sync.service', async (importOriginal) => ({ ...(await importOriginal<object>()), syncStockSplitsForAsset: vi.fn() }));
 
@@ -96,5 +104,98 @@ describe.runIf(TEST_SERVER_URL)('what an import being written keeps from others'
     });
 
     expect(seen.mock.calls).toEqual([[true]]);
+  });
+
+  it('makes deleting the portfolio wait', async () => {
+    const importSessionId = await seedImport({ status: PortfolioImportSessionStatus.IMPORTING });
+    const seen = vi.fn();
+
+    await service.finalizeImportSession({ importSessionId }, {
+      createPortfolioTransaction: async () => {
+        seen(await withoutWaiting(db.em(), (tx) => tx.nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { deletedAt: new Date() })).catch((error: unknown) => error));
+      },
+      triggerMaintenance: () => Promise.resolve(),
+    });
+
+    expect(seen.mock.calls).toEqual([[expect.objectContaining({ message: expect.stringContaining('lock timeout') })]]);
+  });
+
+  describe('next to another import of the portfolio', () => {
+    const inRequest = <T>(work: () => Promise<T>) => RequestContext.create(db.orm.em, work);
+
+    /** A confirmed import of a file with these trades, each `type quantity`, each with its number as order id when `numbered`. */
+    async function confirmed(trades: string[], { numbered = false } = {}) {
+      const csv = ['Date,Type,Symbol,Quantity,Price,Currency,Order', ...trades.map((trade, index) => {
+        const [type, quantity] = trade.split(' ');
+        return `2026-11-${10 + index},${type},AAPL,${quantity},10,USD,${index + 1}`;
+      })].join('\n');
+      const reader = { getObjectSize: () => Promise.resolve(csv.length), getObjectText: () => Promise.resolve(csv) };
+      const appuser = await db.em().findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey });
+      const tenant = { tenantKey: household.tenant.tenantKey };
+      return inRequest(async () => {
+        const { portfolioImportSessionKey: importSessionId } = await portfolioImportSessionService.createSession({ appuser, correlationId: `import-${Math.random()}`, portfolioId: setup.portfolio.portfolioKey, s3Bucket: 'bucket', s3Key: 'key', tenant });
+        await db.em().nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { status: PortfolioImportSessionStatus.PARSING });
+        await inRequest(() => new PortfolioCsvParsePreviewService().parseImportSession({ importSessionId }, { ...reader, parseCsvRows }));
+        await inRequest(() => portfolioCsvColumnMappingService.confirmColumnMapping({
+          appuser,
+          columnMapping: { currency: 'Currency', quantity: 'Quantity', ticker: 'Symbol', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price', ...(numbered ? { externalTransactionId: 'Order' } : {}) },
+          importSessionId,
+          layout: { dataStartRowIndex: 1, headerRowIndex: 0 },
+          tenant,
+          transformations: {},
+        }, { ...reader, resolveImportSessionAssets: (input) => portfolioImportAssetResolutionService.resolveImportSessionAssets(input, { search: () => Promise.resolve([{ Code: 'AAPL', Currency: 'USD', Exchange: 'US', Name: 'Apple' }]) }) }));
+        await db.em().nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { status: PortfolioImportSessionStatus.IMPORTING });
+        return importSessionId;
+      });
+    }
+
+    /** Writes `first`, and starts `second` when the first has written its trades and not committed them. */
+    async function overlapping(first: number, second: number) {
+      const rows = await db.em().count(PortfolioImportRow, { portfolioImportSessionKey: { portfolioImportSessionKey: first } });
+      let written!: () => void;
+      const allWritten = new Promise<void>((resolve) => { written = resolve; });
+      let finish!: () => void;
+      const mayFinish = new Promise<void>((resolve) => { finish = resolve; });
+      let count = 0;
+      const writingFirst = inRequest(() => service.finalizeImportSession({ importSessionId: first }, {
+        createPortfolioTransaction: async (...trade) => {
+          await portfolioTransactionService.createPortfolioTransaction(...trade);
+          count += 1;
+          if (count < rows) return;
+          written();
+          await mayFinish;
+        },
+        triggerMaintenance: () => Promise.resolve(),
+      }));
+      await allWritten;
+      const writingSecond = inRequest(() => service.finalizeImportSession({ importSessionId: second }, { triggerMaintenance: () => Promise.resolve() }));
+      await Promise.race([untilSomeoneWaits(db.em()), writingSecond]);
+      finish();
+      return [await writingFirst, await writingSecond] as const;
+    }
+
+    const stored = () => db.em().count(FinancialTransaction, {}, { filters: false });
+
+    it('stores the same trades once when only the second file numbers them', async () => {
+      const plain = await confirmed(['BUY 1', 'BUY 2']);
+      const numbered = await confirmed(['BUY 1', 'BUY 2'], { numbered: true });
+
+      const [first, second] = await overlapping(plain, numbered);
+
+      expect(first).toMatchObject({ failedRows: 0, importedRows: 2 });
+      expect(second).toMatchObject({ duplicateRows: 2, failedRows: 0, importedRows: 0 });
+      expect(await stored()).toBe(2);
+    });
+
+    it('sells shares the other import is still buying', async () => {
+      const buys = await confirmed(['BUY 5']);
+      const sells = await confirmed(['BUY 1', 'SELL 6']);
+
+      const [first, second] = await overlapping(buys, sells);
+
+      expect(first).toMatchObject({ failedRows: 0, importedRows: 1 });
+      expect(second).toMatchObject({ failedRows: 0, importedRows: 2 });
+      expect(await stored()).toBe(3);
+    });
   });
 });
