@@ -720,9 +720,16 @@ const periodStartDay = z.number().int().min(1).max(28)
 const budgetVisibility = z.enum(BUDGET_VISIBILITIES)
   .describe('`household`: shared with every member of the household. `personal`: the caller\'s own budget, which no other member sees, the household\'s owner and admins included (another member\'s personal budget is never returned).');
 
+const budgetCategoryRows = z.array(z.record(z.string(), z.unknown()))
+  .describe('One row per subcategory, and one per parent category, which adds up its subcategories\' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`.');
+
 export const budgetSchema = open('Budget', {
   budgetKey: id,
-  categories: z.array(z.record(z.string(), z.unknown())).optional(),
+  categories: budgetCategoryRows.optional(),
+  countsGoals: z.boolean().optional()
+    .describe('Whether the budget counts the household\'s goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`).'),
+  countsGoalsAutomatically: z.boolean().optional()
+    .describe('True when it counts them because it is the household\'s only household budget, so there is nothing to choose.'),
   currencyKey: z.object({ code: z.string() }).optional(),
   name: z.string(),
   period: budgetPeriod.optional(),
@@ -736,9 +743,18 @@ export const budgetAccountSchema = open('BudgetAccount', {
   accountName: nullableString,
 });
 
+/** `GoalContributions` in `services/budget/budget-goals.service.ts`. */
+const goalContributionsSchema = z.object({
+  amount: money.describe('What the active savings goals are planned to receive in the month, in the budget\'s currency: each one\'s monthly target or, without one, what its deadline requires, at most what it was missing when the month began.'),
+  unconvertedCurrencies: z.array(z.string()).describe('The currencies of the goals left out.'),
+  unconvertedGoals: z.number().int().describe('How many goals are left out of `amount` because no exchange rate reaches the budget\'s currency.'),
+});
+
 export const budgetTemplateSchema = open('BudgetTemplate', {
   budgetKey: id,
-  categories: z.array(z.record(z.string(), z.unknown())),
+  categories: budgetCategoryRows,
+  goalContributions: goalContributionsSchema.nullable().optional()
+    .describe('Sent for one month only. What the month\'s Left to plan takes off for goals: the budget\'s income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn\'t count goals.'),
   month: z.number().int().nullable(),
   period: budgetPeriod.optional(),
   periodStartDay: periodStartDay.optional(),
@@ -820,7 +836,7 @@ export const goalSummarySchema = open('GoalSummary', {
   remainingToTarget: money,
   requiredMonthlyContribution: nullableNumber.openapi({ description: 'The monthly target, else what was missing when this month began, over the months left to the target date, rounded up to the smallest amount of the currency; null with neither.' }),
   spentAmount: money,
-  status: z.enum(['behind', 'funded', 'on_track', 'paused']),
+  status: z.enum(['behind', 'funded', 'on_track', 'paused']).openapi({ description: '`behind` when something is missing this month, or when a debt\u2019s monthly payment never pays it off (`debtProjection.paysOff` is false).' }),
 });
 
 /** A goal in `GET /v1/goals`, with its summary. */

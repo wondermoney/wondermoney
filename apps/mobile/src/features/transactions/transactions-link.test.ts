@@ -56,7 +56,7 @@ describe('a report figure', () => {
     const scope = spendingVsNormalScope({ ...filters, categoryKeys: [] }, { categoryKey: '9', children: new Map([['9', new Set(['10', '11'])]]), month: '2026-11', readAt: '2026-11-10T00:00:00.000Z' })!
     expect(requested('spending-vs-normal', scope)).toEqual({
       accountKeys: '4,5', categoryKeys: '9,10,11', excludeNonSpending: 'true', excludeTransfers: 'true', fromDate: november.fromDate, limit: '100', memberKeys: '8',
-      timezone: 'Europe/Lisbon', toDate: String(Date.parse('2026-11-10T00:00:00.000Z')),
+      tagKeys: '2,3', timezone: 'Europe/Lisbon', toDate: String(Date.parse('2026-11-10T00:00:00.000Z')),
     })
   })
 

@@ -37,8 +37,8 @@ export function canChooseOwnDate(row: Parameters<typeof isBankSyncedTransaction>
 function datesFor(row: Transaction, date: Date | null): { bankTransactionDate: Date | null; transactionDate: Date } {
   const bankDate = canChooseOwnDate(row) ? bankDateOf(row) : undefined;
   if (!bankDate) {
-    if (!canEditTransactionDate(row)) throw new BadRequestError('Only transactions you entered or your bank sent can change date');
-    if (!date) throw new BadRequestError('This transaction has no bank date to go back to');
+    if (!canEditTransactionDate(row)) throw new BadRequestError('Only transactions you entered or your bank sent can change date', ERROR_CODE.TRANSACTION_DATE_NOT_EDITABLE);
+    if (!date) throw new BadRequestError('This transaction has no bank date to go back to', ERROR_CODE.TRANSACTION_DATE_NOT_EDITABLE);
     return { bankTransactionDate: null, transactionDate: date };
   }
   if (!date || isSameDay(date, bankDate)) return { bankTransactionDate: null, transactionDate: bankDate };

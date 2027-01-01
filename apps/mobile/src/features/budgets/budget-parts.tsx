@@ -313,6 +313,7 @@ export function BudgetLine({ category, view, currency, locale, separated = false
           <View style={styles.lineMeta}>
             <Text tone="muted" variant="label">{t('budgetPage.spentOf', { spent: money(category.spent), planned: money(category.budgeted) })}</Text>
             {view === 'month' ? <RolledOverLine category={category} money={money} testID={`budget-rollover-${category.id}`} /> : null}
+            {view === 'month' ? <AdjustmentLine category={category} money={money} testID={`budget-adjustment-${category.id}`} /> : null}
             {extraMeta ? <Text tone="muted" variant="label">{extraMeta}</Text> : null}
           </View>
         </View>
@@ -372,6 +373,14 @@ function RolledOverLine({ category, money, testID }: { category: BudgetCategoryV
       {note ? <Text tone="muted" variant="label">{note}</Text> : null}
     </View>
   )
+}
+
+/** Web's `AdjustmentLine`: the amount set for this month on top of the plan, apart from what last month carried. */
+function AdjustmentLine({ category, money, testID }: { category: BudgetCategoryViewModel; money: (value: number) => string; testID?: string }) {
+  const { t } = useTranslation()
+  if (category.adjustment === 0) return null
+  const amount = money(Math.abs(category.adjustment))
+  return <Text testID={testID} tone="muted" variant="label">{category.adjustment < 0 ? t('budgetAdjustment.lineOut', { amount }) : t('budgetAdjustment.lineIn', { amount })}</Text>
 }
 
 /**

@@ -38,7 +38,7 @@ const account = (overrides: Partial<Account> = {}) =>
     ...overrides,
   }) as unknown as Account;
 
-const txn = (overrides: Partial<Transaction> = {}) =>
+const txn = (overrides: Partial<Omit<Transaction, 'description'>> & { description?: null | string } = {}) =>
   ({
     appuserTransactionCategories: { getItems: () => [] },
     description: undefined,
@@ -108,6 +108,8 @@ describe('getRecentTransactions', () => {
     mocks.find.mockResolvedValue([
       txn({ description: '  Rent   payment  ', transactionMerchantKey: undefined }),
       txn({ description: undefined, transactionKey: 2, transactionMerchantKey: undefined }),
+      // As the database returns a row with none.
+      txn({ description: null, transactionKey: 3, transactionMerchantKey: undefined }),
     ]);
     const res = makeResponse();
 
@@ -115,7 +117,7 @@ describe('getRecentTransactions', () => {
 
     const rows = jsonOf(res).transactions;
     expect(rows[0]?.displayName).toBe('Rent payment');
-    expect(rows[1]?.displayName).toBeNull();
+    expect(rows.slice(1).map((row) => row.displayName)).toEqual([null, null]);
   });
 
   it('prefers edited amount, preserves a real zero, and falls back to null', async () => {

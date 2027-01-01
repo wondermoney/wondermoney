@@ -3,6 +3,8 @@ import { Drawer as DrawerPrimitive } from "vaul";
 
 import { cn } from "@/lib/utils";
 
+import { InsideDialog } from "./inside-dialog";
+
 const Drawer = ({
   shouldScaleBackground = true,
   ...props
@@ -54,7 +56,7 @@ const DrawerContent = React.forwardRef<
       {showHandle && (
         <div className="bg-muted mx-auto mt-4 mb-6 h-2 w-25 rounded-full" />
       )}
-      {children}
+      <InsideDialog>{children}</InsideDialog>
     </DrawerPrimitive.Content>
   </DrawerPortal>
 ));

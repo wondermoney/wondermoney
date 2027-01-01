@@ -33,7 +33,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import useCurrencies from "@/lib/api/account/useCurrencies";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isSaveUnconfirmedError,
+} from "@/lib/api/errors";
 import {
   MANUAL_ASSET_KINDS,
   type ManualAsset,
@@ -253,6 +257,7 @@ export default function ManualAssetFormDrawer({
       }
       onOpenChange(false);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(tCommon("demo-read-only-title"), {
           description: tCommon("demo-read-only-description"),
@@ -369,7 +374,6 @@ export default function ManualAssetFormDrawer({
                     <FormLabel required>{t("fields.valuationDate")}</FormLabel>
                     <DatePicker
                       form
-                      inModal
                       disabled={{ after: new Date() }}
                       value={field.value ? calendarDay(field.value) : undefined}
                       onSelect={(date) => field.onChange(dayString(date))}
@@ -408,7 +412,6 @@ export default function ManualAssetFormDrawer({
                     <FormLabel>{t("fields.purchaseDate")}</FormLabel>
                     <DatePicker
                       form
-                      inModal
                       disabled={{ after: new Date() }}
                       value={field.value ? calendarDay(field.value) : undefined}
                       onSelect={(date) => field.onChange(dayString(date))}
@@ -458,7 +461,6 @@ export default function ManualAssetFormDrawer({
                       <FormLabel>{t("fields.growthStartDate")}</FormLabel>
                       <DatePicker
                         form
-                        inModal
                         value={
                           field.value ? calendarDay(field.value) : undefined
                         }

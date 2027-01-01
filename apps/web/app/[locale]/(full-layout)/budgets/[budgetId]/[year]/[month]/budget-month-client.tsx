@@ -187,6 +187,7 @@ export default function BudgetMonthClient({
           <OverIncomeWarning
             incomes={budgetCategoriesData.budget.incomes}
             planned={totalPlanned ?? 0}
+            goals={budgetCategoriesData.budget.goalContributions}
             currency={currencyCode}
           />
           <UnconvertedAmountsNotice
@@ -255,6 +256,7 @@ export default function BudgetMonthClient({
         budgetKey={budgetKey}
         incomes={budgetCategoriesData.budget.incomes}
         planned={totalPlanned ?? 0}
+        goals={budgetCategoriesData.budget.goalContributions}
         currency={currencyCode}
       />
       <SectionRow>

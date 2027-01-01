@@ -15,6 +15,24 @@
     "gone": "No se ha movido nada. Las cifras han cambiado y este cambio ya no es posible.",
     "failed": "No se ha podido confirmar el cambio. Revisa el plan de este mes antes de volver a intentarlo."
   },
+  "budgetAdjustment": {
+    "starting": "Saldo inicial",
+    "starting-help": "Lo que esta categoría ya tiene. Se suma solo a este mes y tu plan sigue igual.",
+    "starting-this-month": "Si esto se aplica solo a este mes, el saldo no pasa al mes siguiente, a no ser que ese mes ya tenga el traspaso activo.",
+    "label": "Ajuste de este mes",
+    "help": "Cambia lo que esta categoría puede gastar este mes. Tu plan sigue igual.",
+    "direction": "Sumar o retirar",
+    "add": "Sumar",
+    "take-out": "Retirar",
+    "line-in": "<money>+{amount}</money> de ajuste",
+    "line-out": "<money>−{amount}</money> de ajuste",
+    "invalid": "Introduce un importe positivo con los decimales de la moneda, o déjalo vacío.",
+    "over-left": "No puedes retirar más de lo que queda en esta categoría este mes.",
+    "left-unknown": "Algunos gastos no se pudieron convertir, así que no sabemos cuánto queda para retirar.",
+    "remove-title": "¿Desactivar el traspaso?",
+    "remove-body": "Esta categoría tiene un saldo inicial o un ajuste en los meses que estás cambiando. Si desactivas el traspaso, se elimina.",
+    "remove-confirm": "Desactivar y eliminar"
+  },
   "budgetReview": {
     "helper": "Introduce el importe por vez. Cambiar el plan mantiene los gastos registrados.",
     "review": "Revisar el plan",
@@ -85,6 +103,7 @@
     "monthly": "Ingresos al mes",
     "left": "Por planificar",
     "over": "Has planificado <money></money> al mes más de lo que ingresas.",
+    "over-with-goals": "Tus categorías y objetivos necesitan <money></money> al mes más de lo que ingresas.",
     "review": "Revisar los ingresos",
     "empty": "Añade tus ingresos para ver cuánto te queda por planificar.",
     "payment": "<money></money>, {times}",
@@ -94,6 +113,12 @@
     "delete-description": "Los importes de las categorías y tus transacciones no cambian.",
     "saved": "Ingresos guardados",
     "deleted": "Ingresos eliminados"
+  },
+  "budgetGoals": {
+    "line": "Objetivos",
+    "unconverted": "{count, plural, one {# objetivo en {currencies} queda fuera hasta que haya un tipo de cambio.} other {# objetivos en {currencies} quedan fuera hasta que haya un tipo de cambio.}}",
+    "setting": "Descontar los objetivos de lo que queda por planificar",
+    "setting-help": "Lo que tus objetivos de ahorro necesitan cada mes solo cuenta en un presupuesto del hogar. Si activas esta opción aquí, se desactiva en los demás."
   },
   "budgetForecast": {
     "title": "Previsión",
@@ -105,6 +130,7 @@
     "month": "Mes",
     "planned": "Planificado",
     "carried": "Arrastrado",
+    "adjustments": "Ajustes",
     "spent-so-far": "Gastado hasta ahora",
     "recurring-projected": "Recurrentes (proyección)",
     "expected-spending": "Gasto esperado",

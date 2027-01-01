@@ -607,6 +607,10 @@
   "toast-portfolio-add-transaction-success": "Transazione salvata. Stiamo aggiornando il rendimento storico.",
   "toast-add-transaction-error": "Errore durante l'aggiunta della transazione. Riprova più tardi.",
   "toast-receipt-already-saved": "Questo scontrino era già stato salvato. Se hai modificato qualcosa nel frattempo, modifica la transazione.",
+  "saveUnconfirmed": {
+    "title": "Non è stato possibile confermare il salvataggio",
+    "description": "Potrebbe essere andato a buon fine. Controlla se c’è già prima di salvare di nuovo."
+  },
   "toast-edit-transaction-success": "Transazione aggiornata.",
   "toast-edit-transaction-error": "Errore durante l'aggiornamento della transazione. Riprova più tardi.",
   "toast-import-transactions-success": "Transazioni importate.",
@@ -3328,7 +3332,9 @@
     "destination-goals": "Obiettivi",
     "destination-unnamed-account": "Conto senza nome",
     "badge": "Trasferimento",
-    "badge-to": "Trasferimento a {name}"
+    "badge-to": "Trasferimento a {name}",
+    "incoming": "Trasferimento in entrata",
+    "outgoing": "Trasferimento in uscita"
   },
   "budget-rollover-toggle": "Riporta l'avanzo al mese successivo",
   "budget-rollover-toggle-help": "Quello che avanza questo mese si aggiunge all'importo del mese successivo per questa categoria.",

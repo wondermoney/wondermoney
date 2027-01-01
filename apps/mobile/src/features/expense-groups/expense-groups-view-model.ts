@@ -1,4 +1,8 @@
 import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared/budget-recurrence'
+
+import type { SheetOption } from '@/components/ui/sheet'
+import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import type { TFunction } from 'i18next'
 
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
@@ -430,4 +434,16 @@ export function classifyGroupFailure(error: unknown): ExpenseGroupFailure {
   if (known) return known
   if (error.status === 404) return 'not-found'
   return 'error'
+}
+
+/**
+ * The options of a group's currency picker, by code: `first` (the one in use, the group's own)
+ * leads the API's list, and is offered before that list has loaded, as its code alone.
+ */
+export function groupCurrencyOptions(first: readonly (string | null)[], currencies: readonly AccountCurrencyDto[], locale: string): SheetOption<string>[] {
+  const known = new Map(currencies.map((currency) => [currency.code, currency]))
+  return [...new Set([...first.filter((code) => code !== null), ...known.keys()])].map((code) => {
+    const [option] = currencyOptions([known.get(code) ?? { code, currencyKey: 0 }], locale)
+    return { ...option!, value: code }
+  })
 }

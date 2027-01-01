@@ -24,6 +24,7 @@ import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
+import { transactionTitle } from '@/features/transactions/transaction-title'
 
 import type { InstallmentDto, InstallmentPlanDetailDto } from './installments-contract'
 import { formatPlanDay, InstallmentStatusText } from './installment-ui'
@@ -266,6 +267,7 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
         ) : (
           <List divided>
             {rows.map((row) => {
+              const title = transactionTitle(row, t) ?? '—'
               const date = formatPlanDay(row.day, locale)
               const difference = row.amountDifference === 0
                 ? null
@@ -273,14 +275,14 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
               const payment = row.isPositive ? t('installments.link.positivePayment') : null
               return (
                 <ListRow
-                  accessibilityLabel={[row.title, money(row.amount), date, payment, difference].filter(Boolean).join(', ')}
+                  accessibilityLabel={[title, money(row.amount), date, payment, difference].filter(Boolean).join(', ')}
                   figure={<Amount currency={currency} locale={locale} value={row.amount} />}
                   key={row.transactionKey}
                   meta={[date, payment, difference]}
                   onPress={() => setChosen(row.transactionKey)}
                   selected={row.transactionKey === chosenKey}
                   testID={`installment-candidate-${row.transactionKey}`}
-                  title={row.title}
+                  title={title}
                 />
               )
             })}

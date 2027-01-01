@@ -1433,7 +1433,16 @@
             "items": {
               "type": "object",
               "additionalProperties": {}
-            }
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`."
+          },
+          "countsGoals": {
+            "type": "boolean",
+            "description": "Whether the budget counts the household's goals: their planned monthly contributions come off its Left to plan (`goalContributions` of a month). One household budget at most does, and a personal one never. Not in the plain list (`GET /v1/budget`)."
+          },
+          "countsGoalsAutomatically": {
+            "type": "boolean",
+            "description": "True when it counts them because it is the household's only household budget, so there is nothing to choose."
           },
           "currencyKey": {
             "type": "object",
@@ -1734,7 +1743,37 @@
             "items": {
               "type": "object",
               "additionalProperties": {}
-            }
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`."
+          },
+          "goalContributions": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "What the active savings goals are planned to receive in the month, in the budget's currency: each one's monthly target or, without one, what its deadline requires, at most what it was missing when the month began."
+              },
+              "unconvertedCurrencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The currencies of the goals left out."
+              },
+              "unconvertedGoals": {
+                "type": "integer",
+                "description": "How many goals are left out of `amount` because no exchange rate reaches the budget's currency."
+              }
+            },
+            "required": [
+              "amount",
+              "unconvertedCurrencies",
+              "unconvertedGoals"
+            ],
+            "description": "Sent for one month only. What the month's Left to plan takes off for goals: the budget's income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn't count goals."
           },
           "month": {
             "type": [
@@ -4087,7 +4126,8 @@
               "funded",
               "on_track",
               "paused"
-            ]
+            ],
+            "description": "`behind` when something is missing this month, or when a debt’s monthly payment never pays it off (`debtProjection.paysOff` is false)."
           }
         },
         "required": [
@@ -11824,7 +11864,7 @@
     },
     "/v1/account/transaction/{transactionId}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency.",
+        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 `transaction_amount_above_original`, with that amount in `details.max` and its currency in `details.currency`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 `transaction_currency_mismatch`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 `transaction_date_not_editable`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 `transaction_linked_in_own_currency`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 `transaction_has_loan_repayment`): change the repayment in the loan first.",
         "security": [
           {
             "bearerAuth": []
@@ -15398,6 +15438,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "countsGoals": {
+                    "type": "boolean",
+                    "description": "Choose this household budget to count the household's goals: their planned monthly contributions come off its Left to plan. The choice moves from any other budget. `false` stops it. A household's only household budget counts them whatever this says, and `true` on a personal budget answers 400."
+                  },
                   "description": {
                     "type": "string",
                     "maxLength": 500
@@ -15796,7 +15840,8 @@
                   "properties": {
                     "forecast": {
                       "type": "object",
-                      "additionalProperties": {}
+                      "additionalProperties": {},
+                      "description": "In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`."
                     }
                   },
                   "required": [
@@ -16625,7 +16670,7 @@
     },
     "/v1/budget/{budgetKey}/{year}/{month}/{categoryKey}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nAnswers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.",
+        "description": "**Required scope:** `write`.\n\nChanges a category's plan, recurrence, rollover or adjustment. The plan, recurrence and rollover also change in the following months unless `applyToFollowingMonths` is false; an adjustment is always this month's only. One that takes out more than the category has left answers 400 with the code `budget_adjustment_over_left`. Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.",
         "security": [
           {
             "bearerAuth": []
@@ -16684,6 +16729,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "adjustment": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -999999999,
+                    "maximum": 999999999,
+                    "description": "An amount added to what this month may spend, on top of the plan and what rollover carries in, in the budget's currency: a starting balance, or a correction. Negative takes out, and cannot take out more than the category has left. `null` or 0 removes it. Needs rollover on. It is set for this month only, whatever `applyToFollowingMonths` says, and what is left of it carries on through rollover."
+                  },
                   "amount": {
                     "anyOf": [
                       {
@@ -16709,6 +16763,11 @@
                       "MONTHLY_14",
                       "QUARTERLY"
                     ]
+                  },
+                  "removeAdjustments": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Send true to turn rollover off for months that have an adjustment, which removes them. Without it, that change answers 409 with the code `budget_adjustment_removal_unconfirmed` and changes nothing."
                   },
                   "rolloverEnabled": {
                     "type": "boolean"
@@ -29357,7 +29416,7 @@
     },
     "/v1/reports/spending-vs-normal": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nReturns category spending for one month against the same-days average of the previous three months. The `accountKeys`, `categoryKeys`, and `timezone` filters apply; pending transactions are included, transfers and non-spending categories are excluded, and amounts use the viewer’s currency.",
+        "description": "**Required scope:** `read`.\n\nReturns category spending for one month against the same-days average of the previous three months. The `accountKeys`, `categoryKeys`, `memberKeys`, `tagKeys`, and `timezone` filters apply; pending transactions are included, transfers and non-spending categories are excluded, and amounts use the viewer’s currency.",
         "security": [
           {
             "bearerAuth": []

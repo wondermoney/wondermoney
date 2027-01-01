@@ -46,7 +46,7 @@ export function BudgetMoveProvider({ children, offered, ...props }: Props & { ch
   const editable = budget && current?.review.canEdit && current.review.expiresAt !== expired ? { budget, scope: current.scope } : null
   const lines = editable
     ? editable.budget.categories.flatMap(group => group.children.filter(line => line.recurrence === 'MONTHLY').map(line => ({
-        categoryKey: line.id, name: line.name, planned: line.rawAmount, spent: line.spent, rolledOver: line.rolledOver,
+        categoryKey: line.id, name: line.name, planned: line.rawAmount, spent: line.spent, rolledOver: line.rolledOver, adjustment: line.adjustment,
       })))
     : []
   const options = (key: number) => editable ? budgetMoveOptions(lines, key, editable.budget.currencyCode) : []

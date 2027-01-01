@@ -606,6 +606,10 @@
   "toast-portfolio-add-transaction-success": "Transaktion gespeichert. Die bisherige Wertentwicklung wird aktualisiert.",
   "toast-add-transaction-error": "Die Transaktion konnte nicht hinzugefügt werden. Versuchen Sie es später erneut.",
   "toast-receipt-already-saved": "Dieser Beleg war schon gespeichert. Wenn Sie seitdem etwas geändert haben, bearbeiten Sie die Transaktion.",
+  "saveUnconfirmed": {
+    "title": "Das Speichern ließ sich nicht bestätigen",
+    "description": "Vielleicht hat es geklappt. Prüfen Sie, ob der Eintrag schon da ist, bevor Sie erneut speichern."
+  },
   "toast-edit-transaction-success": "Transaktion geändert.",
   "toast-edit-transaction-error": "Die Transaktion konnte nicht geändert werden. Versuchen Sie es später erneut.",
   "toast-import-transactions-success": "Transaktionen importiert.",
@@ -2472,14 +2476,14 @@
     "debt-interest-invalid": "Geben Sie einen Zinssatz von 0 bis 1000 % ein",
     "debt-minimum-payment": "Mindestrate pro Monat",
     "debt-minimum-payment-placeholder": "250",
-    "debt-extra-payment": "Zusätzlich pro Monat",
+    "debt-extra-payment": "Zusätzliche Rate pro Monat",
     "debt-extra-payment-placeholder": "100",
     "debt-target-date": "Abbezahlt bis (optional)",
     "debt-remaining": "Noch offen",
     "debt-payoff-by": "Abbezahlt bis",
     "debt-payoff-timeline": "Verlauf der Tilgung",
     "debt-never-pays-off": "Rate zu niedrig",
-    "debt-never-pays-off-hint": "Die Monatsrate deckt die Zinsen nicht, deshalb werden diese Schulden nie abbezahlt. Erhöhen Sie die Mindestrate oder die zusätzliche Zahlung.",
+    "debt-never-pays-off-hint": "Die Monatsrate deckt die Zinsen nicht, deshalb werden diese Schulden nie abbezahlt. Erhöhen Sie die Mindestrate oder die zusätzliche Rate.",
     "debt-payoff-plan": "Tilgungsplan",
     "debt-apr": "Sollzins",
     "debt-payoff-date": "Abbezahlt am",
@@ -3326,7 +3330,9 @@
     "destination-goals": "Ziele",
     "destination-unnamed-account": "Konto ohne Namen",
     "badge": "Umbuchung",
-    "badge-to": "Umbuchung zu {name}"
+    "badge-to": "Umbuchung zu {name}",
+    "incoming": "Eingehende Umbuchung",
+    "outgoing": "Ausgehende Umbuchung"
   },
   "budget-rollover-toggle": "Rest in den nächsten Monat übertragen",
   "budget-rollover-toggle-help": "Was diesen Monat übrig bleibt, kommt zum Betrag dieser Kategorie im nächsten Monat dazu.",

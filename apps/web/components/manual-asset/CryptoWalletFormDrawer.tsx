@@ -26,6 +26,7 @@ import {
   getApiErrorMessage,
   getCryptoWalletAddressIndex,
   isDemoReadOnlyError,
+  isSaveUnconfirmedError,
 } from "@/lib/api/errors";
 import type { CryptoChain, ManualAsset } from "@/lib/api/manual-asset/types";
 import { useCreateCryptoWallet } from "@/lib/api/manual-asset/useCryptoWalletMutations";
@@ -135,6 +136,7 @@ export default function CryptoWalletFormDrawer({
       onCreated?.(asset);
       onOpenChange(false);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(tCommon("demo-read-only-title"), {
           description: tCommon("demo-read-only-description"),

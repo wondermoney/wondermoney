@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { balanceChainBreaks } from '@app/__tests__/__helpers__/balance-chain-breaks';
+import { seededLeftToPlan } from '@app/__tests__/__helpers__/left-to-plan';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
@@ -22,6 +23,7 @@ import { sumMoney } from '@utils/money';
 import { DatabaseSeeder } from '../DatabaseSeeder';
 import { demoPersona } from '../demo/demo-fixtures';
 import { ReferenceDataSeeder } from '../ReferenceDataSeeder';
+import { getSeedNow } from '../../utils/seed';
 
 // The seeded users' better-auth credentials live outside the schema under test.
 vi.mock('../../utils/better-auth-user', () => ({
@@ -78,9 +80,14 @@ describe('seeding the development data set', () => {
 
     const seeded = await seededDemoData(db);
     // Travel gets one month's income. Every seeded income is already a monthly equivalent.
-    const travel = await db.em().findOneOrFail(BudgetTemplateCategory, { categoryKey: { name: 'TRAVEL' }, month: 1 });
+    const travel = await db.em().findOneOrFail(BudgetTemplateCategory, { categoryKey: { name: 'TRAVEL' }, month: 1 }, { populate: ['budgetKey'] });
     const incomes = await db.em().find(BudgetTemplateIncome, { budgetKey: travel.budgetKey });
     expect(travel.amountBudgeted).toBe(sumMoney(incomes.map((income) => income.amount)));
+    // The demo opens on a plan its income covers, goals included.
+    const { tenantKey } = travel.budgetKey.tenantKey;
+    const plan = await seededLeftToPlan(db.em().fork(), tenantKey, getSeedNow());
+    expect(plan.goals).toBeGreaterThan(0);
+    expect(plan.left).toBeGreaterThan(100);
     expect(seeded.currencies).toBe(currenciesBefore);
     expect(seeded.eurCurrencies).toBe(1);
     expect(seeded.demoAccounts.map((account) => account.currencyKey?.code).sort()).toEqual(['EUR', 'EUR', 'EUR', 'USD']);

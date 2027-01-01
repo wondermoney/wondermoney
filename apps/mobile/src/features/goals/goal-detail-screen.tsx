@@ -3,10 +3,11 @@ import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
@@ -40,6 +41,7 @@ import { tomorrow } from './goal-date'
 import { GoalPriorityField } from './goal-priority-field'
 import { goalMetadataWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
 import { formatGoalDate, goalStatusTone } from './goals-screen'
+import { goalProgressLabelKey } from './goals-view-model'
 import { classifyGoalWriteFailure, type GoalWriteFailure } from './use-goal-mutations'
 
 
@@ -202,7 +204,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               label={t('goals.available')}
               labelBelow
               locale={locale}
-              status={progressStatus(goal.status, t)}
+              status={progressStatus(goal, t)}
               value={roundDownToCurrency(goal.availableAmount, goal.currencyCode)}
             />
             <LeadStats>
@@ -297,9 +299,9 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
 }
 
 /** How the goal is doing, as the figure's status line: only where it says more than the chip. */
-function progressStatus(status: GoalDetailViewModel['status'], t: (key: string) => string): { label: string; tone: 'success' | 'warning' } | undefined {
+function progressStatus({ debtProjection, status }: GoalDetailViewModel, t: (key: string) => string): { label: string; tone: 'success' | 'warning' } | undefined {
   if (status === 'on-track' || status === 'funded') return { label: t(`goals.status.${status}`), tone: 'success' }
-  if (status === 'behind') return { label: t('goals.status.behind'), tone: 'warning' }
+  if (status === 'behind') return { label: t(goalProgressLabelKey(status, debtProjection)), tone: 'warning' }
   return undefined
 }
 
@@ -642,7 +644,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
-      <TextInput
+      <BoxedInput
         accessibilityHint={error ?? hint}
         accessibilityLabel={label}
         editable={editable}

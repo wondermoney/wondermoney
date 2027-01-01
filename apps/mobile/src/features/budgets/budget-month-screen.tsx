@@ -114,7 +114,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
                   planned={budget.totals.budgeted}
                   spent={budget.totals.spent}
                 >
-                  <OverIncomeWarning currency={budget.currencyCode} incomes={budget.incomes} locale={locale} planned={budget.totals.budgeted} />
+                  <OverIncomeWarning currency={budget.currencyCode} goals={budget.goalContributions} incomes={budget.incomes} locale={locale} planned={budget.totals.budgeted} />
                   <UnconvertedAmountsNote completeness={completeness} />
                   {budget.rolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
                 </BudgetLead>
@@ -146,7 +146,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
               {unplanned.length > 0 ? <UnplannedCategories categories={unplanned} onToggle={() => setShowUnplanned((shown) => !shown)} shown={showUnplanned} /> : null}
             </View>
           </Section>
-          <BudgetIncomeSection currency={budget.currencyCode} disabled={categoryPending} incomes={budget.incomes} locale={locale} onOpenIncome={onOpenIncome} planned={budget.totals.budgeted} />
+          <BudgetIncomeSection currency={budget.currencyCode} disabled={categoryPending} goals={budget.goalContributions} incomes={budget.incomes} locale={locale} onOpenIncome={onOpenIncome} planned={budget.totals.budgeted} />
           {yearTotals ? (
             <BudgetYearSummary currency={budget.currencyCode} locale={locale} planned={yearTotals.budgeted} spent={yearTotals.spent} year={budget.year}>
               <UnconvertedAmountsNote completeness={yearCompleteness} testID="budget-year-unconverted" />

@@ -8,7 +8,7 @@ import { BudgetLine, BudgetOverviewTable, MonthNavigator } from './budget-parts'
 const line = (planned: number, spent: number) => ({
   id: 1, name: 'Food', icon: '', bgColor: null, textColor: null,
   planned, budgeted: planned, spent, remaining: planned - spent, overspent: spent > planned,
-  rolledOver: 0, rolloverIncomplete: false,
+  rolledOver: 0, adjustment: 0, rolloverIncomplete: false,
 }) as unknown as Parameters<typeof BudgetLine>[0]['category']
 
 const renderLine = async (planned: number, spent: number) => {
@@ -19,6 +19,20 @@ const renderOverview = async (budgeted: number, spent: number) => {
   const i18n = await initMobileI18n('en')
   return render(<I18nextProvider i18n={i18n}><BudgetOverviewTable currency="EUR" locale="en" rows={[{ name: 'Month', spent, budgeted }]} /></I18nextProvider>)
 }
+
+describe('a line\'s adjustment', () => {
+  it.each([[400, '+€400.00 adjustment'], [-30, '−€30.00 adjustment']])('says %s on a line of its own beside the carry', async (adjustment, text) => {
+    const i18n = await initMobileI18n('en')
+    const category = { ...line(100, 40), adjustment, rolledOver: 40 }
+    const view = await render(<I18nextProvider i18n={i18n}><BudgetLine category={category} currency="EUR" locale="en" view="month" /></I18nextProvider>)
+    expect(view.getByText(text)).toBeOnTheScreen()
+    expect(view.getByText('+€40.00 from last month')).toBeOnTheScreen()
+  })
+
+  it('has no line without one', async () => {
+    expect((await renderLine(100, 40)).queryByText(/adjustment/)).toBeNull()
+  })
+})
 
 describe('budget percentages', () => {
   it('shows a line’s spending as a share of its plan, a real 0% included', async () => {

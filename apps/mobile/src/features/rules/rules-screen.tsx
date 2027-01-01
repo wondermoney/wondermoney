@@ -8,6 +8,7 @@ import { ListRow } from '@/components/ui/list-row'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { Toggle } from '@/components/ui/toggle'
+import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
 import { SettingsGroup, SettingsLoading, SettingsNotice, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
 import { TextField } from '@/features/transactions/form-field'
 import { themeTokens } from '@/theme/tokens'
@@ -60,11 +61,12 @@ export function RulesScreen({
   const palette = usePalette()
   const [menuRuleId, setMenuRuleId] = useState<number | null>(null)
   const [search, setSearch] = useState('')
-  if (state.status === 'access-transition') return null
   const loaded = state.status === 'loaded' || state.status === 'refresh-error'
   const rules = loaded ? state.rules : []
   const shown = searchRules(rules, search)
   const searching = search.trim() !== ''
+  useIosAnnouncement(rules.length > 0 && shown.length === 0 ? t('rules.noResults') : null)
+  if (state.status === 'access-transition') return null
   const atLimit = rules.length >= MAX_RULES_PER_HOUSEHOLD
   const menuIndex = rules.findIndex((rule) => rule.id === menuRuleId)
   const menuRule = menuIndex < 0 ? null : rules[menuIndex]

@@ -212,7 +212,7 @@ export function subcategoryKeys(
 
 /**
  * One category's spending in Spending vs normal. Only the filters the API applies to the figure
- * (`spendingVsNormal.service.ts`), named one by one: it ignores the merchant, tag, currency, pending
+ * (`spendingVsNormal.service.ts`), named one by one: it ignores the merchant, currency, pending
  * and transfer ones, counting a row of any status but expired and never a transfer. The figure is
  * net of refunds, so the list is not limited to money out, and it stops at `readAt`, the moment the
  * current month was read. A top-level figure adds up its subcategories, so the list asks for theirs
@@ -238,6 +238,7 @@ export function spendingVsNormalScope(
     fromDate,
     includeTransfers: false,
     memberKeys: filters.memberKeys,
+    tagKeys: filters.tagKeys,
     timezone: filters.timezone,
     toDate: readAt && Date.parse(readAt) < Date.parse(toDate) ? readAt : toDate,
   });

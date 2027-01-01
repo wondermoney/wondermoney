@@ -229,9 +229,10 @@ test("a link leaves out the filters the figure ignores and keeps the ones it use
 
   const params = linkParams("Groceries");
   assert.deepEqual(
-    [params.get("merchantKeys"), params.get("tagKeys"), params.get("memberCurrency")],
-    [null, null, null],
+    [params.get("merchantKeys"), params.get("memberCurrency")],
+    [null, null],
   );
+  assert.equal(params.get("tagKeys"), "5");
   assert.equal(params.get("accountKeys"), "3");
   assert.equal(params.get("member"), "8");
   assert.equal(params.get("excludeTransfers"), "true");

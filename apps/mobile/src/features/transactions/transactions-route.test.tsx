@@ -361,6 +361,29 @@ describe('TransactionsRoute', () => {
     expect(mockMutateAmountAsync).toHaveBeenLastCalledWith({ transactionId: 41, transactionDate: null })
   })
 
+  it.each([
+    [409, { serverCode: 'transaction_has_loan_repayment' }, 'loan-repayment'],
+    [400, { serverCode: 'transaction_has_loan_repayment' }, 'loan-repayment'],
+    [400, { serverCode: 'transaction_amount_above_original', max: 42.5, currency: 'EUR' }, { max: 42.5, currency: 'EUR' }],
+    [409, { serverCode: 'transaction_linked_in_own_currency' }, 'linked'],
+    [400, { serverCode: 'transaction_currency_mismatch' }, 'changed'],
+    [404, { serverCode: 'not_found' }, 'changed'],
+    [400, { serverCode: 'transaction_date_not_editable' }, 'changed'],
+    [409, { serverCode: 'conflict' }, 'error'],
+  ] as const)('says why an edit was refused: %s %o', async (status, options, expected) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    mockMutateAmountAsync.mockRejectedValueOnce(new ApiError('http', status, options))
+    await render(<TransactionsRoute />)
+    expect(await (mockCapturedProps.onEditAmount as (id: number, updatedAmount: string) => Promise<unknown>)(41, '45')).toEqual(expected)
+  })
+
+  it.each([[[7], { pathname: '/loans/[loanId]', params: { loanId: '7' } }], [[7, 8], '/loans']])('opens the loans %p a transaction pays', async (loanKeys, href) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    ;(mockCapturedProps.onOpenLoan as (keys: readonly number[]) => void)(loanKeys)
+    expect(mockPush).toHaveBeenLastCalledWith(href)
+  })
+
   it('reports amount-edit success and passes the combined pending state through', async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     mockMutateAmountAsync.mockResolvedValue(undefined)
@@ -500,6 +523,13 @@ describe('TransactionsRoute', () => {
     await act(async () => { mockRuleSheets.prompt?.onCreate(ruleSuggestion) })
     expect(mockRuleSheets.seed).toMatchObject({ name: 'TRF MB WAY', conditions: [{ field: 'description', operator: 'starts_with', value: 'TRF MB WAY' }], actions: [{ type: 'set_category', categoryId: '9' }] })
     view.unmount()
+  })
+
+  it.each([['split_invalid', 'split-invalid'], ['transaction_has_loan_repayment', 'split-loan-repayment'], ['transaction_in_expense_group', 'in-group']])('says why a split was refused: %s', async (serverCode, expected) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    mockSetSplitsAsync.mockRejectedValueOnce(new ApiError('http', 409, { serverCode }))
+    await render(<TransactionsRoute />)
+    expect(await (mockCapturedProps.onSaveSplit as (id: number, lines: readonly object[]) => Promise<string>)(41, [])).toBe(expected)
   })
 
   it('maps a saved split and a removed split to their results', async () => {

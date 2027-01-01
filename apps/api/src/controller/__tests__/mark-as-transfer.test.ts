@@ -26,6 +26,7 @@ import accountRoutes from '@route/account';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
 import { lockTransferMatching, reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { getRef } from '@utils/em-helpers';
 import { reportFiltersSchema } from '@validators/reports';
 
 /*
@@ -239,6 +240,25 @@ describe('marking a transaction as a transfer', () => {
       expect(await incoming(privateAccount)).toHaveLength(1);
     });
 
+    it('stores no text on the added entry, and never says where it came from to a member who cannot see that account', async () => {
+      const { owner, partner, savings, types } = await households();
+      const privateAccount = await addAccount(db.em(), owner, { isPrivate: true, name: 'Private source' });
+      const payment = await addTransaction(db.em(), owner, { account: privateAccount, amount: -42, date: JULY_10, status: 'BOOKED', type: types.PAYMENT });
+      await patch(owner.appuser, payment.transactionKey, pair(savings.accountKey)).expect(200);
+      const [entry] = await incoming(savings);
+      expect(entry?.description ?? null).toBeNull();
+
+      const list = await http.as(partner).get('/v1/account/transaction').expect(200);
+      const rows = list.body.transactions as { transactionKey: number }[];
+      expect(rows.map((row) => row.transactionKey)).not.toContain(payment.transactionKey);
+      // The type is all a client gets, so it can only call the row an incoming transfer.
+      expect(rows.find((row) => row.transactionKey === entry?.transactionKey)).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_IN' }, transferDestination: null });
+      const recent = await http.as(partner).get(`/v1/account/${savings.accountKey}/recent-transactions`).expect(200);
+      expect(recent.body.transactions).toEqual([expect.objectContaining({ amount: 42, displayName: null, transfer: true })]);
+      const history = await http.as(partner).get(`/v1/account/transaction/${entry?.transactionKey}/history`).expect(200);
+      for (const body of [list.body, recent.body, history.body]) expect(JSON.stringify(body)).not.toContain('Private source');
+    });
+
     it.each(['keep', 'delete'])('asks on undo before acting on the incoming entry (%s)', async (pairedEntry) => {
       const { owner, savings, types } = await households();
       const payment = await manual(owner, types.PAYMENT);
@@ -397,6 +417,25 @@ describe('marking a transaction as a transfer', () => {
         await patch(partner, sent.transactionKey, pair(savings.accountKey)).expect(200);
 
         expect((await link(sent)).to).toBe((await incoming(savings))[0]?.transactionKey);
+        expect(await link(received)).toEqual(UNLINKED);
+        expect((await stored(received.transactionKey)).transactionTypeKey?.name).toBe('DEPOSIT');
+      });
+
+      it('gives that side its type back also when it is dated further away than matching looks', async () => {
+        const { owner, partner, savings, types } = await households();
+        const em = db.em();
+        const from = await addAccount(em, owner, { isPrivate: true, name: 'Shared to change' });
+        const to = await addAccount(em, owner, { isPrivate: true, name: 'Shared to read' });
+        await addShare(em, owner, from, partner, 'write');
+        await addShare(em, owner, to, partner);
+        const [sent, received] = [await synced(owner, { account: from, amount: -42 }, types), await synced(owner, { account: to, amount: 42, date: new Date('2026-07-20T12:00:00Z') }, types)];
+        for (const [row, other, side] of [[sent, received, types.TRANSFER_OUT], [received, sent, types.TRANSFER_IN]] as const) {
+          await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { transactionTypeKey: side, transferCounterpartKey: getRef(em, Transaction, other.transactionKey) }, { filters: false });
+        }
+        expect((await link(sent)).to).toBe(received.transactionKey);
+
+        await patch(partner, sent.transactionKey, pair(savings.accountKey)).expect(200);
+
         expect(await link(received)).toEqual(UNLINKED);
         expect((await stored(received.transactionKey)).transactionTypeKey?.name).toBe('DEPOSIT');
       });

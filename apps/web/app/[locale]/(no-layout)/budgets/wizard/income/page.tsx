@@ -29,7 +29,10 @@ import { useRouter } from "@/i18n/navigation";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useCreateBudget from "@/lib/api/budget/useCreateBudget";
 import useEditBudgetTemplateAccounts from "@/lib/api/budget/useEditBudgetTemplateAccounts";
-import { isHouseholdReadOnlyError } from "@/lib/api/errors";
+import {
+  isHouseholdReadOnlyError,
+  isSaveUnconfirmedError,
+} from "@/lib/api/errors";
 import { linkableAccountsFor } from "@/lib/budget/visibility";
 import {
   calculateAnnualIncome,
@@ -211,6 +214,7 @@ export default function IncomePage() {
       // A viewer cannot create budgets: HouseholdReadOnlyNotifier already
       // says why, so a second, vaguer toast would only repeat it.
       if (isHouseholdReadOnlyError(error)) return;
+      if (isSaveUnconfirmedError(error)) return;
       toast.error(t("toast-create-budget-error"), { duration: 9000 });
     }
   };

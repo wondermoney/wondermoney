@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
 import { monthKeyOf } from './month-comparison-months'
+import { spendingVsNormalReportKey } from './query-keys'
 import { conservativeReportQueryOptions, isAccessError, isInvalidResponse, useReportAccessErrors } from './query-state'
 import { createSpendingVsNormalEndpoint, type ReportFilters } from './reports-contract'
 
@@ -13,7 +14,7 @@ export function useSpendingVsNormal(filters: ReportFilters) {
   const [month, setMonth] = useState(() => monthKeyOf(new Date()))
   const endpoint = createSpendingVsNormalEndpoint(filters, month)
   const query = useQuery({
-    queryKey: ['reports', runtime.epochId, 'spending-vs-normal', endpoint.path],
+    queryKey: spendingVsNormalReportKey(runtime.epochId, filters, month),
     queryFn: () => runtime.apiClient.read(endpoint),
     ...conservativeReportQueryOptions,
   })

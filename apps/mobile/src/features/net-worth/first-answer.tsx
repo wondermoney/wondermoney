@@ -9,7 +9,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { FormSwitchRow } from '@/components/ui/form-row'
+import { FormRowNote, FormSwitchRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { useProfile } from '@/features/self/use-self-resource'
@@ -110,7 +110,7 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
   if (report) return null
   if (query.error instanceof ApiError && query.error.status === 404) return null
   const retry = (
-    <View>
+    <View style={settings && styles.inSettings}>
       <Text accessibilityRole="alert" tone="destructive" variant="meta">{t('firstAnswer.error')}</Text>
       <Button variant="link" label={t('firstAnswer.retry')} disabled={busy} onPress={() => {
         if (failed && !query.isError) action(mutation.variables)
@@ -123,10 +123,9 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
   if (settings) return (
     <View>
       <FormSwitchRow label={t('firstAnswer.toggle')} disabled={busy} value={state !== 'disabled'} onValueChange={v => action(v ? 'enable' : 'disable')} />
-      <Text variant="meta" tone="muted">
-        {state !== 'answered' && state !== 'closed' && state !== 'disabled' && t('firstAnswer.startReview') + ' '}
-        {t('firstAnswer.reviewTiming')}
-      </Text>
+      <FormRowNote>
+        {(state !== 'answered' && state !== 'closed' && state !== 'disabled' ? `${t('firstAnswer.startReview')} ` : '') + t('firstAnswer.reviewTiming')}
+      </FormRowNote>
       {failed && retry}
     </View>
   )
@@ -229,6 +228,8 @@ const styles = StyleSheet.create({
   stack: { gap: spacing[3] },
   flex: { flex: 1, minWidth: 0 },
   label: { gap: spacing[1] },
+  // A settings group runs to the screen edges and leaves the inset to its rows.
+  inSettings: { paddingHorizontal: themeTokens.layout.fieldInset, paddingBottom: spacing[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   track: { height: spacing[1], borderRadius: spacing[1] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },

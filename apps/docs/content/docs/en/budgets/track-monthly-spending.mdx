@@ -36,7 +36,7 @@ Make sure the month is selected correctly and that recent transactions have been
 
 ## Review a category over plan
 
-When a category has spent more than it has for the current month, the budget's month shows it above the categories. If several are over, it is the one furthest over. You see how much it is over, what was spent and what was available, rollover included.
+When a category has spent more than it has for the current month, the budget's month shows it above the categories. If several are over, it is the one furthest over. You see how much it is over, what was spent and what was available, rollover and adjustment included.
 
 - **Review plan** opens the category's edit form with a **Preview for this month**: what the new amount leaves in the category, the total planned and, if the plan passes your income, by how much. The change applies to this month only, unless you choose the following months too. Household viewers don't see this button.
 - **Move from another category** also appears in the overspent category’s menu. Choose a monthly category with money left. The amount starts at the shortfall or what that category can give, whichever is less. You can change it, up to what is left and never more than this month’s plan. Both categories must be monthly.
@@ -73,13 +73,26 @@ With rollover on, each month shows what it may spend: its budget plus last month
 - If last month has a transaction in a currency with no exchange rate yet, its known spending is still carried and the carried amount is marked as possibly too high until a rate is published.
 - Budget alert emails compare spending with the same amount, budget plus rollover.
 
+### Start with what you already have
+
+When you turn rollover on, you can enter a **Starting balance**: what the category already has. Turning rollover on also selects the following months, so that the balance carries on. With a starting balance of 400 and a plan of 50, the month has 450 to spend, and if you spend nothing the next month carries in 450.
+
+Later, edit the category in any month with rollover on to set an **Adjustment this month**. **Add** puts money in and **Take out** removes it, up to what the category has left. Change the amount, or clear it to remove the adjustment. Each month has at most one, so a new amount replaces the one before.
+
+- The adjustment has its own line under the budget, such as "+€400 adjustment", apart from what last month carried in.
+- It belongs to the month you set it in, even when you apply the rest of the change to the following months. Those get what is left of it through the rollover.
+- An amount is checked against what the category has left when you save it. Lowering a plan or changing an earlier month later can still leave a month below zero.
+- Your plan, **Left to plan**, your spending, your account balances and the Budget vs actual report stay the same, and no transaction is recorded. Used, remaining, budget alerts, the forecast and the assistant count it.
+- If you turn rollover off for a month that has one, WonderMoney asks first, because that removes it.
+- Household viewers can see it but not change it.
+
 ## See the months ahead
 
-On the web and in the mobile app, the budget's year page ends with a **Forecast** of this month and the next 3, 6 or 12 months. For each month it shows the plan, any amount carried in, what was spent so far (this month only), what recurring payments are expected to take, the expected spending, the planned income and what is left over.
+On the web and in the mobile app, the budget's year page ends with a **Forecast** of this month and the next 3, 6 or 12 months. For each month it shows the plan, any amount carried in, any adjustment, what was spent so far (this month only), what recurring payments are expected to take, the expected spending, the planned income and what is left over.
 
 - Only this month's **Spent so far** is real spending, up to the date the forecast names. Later months have none and show a dash; every other figure is a projection.
 - Recurring payments come from **Bills & subscriptions**: confirmed ones and those detected with high confidence, when their category is in the budget and they are paid from one of the budget's accounts. Each is placed on the dates its schedule expects, from today on. A payment in another currency is converted at the latest exchange rate; one with no rate yet is left out and the month is marked incomplete.
-- **Expected spending** is each category's plan, or more where spending so far plus the upcoming recurring payments already exceed it. **Left over** is the planned income less that.
+- **Expected spending** is each category's plan, or more where spending so far plus the upcoming recurring payments already exceed it. **Left over** is the planned income less that and, in the budget that [counts your goals](/en/docs/budgets/envelope-method#goals-in-left-to-plan), less a **Goals** column with their planned contributions.
 - With rollover on, this month starts from the amount it carries in. A month expected to go over its plan passes the overspend on to the next one when the budget carries overspending.
 - The forecast reaches into next year with next year's budget, copied from December.
 

@@ -226,16 +226,18 @@ function PayoffSection({ state, preview, currency, locale, onRetry, refreshing }
   return (
     <Section title={t('loanDetail.payoff')} variant="open">
       {preview ? (
-        <FormGroup>
-          <FormTextRow
-            error={valid ? null : t('loanTools.adjustment.invalidAmount')}
-            hint={t('loanTools.extraHelper')}
-            keyboardType="decimal-pad"
-            label={t('loanTools.extraLabel')}
-            onChangeText={setDraft}
-            placeholder={currency}
-            value={draft}
-          />
+        <>
+          <FormGroup>
+            <FormTextRow
+              error={valid ? null : t('loanTools.adjustment.invalidAmount')}
+              hint={t('loanTools.extraHelper')}
+              keyboardType="decimal-pad"
+              label={t('loanTools.extraLabel')}
+              onChangeText={setDraft}
+              placeholder={currency}
+              value={draft}
+            />
+          </FormGroup>
           <Button
             disabled={!valid || amount === preview.extra}
             label={t('common.preview')}
@@ -243,8 +245,7 @@ function PayoffSection({ state, preview, currency, locale, onRetry, refreshing }
             size="sm"
             variant="secondary"
           />
-          {preview.extra > 0 ? <DetailRow label={t('loanTools.extraLabel')} value={money(preview.extra)} figure /> : null}
-        </FormGroup>
+        </>
       ) : null}
       {state.status === 'loading' ? (
         <Text accessible accessibilityLabel={t('loanDetail.payoffLoading')} accessibilityRole="progressbar" tone="muted" variant="meta">{t('loanDetail.payoffLoading')}</Text>
@@ -253,6 +254,7 @@ function PayoffSection({ state, preview, currency, locale, onRetry, refreshing }
       ) : (
         <View>
           {state.status === 'refresh-error' ? <Notice action={retry} message={t('loanDetail.payoffStale')} /> : null}
+          {preview && preview.extra > 0 ? <DetailRow first label={t('loanTools.extraLabel')} value={money(preview.extra)} figure /> : null}
           <DetailRow first label={t('loanDetail.payoffDate')} value={state.projection.paysOff && state.projection.payoffDate ? formatDate(state.projection.payoffDate, locale) : t('loanDetail.never')} />
           {state.projection.monthsSaved > 0 ? <DetailRow label={t('loanDetail.monthsSaved')} value={t('loanDetail.monthCount', { count: state.projection.monthsSaved })} /> : null}
           {state.projection.interestSaved > 0 ? <DetailRow label={t('loanDetail.interestSaved')} value={money(state.projection.interestSaved)} figure /> : null}

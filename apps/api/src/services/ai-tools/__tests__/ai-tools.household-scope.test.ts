@@ -236,6 +236,19 @@ describe('the assistant tools read the household\'s spending as the app shows it
     ]);
   });
 
+  it('counts the adjustments of the period in what remains, apart from the plan', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const groceries = await addCategory(em, home, 'Groceries', await addCategory(em, home, 'Food'));
+    const { budget } = await addBudget(em, home, {
+      lines: [{ accounts: [home.account], adjustment: 40, amount: 100, category: groceries, months: [6, 7], rolloverEnabled: true, year: 2026 }],
+    });
+
+    // June may spend 140 and spends nothing; July gets that, its own plan and its own adjustment.
+    expect(await runTool('get_budget_status', { period: 'current_month' }, home, home.appuser)).toMatchObject({ adjustments: 40, budgeted: 100, remaining: 280, rolledOver: 140 });
+    expect(await budgetPage(home, home.appuser, budget.budgetKey, 7)).toMatchObject({ available: 280, remaining: 280 });
+  });
+
   it('keeps categories that share a name apart, and apart from uncategorized spending', async () => {
     const em = db.em();
     const home = await seedHousehold(em);

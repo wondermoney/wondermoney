@@ -8,6 +8,7 @@ import { loadConfiguration } from './config/configuration.js';
 import { loadDotenv } from './config/load-dotenv.js';
 import { missingAttachmentKeyIndexWarning } from './database/attachment-key-index-check.js';
 import { ensureCertificadoAforroReferenceData } from './database/seeders/CertificadoAforroReferenceSeeder.js';
+import { correctCurrencyNames } from './database/seeders/currency-names.js';
 import { ensureFinancialBrokers } from './database/seeders/FinancialBrokerSeeder.js';
 import { ensureInvestmentsAndSavingsCategory } from './database/seeders/InvestmentsAndSavingsCategorySeeder.js';
 import { hasReferenceData, ReferenceDataSeeder } from './database/seeders/ReferenceDataSeeder.js';
@@ -278,6 +279,8 @@ async function main() {
       if (plan.held.length === 0 && await hasReferenceData(orm.em)) {
         await ensureInvestmentsAndSavingsCategory(orm.em.fork());
         await ensureFinancialBrokers(orm.em.fork());
+        const currencyNames = await correctCurrencyNames(orm.em.fork());
+        if (currencyNames > 0) console.log(`[migrate] corrected ${currencyNames} currency name(s)`);
         const certificados = await ensureCertificadoAforroReferenceData(orm.em.fork());
         if (certificados.ratePeriodsInserted > 0 || certificados.premiumBracketsInserted > 0) {
           console.log(`[migrate] added ${certificados.ratePeriodsInserted} certificado de aforro rate month(s) and ${certificados.premiumBracketsInserted} premium bracket(s)`);

@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
@@ -73,6 +74,8 @@ export function useGoalMutations() {
           queryClient.invalidateQueries({ queryKey: goalDetailKey(runtime.epochId, mutation.goalId), exact: true }),
           queryClient.invalidateQueries({ queryKey: goalActivityKey(runtime.epochId, mutation.goalId), exact: true }),
           queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true }),
+          // One budget takes what goals need off its Left to plan.
+          queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) }),
         ])
       }
       try {

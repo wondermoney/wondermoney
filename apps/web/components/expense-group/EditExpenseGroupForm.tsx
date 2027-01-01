@@ -7,18 +7,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/Select";
 import useCurrencies from "@/lib/api/account/useCurrencies";
 import type { ExpenseGroup } from "@/lib/api/expense-group/types";
 import { useUpdateExpenseGroup } from "@/lib/api/expense-group/useExpenseGroups";
 import { groupEditChanges } from "@/lib/expense-group/expense-group";
 
+import { GroupCurrencyPicker } from "./GroupCurrencyPicker";
 import { useGroupErrorMessage } from "./shared";
 
 /**
@@ -48,13 +42,6 @@ export function EditExpenseGroupForm({
   const [refusal, setRefusal] = useState<string | null>(null);
 
   const nameMissing = name.trim() === "";
-  const currencyCodes = Array.from(
-    new Set([
-      group.currencyCode,
-      currency,
-      ...(currencies.data?.currencies ?? []).map((c) => c.code),
-    ]),
-  );
   const busy = update.isPending;
 
   const submit = async () => {
@@ -106,22 +93,14 @@ export function EditExpenseGroupForm({
           <Label htmlFor="expense-group-edit-currency">
             {t("create.currency")}
           </Label>
-          <Select
+          <GroupCurrencyPicker
+            id="expense-group-edit-currency"
             disabled={busy}
             value={currency}
-            onValueChange={setCurrency}
-          >
-            <SelectTrigger id="expense-group-edit-currency">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {currencyCodes.map((code) => (
-                <SelectItem key={code} value={code}>
-                  {code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            groupCurrency={group.currencyCode}
+            currencies={currencies.data?.currencies}
+            onChange={setCurrency}
+          />
           <p className="text-muted-foreground text-xs">
             {t("edit.currency-hint")}
           </p>

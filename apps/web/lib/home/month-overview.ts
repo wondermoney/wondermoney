@@ -131,7 +131,8 @@ export function overPlanLines(
       });
     }
 
-    const rowAvailable = row.budgeted + (row.rolledOver ?? 0);
+    const rowAvailable =
+      row.budgeted + (row.rolledOver ?? 0) + (row.adjustment ?? 0);
     if (overChildren.length === 0 && isOverPlan(row.spent ?? 0, rowAvailable, currency)) {
       lines.push({
         key: row.key,

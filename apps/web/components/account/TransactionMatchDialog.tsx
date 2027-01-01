@@ -15,6 +15,7 @@ import {
   matchRefusal,
   matchTransactionTitle,
 } from "@/lib/account/transaction-match";
+import { transactionTitle } from "@/lib/account/transaction-title";
 import {
   invalidateMatchedTransactions,
   type MatchTransaction,
@@ -163,6 +164,7 @@ function MatchDialog({
           bank={bank}
           date={dateAfterMatch(transaction, bank)}
           entered={enteredSide(transaction)}
+          enteredTitle={transactionTitle(transaction, tCommon)}
           refusal={refusal}
         />
       ) : (
@@ -179,12 +181,15 @@ function Comparison({
   bank,
   date,
   entered,
+  enteredTitle,
   refusal,
 }: {
   bank: MatchTransaction;
   /** The date the transaction that stays has. */
   date: string | null;
   entered: MatchTransaction;
+  /** A transfer with no text is named after what it is; the bank's side says no type. */
+  enteredTitle: string | null;
   refusal: string | null;
 }) {
   const t = useTranslations("transactionMatch");
@@ -192,9 +197,14 @@ function Comparison({
   return (
     <div className="space-y-4">
       <div className="divide-border border-border divide-y border-y">
-        <Side label={t("entered")} transaction={entered} />
+        <Side
+          label={t("entered")}
+          title={enteredTitle}
+          transaction={entered}
+        />
         <Side
           label={t(bank.pending ? "bank-pending" : "bank")}
+          title={matchTransactionTitle(bank)}
           transaction={bank}
         />
       </div>
@@ -222,12 +232,13 @@ function Comparison({
 
 function Side({
   label,
+  title,
   transaction,
 }: {
   label: string;
+  title: string | null;
   transaction: MatchTransaction;
 }) {
-  const title = matchTransactionTitle(transaction);
   const formatDate = useMatchDate();
   return (
     <section className="space-y-1 py-3" aria-label={label}>

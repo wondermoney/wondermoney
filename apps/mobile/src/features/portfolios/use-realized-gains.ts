@@ -12,6 +12,8 @@ export type RealizedGainsModel = Readonly<{
   /** The years with a sale, newest first. */
   years: readonly number[]
   year: number | null
+  /** The last read of the chosen sales failed, so those still showing may be out of date. */
+  outdated: boolean
   onSelectYear: (year: number | null) => void
   /** Reads both again after either failed. */
   onRetry: () => void
@@ -28,7 +30,7 @@ export function useRealizedGains(portfolioId: number | null, { enabled, member }
   const selected = usePortfolioResource((epoch) => realizedGainsKey(epoch, scope, year, member), () => createRealizedGainsEndpoint(portfolioId, year, member), enabled)
   const refetch = () => Promise.all([lifetime.refetch(), ...(year === null ? [] : [selected.refetch()])])
   return {
-    model: { lifetime: lifetime.state, selected: selected.state, years, year, onSelectYear: setChosen, onRetry: () => { void refetch() } },
+    model: { lifetime: lifetime.state, selected: selected.state, years, year, outdated: selected.isError, onSelectYear: setChosen, onRetry: () => { void refetch() } },
     refetch,
   }
 }

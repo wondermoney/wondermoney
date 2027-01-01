@@ -15,6 +15,24 @@
     "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
     "failed": "Could not confirm the move. Check this month’s plan before trying again."
   },
+  "budgetAdjustment": {
+    "starting": "Starting balance",
+    "starting-help": "What this category already has. It’s added to this month only, and your plan stays the same.",
+    "starting-this-month": "If this applies to this month only, the balance won’t carry into next month, unless that month already rolls over.",
+    "label": "Adjustment this month",
+    "help": "Changes what this category can spend this month. Your plan stays the same.",
+    "direction": "Add or take out",
+    "add": "Add",
+    "take-out": "Take out",
+    "line-in": "<money>+{amount}</money> adjustment",
+    "line-out": "<money>−{amount}</money> adjustment",
+    "invalid": "Enter a positive amount with the currency’s decimals, or leave it empty.",
+    "over-left": "You can’t take out more than this category has left this month.",
+    "left-unknown": "Some spending couldn’t be converted, so we can’t tell what’s left to take out.",
+    "remove-title": "Turn rollover off?",
+    "remove-body": "This category has a starting balance or adjustment in the months you’re changing. Turning rollover off removes it.",
+    "remove-confirm": "Turn off and remove"
+  },
   "budgetReview": {
     "helper": "Enter the amount per occurrence. Changing the plan leaves recorded spending unchanged.",
     "review": "Review plan",
@@ -85,6 +103,7 @@
     "monthly": "Income a month",
     "left": "Left to plan",
     "over": "You've planned <money></money> a month more than your income.",
+    "over-with-goals": "Your categories and goals need <money></money> a month more than your income.",
     "review": "Check your income",
     "empty": "Add your income to see how much of it is left to plan.",
     "payment": "<money></money>, {times}",
@@ -94,6 +113,12 @@
     "delete-description": "Your category amounts and transactions stay as they are.",
     "saved": "Income saved",
     "deleted": "Income deleted"
+  },
+  "budgetGoals": {
+    "line": "Goals",
+    "unconverted": "{count, plural, one {# goal in {currencies} is left out until an exchange rate is available.} other {# goals in {currencies} are left out until an exchange rate is available.}}",
+    "setting": "Take goals off Left to plan",
+    "setting-help": "What your savings goals need each month counts in one household budget only. Turning this on here turns it off in the others."
   },
   "budgetForecast": {
     "title": "Forecast",
@@ -105,6 +130,7 @@
     "month": "Month",
     "planned": "Planned",
     "carried": "Carried in",
+    "adjustments": "Adjustments",
     "spent-so-far": "Spent so far",
     "recurring-projected": "Recurring (projected)",
     "expected-spending": "Expected spending",

@@ -113,6 +113,7 @@ function useFigures() {
     normalReport: useSpendingVsNormal(month),
     taggedReport: useCashflowReport({ ...month, tagKeys: ['5'] }),
     taggedBudgetReport: useBudgetVsActualReport({ ...month, tagKeys: ['5'] }),
+    taggedNormalReport: useSpendingVsNormal({ ...month, tagKeys: ['5'] }),
     moneyInOut: home.metrics,
     cards: useCreditCardSummaries(undefined, true),
     statement: useCreditCardStatementDetail(3, '2026-12-25'),
@@ -145,9 +146,9 @@ function Figures() {
   ))
 }
 
-const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'budgetYear', 'budgetForecast', 'cashflowReport', 'budgetReport', 'normalReport', 'taggedReport', 'taggedBudgetReport']
+const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'budgetYear', 'budgetForecast', 'cashflowReport', 'budgetReport', 'normalReport', 'taggedReport', 'taggedBudgetReport', 'taggedNormalReport']
 /** The rows, and the reports counted with a tag. */
-const tagged: Figure[] = ['toReview', 'taggedReport', 'taggedBudgetReport']
+const tagged: Figure[] = ['toReview', 'taggedReport', 'taggedBudgetReport', 'taggedNormalReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
 const everything: Figure[] = [
   'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'balanceChart', 'netWorth', 'goals',

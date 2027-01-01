@@ -1,6 +1,7 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { PortfolioAccountLinkInput } from "@/lib/portfolio/account-link";
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
 import { invalidateAfterPortfolioCreate } from "./portfolioInvalidation";
@@ -21,7 +22,8 @@ interface CreatePortfolioResponse {
 const useCreatePortfolio = () => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["portfolios"]],
     mutationFn: ({ name, currencyId, broker, accountLink }: CreatePortfolioRequest) =>
       api.post<CreatePortfolioResponse>(`/v1/portfolio/`, {
         name,

@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { FileUploader } from "@/components/ui/FileUploader";
+import { isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useImportManualAssets } from "@/lib/api/manual-asset/useManualAssetMutations";
 import { calendarDay } from "@/lib/manual-assets/asset-view";
 import {
@@ -91,8 +92,8 @@ export function ManualAssetImportFlow({ onClose, onImported }: ManualAssetImport
       const created = await importAssets.mutateAsync(validRows);
       setImportedCount(created.length);
       onImported?.(created.length);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(!isSaveUnconfirmedError(error));
     }
   };
 

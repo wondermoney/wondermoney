@@ -3,18 +3,20 @@ import { type EntityClass, type EntityData, type EntityManager, helper, type Pri
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import type { Currency } from '@entity/Currency';
-import { Transaction } from '@entity/Transaction';
+import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { loadRateTable, rateScope, type ResolvedRate, type ResolvingRateTable } from '@service/currency/exchange-rate';
 import { writeBankTransaction } from '@service/loan/loan-balance-guard';
 import { endRowsOnAccountBalance, isBankLinkedAccount } from '@service/transaction/balance-chain.service';
 import { createHouseholdMerchants, findHouseholdMerchants, merchantNamesOf } from '@service/transaction/household-merchant';
+import { followPayment, type PaymentAmount, paymentAmountOf } from '@service/transaction/paired-entry.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { type DedupCriteria, type ExistingTransactionMatch, matchedBranch } from '@service/transaction/transaction-dedup.service';
 import { lockTransactionRows, withAccountsLocked } from '@service/transaction/transaction-lock';
 import { splitAmong } from '@service/transaction/transaction-split.service';
 import { safeErrorReason } from '@utils/database-error';
 import logger from '@utils/logger';
+import { moneyEquals } from '@utils/money';
 
 /** How many rows of a bank's answer the sync looks up and stores at a time. */
 export const SYNC_BATCH_ROWS = 100;
@@ -66,8 +68,8 @@ class MerchantsMissing extends Error {
   constructor(readonly names: string[]) { super('The household has no merchant of these names'); }
 }
 
-/** A row whose write must lock the loans it repays first, so it can't be written with the others. */
-class LoansNotLocked extends Error {}
+/** A row whose write must lock the loans it repays, or the entry that follows its amount, first, so it can't be written with the others. */
+class LinksNotLocked extends Error {}
 
 /** How often a write starts over because a merchant it names was deleted since it was created. */
 const MAX_STARTS = 5;
@@ -101,7 +103,7 @@ class RowsById {
 /**
  * Some rows of one account's bank answer, read and written together: what a row is looked up in is
  * read once for all of them, and the rows with nothing special about them (a new row, or a stored one
- * that keeps its ids and moves no loan) are written in one database transaction. One the database refuses
+ * that keeps its ids and moves no loan or added entry) are written in one database transaction. One the database refuses
  * stores none of them, and each is then stored on its own, so a refused row is the only one missing.
  *
  * Every write locks the account and the rows first (`transaction-lock.ts`), reads them again and only
@@ -200,18 +202,18 @@ export class SyncedRowBatch<Outcome> {
     }
   }
 
-  /** Stores one row in a transaction of its own, which locks the loans it repays when it may move one. */
+  /** Stores one row in a transaction of its own, which locks the loans it repays and the entry added for it when it may move one. */
   async storeAlone(row: SyncedRow<Outcome>): Promise<Outcome> {
     let written: null | Transaction = null;
     let reviewed: number[] = [];
     const { existing } = row;
-    const alone = (loansLocked: boolean) => async (tx: EntityManager) => { [written = null] = (await this.write(tx, [row], loansLocked)).stored; };
+    const alone = (linksLocked: boolean) => async (tx: EntityManager) => { [written = null] = (await this.write(tx, [row], linksLocked)).stored; };
     try {
       await this.withMerchants(async () => {
         try {
           await this.transact(alone(false));
         } catch (error) {
-          if (!(error instanceof LoansNotLocked) || !existing) throw error;
+          if (!(error instanceof LinksNotLocked) || !existing) throw error;
           reviewed = await writeBankTransaction(this.ownEm(), this.input.tenantKey, existing.transactionKey, alone(true));
         }
       });
@@ -265,9 +267,9 @@ export class SyncedRowBatch<Outcome> {
 
   /**
    * Locks and reads the rows, decides each on what is stored now, and flushes. The rows written, in the
-   * order given; those `apart` need their loans locked first.
+   * order given; those `apart` need their loans, or the entry added for them, locked first.
    */
-  private async write(tx: EntityManager, rows: readonly SyncedRow<Outcome>[], loansLocked: boolean, setApart = false): Promise<{ apart: SyncedRow<Outcome>[]; stored: (null | Transaction)[] }> {
+  private async write(tx: EntityManager, rows: readonly SyncedRow<Outcome>[], linksLocked: boolean, setApart = false): Promise<{ apart: SyncedRow<Outcome>[]; stored: (null | Transaction)[] }> {
     const { tenantKey } = this.input;
     const keys = rows.flatMap((row) => row.existing?.transactionKey ?? []);
     await lockTransactionRows(tx, tenantKey, keys);
@@ -282,11 +284,12 @@ export class SyncedRowBatch<Outcome> {
     for (const row of rows) {
       const stored = row.existing ? byKey.get(row.existing.transactionKey) ?? null : null;
       const decision = await row.decide(tx, stored);
-      if (decision?.guarded && !loansLocked) {
-        if (!setApart) throw new LoansNotLocked();
+      const guarded = !linksLocked && decision !== null && (decision.guarded === true || movesAddedEntry(stored, decision.changes));
+      if (guarded) {
+        if (!setApart) throw new LinksNotLocked();
         apart.push(row);
       }
-      decided.push({ decision: decision?.guarded && !loansLocked ? null : decision, row: stored });
+      decided.push({ decision: guarded ? null : decision, row: stored });
     }
 
     const names = decided.flatMap(({ decision }) => decision?.merchantName ?? []);
@@ -294,8 +297,10 @@ export class SyncedRowBatch<Outcome> {
     const missing = names.filter((name) => { const { normalizedName } = merchantNamesOf(name); return normalizedName && !merchants.has(normalizedName); });
     if (missing.length > 0) throw new MerchantsMissing(missing);
 
+    const paid: { before: PaymentAmount; payment: Transaction }[] = [];
     const stored = decided.map(({ decision, row }) => {
       if (!decision) return null;
+      if (row && movesAddedEntry(row, decision.changes)) paid.push({ before: paymentAmountOf(row), payment: row });
       const { changes, merchantName } = decision;
       // A name with nothing left once normalized names no merchant (`findOrCreateHouseholdMerchant`).
       const values = ownReferences(tx, merchantName === undefined ? changes : { ...changes, transactionMerchantKey: merchants.get(merchantNamesOf(merchantName).normalizedName) });
@@ -304,6 +309,7 @@ export class SyncedRowBatch<Outcome> {
       return entity;
     });
     await tx.flush();
+    for (const { before, payment } of paid) await followPayment(tx, payment, before);
     if (stored.some(Boolean)) await endUnlinkedBankRows(tx, tenantKey, this.input.account.accountKey);
     return { apart, stored };
   }
@@ -317,6 +323,11 @@ export class SyncedRowBatch<Outcome> {
 export async function endUnlinkedBankRows(tx: EntityManager, tenantKey: number, accountKey: number): Promise<void> {
   const account = await tx.findOne(Account, { accountKey, deletedAt: null, tenantKey: { tenantKey } }, { filters: false, refresh: true });
   if (account && !isBankLinkedAccount(account)) await endRowsOnAccountBalance(tx, account, { $ne: null });
+}
+
+/** Whether the change moves the amount of a transfer a person linked, whose other side may be an entry that follows it (`paired-entry.service.ts`). */
+function movesAddedEntry(stored: null | Transaction, { settlementAmount }: EntityData<Transaction>): boolean {
+  return stored?.manualTransferRole === ManualTransferRole.OUTGOING && typeof settlementAmount === 'number' && !moneyEquals(settlementAmount, stored.settlementAmount ?? 0);
 }
 
 /** The household's merchant could not be created: fails the account, not the row. */

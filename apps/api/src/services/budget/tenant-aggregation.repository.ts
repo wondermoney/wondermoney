@@ -57,9 +57,9 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
    * The rows of one budget month per budget (`selector`) of every budget of the household the
    * member sees, whoever created it: the household's, and their own personal ones, never another
    * member's personal budget (`budget-visibility.ts`). Each row carries the days that month covers,
-   * and with rollover on `amountAvailable`: its budget plus last month's rollover. Only the rows the
-   * budget page shows: a subcategory with no live subcategories of its own, of this household or a
-   * system one.
+   * and with rollover on `amountAvailable`: its budget plus last month's rollover and the
+   * month's adjustment. Only the rows the budget page shows: a subcategory with no live
+   * subcategories of its own, of this household or a system one.
    */
   async loadBudgetAllocations(appuserKey: number, tenantKey: number, selector: BudgetMonthSelector): Promise<BudgetAllocationRow[]> {
     const budgets = await this.em.getConnection().execute<{ budgetKey: number; periodStartDay: number }[]>(
@@ -157,8 +157,11 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
    * member's currency, as a report shows them: a row settled in it at its settlement amount, any
    * other at the rate of its day, and a loan repayment's interest and fees likewise from the loan's
    * currency; with no rate the amount is null.
+   *
+   * `tagKeys` marks the rows carrying any of them (`hasTag`, as `buildTagWhere` reads the links)
+   * and leaves none out: a report compares the tagged rows, and counts its past months by them all.
    */
-  async loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange, timeZone: string): Promise<TransactionAggregationRow[]> {
+  async loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange, timeZone: string, tagKeys: readonly number[] = []): Promise<TransactionAggregationRow[]> {
     const [viewer] = await this.em.getConnection().execute<{ code: string; currencyKey: number }[]>(
       `select currency."currency_key" as "currencyKey", currency."code" as "code"
        from "appuser" viewer join "currency" currency on currency."currency_key" = viewer."currency_key"
@@ -175,8 +178,12 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
       tenantKey,
       viewerAppuserKey: appuserKey,
     });
+    const hasTagSql = tagKeys.length === 0 ? '' : `exists (
+           select 1 from "transaction_tag" link where link."transaction_key" = tx."transaction_key"
+             and link."tenant_key" = ? and link."tag_key" in (${tagKeys.map(() => '?').join(', ')})
+         ) as "hasTag",`;
     const rows = await this.em.getConnection().execute<StoredAggregationRow[]>(
-      `select
+      `select ${hasTagSql}
          tx."transaction_key" as "transactionKey", tx."transaction_date" as "transactionDate",
          tx."tenant_key" as "tenantKey", transaction_type."name" as "transactionType",
          -- The amount as a total in the member's currency reads it before any rate (the settlement
@@ -214,7 +221,7 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
        left join "currency" loan_currency on loan_currency."currency_key" = loan_definition."currency_key"
        where ${scope.sql}
        order by tx."transaction_key", line."appuser_transaction_category_key", line."transaction_split_key", loan."loan_repayment_link_key"`,
-      [tenantKey, tenantKey, ...scope.params],
+      [...(tagKeys.length === 0 ? [] : [tenantKey, ...tagKeys]), tenantKey, tenantKey, ...scope.params],
     );
     if (rows.length === 0) return [];
     const countedLoanCost = (row: StoredAggregationRow) => row.loanCost != null && !row.loanLinkDeleted && row.loanLinkTenantKey === tenantKey;

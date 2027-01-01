@@ -2,7 +2,7 @@ import { type EntityManager, type FilterQuery, LockMode, raw } from '@mikro-orm/
 
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
-import { lockTransactionRows } from '@service/transaction/transaction-lock';
+import { addedEntryOf, lockTransactionRows } from '@service/transaction/transaction-lock';
 import { BadRequestError, ConflictError, type ErrorCode } from '@utils/errors';
 
 import { loadLoanLedger } from './loan-balance';
@@ -137,18 +137,24 @@ export async function clearReviewThatFits(em: EntityManager, loans: readonly Loa
   return false;
 }
 
-/** Run `work` in a transaction that locks the loans `transactionKey` repays, then its row. One that starts over has done no work yet. */
+/**
+ * Run `work` in a transaction that locks the loans `transactionKey` repays, then its row, with the entry
+ * added for it as the other side of a transfer. One that starts over has done no work yet.
+ */
 async function withRepaidLoansLocked<T>(em: EntityManager, tenantKey: number, transactionKey: number, work: (tx: EntityManager, loans: Loan[]) => Promise<T>): Promise<T> {
   for (let restarts = 0; restarts <= MAX_RESTARTS; restarts += 1) {
     const done = await em.transactional(async (tx) => {
       const loans = await lockLoansRepaidBy(tx, tenantKey, transactionKey);
-      await lockTransactionRows(tx, tenantKey, [transactionKey]);
+      const entry = await addedEntryOf(tx, tenantKey, transactionKey);
+      await lockTransactionRows(tx, tenantKey, entry ? [transactionKey, entry.transactionKey] : [transactionKey]);
       if (await repaysUnlockedLoan(tx, tenantKey, transactionKey, loans)) return null;
+      const linked = await addedEntryOf(tx, tenantKey, transactionKey);
+      if (linked && linked.transactionKey !== entry?.transactionKey) return null;
       return { result: await work(tx, loans) };
     });
     if (done) return done.result;
   }
-  throw new ConflictError('The transaction was linked to a loan during the write. Try again');
+  throw new ConflictError('The transaction was linked during the write. Try again');
 }
 
 /** Run `change`, and tell which `loans` it takes further below zero on some date. */

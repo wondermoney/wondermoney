@@ -34,13 +34,17 @@ async function partnerOf(em: EntityManager, tenantKey: number, row: Transaction)
   return em.findOne(Transaction, { tenantKey: { tenantKey }, transferCounterpartKey: { transactionKey: row.transactionKey } }, { filters: false, populate: ['accountKey', 'transactionTypeKey'], refresh: true });
 }
 
-/** Clear what is left of the row's pair before it gets another: the link's column is unique. */
-export async function clearPair(em: EntityManager, actor: AccountActor, row: Transaction): Promise<void> {
+/**
+ * Clear what is left of the row's pair before it gets another: the link's column is unique. Returns the
+ * day of the row it frees: matching, which found the pair, gives that row its type back on that day.
+ */
+export async function clearPair(em: EntityManager, actor: AccountActor, row: Transaction): Promise<Date | undefined> {
   const partner = await partnerOf(em, actor.tenantKey, row);
-  if (!partner) return;
+  if (!partner) return undefined;
   if (!partner.deletedAt && partner.manualTransferRole === ManualTransferRole.MATCHED) await changeIncomingType(em, actor, partner, 'DEPOSIT');
   await em.flush();
   await clearLinks(em, actor.tenantKey, [row, partner]);
+  return partner.transactionDate;
 }
 
 /** Clear these rows' links as stored, whoever can see them, and on the loaded entities. */

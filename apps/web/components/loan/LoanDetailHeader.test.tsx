@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { LoanProjectionState } from "@wondermoney/shared/loan-term";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
 import { loanSummary } from "@/lib/loans/loan-summary";
@@ -12,7 +12,14 @@ import messages from "../../messages/en/loans.json";
 import LoanDetailHeader from "./LoanDetailHeader";
 
 vi.mock("@/components/ui/Link", () => ({ Link: () => null }));
-afterEach(cleanup);
+// A date shows its year only when that is not the running one.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-31T10:00:00Z"), toFake: ["Date"] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 const loan: LoanDetail = {
   annualInterestRateBps: 392,

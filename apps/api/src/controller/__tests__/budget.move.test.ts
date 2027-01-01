@@ -75,6 +75,19 @@ describe('moving a monthly category plan', () => {
     expect(await plans()).toEqual([0, 160]);
   });
 
+  it('counts an adjustment in what is left, never moves it, and refuses a snapshot without it', async () => {
+    const { body, budget, em, move, plans, source } = await setup();
+    const july = (await budgetRows(em, budget.budgetKey)).find(row => row.month === 7 && row.categoryKey.categoryKey === source.categoryKey)!;
+    july.adjustment = 40;
+    await em.flush();
+    await move().expect(409);
+    const adjusted = { ...body.source, adjustment: 40 };
+    await move({ amount: 61, source: adjusted }).expect(400);
+    await move({ amount: 60, source: adjusted }).expect(200);
+    expect(await plans()).toEqual([0, 160]);
+    expect((await budgetRows(db.em(), budget.budgetKey)).filter(row => row.adjustment != null).map(row => Number(row.adjustment))).toEqual([40]);
+  });
+
   it.each(['source', 'target'] as const)('rejects a yearly %s', async annual => {
     const { move, plans } = await setup({ annual });
     await move().expect(400);

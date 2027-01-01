@@ -23,7 +23,7 @@ import {
 import useAddBudgetCategory from "@/lib/api/budget/useAddBudgetCategory";
 import useCategories from "@/lib/api/category/useCategories";
 import useCreateCategory from "@/lib/api/category/useCreateCategory";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import { shouldAddCreatedCategoryToBudget } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { zOptionalLocaleNumber } from "@/lib/utils/number";
@@ -145,31 +145,48 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
   const color = useWatch({ control: methods.control, name: "color" });
   const isBudgetDisabled = !parentCategoryKey;
 
+  /** The category this form created and could not yet put in the budget: trying again reuses it. */
+  const [created, setCreated] = useState<{
+    categoryKey: number;
+    request: string;
+  }>();
+
   const onSubmit = useCallback(
     async (data: CategoryFormData) => {
       try {
         // First create the category
-        const createResponse = await useCreateCategoryMutation.mutateAsync({
+        const request = {
           name: data.name,
           color: data.color,
           icon: data.icon,
           parentCategoryKey: data.parentCategoryKey || undefined,
-        });
+        };
+        const requestKey = JSON.stringify(request);
+        let category = created;
+        if (category?.request !== requestKey) {
+          const { data: answer } =
+            await useCreateCategoryMutation.mutateAsync(request);
+          category = {
+            categoryKey: answer.category.categoryKey,
+            request: requestKey,
+          };
+          setCreated(category);
+        }
 
         // Add child categories with a positive budget to the current budget.
         // Parent categories are created for organization only and the API rejects
         // zero-budget template rows.
-        const categoryKey = createResponse.data?.category.categoryKey;
 
         if (shouldAddCreatedCategoryToBudget(data)) {
           await useAddBudgetCategoryMutation.mutateAsync({
             budgetKey: Number(budgetId),
-            categoryKey,
+            categoryKey: category.categoryKey,
             amountBudgeted: data.budgetAmount!,
             recurrency: data.recurrency,
           });
         }
 
+        setCreated(undefined);
         toast.success(t("toast-create-category-success"));
 
         // The category lists and every budget, the budget table's month among them.
@@ -185,6 +202,7 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
           recurrency: "MONTHLY",
         });
       } catch (error) {
+        if (isSaveUnconfirmedError(error)) return;
         if (isDemoReadOnlyError(error)) {
           toast.error(t("demo-read-only-title"), {
             description: t("demo-read-only-description"),
@@ -199,6 +217,7 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
       }
     },
     [
+      created,
       useCreateCategoryMutation,
       useAddBudgetCategoryMutation,
       queryClient,

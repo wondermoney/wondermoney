@@ -41,7 +41,7 @@ import { getBudgetTemplateByYearAndMonth } from "@/lib/api/budget/useBudgetTempl
 import useCreateBudget from "@/lib/api/budget/useCreateBudget";
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import useCategories from "@/lib/api/category/useCategories";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import {
   BUDGET_VISIBILITIES,
   type BudgetVisibility,
@@ -552,6 +552,7 @@ export function CalculatorBudgetHandoffReview({
       finished = true;
     } catch (error) {
       if (wroteChanges) setPartialSave(progress);
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),

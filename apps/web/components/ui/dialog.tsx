@@ -5,6 +5,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 import { CloseLabel } from "./close-label";
+import { InsideDialog } from "./inside-dialog";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -44,7 +45,7 @@ const DialogContent = React.forwardRef<
         )}
         {...props}
       >
-        {children}
+        <InsideDialog>{children}</InsideDialog>
         {/* Was a bare `size-4` icon: a ~16x16px target on the one control every
             modal needs, against the 44px floor this repo's own components/ui
             AGENTS.md mandates. It is now a real 44px button with a hover

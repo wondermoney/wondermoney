@@ -31,6 +31,7 @@ import { BalanceGrowthChart } from '@/features/account-insights/balance-growth-c
 import { MetricsStats, type MetricsSectionState } from '@/features/account-insights/metrics-stats'
 import type { RecentTransactionsSectionState } from '@/features/transactions/recent-transactions-section'
 import type { RecentTransactionRow } from '@/features/transactions/recent-transactions-view-model'
+import { recentTransactionTitle } from '@/features/transactions/transaction-title'
 import { InstallmentPlansSection, type InstallmentPlansSectionState } from '@/features/installments/installment-plans-section'
 
 import { canWriteAccount } from './account-access'
@@ -406,9 +407,7 @@ const dayOf = (row: RecentTransactionRow) => row.occurredAt && Number.isFinite(D
 function RecentRow({ row, previous, locale, index, accountMark: openingMark }: { row: RecentTransactionRow; previous?: RecentTransactionRow; locale: string; index: number; accountMark: EntityMarkSource }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
-  const title = row.kind === 'synthetic-initial-balance'
-    ? t('recentTransactions.initialBalance')
-    : row.displayName ?? t('recentTransactions.unavailableName')
+  const title = recentTransactionTitle(row, t)
   const date = row.occurredAt && Number.isFinite(Date.parse(row.occurredAt))
     ? formatTransactionDate(row.occurredAt, locale)
     : t('recentTransactions.unavailableDate')

@@ -644,6 +644,45 @@ describe('TransactionsScreen', () => {
       expect(view.queryByText('The selected transactions could not be changed. Try again')).toBeNull()
     })
 
+    const refuse = async (result: unknown, transaction: object = {}, props: object = {}) => {
+      const { view } = await renderLoaded([{ ...transactionFixture, ...transaction } as typeof transactionFixture], {}, { onEditAmount: jest.fn().mockResolvedValue(result), ...props })
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '45')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      return view
+    }
+    const repays = { loanKey: 7, loanKeys: [7], loanName: 'Car', principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
+
+    it('names the most an amount can be', async () => {
+      const view = await refuse({ max: 42.5, currency: 'EUR' })
+      expect(view.getByText('The amount can be €42.50 at most, the original amount.')).toBeOnTheScreen()
+    })
+
+    it('never rounds the most an amount can be up to one that is refused again', async () => {
+      const view = await refuse({ max: 12.345, currency: 'EUR' })
+      expect(view.getByText('The amount can be €12.34 at most, the original amount.')).toBeOnTheScreen()
+    })
+
+    it.each([
+      [[7], 'Open loan', /^This transaction pays a loan, .* Change the repayment in the loan first\.$/],
+      [[7, 7], 'Open loan', /^This transaction pays a loan, /],
+      // The other one may be another member's, and the one that refused.
+      [[7, 8], 'Open loans', /^This transaction pays several loans, .* If one is another member’s, only they can change it\.$/],
+    ])('sends a refused edit of a repayment to the loans %p', async (loanKeys, name, reason) => {
+      const onOpenLoan = jest.fn()
+      const view = await refuse('loan-repayment', { loanRepayment: { ...repays, loanKeys } }, { onOpenLoan })
+      expect(view.getByText(reason)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name }))
+      expect(onOpenLoan).toHaveBeenCalledWith([...new Set(loanKeys)])
+    })
+
+    it('offers no loan the reader cannot open', async () => {
+      const view = await refuse('loan-repayment', { loanRepayment: { ...repays, loanNameHidden: true } }, { onOpenLoan: jest.fn() })
+      expect(view.getByText(/^This transaction pays another member’s loan, /)).toBeOnTheScreen()
+      expect(view.queryByRole('button', { name: 'Open loan' })).toBeNull()
+    })
+
     it('says a refused review on the row it was asked for, open or not', async () => {
       const { view } = await renderLoaded([transactionFixture], {}, { onMarkReviewed: jest.fn().mockResolvedValue('network') })
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
@@ -1264,19 +1303,47 @@ describe('TransactionsScreen', () => {
       expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 }, incoming: { amount: 65.25 } })
     })
 
-    it('offers the incoming side again for a new destination, and says nothing when the question about the old one is closed', async () => {
-      const setTransfer = jest.fn().mockResolvedValue('dismissed')
-      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: 50, differentCurrency: false })
+    it('titles a transfer with no description in the list and its menu', async () => {
+      const { view } = await renderLoaded([{ ...transactionFixture, description: null, transactionMerchantKey: null, transactionTypeKey: { name: 'TRANSFER_IN' } }], {}, { onSetTransfer: jest.fn(), transferDestinations: destinations })
+      expect(view.getByRole('button', { name: /^Incoming transfer,/ })).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Incoming transfer' }))
+      expect(view.getByRole('menuitem', { name: 'Not a transfer' })).toBeOnTheScreen()
+    })
+
+    it('offers the incoming side again for a new destination, and keeps the typed amount when the question about the old one is cancelled', async () => {
+      const setTransfer = jest.fn().mockResolvedValueOnce('dismissed').mockResolvedValue('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: 50, differentCurrency: true })
       const sent = { ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: { key: 8, name: 'Savings pot', type: 'account' as const } }
       const { view } = await renderLoaded([sent], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: { ...destinations, accounts: [...destinations.accounts, { key: 9, name: 'Holidays' }] } })
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
       await fireEvent.press(view.getByRole('menuitem', { name: 'Where it went' }))
       await fireEvent.press(view.getByRole('radio', { name: 'Holidays' }))
       expect(preview).toHaveBeenCalledWith(41, 9)
+      await fireEvent.changeText(view.getByLabelText('Amount received (USD)'), '65.25')
       await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
-      expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: {} })
-      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      const request = { transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: { amount: 65.25 } }
+      expect(setTransfer.mock.calls).toEqual([[request]])
+      expect(view.getByLabelText('Amount received (USD)').props.value).toBe('65.25')
       expect(view.queryByText(/reviewResult|cancelled/)).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer.mock.calls).toEqual([[request], [request]])
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+    })
+
+    it.each(['Not specified', 'Holidays'])('goes back to the destinations when the question is cancelled after choosing %s, which needs no sheet of its own', async (choice) => {
+      const sent = { ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: { key: 8, name: 'Savings pot', type: 'account' as const } }
+      const { view } = await renderLoaded([sent], {}, { onSetTransfer: jest.fn().mockResolvedValue('dismissed'), onPreviewTransfer: jest.fn().mockResolvedValue({ kind: 'unavailable' }), transferDestinations: { ...destinations, accounts: [...destinations.accounts, { key: 9, name: 'Holidays' }] } })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Where it went' }))
+      await fireEvent.press(view.getByRole('radio', { name: choice }))
+      expect(await view.findByRole('radio', { name: 'Savings pot' })).toBeChecked()
+    })
+
+    it('opens no sheet when the question about undoing a transfer is cancelled', async () => {
+      const { view } = await renderLoaded([{ ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' } }], {}, { onSetTransfer: jest.fn().mockResolvedValue('dismissed'), transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Not a transfer' }))
+      expect(view.queryByTestId('transfer-destination-sheet')).not.toBeOnTheScreen()
     })
 
     it('says before saving that a deposit there needs a look, and still marks the transfer', async () => {

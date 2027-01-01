@@ -334,6 +334,8 @@ const recurringSeries = z.object({
 const recurringOccurrence = z.object({ amount: optionalDecimal, currency: currency.nullable(), date: timestamp, matchStatus: z.enum(['manual_added', 'manual_removed', 'matched', 'missed', 'predicted']), seriesId: id, transactionId: ref });
 
 const budget = z.object({
+  /** Whether the household chose it to count its goals; an older export has no choice. */
+  countsGoals: z.boolean().default(false),
   currency, description: text(10_000), id, memberId: ref, name: name(255), numAdults: z.number().int().min(0).max(1000), numDependents: z.number().int().min(0).max(1000),
   /** The member a personal budget belongs to (1.9); null, and in an older export, a household budget. */
   ownerMemberId: ref.default(null),
@@ -343,7 +345,10 @@ const budget = z.object({
   rolloverCarriesOverspend: z.boolean().default(true),
 });
 const budgetCategory = z.object({
-  accountIds: z.array(id).max(1000), amount: optionalDecimal, budgetId: id, categoryId: id, month: z.number().int().min(0).max(12), recurrency: z.enum(RECURRENCY).nullable(),
+  accountIds: z.array(id).max(1000),
+  /** The amount set for the month on top of its plan (1.35); null, and in an older export, none. */
+  adjustment: optionalDecimal.default(null),
+  amount: optionalDecimal, budgetId: id, categoryId: id, month: z.number().int().min(0).max(12), recurrency: z.enum(RECURRENCY).nullable(),
   /** Whether the month takes part in rollover (1.8); off otherwise. */
   rolloverEnabled: z.boolean().default(false),
   year: z.number().int().min(1900).max(9999),

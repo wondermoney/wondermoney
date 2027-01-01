@@ -14,6 +14,7 @@ import { AnalyticsInit } from "@/components/analytics/AnalyticsInit";
 import { CrashReportsInit } from "@/components/analytics/CrashReportsInit";
 import { SignupCompletionTracker } from "@/components/analytics/SignupCompletionTracker";
 import { HouseholdReadOnlyNotifier } from "@/components/household/HouseholdReadOnlyNotifier";
+import { SaveUnconfirmedNotifier } from "@/components/layout/SaveUnconfirmedNotifier";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AppToaster } from "@/components/ui/sonner-options";
 import { useAnalyticsConsent } from "@/lib/analytics/consent";
@@ -46,6 +47,7 @@ export function Providers(props: {
             analyticsEnabled={isAnalyticsEnabled() && consent === "granted"}
           />
           <HouseholdReadOnlyNotifier />
+          <SaveUnconfirmedNotifier />
           <ThemeProvider
             // The class feeds Tailwind's `dark:` variant; the data attribute
             // selects the dark token block in theme/globals.css.

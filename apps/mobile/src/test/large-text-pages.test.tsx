@@ -55,7 +55,7 @@ const recurring = () => (
   />
 )
 
-const category = { id: 1, name: 'Lebensmittel', icon: 'wallet', bgColor: '#eee', textColor: '#111', planned: 400, budgeted: 400, rawAmount: 400, spent: 386.2, remaining: 13.8, rolledOver: 0, overspent: false, progressPercentage: 96.55, recurrence: 'MONTHLY', children: [] } as unknown as BudgetCategoryViewModel
+const category = { id: 1, name: 'Lebensmittel', icon: 'wallet', bgColor: '#eee', textColor: '#111', planned: 400, budgeted: 400, rawAmount: 400, spent: 386.2, remaining: 13.8, rolledOver: 0, adjustment: 0, overspent: false, progressPercentage: 96.55, recurrence: 'MONTHLY', children: [] } as unknown as BudgetCategoryViewModel
 const budget = { id: 1, name: 'Haushalt', currencyCode: 'EUR', year: 2026, month: 12, categories: [category] } as unknown as BudgetViewModel
 const goal = { goalId: 1, name: 'Notgroschen', currencyCode: 'EUR', effectiveStatus: 'behind', monthlyShortfall: 500, targetAmount: 6000, availableAmount: 2415.1, meterPercentage: 40 } as unknown as GoalListItemViewModel
 /** A budget's month, its name in `period`, beside Month | Year. */

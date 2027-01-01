@@ -1,6 +1,6 @@
 import { createElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native'
+import { Keyboard, Platform, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native'
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
 import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
@@ -111,7 +111,7 @@ function NativeDatePicker(props: DateTimePickerProps) {
  * (or `null`) in state exactly as they did when this was a typed text field.
  *
  * iOS opens SwiftUI's graphical calendar inline under the field; Android opens
- * the Material 3 date dialog. Both are reached through `@expo/ui`'s
+ * the Material 3 date dialog. Opening either closes the keyboard. Both are reached through `@expo/ui`'s
  * datetime-picker layer, which already converts Material's UTC days to local
  * ones.
  */
@@ -235,7 +235,11 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
 
   const toggle = () => {
     if (disabled) return
-    if (!open) setDraft(initial())
+    if (!open) {
+      // The keyboard would cover iOS's calendar, and come back when Android's dialog closes.
+      Keyboard.dismiss()
+      setDraft(initial())
+    }
     setOpen((current) => !current)
   }
 
