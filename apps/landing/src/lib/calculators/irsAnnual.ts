@@ -51,10 +51,12 @@
 
 import {
   ANNUAL_IRS_BRACKETS_2026,
+  ANNUAL_IRS_BRACKETS_2027,
   annualBracketTaxCents,
   specificDeductionCents,
+  type AnnualIrsBrackets,
 } from "./payroll";
-import { IAS_2026_CENTS } from "./data/ias";
+import { IAS_2026_CENTS, IAS_2027_CENTS } from "./data/ias";
 import { irsJovemExemptionCents, validIrsJovem, type IrsJovemInput } from "./irsJovem";
 
 const CIRS = "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages";
@@ -89,22 +91,35 @@ interface DeductionBand {
   readonly limitCents: number;
 }
 
-export interface IrsAnnualTables {
-  readonly year: number;
-  /** The day every figure below was read on the official texts. */
-  readonly reviewed: string;
-  readonly iasCents: number;
+/** What the tax on one person's taxable income needs: arts. 68.º, 68.º-A and 70.º. */
+export interface IrsIncomeRules {
+  /** The annual brackets (art. 68.º, n.º 1). */
+  readonly brackets: AnnualIrsBrackets;
   /**
-   * Mínimo de existência (art. 70.º, n.º 1): the reference value is the larger of EUR 12 880 and
-   * 1,5 × 14 × IAS, and the abatement is not available at all above 2,2 × 14 × IAS per taxpayer
-   * (n.º 4, alínea a)).
+   * Mínimo de existência (art. 70.º, n.º 1): the reference value is the larger of a fixed amount
+   * (EUR 12 880 for 2026, EUR 13 580 for 2027) and 1,5 × 14 × IAS, and the abatement is not
+   * available at all above 2,2 × 14 × IAS per taxpayer.
    */
   readonly minimumExistence: {
     readonly referenceCents: number;
     readonly exclusionPerTaxpayerCents: number;
   };
   readonly generalExpenses: DeductionBand;
-  /** The same deduction in a single-parent household (art. 78.º-B, n.º 9). */
+  /** Solidarity surcharge (art. 68.º-A), on the part of the taxable income above each step. */
+  readonly solidarity: {
+    readonly fromCents: number;
+    readonly topFromCents: number;
+    readonly lowBp: number;
+    readonly highBp: number;
+  };
+}
+
+export interface IrsAnnualTables extends IrsIncomeRules {
+  readonly year: number;
+  /** The day every figure below was read on the official texts. */
+  readonly reviewed: string;
+  readonly iasCents: number;
+  /** The general family expenses deduction in a single-parent household (art. 78.º-B, n.º 9). */
   readonly generalExpensesSingleParent: DeductionBand;
   readonly health: DeductionBand;
   readonly education: DeductionBand;
@@ -141,19 +156,10 @@ export interface IrsAnnualTables {
   /** The cap rises 5 % per dependant from the third one (art. 78.º, n.º 8), in basis points. */
   readonly capBoostPerDependantBp: number;
   readonly capBoostFromDependants: number;
-  /** Solidarity surcharge (art. 68.º-A), on the part of the taxable income above each step. */
-  readonly solidarity: {
-    readonly fromCents: number;
-    readonly topFromCents: number;
-    readonly lowBp: number;
-    readonly highBp: number;
-  };
 }
 
 /** The first bracket of the annual table (art. 68.º), which several deductions are keyed to. */
 export const FIRST_BRACKET_UP_TO_CENTS = ANNUAL_IRS_BRACKETS_2026[0].upToCents;
-/** The rate of that first bracket, in basis points. */
-export const FIRST_BRACKET_RATE_BP = ANNUAL_IRS_BRACKETS_2026[0].rateBp;
 /** The income band over which the art. 78.º-E limits taper, and the one art. 78.º, n.º 7 uses. */
 const LOW_INCOME_TAPER_CEILING_CENTS = 3_000_000;
 const DEDUCTION_CAP_TAPER_START_CENTS = 8_000_000;
@@ -162,6 +168,7 @@ export const IRS_ANNUAL_TABLES_2026: IrsAnnualTables = {
   year: 2026,
   reviewed: "2026-12-01",
   iasCents: IAS_2026_CENTS,
+  brackets: ANNUAL_IRS_BRACKETS_2026,
   minimumExistence: {
     referenceCents: Math.max(1_288_000, 21 * IAS_2026_CENTS),
     exclusionPerTaxpayerCents: Math.round(30.8 * IAS_2026_CENTS),
@@ -194,6 +201,24 @@ export const IRS_ANNUAL_TABLES_2026: IrsAnnualTables = {
 };
 
 /**
+ * The same rules for income from 1 January 2027, read on 2027-01-01 in Lei n.º 71-D/2026, de 31 de
+ * dezembro, art. 92.º, which rewrites arts. 68.º, 68.º-A and 70.º: the surcharge starts at
+ * EUR 89 995 and the fixed reference value is EUR 13 580, above 1,5 × 14 × IAS (EUR 11 663,19).
+ * Art. 70.º, n.os 2 to 6 only move to n.os 3 to 7, and a new n.º 2 covers the autonomous regions.
+ * Art. 78.º-B (EUR 250) isn't amended. The rest of the 2027 settlement isn't here: this calculator
+ * stays on the income of 2026, declared in 2027.
+ */
+export const IRS_INCOME_RULES_2027: IrsIncomeRules = {
+  brackets: ANNUAL_IRS_BRACKETS_2027,
+  minimumExistence: {
+    referenceCents: Math.max(1_358_000, 21 * IAS_2027_CENTS),
+    exclusionPerTaxpayerCents: Math.round(30.8 * IAS_2027_CENTS),
+  },
+  generalExpenses: { rateBp: 3500, limitCents: 25_000 },
+  solidarity: { fromCents: 8_999_500, topFromCents: 25_000_000, lowBp: 250, highBp: 500 },
+};
+
+/**
  * The abatement for the minimum existence (art. 70.º, n.º 2), in cents: the reference value less
  * the specific deduction and the general-expenses limit at the first bracket's rate, taken down
  * by 2,60 (or 1,35 past the band's ceiling) for each euro above the reference value. It is never
@@ -203,17 +228,19 @@ export const IRS_ANNUAL_TABLES_2026: IrsAnnualTables = {
 export function minimumExistenceAbatementCents(
   grossCents: number,
   specificCents: number,
-  tables: IrsAnnualTables = IRS_ANNUAL_TABLES_2026,
+  rules: IrsIncomeRules = IRS_ANNUAL_TABLES_2026,
 ): number {
   const ceiling = grossCents - specificCents;
   if (ceiling <= 0) return 0;
-  if (grossCents > tables.minimumExistence.exclusionPerTaxpayerCents) return 0;
+  if (grossCents > rules.minimumExistence.exclusionPerTaxpayerCents) return 0;
 
-  const reference = tables.minimumExistence.referenceCents;
+  const reference = rules.minimumExistence.referenceCents;
+  const firstBracket = rules.brackets[0];
+  const firstBracketCents = firstBracket.upToCents ?? 0;
   // The general-expenses limit expressed as income at the first bracket's rate (art. 70.º, n.º 2).
-  const generalLimitIncome = (tables.generalExpenses.limitCents * 10_000) / FIRST_BRACKET_RATE_BP;
+  const generalLimitIncome = (rules.generalExpenses.limitCents * 10_000) / firstBracket.rateBp;
   const bandCeiling =
-    reference - generalLimitIncome / 3.6 + FIRST_BRACKET_UP_TO_CENTS / 3.6;
+    reference - generalLimitIncome / 3.6 + firstBracketCents / 3.6;
 
   let abatement: number;
   if (grossCents <= reference) {
@@ -221,7 +248,7 @@ export function minimumExistenceAbatementCents(
   } else if (grossCents <= bandCeiling) {
     abatement = reference - 2.6 * (grossCents - reference) - specificCents - generalLimitIncome;
   } else {
-    abatement = bandCeiling - FIRST_BRACKET_UP_TO_CENTS - 1.35 * (grossCents - bandCeiling) - specificCents;
+    abatement = bandCeiling - firstBracketCents - 1.35 * (grossCents - bandCeiling) - specificCents;
   }
 
   return Math.max(0, Math.min(Math.round(abatement), ceiling));
@@ -320,9 +347,9 @@ export function deductionLimitCents(
 /** The solidarity surcharge on a taxable income (art. 68.º-A), in cents. */
 export function solidaritySurchargeCents(
   coletavelCents: number,
-  tables: IrsAnnualTables = IRS_ANNUAL_TABLES_2026,
+  rules: IrsIncomeRules = IRS_ANNUAL_TABLES_2026,
 ): number {
-  const { fromCents, topFromCents, lowBp, highBp } = tables.solidarity;
+  const { fromCents, topFromCents, lowBp, highBp } = rules.solidarity;
   if (coletavelCents <= fromCents) return 0;
   const low = Math.min(coletavelCents, topFromCents) - fromCents;
   const high = Math.max(0, coletavelCents - topFromCents);
@@ -621,7 +648,7 @@ function settle(options: {
   const scale = quotient ? 2 : 1;
   // Art. 68.º alone: the deductions from tax come off this, and art. 68.º-A is added afterwards.
   const coletaCents = progressionIncomeCents > 0
-    ? Math.round(annualBracketTaxCents(bracketIncomeCents) * scale * taxableIncomeCents / progressionIncomeCents) : 0;
+    ? Math.round(annualBracketTaxCents(bracketIncomeCents, tables.brackets) * scale * taxableIncomeCents / progressionIncomeCents) : 0;
 
   const cuts: Array<{ field: CappedDeductionField; requestedCents: number; appliedCents: number }> = [];
   const deductionOf = (

@@ -8884,13 +8884,13 @@ self.__WM_TRANSLATIONS__.en = {
       "payrollTitle": "Monthly withholding comparison",
       "annualNote": "Same actual withholding in both scenarios. A negative tax difference reduces the annual bill; the refund also depends on what was withheld. Elect IRS Jovem in the annual return.",
       "payrollNote": "A negative difference means less withheld and more take-home pay, with the same Social Security. Ask your employer to apply IRS Jovem and state your income year. This is an advance, not the annual tax saving.",
-      "guideTitle": "IRS Jovem in 2026",
-      "eligibility": "Up to age 35 on 31 December and the first ten counted income years: 100% exempt in year 1, 75% in years 2–4, 50% in years 5–7 and 25% in years 8–10. The exemption itself is capped at {{cap}} per person in 2026 (55 × IAS). Choosing it for the first time does not reset your income year.",
+      "guideTitle": "IRS Jovem in 2026 and 2027",
+      "eligibility": "Up to age 35 on 31 December and the first ten counted income years: 100% exempt in year 1, 75% in years 2–4, 50% in years 5–7 and 25% in years 8–10. The exemption itself is capped at {{cap}} per person for 2026 income and {{cap2027}} for 2027 income (55 × IAS). Choosing it for the first time does not reset your income year.",
       "annualMethod": "Annual settlement: exempt income still determines the average tax rate (arts. 12.º-B and 22.º). Deduct the category A specific deduction from the non-exempt share, capped at that share. Apply the rate on taxable plus exempt income only to taxable income; then apply tax deductions. For a joint return, include both holders before the divisor of two. Supported here: mainland residents with category A income only, 2026 income filed in 2027.",
-      "payrollMethod": "Payroll: determine the effective withholding rate on the full remuneration, rounded to two decimal places in percent, then apply it to the non-exempt share. The exemption per full payment is capped at {{monthlyCap}} (55 × IAS ÷ 14); final withholding rounds down to whole euros. Holiday and Christmas allowances are taxed separately, including proportionally in twelfths. Supported here: regular category A pay from one employer in 2026, with the selected region’s tables; irregular pay, multiple employers and the exceptional November adjustment are excluded.",
+      "payrollMethod": "Payroll: determine the effective withholding rate on the full remuneration, rounded to two decimal places in percent, then apply it to the non-exempt share. The exemption per full payment is capped at {{monthlyCap}} in 2026 and {{monthlyCap2027}} in 2027 (55 × IAS ÷ 14); final withholding rounds down to whole euros. Holiday and Christmas allowances are taxed separately, including proportionally in twelfths. Supported here: regular category A pay from one employer in 2026, with the selected region’s tables; irregular pay, multiple employers and the exceptional November adjustment are excluded. The calculator stays on 2026 until the 2027 withholding tables are published.",
       "annualExample": "Example: age 25, income year 5, {{gross}} gross income and {{ss}} Social Security, without dependants or tax deductions. Exempt: {{exempt}}; specific deduction: {{specific}}; taxable: {{taxable}}. The rate is determined on {{progression}}. Annual IRS is {{young}}, compared with {{standard}} without IRS Jovem.",
       "payrollExample": "Example: age 25, income year 2, single, no dependants, mainland, {{gross}} gross salary × 14 and no meal allowance. Standard monthly withholding is {{standard}}. Its effective rate of {{rate}} applies to {{taxable}} after the 75% exemption: IRS Jovem withholding is {{young}} after rounding down; take-home pay is {{net}}. Social Security stays {{ss}}.",
-      "reviewed": "Rules checked on {{date}}. Sources: CIRS, AT withholding instructions and IRS Jovem leaflet, and the 2026 IAS order.",
+      "reviewed": "Rules checked on {{date}} and the 2027 limit on {{date2027}}. Sources: CIRS, AT withholding instructions and IRS Jovem leaflet, and the 2026 and 2027 IAS orders.",
       "appLink": "Plan the difference in WonderMoney"
     },
     "cryptoTax": {
@@ -9221,6 +9221,7 @@ self.__WM_TRANSLATIONS__.en = {
       "nextStepDescription": "Freelance income moves from month to month. Put IRS, Social Security and the accountant in a WonderMoney budget and see what is left each month.",
       "nextStepCta": "Plan your freelance budget",
       "fields": {
+        "incomeYear": "Income year",
         "revenue": "Annual revenue, without VAT",
         "activity": "Activity",
         "expenses": "Business expenses on e-fatura",
@@ -9299,6 +9300,8 @@ self.__WM_TRANSLATIONS__.en = {
           "irs": "IRS",
           "socialSecurity": "Social Security"
         },
+        "incomeYearTerm": "Income year",
+        "incomeYearBody": "The calculator uses the rules of the year you choose. This guide shows those of {{year}}. For 2026 income it uses that year's brackets, the IAS of {{ias2026}}, the solidarity surcharge above {{surchargeFrom2026}} and a Social Security base of at most {{maxBase2026}} a month.",
         "coefficientTerm": "Coefficient",
         "coefficientBody": "The simplified regime taxes a fixed share of the revenue (CIRS art. 31, n.º 1): {{coefficient}} for the professions in the art. 151 table, {{services}} for other services and {{sales}} for sales of goods and restaurant and hotel services. In the year the activity starts and the next, the {{coefficient}} and {{services}} coefficients are cut by 50% and 25% (n.º 10), unless you also have employment or pension income that year. The cut does not apply after closing an activity less than five years before (n.º 11); the calculator assumes you did not.",
         "contributionsTerm": "Contributions above 10%",
@@ -9308,7 +9311,7 @@ self.__WM_TRANSLATIONS__.en = {
         "organisedTerm": "Organised accounting",
         "organisedBody": "With organised accounting (CIRS arts. 28 and 32) the taxable profit is the revenue less the documented expenses, here with a simplified treatment: no depreciation and no other adjustment. The accountant's fee is a business expense too, so it comes off the profit. You can opt for it when you open the activity, or by the end of March for that year.",
         "socialSecurityTerm": "Social Security",
-        "socialSecurityBody": "In the simplified regime an independent worker pays {{rate}} on {{serviceShare}} of the services ({{goodsShare}} for sales, restaurants and hotels), declared every quarter: at least {{minimum}} a month, on a base of at most {{maxBase}} a month (Código Contributivo arts. 162 and 163). The calculator spreads the year's revenue evenly over the quarters. With organised accounting the monthly base is a twelfth of the taxable profit, at least {{minBase}} (1.5 × IAS) and at most {{maxBase}}. The law takes the previous year's profit; the calculator uses the same year's as a proxy. After the yearly notice you can ask to declare quarterly instead (art. 164, n.º 3).",
+        "socialSecurityBody": "In the simplified regime an independent worker pays {{rate}} on {{serviceShare}} of the services ({{goodsShare}} for sales, restaurants and hotels), declared every quarter: at least {{minimum}} a month, on a base of at most {{maxBase}} a month (Código Contributivo arts. 162 and 163). The calculator spreads the year's revenue evenly over the quarters. With organised accounting the monthly base is a twelfth of the taxable profit, at least {{minBase}} and at most {{maxBase}}. The minimum is 1.5 × the 2026 IAS, because the base for 2027 was set in October 2026 (art. 163, n.º 3). The law takes the previous year's profit; the calculator uses the same year's as a proxy. After the yearly notice you can ask to declare quarterly instead (art. 164, n.º 3).",
         "firstYearTerm": "First year",
         "firstYearBody": "A first activity owes no Social Security until the first day of the 12th month after it starts (Código Contributivo art. 145): the calculator counts none in the first year and a full year in the second, as when you start in January. Employees and pensioners can be exempt or pay less; the calculator leaves that out.",
         "irsTerm": "IRS",
@@ -9322,10 +9325,12 @@ self.__WM_TRANSLATIONS__.en = {
         "sourceArt28": "Portal das Finanças: CIRS art. 28 (simplified regime and organised accounting)",
         "sourceArt31": "Portal das Finanças: CIRS art. 31 (coefficients and the 15% rule)",
         "sourceArt32": "Portal das Finanças: CIRS art. 32 (profit under organised accounting)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92 (brackets, solidarity surcharge and minimum existence for 2027)",
         "sourceArt68": "Portal das Finanças: CIRS art. 68 (IRS brackets)",
         "sourceArt70": "Portal das Finanças: CIRS art. 70 (minimum existence)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (arts. 145, 162 and 163)",
         "sourceSocialSecurityGuide": "Segurança Social: practical guide for independent workers",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS for 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS for 2026)",
         "reviewed": "Rules for {{year}} income, checked on {{reviewed}}."
       }

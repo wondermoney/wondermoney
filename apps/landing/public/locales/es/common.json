@@ -8882,13 +8882,13 @@
       "payrollTitle": "Comparación de la retención mensual",
       "annualNote": "La retención real es igual en ambos escenarios. Una diferencia negativa reduce el impuesto anual; la devolución también depende de lo retenido. Elige IRS Jovem en la declaración anual.",
       "payrollNote": "Una diferencia negativa significa menos retención y más sueldo neto, con la misma Seguridad Social. Pide a tu empresa que aplique IRS Jovem e indica tu año de ingresos. Es un anticipo, no el ahorro fiscal anual.",
-      "guideTitle": "IRS Jovem en 2026",
-      "eligibility": "Hasta los 35 años a 31 de diciembre y durante los diez primeros años computables de ingresos: exención del 100% en el año 1, 75% en los años 2–4, 50% en los años 5–7 y 25% en los años 8–10. La propia exención se limita a {{cap}} por persona en 2026 (55 × IAS). Elegirlo por primera vez no reinicia la cuenta.",
+      "guideTitle": "IRS Jovem en 2026 y 2027",
+      "eligibility": "Hasta los 35 años a 31 de diciembre y durante los diez primeros años computables de ingresos: exención del 100% en el año 1, 75% en los años 2–4, 50% en los años 5–7 y 25% en los años 8–10. La propia exención se limita a {{cap}} por persona para los ingresos de 2026 y a {{cap2027}} para los de 2027 (55 × IAS). Elegirlo por primera vez no reinicia la cuenta.",
       "annualMethod": "Liquidación anual: los ingresos exentos siguen determinando el tipo medio (arts. 12.º-B y 22.º). Resta la deducción específica de categoría A a la parte no exenta, hasta su importe. Aplica el tipo de la renta imponible más la exenta solo a la imponible; después se aplican las deducciones de cuota. En conjunta, incluye ambos titulares antes de dividir entre dos. Alcance: residentes en Portugal continental con solo categoría A, ingresos de 2026 declarados en 2027.",
-      "payrollMethod": "Nómina: calcula el tipo efectivo sobre la remuneración completa, redondeado a dos decimales porcentuales, y aplícalo a la parte no exenta. La exención por paga completa se limita a {{monthlyCap}} (55 × IAS ÷ 14); la retención final se redondea al euro inferior. Las pagas de vacaciones y Navidad tributan por separado, también proporcionalmente en doceavas partes. Alcance: salario regular de categoría A de una empresa en 2026, con las tablas de la región elegida; se excluyen pagos irregulares, varias empresas y el ajuste excepcional de noviembre.",
+      "payrollMethod": "Nómina: calcula el tipo efectivo sobre la remuneración completa, redondeado a dos decimales porcentuales, y aplícalo a la parte no exenta. La exención por paga completa se limita a {{monthlyCap}} en 2026 y a {{monthlyCap2027}} en 2027 (55 × IAS ÷ 14); la retención final se redondea al euro inferior. Las pagas de vacaciones y Navidad tributan por separado, también proporcionalmente en doceavas partes. Alcance: salario regular de categoría A de una empresa en 2026, con las tablas de la región elegida; se excluyen pagos irregulares, varias empresas y el ajuste excepcional de noviembre. La calculadora sigue en 2026 hasta que se publiquen las tablas de retención de 2027.",
       "annualExample": "Ejemplo: 25 años, año 5 de ingresos, {{gross}} brutos y {{ss}} de Seguridad Social, sin dependientes ni deducciones de cuota. Exento: {{exempt}}; deducción específica: {{specific}}; imponible: {{taxable}}. El tipo se determina sobre {{progression}}. IRS anual: {{young}}, frente a {{standard}} sin IRS Jovem.",
       "payrollExample": "Ejemplo: 25 años, año 2 de ingresos, soltero sin dependientes, Portugal continental, {{gross}} brutos × 14 y sin ayuda de comida. Retención mensual normal: {{standard}}. Su tipo efectivo del {{rate}} se aplica a {{taxable}} tras la exención del 75%: con IRS Jovem se retienen {{young}} al redondear hacia abajo; neto: {{net}}. Seguridad Social: {{ss}}.",
-      "reviewed": "Reglas verificadas el {{date}}. Fuentes: CIRS, instrucciones de retención y folleto IRS Jovem de la AT, y orden del IAS de 2026.",
+      "reviewed": "Reglas verificadas el {{date}} y límite de 2027 el {{date2027}}. Fuentes: CIRS, instrucciones de retención y folleto IRS Jovem de la AT, y órdenes del IAS de 2026 y 2027.",
       "appLink": "Planificar la diferencia en WonderMoney"
     },
     "cryptoTax": {
@@ -9219,6 +9219,7 @@
       "nextStepDescription": "Con recibos verdes, los ingresos cambian de un mes a otro. Pon el IRS, la Seguridad Social y el gestor en un presupuesto de WonderMoney y mira lo que queda cada mes.",
       "nextStepCta": "Planificar tu presupuesto de autónomo",
       "fields": {
+        "incomeYear": "Año de los ingresos",
         "revenue": "Facturación anual, sin IVA",
         "activity": "Actividad",
         "expenses": "Gastos de la actividad en e-fatura",
@@ -9297,6 +9298,8 @@
           "irs": "IRS",
           "socialSecurity": "Seguridad Social"
         },
+        "incomeYearTerm": "Año de los ingresos",
+        "incomeYearBody": "La calculadora usa las reglas del año que elijas. Esta guía muestra las de {{year}}. Para los ingresos de 2026 cuentan los tramos de ese año, el IAS de {{ias2026}}, la tasa adicional de solidaridad por encima de {{surchargeFrom2026}} y una base para la Seguridad Social de como máximo {{maxBase2026}} al mes.",
         "coefficientTerm": "Coeficiente",
         "coefficientBody": "El régimen simplificado grava una parte fija de la facturación (CIRS, art. 31, n.º 1): {{coefficient}} en las profesiones de la tabla del art. 151, {{services}} en los demás servicios y {{sales}} en las ventas de mercancías y los servicios de restauración y hostelería. En el año de inicio de la actividad y en el siguiente, los coeficientes de {{coefficient}} y {{services}} bajan un 50 % y un 25 % (n.º 10), salvo que ese año también tengas ingresos del trabajo por cuenta ajena o pensiones. La reducción no se aplica si cerraste una actividad hace menos de cinco años (n.º 11); la calculadora supone que no.",
         "contributionsTerm": "Cotizaciones por encima del 10 %",
@@ -9306,7 +9309,7 @@
         "organisedTerm": "Contabilidad organizada",
         "organisedBody": "En la contabilidad organizada (CIRS, arts. 28 y 32) el beneficio imponible es la facturación menos los gastos documentados, aquí con un tratamiento simplificado: sin amortizaciones ni otros ajustes. Los honorarios del gestor también son un gasto de la actividad, así que se restan del beneficio. Puedes optar por ella al iniciar la actividad o hasta finales de marzo, para ese año.",
         "socialSecurityTerm": "Seguridad Social",
-        "socialSecurityBody": "En el régimen simplificado, el trabajador independiente paga el {{rate}} sobre el {{serviceShare}} de los servicios (el {{goodsShare}} en ventas, restauración y hostelería), declarados cada trimestre: como mínimo {{minimum}} al mes, sobre una base de como máximo {{maxBase}} al mes (Código Contributivo, arts. 162 y 163). La calculadora reparte la facturación del año por igual entre los trimestres. En la contabilidad organizada la base mensual es una doceava parte del beneficio imponible, como mínimo {{minBase}} (1,5 × IAS) y como máximo {{maxBase}}. La ley usa el beneficio del año anterior; la calculadora usa el del mismo año como aproximación. Tras la notificación anual puedes pedir pasar a la declaración trimestral (art. 164, n.º 3).",
+        "socialSecurityBody": "En el régimen simplificado, el trabajador independiente paga el {{rate}} sobre el {{serviceShare}} de los servicios (el {{goodsShare}} en ventas, restauración y hostelería), declarados cada trimestre: como mínimo {{minimum}} al mes, sobre una base de como máximo {{maxBase}} al mes (Código Contributivo, arts. 162 y 163). La calculadora reparte la facturación del año por igual entre los trimestres. En la contabilidad organizada la base mensual es una doceava parte del beneficio imponible, como mínimo {{minBase}} y como máximo {{maxBase}}. El mínimo es 1,5 × el IAS de 2026, porque la base para 2027 se fijó en octubre de 2026 (art. 163, n.º 3). La ley usa el beneficio del año anterior; la calculadora usa el del mismo año como aproximación. Tras la notificación anual puedes pedir pasar a la declaración trimestral (art. 164, n.º 3).",
         "firstYearTerm": "Primer año",
         "firstYearBody": "En una primera actividad no hay cotizaciones hasta el primer día del 12.º mes tras el inicio (Código Contributivo, art. 145): la calculadora no cuenta ninguna el primer año y cuenta el segundo año entero, como cuando empiezas en enero. Los trabajadores por cuenta ajena y los pensionistas pueden estar exentos o pagar menos; la calculadora lo deja fuera.",
         "irsTerm": "IRS",
@@ -9320,10 +9323,12 @@
         "sourceArt28": "Portal das Finanças: CIRS, art. 28 (régimen simplificado y contabilidad organizada)",
         "sourceArt31": "Portal das Finanças: CIRS, art. 31 (coeficientes y regla del 15 %)",
         "sourceArt32": "Portal das Finanças: CIRS, art. 32 (beneficio en la contabilidad organizada)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92 (tramos, tasa adicional de solidaridad y mínimo de existencia de 2027)",
         "sourceArt68": "Portal das Finanças: CIRS, art. 68 (tramos del IRS)",
         "sourceArt70": "Portal das Finanças: CIRS, art. 70 (mínimo de existencia)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (arts. 145, 162 y 163)",
         "sourceSocialSecurityGuide": "Segurança Social: guía práctica de los trabajadores independientes",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS de 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS de 2026)",
         "reviewed": "Reglas para los ingresos de {{year}}, comprobadas el {{reviewed}}."
       }

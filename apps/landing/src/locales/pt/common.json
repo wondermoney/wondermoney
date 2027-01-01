@@ -8884,13 +8884,13 @@
       "payrollTitle": "Comparação da retenção mensal",
       "annualNote": "A retenção efetivamente paga é igual nos dois cenários. Uma diferença negativa reduz o imposto anual; o reembolso depende também do que foi retido. Opta pelo IRS Jovem na declaração anual.",
       "payrollNote": "Uma diferença negativa significa menos retenção e mais salário líquido, com a mesma Segurança Social. Pede à entidade empregadora a aplicação do IRS Jovem e indica o ano de rendimentos. É um adiantamento, não a poupança no imposto anual.",
-      "guideTitle": "IRS Jovem em 2026",
-      "eligibility": "Até 35 anos a 31 de dezembro e nos primeiros dez anos de rendimentos que contam: isenção de 100% no ano 1, 75% nos anos 2–4, 50% nos anos 5–7 e 25% nos anos 8–10. A própria isenção tem o limite de {{cap}} por titular em 2026 (55 × IAS). A primeira opção não reinicia a contagem dos anos.",
+      "guideTitle": "IRS Jovem em 2026 e 2027",
+      "eligibility": "Até 35 anos a 31 de dezembro e nos primeiros dez anos de rendimentos que contam: isenção de 100% no ano 1, 75% nos anos 2–4, 50% nos anos 5–7 e 25% nos anos 8–10. A própria isenção tem o limite de {{cap}} por titular para os rendimentos de 2026 e de {{cap2027}} para os de 2027 (55 × IAS). A primeira opção não reinicia a contagem dos anos.",
       "annualMethod": "Liquidação anual: o rendimento isento continua a determinar a taxa média (arts. 12.º-B e 22.º). Deduz a dedução específica da categoria A à parte não isenta, até ao valor dessa parte. Aplica a taxa do rendimento coletável mais o isento apenas ao coletável; depois aplicam-se as deduções à coleta. Na tributação conjunta, inclui ambos os titulares antes do divisor dois. Abrangido aqui: residentes no continente com apenas categoria A, rendimentos de 2026 declarados em 2027.",
-      "payrollMethod": "Salário: determina a taxa efetiva de retenção sobre a remuneração total, arredondada a duas casas decimais em percentagem, e aplica-a à parte não isenta. A isenção por remuneração completa tem o limite de {{monthlyCap}} (55 × IAS ÷ 14); a retenção final arredonda para o euro inferior. Os subsídios de férias e de Natal têm retenção autónoma, também proporcionalmente em duodécimos. Abrangido aqui: salário regular da categoria A de uma entidade em 2026, com as tabelas da região escolhida; ficam de fora remunerações irregulares, várias entidades e o ajuste excecional de novembro.",
+      "payrollMethod": "Salário: determina a taxa efetiva de retenção sobre a remuneração total, arredondada a duas casas decimais em percentagem, e aplica-a à parte não isenta. A isenção por remuneração completa tem o limite de {{monthlyCap}} em 2026 e de {{monthlyCap2027}} em 2027 (55 × IAS ÷ 14); a retenção final arredonda para o euro inferior. Os subsídios de férias e de Natal têm retenção autónoma, também proporcionalmente em duodécimos. Abrangido aqui: salário regular da categoria A de uma entidade em 2026, com as tabelas da região escolhida; ficam de fora remunerações irregulares, várias entidades e o ajuste excecional de novembro. A calculadora fica em 2026 até saírem as tabelas de retenção de 2027.",
       "annualExample": "Exemplo: 25 anos, 5.º ano de rendimentos, {{gross}} brutos e {{ss}} de Segurança Social, sem dependentes nem deduções à coleta. Isenção: {{exempt}}; dedução específica: {{specific}}; coletável: {{taxable}}. A taxa determina-se sobre {{progression}}. O IRS anual é {{young}}, face a {{standard}} sem IRS Jovem.",
       "payrollExample": "Exemplo: 25 anos, 2.º ano de rendimentos, solteiro, sem dependentes, continente, salário bruto de {{gross}} × 14 e sem subsídio de alimentação. A retenção mensal normal é {{standard}}. A taxa efetiva de {{rate}} aplica-se a {{taxable}} após a isenção de 75%: a retenção com IRS Jovem é {{young}} após arredondar para baixo; o líquido é {{net}}. A Segurança Social mantém-se em {{ss}}.",
-      "reviewed": "Regras verificadas em {{date}}. Fontes: CIRS, instruções de retenção e folheto IRS Jovem da AT, e portaria do IAS de 2026.",
+      "reviewed": "Regras verificadas em {{date}} e limite de 2027 em {{date2027}}. Fontes: CIRS, instruções de retenção e folheto IRS Jovem da AT, e portarias do IAS de 2026 e 2027.",
       "appLink": "Planear a diferença no WonderMoney"
     },
     "cryptoTax": {
@@ -9221,6 +9221,7 @@
       "nextStepDescription": "Nos recibos verdes, o rendimento muda de mês para mês. Põe o IRS, a Segurança Social e o contabilista num orçamento do WonderMoney e vê o que sobra em cada mês.",
       "nextStepCta": "Planear o orçamento de independente",
       "fields": {
+        "incomeYear": "Ano dos rendimentos",
         "revenue": "Faturação anual, sem IVA",
         "activity": "Atividade",
         "expenses": "Despesas da atividade no e-fatura",
@@ -9299,6 +9300,8 @@
           "irs": "IRS",
           "socialSecurity": "Segurança Social"
         },
+        "incomeYearTerm": "Ano dos rendimentos",
+        "incomeYearBody": "A calculadora usa as regras do ano que escolheres. Este guia mostra as de {{year}}. Para os rendimentos de 2026 contam os escalões desse ano, o IAS de {{ias2026}}, a taxa adicional de solidariedade acima de {{surchargeFrom2026}} e uma base para a Segurança Social de no máximo {{maxBase2026}} por mês.",
         "coefficientTerm": "Coeficiente",
         "coefficientBody": "O regime simplificado tributa uma parte fixa da faturação (CIRS, art. 31.º, n.º 1): {{coefficient}} nas profissões da tabela do art. 151.º, {{services}} nos outros serviços e {{sales}} nas vendas de mercadorias e nos serviços de restauração e hotelaria. No ano de início de atividade e no seguinte, os coeficientes de {{coefficient}} e {{services}} descem 50% e 25% (n.º 10), se nesse ano não tiveres também rendimentos de trabalho dependente ou pensões. A redução não se aplica se tiveres cessado uma atividade há menos de cinco anos (n.º 11); a calculadora assume que não foi o caso.",
         "contributionsTerm": "Contribuições acima de 10%",
@@ -9308,7 +9311,7 @@
         "organisedTerm": "Contabilidade organizada",
         "organisedBody": "Na contabilidade organizada (CIRS, arts. 28.º e 32.º) o lucro tributável é a faturação menos as despesas documentadas, aqui num tratamento simplificado: sem depreciações nem outros ajustamentos. Os honorários do contabilista também são despesa da atividade, por isso saem do lucro. Podes optar por ela na declaração de início de atividade ou até ao fim de março, para esse ano.",
         "socialSecurityTerm": "Segurança Social",
-        "socialSecurityBody": "No regime simplificado, o trabalhador independente paga {{rate}} sobre {{serviceShare}} dos serviços ({{goodsShare}} nas vendas, restauração e hotelaria), declarados em cada trimestre: no mínimo {{minimum}} por mês, sobre uma base de no máximo {{maxBase}} por mês (Código Contributivo, arts. 162.º e 163.º). A calculadora reparte a faturação do ano por igual pelos trimestres. Na contabilidade organizada a base mensal é um duodécimo do lucro tributável, no mínimo {{minBase}} (1,5 × IAS) e no máximo {{maxBase}}. A lei usa o lucro do ano anterior; a calculadora usa o do próprio ano como aproximação. Depois da notificação anual podes pedir para passar à declaração trimestral (art. 164.º, n.º 3).",
+        "socialSecurityBody": "No regime simplificado, o trabalhador independente paga {{rate}} sobre {{serviceShare}} dos serviços ({{goodsShare}} nas vendas, restauração e hotelaria), declarados em cada trimestre: no mínimo {{minimum}} por mês, sobre uma base de no máximo {{maxBase}} por mês (Código Contributivo, arts. 162.º e 163.º). A calculadora reparte a faturação do ano por igual pelos trimestres. Na contabilidade organizada a base mensal é um duodécimo do lucro tributável, no mínimo {{minBase}} e no máximo {{maxBase}}. O mínimo é 1,5 × o IAS de 2026, porque a base para 2027 foi fixada em outubro de 2026 (art. 163.º, n.º 3). A lei usa o lucro do ano anterior; a calculadora usa o do próprio ano como aproximação. Depois da notificação anual podes pedir para passar à declaração trimestral (art. 164.º, n.º 3).",
         "firstYearTerm": "Primeiro ano",
         "firstYearBody": "Numa primeira atividade, não há contribuições até ao primeiro dia do 12.º mês depois do início (Código Contributivo, art. 145.º): a calculadora não conta nenhuma no primeiro ano e conta o segundo ano inteiro, como quando começas em janeiro. Trabalhadores por conta de outrem e pensionistas podem estar isentos ou pagar menos; a calculadora deixa isso de fora.",
         "irsTerm": "IRS",
@@ -9322,10 +9325,12 @@
         "sourceArt28": "Portal das Finanças: CIRS, art. 28.º (regime simplificado e contabilidade organizada)",
         "sourceArt31": "Portal das Finanças: CIRS, art. 31.º (coeficientes e regra dos 15%)",
         "sourceArt32": "Portal das Finanças: CIRS, art. 32.º (lucro na contabilidade organizada)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92.º (escalões, taxa adicional de solidariedade e mínimo de existência de 2027)",
         "sourceArt68": "Portal das Finanças: CIRS, art. 68.º (escalões do IRS)",
         "sourceArt70": "Portal das Finanças: CIRS, art. 70.º (mínimo de existência)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (arts. 145.º, 162.º e 163.º)",
         "sourceSocialSecurityGuide": "Segurança Social: guia prático dos trabalhadores independentes",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS de 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS de 2026)",
         "reviewed": "Regras para os rendimentos de {{year}}, confirmadas a {{reviewed}}."
       }
