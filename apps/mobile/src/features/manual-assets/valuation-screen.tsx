@@ -50,7 +50,7 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
   start: ValuationStart | null
   pending: boolean
   outcome: ValuationWriteFailure | null
-  /** Something differs from what the form opened with. A value that may already be saved has nothing to lose. */
+  /** Something differs from what the form opened with. A new value that may already be saved has nothing to lose. */
   onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryLoad?: () => void
@@ -72,7 +72,7 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
   const date = typedDate ?? startDate
   const note = typedNote ?? startNoteText
   const changed = value !== startValue || date !== startDate || note !== startNoteText
-  const unsent = useChangedSinceSent([value, date, note], outcome === 'network-ambiguous' || outcome === 'invalid-response')
+  const unsent = useChangedSinceSent([value, date, note], !correcting && (outcome === 'network-ambiguous' || outcome === 'invalid-response'))
   useReportDirty(changed && unsent, onDirtyChange)
   const wireValue = toWireDecimalInput(value, locale)
   const result = buildValuationPayload({ value: wireValue, date, note })
