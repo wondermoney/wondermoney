@@ -53,7 +53,8 @@ empty: "Choose", "None", "Today"). `FormGroup` is the one subtle rounded contain
 hairlines between rows. The accessible name is "label, value"; pass `accessibilityLabel` when it
 should differ from the visible label ("Category (optional)"). `error` puts a destructive line
 under the row (role alert); `hint` a muted one. The label never truncates: it keeps its natural
-width (wrapping past two thirds of the row) and the value or input beside it shrinks instead.
+width (wrapping past two thirds of the row) and the value or input beside it shrinks instead. With
+larger text, a value or input without room for its text goes below the label.
 - `FormRow({ label, value?, placeholder?, onPress, … })` opens your own sheet or picker.
 - `FormSelectRow({ options, value, onChange, placeholder, sheetTitle?, … })` opens an `OptionSheet`.
 - `FormTextRow({ label, value, onChangeText, multiline?, … TextInputProps })`: typed, value

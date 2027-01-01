@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 
-import { FormRow } from './form-row'
+import { FormRow, FormTextRow } from './form-row'
+import { textWidth } from './text-width'
 
 let mockFontScale = 1
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => ({ fontScale: mockFontScale, height: 800, scale: 3, width: 360 }) }))
@@ -38,5 +39,71 @@ describe('a choice in a form', () => {
     const view = await show({ value: 'does not contain' })
     expect(styleOf(view.getByTestId('row')).flexWrap).toBeUndefined()
     expect(styleOf(view.getByText('does not contain')).flex).toBe(1)
+  })
+})
+
+/** The phones' accessibility-large text. */
+const VERY_LARGE = 2.143
+
+describe('a field in a form', () => {
+  afterEach(() => { mockFontScale = 1; jest.restoreAllMocks() })
+
+  const rowOf = (node: { parent: unknown }) => styleOf(node.parent as never)
+  const showField = (props: Partial<React.ComponentProps<typeof FormTextRow>> = {}) =>
+    render(<FormTextRow label="Amount per occurrence" onChangeText={jest.fn()} testID="field" value="1,800.00" {...props} />)
+
+  // "Salary" and "1,800.00" were cut to "Sal…" and "18…" beside their labels.
+  it.each([1.15, VERY_LARGE])('goes below its label when its text does not fit beside it at text size %d', async (scale) => {
+    mockFontScale = scale
+    const view = await showField()
+    const field = view.getByTestId('field')
+    expect(rowOf(field)).toMatchObject({ flexWrap: 'wrap', alignContent: 'center' })
+    // Takes the room its text needs, then the rest of the line, and never more than the row.
+    expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, textAlign: 'right' })
+    expect(Number(styleOf(field).flexBasis)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', scale))
+  })
+
+  it('makes room for its placeholder, and for a finger when it has none', async () => {
+    mockFontScale = VERY_LARGE
+    const hinted = await showField({ placeholder: 'Salary, rent', value: '' })
+    expect(Number(styleOf(hinted.getByTestId('field')).flexBasis)).toBeGreaterThanOrEqual(textWidth('Salary, rent', 'input', VERY_LARGE))
+    await hinted.unmount()
+    const empty = await showField({ value: '' })
+    expect(Number(styleOf(empty.getByTestId('field')).flexBasis)).toBeGreaterThanOrEqual(44)
+  })
+
+  it('goes below with the view that holds it on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    mockFontScale = VERY_LARGE
+    const view = await showField()
+    const slot = view.getByTestId('field-slot')
+    expect(rowOf(slot).flexWrap).toBe('wrap')
+    expect(Number(styleOf(slot).flexBasis)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', VERY_LARGE))
+    expect(styleOf(view.getByTestId('field')).flexBasis).toBeUndefined()
+  })
+
+  it('takes a password’s eye along', async () => {
+    mockFontScale = VERY_LARGE
+    const view = await showField({ secureTextEntry: true, value: 'secret words' })
+    const both = view.getByTestId('field-secure')
+    expect(rowOf(both).flexWrap).toBe('wrap')
+    expect(both).toContainElement(view.getByTestId('field'))
+    expect(both).toContainElement(view.getByTestId('password-visibility-toggle'))
+    expect(Number(styleOf(both).flexBasis)).toBeGreaterThanOrEqual(textWidth('secret words', 'input', VERY_LARGE) + 44)
+  })
+
+  it('stays beside its label at the normal size, however long its text', async () => {
+    const view = await showField({ value: 'A name that is longer than the room there is for it' })
+    const field = view.getByTestId('field')
+    expect(rowOf(field).flexWrap).toBeUndefined()
+    expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'right' })
+    expect(styleOf(field).flexBasis).toBeUndefined()
+  })
+
+  it('leaves a note, which is below its label at any size, as it is', async () => {
+    mockFontScale = VERY_LARGE
+    const view = await showField({ multiline: true, value: 'A note' })
+    expect(rowOf(view.getByTestId('field')).flexWrap).toBeUndefined()
+    expect(styleOf(view.getByTestId('field')).flexBasis).toBeUndefined()
   })
 })
