@@ -31,7 +31,6 @@ import {
   initialSharingState,
   sharesRequest,
   sharingChanged,
-  type SharingChoice,
   type SharingState,
 } from "@/lib/account/account-sharing";
 import useAccountOwnership, {
@@ -104,12 +103,6 @@ const dayOfMonth = (value: string): number | null => {
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31 ? parsed : null;
 };
 
-const ACCESS_RANK: Record<SharingChoice, number> = {
-  hidden: 0,
-  read: 1,
-  write: 2,
-};
-
 /** Mount it per use: it keeps the account as it was when the sheet opened. */
 const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   accountName,
@@ -157,12 +150,20 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   const shares = sharesQuery.data;
   const [sharingEdits, setSharingEdits] = useState<Partial<SharingState>>({});
   const sharingStart = shares ? initialSharingState(shares) : null;
-  const sharing = sharingStart && {
-    choices: { ...sharingStart.choices, ...sharingEdits.choices },
-    isPrivate: sharingEdits.isPrivate ?? sharingStart.isPrivate,
-  };
-  // The list as it was before this sheet changed the sharing, whatever is read again after it.
-  const [sharesBefore, setSharesBefore] = useState<typeof shares>();
+  // Whether it was private before a save without an answer, whatever is read again after it. An old
+  // list can say shared of an account that is private by now, so it counts as private.
+  const [wasPrivate, setWasPrivate] = useState(false);
+  const isOldSharing = !sharesQuery.isFetchedAfterMount || sharesQuery.isError;
+  // A private account stays private, whoever can edit it, until the person shares it with the household.
+  const sharing: SharingState | null =
+    sharingStart
+      ? {
+          choices: { ...sharingStart.choices, ...sharingEdits.choices },
+          isPrivate:
+            sharingEdits.isPrivate ??
+            (unanswered.has("sharing") ? wasPrivate : sharingStart.isPrivate),
+        }
+      : null;
   const changeSharing = (edit: Partial<SharingState>) =>
     setSharingEdits((current) => {
       const edits = {
@@ -274,28 +275,13 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       toast.error(t("accountOwnership.save-invalid"));
       return;
     }
-    const knownShares = sharesBefore ?? shares;
-    // A private account is shared with the household only when this person raised someone's access,
-    // never because someone else did or a member left.
-    const choicesBefore =
-      knownShares && initialSharingState(knownShares).choices;
-    const staysPrivate =
-      knownShares?.isPrivate &&
-      !shares?.members.some(({ appuserKey }) => {
-        const choice = sharingEdits.choices?.[appuserKey];
-        return (
-          choice &&
-          ACCESS_RANK[choice] >
-            ACCESS_RANK[choicesBefore?.[appuserKey] ?? "hidden"]
-        );
-      });
     const sharesBody =
       shares?.canManage &&
       sharing &&
       sharingStart &&
       (unanswered.has("sharing") ||
         sharingChanged(shares.members, sharingStart, sharing))
-        ? sharesRequest(shares.members, sharing, staysPrivate)
+        ? sharesRequest(shares.members, sharing)
         : null;
     // Sent only when it changed: who the spending belongs to moves every member total.
     const jointChanged =
@@ -375,6 +361,8 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       }
       if (sharesBody) {
         step = "sharing";
+        if (!unanswered.has("sharing"))
+          setWasPrivate(shares?.isPrivate || isOldSharing);
         await send(["sharing"], { sharing: true }, () =>
           updateShares.mutateAsync(sharesBody),
         );
@@ -430,7 +418,6 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
         ),
       );
     } finally {
-      if (saved.sharing) setSharesBefore(knownShares);
       const refresh = refreshAfterAccountEdit(qc, accountKey, saved);
       // With the server down it keeps retrying, and the sheet can be saved again meanwhile.
       if (!answerLost) await refresh;

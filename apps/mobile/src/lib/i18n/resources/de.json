@@ -994,6 +994,8 @@
       "memberAccess": "Zugriff für {{name}}",
       "viewerHint": "Mit der Rolle Betrachter kann man nur ansehen, nie bearbeiten.",
       "unnamedMember": "Mitglied des Haushalts",
+      "wholeHousehold": "Mit dem ganzen Haushalt teilen",
+      "wholeHouseholdHint": "Auch mit Personen, die später beitreten.",
       "laterShared": "Wer dem Haushalt später beitritt, kann es ebenfalls ansehen und bearbeiten.",
       "laterPrivate": "Wer dem Haushalt später beitritt, sieht es erst, wenn es geteilt wird.",
       "alone": "In Ihrem Haushalt gibt es noch niemanden, mit dem Sie es teilen können.",

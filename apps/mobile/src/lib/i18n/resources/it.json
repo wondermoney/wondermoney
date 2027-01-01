@@ -994,6 +994,8 @@
       "memberAccess": "Accesso per {{name}}",
       "viewerHint": "Gli osservatori possono solo vedere, mai modificare.",
       "unnamedMember": "Membro della famiglia",
+      "wholeHousehold": "Condividi con tutta la famiglia",
+      "wholeHouseholdHint": "Anche con chi si unirà in seguito.",
       "laterShared": "Anche chi si unirà alla famiglia in seguito potrà vederlo e modificarlo.",
       "laterPrivate": "Chi si unirà alla famiglia in seguito non lo vedrà finché qualcuno non lo condividerà.",
       "alone": "Nella tua famiglia non c'è ancora nessun altro con cui condividerlo.",

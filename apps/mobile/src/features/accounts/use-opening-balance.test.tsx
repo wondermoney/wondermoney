@@ -52,6 +52,14 @@ describe('useOpeningBalance', () => {
     expect(hasAnythingFailed()).toBe(expected === 'rebuild-failed')
   })
 
+  it.each([new ApiError('network'), new ApiError('http', 502)])('reads the list again when the save got no answer, as it may have been saved', async (error) => {
+    const { invalidate, save } = await setup()
+    mockWrite.mockRejectedValueOnce(error)
+    await expect(save(7, 10)).resolves.toBe('network-ambiguous')
+    expect(invalidate).toHaveBeenCalled()
+    expect(mockRead).not.toHaveBeenCalled()
+  })
+
   it('says why a change was refused, and refreshes nothing', async () => {
     const { invalidate, save } = await setup()
     mockWrite.mockRejectedValueOnce(new ApiError('account-read-only'))

@@ -56,7 +56,7 @@ export function AccountEditRoute() {
   else state = { status: 'error' }
 
   const sharing: AccountSharingViewState = shares.data
-    ? { status: 'loaded', shares: shares.data }
+    ? { status: 'loaded', shares: shares.data, isOld: !shares.isFetchedAfterMount || shares.isError }
     : shares.isUnsupported ? { status: 'unsupported' }
       : shares.isLoading ? { status: 'loading' } : { status: 'error' }
 

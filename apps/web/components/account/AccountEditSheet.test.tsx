@@ -37,6 +37,7 @@ import AccountEditSheet from "./AccountEditSheet";
 
 const api = vi.hoisted(() => ({
   shares: undefined as AccountSharesResponse | undefined,
+  sharesReadAgain: true,
   ownership: undefined as AccountOwnershipResponse | undefined,
   editAccount: vi.fn(),
   updateCard: vi.fn(),
@@ -79,6 +80,7 @@ vi.mock("@/lib/api/account/useAccountShares", () => ({
     data: api.shares,
     isLoading: false,
     isError: api.shares === undefined,
+    isFetchedAfterMount: api.sharesReadAgain,
   }),
   useUpdateAccountShares: () => ({ mutateAsync: api.updateShares }),
 }));
@@ -155,6 +157,20 @@ function shares(
   };
 }
 
+const everyone = [
+  { appuserKey: 4, access: "write" },
+  { appuserKey: 5, access: "read" },
+];
+const namesEveryone = (isPrivate: boolean) =>
+  shares({
+    isPrivate,
+    members: [
+      ana,
+      { ...rui, share: "write", access: "write" },
+      { ...eva, share: "read", access: "read" },
+    ],
+  });
+
 function renderSheet(
   creditCard: Parameters<typeof AccountEditSheet>[0]["creditCard"] = null,
   accountName = "Everyday card",
@@ -195,6 +211,9 @@ const chooseAccess = async (
   await user.click(accessFor(name));
   await user.click(screen.getByRole("option", { name: optionLabel }));
 };
+
+const wholeHousehold = () =>
+  screen.queryByRole("switch", { name: "Share with the whole household" });
 
 const save = () =>
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -402,7 +421,9 @@ describe("sharing in the account edit sheet", () => {
     expect(accessFor("Rui").textContent).toBe("Can edit");
     expect(accessFor("Eva").textContent).toBe("Can view");
     expect(
-      within(sharing).getByText(/People who join your household later/),
+      within(sharing).getByText(
+        "People who join your household later can see and edit it too.",
+      ),
     ).toBeTruthy();
   });
 
@@ -423,25 +444,71 @@ describe("sharing in the account edit sheet", () => {
     expect(await optionsOf("Rui")).toEqual(["Hidden", "Can view", "Can edit"]);
   });
 
-  test("everyone back at their maximum shares the account with the household", async () => {
+  test("a private account on which everyone gets their maximum stays private until it is shared with the whole household", async () => {
     const user = userEvent.setup();
     api.shares = shares({
       isPrivate: true,
       members: [ana, { ...rui, share: "read", access: "read" }, eva],
     });
+    // The answer to a save is the new list, which the sheet then shows.
+    api.updateShares.mockImplementationOnce(async () => {
+      api.shares = namesEveryone(true);
+    });
     renderSheet();
 
     await chooseAccess(user, "Rui", "Can edit");
+    expect(wholeHousehold()).toBeNull();
     await chooseAccess(user, "Eva", "Can view");
+    expect(wholeHousehold()?.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText(/won't see it until someone shares it/)).toBeTruthy();
     save();
-
     await waitFor(() =>
-      expect(api.updateShares).toHaveBeenCalledWith({
+      expect(api.updateShares).toHaveBeenLastCalledWith({
+        isPrivate: true,
+        shares: everyone,
+      }),
+    );
+    await waitFor(() => expect(api.toastSuccess).toHaveBeenCalled());
+
+    await user.click(wholeHousehold()!);
+    expect(screen.getByText(/later can see and edit it too/)).toBeTruthy();
+    save();
+    await waitFor(() =>
+      expect(api.updateShares).toHaveBeenLastCalledWith({
         isPrivate: false,
         shares: [],
       }),
     );
     expect(api.editAccount).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["a private account that names everyone is shared", true, { isPrivate: false, shares: [] }],
+    ["a shared account is made private, keeping everyone on it,", false, { isPrivate: true, shares: everyone }],
+  ])("%s in one save, and not before the choice is used", async (_what, isPrivate, sent) => {
+    const user = userEvent.setup();
+    api.shares = namesEveryone(isPrivate);
+    renderSheet();
+    expect(wholeHousehold()?.getAttribute("aria-checked")).toBe(String(!isPrivate));
+    await user.click(wholeHousehold()!);
+    await user.click(wholeHousehold()!);
+    save();
+    await waitFor(() => expect(api.toastSuccess).toHaveBeenCalledTimes(1));
+    expect(api.updateShares).not.toHaveBeenCalled();
+
+    await user.click(wholeHousehold()!);
+    save();
+    await waitFor(() => expect(api.updateShares.mock.calls).toEqual([[sent]]));
+  });
+
+  test("a member lowered and raised again leaves a shared account shared", async () => {
+    const user = userEvent.setup();
+    api.shares = shares();
+    renderSheet();
+    await chooseAccess(user, "Rui", "Can view");
+    expect(wholeHousehold()).toBeNull();
+    await chooseAccess(user, "Rui", "Can edit");
+    expect(wholeHousehold()?.getAttribute("aria-checked")).toBe("true");
   });
 
   test("a member below their maximum makes the account private, with each visible member's share", async () => {
@@ -485,6 +552,7 @@ describe("sharing in the account edit sheet", () => {
 
     const sharing = screen.getByRole("region", { name: "Sharing" });
     expect(within(sharing).queryAllByRole("combobox")).toHaveLength(0);
+    expect(wholeHousehold()).toBeNull();
     expect(within(sharing).getByText("Can edit")).toBeTruthy();
     expect(within(sharing).getByText("Hidden")).toBeTruthy();
     expect(
@@ -1029,6 +1097,29 @@ describe("after a save without an answer", () => {
     },
   );
 
+  test.each([[true], [false]])(
+    "the choice to share with the whole household is taken back: private before, %s",
+    async (isPrivate) => {
+      const user = userEvent.setup();
+      api.shares = namesEveryone(isPrivate);
+      api.updateShares.mockRejectedValueOnce(noAnswer);
+      const view = renderOwnership({ isOwner: true });
+      await user.click(wholeHousehold()!);
+      await saveUnanswered();
+      // Read again meanwhile: the save had arrived after all.
+      api.shares = namesEveryone(!isPrivate);
+      view.rerender(ownershipSheet({ isOwner: true }));
+      await user.click(wholeHousehold()!);
+      await saveAnswered();
+      expect(api.updateShares).toHaveBeenCalledTimes(2);
+      expect(api.updateShares).toHaveBeenLastCalledWith(
+        isPrivate
+          ? { isPrivate: true, shares: everyone }
+          : { isPrivate: false, shares: [] },
+      );
+    },
+  );
+
   const evaHidden: AccountShareMember = { ...eva, share: null, access: "hidden" };
   test.each<[string, AccountShareMember[], AccountShareMember[], string[], unknown[]]>([
     [
@@ -1075,6 +1166,34 @@ describe("after a save without an answer", () => {
         isPrivate: true,
         shares: sent,
       });
+    },
+  );
+
+  test.each([
+    ["is private by now", false, true, { isPrivate: true, shares: everyone }],
+    ["was read on opening", true, false, { isPrivate: false, shares: [] }],
+  ])(
+    "a list that says shared and %s, with a change taken back",
+    async (_what, readAgain, staysPrivate, sent) => {
+      const user = userEvent.setup();
+      api.shares = namesEveryone(false);
+      api.sharesReadAgain = readAgain;
+      api.updateShares.mockRejectedValueOnce(noAnswer);
+      const view = renderOwnership({ isOwner: true });
+      await chooseAccess(user, "Rui", "Can view");
+      await saveUnanswered();
+      api.sharesReadAgain = true;
+      api.shares = shares({
+        isPrivate: true,
+        members: [ana, ruiCan("read"), evaCanView],
+      });
+      view.rerender(ownershipSheet({ isOwner: true }));
+      await chooseAccess(user, "Rui", "Can edit");
+      expect(wholeHousehold()!.getAttribute("aria-checked")).toBe(
+        String(!staysPrivate),
+      );
+      await saveAnswered();
+      expect(api.updateShares).toHaveBeenLastCalledWith(sent);
     },
   );
 
@@ -1173,21 +1292,11 @@ describe("after a save without an answer", () => {
 });
 
 test.each([
-  ["shared", false, { isPrivate: false, shares: [] }],
-  [
-    "private",
-    true,
-    {
-      isPrivate: true,
-      shares: [
-        { appuserKey: 4, access: "write" },
-        { appuserKey: 5, access: "read" },
-      ],
-    },
-  ],
+  ["shared", false],
+  ["private", true],
 ])(
-  "the sharing of a %s account, already saved, can be taken back after the ownership was refused",
-  async (_what, isPrivate, sent) => {
+  "a member of a %s account, already saved with less, gets it back after the ownership was refused",
+  async (_what, isPrivate) => {
     const user = userEvent.setup();
     const ruiCan = (access: "read" | "write") =>
       shares({
@@ -1217,7 +1326,14 @@ test.each([
     fireEvent.click(split);
     save();
     await waitFor(() => expect(api.updateShares).toHaveBeenCalledTimes(2));
-    expect(api.updateShares).toHaveBeenLastCalledWith(sent);
+    // Private as saved, until it is shared with the whole household.
+    expect(api.updateShares).toHaveBeenLastCalledWith({
+      isPrivate: true,
+      shares: [
+        { appuserKey: 4, access: "write" },
+        { appuserKey: 5, access: "read" },
+      ],
+    });
   },
 );
 
@@ -1284,4 +1400,38 @@ test("shares typed and put back before saving do not override newer ones", async
   save();
   await waitFor(() => expect(api.onOpenChange).toHaveBeenCalledWith(false));
   expect(api.updateOwnership).not.toHaveBeenCalled();
+});
+
+test("a member two people lowered and one put back doesn't share a private account", async () => {
+  const user = userEvent.setup();
+  const list = (access: "read" | "write") =>
+    shares({
+      isPrivate: true,
+      members: [
+        ana,
+        { ...rui, share: access, access },
+        { ...eva, share: "read", access: "read" },
+      ],
+    });
+  api.shares = list("write");
+  const view = renderOwnership({ isOwner: true });
+  await chooseAccess(user, "Rui", "Can view");
+  // Someone else did the same and saved it first.
+  api.shares = list("read");
+  view.rerender(ownershipSheet({ isOwner: true }));
+  await chooseAccess(user, "Rui", "Can edit");
+  expect(wholeHousehold()!.getAttribute("aria-checked")).toBe("false");
+  save();
+  await waitFor(() => expect(api.onOpenChange).toHaveBeenCalledWith(false));
+  expect(api.updateShares.mock.calls).toEqual([
+    [
+      {
+        isPrivate: true,
+        shares: [
+          { appuserKey: 4, access: "write" },
+          { appuserKey: 5, access: "read" },
+        ],
+      },
+    ],
+  ]);
 });
