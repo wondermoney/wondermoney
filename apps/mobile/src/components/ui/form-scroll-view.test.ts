@@ -17,7 +17,7 @@ const AROUND_NO_FIELD: Readonly<Record<string, number>> = {
   'features/assistant/assistant-screen.tsx': 2,
   'features/budgets/budget-create-screen.tsx': 1,
   'features/expense-groups/expense-group-detail-screen.tsx': 1,
-  'features/goals/goal-detail-screen.tsx': 2,
+  'features/goals/goal-detail-screen.tsx': 1,
   'features/recurring/recurring-screen.tsx': 2,
   'features/reports/report-multi-select-picker.tsx': 1,
   'features/transactions/transactions-screen.tsx': 1,

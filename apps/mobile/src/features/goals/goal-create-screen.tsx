@@ -68,6 +68,8 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const [monthly, setMonthly] = useState(previous?.type !== 'debt_paydown' && previous?.monthlyContributionTarget ? formatNumberInput(previous.monthlyContributionTarget, locale) : '')
   const [targetDate, setTargetDate] = useState(props.unknownPayload?.targetDate?.slice(0, 10) ?? '')
   const [reviewed, setReviewed] = useState<Readonly<GoalCreateWrite> | null>(props.unknownPayload)
+  // Back at the form, the message answers a goal that is being changed: reviewing that one starts at its top.
+  const [edited, setEdited] = useState(false)
   const unknown = props.unknownPayload !== null
   const changed = useChangedSinceOpening([name, type, priority, target, balance, rate, minimum, extra, description, monthly, targetDate])
   useReportDirty(changed && !unknown && props.confirmedGoalId === null, props.onDirtyChange)
@@ -120,7 +122,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
         closeDisabled={props.pending}
         closeLabel={t('common.close')}
         onClose={props.onBack}
-        onSave={!effectiveReviewed ? stageReview : confirming ? () => void props.onSubmit(effectiveReviewed) : undefined}
+        onSave={!effectiveReviewed ? stageReview : confirming ? () => { setEdited(false); void props.onSubmit(effectiveReviewed) } : undefined}
         saveDisabled={!effectiveReviewed ? !ready : props.pending}
         next={!effectiveReviewed}
         saveLabel={!effectiveReviewed ? t('goalCreate.review') : props.pending ? t('goalCreate.creating') : t('goalCreate.confirm')}
@@ -175,10 +177,10 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                 <ReviewRow label={t('goalCreate.date')} value={date ?? t('goalCreate.notSet')} />
                 <ReviewRow label={t('goalCreate.currency')} value={currency ?? t('goalCreate.profileCurrency')} />
               </View>
-              {props.failure && !unknown ? <Notice message={t(`goalCreate.failures.${props.failure}`)} tone="destructive" /> : null}
+              {props.failure && !unknown ? <Notice scrollIntoView={!edited} message={t(`goalCreate.failures.${props.failure}`)} tone="destructive" /> : null}
               {unknown ? (
                 <View style={styles.state}>
-                  <Notice message={t('goalCreate.unknownMessage')} title={t('goalCreate.unknownTitle')} tone="destructive" />
+                  <Notice scrollIntoView message={t('goalCreate.unknownMessage')} title={t('goalCreate.unknownTitle')} tone="destructive" />
                   <Text tone="muted" variant="meta">{props.refreshingGoals ? t('goalCreate.reconciling') : props.goalsRefreshFailed ? t('goalCreate.refreshFailed') : t('goalCreate.reviewGoals')}</Text>
                   <Text tone="muted" variant="meta">{t('goalCreate.noInference')}</Text>
                   <View style={styles.actions}>
@@ -205,7 +207,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                 </View>
               ) : (
                 <View style={styles.actions}>
-                  <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => setReviewed(null)} variant="secondary" />
+                  <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
                 </View>
               )}
             </View>

@@ -9,6 +9,7 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
@@ -75,8 +76,8 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
   const [startDay, setStartDay] = useState(model.periodStartDay)
   const [savedCountGoals, setSavedCountGoals] = useState(model.countsGoals)
   const [countGoals, setCountGoals] = useState(model.countsGoals)
-  const [failure, setFailure] = useState<BudgetWriteFailure | null>(null)
-  const [deleteFailure, setDeleteFailure] = useState<BudgetDeleteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<BudgetWriteFailure>()
+  const [deleteFailure, setDeleteFailure, deleteTurn] = useRefusal<BudgetDeleteFailure>()
   const nameChanged = name.trim() !== savedName.trim()
   const descriptionChanged = description !== savedDescription
   const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay || countGoals !== savedCountGoals
@@ -142,8 +143,8 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
           {stale ? (
             <Notice action={<Button disabled={locked} label={t('common.retry')} loading={refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('budgetEdit.stale')} />
           ) : null}
-          {failure ? <Notice message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
-          {deleteFailure ? <Notice message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={turn} scrollIntoView message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {deleteFailure ? <Notice key={deleteTurn} scrollIntoView message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           <FormGroup>
             <FormTextRow
               key="name"

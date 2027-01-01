@@ -10,6 +10,7 @@ import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
@@ -76,7 +77,7 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
   const [name, setName] = useState(income?.name ?? '')
   const [amount, setAmount] = useState(income ? formatNumberInput(incomePayment(income.amount, occurrencesPerYear[recurrence], currency), locale) : '')
   const [cadence, setCadence] = useState<Cadence>(recurrence)
-  const [failure, setFailure] = useState<BudgetIncomeFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<BudgetIncomeFailure>()
   const saveCheck = useSaveCheck()
   const changed = useChangedSinceOpening([name, amount, cadence])
   const unsent = useChangedSinceSent([name, amount, cadence], maybeSaved(saveCheck))
@@ -131,7 +132,7 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
       />
       <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          {failure ? <Notice message={t(`budgetIncome.failures.${failure}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={turn} scrollIntoView message={t(`budgetIncome.failures.${failure}`)} tone="destructive" /> : null}
           <FormGroup>
             <FormTextRow key="name" editable={!pending} label={t('budgetCreate.income.name')} maxLength={100} onChangeText={setName} value={name} />
             <FormTextRow key="amount" editable={!pending} error={amountError} keyboardType="decimal-pad" label={t('budgetCreate.income.amount')} onChangeText={setAmount} placeholder={formatMoneyForDisplay(0, { locale, currency }, false)} value={amount} />

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type RefObject } from 'react'
 import { AccessibilityInfo, Dimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 
@@ -72,9 +72,10 @@ export function onKeyboardLeft(done: (left: boolean) => void): () => void {
 /**
  * Scrolls a message into view when it appears or changes, such as the one after a refused save. With the
  * keyboard up it shows at once above it, and again should the keyboard leave, as it does when the save
- * disables its fields. Returns the ref for the message. Null for none to show.
+ * disables its fields. Returns the ref for the message. Null for none to show. A new `turn` (`useRefusal`)
+ * shows the same message again.
  */
-export function useMessageInView<T extends Pick<ViewInstance, 'measureLayout'>>(message: string | null): RefObject<T | null> {
+export function useMessageInView<T extends Pick<ViewInstance, 'measureLayout'>>(message: string | null, turn = 0): RefObject<T | null> {
   const scrollIntoView = useContext(ScrollIntoViewContext)
   const view = useRef<T>(null)
   useEffect(() => {
@@ -95,6 +96,16 @@ export function useMessageInView<T extends Pick<ViewInstance, 'measureLayout'>>(
       gone = true
       stop?.()
     }
-  }, [message, scrollIntoView])
+  }, [message, scrollIntoView, turn])
   return view
+}
+
+/**
+ * Why the last save was refused, or null, with its setter and a `turn` that changes whenever it is set. As the
+ * `key` of the message, the turn brings the same refusal into view again when it comes twice in a row.
+ */
+export function useRefusal<T>() {
+  const [{ reason, turn }, setRefusal] = useState<{ reason: T | null; turn: number }>({ reason: null, turn: 0 })
+  const setReason = useCallback((next: T | null) => setRefusal((last) => ({ reason: next, turn: last.turn + 1 })), [])
+  return [reason, setReason, turn] as const
 }
