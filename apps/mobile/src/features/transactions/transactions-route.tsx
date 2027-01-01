@@ -5,6 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { effectiveMemberFilter, type AccountAttributionDto, type SpentByValue } from '@/features/household/member-attribution'
+import { useHouseholdJoins } from '@/features/household/household-joins'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
@@ -149,6 +150,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const guard = useDiscardGuard({ busy: amountMutation.isPending })
   const [keptRowId, setKeptRowId] = useState<number | null>(null)
   const keptRow = useTransactionGone(keptRowId)
+  const household = useHouseholdJoins()
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
   const transferMutation = useEditTransactionTransfer()
@@ -402,6 +404,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onEditDirtyChange={guard.setDirty}
     onKeptRowChange={setKeptRowId}
     keptRowGone={keptRow.gone}
+    household={household}
     tags={toTagsState(tagsQuery)}
     onSetTags={runSetTags}
     onCreateTag={createTag}

@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 
+import { noteHouseholdJoined } from '@/features/household/household-joins'
 import { ApiError } from '@/lib/api/errors'
 
 import { PairedEntryUndecided } from './paired-entry-choice'
@@ -399,6 +400,14 @@ describe('TransactionsRoute', () => {
     mockMutateAmountAsync.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
     await act(async () => { await (mockCapturedProps.onEditAmount as (id: number, updatedAmount: string) => Promise<unknown>)(41, '45') })
     expect(mockGone.check).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells the list when the person has joined another household', async () => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    await render(<TransactionsRoute />)
+    const before = mockCapturedProps.household
+    await act(async () => noteHouseholdJoined())
+    expect(mockCapturedProps.household).not.toBe(before)
   })
 
   it('reports amount-edit success and passes the combined pending state through', async () => {

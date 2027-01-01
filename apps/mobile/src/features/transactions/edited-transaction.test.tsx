@@ -301,6 +301,33 @@ describe('a transaction with unsaved changes', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
+  it('closes with the household it belongs to', async () => {
+    const { view, show, dirty, withProps } = await openEdited()
+    await show({ rows: [cafe, bakery] })
+    await withProps({ household: 1 })
+    expect(rowNames(view)).toEqual(['Cafe', 'Bakery'])
+    expect(draft(view)).toBeUndefined()
+    expect(dirty).toHaveBeenLastCalledWith(false)
+    expect(alert).not.toHaveBeenCalled()
+  })
+
+  it('can still be read on the page of an account nobody can open any more, and is asked about there', async () => {
+    const { view, show, onKeptRowChange, withProps, dirty } = await openEdited(undefined, { perAccount: true })
+    await show({ rows: [], status: 'not-found' })
+    expect(draft(view)).toBe('Team lunch')
+    expect(view.getByText('Account not found')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(onKeptRowChange).toHaveBeenLastCalledWith(41)
+    await withProps({ keptRowGone: true })
+    expect(view.getByText(/^This transaction was deleted or is no longer available/)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    expect(dirty).toHaveBeenLastCalledWith(true)
+    answer('destructive')
+    await press(view, 'button', 'Cancel')
+    expect(draft(view)).toBeUndefined()
+    expect(view.getByText('Account not found')).toBeOnTheScreen()
+  })
+
   it('goes with its changes when the person deletes it', async () => {
     const { view, dirty } = await openEdited()
     await fromMenu(view, 'Corner shop', 'Delete')
@@ -331,5 +358,123 @@ describe('a transaction being edited with nothing changed', () => {
     await fireEvent.changeText(view.getByLabelText('Merchant'), 'shop')
     await waitFor(() => expect(changedFilters).toHaveBeenCalledWith({ merchantSearch: 'shop' }))
     expect(draft(view)).toBeUndefined()
+  })
+})
+
+describe('what an edit sends', () => {
+  const typeAmount = (view: View, text: string) => fireEvent.changeText(view.getByTestId('transaction-edit-amount'), text)
+  const typeDate = (view: View, day: string) => fireEvent.changeText(view.getByLabelText('Date'), day)
+  const saveChanges = (view: View) => press(view, 'button', 'Save changes')
+  const manual: Partial<TransactionDto> = { dateEditable: true, settlementAmount: -12.5 }
+  const openManual = async (more: Partial<TransactionDto> = {}) => {
+    const own = { ...shop, ...manual, ...more }
+    const list = await openList({ rows: [cafe, own, bakery] })
+    await fromMenu(list.view, 'Corner shop', more.dateEditable === false ? 'Edit amount' : 'Edit transaction')
+    return { ...list, change: (changed: Partial<TransactionDto>) => list.show({ rows: [cafe, { ...own, ...changed }, bakery] }) }
+  }
+
+  const fields = {
+    amount: { value: (view: View) => view.getByTestId('transaction-edit-amount').props.value as string, type: (view: View) => typeAmount(view, '9'), sent: ['-9', undefined], theirs: { editedSettlementAmount: -7.5 }, shown: '7.5' },
+    description: { value: draft, type: (view: View) => typeDescription(view, 'Team lunch'), sent: [undefined, 'Team lunch'], theirs: { description: 'Dinner with Bruno' }, shown: 'Dinner with Bruno' },
+    date: { value: (view: View) => view.getByLabelText('Date').props.value as string, type: (view: View) => typeDate(view, '2026-07-15'), sent: [undefined, undefined, '2026-07-15'], theirs: { transactionDate: '2026-07-16T10:00:00.000Z' }, shown: '2026-07-16' },
+  }
+  type FieldName = keyof typeof fields
+  it.each<[FieldName, FieldName]>([
+    ['amount', 'description'], ['amount', 'date'], ['description', 'amount'], ['description', 'date'], ['date', 'amount'], ['date', 'description'],
+  ])('sends the %s alone when the %s was changed somewhere else meanwhile, and shows that change', async (typed, other) => {
+    const { view, save, dirty, change } = await openManual()
+    await fields[typed].type(view)
+    const own = fields[typed].value(view)
+    await change(fields[other].theirs)
+    expect(fields[other].value(view)).toBe(fields[other].shown)
+    expect(fields[typed].value(view)).toBe(own)
+    await saveChanges(view)
+    expect(save.mock.calls).toEqual([[41, ...fields[typed].sent]])
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false))
+  })
+
+  it('has nothing to save when only somebody else changed the transaction', async () => {
+    const { view, save, dirty, change } = await openManual()
+    await change({ editedSettlementAmount: -7.5, description: 'Dinner with Bruno', transactionDate: '2026-07-16T10:00:00.000Z' })
+    expect((Object.keys(fields) as FieldName[]).map((name) => fields[name].value(view))).toEqual(['7.5', 'Dinner with Bruno', '2026-07-16'])
+    await saveChanges(view)
+    expect(save).not.toHaveBeenCalled()
+    expect(dirty).not.toHaveBeenCalledWith(true)
+  })
+
+  it('asks what the account was charged no more once somebody else said so', async () => {
+    const { view, save, change } = await openManual({ dateEditable: false, settlementAmount: -42.5, settlementCurrencyKey: { code: 'USD' }, appuserSettlementAmount: null, fxStatus: 'missing' })
+    await typeDescription(view, 'Team lunch')
+    await change({ settlementAmount: -40, settlementCurrencyKey: { code: 'EUR' }, appuserSettlementAmount: -40, fxStatus: undefined })
+    expect(fields.amount.value(view)).toBe('40')
+    expect(view.queryByLabelText('Amount charged in EUR')).toBeNull()
+    await saveChanges(view)
+    expect(save.mock.calls).toEqual([[41, undefined, 'Team lunch']])
+  })
+
+  it('wins over someone else who changed the same field', async () => {
+    const { view, save, change } = await openManual()
+    await typeDescription(view, 'Team lunch')
+    await change({ description: 'Dinner with Bruno' })
+    await saveChanges(view)
+    expect(save).toHaveBeenCalledWith(41, undefined, 'Team lunch')
+  })
+
+  it.each(['network', 'error', 'cancelled'])('sends the same save again when it ended with "%s", whatever the list says by then', async (lost) => {
+    const { view, save, change } = await openManual()
+    save.mockResolvedValueOnce(lost)
+    await typeAmount(view, '7.50')
+    await typeDescription(view, 'Team lunch')
+    await saveChanges(view)
+    await change({ editedSettlementAmount: -7.5, description: 'Team lunch' })
+    await saveChanges(view)
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(save.mock.calls[1]).toEqual(save.mock.calls[0])
+  })
+
+  it('sends a field put back after a save that may have arrived', async () => {
+    const { view, save, dirty } = await openManual()
+    const opened = { amount: view.getByTestId('transaction-edit-amount').props.value as string, date: view.getByLabelText('Date').props.value as string }
+    save.mockResolvedValueOnce('network')
+    await typeAmount(view, '7.50')
+    await typeDescription(view, 'Team lunch')
+    await typeDate(view, '2026-07-15')
+    await saveChanges(view)
+    await typeAmount(view, opened.amount)
+    await typeDescription(view, 'Card purchase')
+    await typeDate(view, opened.date)
+    expect(dirty).toHaveBeenLastCalledWith(true)
+    await saveChanges(view)
+    expect(save).toHaveBeenLastCalledWith(41, `-${opened.amount}`, 'Card purchase', opened.date)
+  })
+
+  it('puts an amount back with the sign it had, when an earlier edit turned it around', async () => {
+    const { view, save } = await openManual({ settlementAmount: 45, editedSettlementAmount: 45, uneditedSettlementAmount: -50 })
+    save.mockResolvedValueOnce('network')
+    await typeAmount(view, '20')
+    await saveChanges(view)
+    await typeAmount(view, '45')
+    await saveChanges(view)
+    expect(save.mock.calls).toEqual([[41, '-20', undefined], [41, '45', undefined]])
+  })
+
+  it('sends what the account was charged in its currency, when someone else has filled it in by then', async () => {
+    const { view, save, change } = await openManual({ dateEditable: false, settlementAmount: -42.5, settlementCurrencyKey: { code: 'USD' }, appuserSettlementAmount: null, fxStatus: 'missing' })
+    await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), '38.25')
+    await change({ settlementAmount: -40, settlementCurrencyKey: { code: 'EUR' }, appuserSettlementAmount: -40, fxStatus: undefined })
+    expect(view.getByLabelText('Amount charged in EUR').props.value).toBe('38.25')
+    await press(view, 'button', 'Save amount')
+    expect(save.mock.calls).toEqual([[41, '-38.25', undefined, undefined, 'EUR']])
+  })
+
+  it('leaves out a field put back after a refusal', async () => {
+    const { view, save } = await openManual()
+    save.mockResolvedValueOnce('read-only')
+    await typeAmount(view, '7.50')
+    await typeDescription(view, 'Team lunch')
+    await saveChanges(view)
+    await typeDescription(view, 'Card purchase')
+    await saveChanges(view)
+    expect(save).toHaveBeenLastCalledWith(41, '-7.50', undefined)
   })
 })

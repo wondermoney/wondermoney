@@ -9,8 +9,9 @@ import { createTransactionReimbursementsEndpoint } from './reimbursements-contra
 /**
  * Whether a transaction that left the list was deleted, or can no longer be seen, and did not just
  * stop matching the filters. Its links are read for that: the API has no read of one transaction,
- * and answers this one with a 404. A read that fails for another reason says nothing. It is under
- * the transactions' key, so every change to the list asks again; `check` asks after anything else.
+ * and answers this one with its own 404. A read that fails for another reason says nothing, a 404 of
+ * a proxy or of a server without the route included. It is under the transactions' key, so every
+ * change to the list asks again; `check` asks after anything else.
  */
 export function useTransactionGone(transactionId: number | null) {
   const { runtime } = useProductRuntime()
@@ -22,7 +23,7 @@ export function useTransactionGone(transactionId: number | null) {
         await runtime.apiClient.read(createTransactionReimbursementsEndpoint(transactionId!))
         return false
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'http' && error.status === 404) return true
+        if (error instanceof ApiError && error.code === 'http' && error.status === 404 && error.serverCode === 'not_found') return true
         throw error
       }
     },

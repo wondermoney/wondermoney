@@ -34,6 +34,7 @@ describe('useTransactionGone', () => {
     ['one the server no longer has', () => Promise.reject(new ApiError('http', 404, { serverCode: 'not_found' })), true],
     ['one that no longer matches', () => Promise.resolve(LINKS), false],
     ['one it could not ask about', () => Promise.reject(new ApiError('network')), false],
+    ['one behind a 404 that is not about it', () => Promise.reject(new ApiError('http', 404)), false],
     ['one the server failed on', () => Promise.reject(new ApiError('http', 500)), false],
   ])('tells %s', async (_which, read, gone) => {
     mockRead.mockImplementation(read)

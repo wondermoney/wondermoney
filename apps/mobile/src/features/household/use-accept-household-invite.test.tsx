@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { useHouseholdJoins } from './household-joins'
 import { useAcceptHouseholdInvite } from './use-accept-household-invite'
 
 const mockWrite = jest.fn()
@@ -28,6 +29,19 @@ describe('useAcceptHouseholdInvite', () => {
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/household/invites/tok%2F1/accept?guide=1' })
     expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
     expect(reset).toHaveBeenCalledWith()
+    await hook.unmount(); client.clear()
+  })
+
+  it('tells the pages that stay open that the household is another one, and only then', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => ({ accept: useAcceptHouseholdInvite(), joins: useHouseholdJoins() }), { wrapper })
+    const before = hook.result.current.joins
+    mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'household_has_data' }))
+    await act(async () => { await expect(hook.result.current.accept.mutateAsync('tok')).rejects.toThrow() })
+    expect(hook.result.current.joins).toBe(before)
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined) })
+    await act(async () => { await hook.result.current.accept.mutateAsync('tok') })
+    expect(hook.result.current.joins).toBe(before + 1)
     await hook.unmount(); client.clear()
   })
 
