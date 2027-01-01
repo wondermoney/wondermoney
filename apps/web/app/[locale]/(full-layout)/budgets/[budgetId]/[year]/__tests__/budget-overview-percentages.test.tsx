@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
 
 import type { BudgetCategory } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 
@@ -47,7 +47,13 @@ vi.mock("@/components/budget/BudgetTable", () => ({
     noActions ? null : <button>Category actions</button>,
 }));
 
+// January 2027 is still to come: in the running month the page also says how much of it has passed.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-15T12:00:00"), toFake: ["Date"] });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   access.canWrite = true;
 });
