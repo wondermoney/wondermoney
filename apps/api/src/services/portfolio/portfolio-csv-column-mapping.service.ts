@@ -187,9 +187,9 @@ class PortfolioCsvColumnMappingService {
     const userSkippedRows = 0;
     // As the asset resolution counts them: rows left out stop the session being wholly ready, never its confirmation.
     const blockingRows = duplicateRows + invalidRows + skippedRows;
-    // Consolidated: canonical status derivation + transitions confirm rule live in
-    // portfolio-import-session-state. This module has no asset groups yet.
-    const status = recomputeImportSessionStatus(persistedRows, []);
+    // A row whose columns are ready still has no asset. A second request must not be able to
+    // confirm it while asset lookup runs outside the transaction.
+    const status = readyRows > 0 ? PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW : recomputeImportSessionStatus(persistedRows, []);
     session.status = status;
     // The kinds of row left out, most first, so the preview can say what was left out and why.
     const skippedRowReasons = [...skippedRowKinds].map(([reason, count]) => ({ reason, rows: count })).sort((a, b) => b.rows - a.rows);

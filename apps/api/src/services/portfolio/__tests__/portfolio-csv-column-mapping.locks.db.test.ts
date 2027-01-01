@@ -18,6 +18,7 @@ import { ConflictError } from '@utils/errors';
 import service from '../portfolio-csv-column-mapping.service';
 import portfolioImportAssetMappingReuseService from '../portfolio-import-asset-mapping-reuse.service';
 import portfolioImportAssetResolutionService from '../portfolio-import-asset-resolution.service';
+import transitions from '../portfolio-import-session-transitions';
 import portfolioImportSessionService from '../portfolio-import-session.service';
 
 const MAPPING = { currency: 'Money', quantity: 'Amount', ticker: 'Thing', transactionDate: 'Day', transactionType: 'What', unitPrice: 'Each' };
@@ -133,6 +134,32 @@ describe.runIf(TEST_SERVER_URL)('an answer for the columns of an import that has
       expect(await whileItIsConfirmed(work)).toBeInstanceOf(ConflictError);
       expect(await stored()).toMatchObject({ rows: [], status: PortfolioImportSessionStatus.IMPORTING, summaryJson: { confirmCorrelationId: 'confirm-1' } });
     }
+  });
+
+  it.each([false, true])('refuses to queue the import while its assets are being matched (invalid row: %s)', async (invalid) => {
+    const enqueue = { send: vi.fn().mockResolvedValue('job-1'), sendAfter: vi.fn() };
+    const request = () => inRequest(() => transitions.requestConfirm(owned, { enqueue }));
+    const reached = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const lookup = vi.spyOn(portfolioImportAssetMappingReuseService, 'findReusableAsset').mockImplementationOnce(async () => {
+      reached.resolve();
+      await resume.promise;
+      return undefined;
+    });
+    const answer = confirm({ getObjectText: () => Promise.resolve(invalid ? CSV + '\n2026-11-12,BUY,AAPL,broken,10,USD' : CSV) });
+    try {
+      await Promise.race([reached.promise, answer]);
+      await expect(request()).rejects.toThrow(ConflictError);
+      expect(enqueue.send).not.toHaveBeenCalled();
+      expect(await stored()).toMatchObject({ status: PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW, summaryJson: { canConfirm: false } });
+    } finally {
+      resume.resolve();
+      lookup.mockRestore();
+      await answer.catch(() => undefined);
+    }
+    await expect(answer).resolves.toMatchObject({ canConfirm: true, readyRows: 2, status: invalid ? PortfolioImportSessionStatus.PARTIAL : PortfolioImportSessionStatus.READY_TO_IMPORT });
+    await expect(request()).resolves.toMatchObject({ status: 'importing' });
+    expect(enqueue.send).toHaveBeenCalledOnce();
   });
 
   it('the assets found for it leave an import that was confirmed meanwhile alone', async () => {

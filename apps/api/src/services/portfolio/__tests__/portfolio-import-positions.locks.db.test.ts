@@ -50,6 +50,18 @@ describe.runIf(TEST_SERVER_URL)('including position rows while the import is con
     return { importSessionId: session.portfolioImportSessionKey, rowId: heldBack.portfolioImportRowKey };
   }
 
+  it('cannot make a position confirmable while its asset is still being looked up', async () => {
+    const { importSessionId, rowId } = await seedPositions();
+    const em = db.em();
+    await em.nativeDelete(PortfolioImportRow, { portfolioImportRowKey: rowId });
+    await em.nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { status: PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW });
+    const owned = { appuser: household.appuser, importSessionId, tenant: { tenantKey: household.tenant.tenantKey } };
+
+    const including = RequestContext.create(db.orm.em, () => updatePositionRowInclusion({ ...owned, allExistingTrades: true }));
+    await expect(including).rejects.toThrow(ConflictError);
+    expect((await db.em().findOneOrFail(PortfolioImportSession, { portfolioImportSessionKey: importSessionId })).status).toBe(PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW);
+  });
+
   it('is refused once the import is confirmed, and leaves the confirm\'s mark alone', async () => {
     const { importSessionId, rowId } = await seedPositions();
     const owned = { appuser: household.appuser, importSessionId, tenant: { tenantKey: household.tenant.tenantKey } };
