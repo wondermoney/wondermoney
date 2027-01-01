@@ -73,11 +73,15 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
   z
     .object({
       portfolioId: z.string().min(1, t("invalid-portfolio")),
-      transactionDate: z.date(),
+      transactionDate: z.date(t("invalid-date")),
       financialTransactionTypeId: z.string().min(1, t("invalid-type")),
       brokerId: z.string().optional(),
       assetKind: z.enum(["ticker", "certificado-aforro"]).default("ticker"),
-      assetSymbol: z.string().trim().min(1, t("invalid-ticker")),
+      // Undefined until a ticker is picked, which `min` never sees.
+      assetSymbol: z
+        .string(t("invalid-ticker"))
+        .trim()
+        .min(1, t("invalid-ticker")),
       taxExempt: z.boolean().optional(),
       quantity: zLocaleNumber(locale, t("invalid-amount")),
       unitPrice: zLocaleNumber(locale, t("invalid-amount")),

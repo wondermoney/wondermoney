@@ -181,6 +181,16 @@ test("saving without a transaction type is refused with a field error", async ()
   assert.equal(mutateAsync.mock.calls.length, 0);
 });
 
+test("saving an untouched trade names what is missing in the app's own words", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(screen.getByRole("button", { name: "Add transaction" }));
+  assert.ok(await screen.findByText(messages["invalid-ticker"]));
+  assert.ok(screen.getAllByText(messages["invalid-amount"]).length >= 2);
+  assert.equal(screen.queryByText(/invalid input/i), null);
+  assert.equal(mutateAsync.mock.calls.length, 0);
+});
+
 test("requires an asset selection before sending an otherwise complete trade", async () => {
   const user = userEvent.setup();
   renderModal();
