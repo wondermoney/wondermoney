@@ -149,6 +149,18 @@ test("a year with neither shows no line for them", () => {
   assert.doesNotMatch(page, /Carried in|Adjustments|adjustment|from 2025/);
 });
 
+test("adjustments and carries that cancel out show no line", () => {
+  // Added up as doubles these leave a sliver of a cent below zero.
+  const cancelled = -150.3 + 100.1 + 50.2;
+  assert.notEqual(cancelled, 0);
+  const page = renderYear(
+    yearData({ planned: 600, rolledOver: cancelled, adjustment: cancelled, spent: 90 }),
+  );
+
+  assert.match(page, /€510\.00left to spend in 2026/);
+  assert.doesNotMatch(page, /Carried in|Adjustments|adjustment|2025/);
+});
+
 test("says when the amount carried in may be too high", () => {
   const note = budgetMessages.budgetPage["rollover-incomplete-month"];
   renderYear(yearData({ planned: 600, rolledOver: 40, spent: 0 }, false));

@@ -72,6 +72,15 @@ describe('BudgetYearScreen', () => {
     expect(view.queryByText(/Carried in|djustment|from 2025/)).toBeNull()
   })
 
+  it('shows no line for adjustments and carries that cancel out', async () => {
+    // Added up as doubles these leave a sliver of a cent below zero.
+    const cancelled = -150.3 + 100.1 + 50.2
+    expect(cancelled).not.toBe(0)
+    const { view } = await renderScreen({ status: 'loaded', year: withExtras({ planned: 600, rolledOver: cancelled, adjustment: cancelled, spent: 90 }), toDate: null })
+    expect(view.getByLabelText(/^€510\.00 left to spend in 2026$/)).toBeOnTheScreen()
+    expect(view.queryByText(/Carried in|djustment|2025/)).toBeNull()
+  })
+
   it('says when the amount carried in may be too high', async () => {
     const note = "Some earlier spending couldn't be converted, so a carried amount may be too high."
     const complete = await renderScreen({ status: 'loaded', year: withExtras({ planned: 600, rolledOver: 40, spent: 0 }), toDate: null })

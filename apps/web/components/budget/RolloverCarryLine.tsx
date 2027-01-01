@@ -1,5 +1,6 @@
 "use client";
 
+import { zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -32,7 +33,7 @@ export function RolloverCarryLine({
   const t = useTranslations("budgetPage");
   const formatCurrency = useFormatCurrency();
   const rolledOver = row.rolledOver ?? 0;
-  if (rolledOver === 0) return null;
+  if (zeroIfUnshown(rolledOver, currency) === 0) return null;
 
   const overspent = rolledOver < 0;
   const amount = formatCurrency(Math.abs(rolledOver), currency);

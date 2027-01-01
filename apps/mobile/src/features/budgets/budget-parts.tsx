@@ -1,3 +1,4 @@
+import { zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -313,8 +314,8 @@ export function BudgetLine({ category, view, carriedFrom, currency, locale, sepa
           <SpentBar currency={currency} line={category} locale={locale} testID={measureTestID} />
           <View style={styles.lineMeta}>
             <Text tone="muted" variant="label">{t('budgetPage.spentOf', { spent: money(category.spent), planned: money(category.budgeted) })}</Text>
-            <RolledOverLine carriedFrom={carriedFrom} category={category} money={money} testID={`budget-rollover-${category.id}`} />
-            <AdjustmentLine category={category} money={money} testID={`budget-adjustment-${category.id}`} />
+            <RolledOverLine carriedFrom={carriedFrom} category={category} currency={currency} money={money} testID={`budget-rollover-${category.id}`} />
+            <AdjustmentLine category={category} currency={currency} money={money} testID={`budget-adjustment-${category.id}`} />
             {extraMeta ? <Text tone="muted" variant="label">{extraMeta}</Text> : null}
           </View>
         </View>
@@ -361,10 +362,9 @@ export function UnplannedCategories({ categories, shown, onToggle }: { categorie
  * a second line says it may be too high (read with the amount, not by a mark alone). Over a whole
  * year, what is carried comes from the year before (`carriedFrom`) and the line names it.
  */
-function RolledOverLine({ category, carriedFrom, money, testID }: { category: Pick<BudgetCategoryViewModel, 'rolledOver'> & { rolloverIncomplete?: boolean }; carriedFrom?: number; money: (value: number) => string; testID?: string }) {
+function RolledOverLine({ category, carriedFrom, currency, money, testID }: { category: Pick<BudgetCategoryViewModel, 'rolledOver'> & { rolloverIncomplete?: boolean }; carriedFrom?: number; currency: string; money: (value: number) => string; testID?: string }) {
   const { t } = useTranslation()
-  // Half a cent either way is nothing carried, as with "over plan".
-  if (Math.abs(category.rolledOver) < 0.005) return null
+  if (zeroIfUnshown(category.rolledOver, currency) === 0) return null
   const overspent = category.rolledOver < 0
   const amount = money(Math.abs(category.rolledOver))
   const text = carriedFrom
@@ -380,9 +380,10 @@ function RolledOverLine({ category, carriedFrom, money, testID }: { category: Pi
 }
 
 /** Web's `AdjustmentLine`: the amount set for this month (or a year's added up) on top of the plan, apart from what was carried in. */
-function AdjustmentLine({ category, money, testID }: { category: Pick<BudgetCategoryViewModel, 'adjustment'>; money: (value: number) => string; testID?: string }) {
+function AdjustmentLine({ category, currency, money, testID }: { category: Pick<BudgetCategoryViewModel, 'adjustment'>; currency: string; money: (value: number) => string; testID?: string }) {
   const { t } = useTranslation()
-  if (category.adjustment === 0) return null
+  // A year's adjustments can cancel out to a sliver of a cent.
+  if (zeroIfUnshown(category.adjustment, currency) === 0) return null
   const amount = money(Math.abs(category.adjustment))
   return <Text testID={testID} tone="muted" variant="label">{category.adjustment < 0 ? t('budgetAdjustment.lineOut', { amount }) : t('budgetAdjustment.lineIn', { amount })}</Text>
 }
@@ -416,7 +417,7 @@ export function BudgetOverviewTable({ rows, carriedFrom, currency, locale }: {
       </View>
       {rows.map(({ name, totals }) => {
         const share = shareOf(totals.remaining, totals.planned)
-        const extra = totals.rolledOver !== 0 || totals.adjustment !== 0
+        const extra = zeroIfUnshown(totals.rolledOver, currency) !== 0 || zeroIfUnshown(totals.adjustment, currency) !== 0
         return (
           <View key={name} style={[styles.tableGroup, { borderBottomColor: palette.border }]}>
             <View
@@ -434,8 +435,8 @@ export function BudgetOverviewTable({ rows, carriedFrom, currency, locale }: {
             </View>
             {extra ? (
               <View style={[styles.lineMeta, styles.tableExtra]}>
-                <RolledOverLine carriedFrom={carriedFrom} category={totals} money={money} />
-                <AdjustmentLine category={totals} money={money} />
+                <RolledOverLine carriedFrom={carriedFrom} category={totals} currency={currency} money={money} />
+                <AdjustmentLine category={totals} currency={currency} money={money} />
               </View>
             ) : null}
           </View>
