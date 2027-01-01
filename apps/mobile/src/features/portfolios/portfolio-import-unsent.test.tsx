@@ -163,6 +163,31 @@ describe('assets matched by hand', () => {
     expect(page.view.queryByRole('button', { name: 'Confirm asset mappings' })).toBeNull()
   })
 
+  it('are checked with the server when all were saved and the preview cannot be read', async () => {
+    answerWith({ '?limit=25': [reviewed, unanswered(), ready], '/asset-mappings': [{ importSessionId: 1, status: 'ready_to_import' }] })
+    const page = await openImport()
+    const { view, press } = page
+    await waitFor(() => expect(view.getByText('1 of 3 resolved')).toBeOnTheScreen())
+    await skipAll(page)
+    await press('Confirm asset mappings')
+    await waitFor(() => expect(view.getByRole('button', { name: 'Check preview again' })).toBeOnTheScreen())
+
+    await press('Check preview again')
+    await waitFor(() => expect(view.getByRole('button', { name: 'Import transactions' })).toBeEnabled())
+    expect(sent('/asset-mappings')).toHaveLength(1)
+    expect(sent('/portfolio/7/import-sessions')).toHaveLength(1)
+  })
+
+  it('go when all were saved and the server no longer has the import', async () => {
+    answerWith({ '?limit=25': [reviewed, new ApiError('http', 404)], '/asset-mappings': [{ importSessionId: 1, status: 'ready_to_import' }] })
+    const page = await openImport()
+    await waitFor(() => expect(page.view.getByText('1 of 3 resolved')).toBeOnTheScreen())
+    await skipAll(page)
+    await page.press('Confirm asset mappings')
+    await waitFor(() => expect(page.view.getByRole('button', { name: 'Try again' })).toBeOnTheScreen())
+    expect(page.view.queryByRole('button', { name: 'Check preview again' })).toBeNull()
+  })
+
   it('are still gone after a save that may have arrived', async () => {
     answerWith({ '?limit=25': [reviewed], '/asset-mappings': [unanswered()] })
     const page = await openImport()

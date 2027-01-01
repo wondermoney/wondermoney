@@ -452,6 +452,8 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    *
    * A request that never left the phone keeps the review and its choices. When earlier ones were
    * saved it shows what is left. If that can't be read, it stays whole: the API takes a decision again.
+   *
+   * With every decision saved and only the preview unread, the same preview can be checked again.
    */
   const resolveAssetGroups = useCallback(async (decisions: readonly PortfolioImportAssetMappingDecision[]) => {
     const importSessionId = sessionIdRef.current
@@ -465,6 +467,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     setState({ phase: 'review', preview: shown, chosenFor })
     setResolvingAssetGroups(true)
     let partSaved = false
+    let allSaved = false
     try {
       for (const batch of decisionBatches(decisions)) {
         await runtime.apiClient.write(createConfirmPortfolioImportAssetMappingsEndpoint(importSessionId), {
@@ -473,10 +476,12 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         })
         partSaved = true
       }
+      allSaved = true
       funnelRef.current?.progressed()
       showReview(await readReview())
     } catch (error) {
       recordRequestFailed(funnelRef.current, error, 'review')
+      if (allSaved && keepsLastRead(error) && classifyFailure(error) !== 'cancelled') { setState({ phase: 'failed', reason: 'preview-recover' }); return }
       if (!isUnsentWrite(error)) { fail(error); return }
       try {
         showReview(partSaved ? await readReview() : shown, { chosenFor, unsent: true })
