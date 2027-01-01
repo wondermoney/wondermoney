@@ -3,7 +3,7 @@
 ## Localized content
 
 - Each page has paired `en`, `pt`, and `es` siblings under `content/docs/`. Never ship a change to one locale without verifying the other two.
-- An `it` or `de` page is optional: a missing one shows the English text with a notice. One that exists must match the English page, with its anchor (`[#english-anchor]`) on every heading; `CONTRIBUTING.md`, "Italian and German documentation", has the rules.
+- An `it`, `de` or `fr` page is optional: a missing one shows the English text with a notice. One that exists must match the English page, with its anchor (`[#english-anchor]`) on every heading; `CONTRIBUTING.md`, "Italian, German and French documentation", has the rules.
 - Locale navigation order is defined per-section in each section's `meta.json`. Add new pages there, not just on disk.
 - After adding, editing, moving or deleting a page, run `pnpm --filter @wondermoney/docs lastmod` and commit `content/lastmod.json`: it dates the page in the sitemap, and the docs lint fails while it is stale.
 - `de` pages address the reader as **Sie** and use the terms in `docs/german-terms.md`. `CONTRIBUTING.md` has the rules, and `lib/de-form-of-address.test.ts` checks them.
