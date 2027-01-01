@@ -23,9 +23,15 @@ const h = vi.hoisted(() => ({
   edit: vi.fn(),
   remove: vi.fn().mockResolvedValue(undefined),
   toastError: vi.fn(),
+  toastWarning: vi.fn(),
+  toastDismiss: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { error: h.toastError } }));
+vi.mock("sonner", () => ({ toast: {
+    dismiss: h.toastDismiss,
+    error: h.toastError,
+    warning: h.toastWarning,
+  } }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: h.refresh }),
 }));
@@ -58,6 +64,8 @@ afterEach(() => {
   h.edit.mockReset();
   h.remove.mockClear();
   h.toastError.mockClear();
+  h.toastWarning.mockClear();
+  h.toastDismiss.mockClear();
 });
 
 function renderWithClient(node: React.ReactNode) {
@@ -103,7 +111,7 @@ test("renaming a budget refreshes the route-backed overview and closes the sheet
 
 test("a failed save keeps the draft open so the name can be retried", async () => {
   const onOpenChange = vi.fn();
-  h.edit.mockRejectedValueOnce(new Error("network"));
+  h.edit.mockRejectedValueOnce({ response: { status: 422 } });
   renderWithClient(
     <BudgetEditModal
       isOpen
@@ -128,6 +136,72 @@ test("a failed save keeps the draft open so the name can be retried", async () =
   await userEvent.click(save);
   await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
   assert.deepEqual(h.edit.mock.calls[1], [{ budgetKey: 4, name: "House" }]);
+});
+
+test.each([
+  ["a dropped connection", new Error("Network Error")],
+  ["a server error", { response: { status: 502 } }],
+])("after %s, a change that was taken back is sent until it is answered", async (_what, error) => {
+  const onOpenChange = vi.fn();
+  h.edit
+    .mockRejectedValueOnce(error)
+    .mockRejectedValueOnce({ response: { status: 422 } })
+    .mockResolvedValue(undefined);
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={onOpenChange}
+      budgetName="Home"
+      budgetDescription="Ours"
+      budgetKey={4}
+      countsGoals={false}
+      visibility="household"
+    />,
+  );
+  const name = screen.getByRole("textbox", { name: /^Name/ });
+  const description = screen.getByRole("textbox", { name: /^Description/ });
+  const switches = screen.getAllByRole("switch");
+  const save = screen.getByRole("button", { name: enMessages.save });
+  const fill = async (nameText: string, descriptionText: string) => {
+    await userEvent.clear(name);
+    await userEvent.type(name, nameText);
+    await userEvent.clear(description);
+    await userEvent.type(description, descriptionText);
+    for (const toggle of switches) await userEvent.click(toggle);
+  };
+  await fill("House", "Mine");
+  await userEvent.click(save);
+  await vi.waitFor(() =>
+    assert.deepEqual(h.toastWarning.mock.calls, [
+      [
+        enMessages.saveUnconfirmed.title,
+        {
+          description: enMessages.saveUnconfirmed.repeatable,
+          id: "save-unconfirmed",
+        },
+      ],
+    ]),
+  );
+  assert.equal(h.toastError.mock.calls.length, 0);
+  // It may have been saved, so what is behind the sheet is read again.
+  assert.equal(h.refresh.mock.calls.length, 1);
+
+  await fill("Home", "Ours");
+  const asOpened = {
+    budgetKey: 4,
+    name: "Home",
+    description: "Ours",
+    rolloverCarriesOverspend: true,
+    countsGoals: false,
+  };
+  await userEvent.click(save);
+  await vi.waitFor(() => assert.equal(h.toastError.mock.calls.length, 1));
+  assert.equal(h.toastDismiss.mock.calls.length, 0);
+  assert.equal(onOpenChange.mock.calls.length, 0);
+  await userEvent.click(save);
+  await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
+  assert.deepEqual(h.edit.mock.calls.slice(1), [[asOpened], [asOpened]]);
+  assert.deepEqual(h.toastDismiss.mock.calls, [["save-unconfirmed"]]);
 });
 
 test("the budget name must have a non-whitespace character", async () => {

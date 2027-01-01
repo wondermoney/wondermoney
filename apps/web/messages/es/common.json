@@ -627,7 +627,8 @@
   "toast-receipt-already-saved": "Este recibo ya estaba guardado. Si has cambiado algo desde entonces, edita la transacción.",
   "saveUnconfirmed": {
     "title": "No se pudo confirmar que se haya guardado",
-    "description": "Puede que sí. Comprueba si ya está antes de volver a guardar."
+    "description": "Puede que sí. Comprueba si ya está antes de volver a guardar.",
+    "repeatable": "Puede que sí. Puedes volver a guardar sin problema."
   },
   "toast-import-transactions-success": "Transacciones importadas correctamente.",
   "toast-import-transactions-uploading": "Subiendo archivo.",

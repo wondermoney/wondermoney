@@ -70,10 +70,14 @@ export function initialSharingState(
  * people who join later get. Anything less makes the account private, with a share for each
  * member who can view or edit it; Hidden members are left out. A household with nobody else in
  * it has only the toggle.
+ *
+ * `staysPrivate` keeps a private account on the members it names, though each has their maximum: it
+ * was so already, and nobody chose to share it.
  */
 export function sharesRequest(
   members: readonly AccountShareMember[],
   state: SharingState,
+  staysPrivate = false,
 ): UpdateAccountSharesRequest {
   const others = shareableMembers(members);
   if (others.length === 0) {
@@ -81,7 +85,10 @@ export function sharesRequest(
   }
   const choiceOf = (member: AccountShareMember) =>
     state.choices[member.appuserKey] ?? "hidden";
-  if (others.every((member) => choiceOf(member) === maximumChoice(member))) {
+  if (
+    !staysPrivate &&
+    others.every((member) => choiceOf(member) === maximumChoice(member))
+  ) {
     return { isPrivate: false, shares: [] };
   }
   return {

@@ -294,6 +294,9 @@ export function isSaveUnconfirmedError(error: unknown): boolean {
   return error instanceof SaveUnconfirmedError;
 }
 
+/** The one warning for every unconfirmed save, which goes away once a repeat is confirmed. */
+export const SAVE_UNCONFIRMED_TOAST_ID = "save-unconfirmed";
+
 export function getApiErrorMessage(error: unknown): string | undefined {
   const message = (error as ApiErrorResponse | undefined)?.response?.data
     ?.message;

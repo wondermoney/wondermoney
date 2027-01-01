@@ -29,9 +29,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import type { Budget, GoalCountingSetting } from "@/lib/api/budget/useBudgets";
 import useEditBudget from "@/lib/api/budget/useEditBudget";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  isAnswerLost,
+  isDemoReadOnlyError,
+  SAVE_UNCONFIRMED_TOAST_ID,
+} from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { BUDGET_PERIOD_START_DAYS } from "@/lib/budget/period";
+import { useUnansweredFields } from "@/lib/query/useUnansweredFields";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 
 import { Button } from "../ui/button";
@@ -127,21 +132,28 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   const qc = useQueryClient();
   const router = useRouter();
   const notifyIfRateLimited = useRateLimitToast();
+  const unanswered = useUnansweredFields<keyof FormSchema>();
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     const changes = {
-      ...(data.name !== opened.name.trim() ? { name: data.name } : {}),
+      ...(data.name !== opened.name.trim() || unanswered.has("name")
+        ? { name: data.name }
+        : {}),
       // An empty description clears the one the budget had.
-      ...(data.description !== opened.description.trim()
+      ...(data.description !== opened.description.trim() ||
+      unanswered.has("description")
         ? { description: data.description }
         : {}),
-      ...(data.periodStartDay !== opened.periodStartDay
+      ...(data.periodStartDay !== opened.periodStartDay ||
+      unanswered.has("periodStartDay")
         ? { periodStartDay: data.periodStartDay }
         : {}),
-      ...(data.rolloverCarriesOverspend !== opened.rolloverCarriesOverspend
+      ...(data.rolloverCarriesOverspend !== opened.rolloverCarriesOverspend ||
+      unanswered.has("rolloverCarriesOverspend")
         ? { rolloverCarriesOverspend: data.rolloverCarriesOverspend }
         : {}),
-      ...(data.countsGoals !== opened.countsGoals
+      ...(data.countsGoals !== opened.countsGoals ||
+      unanswered.has("countsGoals")
         ? { countsGoals: data.countsGoals }
         : {}),
     };
@@ -150,8 +162,19 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
       return;
     }
     try {
-      await editBudgetMutation.mutateAsync({ budgetKey, ...changes });
+      await unanswered.watch(
+        Object.keys(changes) as (keyof typeof changes)[],
+        () => editBudgetMutation.mutateAsync({ budgetKey, ...changes }),
+      );
     } catch (error) {
+      if (isAnswerLost(error)) {
+        toast.warning(t("saveUnconfirmed.title"), {
+          description: t("saveUnconfirmed.repeatable"),
+          id: SAVE_UNCONFIRMED_TOAST_ID,
+        });
+        void invalidateBudgets(qc, { refresh: () => router.refresh() });
+        return;
+      }
       if (notifyIfRateLimited(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
@@ -164,6 +187,7 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
       return;
     }
 
+    toast.dismiss(SAVE_UNCONFIRMED_TOAST_ID);
     await invalidateBudgets(qc, { refresh: () => router.refresh() });
     methods.reset(data);
     onOpenChange(false);

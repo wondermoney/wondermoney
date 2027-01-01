@@ -45,10 +45,13 @@ import useUpdateCreditCard from "@/lib/api/account/useUpdateCreditCard";
 import {
   API_ERROR_CODE,
   getApiErrorCode,
+  isAnswerLost,
   isDemoReadOnlyError,
   isHouseholdReadOnlyError,
+  SAVE_UNCONFIRMED_TOAST_ID,
 } from "@/lib/api/errors";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
+import { useUnansweredFields } from "@/lib/query/useUnansweredFields";
 import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
 
 import { Button } from "../ui/button";
@@ -134,19 +137,23 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   const editAccountMutation = useEditAccount();
   const updateCreditCard = useUpdateCreditCard();
   const qc = useQueryClient();
+  const unanswered = useUnansweredFields<
+    "accountName" | "card" | "isJoint" | "ownership" | "sharing"
+  >();
 
-  // Who sees and edits the account. The control starts from the API's answer, once it arrives,
-  // and is saved with the rest of the sheet.
+  // Who sees and edits the account: the newest list, which can replace an older cached one, with
+  // what the person changed on it. Saved with the rest of the sheet.
   const sharesQuery = useAccountShares(accountKey, { enabled: isOpen });
   const updateShares = useUpdateAccountShares(accountKey);
   const shares = sharesQuery.data;
-  const [sharingStart, setSharingStart] = useState<SharingState | null>(null);
-  const [sharing, setSharing] = useState<SharingState | null>(null);
-  if (shares && sharingStart === null) {
-    const start = initialSharingState(shares);
-    setSharingStart(start);
-    setSharing(start);
-  }
+  const [sharingEdits, setSharingEdits] = useState<Partial<SharingState>>({});
+  const sharingStart = shares ? initialSharingState(shares) : null;
+  const sharing = sharingStart && {
+    choices: { ...sharingStart.choices, ...sharingEdits.choices },
+    isPrivate: sharingEdits.isPrivate ?? sharingStart.isPrivate,
+  };
+  // The list as it was before this sheet changed the sharing, whatever is read again after it.
+  const [sharesBefore, setSharesBefore] = useState<typeof shares>();
 
   // Who owns what share, for each member's net worth. Only a household with someone to split
   // with shows it; saved with the rest of the sheet, after the sharing (a share needs access).
@@ -222,25 +229,42 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       ownership?.canManage &&
       ownershipState &&
       ownershipStart &&
-      ownershipChanged(ownership.members, ownershipStart, ownershipState)
+      (unanswered.has("ownership") ||
+        ownershipChanged(ownership.members, ownershipStart, ownershipState))
         ? ownershipRequest(ownership.members, ownershipState)
         : null;
     if (ownershipCheck && !ownershipCheck.ok) {
       toast.error(t("accountOwnership.save-invalid"));
       return;
     }
+    const knownShares = sharesBefore ?? shares;
     const sharesBody =
       shares?.canManage &&
+      knownShares &&
       sharing &&
       sharingStart &&
-      sharingChanged(shares.members, sharingStart, sharing)
-        ? sharesRequest(shares.members, sharing)
+      (unanswered.has("sharing") ||
+        sharingChanged(shares.members, sharingStart, sharing))
+        ? sharesRequest(
+            shares.members,
+            sharing,
+            knownShares.isPrivate &&
+              !sharingChanged(
+                shares.members,
+                initialSharingState(knownShares),
+                sharing,
+              ),
+          )
         : null;
     // Sent only when it changed: who the spending belongs to moves every member total.
-    const jointChanged = canSetJoint && data.isJoint !== savedAccount.isJoint;
-    const nameChanged = data.accountName !== savedAccount.accountName.trim();
+    const jointChanged =
+      canSetJoint &&
+      (data.isJoint !== savedAccount.isJoint || unanswered.has("isJoint"));
+    const nameChanged =
+      data.accountName !== savedAccount.accountName.trim() ||
+      unanswered.has("accountName");
     let step: "account" | "ownership" | "sharing" = "account";
-    // What went through, even when a later step fails: refreshed once, in `finally`.
+    // What went through or may have, even when a later step fails: refreshed once, in `finally`.
     const saved: AccountEditSaved = {
       account: false,
       cardCycle: false,
@@ -248,46 +272,78 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       sharing: false,
       ownership: false,
     };
+    const send = async (
+      fields: Parameters<typeof unanswered.watch>[0],
+      parts: Partial<AccountEditSaved>,
+      save: () => Promise<unknown>,
+    ) => {
+      try {
+        await unanswered.watch(fields, save);
+      } catch (error) {
+        if (isAnswerLost(error)) Object.assign(saved, parts);
+        throw error;
+      }
+      Object.assign(saved, parts);
+    };
+    let answerLost = false;
     try {
       if (
         card &&
         (!savedCard ||
+          unanswered.has("card") ||
           card.statementCloseDay !== savedCard.statementCloseDay ||
           card.paymentDueDay !== savedCard.paymentDueDay ||
           card.creditLimit !== savedCard.creditLimit ||
           card.minimumPaymentPercent !== savedCard.minimumPaymentPercent)
       ) {
-        await updateCreditCard.mutateAsync({ accountKey, ...card });
-        setSavedCard(card);
-        saved.cardCycle =
+        const cardCycle =
+          unanswered.has("card") ||
           card.statementCloseDay !== savedCard?.statementCloseDay ||
           card.paymentDueDay !== savedCard.paymentDueDay;
+        await send(["card"], { cardCycle }, () =>
+          updateCreditCard.mutateAsync({ accountKey, ...card }),
+        );
+        setSavedCard(card);
       }
       if (nameChanged || jointChanged) {
-        await editAccountMutation.mutateAsync({
-          accountKey,
+        const changes = {
           ...(nameChanged ? { accountName: data.accountName } : {}),
           ...(jointChanged ? { isJoint: data.isJoint } : {}),
-        });
+        };
+        await send(
+          Object.keys(changes) as (keyof typeof changes)[],
+          { account: true },
+          () => editAccountMutation.mutateAsync({ accountKey, ...changes }),
+        );
         setSavedAccount({
           accountName: data.accountName,
           isJoint: jointChanged ? data.isJoint : savedAccount.isJoint,
         });
-        saved.account = true;
       }
       if (sharesBody) {
         step = "sharing";
-        await updateShares.mutateAsync(sharesBody);
-        saved.sharing = true;
+        await send(["sharing"], { sharing: true }, () =>
+          updateShares.mutateAsync(sharesBody),
+        );
       }
       if (ownershipCheck?.ok) {
         step = "ownership";
-        await updateOwnership.mutateAsync(ownershipCheck.body);
-        saved.ownership = true;
+        await send(["ownership"], { ownership: true }, () =>
+          updateOwnership.mutateAsync(ownershipCheck.body),
+        );
       }
+      toast.dismiss(SAVE_UNCONFIRMED_TOAST_ID);
       toast.success(t("account-updated"));
       onOpenChange(false);
     } catch (error) {
+      if (isAnswerLost(error)) {
+        answerLost = true;
+        toast.warning(t("saveUnconfirmed.title"), {
+          description: t("saveUnconfirmed.repeatable"),
+          id: SAVE_UNCONFIRMED_TOAST_ID,
+        });
+        return;
+      }
       // A viewer's or a view-only member's refusal has its own toast (HouseholdReadOnlyNotifier).
       if (accountAccessErrorKey(error) || isHouseholdReadOnlyError(error))
         return;
@@ -314,7 +370,10 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
         ),
       );
     } finally {
-      await refreshAfterAccountEdit(qc, accountKey, saved);
+      if (saved.sharing) setSharesBefore(knownShares);
+      const refresh = refreshAfterAccountEdit(qc, accountKey, saved);
+      // With the server down it keeps retrying, and the sheet can be saved again meanwhile.
+      if (!answerLost) await refresh;
     }
   };
 
@@ -349,7 +408,13 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
               isLoading={sharesQuery.isLoading}
               isError={sharesQuery.isError}
               state={sharing}
-              onChange={setSharing}
+              onChange={(edit) =>
+                setSharingEdits((current) => ({
+                  ...current,
+                  ...edit,
+                  choices: { ...current.choices, ...edit.choices },
+                }))
+              }
               disabled={isSubmitting}
             />
             {canSetJoint && (
@@ -397,7 +462,9 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                 <Switch
                   aria-label={t("credit-card-account")}
                   checked={isCreditCard}
-                  disabled={Boolean(savedCard) || isSubmitting}
+                  disabled={
+                    Boolean(savedCard) || unanswered.has("card") || isSubmitting
+                  }
                   onCheckedChange={setIsCreditCard}
                 />
               </div>
