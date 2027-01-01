@@ -1,4 +1,4 @@
-import { type EntityManager, LockMode, raw } from '@mikro-orm/core';
+import { type EntityManager, raw } from '@mikro-orm/core';
 import type { EntityManager as PostgreSqlEntityManager } from '@mikro-orm/postgresql';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -313,16 +313,16 @@ export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Acto
 export async function unlinkReimbursement(em: EntityManager, actor: Actor, transactionKey: number, transactionReimbursementKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const transaction = await findVisible(tx, actor, transactionKey);
-    const findLink = (options: { lockMode?: LockMode.PESSIMISTIC_WRITE; refresh?: boolean } = {}) => tx.findOne(
+    const findLink = (options: { refresh?: boolean } = {}) => tx.findOne(
       TransactionReimbursement,
       { $or: [{ expenseTransactionKey: transaction }, { reimbursementTransactionKey: transaction }], deletedAt: null, tenantKey: getRef(tx, Tenant, actor.tenantKey), transactionReimbursementKey },
       { filters: { [HIDDEN_FILTER]: false }, ...options },
     );
-    // A link's two sides never change, so they can be read before they are locked. Deleting either
-    // side ends the link with these locks held: read it again once they are ours.
+    // A link's two sides never change, so they can be read before they are locked. Removing the link and
+    // deleting either side hold these locks too, so read it again once they are ours: it needs none itself.
     const found = await findLink();
     if (found) await lockTransactionRows(tx, actor.tenantKey, [found.expenseTransactionKey.transactionKey, found.reimbursementTransactionKey.transactionKey]);
-    const link = found && await findLink({ lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+    const link = found && await findLink({ refresh: true });
     if (!link) throw new NotFoundError('Reimbursement link not found');
     const other = link.expenseTransactionKey.transactionKey === transaction.transactionKey ? link.reimbursementTransactionKey : link.expenseTransactionKey;
     const counterpart = await tx.findOne(Transaction, { transactionKey: other.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: ['accountKey'] });

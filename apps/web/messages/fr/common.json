@@ -854,7 +854,7 @@
   "portfolio-import-existing-trades-included": "Incluse",
   "portfolio-import-existing-trades-skipped": "Ignorée",
   "portfolio-import-existing-trades-include": "Inclure {asset} comme achat initial",
-  "portfolio-import-existing-trades-nothing-left": "Toutes les lignes sont ignorées. Incluez une ligne ci-dessus pour l’importer, ou choisissez un autre fichier.",
+  "portfolio-import-existing-trades-nothing-left": "Rien n’a encore été ajouté. Incluez une ligne ci-dessus pour l’importer, ou choisissez un autre fichier.",
   "portfolio-import-existing-trades-include-all": "Tout inclure",
   "portfolio-import-existing-trades-skip-all": "Tout ignorer",
   "portfolio-import-existing-trades-unlisted": "{count, plural, one {# autre ligne n’est pas affichée ici. « Tout inclure » et « Tout ignorer » s’y appliquent aussi.} other {# autres lignes ne sont pas affichées ici. « Tout inclure » et « Tout ignorer » s’y appliquent aussi.}}",

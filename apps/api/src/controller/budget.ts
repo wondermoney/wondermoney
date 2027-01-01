@@ -847,7 +847,9 @@ export async function moveBudgetAmount(req: Request, res: Response) {
     if (!budget) throw new NotFoundError('Budget not found');
     const rows = await em.find(BudgetTemplateCategory, {
       budgetKey: budget, categoryKey: { categoryKey: { $in: [source.categoryKey, target.categoryKey] } }, month, year,
-    }, { lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { categoryKey: 'asc' } });
+      // The tenant filter joins the budget and the categories, and the lock would take them too: a built-in
+      // category is every household's. These are the rows of the budget that was found under it above.
+    }, { filters: { [TENANT_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { categoryKey: 'asc' } });
     const from = rows.find(row => row.categoryKey.categoryKey === source.categoryKey);
     const to = rows.find(row => row.categoryKey.categoryKey === target.categoryKey);
     if (!from || !to) throw new NotFoundError('Budget category not found');

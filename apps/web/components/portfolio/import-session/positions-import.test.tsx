@@ -260,6 +260,20 @@ test("skips an included row again", async () => {
   await waitFor(() => assert.deepEqual(state.updateInclusion.mock.calls[0][0].rows, [{ include: false, rowId: 31 }]));
 });
 
+test("says that nothing was added yet when the import held its rows back, and that another one failed", () => {
+  renderWith(
+    <PortfolioImportConfirmStep
+      importSessionId={41}
+      onChooseAnotherFile={() => {}}
+      onConfirmed={() => {}}
+      preview={positionsPreview([heldBackRow()], { canConfirm: false, failedRows: 1, readyRows: 0 })}
+    />,
+  );
+
+  screen.getByText("Nothing has been added yet. Include a row above to import it, or choose another file.");
+  assert.equal(screen.getByText(m["portfolio-import-ledger-failed"]).nextSibling?.textContent, "1");
+});
+
 test("includes every held-back row at once, those the preview does not list too", async () => {
   state.updateInclusion.mockResolvedValue({});
   const refetch = vi.fn().mockResolvedValue(undefined);
