@@ -199,7 +199,7 @@ services:
   # credentials; it refuses to start without them rather than serve files to anyone.
   storage:
     profiles: [storage]
-    image: chrislusf/seaweedfs:4.48
+    image: chrislusf/seaweedfs:4.59
     restart: unless-stopped
     entrypoint: ['/bin/sh', '-c']
     command:
@@ -225,7 +225,7 @@ services:
   # Creates the bucket once the store is healthy, then exits.
   storage-init:
     profiles: [storage]
-    image: chrislusf/seaweedfs:4.48
+    image: chrislusf/seaweedfs:4.59
     depends_on:
       storage:
         condition: service_healthy
