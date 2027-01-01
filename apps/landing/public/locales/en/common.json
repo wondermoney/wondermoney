@@ -12569,7 +12569,7 @@
         "linxoLab": "Nor is Linxo Lab, Linxo's newer free app: its pages describe following your spending by category, not setting a budget.",
         "ynab": "Nor is YNAB: it is a paid subscription, and the App Store lists it in English only:"
       },
-      "banksBody": "These are the banks' apps for their own customers. All eight say they show accounts you have at other banks. Several sort your spending; none of them says you can set a budget of your own.",
+      "banksBody": "These are the banks' apps for their own customers. All eight say they show accounts you have at other banks. Several sort your spending; none of the pages we read says you can set a budget of your own. For BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! and LCL we read only the App Store pages.",
       "banksNote": "For AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo and Monabanq we went by the App Store pages alone. Those pages say nothing about showing accounts at other banks, so look in your app. La Banque Postale says its app stopped showing them on 31 July 2023.",
       "missing": {
         "missingBank": "It can't link BNP Paribas, Hello bank!, BforBank or Nickel, which aren't on Enable Banking's list for France. Bankin', Linxo and Spendee name all four; in WonderMoney you import a file of your transactions."
@@ -12590,14 +12590,14 @@
         },
         "linxo": {
           "answer": "French, on your phone and the web, with banks linked on the free plan",
-          "chooseIf": "You want your French banks linked without paying or registering a key, to make transfers from the app, or to follow a PEA, a PER or life insurance next to your accounts.",
+          "chooseIf": "You want your French banks linked without paying or registering a key, to make transfers from the app, or to follow a PEA, a PER or life insurance next to your accounts, for up to two types of account on the free plan.",
           "skipIf": "You want your own categories or a balance forecast without paying, or someone at home doesn't read French.",
           "rows": {
-            "price": "Free. Premium costs €5.99 a month or €47.99 a year in the French App Store, and adds your own categories, a 30-day balance forecast and searches further back than six months",
+            "price": "Free, with your investments shown for up to two types of account. Premium costs €5.99 a month or €47.99 a year in the French App Store, removes that limit and adds your own categories, a 30-day balance forecast and searches further back than six months",
             "banks": "On the free plan, updated every day. It cites close to 320 banks and types of account, among them BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank and Nickel",
             "language": "French: the only language the App Store lists",
             "local": "A French company with Crédit Agricole as a shareholder. It follows French savings such as the PEA, PEE, PER and life insurance",
-            "platforms": "iPhone, iPad, Android and the web",
+            "platforms": "iPhone, iPad, Apple Watch, Android and the web",
             "budgeting": "Budget goals and automatic categories on the free plan; your own categories and a 30-day balance forecast with Premium"
           }
         },
@@ -12644,7 +12644,7 @@
       },
       "bankApps": {
         "banquePopulaire": {
-          "otherBanks": "Accounts, savings and loans at other banks, free, in the app and in its online banking",
+          "otherBanks": "Accounts, savings and loans at other banks, free, in the app and in its online banking. You enter the login you use at the other bank and confirm it again every 90 days, except at banks that ask for that confirmation at every login",
           "spending": "Spending sorted by category, your top categories, and money in and out"
         },
         "bnpParibas": {

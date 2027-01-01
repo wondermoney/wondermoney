@@ -12571,7 +12571,7 @@ self.__WM_TRANSLATIONS__.it = {
         "linxoLab": "Nemmeno Linxo Lab, l'app gratuita più recente di Linxo: le sue pagine parlano di seguire le spese per categoria, non di fissare un budget.",
         "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
       },
-      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e otto dicono di mostrare i conti che hai presso altre banche. Diverse ordinano le tue spese; nessuna dice che puoi fissare un budget tuo.",
+      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e otto dicono di mostrare i conti che hai presso altre banche. Diverse ordinano le tue spese; nessuna delle pagine che abbiamo letto dice che puoi fissare un budget tuo. Di BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! e LCL abbiamo letto solo le pagine sull'App Store.",
       "banksNote": "Di AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche, quindi guarda nella tua app. La Banque Postale dice che la sua app non li mostra più dal 31 luglio 2023.",
       "missing": {
         "missingBank": "Non collega BNP Paribas, Hello bank!, BforBank né Nickel, che non sono nell'elenco di Enable Banking per la Francia. Bankin', Linxo e Spendee le citano tutte e quattro; in WonderMoney importi un file con i tuoi movimenti."
@@ -12592,14 +12592,14 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "linxo": {
           "answer": "Francese, sul telefono e sul web, con le banche collegate nel piano gratuito",
-          "chooseIf": "Vuoi collegare le tue banche francesi senza pagare né registrare una chiave, fare bonifici dall'app, o seguire un PEA, un PER o un'assicurazione sulla vita accanto ai conti.",
+          "chooseIf": "Vuoi collegare le tue banche francesi senza pagare né registrare una chiave, fare bonifici dall'app, o seguire un PEA, un PER o un'assicurazione sulla vita accanto ai conti, fino a due tipi di conto nel piano gratuito.",
           "skipIf": "Vuoi categorie personali o una previsione del saldo senza pagare, o qualcuno in casa non legge il francese.",
           "rows": {
-            "price": "Gratis. Premium costa 5,99 € al mese o 47,99 € all'anno sull'App Store francese, e aggiunge categorie personali, una previsione del saldo a 30 giorni e ricerche oltre i sei mesi",
+            "price": "Gratis, con i tuoi investimenti visibili per un massimo di due tipi di conto. Premium costa 5,99 € al mese o 47,99 € all'anno sull'App Store francese, toglie questo limite e aggiunge categorie personali, una previsione del saldo a 30 giorni e ricerche oltre i sei mesi",
             "banks": "Nel piano gratuito, con aggiornamento quotidiano. Cita circa 320 banche e tipi di conto, tra cui BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank e Nickel",
             "language": "Francese: l'unica lingua indicata dall'App Store",
             "local": "Una società francese con Crédit Agricole tra gli azionisti. Segue i prodotti di risparmio francesi come PEA, PEE, PER e assicurazione sulla vita",
-            "platforms": "iPhone, iPad, Android e web",
+            "platforms": "iPhone, iPad, Apple Watch, Android e web",
             "budgeting": "Obiettivi di budget e categorie automatiche nel piano gratuito; categorie personali e una previsione del saldo a 30 giorni con Premium"
           }
         },
@@ -12646,7 +12646,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "bankApps": {
         "banquePopulaire": {
-          "otherBanks": "Conti, risparmi e prestiti presso altre banche, gratis, nell'app e nell'internet banking",
+          "otherBanks": "Conti, risparmi e prestiti presso altre banche, gratis, nell'app e nell'internet banking. Inserisci le credenziali che usi presso l'altra banca e le confermi di nuovo ogni 90 giorni, tranne nelle banche che chiedono questa conferma a ogni accesso",
           "spending": "Spese divise per categoria, le tue categorie principali, ed entrate e uscite"
         },
         "bnpParibas": {

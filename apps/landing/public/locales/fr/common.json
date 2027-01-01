@@ -12569,7 +12569,7 @@
         "linxoLab": "Linxo Lab non plus, l'appli gratuite plus récente de Linxo : ses pages parlent de suivre vos dépenses par catégorie, pas de fixer un budget.",
         "ynab": "YNAB non plus : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :"
       },
-      "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les huit disent afficher les comptes que vous avez dans d'autres banques. Plusieurs classent vos dépenses ; aucune ne dit que vous pouvez fixer votre propre budget.",
+      "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les huit disent afficher les comptes que vous avez dans d'autres banques. Plusieurs classent vos dépenses ; aucune des pages que nous avons lues ne dit que vous pouvez fixer votre propre budget. Pour BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! et LCL, nous n'avons lu que les pages de l'App Store.",
       "banksNote": "Pour AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo et Monabanq, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques : regardez dans votre appli. La Banque Postale indique que son appli ne les affiche plus depuis le 31 juillet 2023.",
       "missing": {
         "missingBank": "Il ne relie pas BNP Paribas, Hello bank!, BforBank ni Nickel, absentes de la liste d'Enable Banking pour la France. Bankin', Linxo et Spendee citent les quatre ; dans WonderMoney, vous importez un fichier de vos opérations."
@@ -12590,14 +12590,14 @@
         },
         "linxo": {
           "answer": "Française, sur téléphone et sur le web, avec les banques reliées dans l'offre gratuite",
-          "chooseIf": "Vous voulez relier vos banques françaises sans payer ni enregistrer de clé, faire des virements depuis l'appli, ou suivre un PEA, un PER ou une assurance-vie à côté de vos comptes.",
+          "chooseIf": "Vous voulez relier vos banques françaises sans payer ni enregistrer de clé, faire des virements depuis l'appli, ou suivre un PEA, un PER ou une assurance-vie à côté de vos comptes, jusqu'à deux types de compte dans l'offre gratuite.",
           "skipIf": "Vous voulez vos propres catégories ou une prévision du solde sans payer, ou quelqu'un du foyer ne lit pas le français.",
           "rows": {
-            "price": "Gratuit. Premium coûte 5,99 € par mois ou 47,99 € par an sur l'App Store français, et ajoute vos propres catégories, une prévision du solde à 30 jours et la recherche au-delà de six mois",
+            "price": "Gratuit, avec vos investissements affichés pour deux types de compte au maximum. Premium coûte 5,99 € par mois ou 47,99 € par an sur l'App Store français, supprime cette limite et ajoute vos propres catégories, une prévision du solde à 30 jours et la recherche au-delà de six mois",
             "banks": "Dans l'offre gratuite, avec une mise à jour quotidienne. Elle cite près de 320 banques et types de comptes, dont BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank et Nickel",
             "language": "Français : la seule langue indiquée par l'App Store",
             "local": "Une société française dont le Crédit Agricole est actionnaire. Elle suit l'épargne française : PEA, PEE, PER et assurance-vie",
-            "platforms": "iPhone, iPad, Android et le web",
+            "platforms": "iPhone, iPad, Apple Watch, Android et le web",
             "budgeting": "Des objectifs budgétaires et des catégories automatiques dans l'offre gratuite ; vos propres catégories et une prévision du solde à 30 jours avec Premium"
           }
         },
@@ -12644,7 +12644,7 @@
       },
       "bankApps": {
         "banquePopulaire": {
-          "otherBanks": "Comptes, épargne et crédits dans d'autres banques, gratuitement, dans l'appli et dans sa banque en ligne",
+          "otherBanks": "Comptes, épargne et crédits dans d'autres banques, gratuitement, dans l'appli et dans sa banque en ligne. Vous saisissez les identifiants que vous utilisez dans l'autre banque et les confirmez à nouveau tous les 90 jours, sauf dans les banques qui demandent cette confirmation à chaque connexion",
           "spending": "Dépenses classées par catégorie, vos principales catégories, et entrées et sorties d'argent"
         },
         "bnpParibas": {

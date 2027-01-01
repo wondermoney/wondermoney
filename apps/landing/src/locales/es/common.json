@@ -12569,7 +12569,7 @@
         "linxoLab": "Tampoco Linxo Lab, la app gratuita más reciente de Linxo: sus páginas hablan de seguir los gastos por categoría, no de fijar un presupuesto.",
         "ynab": "Tampoco YNAB: es una suscripción de pago, y la App Store solo lo indica en inglés:"
       },
-      "banksBody": "Estas son las apps de los bancos para sus propios clientes. Las ocho dicen que muestran las cuentas que tengas en otros bancos. Varias ordenan tus gastos; ninguna dice que puedas fijar un presupuesto propio.",
+      "banksBody": "Estas son las apps de los bancos para sus propios clientes. Las ocho dicen que muestran las cuentas que tengas en otros bancos. Varias ordenan tus gastos; ninguna de las páginas que hemos leído dice que puedas fijar un presupuesto propio. De BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! y LCL solo hemos leído las páginas en la App Store.",
       "banksNote": "De AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo y Monabanq solo hemos leído las páginas en la App Store. Esas páginas no dicen que muestren cuentas en otros bancos, así que míralo en tu app. La Banque Postale dice que su app dejó de mostrarlas el 31 de julio de 2023.",
       "missing": {
         "missingBank": "No conecta BNP Paribas, Hello bank!, BforBank ni Nickel, que no están en la lista de Enable Banking para Francia. Bankin', Linxo y Spendee nombran los cuatro; en WonderMoney importas un archivo con tus movimientos."
@@ -12590,14 +12590,14 @@
         },
         "linxo": {
           "answer": "Francesa, en el móvil y en la web, con bancos conectados en el plan gratuito",
-          "chooseIf": "Quieres tus bancos franceses conectados sin pagar ni registrar una clave, hacer transferencias desde la app, o seguir un PEA, un PER o un seguro de vida junto a tus cuentas.",
+          "chooseIf": "Quieres tus bancos franceses conectados sin pagar ni registrar una clave, hacer transferencias desde la app, o seguir un PEA, un PER o un seguro de vida junto a tus cuentas, hasta dos tipos de cuenta en el plan gratuito.",
           "skipIf": "Quieres tus propias categorías o una previsión del saldo sin pagar, o alguien en casa no lee francés.",
           "rows": {
-            "price": "Gratis. Premium cuesta 5,99 € al mes o 47,99 € al año en la App Store francesa, y añade tus propias categorías, una previsión del saldo a 30 días y búsquedas de más de seis meses atrás",
+            "price": "Gratis, con tus inversiones visibles para un máximo de dos tipos de cuenta. Premium cuesta 5,99 € al mes o 47,99 € al año en la App Store francesa, quita ese límite y añade tus propias categorías, una previsión del saldo a 30 días y búsquedas de más de seis meses atrás",
             "banks": "En el plan gratuito, con actualización diaria. Cita cerca de 320 bancos y tipos de cuenta, entre ellos BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank y Nickel",
             "language": "Francés: el único idioma que indica la App Store",
             "local": "Una empresa francesa con Crédit Agricole como accionista. Sigue productos de ahorro franceses como el PEA, el PEE, el PER y el seguro de vida",
-            "platforms": "iPhone, iPad, Android y la web",
+            "platforms": "iPhone, iPad, Apple Watch, Android y la web",
             "budgeting": "Objetivos de presupuesto y categorías automáticas en el plan gratuito; tus propias categorías y una previsión del saldo a 30 días con Premium"
           }
         },
@@ -12644,7 +12644,7 @@
       },
       "bankApps": {
         "banquePopulaire": {
-          "otherBanks": "Cuentas, ahorros y créditos en otros bancos, gratis, en la app y en su banca online",
+          "otherBanks": "Cuentas, ahorros y créditos en otros bancos, gratis, en la app y en su banca online. Escribes las claves que usas en el otro banco y las confirmas de nuevo cada 90 días, salvo en bancos que piden esa confirmación en cada acceso",
           "spending": "Gastos ordenados por categorías, tus categorías principales, y entradas y salidas"
         },
         "bnpParibas": {

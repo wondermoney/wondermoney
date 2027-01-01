@@ -74,8 +74,8 @@ export const FRANCE_APPS: CountryApps = {
 			],
 		},
 	],
-	// Hello bank!'s site refuses automated reading, and LCL's page about its app no longer exists, so
-	// both are read on the App Store only.
+	// BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! and LCL are read on the App Store only:
+	// Hello bank!'s site refuses automated reading, and LCL's page about its app no longer exists.
 	bankApps: [
 		{
 			key: "banquePopulaire",

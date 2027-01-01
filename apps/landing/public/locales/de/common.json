@@ -12569,7 +12569,7 @@
         "linxoLab": "Linxo Lab auch nicht, die neuere kostenlose App von Linxo: Ihre Seiten beschreiben, wie Sie Ausgaben je Kategorie verfolgen, nicht wie Sie ein Budget festlegen.",
         "ynab": "YNAB auch nicht: Es ist ein kostenpflichtiges Abo, und der App Store nennt nur Englisch:"
       },
-      "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle acht geben an, Ihre Konten bei anderen Banken anzuzeigen. Mehrere sortieren Ihre Ausgaben; keine nennt ein Budget, das Sie selbst festlegen.",
+      "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle acht geben an, Ihre Konten bei anderen Banken anzuzeigen. Mehrere sortieren Ihre Ausgaben; keine der Seiten, die wir gelesen haben, nennt ein Budget, das Sie selbst festlegen. Von BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! und LCL haben wir nur die App-Store-Seiten gelesen.",
       "banksNote": "Von AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo und Monabanq haben wir nur die App-Store-Seiten gelesen. Diese Seiten sagen nicht, dass sie Konten bei anderen Banken anzeigen; sehen Sie daher in Ihrer App nach. La Banque Postale gibt an, dass ihre App sie seit dem 31. Juli 2023 nicht mehr anzeigt.",
       "missing": {
         "missingBank": "Es kann BNP Paribas, Hello bank!, BforBank und Nickel nicht anbinden, die auf der Liste von Enable Banking für Frankreich fehlen. Bankin', Linxo und Spendee nennen alle vier; in WonderMoney importieren Sie eine Datei mit Ihren Umsätzen."
@@ -12590,14 +12590,14 @@
         },
         "linxo": {
           "answer": "Aus Frankreich, auf dem Smartphone und im Web, mit Bankanbindung im kostenlosen Tarif",
-          "chooseIf": "Sie Ihre französischen Banken anbinden möchten, ohne zu bezahlen oder einen Schlüssel zu registrieren, aus der App überweisen möchten oder einen PEA, einen PER oder eine Lebensversicherung neben Ihren Konten verfolgen möchten.",
+          "chooseIf": "Sie Ihre französischen Banken anbinden möchten, ohne zu bezahlen oder einen Schlüssel zu registrieren, aus der App überweisen möchten oder einen PEA, einen PER oder eine Lebensversicherung neben Ihren Konten verfolgen möchten, im kostenlosen Tarif für höchstens zwei Kontoarten.",
           "skipIf": "Sie eigene Kategorien oder eine Prognose des Kontostands ohne Bezahlung möchten oder jemand zu Hause kein Französisch liest.",
           "rows": {
-            "price": "Kostenlos. Premium kostet im französischen App Store 5,99 € im Monat oder 47,99 € im Jahr und ergänzt eigene Kategorien, eine 30-Tage-Prognose des Kontostands und die Suche über sechs Monate hinaus",
+            "price": "Kostenlos, mit Ihren Investments für höchstens zwei Kontoarten. Premium kostet im französischen App Store 5,99 € im Monat oder 47,99 € im Jahr, hebt diese Grenze auf und ergänzt eigene Kategorien, eine 30-Tage-Prognose des Kontostands und die Suche über sechs Monate hinaus",
             "banks": "Im kostenlosen Tarif, täglich aktualisiert. Die App nennt fast 320 Banken und Kontoarten, darunter BNP Paribas, Crédit Agricole, Société Générale, Caisse d'Epargne, La Banque Postale, LCL, Hello bank!, BforBank und Nickel",
             "language": "Französisch: die einzige Sprache, die der App Store nennt",
             "local": "Ein französisches Unternehmen mit Crédit Agricole als Aktionär. Es verfolgt französische Sparprodukte wie PEA, PEE, PER und die Lebensversicherung",
-            "platforms": "iPhone, iPad, Android und das Web",
+            "platforms": "iPhone, iPad, Apple Watch, Android und das Web",
             "budgeting": "Budgetziele und automatische Kategorien im kostenlosen Tarif; eigene Kategorien und eine 30-Tage-Prognose des Kontostands mit Premium"
           }
         },
@@ -12644,7 +12644,7 @@
       },
       "bankApps": {
         "banquePopulaire": {
-          "otherBanks": "Konten, Ersparnisse und Kredite bei anderen Banken, kostenlos, in der App und im Online-Banking",
+          "otherBanks": "Konten, Ersparnisse und Kredite bei anderen Banken, kostenlos, in der App und im Online-Banking. Sie geben die Zugangsdaten ein, die Sie bei der anderen Bank verwenden, und bestätigen sie alle 90 Tage erneut, außer bei Banken, die diese Bestätigung bei jeder Anmeldung verlangen",
           "spending": "Ausgaben nach Kategorien, Ihre größten Kategorien sowie Ein- und Ausgänge"
         },
         "bnpParibas": {
