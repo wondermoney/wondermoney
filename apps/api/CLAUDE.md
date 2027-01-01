@@ -454,5 +454,6 @@ optimization project.
 - Oracle files: `src/**/*.oracle.ts`. Gap check:
   `pnpm --filter @wondermoney/api oracles`. The package is installed hoisted, so the skill
   paths above are from the repository root.
+- CI runs them with `pnpm test:oracles`; use the gap check when you work on an oracle.
 
 <!-- END @tanstack/oracles -->
