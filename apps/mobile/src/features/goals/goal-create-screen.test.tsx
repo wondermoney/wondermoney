@@ -205,3 +205,32 @@ describe('GoalCreateScreen', () => {
     expect(view.getByLabelText(locale === 'es' ? 'Nombre del objetivo' : 'Nome do objetivo')).toBeOnTheScreen()
   })
 })
+
+describe('what the goal form reports as changed', () => {
+  it('is nothing until a value differs from the empty form', async () => {
+    const onDirtyChange = jest.fn()
+    const view = await renderScreen({ onDirtyChange })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Reserve')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Goal name'), '')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByRole('button', { name: /^Goal type,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Pay off debt' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('stays changed on the review, and is nothing once the goal is or may be saved', async () => {
+    const onDirtyChange = jest.fn()
+    const view = await renderScreen({ onDirtyChange })
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Reserve')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '100')
+    await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    for (const props of [{ confirmedGoalId: 4 }, { unknownPayload: { name: 'Reserve', targetAmount: 100 } }]) {
+      const i18n = await initMobileI18n('en')
+      await view.rerender(<I18nextProvider i18n={i18n}><GoalCreateScreen {...baseProps} onDirtyChange={onDirtyChange} {...props} /></I18nextProvider>)
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    }
+  })
+})

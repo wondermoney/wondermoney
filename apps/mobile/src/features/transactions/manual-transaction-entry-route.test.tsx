@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { BackHandler } from 'react-native'
+import { Alert, BackHandler } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -144,6 +144,34 @@ it('returns to the saved account on Android Back without submitting', async () =
     expect(mockNavigate).toHaveBeenCalledWith('/accounts/7')
     expect(mockSave).not.toHaveBeenCalled()
   } finally {
+    back.mockRestore()
+  }
+})
+
+it.each([true, false])('asks before it throws away a typed payment, on Close and on Android Back (setup %s)', async (setup) => {
+  mockFromSetup = setup
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+  const back = jest.spyOn(BackHandler, 'addEventListener')
+  try {
+    const { view } = await renderRoute()
+    await fireEvent.changeText(view.getByLabelText('Settlement amount'), '60')
+    await fireEvent.press(view.getByRole('button', { name: 'Close' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    await act(async () => alert.mock.lastCall?.[2]?.[0]?.onPress?.())
+    expect(view.getByLabelText('Settlement amount').props.value).toBe('60')
+    // The router holds every other way out; the form opened from setup handles Android Back itself.
+    expect(mockRemovalBlocked).toBe(true)
+    if (setup) {
+      const handleBack = back.mock.calls.filter(([event]) => event === 'hardwareBackPress').at(-1)?.[1]
+      await act(async () => { expect(handleBack?.({ type: 'hardwareBackPress', timeStamp: 1 })).toBe(true) })
+    } else await fireEvent.press(view.getByRole('button', { name: 'Close' }))
+    expect(alert).toHaveBeenCalledTimes(2)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(mockNavigate).toHaveBeenCalledWith(setup ? '/accounts/7' : '/accounts/7/transactions')
+    expect(mockSave).not.toHaveBeenCalled()
+  } finally {
+    alert.mockRestore()
     back.mockRestore()
   }
 })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { confirmAlert, confirmDiscard } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -135,13 +136,6 @@ export const canSetJointAccount = (model: Pick<AccountEditModel, 'isOwnedByViewe
   model.isOwnedByViewer && multiMember && model.isJoint !== undefined
 )
 
-const confirmDiscard = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
-  Alert.alert(title, message, [
-    { text: cancel, style: 'cancel', onPress: () => resolve(false) },
-    { text: proceed, style: 'destructive', onPress: () => resolve(true) },
-  ], { cancelable: true, onDismiss: () => resolve(false) })
-})
-
 export function AccountEditScreen(props: Props) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -193,7 +187,7 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
 
   const deleteAccount = async () => {
     if (locked) return
-    const confirmed = await confirmDiscard(t('accountEdit.deleteConfirmTitle'), t('accountEdit.deleteConfirmMessage'), t('common.cancel'), t('accountEdit.deleteConfirmAction'))
+    const confirmed = await confirmAlert({ title: t('accountEdit.deleteConfirmTitle'), message: t('accountEdit.deleteConfirmMessage'), cancel: t('common.cancel'), proceed: t('accountEdit.deleteConfirmAction') })
     if (!confirmed) return
     setDeleteFailure(null)
     try {
@@ -205,7 +199,7 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
 
   const requestExit = async () => {
     if (locked) return
-    if (!dirty || await confirmDiscard(t('accountEdit.discardTitle'), t('accountEdit.discardMessage'), t('common.cancel'), t('accountEdit.discard'))) onBack()
+    if (!dirty || await confirmDiscard(t, 'accountEdit')) onBack()
   }
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {

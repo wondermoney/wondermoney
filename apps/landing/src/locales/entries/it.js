@@ -9501,7 +9501,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "monthly": {
         "title": "Aggiornamenti mensili",
-        "description": "Scopri come sono cambiati gli indicatori principali e come si calcolano."
+        "description": "Cosa cambia ogni mese per i tuoi soldi in Portogallo: tasse, stipendi, casa, risparmio ed energia."
       },
       "household_budget": {
         "title": "Calcolatore del bilancio familiare",
@@ -9825,8 +9825,8 @@ self.__WM_TRANSLATIONS__.it = {
     "monthlySeries": {
       "readUpdate": "Leggi l'aggiornamento",
       "badge": "Nuova serie",
-      "title": "Aggiornamenti mensili su mercati ed economia",
-      "description": "Visita l'hub mensile per la metodologia, le variazioni mese su mese e le fonti dati che monitorano gli indicatori chiave.",
+      "title": "Cosa cambia per i tuoi soldi ogni mese",
+      "description": "Tasse, stipendi, pensioni, casa, risparmio ed energia in Portogallo: cosa cambia ogni mese, con la data e la fonte ufficiale.",
       "cta": "Esplora gli aggiornamenti"
     },
     "guide": {

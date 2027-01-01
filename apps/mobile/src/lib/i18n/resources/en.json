@@ -960,6 +960,11 @@
       "general": "The recalculation could not be started. Try again."
     }
   },
+  "newForm": {
+    "discardTitle": "Discard unsaved changes?",
+    "discardMessage": "Your unsaved changes will be lost.",
+    "discard": "Discard changes"
+  },
   "accountEdit": {
     "title": "Edit account",
     "helper": "Update the name and privacy of this account",

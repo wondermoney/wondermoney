@@ -9499,7 +9499,7 @@
       },
       "monthly": {
         "title": "Bilans mensuels",
-        "description": "Découvrez comment les principaux indicateurs ont évolué et comment ils sont calculés."
+        "description": "Ce qui change chaque mois pour votre argent au Portugal : impôts, salaires, logement, épargne et énergie."
       },
       "household_budget": {
         "title": "Calculateur de budget familial",
@@ -9823,8 +9823,8 @@
     "monthlySeries": {
       "readUpdate": "Lire la mise à jour",
       "badge": "Nouvelle série",
-      "title": "Mises à jour mensuelles des marchés et de l'économie",
-      "description": "Consultez le hub mensuel pour la méthodologie, les évolutions d'un mois sur l'autre et les sources de données qui suivent les indicateurs clés.",
+      "title": "Ce qui change chaque mois pour votre argent",
+      "description": "Impôts, salaires, retraites, logement, épargne et énergie au Portugal : ce qui change chaque mois, avec la date et la source officielle.",
       "cta": "Explorer les mises à jour"
     },
     "guide": {
