@@ -5,10 +5,11 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { isSaveUnconfirmedError } from "@/lib/api/errors";
+import {
+  isSaveUnconfirmedError,
+  SAVE_UNCONFIRMED_TOAST_ID,
+} from "@/lib/api/errors";
 
-/** Pressing Save again before the list was read answers the same, in the same toast. */
-const TOAST_ID = "save-unconfirmed";
 /** Long enough to look for the thing in the list behind the form. */
 const TOAST_DURATION_MS = 20_000;
 
@@ -28,7 +29,7 @@ export function SaveUnconfirmedNotifier() {
         toast.warning(t("title"), {
           description: t("description"),
           duration: TOAST_DURATION_MS,
-          id: TOAST_ID,
+          id: SAVE_UNCONFIRMED_TOAST_ID,
         });
       }),
     [queryClient, t],

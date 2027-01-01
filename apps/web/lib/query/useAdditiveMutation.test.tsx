@@ -9,9 +9,13 @@ import {
 } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { afterEach, test, vi } from "vitest";
 
-import { SaveUnconfirmedError } from "@/lib/api/errors";
+import {
+  SAVE_UNCONFIRMED_TOAST_ID,
+  SaveUnconfirmedError,
+} from "@/lib/api/errors";
 import type { KeyedRequestConfig } from "@/lib/api/request-key";
 import { useOpening } from "@/lib/hooks/use-opening";
 
@@ -102,6 +106,27 @@ for (const [name, lost] of [
     assert.notEqual(keys()[2], first);
   });
 }
+
+test("the warning goes away once a repeat is confirmed, and stays while it is not", async () => {
+  const dismiss = vi.spyOn(toast, "dismiss");
+  const { client, save, send } = setup();
+  await listIsRead(client);
+  send.mockResolvedValueOnce("saved");
+  await save("first");
+  // A save that went through at once leaves a warning about another one alone.
+  assert.equal(dismiss.mock.calls.length, 0);
+
+  send
+    .mockRejectedValueOnce(networkError())
+    .mockRejectedValueOnce(networkError())
+    .mockResolvedValueOnce("saved");
+  await save();
+  await save();
+  assert.equal(dismiss.mock.calls.length, 0);
+  assert.equal(await save(), "saved");
+  assert.deepEqual(dismiss.mock.calls, [[SAVE_UNCONFIRMED_TOAST_ID]]);
+  dismiss.mockRestore();
+});
 
 test("while the list cannot be read, the same save is sent again, and a changed one reads it instead", async () => {
   const { client, keys, readList, save, send } = setup();

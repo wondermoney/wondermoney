@@ -7,12 +7,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRef } from "react";
+import { toast } from "sonner";
 
 import {
   API_ERROR_CODE,
   getApiErrorCode,
   isAnswerLost,
   isRequestKeyReusedError,
+  SAVE_UNCONFIRMED_TOAST_ID,
   SaveUnconfirmedError,
 } from "@/lib/api/errors";
 import {
@@ -130,6 +132,8 @@ export function useAdditiveMutation<TData, TVariables>({
         mutationFn(variables, keyed),
       );
       if (saves.get(parent)?.key === key) saves.delete(parent);
+      // Now confirmed: the warning would still ask to look for it before saving again.
+      if (last) toast.dismiss(SAVE_UNCONFIRMED_TOAST_ID);
       return data;
     } catch (error) {
       const save: Unconfirmed = { content, isUnread: true, opening };
