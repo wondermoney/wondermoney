@@ -7161,6 +7161,8 @@
     }
   },
   "rulePresets": {
+    "browse": "Regelvorlagen",
+    "choose": "Land",
     "names": {
       "pt-PT": "Portugal",
       "es-ES": "Spanien",
@@ -7179,7 +7181,7 @@
     },
     "dialog": {
       "title": "Regeln für {{name}}",
-      "description": "Jede Regel erkennt einen Händler oder ein Gehalt im Text der Bank und setzt dann die Kategorie oder den Händler. Regeln für Ausgaben greifen nur bei Geld, das abgeht, Regeln für Gehälter nur bei Geld, das eingeht. Einnahmen bekommen so nie eine Ausgabenkategorie. Umbuchungen und alles, was Sie selbst festgelegt haben, bleiben unverändert. Die Regeln kommen hinter Ihre eigenen, und Sie können sie danach bearbeiten oder löschen.",
+      "description": "Jede Regel erkennt einen Händler oder ein Gehalt im Text der Bank und setzt dann die Kategorie oder den Händler. Regeln für Ausgaben greifen nur bei Geld, das abgeht, Regeln für Gehälter nur bei Geld, das eingeht. Einnahmen bekommen so nie eine Ausgabenkategorie. Umbuchungen und alles, was Sie selbst festgelegt haben, bleiben unverändert. Bei der Kategorie haben Ihre eigenen Regeln Vorrang. Diese Regeln ergänzen nur fehlende Kategorien. Sie können sie später bearbeiten oder löschen.",
       "loading": "Regeln werden geladen…",
       "error": "Die Regeln konnten nicht geladen werden.",
       "matches": "Beschreibung enthält „{{values}}“",

@@ -54,8 +54,8 @@ export function RulesScreen({
   onMove: (rule: RuleListItem, direction: 'up' | 'down') => void
   onDelete: (ruleId: number) => void
   onApplyAll: () => void
-  /** Shown above the list while there is room for more rules: the locale rule preset offer. */
-  offer?: ReactNode
+  /** Writers can browse preset countries even when the household is at the limit. */
+  offer?: (atLimit: boolean) => ReactNode
 }) {
   const { t } = useTranslation()
   const palette = usePalette()
@@ -154,9 +154,8 @@ export function RulesScreen({
           />
         ) : null}
         {loaded ? <>
-          {readOnly ? null : atLimit
-            ? <SettingsNotice message={t('rules.editor.limitReached', { max: MAX_RULES_PER_HOUSEHOLD })} />
-            : offer}
+          {!readOnly && atLimit ? <SettingsNotice message={t('rules.editor.limitReached', { max: MAX_RULES_PER_HOUSEHOLD })} /> : null}
+          {readOnly ? null : offer?.(atLimit)}
           {state.status === 'refresh-error' ? (
             <SettingsNotice
               action={<Button label={t('common.retry')} onPress={() => void onRetry()} size="sm" variant="outline" />}

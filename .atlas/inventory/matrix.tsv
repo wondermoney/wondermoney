@@ -356,8 +356,10 @@ settings	native-tags	ios	owner	No tag named Holiday or Summer trip. The flow del
 settings	native-tags	android	owner	No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run	.atlas/modules/settings/flows/native-tags.flow.yaml	settings-tags, tag-edit
 settings	native-rules	ios	owner	The fixture has one rule. The flow adds two more and applies none of them. Reset the fixture before running it again	.atlas/modules/settings/flows/native-rules.flow.yaml	rule-new, rule-apply, rule-order, rule-search
 settings	native-rules	android	owner	The fixture has one rule. The flow adds two more and applies none of them. Reset the fixture before running it again	.atlas/modules/settings/flows/native-rules.flow.yaml	rule-new, rule-apply, rule-order, rule-search
-settings	rule-library	desktop	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
-settings	rule-library	phone	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
+settings	rule-library	desktop	owner		.atlas/modules/settings/flows/rule-library-web.flow.yaml	rule-starters, rule-preview
+settings	rule-library	phone	owner		.atlas/modules/settings/flows/rule-library-web.flow.yaml	rule-starters, rule-preview
+settings	rule-library	ios	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
+settings	rule-library	android	owner		.atlas/modules/settings/flows/rule-library.flow.yaml	rule-starters, rule-preview
 settings	classify	desktop	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create
 settings	classify	phone	owner		.atlas/modules/settings/flows/classify.flow.yaml	organize-categories, category-create, organize-rules, rule-create
 settings	native-personal	ios	owner		.atlas/modules/settings/flows/native-personal.flow.yaml	profile-edit, new-category, edit-category, invalid-join

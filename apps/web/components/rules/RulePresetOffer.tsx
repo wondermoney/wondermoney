@@ -58,7 +58,7 @@ export function useSuggestedRulePreset() {
 /**
  * Offers the rule preset that matches the person's language and country, once:
  * a short note with a preview. It never installs on its own: only the dialog's
- * confirm button adds rules. Hidden once any of the preset is in the
+ * confirm button adds rules. Hidden once at least half the preset is in the
  * household's rules, or after "Not now" (remembered in this browser).
  */
 export function RulePresetOffer({
@@ -80,7 +80,7 @@ export function RulePresetOffer({
   const visible = Boolean(
     (canWrite || staysOpen) &&
       suggested &&
-      suggested.installedCount === 0 &&
+      suggested.installedCount * 2 < suggested.ruleCount &&
       !dismissed.includes(suggested.code),
   );
   useTrackNudgeShown("ready_made_rules", visible);
@@ -110,7 +110,7 @@ export function RulePresetOffer({
           {t("offer.title", { name: presetName(suggested.code) })}
         </p>
         <p className="text-muted-foreground text-sm">
-          {t("offer.description", { count: suggested.ruleCount })}
+          {t("offer.description", { count: suggested.ruleCount - suggested.installedCount })}
         </p>
       </div>
       <div className="flex shrink-0 gap-2">

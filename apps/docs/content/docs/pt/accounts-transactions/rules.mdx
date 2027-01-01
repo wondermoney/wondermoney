@@ -13,7 +13,7 @@ Na web, vai a **Definições → Regras**. A lista mostra todas as regras pela o
 - **Reordena** arrastando uma regra, ou com as setas para cima e para baixo. Limpa primeiro a pesquisa e o filtro: a ordem abrange sempre a lista inteira.
 - **Edita** ou **elimina** uma regra a partir da sua linha. Eliminar uma regra não desfaz o que ela já alterou.
 
-Na aplicação móvel, a partir da versão 1.0.31, **Definições → Regras** mostra a mesma lista e funciona da mesma forma: crias, editas e pesquisas regras, ligas ou desligas cada uma e aplicas as regras às transações que já tens. Para mudares a ordem, abre o menu de uma regra e escolhe **Subir** ou **Descer**; limpa primeiro a pesquisa. Uma regra que a aplicação marca com **Editar na web** usa algo que a tua versão da aplicação ainda não conhece: atualiza a aplicação, ou edita a regra na web. O filtro por categoria, a exportação, a importação e a lista completa de predefinições ficam na web. As versões anteriores só criam uma regra a partir de uma transação, com **Criar regra**, só editam regras simples e não mudam a ordem.
+Na aplicação móvel, a partir da versão 1.0.31, **Definições → Regras** mostra a mesma lista e funciona da mesma forma: crias, editas e pesquisas regras, ligas ou desligas cada uma e aplicas as regras às transações que já tens. Para mudares a ordem, abre o menu de uma regra e escolhe **Subir** ou **Descer**; limpa primeiro a pesquisa. Uma regra que a aplicação marca com **Editar na web** usa algo que a tua versão da aplicação ainda não conhece: atualiza a aplicação, ou edita a regra na web. Na web podes filtrar por categoria e importar ou exportar regras. As versões anteriores só criam uma regra a partir de uma transação, com **Criar regra**, só editam regras simples e não mudam a ordem.
 
 ## Criar uma regra
 
@@ -72,7 +72,9 @@ Para correr todas as regras ativas sobre as transações que já tens (por exemp
 
 ## Ordem
 
-As regras correm de cima para baixo. Cada regra olha para a transação como chegou, não como as regras anteriores a deixaram. Quando duas regras definem o mesmo campo, ganha a de baixo; as etiquetas de várias regras somam-se. Liga **Parar depois desta regra** para impedir que as regras abaixo corram sobre o que ela apanhou.
+As regras correm de cima para baixo. Cada regra avalia a transação tal como chegou. Se duas das tuas regras definirem o mesmo campo, ganha a de baixo. As etiquetas de várias regras somam-se. Liga **Parar depois desta regra** para ignorar as regras abaixo quando esta se aplica.
+
+As tuas regras têm prioridade sobre as predefinidas na escolha da categoria, seja qual for a ordem. Uma regra predefinida só atribui uma categoria se a transação ainda não tiver uma e nenhuma das tuas regras lhe atribuir uma. Isto também se aplica às transações antigas. Se mudares as condições ou as ações de uma regra predefinida, passa a contar como uma regra tua.
 
 ## Exportar e importar regras
 
@@ -123,7 +125,7 @@ Um ficheiro que não seja uma exportação de regras do WonderMoney, tenha mais 
 
 O WonderMoney inclui listas curtas de regras para lojas e serviços conhecidos em Portugal, Espanha, Itália, França, Alemanha, Brasil, Reino Unido e Estados Unidos, para que os comerciantes habituais tenham uma categoria desde o primeiro dia.
 
-- **Onde são sugeridas.** No fim da configuração inicial e no topo de **Definições → Regras**, o WonderMoney sugere a predefinição que te corresponde. Olha primeiro para os países das tuas ligações bancárias, depois para o teu idioma e a região do navegador ou do dispositivo, e por fim para a tua moeda. Na web, **Predefinições** no topo de **Definições → Regras** mostra todas. A app móvel sugere a predefinição correspondente no ecrã Regras.
+- **Onde são sugeridas.** No fim da configuração inicial e no topo de **Definições → Regras**, o WonderMoney sugere a predefinição que te corresponde. Olha primeiro para os países das tuas ligações bancárias, depois para o teu idioma e a região do navegador ou do dispositivo, e por fim para a tua moeda. A sugestão indica o país das lojas e aparece enquanto faltar mais de metade das regras. Abre **Predefinições** em **Definições → Regras**, na web ou no telemóvel, para veres todas as listas, mesmo depois de esconderes a sugestão.
 - **Nada é adicionado sozinho.** A sugestão abre uma pré-visualização de todas as regras da predefinição e do que cada uma define. As regras só são adicionadas quando escolhes **Adicionar N regras**, depois das tuas. **Agora não** esconde a sugestão.
 - **Adicionar duas vezes não duplica.** Uma regra da predefinição é ignorada quando já tens uma regra com o mesmo nome, por isso adicionar de novo, ou depois de eliminar algumas, só acrescenta o que falta.
 - **O que uma predefinição pode fazer.** Uma regra predefinida só define uma categoria, um comerciante ou uma descrição. Uma regra que define uma categoria de despesa só corresponde a dinheiro que sai, e uma que define uma categoria de receita, como a regra do salário das predefinições italiana, francesa e alemã, só a dinheiro que entra. Uma predefinição nunca marca uma transação como transferência, nunca a esconde, nunca dá a uma receita uma categoria de despesa e nunca decide uma categoria a partir de um meio de pagamento como MB WAY, PIX, Bizum, SEPA ou uma transferência, porque por eles passa dinheiro nos dois sentidos. Um teste verifica cada predefinição antes de ser publicada.

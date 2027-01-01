@@ -7161,6 +7161,8 @@
     }
   },
   "rulePresets": {
+    "browse": "Règles prédéfinies",
+    "choose": "Pays",
     "names": {
       "pt-PT": "Portugal",
       "es-ES": "Espagne",
@@ -7179,7 +7181,7 @@
     },
     "dialog": {
       "title": "Règles : {{name}}",
-      "description": "Chaque règle reconnaît un commerçant ou un salaire dans la description de la banque, puis attribue sa catégorie ou son commerçant. Les règles de dépense ne concernent que les sorties d’argent et les règles de salaire que les entrées : un revenu ne reçoit donc jamais une catégorie de dépense. Les virements et ce que vous avez défini à la main ne changent jamais. Les règles s’ajoutent après les vôtres, et vous pouvez ensuite les modifier ou les supprimer.",
+      "description": "Chaque règle reconnaît un commerçant ou un salaire dans la description de la banque, puis attribue sa catégorie ou son commerçant. Les règles de dépense ne concernent que les sorties d’argent et les règles de salaire que les entrées : un revenu ne reçoit donc jamais une catégorie de dépense. Les virements et ce que vous avez défini à la main ne changent jamais. Vos règles ont priorité pour la catégorie. Ces règles complètent uniquement les catégories manquantes. Vous pouvez ensuite les modifier ou les supprimer.",
       "loading": "Chargement des règles…",
       "error": "Les règles n’ont pas pu être chargées.",
       "matches": "La description contient « {{values}} »",

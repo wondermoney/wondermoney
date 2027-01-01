@@ -104,14 +104,20 @@ native-rules:
     - apps/mobile/src/app/(app)/settings/rules.tsx
 rule-library:
   title: Preview automation rules without applying them
-  profiles:
-    - desktop
-    - phone
+  flows:
+    web: rule-library-web
   fixture: owner
   screens:
     - rule-starters
     - rule-preview
   sources:
+    - apps/mobile/src/features/rules/rule-preset-offer.tsx
+    - apps/mobile/src/features/rules/rules-route.tsx
+    - apps/mobile/src/features/rules/rules-screen.tsx
+    - apps/mobile/src/features/rules/rule-presets-contract.ts
+    - apps/mobile/src/features/rules/use-rule-presets.ts
+    - packages/shared/lib/rule-presets
+    - apps/api/src/services/rules/rule-preset.service.ts
     - apps/web/components/rules
     - apps/web/components/settings
     - apps/web/app/[locale]/(full-layout)/settings/page.tsx

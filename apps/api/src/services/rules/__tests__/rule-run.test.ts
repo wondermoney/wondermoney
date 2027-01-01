@@ -13,6 +13,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditLog } from '@entity/TransactionAuditLog';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import { JobLeaseError } from '@service/operations/job-lease';
+import { applyRulesToTransactions } from '@service/rules/rule-application.service';
 import { countRuleRun, type RuleRunProgress, type RuleRunScope, runRuleRun, startRuleRun } from '@service/rules/rule-run.service';
 import type { RuleAction, RuleCondition } from '@service/rules/rule-schema';
 
@@ -39,7 +40,7 @@ describe('applying rules to existing transactions', () => {
     return { neighbour, owner, ownersPrivate, partner, partnersPrivate };
   }
 
-  async function addRule(household: Household, owner: Appuser | null, actions: RuleAction[], overrides: Partial<Pick<Rule, 'active' | 'conditions' | 'stopProcessing'>> = {}): Promise<Rule> {
+  async function addRule(household: Household, owner: Appuser | null, actions: RuleAction[], overrides: Partial<Pick<Rule, 'active' | 'conditions' | 'name' | 'stopProcessing'>> = {}): Promise<Rule> {
     const em = db.em();
     const rule = em.create(Rule, { actions, active: true, conditions: [netflix], match: RuleMatchMode.ALL, name: `Rule ${++sequence}`, ownerAppuserKey: owner, position: sequence, stopProcessing: false, tenantKey: household.tenant, version: 1, ...overrides }, { partial: true });
     await em.flush();
@@ -87,6 +88,32 @@ describe('applying rules to existing transactions', () => {
   const reload = (transaction: Transaction) => db.em().findOneOrFail(Transaction, { transactionKey: transaction.transactionKey }, { filters: false });
 
   describe('counting and changing', () => {
+    it('treats a hand-written exact copy as a preset during new payments and repeated runs', async () => {
+      const { owner } = await households();
+      const personal = await addCategory(db.em(), owner, 'Subscriptions');
+      const em = db.em();
+      const streaming = em.create(Category, { isSystemCategory: true, name: 'STREAMING_SERVICES' }, { partial: true });
+      await em.flush();
+      await addRule(owner, owner.appuser, [{ categoryId: personal.categoryKey, type: 'set_category' }]);
+      const preset = await addRule(owner, owner.appuser, [{ categoryId: streaming.categoryKey, type: 'set_category' }, { merchantName: 'Netflix', type: 'set_merchant' }], {
+        conditions: [{ field: 'direction', operator: 'is', value: 'out' }, { ...netflix, source: 'raw', value: 'Netflix' }],
+        name: 'Netflix',
+      });
+      const fresh = await netflixPayment(owner);
+      const old = await netflixPayment(owner);
+      await applyRulesToTransactions(db.em(), owner.tenant.tenantKey, [fresh.transactionKey]);
+      expect(await categoryOf(fresh)).toBe(personal.categoryKey);
+      expect(await categoryOf(old)).toBeNull();
+
+      await applyNow(scopeOf(owner, owner.appuser, null));
+      expect(await categoryOf(old)).toBe(personal.categoryKey);
+      const uncategorized = await netflixPayment(owner);
+      await applyNow(scopeOf(owner, owner.appuser, preset));
+      expect(await categoryOf(uncategorized)).toBe(streaming.categoryKey);
+      expect(await categoryOf(old)).toBe(personal.categoryKey);
+      expect(await categoryOf(fresh)).toBe(personal.categoryKey);
+    });
+
     it('changes exactly as many transactions as the dry run counted, hidden ones included, deleted and hand-set ones left alone', async () => {
       const { owner } = await households();
       const streaming = await addCategory(db.em(), owner, 'Streaming');

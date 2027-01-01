@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
-import { Sheet } from '@/components/ui/sheet'
+import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
 import { SettingsNotice } from '@/features/more/settings-ui'
@@ -18,60 +18,88 @@ import { presetRuleLine } from './rule-presets-contract'
 import { useInstallRulePreset, useRulePresetPreview, useRulePresets } from './use-rule-presets'
 
 /**
- * Settings › Rules: offers the locale rule preset that matches the app's language and the
- * phone's region (web `RulePresetOffer`), with a preview of every rule it adds. It never
- * installs on its own: only the sheet's confirm button adds rules. Hidden once any of the preset
- * is in the household's rules, and for the rest of the session after "Not now".
+ * The offer is for a set that is still mostly missing. The country picker remains available
+ * to writers after dismissal or installation, and when there is no suggested country.
  */
-export function RulePresetOffer({ onInstalled }: { /** Once some rules were added, and the person has read how many. */ onInstalled?: () => void }) {
+export function RulePresetOffer({ atLimit = false, onInstalled }: { atLimit?: boolean; onInstalled?: () => void }) {
   const { t, i18n } = useTranslation()
   // The language alone: the API takes the region of `pt-PT` for a country, ahead of the phone's own.
   const language = (i18n.resolvedLanguage ?? i18n.language ?? 'en').split('-')[0]
   const query = useRulePresets({ language, region: phoneRegion() })
-  const [dismissed, setDismissed] = useState(false)
-  const [previewing, setPreviewing] = useState(false)
-  const suggested = query.data?.presets.find((preset) => preset.code === query.data?.suggested) ?? null
-  const visible = Boolean(suggested && suggested.installedCount === 0 && !(dismissed && !previewing))
+  const [dismissed, setDismissed] = useState<string | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const [previewing, setPreviewing] = useState<string | null>(null)
+  const presets = query.data?.presets ?? []
+  const suggested = presets.find((preset) => preset.code === query.data?.suggested)
+  const visible = Boolean(!atLimit && suggested && suggested.installedCount * 2 < suggested.ruleCount && dismissed !== suggested.code)
   useTrackNudgeShown('ready_made_rules', visible)
 
-  if (!visible || !suggested) return null
-  const name = t(`rulePresets.names.${suggested.code}`, { defaultValue: suggested.code })
+  const name = (code: string) => t(`rulePresets.names.${code}`, { defaultValue: code })
 
   return (
     <>
-      <SettingsNotice
-        action={(
-          <View style={styles.actions}>
-            <Button
-              label={t('rulePresets.offer.dismiss')}
-              onPress={() => {
-                captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'ready_made_rules' })
-                setDismissed(true)
-              }}
-              size="sm"
-              variant="ghost"
-            />
-            <Button
-              label={t('rulePresets.offer.preview')}
-              onPress={() => {
-                captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'ready_made_rules' })
-                setPreviewing(true)
-              }}
-              size="sm"
-              variant="secondary"
-            />
-          </View>
-        )}
-        message={t('rulePresets.offer.description', { count: suggested.ruleCount })}
-        title={t('rulePresets.offer.title', { name })}
-      />
-      {previewing ? <RulePresetSheet code={suggested.code} name={name} onClose={() => setPreviewing(false)} onInstalled={onInstalled} /> : null}
+      {visible && suggested ? (
+        <SettingsNotice
+          action={(
+            <View style={styles.actions}>
+              <Button
+                label={t('rulePresets.offer.dismiss')}
+                onPress={() => {
+                  captureAnalyticsEvent('in_app_nudge_interacted', { action: 'dismissed', nudge: 'ready_made_rules' })
+                  setDismissed(suggested.code)
+                }}
+                size="sm"
+                variant="ghost"
+              />
+              <Button
+                label={t('rulePresets.offer.preview')}
+                onPress={() => {
+                  captureAnalyticsEvent('in_app_nudge_interacted', { action: 'clicked', nudge: 'ready_made_rules' })
+                  setPreviewing(suggested.code)
+                }}
+                size="sm"
+                variant="secondary"
+              />
+            </View>
+          )}
+          message={t('rulePresets.offer.description', { count: suggested.ruleCount - suggested.installedCount })}
+          title={t('rulePresets.offer.title', { name: name(suggested.code) })}
+        />
+      ) : null}
+      {query.isError && !presets.length ? (
+        <SettingsNotice
+          action={<Button label={t('common.retry')} onPress={() => void query.refetch()} size="sm" variant="outline" />}
+          alert
+          message={t('rulePresets.dialog.error')}
+          title={t('rulePresets.browse')}
+        />
+      ) : (
+        <Button
+          block
+          disabled={!presets.length}
+          label={t('rulePresets.browse')}
+          onPress={() => setChoosing(true)}
+          testID="rules-presets"
+          variant="secondary"
+        />
+      )}
+      {choosing ? (
+        <OptionSheet
+          mode="menu"
+          onClose={() => setChoosing(false)}
+          onSelect={setPreviewing}
+          options={presets.map(({ code }) => ({ label: name(code), value: code }))}
+          title={t('rulePresets.choose')}
+          visible
+        />
+      ) : null}
+      {previewing ? <RulePresetSheet atLimit={atLimit} code={previewing} name={name(previewing)} onClose={() => setPreviewing(null)} onInstalled={onInstalled} /> : null}
     </>
   )
 }
 
 /** Every rule a preset would add, and the one button that adds them. */
-export function RulePresetSheet({ code, name, onClose, onInstalled }: { code: string; name: string; onClose: () => void; onInstalled?: () => void }) {
+export function RulePresetSheet({ atLimit = false, code, name, onClose, onInstalled }: { atLimit?: boolean; code: string; name: string; onClose: () => void; onInstalled?: () => void }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const preview = useRulePresetPreview(code)
@@ -81,7 +109,7 @@ export function RulePresetSheet({ code, name, onClose, onInstalled }: { code: st
   const toAdd = lines.filter((line) => line.status === 'new').length
 
   const confirm = () => {
-    if (!ready || toAdd === 0 || install.isPending) return
+    if (atLimit || !ready || toAdd === 0 || install.isPending) return
     install.mutate(code, {
       onSuccess: ({ created }) => {
         onClose()
@@ -105,7 +133,7 @@ export function RulePresetSheet({ code, name, onClose, onInstalled }: { code: st
         <View style={styles.actions}>
           <Button label={t('common.cancel')} onPress={onClose} variant="secondary" />
           <Button
-            disabled={!ready || toAdd === 0 || install.isPending}
+            disabled={atLimit || !ready || toAdd === 0 || install.isPending}
             label={t('rulePresets.dialog.install', { count: toAdd })}
             loading={install.isPending}
             onPress={confirm}

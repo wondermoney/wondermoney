@@ -163,6 +163,8 @@ rule-search:
       any: [Clear the search to change the order.]
 rule-starters:
   checks:
+    - label: Presets
+      any: [Presets]
     - label: See the rules
       any:
         - See the rules

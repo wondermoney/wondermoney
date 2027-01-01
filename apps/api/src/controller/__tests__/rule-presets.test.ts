@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addCategory, addMerchant, addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { CategorySeeder } from '@app/database/seeders/CategorySeeder';
@@ -16,6 +16,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import ruleRoutes from '@route/rule';
+import { loadRuleSet, loadSingleRule } from '@service/rules/rule-application.service';
 import { RULE_DEFINITION_VERSION } from '@service/rules/rule-schema';
 import { MAX_RULES_PER_HOUSEHOLD } from '@service/rules/rule.service';
 
@@ -70,9 +71,30 @@ describe('rule presets', () => {
       const result = await install(household.appuser, preset.preset.code);
 
       expect(result.unresolved).toEqual([]);
+      const loaded = await loadRuleSet(db.em(), household.tenant.tenantKey);
+      expect(loaded.filter((rule) => rule.preset)).toHaveLength(preset.rules.length);
       expect(result.created).toHaveLength(preset.rules.length);
       expect((await liveRules(household)).map((rule) => rule.name)).toEqual(preset.rules.map((rule) => rule.name));
     }
+  });
+
+  it('recognizes stored preset definitions with merchant ids and treats same-name edits as personal', async () => {
+    await seedSystemCategories();
+    const household = await seedHousehold(db.em());
+    const merchant = await addMerchant(db.em(), household, 'CONTINENTE');
+    const custom = await addCategory(db.em(), household, 'GROCERIES');
+    await install(household.appuser, 'pt-PT');
+    const [rule] = await liveRules(household);
+    expect(rule?.name).toBe('Continente');
+    expect(rule?.actions).toContainEqual({ merchantId: merchant.transactionMerchantKey, type: 'set_merchant' });
+    const read = () => loadSingleRule(db.em(), household.tenant.tenantKey, rule!.ruleKey);
+    expect((await read())?.preset).toBe(true);
+    await db.em().nativeUpdate(Rule, { ruleKey: rule!.ruleKey }, {
+      actions: rule!.actions.map((action) => action.type === 'set_category' ? { ...action, categoryId: custom.categoryKey } : action),
+    });
+    expect((await read())?.preset).toBeFalsy();
+    await db.em().nativeUpdate(Rule, { ruleKey: rule!.ruleKey }, { actions: rule!.actions, conditions: [{ field: 'direction', operator: 'is', value: 'out' }] });
+    expect((await read())?.preset).toBeFalsy();
   });
 
   it('only ever sets a selectable category: spending on money out, income on money in', async () => {

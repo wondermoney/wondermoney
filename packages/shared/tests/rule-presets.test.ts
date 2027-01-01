@@ -192,6 +192,11 @@ describe('matching a person to a preset', () => {
     expect(code({ bankCountries: ['DE'], language: 'en' })).toBe('de-DE');
   });
 
+  it('tries the browser region when the bank country has no set of its own', () => {
+    expect(code({ bankCountries: ['AT'], language: 'de', region: 'DE' })).toBe('de-DE');
+    expect(code({ bankCountries: ['BE'], language: 'fr', region: 'FR' })).toBe('fr-FR');
+  });
+
   it('offers nothing for a country no preset covers, or with no signal at all', () => {
     expect(code({ language: 'es-MX' })).toBeUndefined();
     expect(code({ language: 'nl' })).toBeUndefined();

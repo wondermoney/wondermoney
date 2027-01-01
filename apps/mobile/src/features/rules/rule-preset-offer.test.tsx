@@ -42,13 +42,13 @@ const preview: RulePresetPreview = {
 
 let list: { presets: ReturnType<typeof summary>[]; suggested: string | null }
 
-const renderOffer = async (locale = 'en', onInstalled = jest.fn()) => {
+const renderOffer = async (locale = 'en', onInstalled = jest.fn(), atLimit = false) => {
   const i18n = await initMobileI18n(locale)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } } })
   return render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <RulePresetOffer onInstalled={onInstalled} />
+        <RulePresetOffer atLimit={atLimit} onInstalled={onInstalled} />
       </I18nextProvider>
     </QueryClientProvider>,
   )
@@ -133,17 +133,44 @@ describe('RulePresetOffer', () => {
     expect(mockWrite).not.toHaveBeenCalled()
   })
 
-  it('stays quiet once any of the preset is installed, or when none matches', async () => {
-    list = { presets: [summary('pt-PT', 2, 1)], suggested: 'pt-PT' }
+  it('still offers a set after one name matches and keeps all countries after dismissal', async () => {
+    list = { presets: [summary('pt-PT', 3, 1), summary('de-DE', 5)], suggested: 'pt-PT' }
+    const view = await renderOffer()
+    expect(await view.findByText('Start with rules for Portugal')).toBeOnTheScreen()
+    expect(view.getByText(/^2 rules recognize/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Not now' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Presets' }))
+    expect(await view.findByText('Germany')).toBeOnTheScreen()
+    await fireEvent.press(view.getByText('Portugal'))
+    expect(await view.findByText('EDP Comercial')).toBeOnTheScreen()
+    expect(mockWrite).not.toHaveBeenCalled()
+  })
+
+  it('can browse without an offer once installed or when no country matches', async () => {
+    list = { presets: [summary('pt-PT', 2, 2)], suggested: 'pt-PT' }
     const installed = await renderOffer()
     await waitFor(() => expect(mockRead).toHaveBeenCalled())
     expect(installed.queryByText('Start with rules for Portugal')).not.toBeOnTheScreen()
+    await waitFor(() => expect(installed.getByRole('button', { name: 'Presets' })).toBeEnabled())
     installed.unmount()
 
     list = { presets: [summary('pt-PT', 2)], suggested: null }
     const none = await renderOffer()
     await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2))
     expect(none.queryByRole('button', { name: 'See the rules' })).not.toBeOnTheScreen()
+    await waitFor(() => expect(none.getByRole('button', { name: 'Presets' })).toBeEnabled())
+    await fireEvent.press(none.getByRole('button', { name: 'Presets' }))
+    expect(await none.findByText('Portugal')).toBeOnTheScreen()
+  })
+
+  it('still previews the sets at the household limit but cannot install more rules', async () => {
+    const view = await renderOffer('en', jest.fn(), true)
+    await waitFor(() => expect(view.getByRole('button', { name: 'Presets' })).toBeEnabled())
+    expect(view.queryByText('Start with rules for Portugal')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Presets' }))
+    await fireEvent.press(await view.findByText('Portugal'))
+    expect(await view.findByRole('button', { name: 'Add 1 rule' })).toBeDisabled()
+    expect(mockWrite).not.toHaveBeenCalled()
   })
 
   it('goes away after Not now', async () => {
