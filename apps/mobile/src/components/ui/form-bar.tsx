@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 
+import { paddedPageColumn } from '@/components/ui/content-column'
+import { SaveCheckNotice } from '@/components/ui/save-check-notice'
 import { Text } from '@/components/ui/text'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -19,6 +22,7 @@ export function FormBar({
   saveLabel,
   saveDisabled = false,
   saving = false,
+  saveCheck,
   testID,
 }: {
   title?: string
@@ -33,41 +37,47 @@ export function FormBar({
   saveLabel?: string
   saveDisabled?: boolean
   saving?: boolean
+  /** For a form that adds something: a save without an answer is checked here before another. */
+  saveCheck?: SaveCheck
   testID?: string
 }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const submitLabel = next ? t('common.next') : t('common.save')
+  const cannotSave = saveDisabled || saveCheck?.blocksSave === true
   return (
-    <View style={[styles.bar, { borderBottomColor: palette.border }]} testID={testID}>
-      <Pressable
-        accessibilityLabel={closeLabel}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: closeDisabled, busy: false }}
-        disabled={closeDisabled}
-        onPress={onClose}
-        style={({ pressed }) => [styles.action, (pressed || closeDisabled) && styles.dim]}
-        testID={testID ? `${testID}-close` : undefined}
-      >
-        <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{onSave ? t('common.cancel') : t('common.close')}</Text>
-      </Pressable>
-      <View style={styles.titleSlot}>
-        {title ? <Text accessibilityRole="header" align="center" variant="title">{title}</Text> : null}
-      </View>
-      {onSave ? (
+    <>
+      <View style={[styles.bar, { borderBottomColor: palette.border }]} testID={testID}>
         <Pressable
-          accessibilityLabel={saveLabel ?? submitLabel}
+          accessibilityLabel={closeLabel}
           accessibilityRole="button"
-          accessibilityState={{ disabled: saveDisabled || saving, busy: saving }}
-          disabled={saveDisabled || saving}
-          onPress={onSave}
-          style={({ pressed }) => [styles.action, styles.end, (pressed || saveDisabled) && styles.dim]}
-          testID={testID ? `${testID}-save` : undefined}
+          accessibilityState={{ disabled: closeDisabled, busy: false }}
+          disabled={closeDisabled}
+          onPress={onClose}
+          style={({ pressed }) => [styles.action, (pressed || closeDisabled) && styles.dim]}
+          testID={testID ? `${testID}-close` : undefined}
         >
-          {saving ? <ActivityIndicator color={palette.primary} /> : <Text adjustsFontSizeToFit align="right" minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{submitLabel}</Text>}
+          <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{onSave ? t('common.cancel') : t('common.close')}</Text>
         </Pressable>
-      ) : <View style={styles.action} />}
-    </View>
+        <View style={styles.titleSlot}>
+          {title ? <Text accessibilityRole="header" align="center" variant="title">{title}</Text> : null}
+        </View>
+        {onSave ? (
+          <Pressable
+            accessibilityLabel={saveLabel ?? submitLabel}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: cannotSave || saving, busy: saving }}
+            disabled={cannotSave || saving}
+            onPress={onSave}
+            style={({ pressed }) => [styles.action, styles.end, (pressed || cannotSave) && styles.dim]}
+            testID={testID ? `${testID}-save` : undefined}
+          >
+            {saving ? <ActivityIndicator color={palette.primary} /> : <Text adjustsFontSizeToFit align="right" minimumFontScale={0.7} numberOfLines={1} tone="primary" variant="action">{submitLabel}</Text>}
+          </Pressable>
+        ) : <View style={styles.action} />}
+      </View>
+      {saveCheck && saveCheck.status !== 'none' ? <View style={styles.check}><SaveCheckNotice saveCheck={saveCheck} /></View> : null}
+    </>
   )
 }
 
@@ -89,6 +99,7 @@ const styles = StyleSheet.create({
   },
   end: { alignItems: 'flex-end' },
   dim: { opacity: 0.5 },
+  check: { ...paddedPageColumn, paddingHorizontal: themeTokens.layout.screenPadding, paddingVertical: themeTokens.spacing[3] },
   // Yoga hands out each minWidth before the flex shares, so the title's is also twice an
   // action's. With 0 here it got a third of the row and broke long words.
   titleSlot: { flex: 2, minWidth: themeTokens.touchTarget.minimum * 2 },

@@ -154,7 +154,27 @@
     "close": "Fechar",
     "moreActions": "Mais ações",
     "householdReadOnly": "Tens acesso só de leitura a este agregado, por isso nada foi alterado. Pede a um titular ou administrador se precisares de fazer alterações.",
-    "accountReadOnly": "Podes ver esta conta, mas não a podes alterar."
+    "accountReadOnly": "Podes ver esta conta, mas não a podes alterar.",
+    "saveCheck": {
+      "check": "Verificar agora",
+      "checking": "A verificar…",
+      "needed": {
+        "title": "Não foi possível confirmar se ficou guardado",
+        "message": "Pode ter ficado guardado. Verifica antes de guardares de novo, para não ficar em duplicado."
+      },
+      "failed": {
+        "title": "Não foi possível verificar",
+        "message": "Pode ter ficado guardado. Verifica outra vez antes de guardares."
+      },
+      "found": {
+        "title": "Já está guardado",
+        "message": "Encontrámos um igual a este. Se guardares de novo, ficam dois."
+      },
+      "missing": {
+        "title": "Não encontrámos nada",
+        "message": "Parece que não ficou guardado. Podes guardar de novo."
+      }
+    }
   },
   "navigation": {
     "search": "Pesquisar",
@@ -6726,7 +6746,6 @@
       "save": "Guardar regra",
       "saving": "A guardar…",
       "saveFailed": "Não foi possível guardar a regra.",
-      "mayBeSaved": "A resposta do servidor perdeu-se, por isso a regra pode ter sido guardada. Verifica as tuas regras antes de a guardares de novo.",
       "duplicateActions": "Cada tipo de ação pode aparecer apenas uma vez.",
       "valueRequired": "Introduz um valor.",
       "valueTooLong": "Usa no máximo 255 caracteres.",

@@ -362,6 +362,44 @@ test("days with only unconverted amounts say so, with nothing to draw", () => {
   );
 });
 
+/** November 5 with its list, and no money that moved or is due in the chart's days. */
+function quietDays() {
+  november5();
+  state.bills = { data: { items: [] }, error: null, isPending: false };
+  state.daily = {
+    data: {
+      cashflow: [],
+      completeness: { currencyCode: "EUR", isComplete: true },
+    },
+    error: null,
+    isPending: false,
+  };
+}
+const headings = () =>
+  screen.getAllByRole("heading").map((heading) => heading.textContent);
+
+test("days with nothing to draw leave the Cash flow heading out and keep the lists", () => {
+  quietDays();
+  renderSection();
+
+  assert.deepEqual(headings(), ["Up to today", "Coming up"]);
+  assert.ok(screen.getByText("Groceries"));
+  assert.ok(screen.getByText("Budget"));
+});
+
+test.each([
+  ["its days load", () => (state.daily = { ...state.daily, data: undefined, isPending: true })],
+  ["its days failed to load", () => (state.daily = { ...state.daily, data: undefined, error: new Error("boom") })],
+  ["the bills still load", () => (state.bills = { data: undefined, error: null, isPending: true })],
+])("the Cash flow heading stays while %s", (_, change) => {
+  quietDays();
+  change();
+  renderSection();
+
+  assert.equal(headings()[0], "Cash flow");
+  assert.ok(headings().includes("Up to today"));
+});
+
 test("payments past the sixth are counted and can be shown", async () => {
   november5();
   vi.useRealTimers();

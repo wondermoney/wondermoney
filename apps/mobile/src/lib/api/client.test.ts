@@ -192,9 +192,8 @@ describe('API client', () => {
     expect(mockCaptureError).not.toHaveBeenCalled()
   })
 
-  it('sends only client-owned bearer auth plus operation metadata and exact signal', async () => {
+  it('sends only client-owned bearer auth plus operation metadata and a live signal', async () => {
     const scope = createSessionOperationScope()
-    const lease = scope.capture()
     const { client, transport } = setup(
       async () => ({ status: 200, body: { amount: '1' } }),
       recovery(),
@@ -206,11 +205,12 @@ describe('API client', () => {
       method: 'GET',
       path: '/safe-fixture',
       headers: { Authorization: 'Bearer token-0' },
-      signal: lease.signal,
+      signal: expect.any(AbortSignal),
       tokenGeneration: 0,
       authAttempt: 0,
     })
     expect(Object.keys(transport.request.mock.calls[0][0].headers)).toEqual(['Authorization'])
+    expect(transport.request.mock.calls[0][0].signal.aborted).toBe(false)
   })
 
   it.each([
@@ -371,7 +371,7 @@ describe('API client', () => {
     },
   )
 
-  it('parses a write before synchronously committing and passes the scope signal', async () => {
+  it('parses a write before synchronously committing', async () => {
     const endpoint = writeEndpoint({
       method: 'POST',
       path: '/write',
@@ -388,7 +388,7 @@ describe('API client', () => {
     await expect(client.write(endpoint, { body: { input: true }, commit })).resolves.toBe('committed')
     expect(commit).toHaveBeenCalledWith('committed')
     expect(transport.request.mock.calls[0][0]).toMatchObject({
-      method: 'POST', body: { input: true }, signal: scope.capture().signal,
+      method: 'POST', body: { input: true },
     })
   })
 

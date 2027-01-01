@@ -9,6 +9,7 @@ import { Divider } from '@/components/ui/section'
 import { Icon } from '@/components/ui/icon'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { RangeAndFilters } from '@/features/transactions/range-and-filters'
 import { formatRange, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from '@/features/transactions/transactions-date-range'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -111,26 +112,14 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
   const portfolios = aggregate ? sorted(choices.portfolios ?? rows.flatMap((row) => row.portfolioId == null ? [] : [{ value: String(row.portfolioId), label: row.portfolioName ?? String(row.portfolioId) }])) : []
 
   return (
-    <View accessibilityLabel={t('transactions.filters')} style={styles.row}>
-      <Button
-        accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
-        icon="calendar"
-        label={rangeLabel}
-        onPress={openRange}
-        size="sm"
-        style={styles.range}
+    <>
+      <RangeAndFilters
+        filterCount={count}
+        filtersLabel={count > 0 ? `${t('transactions.filtersTitle')}, ${t('transactions.moreFilters', { count })}` : t('transactions.filtersTitle')}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onOpenRange={openRange}
+        rangeLabel={rangeLabel}
         testID="portfolio-activity-range"
-        variant="secondary"
-      />
-      <Button
-        accessibilityLabel={count > 0 ? `${t('transactions.filtersTitle')}, ${t('transactions.moreFilters', { count })}` : t('transactions.filtersTitle')}
-        count={count}
-        countTone="secondary"
-        icon="filter"
-        label={t('transactions.filtersTitle')}
-        onPress={() => setFiltersOpen(true)}
-        size="sm"
-        variant="secondary"
       />
 
       <Sheet closeLabel={t('transactions.close')} onClose={() => setRangeOpen(false)} title={t('transactions.dateRange')} visible={rangeOpen}>
@@ -200,14 +189,11 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
           </FormGroup>
         </View>
       </Sheet>
-    </View>
+    </>
   )
 }
 
 const styles = StyleSheet.create({
-  // One control row that never wraps: the range on the left, Filters on the right.
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
-  range: { flexShrink: 1 },
   option: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], minHeight: themeTokens.touchTarget.minimum, paddingVertical: themeTokens.spacing[3] },
   flex: { flex: 1 },
   sheetSection: { gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[4] },

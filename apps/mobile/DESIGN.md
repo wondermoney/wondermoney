@@ -155,6 +155,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   in an overflow menu. Let the controls wrap under the title for long translations and large
   text. Focused tasks such as creating, editing and importing hide the main navigation.
   Use `FormBar` for exit, title and the next step. Keep actions accessible as the keyboard opens.
+- **Saves without an answer.** A save that ends without an answer may have arrived. A form that
+  would add the same thing twice keeps what was typed, holds its save button and shows
+  `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or
+  `FormBar`'s `saveCheck`). Setting a value can simply be saved again.
 - **Wide screens.** At 1,024pt, move the same destinations to a 248pt rail. Centre phone
   content inside `layout.contentMaxWidth` (760pt) and account for the rail when positioning
   sheets. Use `pageColumn` in a padded scroll view or `paddedPageColumn` for a block with its
@@ -168,7 +172,8 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
 - **Large text.** A figure or date never runs off the screen or breaks inside. Where a name and
   its figure share a line, use `ListRow` or `useFigureRow`: with larger text the figure goes
   under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
-  The five bottom tabs share the size their longest label fits in.
+  The five bottom tabs, and the labels of a segmented control, share the size their longest
+  label fits in (`useSharedLabelSize`).
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
   navigation use 20pt with stroke 1.75, raised to 2 on the selected tab. Preserve brand marks,

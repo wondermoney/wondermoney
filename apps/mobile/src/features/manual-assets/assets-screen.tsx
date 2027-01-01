@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import type { IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -146,13 +147,20 @@ function AssetKinds({ assets, currency, locale }: { assets: readonly ManualAsset
     <View style={styles.kinds} testID="asset-kinds">
       {kinds.map(({ kind, value }) => (
         <View key={kind} style={styles.kind}>
-          <View style={styles.kindHead}>
-            <Text style={styles.shrink} variant="meta">{t(`manualAssets.kinds.${kind}`)}</Text>
-            <Amount currency={currency} locale={locale} size="amount" value={value} />
-          </View>
+          <KindHead currency={currency} locale={locale} name={t(`manualAssets.kinds.${kind}`)} value={value} />
           <ProgressBar track="border" value={most > 0 ? (value / most) * 100 : 0} />
         </View>
       ))}
+    </View>
+  )
+}
+
+function KindHead({ name, value, currency, locale }: { name: string; value: number; currency: string; locale: string }) {
+  const line = useFigureRow(name, 'meta')
+  return (
+    <View style={[styles.kindHead, line.row]}>
+      <Text style={line.name} variant="meta">{name}</Text>
+      <View style={line.figure}><Amount currency={currency} locale={locale} size="amount" value={value} /></View>
     </View>
   )
 }
@@ -208,7 +216,6 @@ const styles = StyleSheet.create({
   kinds: { gap: themeTokens.spacing[4] },
   kind: { gap: themeTokens.spacing[2] },
   kindHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  shrink: { flexShrink: 1 },
   empty: { gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
 })

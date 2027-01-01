@@ -10,6 +10,7 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -38,10 +39,11 @@ export const ADDRESS_INPUT_PROPS = {
  * like a private key or a recovery phrase is cleared and nothing is sent; the message is fixed and
  * never repeats what was typed.
  */
-export function CryptoWalletCreateScreen({ chains, pending, onBack, onCreate }: Readonly<{
+export function CryptoWalletCreateScreen({ chains, pending, saveCheck, onBack, onCreate }: Readonly<{
   /** The chains the server reads (`features.cryptoWalletChains`); empty when it reads none. */
   chains: readonly CryptoChain[]
   pending: boolean
+  saveCheck?: SaveCheck
   onBack: () => void
   /** Resolves with why it failed, or null once created (the route has moved on). */
   onCreate: (value: CryptoWalletCreateWrite) => Promise<CryptoWalletWriteFailure | null>
@@ -120,6 +122,7 @@ export function CryptoWalletCreateScreen({ chains, pending, onBack, onCreate }: 
         saveDisabled={!result.success || pending}
         saveLabel={pending ? t('cryptoWallet.create.saving') : t('cryptoWallet.create.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t('cryptoWallet.create.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>

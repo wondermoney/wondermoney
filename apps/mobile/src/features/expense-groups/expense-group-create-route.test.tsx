@@ -18,7 +18,7 @@ jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ dat
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => ({ data: undefined }) }))
 jest.mock('@/features/loans/use-loan-currencies', () => ({ useLoanCurrencies: () => ({ data: undefined }) }))
 jest.mock('./use-group-access', () => ({ useGroupAccess: () => ({ access: mockAccess, candidates: [], canWrite: mockAccess === 'allowed' }) }))
-jest.mock('./use-expense-groups', () => ({ useCreateExpenseGroup: () => ({ mutateAsync: jest.fn(), isPending: false }) }))
+jest.mock('./use-expense-groups', () => ({ useCreateExpenseGroup: () => ({ mutateAsync: jest.fn(), isPending: false }), useSavedInGroups: () => ({ group: jest.fn() }) }))
 
 const open = async () => render(<I18nextProvider i18n={await initMobileI18n('en')}><ExpenseGroupCreateRoute /></I18nextProvider>)
 

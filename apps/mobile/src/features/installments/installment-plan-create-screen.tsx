@@ -17,6 +17,7 @@ import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -47,6 +48,7 @@ export type InstallmentPlanCreateScreenProps = Readonly<{
   /** The suggestion the form was opened for is gone (accepted elsewhere, or its rows changed). */
   suggestionUnavailable?: boolean
   pending: boolean
+  saveCheck?: SaveCheck
   failure: InstallmentWriteFailure | null
   onClose: () => void
   onSubmit: (payload: InstallmentPlanCreate) => void | Promise<void>
@@ -59,7 +61,7 @@ const today = () => formatIsoDate(new Date())
  * and centred, then description, purchase day and the number of installments, and a preview of
  * how the API will split the total. Nothing is saved until ✓.
  */
-export function InstallmentPlanCreateScreen({ accountId, currency, draft = null, suggestionUnavailable = false, pending, failure, onClose, onSubmit }: InstallmentPlanCreateScreenProps) {
+export function InstallmentPlanCreateScreen({ accountId, currency, draft = null, suggestionUnavailable = false, pending, saveCheck, failure, onClose, onSubmit }: InstallmentPlanCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -120,6 +122,7 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
         saveDisabled={!ready || pending}
         saveLabel={pending ? t('installments.create.saving') : t('installments.create.save')}
         saving={pending}
+        saveCheck={saveCheck}
         testID="installment-plan-create"
         title={draft ? t('installments.create.fromSuggestionTitle') : t('installments.create.title')}
       />

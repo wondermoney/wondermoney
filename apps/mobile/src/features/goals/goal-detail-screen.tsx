@@ -381,6 +381,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
     return () => { active.current = false }
   }, [])
   const [confirming, setConfirming] = useState(false)
+  const [writing, setWriting] = useState(false)
   const [failure, setFailure] = useState<ReserveFailure | null>(null)
 
   const requestConfirmation = () => {
@@ -415,11 +416,12 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
           if (!alertOpen.current || !active.current) return
           alertOpen.current = false
           if (isGoalWriteBlocked()) { setConfirming(false); return }
+          setWriting(true)
           void onWrite(frozen.amount).then(() => {
             setAmountInput('')
             setFailure(null)
             onSuccess(announcement)
-          }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => setConfirming(false))
+          }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => { setConfirming(false); setWriting(false) })
         } },
       ],
       { cancelable: true, onDismiss: cancel },
@@ -449,6 +451,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
           block
           disabled={disabled || checking || confirming || (rest === null && amountInput.trim() === '')}
           label={pending ? t('goalDetail.reserve.working') : t(rest === null ? `goalDetail.reserve.${action}` : 'goalDetail.reserve.rest.action')}
+          loading={pending || writing}
           onPress={requestConfirmation}
         />
         <Button block label={t('common.cancel')} onPress={onCancel} variant="secondary" disabled={confirming} />

@@ -3,6 +3,8 @@ import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useManualAssets } from '@/features/manual-assets/use-manual-assets'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 
 import { LoanCreateScreen } from './loan-create-screen'
 import { securedAssetOptions } from './loan-secured-asset'
@@ -15,6 +17,7 @@ export function LoanCreateRoute() {
   const accounts = useAccounts()
   const currencies = useLoanCurrencies()
   const mutation = useCreateLoan()
+  const saveCheck = useSaveCheck()
   // Optional: the form leaves "Secured against" out until the assets load, and never waits for them.
   const assets = useManualAssets()
   const [outcome, setOutcome] = useState<LoanCreateFailure | null>(null)
@@ -27,6 +30,7 @@ export function LoanCreateRoute() {
     loading={currencies.isLoading}
     metadataError={!currencies.isLoading && !currencies.data}
     pending={mutation.isPending}
+    saveCheck={saveCheck}
     outcome={outcome}
     securedAssets={securedAssetOptions(assets.data?.assets, null)}
     onBack={back}
@@ -34,10 +38,10 @@ export function LoanCreateRoute() {
     onCreate={async (value: LoanCreateWrite) => {
       setOutcome(null)
       try {
-        await mutation.mutateAsync(value)
+        await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
         back()
       } catch (error) {
-        setOutcome(classifyLoanCreateFailure(error))
+        if (!mayHaveBeenSaved(error)) setOutcome(classifyLoanCreateFailure(error))
       }
     }}
   />

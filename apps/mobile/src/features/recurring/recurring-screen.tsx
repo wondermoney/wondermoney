@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -23,7 +24,7 @@ import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
-import { Text } from '@/components/ui/text'
+import { Text, type TextProps } from '@/components/ui/text'
 import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
@@ -599,19 +600,27 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
           <View accessible key={`${group.label}-${group.currency}`} style={styles.impactRow}>
             {group.mark ? <EntityMark icon={group.mark} /> : <EntityMark glyph="tag" />}
             <View style={styles.impactBody}>
-              <View style={styles.inline}>
-                <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{group.label}</Text>
+              <ImpactLine name={group.label} numberOfLines={1} variant="metaStrong">
                 <AmountRange currency={group.currency} locale={locale} max={group.max} min={group.min} size="amount" />
-              </View>
+              </ImpactLine>
               <ProgressBar height={6} track="border" value={share} />
-              <View style={styles.inline}>
-                <Text tone="muted" variant="label">{t('recurring.paymentCount', { count: group.count })}</Text>
+              <ImpactLine name={t('recurring.paymentCount', { count: group.count })} tone="muted" variant="label">
                 <Text tone="muted" variant="label">{t('recurring.shareOfTotal', { percentage: formatNumber(rounded, locale) })}</Text>
-              </View>
+              </ImpactLine>
             </View>
           </View>
         )
       })}
+    </View>
+  )
+}
+
+function ImpactLine({ name, children, ...text }: { name: string; children: React.ReactNode } & Pick<TextProps, 'numberOfLines' | 'tone'> & { variant: 'metaStrong' | 'label' }) {
+  const line = useFigureRow(name, text.variant)
+  return (
+    <View style={[styles.inline, line.row]}>
+      <Text {...text} style={line.name}>{name}</Text>
+      <View style={line.figure}>{children}</View>
     </View>
   )
 }
@@ -793,7 +802,8 @@ const styles = StyleSheet.create({
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[3] },
   quietActions: { marginTop: themeTokens.spacing[1], marginBottom: -themeTokens.spacing[2], marginLeft: -themeTokens.spacing[3] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], marginTop: themeTokens.spacing[2] },
-  fact: { flexDirection: 'row', gap: themeTokens.spacing[1] },
+  // With large text the date goes under its label instead of off the screen.
+  fact: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', columnGap: themeTokens.spacing[1] },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
   shrink: { flexShrink: 1 },
   impact: { gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[2] },

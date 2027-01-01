@@ -205,7 +205,7 @@ it('shows both monthly results, checks the limit and refreshes the draft after a
     }, fixtureT)
     return (
       <I18nextProvider i18n={i18n}>
-        <BudgetMoveProvider budget={budget} offered pending={false} onMove={move}>
+        <BudgetMoveProvider budget={budget} offered pending={false} onMove={move} onReadAgain={jest.fn()}>
           <BudgetOverrunReview budget={budget} pending={false} onSave={jest.fn()} />
         </BudgetMoveProvider>
       </I18nextProvider>

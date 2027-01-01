@@ -6,6 +6,7 @@ import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import type { IconName } from '@/components/ui/icon'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Section } from '@/components/ui/section'
@@ -258,16 +259,16 @@ function ReviewStatusRow({ review, locale, onNavigate }: { review: TransactionRe
   const palette = usePalette()
   const formatMoney = useFormatMoney()
   const returning = useReturnVisit()
+  const summary = t('home.latest.reviewSummary', { amount: formatMoney(review.totalAbs, { currency: review.currency, locale }), count: review.count })
+  const line = useFigureRow(summary, 'meta')
   if (review.count === 0) return null
   return (
-    <View style={[styles.review, { borderBottomColor: palette.border }]}>
-      <Text style={styles.flex} tone="muted" variant="meta">
-        {t('home.latest.reviewSummary', { amount: formatMoney(review.totalAbs, { currency: review.currency, locale }), count: review.count })}
-      </Text>
-      <Button label={t('home.latest.reviewNow')} onPress={() => {
+    <View style={[line.row, styles.review, { borderBottomColor: palette.border }]}>
+      <Text style={line.name} tone="muted" variant="meta">{summary}</Text>
+      <View style={line.figure}><Button label={t('home.latest.reviewNow')} onPress={() => {
         returning?.visit.cancelWeekly()
         onNavigate('/accounts/transactions?filter=unreviewed')
-      }} variant="secondary" />
+      }} variant="secondary" /></View>
     </View>
   )
 }
@@ -314,7 +315,9 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
   }
   const view = timeline.status === 'loaded' ? timeline.data : null
   const drawn = view !== null && view.currency !== null && view.days.some((day) => day.moneyIn > 0 || day.moneyOut > 0 || day.due > 0)
-  const plot = timeline.status === 'loading'
+  // A bill still loading may yet be drawn.
+  const loading = timeline.status === 'loading' || (!drawn && view !== null && view.currency !== null && upcoming?.busy === true)
+  const plot = loading
     ? <View accessibilityLabel={title} accessibilityRole="progressbar" accessible style={[styles.plotSkeleton, { backgroundColor: palette.muted }]} />
     : timeline.status === 'error'
       ? <SectionError onRetry={onRetryTimeline} />
@@ -329,10 +332,13 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
 
   return (
     <View style={styles.stack} testID="home-latest-transactions">
-      <Section title={title} variant="open">
-        {plot}
-        <UnconvertedAmountsNote completeness={view?.completeness} testID="home-timeline-unconverted" />
-      </Section>
+      {/* No money moved or is due in these days: the lists below speak for themselves. */}
+      {plot || view?.completeness?.isComplete === false ? (
+        <Section title={title} variant="open">
+          {plot}
+          <UnconvertedAmountsNote completeness={view?.completeness} testID="home-timeline-unconverted" />
+        </Section>
+      ) : null}
       <Section title={t('home.timeline.untilToday')} variant="open">
         <View>
           {/* An account with only its opening balance has no real transaction, so nothing to review. */}
@@ -471,7 +477,7 @@ const styles = StyleSheet.create({
   keyEntry: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   swatch: { width: 12, height: 12, borderRadius: 3 },
 
-  review: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3], paddingBottom: spacing[4], marginBottom: spacing[2], borderBottomWidth: 1 },
+  review: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing[3], rowGap: spacing[3], paddingBottom: spacing[4], marginBottom: spacing[2], borderBottomWidth: 1 },
 
 
   summaryRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[4], paddingVertical: spacing[3] },
