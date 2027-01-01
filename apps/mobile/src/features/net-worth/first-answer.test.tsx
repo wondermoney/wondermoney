@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { AppState } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { themeTokens } from '@/theme/tokens'
 
 import { FirstAnswer } from './first-answer'
 
@@ -26,7 +27,7 @@ afterEach(() => {
   jest.clearAllMocks()
 })
 
-async function mount(report?: AnswerReport, settings = false, onShown?: (shown: boolean) => void) {
+async function mount(report?: AnswerReport, settings = false, onShown?: (shown: boolean) => void, failing = false) {
   AppState.currentState = 'active'
   const client = new QueryClient()
   const i18n = await initMobileI18n('en')
@@ -38,6 +39,7 @@ async function mount(report?: AnswerReport, settings = false, onShown?: (shown: 
   mockRead.mockImplementation(async ({ path, schema }) => schema.parse(!path.includes('category=1') ? data : {
     ...data, summary: { ...summary, payments: [{ amount: 42, date: '2026-07-08', name: 'Market Hall' }] },
   }))
+  if (failing) mockRead.mockRejectedValue(new Error('offline'))
   mockWrite.mockImplementation(async (_, { body, commit }: { body: AnswerCommand; commit: (next: HomeProgress) => void }) => {
     data = body.action === 'seen' ? { ...data, state: 'answered', revision: 'v2' } : { state: 'closed', revision: 'v3' }
     commit(data)
@@ -91,6 +93,13 @@ test('a report open on the phone can earn the last step without mounting another
 test('settings explain how to start without recording a report view', async () => {
   const view = await mount(undefined, true)
   expect(await view.findByText(/latest month with spending in Reports/)).toBeOnTheScreen()
-  expect(view.getByText(/each full week with spending/)).toBeOnTheScreen()
+  // The group runs to the screen's edges, so the text brings the margin of the rows above it.
+  expect(view.getByText(/each full week with spending/)).toHaveStyle({ paddingHorizontal: themeTokens.layout.fieldInset })
   expect(mockWrite).not.toHaveBeenCalled()
+})
+
+test('a settings switch that did not load says so inside the margin', async () => {
+  const view = await mount(undefined, true, undefined, true)
+  const message = await view.findByRole('alert')
+  expect(message.parent).toHaveStyle({ paddingHorizontal: themeTokens.layout.fieldInset })
 })
