@@ -5740,6 +5740,11 @@
     },
     "reviewTitle": "Rivedi l'importazione",
     "readyRows": "Pronte da importare",
+    "readyTrades": {
+      "buys": "Acquisti",
+      "sales": "Vendite",
+      "dividends": "Dividendi"
+    },
     "duplicateRows": "Già importate",
     "invalidRows": "Non leggibili",
     "needsAssetReviewRows": "Da controllare a mano",

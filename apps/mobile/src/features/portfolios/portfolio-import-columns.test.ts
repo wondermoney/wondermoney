@@ -1,4 +1,4 @@
-import { chooseImportColumn, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, type PortfolioImportColumnChoices } from './portfolio-import-columns'
+import { chooseImportColumn, confirmedImportSources, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, type PortfolioImportColumnChoices } from './portfolio-import-columns'
 import { portfolioImportColumnMappingWriteSchema } from './portfolio-import-contract'
 
 const columnMapping = { currency: 'Money', quantity: 'Units', ticker: 'Paper', totalAmount: 'Amount', transactionDate: 'Day' }
@@ -65,6 +65,18 @@ describe('portfolio import column choices', () => {
 
   it('does not take a sign rule nobody chose for a choice', () => {
     expect(importColumnChoices({ columnMapping, transformations: { quantitySignIndicatesDirection: true } })).toEqual(columnMapping)
+  })
+
+  it.each([
+    ['all sales and one currency', { columnMapping, fixedValues: { currency: 'USD', transactionType: 'SELL' } }, { currency: 'USD', direction: { labelKey: 'portfolioImport.directions.allSales' } }],
+    ['a column, before a sign', { columnMapping: { ...columnMapping, transactionType: 'Side' }, derivedValues: { transactionType: 'quantitySign' } }, { direction: { column: 'Side' } }],
+    ['two signs an earlier release kept', { columnMapping, derivedValues: { transactionType: 'totalAmountSign' }, transformations: { quantitySignIndicatesDirection: true } }, {}],
+    ['the chosen sign', { columnMapping, derivedValues: { transactionType: 'totalAmountSign' } }, { direction: { labelKey: 'portfolioImport.directions.totalAmountSign' } }],
+    ['a suggested sign nobody replaced', { columnMapping, derivedValues: {}, transformations: { negativeAmountMeansBuy: true } }, { direction: { labelKey: 'portfolioImport.directions.totalAmountSign' } }],
+    ['a rule this app does not know', { columnMapping, confirmedAt: '2027-01-01', derivedValues: { transactionType: 'something_new' }, fixedValues: { currency: 7 } }, {}],
+    ['no mapping', undefined, {}],
+  ])('names what a confirmed mapping settles for every row: %s', (_, confirmed, sources) => {
+    expect(confirmedImportSources(confirmed)).toEqual(sources)
   })
 
   it('never uses one column for two fields', () => {

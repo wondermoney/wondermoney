@@ -295,6 +295,8 @@ export const portfolioImportPreviewResponseSchema = z.object({
     invalidRows: z.number().int().nonnegative(),
     needsAssetReviewRows: z.number().int().nonnegative(),
     readyRows: z.number().int().nonnegative(),
+    // `readyRows` by kind, over the whole file. Absent on an older API.
+    readyTrades: z.object({ buys: z.number().int().nonnegative(), dividends: z.number().int().nonnegative(), sales: z.number().int().nonnegative() }).optional(),
     // Kinds of row left out as not trades. A kind added later stays a string the screen skips.
     skippedRowReasons: z.array(z.object({ reason: z.string(), rows: z.number().int().nonnegative() })).optional(),
     skippedRows: z.number().int().nonnegative(),
