@@ -51,7 +51,7 @@ export interface StatementDetection {
   /** Every date could be day first or month first; `mapping.dateFormat` is the order they are read in. */
   ambiguousDateFormat: boolean;
   ambiguousDecimalSeparator?: boolean;
-  /** The amounts have no sign, and the file's column of types ("Card payment") does not say which are money out. */
+  /** An unsigned amount has an unknown type, or the mapping omits the column identifying expenses. */
   ambiguousDirection?: boolean;
   /** The file's transactions under `mapping`; absent when the bank parser read it. */
   applied?: AppliedStatement;
@@ -78,7 +78,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
       ambiguousDateFormat,
       ambiguousDecimalSeparator,
       // Picking the amount is not saying which way the money went: that takes the column of types, or that spending is positive.
-      ambiguousDirection: columns.direction === undefined && !input.mapping.invertAmounts && isDirectionUnclear(grid, headerRowIndex, columns),
+      ambiguousDirection: columns.direction === undefined && !input.mapping.invertAmounts && isDirectionUnclear(grid, headerRowIndex, columns, input.mapping.decimalSeparator),
       applied: applyStatementMapping(grid, input.mapping),
       headers: statementHeaders(grid, headerRowIndex),
       mapping: input.mapping,
