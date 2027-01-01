@@ -6,6 +6,7 @@ steps:
     do:
       - tap: { id: budget-row }
       - scroll: { to: '+€400.00 adjustment' }
+      - scroll: down
     screen: budget-adjustment-line
     landmarks: ['+€400.00 adjustment']
   - on: app
@@ -13,5 +14,6 @@ steps:
       - tap: Actions for Groceries
       - tap: Edit Groceries budget
       - scroll: { to: { id: budget-category-adjustment } }
+      - scroll: down
     screen: budget-adjustment-edit
     landmarks: [{ id: budget-category-adjustment }, Take out]
