@@ -9,7 +9,7 @@ import { themeTokens } from '@/theme/tokens'
 
 import { formatMonthLabel, monthPickerOptions } from './month-comparison-months'
 
-export function MonthPickerField({ label, value, onChange }: { label: string; value: string; onChange: (monthKey: string) => void }) {
+export function MonthPickerField({ label, value, onChange, testID }: { label: string; value: string; onChange: (monthKey: string) => void; testID?: string }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -17,7 +17,7 @@ export function MonthPickerField({ label, value, onChange }: { label: string; va
   return (
     <View style={styles.picker}>
       <Text tone="muted" variant="label">{label}</Text>
-      <SelectTrigger accessibilityLabel={label} icon="calendar" onPress={() => setOpen(true)} value={formatMonthLabel(value, locale)} />
+      <SelectTrigger accessibilityLabel={label} icon="calendar" onPress={() => setOpen(true)} testID={testID} value={formatMonthLabel(value, locale)} />
       <OptionSheet
         dismissLabel={t('common.cancel')}
         onClose={() => setOpen(false)}

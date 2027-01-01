@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { relative, sep } from 'node:path'
+import { parse } from 'yaml'
 
 import { definitions } from './definitions.mjs'
 import { reportImpact } from './impact.mjs'
@@ -117,6 +118,12 @@ function check(catalog) {
   for (const j of journeys) {
     for (const path of j.sources)
       if (!existsSync(path)) errors.push('Missing source for ' + j.id + ': ' + path)
+  }
+
+  // The sample data follows the calendar. A month written into a flow stops working when it ends.
+  for (const path of files('.atlas/modules').filter((path) => path.endsWith('.flow.yaml'))) {
+    const year = JSON.stringify(parse(read(path)).steps).match(/"[^"]*\b20[2-9]\d\b[^"]*"/)
+    if (year) errors.push('Fixed date ' + year[0] + ' in ' + path + '. Open the current month by a tap instead.')
   }
 
   const link = (label, file) => '[' + label + '](' + relative('.atlas', file) + ')'

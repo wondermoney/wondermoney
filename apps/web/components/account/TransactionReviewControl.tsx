@@ -237,7 +237,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
         return;
       }
       const isBusy = getApiErrorCode(error) === API_ERROR_CODE.TRANSFER_MATCHING_BUSY;
-      showError(error, isBusy ? t("toast-edit-transaction-error") : tb("delete-error"));
+      showError(error, isBusy ? t("transferEdit.busy") : tb("delete-error"));
     }
   };
 

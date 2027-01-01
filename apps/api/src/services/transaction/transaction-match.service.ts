@@ -9,7 +9,7 @@ import { GoalActivity } from '@entity/GoalActivity';
 import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import { BankWait, Transaction } from '@entity/Transaction';
+import { BankWait, ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -28,7 +28,8 @@ import { isBankLinkedAccount, rebuildAroundMove, recalculateChainFromAccountBala
 import { bankDateOf, hasOwnDate, ownDateRefusal } from './bank-transaction-date';
 import { hasRunningBalance } from './bank-wait';
 import { resettleForDate } from './foreign-settlement.service';
-import { followPayment, paymentAmountOf } from './paired-entry.service';
+import { detachManualPair } from './manual-transfer-unlink.service';
+import { followPayment, PAIRED_ENTRY_SOURCE, paymentAmountOf } from './paired-entry.service';
 import { PROMOTION_SOURCE } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { canEditTransactionDate } from './transaction-date-edit.service';
@@ -55,7 +56,8 @@ import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from './transf
  * What the person entered wins (category, description, merchant, note, "Spent by"); where they left
  * something out, the bank's copy fills it, and its tags and attachments are added. A copy linked to
  * something that can't be combined (`TRANSACTION_MATCH_LINKED`) refuses the match. An entry added on
- * another account for the one entered follows the bank's amount (`paired-entry.service.ts`).
+ * another account for the one entered follows the bank's amount (`paired-entry.service.ts`), unless the
+ * bank's copy has the transfer's other side ({@link otherSideAfterMatch}).
  *
  * An entry that was waiting for the bank (`bank-wait.ts`) stops, and keeping both leaves it waiting: the
  * bank's copy of it is still to come.
@@ -138,31 +140,34 @@ async function matchLocked(em: EntityManager, actor: AccountActor, enteredKey: n
   await lockTransferMatchingForEdit(em, tenantKey);
   const loans = await lockLoansRepaidBy(em, tenantKey, enteredKey);
   const partnerKey = await transferPartnerOf(em, tenantKey, bankKey);
-  const entry = await addedEntryOf(em, tenantKey, enteredKey);
-  await lockTransactionRows(em, tenantKey, [enteredKey, bankKey, ...(partnerKey === null ? [] : [partnerKey]), ...(entry ? [entry.transactionKey] : [])]);
+  const otherSideKey = await transferPartnerOf(em, tenantKey, enteredKey);
+  await lockTransactionRows(em, tenantKey, [enteredKey, bankKey, partnerKey, otherSideKey].filter((key) => key !== null));
 
   const { bank, entered } = await loadPair(em, tenantKey, enteredKey, bankKey);
   if ((bank.transferCounterpartKey?.transactionKey ?? null) !== partnerKey || (await repaysUnlockedLoan(em, tenantKey, enteredKey, loans))) throw new ChangedMeanwhileError();
-  if ((await addedEntryOf(em, tenantKey, enteredKey))?.transactionKey !== entry?.transactionKey) throw new ChangedMeanwhileError();
+  if ((entered.transferCounterpartKey?.transactionKey ?? null) !== otherSideKey) throw new ChangedMeanwhileError();
   if (entered.installmentPlanKey && isPendingStatusName(bank.transactionStatusKey?.name)) {
     throw new ConflictError('The bank has not posted this payment yet, and the other transaction pays an installment', ERROR_CODE.TRANSACTION_PENDING);
   }
+  const entry = await addedEntryOf(em, tenantKey, enteredKey);
   const links = await linksThatStay(em, bank);
   if (await bothHaveAddedEntries(em, actor, entry, bankKey)) links.push('transfer');
   if (links.length > 0) throw new ConflictError('The bank\'s transaction is linked. Remove the link first', ERROR_CODE.TRANSACTION_MATCH_LINKED, { links: links.join(',') });
 
   const account = await em.findOneOrFail(Account, { accountKey: entered.accountKey?.accountKey, tenantKey: { tenantKey } }, { filters: false, refresh: true });
-  const partner = partnerKey === null ? null : await em.findOneOrFail(Transaction, { tenantKey: { tenantKey }, transactionKey: partnerKey }, { filters: false, refresh: true });
+  const pairedRow = async (key: null | number) => (key === null ? null : em.findOneOrFail(Transaction, { tenantKey: { tenantKey }, transactionKey: key }, { filters: false, refresh: true }));
+  const partner = await pairedRow(partnerKey);
+  const transfer = { bankPartner: partner, ...await otherSideAfterMatch(em, actor, { bank, entered }, { bankPartner: partner, otherSide: await pairedRow(otherSideKey) }) };
   // The partner's day too: when the entry has a partner of its own, the bank's copy leaves one unpaired.
   const dates = [entered.transactionDate, bank.transactionDate, partner?.transactionDate].filter((date): date is Date => date != null);
   // A repayment's date and amount are part of its loan's balance.
   try {
     await keepLoanBalancesCovered(em, loans, async () => {
       const before = paymentAmountOf(entered);
-      await mergeIntoEntered(em, actor, account, { bank, entered }, partner);
+      await mergeIntoEntered(em, actor, account, { bank, entered }, transfer);
       await em.flush();
       // One that came with the bank's copy has its amount already.
-      if (entry) await followPayment(em, entered, before, actor.appuserKey);
+      if (entry && !transfer.ending) await followPayment(em, entered, before, actor.appuserKey);
     });
   } catch (error) {
     // The bank's date or amount would have the entry's repayment pay more than the loan owed.
@@ -202,13 +207,62 @@ async function transferPartnerOf(em: EntityManager, tenantKey: number, transacti
 /**
  * Whether each of the two is a transfer with an entry added on another account: one payment can't have
  * both. Only when the member can see both: otherwise the refusal would tell them of an entry they can't
- * see, and the entered row keeps its own link, as when it has another.
+ * see, and one of the two links ends ({@link otherSideAfterMatch}).
  */
 async function bothHaveAddedEntries(em: EntityManager, actor: AccountActor, entry: AddedEntry | null, bankKey: number): Promise<boolean> {
   const other = entry && await addedEntryOf(em, actor.tenantKey, bankKey);
   if (!other) return false;
   const access = await loadAccountAccess(em, [entry.accountKey, other.accountKey], actor);
   return access.has(entry.accountKey) && access.has(other.accountKey);
+}
+
+/** What the match does to the entered row's own side of its transfer. */
+interface OtherSideChange {
+  /** The row it was paired with, whose link ends. */
+  ending: null | Transaction;
+  /** Whether the destination of the bank's copy replaces its own. */
+  takesDestination: boolean;
+}
+
+/**
+ * Whether the other side of the transfer is the entered row's own or the one the bank's copy has: paired
+ * with it, or only named as its destination. The bank copy's, when that is the only one the member can
+ * see; the link a person made from the entered row then ends, as when an edit names another destination.
+ * In every other case the entered row keeps its own.
+ */
+async function otherSideAfterMatch(em: EntityManager, actor: AccountActor, { bank, entered }: Pair, { bankPartner, otherSide }: { bankPartner: null | Transaction; otherSide: null | Transaction }): Promise<OtherSideChange> {
+  const accountOf = (row: null | Transaction) => (row?.deletedAt ? undefined : row?.accountKey?.accountKey);
+  const destinationOf = (row: Transaction) => row.transferDestinationAccountKey?.accountKey;
+  const accounts = [accountOf(bankPartner), accountOf(otherSide), destinationOf(bank), destinationOf(entered)].filter((key) => key !== undefined);
+  const access = await loadAccountAccess(em, accounts, actor);
+  const sees = (accountKey: number | undefined) => accountKey !== undefined && access.has(accountKey);
+
+  const bankNamesOne = sees(destinationOf(bank)) || bank.transferDestinationGoalKey != null || bank.transferDestinationPortfolioKey != null;
+  const ends = otherSide !== null && entered.manualTransferRole === ManualTransferRole.OUTGOING && !sees(accountOf(otherSide)) && (sees(accountOf(bankPartner)) || bankNamesOne);
+  return { ending: ends ? otherSide : null, takesDestination: bankNamesOne && destinationOf(entered) !== undefined && !sees(destinationOf(entered)) };
+}
+
+/**
+ * End the link between the entered row and the other side a person gave it, as undoing the transfer does
+ * (`detachManualPair`): that row keeps its amount and balance, a deposit that was there before gets its
+ * type back, and its account's people find the change in its history.
+ */
+async function endLink(em: EntityManager, actor: AccountActor, entered: Transaction, otherSide: Transaction): Promise<void> {
+  const accountKey = otherSide.accountKey?.accountKey;
+  await detachManualPair(em, actor, entered, 'keep');
+  // The transfer went to that row's account: it goes where the bank's copy says now.
+  if (entered.transferDestinationAccountKey?.accountKey === accountKey) entered.transferDestinationAccountKey = undefined;
+  await TransactionAuditService.log(em, {
+    accountKey,
+    actorAppuserKey: actor.appuserKey,
+    actorType: TransactionAuditActorType.USER,
+    appuserKey: otherSide.appuserKey?.appuserKey ?? actor.appuserKey,
+    changes: { transferCounterpartKey: { from: entered.transactionKey, to: null } },
+    eventType: TransactionAuditEventType.USER_EDIT,
+    source: PAIRED_ENTRY_SOURCE,
+    tenantKey: actor.tenantKey,
+    transactionKey: otherSide.transactionKey,
+  }, { flush: false });
 }
 
 /** What the bank's row is linked to that can't be moved or combined, as `details.links` names it. */
@@ -225,7 +279,9 @@ async function linksThatStay(em: EntityManager, bank: Transaction): Promise<stri
   return found.flatMap(([name, is]) => (is ? [name] : []));
 }
 
-async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account: Account, { bank, entered }: Pair, bankPartner: null | Transaction): Promise<void> {
+async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account: Account, { bank, entered }: Pair, { bankPartner, ending, takesDestination }: OtherSideChange & { bankPartner: null | Transaction }): Promise<void> {
+  // Before the snapshot: the history of the other side says that the link ended, not this row's.
+  if (ending) await endLink(em, actor, entered, ending);
   const before = snapshot(entered);
   const removed = snapshot(bank);
   const bankBalance = bank.balance ?? null;
@@ -238,7 +294,7 @@ async function mergeIntoEntered(em: EntityManager, actor: AccountActor, account:
     ? await rebuildAroundMove(em, account, new Date(Math.min(dates.transactionDate.getTime(), bank.transactionDate.getTime())))
     : null;
 
-  await fillFromBankCopy(em, { bank, entered });
+  await fillFromBankCopy(em, { bank, entered }, takesDestination);
   const identity = Object.fromEntries(IDENTITY_FIELDS.map((field) => [field, bank[field] ?? entered[field]]));
   const pairsWithEntered = !entered.transferCounterpartKey;
   const { manualTransferRole, transferExchangeRate } = bank;
@@ -306,7 +362,7 @@ function datesAfterMatch({ bank, entered }: Pair): Pick<Transaction, 'bankTransa
 }
 
 /** Everything the bank's copy has and the entry doesn't, before the copy is removed. */
-async function fillFromBankCopy(em: EntityManager, { bank, entered }: Pair): Promise<void> {
+async function fillFromBankCopy(em: EntityManager, { bank, entered }: Pair, takesDestination: boolean): Promise<void> {
   if (entered.description?.trim()) entered.descriptionEditedByUser = true;
   else Object.assign(entered, { description: bank.description, descriptionEditedByUser: bank.descriptionEditedByUser });
   if (entered.transactionMerchantKey) entered.merchantEditedByUser = true;
@@ -319,7 +375,7 @@ async function fillFromBankCopy(em: EntityManager, { bank, entered }: Pair): Pro
   // A payment that is known to be a transfer between the household's own accounts stays one.
   if (isTransfer(bank) && !entered.transferCounterpartKey) {
     if (!isTransfer(entered)) entered.transactionTypeKey = bank.transactionTypeKey;
-    if (!entered.transferDestinationAccountKey && !entered.transferDestinationGoalKey && !entered.transferDestinationPortfolioKey) {
+    if (takesDestination || (!entered.transferDestinationAccountKey && !entered.transferDestinationGoalKey && !entered.transferDestinationPortfolioKey)) {
       Object.assign(entered, { transferDestinationAccountKey: bank.transferDestinationAccountKey, transferDestinationGoalKey: bank.transferDestinationGoalKey, transferDestinationPortfolioKey: bank.transferDestinationPortfolioKey });
     }
   }

@@ -43,7 +43,7 @@ describe('useGoalDetail', () => {
   it('checks available money only on request, in the goal currency', async () => {
     mockRead.mockImplementation(async ({ path, schema }: { path: string; schema: { parse: (value: unknown) => unknown } }) => {
       if (path === '/v1/goals/3') return detail
-      if (path === '/v1/goals/available-to-assign?currency=EUR') return schema.parse({ availableToAssign: 48.21, currency: 'EUR', exchangeRateMissing: false, isComplete: true, unconvertedAccounts: 0 })
+      if (path === '/v1/goals/available-to-assign?currency=EUR') return schema.parse({ availableToAssign: 48.21, currency: 'EUR', exchangeRateMissing: false, heldInBudget: { amount: 30, isComplete: true }, isComplete: true, unconvertedAccounts: 0 })
       return { activities: [], limit: 25, offset: 0, total: 0 }
     })
     const { wrapper } = setup()
@@ -51,7 +51,7 @@ describe('useGoalDetail', () => {
     await waitFor(() => expect(hook.result.current.data?.detail).toEqual(detail))
     expect(hook.result.current.assignable).toBeUndefined()
     await act(async () => { await hook.result.current.checkAvailable() })
-    await waitFor(() => expect(hook.result.current.assignable).toEqual({ amount: 48.21, exchangeRateMissing: false }))
+    await waitFor(() => expect(hook.result.current.assignable).toEqual({ amount: 48.21, exchangeRateMissing: false, heldInBudget: { amount: 30, isComplete: true } }))
   })
 
   it.each([

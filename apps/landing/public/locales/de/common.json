@@ -5104,11 +5104,11 @@
       }
     },
     "dismissalCompensation": {
-      "title": "Abfindungsrechner bei Kündigung in Portugal 2026",
+      "title": "Abfindungsrechner bei Kündigung in Portugal 2027",
       "shortName": "Abfindung bei Kündigung",
       "subtitle": "Schätzen Sie die Abfindung bei Massenentlassung, Wegfall des Arbeitsplatzes oder Nichteignung in einem unbefristeten Vertrag oder beim Auslaufen eines befristeten Vertrags, mit Obergrenzen und Sätzen.",
       "description": "Schätzen Sie Ihre Abfindung bei Kündigung oder beim Auslaufen eines befristeten Vertrags in Portugal: Sätze, Obergrenzen und Auszahlungsplan.",
-      "pageTitle": "Abfindungsrechner Portugal 2026: Schätzung nach Art. 366",
+      "pageTitle": "Abfindungsrechner Portugal 2027: Schätzung nach Art. 366",
       "pageDescription": "Schätzen Sie die Abfindung in Portugal bei Massenentlassung, Stellenwegfall oder Ende eines befristeten Vertrags (12 bis 30 Tage pro Jahr), maximal 12 Monate.",
       "fields": {
         "baseMonthly": "Monatliches Grundgehalt (brutto)",
@@ -5141,7 +5141,7 @@
         "invalidDate": "Geben Sie ein gültiges Datum ein.",
         "endBeforeStart": "Das Beendigungsdatum darf nicht vor dem Vertragsbeginn liegen.",
         "startFuture": "Der Vertrag kann nicht in der Zukunft beginnen.",
-        "endOutsideYear": "Diese Schätzung gilt für Beendigungen im Jahr {{year}}, dessen Mindestlohn für die Grenzen gilt.",
+        "endOutsideYear": "Diese Schätzung gilt für Beendigungen im Jahr {{year}}: Für die Grenzen gilt der Mindestlohn dieses Jahres.",
         "summary": "Prüfen Sie die markierten Felder, um Ihre Schätzung zu sehen.",
         "wholeNumber": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein oder lassen Sie das Feld leer."
       },
@@ -5170,7 +5170,7 @@
         },
         "caps": {
           "none": "Keine Grenze angewandt.",
-          "monthlyBase": "Der Monatsbetrag wurde auf das 20-Fache des Mindestlohns begrenzt ({{limit}}; der Mindestlohn beträgt {{rmmg}}).",
+          "monthlyBase": "Der Monatsbetrag wurde auf das 20-Fache des Mindestlohns begrenzt ({{limit}}; der Mindestlohn {{year}} beträgt {{rmmg}}).",
           "total": "Die Abfindung wurde auf 12 Monatsbeträge begrenzt ({{cap}}).",
           "earlyPart": "Der Teil bis zum 30. September 2013 erreicht bereits die Grenze von {{cap}}, daher wird der spätere Zeitraum nicht addiert."
         },
@@ -5186,7 +5186,7 @@
         "methodBase": "Die Basis ist das monatliche Grundgehalt plus Diuturnidades. Der Tagesbetrag ist dieser Monatsbetrag geteilt durch 30.",
         "methodRates": "Für die Betriebszugehörigkeit ab dem 1. Mai 2023 beträgt die Abfindung 14 Tage Grundgehalt und Diuturnidades pro vollem Jahr (Art. 366 Abs. 1 des Código do Trabalho in der Fassung der Lei n.º 13/2023). Frühere Zugehörigkeit behält den alten Satz: 12 Tage pro Jahr seit dem 1. Oktober 2013.",
         "methodTransitional": "Ältere Verträge behalten die früheren Sätze für die bereits gearbeitete Zeit (Art. 5 der Lei n.º 69/2013). Vor dem 1. November 2011: ein Monat pro Jahr bis 31. Oktober 2012, danach 20 Tage pro Jahr bis 30. September 2013. Vom 1. November 2011 bis 30. September 2013: 20 Tage pro Jahr bis 30. September 2013. Vom 1. Oktober 2013 bis 30. April 2023 zählt jeder Vertrag 12 Tage pro Jahr, außer dass die ersten drei Jahre der Betriebszugehörigkeit 18 Tage zählen, wenn der Vertrag am 1. Oktober 2013 jünger als drei Jahre war. Ab dem 1. Mai 2023 zählt jedes Jahr 14 Tage.",
-        "methodCaps": "Der Monatsbetrag darf das 20-Fache des Mindestlohns nicht übersteigen ({{baseCap}} bei einem Mindestlohn von {{rmmg}} in 2026), und die gesamte Abfindung darf 12 Monatsbeträge nicht übersteigen, höchstens {{totalCapRmmg}} (240-facher Mindestlohn). Erreicht der Teil bis zum 30. September 2013 diese Grenze bereits, werden spätere Zeiträume nicht addiert.",
+        "methodCaps": "Der Monatsbetrag darf das 20-Fache des Mindestlohns nicht übersteigen (es gilt der Mindestlohn am Tag der Beendigung), und die gesamte Abfindung darf 12 Monatsbeträge nicht übersteigen, höchstens das 240-Fache des Mindestlohns. 2027 (Mindestlohn {{rmmg}}) sind das {{baseCap}} im Monat und {{totalCapRmmg}} insgesamt; 2026 ({{rmmg2026}}) {{baseCap2026}} und {{totalCap2026}}. Erreicht der Teil bis zum 30. September 2013 diese Grenze bereits, werden spätere Zeiträume nicht addiert.",
         "methodFraction": "Ein unvollständiges Jahr zählt anteilig: Der Rechner zählt volle Jahrestage ab Vertragsbeginn plus die Tage seit dem letzten, geteilt durch die Tage dieses Jahres. Das Beendigungsdatum zählt als Arbeitstag.",
         "methodTax": "Nur zur Information, nicht im Betrag enthalten: Ein Teil der Abfindung kann nach Art. 2 Abs. 4 des CIRS von der IRS ausgenommen sein, bis zu einer Grenze, die an Ihr reguläres Entgelt der letzten 12 Monate und Ihre Dienstjahre gebunden ist. Der Rest ist steuerpflichtiges Einkommen. Fragen Sie die Steuerbehörde oder einen Steuerberater nach der genauen Grenze in Ihrem Fall.",
         "methodBudget": "Die Abfindung ist ein einmaliger Betrag. Wenn Sie sie zusammen mit einem möglichen Arbeitslosengeld auf die kommenden Monate verteilen, sehen Sie, wie lange sie Ihre Ausgaben deckt.",
@@ -5207,7 +5207,7 @@
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Budget",
         "supportedTitle": "Abgedeckt",
-        "supported": "Massenentlassung, Wegfall des Arbeitsplatzes und Nichteignung des Arbeitnehmers in einem unbefristeten Vertrag sowie das Auslaufen eines befristeten Vertrags mit bestimmter oder unbestimmter Dauer, mit Beendigung im Jahr 2026.",
+        "supported": "Massenentlassung, Wegfall des Arbeitsplatzes und Nichteignung des Arbeitnehmers in einem unbefristeten Vertrag sowie das Auslaufen eines befristeten Vertrags mit bestimmter oder unbestimmter Dauer, mit Beendigung im Jahr 2026 oder 2027.",
         "unsupportedTitle": "Nicht abgedeckt",
         "unsupportedFixedTerm": "Befristete Verträge, die vor dem 1. Mai 2023 ausgelaufen sind (18 Tage pro Jahr im früheren Text), vorzeitige Beendigung eines befristeten Vertrags und ein Auslaufen, das durch die Erklärung des Arbeitnehmers selbst verursacht wird.",
         "unsupportedJustCause": "Kündigung aus wichtigem Grund (disziplinarisch), die anderen Regeln folgt.",
@@ -5218,13 +5218,14 @@
         "sourceLaw69": "Lei n.º 69/2013 vom 30. August (Diário da República): neue Fassung des Art. 366 und Übergangsregelungen der Art. 5 und 6",
         "sourceCode": "Código do Trabalho, konsolidierter Text (Diário da República): Art. 147, 148, 149, 344, 345 und 366",
         "sourceDgert": "DGERT: Abfindung bei Massenentlassung (Art. 366)",
-        "reviewed": "Regeln am 20. November 2026 anhand des Diário da República geprüft: konsolidierter Código do Trabalho (Art. 147, 148, 149, 344, 345 und 366), Lei n.º 93/2019 (Art. 11 und 13), Lei n.º 13/2023 (Art. 35) und Lei n.º 69/2013 (Art. 5 und 6), mit dem Mindestlohn 2026 von 920 Euro (Decreto-Lei n.º 139/2025). Die 14 Tage zählen nur für die Betriebszugehörigkeit ab dem 1. Mai 2023, wie Art. 35 Abs. 2 der Lei n.º 13/2023 vorsieht. Die 24 Tage beim Auslaufen eines befristeten Vertrags zählen für den ganzen Vertrag: So liest die Informationsnote des IGeFE Art. 35 Abs. 1, und ein Gericht könnte das bei vor dem 1. Mai 2023 geschlossenen Verträgen anders sehen. Zu Informationszwecken, keine Rechtsberatung.",
-        "methodFixedTerm": "Auslaufen eines befristeten Vertrags (Art. 344 Abs. 2 und 345 Abs. 4 des Código do Trabalho in der Fassung der Lei n.º 13/2023): 24 Tage Grundgehalt und Diuturnidades pro vollem Dienstjahr, berechnet wie in Art. 366. Es gelten der Tagesbetrag, die Obergrenze von 20 Mindestlöhnen für den Monatsbetrag, die Obergrenze von 12 Monatsbeträgen und der anteilige Bruchteil eines Jahres. Art. 35 Abs. 1 der Lei n.º 13/2023 unterwirft vor dem 1. Mai 2023 geschlossene Verträge dem neuen Text, und Art. 35 Abs. 2 beschränkt nur die 14 Tage von Art. 366 Abs. 1 auf die Zeit ab diesem Datum. Die Informationsnote des IGeFE vom 5. Juli 2023 liest das als 24 Tage für alle Verträge, die ab dem 1. Mai 2023 auslaufen: Ihr Beispiel eines Vertrags vom 1. September 2021 bis 31. August 2023 zählt alle 730 Tage mit 24 Tagen. Die gesamte Dauer zählt also mit 24 Tagen, und die Sätze unbefristeter Verträge (12, 14, 18 und 20 Tage) gelten nicht. Ein befristeter Vertrag dauert höchstens zwei Jahre, bei unbestimmtem Enddatum vier (Art. 148). Ein Vertrag, der diese Grenze einhält und 2026 ausläuft, wurde also nicht vor dem 1. Oktober 2013 geschlossen, und die Übergangsregelung von Art. 6 der Lei n.º 69/2013 gilt nicht.",
+        "reviewed": "Regeln am 20. November 2026 anhand des Diário da República geprüft: konsolidierter Código do Trabalho (Art. 147, 148, 149, 344, 345 und 366), Lei n.º 93/2019 (Art. 11 und 13), Lei n.º 13/2023 (Art. 35) und Lei n.º 69/2013 (Art. 5 und 6), mit dem Mindestlohn 2026 von 920 Euro (Decreto-Lei n.º 139/2025). Am 1. Januar 2027 haben wir Art. 366 erneut geprüft und den Mindestlohn 2027 von 970 Euro ergänzt (Decreto-Lei n.º 236-B/2026). Die 14 Tage zählen nur für die Betriebszugehörigkeit ab dem 1. Mai 2023, wie Art. 35 Abs. 2 der Lei n.º 13/2023 vorsieht. Die 24 Tage beim Auslaufen eines befristeten Vertrags zählen für den ganzen Vertrag: So liest die Informationsnote des IGeFE Art. 35 Abs. 1, und ein Gericht könnte das bei vor dem 1. Mai 2023 geschlossenen Verträgen anders sehen. Zu Informationszwecken, keine Rechtsberatung.",
+        "methodFixedTerm": "Auslaufen eines befristeten Vertrags (Art. 344 Abs. 2 und 345 Abs. 4 des Código do Trabalho in der Fassung der Lei n.º 13/2023): 24 Tage Grundgehalt und Diuturnidades pro vollem Dienstjahr, berechnet wie in Art. 366. Es gelten der Tagesbetrag, die Obergrenze von 20 Mindestlöhnen für den Monatsbetrag, die Obergrenze von 12 Monatsbeträgen und der anteilige Bruchteil eines Jahres. Art. 35 Abs. 1 der Lei n.º 13/2023 unterwirft vor dem 1. Mai 2023 geschlossene Verträge dem neuen Text, und Art. 35 Abs. 2 beschränkt nur die 14 Tage von Art. 366 Abs. 1 auf die Zeit ab diesem Datum. Die Informationsnote des IGeFE vom 5. Juli 2023 liest das als 24 Tage für alle Verträge, die ab dem 1. Mai 2023 auslaufen: Ihr Beispiel eines Vertrags vom 1. September 2021 bis 31. August 2023 zählt alle 730 Tage mit 24 Tagen. Die gesamte Dauer zählt also mit 24 Tagen, und die Sätze unbefristeter Verträge (12, 14, 18 und 20 Tage) gelten nicht. Ein befristeter Vertrag dauert höchstens zwei Jahre, bei unbestimmtem Enddatum vier (Art. 148). Ein Vertrag, der diese Grenze einhält und 2026 oder 2027 ausläuft, wurde also nicht vor dem 1. Oktober 2013 geschlossen, und die Übergangsregelung von Art. 6 der Lei n.º 69/2013 gilt nicht.",
         "sourceLaw13Text": "Lei n.º 13/2023 vom 3. April (Diário da República): neue Fassung von Art. 344 Abs. 2, 345 Abs. 4 und 366 Abs. 1 des Código do Trabalho und Art. 35 zur zeitlichen Anwendung",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5. Juli 2023): 24 Tage für alle befristeten Verträge, die ab dem 1. Mai 2023 auslaufen, unabhängig vom Abschlussdatum",
         "methodDurationLimit": "Höchstdauer (Art. 148 des Código do Trabalho in der Fassung der Lei n.º 93/2019): 2 Jahre bei bestimmter Dauer, Verlängerungen eingeschlossen, und 4 Jahre bei unbestimmter Dauer. Ein Vertrag mit bestimmter Dauer kann bis zu dreimal verlängert werden, und die Verlängerungen zusammen dürfen nicht länger dauern als die erste Laufzeit (Art. 149 Abs. 4). Auf die 2 Jahre werden auch frühere befristete Verträge und Leiharbeit auf demselben Arbeitsplatz sowie Dienstverträge für dieselbe Aufgabe beim selben Arbeitgeber angerechnet (Art. 148 Abs. 6). Für Verträge, die vor dem 1. Oktober 2019 geschlossen wurden, gelten die früheren Grenzen (Art. 11 Abs. 4 der Lei n.º 93/2019): 3 Jahre bei bestimmter Dauer (18 Monate für Personen, die ihre erste Stelle suchen, und 2 Jahre in den übrigen Fällen von Art. 140 Abs. 4) und 6 Jahre bei unbestimmter Dauer; der Rechner nimmt das Anfangsdatum als Datum des Vertragsschlusses. Überschreiten die Daten die Grenze, weist der Rechner darauf hin, dass der Vertrag wahrscheinlich unbefristet wäre (Art. 147 Abs. 2 Buchst. b) und seine Beendigung eine Kündigung wäre, zeigt aber weiter den Betrag für das Auslaufen. Bei einem Vertrag mit bestimmter Dauer können Sie auch die Anzahl der Verlängerungen, die erste Laufzeit und die Monate früherer Verträge auf demselben Arbeitsplatz angeben; dann prüft der Hinweis auch diese Regeln: mehr als drei Verlängerungen, Verlängerungen, die zusammen länger dauern als die erste Laufzeit (Art. 147 Abs. 2 Buchst. a), oder frühere Verträge, die die 2-Jahres-Grenze vorziehen. Verträge, die vor dem 1. Oktober 2019 geschlossen wurden, konnten dreimal verlängert werden, ohne Grenze für die Dauer der Verlängerungen (ursprüngliche Fassung von Art. 148 Abs. 1), und frühere Verträge werden auf ihre 3 Jahre angerechnet (ursprüngliche Fassung von Art. 148 Abs. 5). Auf die Grenze bei unbestimmter Dauer werden frühere Verträge nicht angerechnet.",
         "sourceLaw93": "Lei n.º 93/2019 vom 4. September (Diário da República): Neufassung von Art. 148 und 149 des Código do Trabalho, zeitliche Anwendung (Art. 11 Abs. 4) und Inkrafttreten am 1. Oktober 2019 (Art. 13)",
-        "sourceArt148": "Código do Trabalho, Art. 148 (Diário da República), mit der ursprünglichen Fassung von 2009: die Grenzen für Verträge, die vor dem 1. Oktober 2019 geschlossen wurden"
+        "sourceArt148": "Código do Trabalho, Art. 148 (Diário da República), mit der ursprünglichen Fassung von 2009: die Grenzen für Verträge, die vor dem 1. Oktober 2019 geschlossen wurden",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027"
       },
       "nextStepHeadline": "Planen Sie die Auszahlung, bevor sie kommt",
       "nextStepDescription": "WonderMoney zeigt Ihre Konten und monatlichen Ausgaben zusammen, damit Sie eine Abfindung auf die kommenden Monate verteilen können.",
@@ -8839,15 +8840,15 @@
     },
     "cryptoTax": {
       "title": "Steuer auf Kryptogewinne in Portugal",
-      "subtitle": "Schätzen Sie die IRS 2026 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
-      "pageTitle": "Krypto-Gewinnsteuer-Rechner Portugal 2026",
-      "pageDescription": "Schätzen Sie 28 % IRS auf Kryptoverkäufe in Portugal 2026. Mit steuerpflichtigen und ausgenommenen FIFO-Losen, Gebühren und Rechenbeispiel.",
+      "subtitle": "Schätzen Sie die IRS 2026 oder 2027 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
+      "pageTitle": "Krypto-Gewinnsteuer-Rechner Portugal 2026-2027",
+      "pageDescription": "Schätzen Sie 28 % IRS auf Kryptoverkäufe in Portugal 2026 oder 2027. Mit steuerpflichtigen und ausgenommenen FIFO-Losen, Gebühren und Rechenbeispiel.",
       "nextStepHeadline": "Planen Sie die Steuer im Budget ein",
       "nextStepDescription": "Nutzen Sie die Schätzung für eine Steuerrücklage in WonderMoney neben Ihren anderen Haushaltsausgaben.",
       "nextStepCta": "Mein Budget in der App planen",
-      "scope": "Für auf dem portugiesischen Festland steuerlich Ansässige, die privat gehaltene fungible Kryptowerte verkaufen, die keine Wertpapiere sind, direkt in EUR gekauft und gegen EUR verkauft wurden. Separate Schätzung mit 28 % für Einkünfte 2026; keine Steuererklärung.",
+      "scope": "Für auf dem portugiesischen Festland steuerlich Ansässige, die privat gehaltene fungible Kryptowerte verkaufen, die keine Wertpapiere sind, direkt in EUR gekauft und gegen EUR verkauft wurden. Separate Schätzung mit 28 % für Einkünfte 2026 oder 2027; keine Steuererklärung.",
       "sales": "Ihre verkauften FIFO-Lose",
-      "year": "Einkommensjahr: 2026",
+      "year": "Einkommensjahr: {{year}}",
       "lot": "Los {{number}}",
       "add": "FIFO-Los hinzufügen",
       "remove": "Los entfernen",
@@ -8885,12 +8886,12 @@
         "scope": "Bestätigen Sie diese Bedingung; andernfalls kann dieses Tool Ihren Fall nicht schätzen.",
         "date": "Geben Sie ein gültiges Datum ab 2009 ein.",
         "order": "Der Kauf muss spätestens am Verkaufstag liegen.",
-        "year": "Nur Verkäufe im Einkommensjahr 2026 werden unterstützt.",
+        "year": "Dieser Verkauf liegt außerhalb des Einkommensjahrs {{year}}, das der erste Verkauf festlegt. Berechnen Sie jeweils ein Jahr, 2026 oder 2027.",
         "amount": "Geben Sie einen endlichen Betrag von 0 € bis 100.000.000 € ein.",
         "empty": "Fügen Sie mindestens einen Verkauf hinzu."
       },
       "result": {
-        "title": "Jahresschätzung 2026",
+        "title": "Jahresschätzung {{year}}",
         "tax": "Geschätzte IRS mit 28 %",
         "balance": "Steuerlich berücksichtigter Saldo",
         "taxable": "Positiver steuerpflichtiger Saldo",
@@ -8915,19 +8916,20 @@
         "basis": "Anschaffungskosten und Gebühren",
         "basisText": "Nutzen Sie die belegten EUR-Kaufkosten des verkauften FIFO-Loses. Ergebnis: Bruttoerlös minus Kaufkosten minus notwendige Kauf- und Verkaufsgebühren. Bewahren Sie Belege auf; das Tool prüft die Abzugsfähigkeit nicht.",
         "taxYear": "Das Verkaufsjahr",
-        "taxYearText": "Das Verkaufsdatum bestimmt das Einkommensjahr. Nur Verkäufe vom 1. Januar bis 31. Dezember 2026 gehören in diesen Saldo; die Erklärung erfolgt im Folgejahr. Andere Jahre werden gesperrt, statt jahresübergreifend verrechnet.",
+        "taxYearText": "Das Verkaufsdatum bestimmt das Einkommensjahr. Nur Verkäufe desselben Kalenderjahrs gehören in einen Saldo; die Erklärung erfolgt im Folgejahr. Der erste Verkauf legt das Jahr fest, 2026 oder 2027; Verkäufe eines anderen Jahres werden gesperrt, statt jahresübergreifend verrechnet.",
         "limitsTitle": "Unterstützte Fälle und Grenzen",
         "limitsText": "Nur die oben beschriebenen Verkäufe gegen EUR. Ein Tausch kann nach CIRS Artikel 10(23) mit fortgeführten Kosten steuerlich aufgeschoben sein; Tauschketten werden nicht rekonstruiert. Zahlungen, Schenkungen, Transfers, NFT, Wertpapiere, Belohnungen, Gewerbe und Wegzugsbesteuerung brauchen gesonderte Behandlung. Ausnahmen für Ansässigkeit, Gegenparteien und bevorzugte Steuergebiete erfordern eine Einzelprüfung. Die Ausnahme hebt Erklärungspflichten nicht auf.",
         "sourcesTitle": "Amtliche Regeln und Geltungsdaten",
-        "reviewed": "Regeln für Einkünfte 2026, geprüft am {{reviewed}}. Das Regime begann am 1. Januar 2023 (Gesetz 24-D/2022 einschließlich Artikel 220); Gesetzesdekret 97/2026 nummerierte Artikel 10 neu. Absatz 24 behält alte Verweise bei; Gebietsausnahmen sind daher nicht abgedeckt.",
+        "reviewed": "Regeln für Einkünfte 2026 und 2027, geprüft am {{reviewed}}. Der Staatshaushalt 2027 (Gesetz 71-D/2026) behält den Satz von 28 % und die 365-Tage-Ausnahme bei. Das Regime begann am 1. Januar 2023 (Gesetz 24-D/2022 einschließlich Artikel 220); Gesetzesdekret 97/2026 nummerierte Artikel 10 neu. Absatz 24 behält alte Verweise bei; Gebietsausnahmen sind daher nicht abgedeckt.",
         "sourceGains": "CIRS Artikel 10 — Umfang, Zeitpunkt, 365 Tage und Tausch",
         "sourceBalance": "CIRS Artikel 43 — Jahressaldo und FIFO je Anbieter",
         "sourceProceeds": "CIRS Artikel 44 — Veräußerungserlös",
         "sourceFees": "CIRS Artikel 51 — notwendige Kosten",
         "sourceRate": "CIRS Artikel 72 — 28 % und freiwillige Tarifbesteuerung",
-        "sourceCommencement": "Gesetz 24-D/2022 — Beginn und Haltedauer vor 2023"
+        "sourceCommencement": "Gesetz 24-D/2022 — Beginn und Haltedauer vor 2023",
+        "sourceBudget2027": "Gesetz 71-D/2026, Artikel 92 — die vom Haushalt 2027 geänderten CIRS-Artikel"
       },
-      "description": "Schätzen Sie die IRS 2026 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
+      "description": "Schätzen Sie die IRS 2026 oder 2027 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
       "shortName": "Kryptogewinnsteuer"
     },
     "vatExemption": {
@@ -9347,7 +9349,7 @@
       "title": "Recibos-Verdes-Beitragsrechner",
       "shortName": "Recibos Verdes",
       "subtitle": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage.",
-      "scopeShort": "Portugal · Beitragsmonate 2026 · Quartalsverfahren. Geben Sie die Summen aller drei Einnahmemonate vor IRS-Steuerabzug und ohne Umsatzsteuer ein.",
+      "scopeShort": "Portugal · Beitragsmonate 2026 und 2027 · Quartalsverfahren. Geben Sie die Summen aller drei Einnahmemonate vor IRS-Steuerabzug und ohne Umsatzsteuer ein.",
       "fields": {
         "period": "Monat der Quartalsmeldung",
         "services": "Im Quartal erhaltene Dienstleistungseinnahmen (70 %)",
@@ -9374,7 +9376,7 @@
       },
       "conditions": {
         "ordinary": "Enthält den monatlichen Mindestbeitrag von 20 €. Geringe Einnahmen allein begründen keine Befreiung.",
-        "employment": "Nur bei Erfüllung in allen drei Monaten: verschiedene Arbeitgeber außerhalb derselben Gruppe, voller Sozialschutz und durchschnittlicher Arbeitslohn von mindestens 537,13 €. Beitragspflichtig ist das relevante Monatseinkommen über 2.148,52 €; Beiträge unter 5 € bleiben unberücksichtigt. Keine freiwillige Anpassung.",
+        "employment": "Nur bei Erfüllung in allen drei Monaten: verschiedene Arbeitgeber außerhalb derselben Gruppe, voller Sozialschutz und durchschnittlicher Arbeitslohn von mindestens {{ias}} (ein IAS {{year}}). Beitragspflichtig ist das relevante Monatseinkommen über {{iasFour}}; Beiträge unter 5 € bleiben unberücksichtigt. Keine freiwillige Anpassung.",
         "initial": "Nur vor Wirksamwerden der ersten Anmeldung, gewöhnlich am ersten Tag des zwölften Monats nach Beginn. Keine vorgezogene Versicherung oder Wiederaufnahme. Bestätigen Sie das Datum bei der Sozialversicherung; alle drei Monate müssen davor liegen.",
         "pension": "Nur bei gesetzlich vereinbarer Alters- oder Invaliditätsrente oder Berufsunfall-/Berufskrankheitsrente mit mindestens 70 % Erwerbsunfähigkeit. Die Befreiung muss alle drei Monate gelten.",
         "lowIncome": "Nur bei anerkannter Befreiung nach einem Vorjahr mit Mindestbeiträgen wegen fehlender oder geringer Einnahmen. Ein einnahmeloses Quartal reicht nicht."
@@ -9400,21 +9402,22 @@
       "nextStepCta": "Rücklage in WonderMoney planen",
       "guide": {
         "exampleTitle": "Beispiel: 6.000 € Dienstleistungen im Quartal",
-        "example": "Sie erhalten {{receipts}} von Januar bis März 2026 und melden im April. Bei 70 % beträgt das relevante Einkommen {{relevant}}; geteilt durch drei ergibt das {{base}} Monatsbasis. Bei 21,4 %, ohne Anpassung oder Befreiung, zahlen Sie für April, Mai und Juni jeweils {{monthly}}. Zahlung im Mai, Juni und Juli: insgesamt {{total}}. Monatliche Rücklage: {{monthly}}.",
+        "example": "Sie erhalten {{receipts}} von Januar bis März 2027 und melden im April. Bei 70 % beträgt das relevante Einkommen {{relevant}}; geteilt durch drei ergibt das {{base}} Monatsbasis. Bei 21,4 %, ohne Anpassung oder Befreiung, zahlen Sie für April, Mai und Juni jeweils {{monthly}}. Zahlung im Mai, Juni und Juli: insgesamt {{total}}. Monatliche Rücklage: {{monthly}}.",
         "methodTitle": "Berechnung",
-        "method": "Relevantes Einkommen = 70 % gewöhnliche Dienstleistungen + 20 % Waren und berechtigte Hotel-/Gastronomieleistungen. Durch drei teilen, zulässige Anpassung anwenden, Monatsbasis auf 12 IAS (6.445,56 €) begrenzen und mit dem Kategoriesatz multiplizieren. Relevantes Einkommen, Monatsbasis und jede Zahlung auf Cent runden.",
-        "limits": "Der reguläre Mindestbeitrag beträgt monatlich 20 €. Bei qualifizierender Anstellung werden 4 IAS (2.148,52 €) vom relevanten Monatseinkommen abgezogen, dann Obergrenze und Satz angewandt; Beiträge unter 5 € entfallen. Mindestbeitrag und freiwillige Anpassung gelten für diesen Überschuss nicht.",
+        "method": "Relevantes Einkommen = 70 % gewöhnliche Dienstleistungen + 20 % Waren und berechtigte Hotel-/Gastronomieleistungen. Durch drei teilen, zulässige Anpassung anwenden, Monatsbasis auf 12 IAS ({{cap}} in 2027, {{cap2026}} in 2026) begrenzen und mit dem Kategoriesatz multiplizieren. Relevantes Einkommen, Monatsbasis und jede Zahlung auf Cent runden.",
+        "limits": "Der reguläre Mindestbeitrag beträgt monatlich 20 €. Bei qualifizierender Anstellung werden 4 IAS ({{iasFour}} in 2027, {{iasFour2026}} in 2026) vom relevanten Monatseinkommen abgezogen, dann Obergrenze und Satz angewandt; Beiträge unter 5 € entfallen. Mindestbeitrag und freiwillige Anpassung gelten für diesen Überschuss nicht.",
         "scopeTitle": "Umfang und Grenzen",
         "scope": "Quartalsmeldung, Dienstleistungen, Warenproduktion/-verkauf und berechtigte Hotel-, Restaurant- und Getränkeleistungen einschließlich gemischter Einnahmen zu 21,4 % oder 25,2 %. Befreiungen setzen gültige Bedingungen für alle drei Monate voraus und begründen keinen Anspruch.",
         "excluded": "Ausgenommen: organisierte Buchführung mit Jahresgewinn, Ehepartner mit abgeleiteter Basis, CPAS, grenzüberschreitende Regeln, Jahreskorrekturen und Sonderregime. Keine Mieten, lokale Unterkunft in Haus/Wohnung, erneuerbaren Stromerträge, Veräußerungsgewinne, Investitionszuschüsse oder geistigen/gewerblichen Eigentumsrechte eingeben; deren freiwillige Einbeziehung wird nicht berechnet.",
-        "transitions": "Beginn, Wiederaufnahme, Einstellung und Befreiungswechsel im Quartal erfordern eine Prüfung der Sozialversicherung. Einnahmen aus Q4 2026 werden im Januar 2027 gemeldet und fallen nicht unter diese Regeln. Dezemberbeiträge 2026 behalten bei Zahlung im Januar 2027 die Basis 2026. Januar 2026 meldet Q4 2025.",
+        "transitions": "Beginn, Wiederaufnahme, Einstellung und Befreiungswechsel im Quartal erfordern eine Prüfung der Sozialversicherung. Einnahmen aus Q4 2026 werden im Januar 2027 gemeldet und bestimmen die Beiträge für Januar bis März 2027 mit dem IAS 2027. Dezemberbeiträge 2026 behalten bei Zahlung im Januar 2027 die Basis 2026. Januar 2026 meldet Q4 2025.",
         "sourcesTitle": "Offizielle Quellen und Gültigkeit",
         "sourceGuide": "ISS-Leitfaden 1009 v1.09 · 12. Januar 2026 · Seiten 8–10 und 14–19",
         "sourcePortal": "Sozialversicherung · Selbstständige",
-        "reviewed": "Für Beitragsmonate vom 1. Januar bis 31. Dezember 2026; IAS 537,13 € nach Portaria 480-A/2025/1. Offizielle Quellen am 2. Dezember 2026 geprüft. Jeden Januar und nach Gesetzesänderungen erneut prüfen."
+        "sourceCode": "Código dos Regimes Contributivos · konsolidierter Text · Art. 145, 155, 157, 162 bis 164 und 168",
+        "reviewed": "Regeln für die Beitragsmonate 2026 und 2027. Der Beitragsmonat bestimmt den IAS: {{ias}} in 2027 (Portaria 620-E/2026/1) und {{ias2026}} in 2026 (Portaria 480-A/2025/1). Das Gesetzbuch wurde am 1. Januar 2027 geprüft; die Sozialversicherung hatte noch keinen Leitfaden für 2027 veröffentlicht, und wir haben keinen neuen Betrag für das Minimum von 20 € gefunden."
       },
       "description": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage.",
-      "pageTitle": "Recibos-Verdes-Beitragsrechner 2026",
+      "pageTitle": "Recibos-Verdes-Beitragsrechner 2027",
       "pageDescription": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage."
     }
   },

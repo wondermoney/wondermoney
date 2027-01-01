@@ -225,6 +225,7 @@
     "activity": "Vinculada con la transacción del banco",
     "activity-date": "Habías registrado {date}",
     "links": {
+      "transfer": "otra transferencia",
       "loan_repayment": "un pago de préstamo",
       "reimbursement": "un reembolso",
       "expense_group": "un grupo de gastos",

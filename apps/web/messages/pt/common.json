@@ -2448,6 +2448,11 @@
   "got-it": "Entendi",
   "demo-mode-restricted": "Algumas ações estão restritas neste modo.",
   "goals": {
+    "held-in-budget": {
+      "line": "As categorias do teu orçamento já guardam <money></money>. Este dinheiro continua incluído em Disponível para atribuir.",
+      "more-than-available": "As categorias do orçamento já guardam <money></money>, mais do que está disponível para atribuir.",
+      "incomplete": "Alguns gastos não puderam ser convertidos, por isso este valor não é exato."
+    },
     "contribution": {
       "review": "Rever contribuição",
       "dismiss": "Ocultar este mês",
@@ -3323,6 +3328,21 @@
     "pairDescription": "Escolhe o que fazer com as entradas adicionadas para estas transferências. As que mantiveres contam como receitas.",
     "keep": "Manter",
     "remove": "Eliminar",
+    "changed": {
+      "updateTitle": "Atualizar a transação de entrada?",
+      "update": "Atualizar",
+      "differs": "A transação de entrada é de {entry}, mas este pagamento passa a {payment}.",
+      "received": "A transação de entrada é de {entry} e este pagamento passa a {payment}. Introduz o montante que chegou ou mantém a transação como está.",
+      "ends": "Com este montante, o pagamento deixa de ser uma transferência enviada. Se mantiveres a transação de entrada de {entry}, conta como receita.",
+      "endsKept": "Com este montante, o pagamento deixa de ser uma transferência enviada. A transação de entrada de {entry} fica na sua conta.",
+      "staysTitle": "Guardar sem alterar a transação de entrada?",
+      "linked": "Continua com {entry}, porque está associada a um reembolso, a um pagamento de empréstimo ou a um grupo de despesas.",
+      "closed": "Continua com {entry}, porque a conta dela está encerrada.",
+      "connected": "Continua com {entry}, porque a conta dela está ligada a um banco.",
+      "readOnly": "Continua com {entry}, porque só podes ver a conta dela.",
+      "stays": "Continua com {entry}."
+    },
+    "busy": "As transferências estão a ser associadas neste momento. Tenta novamente daqui a pouco.",
     "ambiguous": "Um depósito nessa conta pode ser o outro lado, mas está oculto, numa categoria de Rendimento, associado como reembolso, ou há mais do que um. Altera-o nessa conta ou adiciona tu a transação de entrada.",
     "previewError": "Não foi possível verificar o destino. Tenta novamente.",
     "continue": "Continuar",

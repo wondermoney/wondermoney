@@ -253,7 +253,9 @@ export const ERROR_CODE = {
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
   /**
    * Undoing, redirecting or deleting a transfer whose other side was added with it (409). Ask whether to
-   * keep or delete that entry, and send the request again with `pairedEntry`. Nothing changed.
+   * keep or delete that entry, and send the request again with `pairedEntry`. Also a new amount of the
+   * payment that the entry can't take over by itself, for a client that sends `asksAboutEntry`; then
+   * `details` say why and what may be answered (`paired-entry.service.ts`). Nothing changed.
    */
   TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
   /** Adding the other side of a transfer: the account has several transactions, or a hidden one, that could be it (409). Nothing changed. */

@@ -24,7 +24,9 @@ import {
   useDeleteTransaction,
   useDeleteTransactions,
 } from "../useDeleteTransactions";
-import { useEditTransactionCategory } from "../useEditTransaction";
+import useEditTransaction, {
+  useEditTransactionCategory,
+} from "../useEditTransaction";
 
 const apiMock = vi.hoisted(() => ({
   delete: vi.fn(),
@@ -50,6 +52,19 @@ test("deleting transactions refreshes the accounts, the loans, the groups and ev
 
   assert.deepEqual(twice, []);
   assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
+});
+
+test("only an edit of the amount or the date says that the person can be asked about an added entry", async () => {
+  apiMock.patch.mockResolvedValue({ data: {} });
+  for (const edit of [{ updatedAmount: -5 }, { transactionDate: null }, { notes: "Trip" }]) {
+    await screensRefetchedBy((client) =>
+      runMutation(client, useEditTransaction, { transactionKey: 11, ...edit }),
+    );
+  }
+  assert.deepEqual(
+    apiMock.patch.mock.calls.map(([, body]) => (body as { asksAboutEntry?: boolean }).asksAboutEntry),
+    [true, true, undefined],
+  );
 });
 
 test("deleting one transaction refreshes the same screens as a bulk delete", async () => {

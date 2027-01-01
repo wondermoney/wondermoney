@@ -21,6 +21,7 @@ const sources = [
   ["sourceGains", CRYPTO_TAX.sources.gains], ["sourceBalance", CRYPTO_TAX.sources.balance],
   ["sourceProceeds", CRYPTO_TAX.sources.proceeds], ["sourceFees", CRYPTO_TAX.sources.fees],
   ["sourceRate", CRYPTO_TAX.sources.rate], ["sourceCommencement", CRYPTO_TAX.sources.commencement],
+  ["sourceBudget2027", CRYPTO_TAX.sources.budget2027],
 ] as const;
 const reviewed = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${CRYPTO_TAX.reviewed}T00:00:00Z`));
 ---

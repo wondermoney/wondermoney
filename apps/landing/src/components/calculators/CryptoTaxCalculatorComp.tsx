@@ -4,7 +4,7 @@ import { CheckboxField } from "@/components/ui/checkbox";
 import { DateField } from "@/components/ui/dateField";
 import { FieldMessage } from "@/components/ui/fieldMessage";
 import { SelectField } from "@/components/ui/selectField";
-import { CRYPTO_DISPOSAL_KINDS, CRYPTO_TAX, CRYPTO_TAX_EXAMPLE, computeCryptoTax, type CryptoSale, type CryptoTaxInput } from "@/lib/calculators/cryptoTax";
+import { CRYPTO_DISPOSAL_KINDS, CRYPTO_TAX, CRYPTO_TAX_EXAMPLE, computeCryptoTax, cryptoIncomeYear, type CryptoSale, type CryptoTaxInput } from "@/lib/calculators/cryptoTax";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, formatNumber } from "@/lib/numberFormat";
@@ -24,12 +24,14 @@ function CryptoTaxCalculator() {
   const { t, locale } = useTranslations();
   const [input, setInput] = useState<CryptoTaxInput>(CRYPTO_TAX_EXAMPLE);
   const used = useRef(false);
-  const calculation = computeCryptoTax(input);
+  // The first sale's date sets the income year; a sale of another year gets an error.
+  const year = cryptoIncomeYear(input.sales);
+  const calculation = computeCryptoTax({ ...input, year });
   const valid = calculation.ok;
   const errors = calculation.ok ? {} : calculation.errors;
   const result = calculation.ok ? calculation.result : null;
   const money = (value: number) => formatMoney(locale, value, { decimals: 2 });
-  const error = (field: string) => errors[field] ? t(k(`errors.${errors[field]}`)) : undefined;
+  const error = (field: string) => errors[field] ? t(k(`errors.${errors[field]}`), { year: String(year) }) : undefined;
 
   useEffect(() => {
     if (input === CRYPTO_TAX_EXAMPLE || !valid || used.current) return;
@@ -55,7 +57,7 @@ function CryptoTaxCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-6 rounded-card border border-border p-6">
-        <p className="text-sm font-medium">{t(k("year"))}</p>
+        <p className="text-sm font-medium">{t(k("year"), { year: String(year) })}</p>
         <p className="text-sm leading-6 text-muted-foreground">{t(k("scope"))}</p>
         <div className="space-y-4">
           {(["resident", "eligibleJurisdictions", "fifoConfirmed"] as const).map((field) => (
@@ -100,7 +102,7 @@ function CryptoTaxCalculator() {
         </fieldset>
       </div>
       <div className="min-w-0 space-y-6">
-        <h2 className="text-xl font-semibold">{t(k("result.title"))}</h2>
+        <h2 className="text-xl font-semibold">{t(k("result.title"), { year: String(year) })}</h2>
         {!result && <p role="alert" className="rounded-md border border-warning/40 p-4 text-sm">{t(k("blocked"))}</p>}
         {result && <>
           <CalculatorResult items={[

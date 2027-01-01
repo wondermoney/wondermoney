@@ -2,9 +2,13 @@ name: budget-page-change
 title: Edit a budget's details and add a category from its page
 steps:
   - on: app
-    open: /en/budgets/2/2026/12
+    open: /en/budgets
     do:
-      - wait: { for: Over plan, timeout: 30000 }
+      - wait: { for: Household budget, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Household budget
+      - wait: { for: Add category, timeout: 30000 }
       - wait: { ms: 1400 }
       - tap: { id: page-actions }
       - tap: Edit
@@ -12,9 +16,13 @@ steps:
     screen: budget-page-details
     landmarks: [Edit budget, Description, Save]
   - on: app
-    open: /en/budgets/2/2026/12
+    open: /en/budgets
     do:
-      - wait: { for: Over plan, timeout: 30000 }
+      - wait: { for: Household budget, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Household budget
+      - wait: { for: Add category, timeout: 30000 }
       - wait: { ms: 1400 }
       - tap: Add category
       - wait: { for: How often does this expense occur? }

@@ -5106,11 +5106,11 @@ self.__WM_TRANSLATIONS__.it = {
       }
     },
     "dismissalCompensation": {
-      "title": "Calcolatore indennità di licenziamento in Portogallo 2026",
+      "title": "Calcolatore indennità di licenziamento in Portogallo 2027",
       "shortName": "Indennità di licenziamento",
       "subtitle": "Stima l'indennità per licenziamento collettivo, soppressione del posto o inidoneità in un contratto a tempo indeterminato, o per la scadenza di un contratto a termine, con i limiti e le misure.",
       "description": "Stima la tua indennità di licenziamento o di scadenza del contratto a termine in Portogallo: misure, limiti e piano di incasso.",
-      "pageTitle": "Indennità di licenziamento in Portogallo 2026: calcolo",
+      "pageTitle": "Indennità di licenziamento in Portogallo 2027: calcolo",
       "pageDescription": "Stima l'indennità di licenziamento in Portogallo: collettivo, soppressione del posto o fine del contratto a termine (12-30 giorni per anno), fino a 12 mesi.",
       "fields": {
         "baseMonthly": "Retribuzione base mensile (lorda)",
@@ -5143,7 +5143,7 @@ self.__WM_TRANSLATIONS__.it = {
         "invalidDate": "Inserisci una data valida.",
         "endBeforeStart": "La data di cessazione non può precedere la data di inizio.",
         "startFuture": "Il contratto non può iniziare nel futuro.",
-        "endOutsideYear": "Questa stima copre le cessazioni nel {{year}}, l'anno del salario minimo usato dai limiti.",
+        "endOutsideYear": "Questa stima copre le cessazioni nel {{year}}: i limiti usano il salario minimo di quell'anno.",
         "summary": "Controlla i campi evidenziati per vedere la stima.",
         "wholeNumber": "Inserisci un numero intero da {{min}} a {{max}}, oppure lascia vuoto."
       },
@@ -5172,7 +5172,7 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "caps": {
           "none": "Nessun limite applicato.",
-          "monthlyBase": "L'importo mensile è stato limitato a 20 volte il salario minimo ({{limit}}; il salario minimo è {{rmmg}}).",
+          "monthlyBase": "L'importo mensile è stato limitato a 20 volte il salario minimo ({{limit}}; il salario minimo del {{year}} è {{rmmg}}).",
           "total": "L'indennità è stata limitata a 12 importi mensili ({{cap}}).",
           "earlyPart": "La parte fino al 30 settembre 2013 raggiunge già il tetto di {{cap}}, quindi il periodo successivo non viene sommato."
         },
@@ -5188,7 +5188,7 @@ self.__WM_TRANSLATIONS__.it = {
         "methodBase": "La base è la retribuzione base mensile più le diuturnidades. L'importo giornaliero è quell'importo mensile diviso 30.",
         "methodRates": "Per l'anzianità dal 1° maggio 2023, l'indennità è di 14 giorni di retribuzione base e diuturnidades per ogni anno completo (art. 366, n. 1, del Código do Trabalho, come modificato dalla Lei n.º 13/2023). L'anzianità precedente mantiene la misura precedente: 12 giorni per anno dal 1° ottobre 2013.",
         "methodTransitional": "I contratti più vecchi mantengono le misure precedenti per il tempo già lavorato (art. 5 della Lei n.º 69/2013). Prima del 1° novembre 2011: un mese per anno fino al 31 ottobre 2012, poi 20 giorni per anno fino al 30 settembre 2013. Dal 1° novembre 2011 al 30 settembre 2013: 20 giorni per anno fino al 30 settembre 2013. Dal 1° ottobre 2013 al 30 aprile 2023 ogni contratto conta 12 giorni per anno, tranne che i primi tre anni di anzianità contano 18 giorni se il contratto aveva meno di tre anni il 1° ottobre 2013. Dal 1° maggio 2023 ogni anno conta 14 giorni.",
-        "methodCaps": "L'importo mensile non può superare 20 volte il salario minimo ({{baseCap}} con il salario minimo di {{rmmg}} del 2026) e l'indennità totale non può superare 12 importi mensili, al massimo {{totalCapRmmg}} (240 volte il salario minimo). Quando la parte fino al 30 settembre 2013 raggiunge già questo tetto, i periodi successivi non vengono sommati.",
+        "methodCaps": "L'importo mensile non può superare 20 volte il salario minimo in vigore alla data di cessazione, e l'indennità totale non può superare 12 importi mensili, al massimo 240 volte il salario minimo. Nel 2027 (salario minimo di {{rmmg}}) sono {{baseCap}} al mese e {{totalCapRmmg}} in totale; nel 2026 ({{rmmg2026}}), {{baseCap2026}} e {{totalCap2026}}. Quando la parte fino al 30 settembre 2013 raggiunge già questo tetto, i periodi successivi non vengono sommati.",
         "methodFraction": "Un anno incompleto conta in proporzione: il calcolatore conta gli anniversari completi della data di inizio più i giorni dall'ultimo, divisi per i giorni di quell'anno. La data di cessazione conta come giorno lavorato.",
         "methodTax": "Solo a titolo informativo, non fa parte della cifra: una parte dell'indennità può essere esclusa dall'IRS ai sensi dell'art. 2, n. 4, del CIRS, fino a un limite legato alla tua retribuzione regolare degli ultimi 12 mesi e agli anni di anzianità. Il resto è reddito imponibile. Chiedi all'Autorità tributaria o a un commercialista il limite esatto nel tuo caso.",
         "methodBudget": "L'indennità è un importo una tantum. Ripartirla sui prossimi mesi, insieme all'eventuale sussidio di disoccupazione a cui hai diritto, mostra per quanto tempo copre le tue spese.",
@@ -5209,7 +5209,7 @@ self.__WM_TRANSLATIONS__.it = {
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Budget",
         "supportedTitle": "Situazioni coperte",
-        "supported": "Licenziamento collettivo, soppressione del posto e inidoneità del lavoratore in un contratto a tempo indeterminato, e scadenza di un contratto a termine, certo o incerto, con cessazione nel 2026.",
+        "supported": "Licenziamento collettivo, soppressione del posto e inidoneità del lavoratore in un contratto a tempo indeterminato, e scadenza di un contratto a termine, certo o incerto, con cessazione nel 2026 o 2027.",
         "unsupportedTitle": "Non coperto",
         "unsupportedFixedTerm": "Contratti a termine scaduti prima del 1° maggio 2023 (18 giorni per anno nel testo precedente), cessazione anticipata di un contratto a termine e scadenza causata da una dichiarazione del lavoratore stesso.",
         "unsupportedJustCause": "Il licenziamento per giusta causa (disciplinare), che segue altre regole.",
@@ -5220,13 +5220,14 @@ self.__WM_TRANSLATIONS__.it = {
         "sourceLaw69": "Lei n.º 69/2013 del 30 agosto (Diário da República): nuova formulazione dell'art. 366 e regimi transitori degli artt. 5 e 6",
         "sourceCode": "Código do Trabalho, testo consolidato (Diário da República): artt. 147, 148, 149, 344, 345 e 366",
         "sourceDgert": "DGERT: indennità per licenziamento collettivo (art. 366)",
-        "reviewed": "Regole verificate il 20 novembre 2026 sul Diário da República: il Código do Trabalho consolidato (artt. 147, 148, 149, 344, 345 e 366), la Lei n.º 93/2019 (artt. 11 e 13), la Lei n.º 13/2023 (art. 35) e la Lei n.º 69/2013 (artt. 5 e 6), con il salario minimo 2026 di 920 euro (Decreto-Lei n.º 139/2025). I 14 giorni contano solo per l'anzianità dal 1° maggio 2023, come stabilisce l'art. 35, n. 2, della Lei n.º 13/2023. I 24 giorni della scadenza di un contratto a termine contano per tutto il contratto: è la lettura dell'art. 35, n. 1, data dalla nota dell'IGeFE, e un tribunale potrebbe leggerlo diversamente per i contratti conclusi prima del 1° maggio 2023. Solo a scopo informativo, non consulenza legale.",
-        "methodFixedTerm": "Scadenza di un contratto a termine (artt. 344, n. 2, e 345, n. 4, del Código do Trabalho, nel testo della Lei n.º 13/2023): 24 giorni di retribuzione base e diuturnidades per ogni anno completo di anzianità, calcolati come all'art. 366. Valgono l'importo giornaliero, il limite di 20 volte il salario minimo per l'importo mensile, il limite di 12 importi mensili e la frazione proporzionale di un anno. L'art. 35, n. 1, della Lei n.º 13/2023 sottopone al nuovo testo i contratti conclusi prima del 1° maggio 2023, e il suo n. 2 limita al periodo da quella data solo i 14 giorni dell'art. 366, n. 1. La nota dell'IGeFE del 5 luglio 2023 lo interpreta come 24 giorni per tutti i contratti che scadono dal 1° maggio 2023: il suo esempio di un contratto dal 1° settembre 2021 al 31 agosto 2023 conta tutti i 730 giorni a 24 giorni. Quindi tutta la durata conta a 24 giorni, e le misure dei contratti a tempo indeterminato (12, 14, 18 e 20 giorni) non si applicano. Un contratto a termine dura al massimo due anni, o quattro se a termine incerto (art. 148): uno che rispetta questo limite e scade nel 2026 non è stato concluso prima del 1° ottobre 2013 e il regime transitorio dell'art. 6 della Lei n.º 69/2013 non si applica.",
+        "reviewed": "Regole verificate il 20 novembre 2026 sul Diário da República: il Código do Trabalho consolidato (artt. 147, 148, 149, 344, 345 e 366), la Lei n.º 93/2019 (artt. 11 e 13), la Lei n.º 13/2023 (art. 35) e la Lei n.º 69/2013 (artt. 5 e 6), con il salario minimo 2026 di 920 euro (Decreto-Lei n.º 139/2025). Il 1° gennaio 2027 abbiamo ricontrollato l'art. 366 e aggiunto il salario minimo 2027, 970 euro (Decreto-Lei n.º 236-B/2026). I 14 giorni contano solo per l'anzianità dal 1° maggio 2023, come stabilisce l'art. 35, n. 2, della Lei n.º 13/2023. I 24 giorni della scadenza di un contratto a termine contano per tutto il contratto: è la lettura dell'art. 35, n. 1, data dalla nota dell'IGeFE, e un tribunale potrebbe leggerlo diversamente per i contratti conclusi prima del 1° maggio 2023. Solo a scopo informativo, non consulenza legale.",
+        "methodFixedTerm": "Scadenza di un contratto a termine (artt. 344, n. 2, e 345, n. 4, del Código do Trabalho, nel testo della Lei n.º 13/2023): 24 giorni di retribuzione base e diuturnidades per ogni anno completo di anzianità, calcolati come all'art. 366. Valgono l'importo giornaliero, il limite di 20 volte il salario minimo per l'importo mensile, il limite di 12 importi mensili e la frazione proporzionale di un anno. L'art. 35, n. 1, della Lei n.º 13/2023 sottopone al nuovo testo i contratti conclusi prima del 1° maggio 2023, e il suo n. 2 limita al periodo da quella data solo i 14 giorni dell'art. 366, n. 1. La nota dell'IGeFE del 5 luglio 2023 lo interpreta come 24 giorni per tutti i contratti che scadono dal 1° maggio 2023: il suo esempio di un contratto dal 1° settembre 2021 al 31 agosto 2023 conta tutti i 730 giorni a 24 giorni. Quindi tutta la durata conta a 24 giorni, e le misure dei contratti a tempo indeterminato (12, 14, 18 e 20 giorni) non si applicano. Un contratto a termine dura al massimo due anni, o quattro se a termine incerto (art. 148): uno che rispetta questo limite e scade nel 2026 o 2027 non è stato concluso prima del 1° ottobre 2013 e il regime transitorio dell'art. 6 della Lei n.º 69/2013 non si applica.",
         "sourceLaw13Text": "Lei n.º 13/2023, del 3 aprile (Diário da República): nuovo testo degli artt. 344, n. 2, 345, n. 4, e 366, n. 1, del Código do Trabalho e art. 35 sull'applicazione nel tempo",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5 luglio 2023): 24 giorni per tutti i contratti a termine che scadono dal 1° maggio 2023, qualunque sia la data di stipula",
         "methodDurationLimit": "Durata massima (art. 148 del Código do Trabalho, nella versione della Lei n.º 93/2019): 2 anni a termine certo, rinnovi compresi, e 4 anni a termine incerto. Un contratto a termine certo può essere rinnovato fino a tre volte, e i rinnovi insieme non possono durare più del periodo iniziale (art. 149, n. 4). Nei 2 anni contano anche i contratti a termine e il lavoro somministrato sullo stesso posto, e le prestazioni di servizi per lo stesso oggetto, con lo stesso datore di lavoro (art. 148, n. 6). I contratti conclusi prima del 1° ottobre 2019 mantengono i limiti precedenti (art. 11, n. 4, della Lei n.º 93/2019): 3 anni a termine certo (18 mesi per chi cerca il primo impiego e 2 anni negli altri casi dell'art. 140, n. 4) e 6 anni a termine incerto; il calcolatore usa la data di inizio come data di conclusione. Quando le date superano il limite, il calcolatore avvisa che il contratto sarebbe probabilmente a tempo indeterminato (art. 147, n. 2, lett. b) e che porvi fine sarebbe un licenziamento, ma mostra sempre l'importo della scadenza. Per un contratto a termine certo puoi indicare anche il numero di rinnovi, la durata del periodo iniziale e i mesi di contratti precedenti sullo stesso posto, e l'avviso copre anche queste regole: più di tre rinnovi, rinnovi più lunghi in totale del periodo iniziale (art. 147, n. 2, lett. a) o contratti precedenti che anticipano il limite di 2 anni. I contratti conclusi prima del 1° ottobre 2019 potevano essere rinnovati tre volte senza limite alla durata dei rinnovi (versione iniziale dell'art. 148, n. 1), e i contratti precedenti contano per i loro 3 anni (versione iniziale dell'art. 148, n. 5). I contratti precedenti non contano per il limite del termine incerto.",
         "sourceLaw93": "Lei n.º 93/2019, del 4 settembre (Diário da República): nuova versione degli artt. 148 e 149 del Código do Trabalho, applicazione nel tempo (art. 11, n. 4) ed entrata in vigore il 1° ottobre 2019 (art. 13)",
-        "sourceArt148": "Código do Trabalho, art. 148 (Diário da República), con la versione iniziale del 2009: i limiti dei contratti conclusi prima del 1° ottobre 2019"
+        "sourceArt148": "Código do Trabalho, art. 148 (Diário da República), con la versione iniziale del 2009: i limiti dei contratti conclusi prima del 1° ottobre 2019",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, del 31 dicembre (Diário da República): salario minimo di 970 euro dal 1° gennaio 2027"
       },
       "nextStepHeadline": "Pianifica l'incasso prima che arrivi",
       "nextStepDescription": "WonderMoney mostra i tuoi conti e le spese mensili insieme, così puoi ripartire un'indennità sui mesi successivi.",
@@ -8841,15 +8842,15 @@ self.__WM_TRANSLATIONS__.it = {
     },
     "cryptoTax": {
       "title": "Imposta sulle plusvalenze crypto in Portogallo",
-      "subtitle": "Stima l’IRS 2026 sulle vendite in euro, con spese ed esclusione a 365 giorni.",
-      "pageTitle": "Calcolatore imposte sulle crypto in Portogallo 2026",
-      "pageDescription": "Stima l’IRS del 28% sulle vendite di crypto in Portogallo nel 2026. Separa lotti FIFO imponibili ed esclusi, deduci le spese e consulta un esempio.",
+      "subtitle": "Stima l’IRS 2026 o 2027 sulle vendite in euro, con spese ed esclusione a 365 giorni.",
+      "pageTitle": "Calcolatore imposte sulle crypto in Portogallo 2026-2027",
+      "pageDescription": "Stima l’IRS del 28% sulle vendite di crypto in Portogallo nel 2026 o 2027. Separa lotti FIFO imponibili ed esclusi, deduci le spese e consulta un esempio.",
       "nextStepHeadline": "Prevedi l’imposta nel tuo budget",
       "nextStepDescription": "Usa la stima per pianificare una riserva fiscale su WonderMoney insieme alle altre spese familiari.",
       "nextStepCta": "Pianifica il mio budget nell’app",
-      "scope": "Per residenti fiscali nel Portogallo continentale che vendono criptoattività fungibili personali, diverse dai titoli, acquistate direttamente in EUR e vendute in cambio di EUR. Stima autonoma al 28% per redditi 2026; non è una dichiarazione fiscale.",
+      "scope": "Per residenti fiscali nel Portogallo continentale che vendono criptoattività fungibili personali, diverse dai titoli, acquistate direttamente in EUR e vendute in cambio di EUR. Stima autonoma al 28% per redditi 2026 o 2027; non è una dichiarazione fiscale.",
       "sales": "I tuoi lotti FIFO venduti",
-      "year": "Anno dei redditi: 2026",
+      "year": "Anno dei redditi: {{year}}",
       "lot": "Lotto {{number}}",
       "add": "Aggiungi lotto FIFO",
       "remove": "Rimuovi lotto",
@@ -8887,12 +8888,12 @@ self.__WM_TRANSLATIONS__.it = {
         "scope": "Conferma questa condizione per usare la stima; altrimenti lo strumento non può valutare il tuo caso.",
         "date": "Inserisci una data valida dal 2009 in poi.",
         "order": "L’acquisto deve precedere la vendita o avvenire lo stesso giorno.",
-        "year": "Sono supportate solo le vendite dell’anno dei redditi 2026.",
+        "year": "Questa vendita è fuori dall’anno dei redditi {{year}}, fissato dalla prima vendita. Usa un anno alla volta, 2026 o 2027.",
         "amount": "Inserisci un importo finito tra 0 € e 100.000.000 €.",
         "empty": "Aggiungi almeno una vendita."
       },
       "result": {
-        "title": "Stima annuale 2026",
+        "title": "Stima annuale {{year}}",
         "tax": "IRS stimato al 28%",
         "balance": "Saldo incluso nella tassazione",
         "taxable": "Saldo positivo imponibile",
@@ -8917,19 +8918,20 @@ self.__WM_TRANSLATIONS__.it = {
         "basis": "Costo di acquisto e spese",
         "basisText": "Usa il costo documentato in EUR del lotto FIFO venduto. Risultato: ricavo lordo meno costo di acquisto meno spese necessarie di acquisto e vendita. Conserva i documenti; lo strumento non verifica la deducibilità.",
         "taxYear": "L’anno della cessione",
-        "taxYearText": "La data di vendita determina l’anno dei redditi. In questo saldo rientrano solo le vendite dal 1° gennaio al 31 dicembre 2026; la dichiarazione si presenta l’anno successivo. Le date fuori dal 2026 sono bloccate per non compensare anni diversi.",
+        "taxYearText": "La data di vendita determina l’anno dei redditi. In un saldo rientrano solo le vendite dello stesso anno solare; la dichiarazione si presenta l’anno successivo. La prima vendita fissa l’anno, 2026 o 2027, e le vendite di un altro anno sono bloccate per non compensare anni diversi.",
         "limitsTitle": "Casi supportati e limiti",
         "limitsText": "Solo le vendite in cambio di EUR descritte sopra. Gli scambi possono rinviare la tassazione con trasferimento del costo secondo l’articolo 10(23) del CIRS; non si ricostruiscono catene di scambi. Pagamenti, donazioni, trasferimenti, NFT, titoli, ricompense, impresa e imposta di uscita richiedono un trattamento separato. Eccezioni di residenza, controparti e giurisdizioni privilegiate richiedono una verifica individuale. L’esclusione non elimina gli obblighi dichiarativi.",
         "sourcesTitle": "Regole ufficiali e date di applicazione",
-        "reviewed": "Regole per i redditi 2026, verificate il {{reviewed}}. Il regime è iniziato il 1° gennaio 2023 (legge 24-D/2022, incluso l’articolo 220); il decreto-legge 97/2026 ha rinumerato l’articolo 10. L’attuale comma 24 mantiene vecchi rinvii; le eccezioni di giurisdizione sono fuori da questa stima.",
+        "reviewed": "Regole per i redditi 2026 e 2027, verificate il {{reviewed}}. La legge di bilancio 2027 (legge 71-D/2026) mantiene l’aliquota del 28% e l’esclusione a 365 giorni. Il regime è iniziato il 1° gennaio 2023 (legge 24-D/2022, incluso l’articolo 220); il decreto-legge 97/2026 ha rinumerato l’articolo 10. L’attuale comma 24 mantiene vecchi rinvii; le eccezioni di giurisdizione sono fuori da questa stima.",
         "sourceGains": "CIRS, articolo 10 — ambito, momento, 365 giorni e scambi",
         "sourceBalance": "CIRS, articolo 43 — saldo annuale e FIFO per fornitore",
         "sourceProceeds": "CIRS, articolo 44 — ricavo di cessione",
         "sourceFees": "CIRS, articolo 51 — spese necessarie",
         "sourceRate": "CIRS, articolo 72 — 28% e aggregazione opzionale",
-        "sourceCommencement": "Legge 24-D/2022 — decorrenza e detenzione prima del 2023"
+        "sourceCommencement": "Legge 24-D/2022 — decorrenza e detenzione prima del 2023",
+        "sourceBudget2027": "Legge 71-D/2026, articolo 92 — gli articoli del CIRS modificati dal bilancio 2027"
       },
-      "description": "Stima l’IRS 2026 sulle vendite in euro, con spese ed esclusione a 365 giorni.",
+      "description": "Stima l’IRS 2026 o 2027 sulle vendite in euro, con spese ed esclusione a 365 giorni.",
       "shortName": "Imposte sulle crypto"
     },
     "vatExemption": {
@@ -9349,7 +9351,7 @@ self.__WM_TRANSLATIONS__.it = {
       "title": "Calcolatore contributi recibos verdes",
       "shortName": "Recibos verdes",
       "subtitle": "Stima i contributi alla previdenza sociale portoghese dagli incassi trimestrali e pianifica una riserva mensile.",
-      "scopeShort": "Portogallo · mesi contributivi 2026 · regime trimestrale. Inserisci i totali dei tre mesi, prima della ritenuta IRS e senza IVA.",
+      "scopeShort": "Portogallo · mesi contributivi 2026 e 2027 · regime trimestrale. Inserisci i totali dei tre mesi, prima della ritenuta IRS e senza IVA.",
       "fields": {
         "period": "Mese della dichiarazione trimestrale",
         "services": "Servizi incassati nel trimestre (70%)",
@@ -9376,7 +9378,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "conditions": {
         "ordinary": "Include il minimo mensile di 20 €. Incassi bassi non comportano un’esenzione automatica.",
-        "employment": "Solo se i requisiti valgono per tutti e tre i mesi: datori distinti fuori dallo stesso gruppo, protezione sociale completa e stipendio medio di almeno 537,13 €. Contribuisce solo il reddito rilevante mensile oltre 2.148,52 €; contributi inferiori a 5 € sono esclusi. Nessun adeguamento facoltativo.",
+        "employment": "Solo se i requisiti valgono per tutti e tre i mesi: datori distinti fuori dallo stesso gruppo, protezione sociale completa e stipendio medio di almeno {{ias}} (un IAS del {{year}}). Contribuisce solo il reddito rilevante mensile oltre {{iasFour}}; contributi inferiori a 5 € sono esclusi. Nessun adeguamento facoltativo.",
         "initial": "Solo prima degli effetti della prima iscrizione, normalmente il primo giorno del dodicesimo mese dall’inizio. Nessuna anticipazione o ripresa. Conferma la data con la previdenza sociale; tutti e tre i mesi devono precederla.",
         "pension": "Solo con pensione di vecchiaia o invalidità legalmente compatibile, o per rischio professionale con incapacità di almeno il 70%. Si presume l’esenzione efficace per tutti e tre i mesi.",
         "lowIncome": "Solo se la previdenza sociale ha riconosciuto l’esenzione dopo un anno precedente di contributi minimi per redditi nulli o bassi. Un trimestre senza incassi non basta."
@@ -9402,21 +9404,22 @@ self.__WM_TRANSLATIONS__.it = {
       "nextStepCta": "Pianificare la riserva in WonderMoney",
       "guide": {
         "exampleTitle": "Esempio: 6.000 € di servizi trimestrali",
-        "example": "Incassi {{receipts}} tra gennaio e marzo 2026 e dichiari in aprile. Al 70%, il reddito rilevante è {{relevant}}; diviso per tre, la base mensile è {{base}}. Al 21,4%, senza adeguamento né esenzione, contribuisci {{monthly}} per aprile, maggio e giugno. Paghi in maggio, giugno e luglio: {{total}} in totale. Accantona {{monthly}} al mese.",
+        "example": "Incassi {{receipts}} tra gennaio e marzo 2027 e dichiari in aprile. Al 70%, il reddito rilevante è {{relevant}}; diviso per tre, la base mensile è {{base}}. Al 21,4%, senza adeguamento né esenzione, contribuisci {{monthly}} per aprile, maggio e giugno. Paghi in maggio, giugno e luglio: {{total}} in totale. Accantona {{monthly}} al mese.",
         "methodTitle": "Come funziona la stima",
-        "method": "Reddito rilevante = 70% dei servizi ordinari + 20% dei beni e delle attività alberghiere ammesse. Dividi per tre, applica l’adeguamento consentito, limita la base mensile a 12 IAS (6.445,56 €) e moltiplica per l’aliquota della categoria. Arrotonda reddito rilevante, base mensile e ogni pagamento ai centesimi.",
-        "limits": "Il contributo ordinario minimo è di 20 € al mese. Con lavoro dipendente idoneo, sottrai 4 IAS (2.148,52 €) dal reddito rilevante mensile, applica tetto e aliquota e ignora contributi inferiori a 5 €. Il minimo di 20 € e l’adeguamento facoltativo non si applicano all’eccedenza.",
+        "method": "Reddito rilevante = 70% dei servizi ordinari + 20% dei beni e delle attività alberghiere ammesse. Dividi per tre, applica l’adeguamento consentito, limita la base mensile a 12 IAS ({{cap}} nel 2027, {{cap2026}} nel 2026) e moltiplica per l’aliquota della categoria. Arrotonda reddito rilevante, base mensile e ogni pagamento ai centesimi.",
+        "limits": "Il contributo ordinario minimo è di 20 € al mese. Con lavoro dipendente idoneo, sottrai 4 IAS ({{iasFour}} nel 2027, {{iasFour2026}} nel 2026) dal reddito rilevante mensile, applica tetto e aliquota e ignora contributi inferiori a 5 €. Il minimo di 20 € e l’adeguamento facoltativo non si applicano all’eccedenza.",
         "scopeTitle": "Scenari coperti e limiti",
         "scope": "Dichiarazione trimestrale, servizi, produzione/vendita di beni e servizi alberghieri, ristorazione e bevande ammessi, anche con redditi misti, al 21,4% o 25,2%. Le esenzioni presuppongono condizioni valide per tutti e tre i mesi e non stabiliscono diritti.",
         "excluded": "Esclude contabilità organizzata sul profitto annuo, coniugi con base derivata, CPAS, norme transfrontaliere, rettifiche annuali e regimi speciali. Non inserire affitti, alloggi locali in case/appartamenti, elettricità rinnovabile, plusvalenze, sovvenzioni agli investimenti o proprietà intellettuale/industriale; la loro inclusione facoltativa non è calcolata.",
-        "transitions": "Inizi, riprese, cessazioni e cambi di esenzione durante il trimestre richiedono una valutazione previdenziale. Gli incassi del quarto trimestre 2026 si dichiarano a gennaio 2027, fuori da queste regole. I contributi di dicembre 2026 pagati a gennaio 2027 mantengono la base 2026. Gennaio 2026 dichiara il quarto trimestre 2025.",
+        "transitions": "Inizi, riprese, cessazioni e cambi di esenzione durante il trimestre richiedono una valutazione previdenziale. Gli incassi del quarto trimestre 2026 si dichiarano a gennaio 2027 e fissano i contributi da gennaio a marzo 2027, con l’IAS del 2027. I contributi di dicembre 2026 pagati a gennaio 2027 mantengono la base 2026. Gennaio 2026 dichiara il quarto trimestre 2025.",
         "sourcesTitle": "Fonti ufficiali e decorrenza",
         "sourceGuide": "Guida pratica ISS 1009 v1.09 · 12 gennaio 2026 · pagine 8–10 e 14–19",
         "sourcePortal": "Previdenza sociale · lavoratori autonomi",
-        "reviewed": "Regole per mesi contributivi dal 1º gennaio al 31 dicembre 2026; IAS di 537,13 € secondo Portaria 480-A/2025/1. Fonti verificate il 2 dicembre 2026. Riesaminare ogni gennaio e dopo modifiche legislative."
+        "sourceCode": "Código dos Regimes Contributivos · testo consolidato · artt. 145, 155, 157, 162-164 e 168",
+        "reviewed": "Regole per i mesi contributivi del 2026 e del 2027. Il mese di contribuzione determina l’IAS: {{ias}} nel 2027 (Portaria 620-E/2026/1) e {{ias2026}} nel 2026 (Portaria 480-A/2025/1). Il codice è stato verificato il 1º gennaio 2027; la previdenza sociale non aveva ancora pubblicato una guida 2027 e non abbiamo trovato un nuovo importo per il minimo di 20 €."
       },
       "description": "Stima i contributi alla previdenza sociale portoghese dagli incassi trimestrali e pianifica una riserva mensile.",
-      "pageTitle": "Calcolatore contributi recibos verdes 2026",
+      "pageTitle": "Calcolatore contributi recibos verdes 2027",
       "pageDescription": "Stima i contributi alla previdenza sociale portoghese dagli incassi trimestrali e pianifica una riserva mensile."
     }
   },

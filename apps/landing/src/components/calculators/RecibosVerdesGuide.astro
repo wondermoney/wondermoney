@@ -2,7 +2,8 @@
 import "@/lib/translationsServer";
 import ToolGuide from "./ToolGuide.astro";
 import { recibosVerdesExampleValues } from "./recibosVerdesGuide";
-import { RECIBOS_VERDES_2026 } from "@/lib/calculators/recibosVerdes";
+import { IAS_SOURCES } from "@/lib/calculators/data/ias";
+import { RECIBOS_VERDES_2026, RECIBOS_VERDES_CODE_URL } from "@/lib/calculators/recibosVerdes";
 import { getTranslations } from "@/lib/translations";
 import type { Lang } from "@/lib/routes";
 interface Props { locale: Lang }
@@ -19,7 +20,9 @@ const rules = RECIBOS_VERDES_2026;
     <ul>
       <li><a href={rules.guideUrl}>{text("sourceGuide")}</a></li>
       <li><a href={rules.officialUrl}>{text("sourcePortal")}</a></li>
-      <li><a href={rules.iasUrl}>Portaria n.º 480-A/2025/1</a></li>
+      <li><a href={RECIBOS_VERDES_CODE_URL}>{text("sourceCode")}</a></li>
+      <li><a href={IAS_SOURCES[2027].url}>{IAS_SOURCES[2027].act}</a></li>
+      <li><a href={IAS_SOURCES[2026].url}>{IAS_SOURCES[2026].act}</a></li>
     </ul>
     <p>{text("reviewed")}</p>
   </section>

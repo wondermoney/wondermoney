@@ -162,7 +162,7 @@ const useChanges = () => ({
   transfer: useEditTransactionTransfer(),
   attribution: useEditTransactionAttribution(),
   answer: useAnswerBankWait(),
-  amount: useEditTransactionAmount(),
+  amount: useEditTransactionAmount(jest.fn()),
   setSplits: useSetTransactionSplits(),
   removeSplits: useRemoveTransactionSplits(),
   link: useLinkReimbursement(),

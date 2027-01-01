@@ -83,6 +83,14 @@ describe('budget rollover', () => {
     expect(results.map((result) => [result.rolledOver, result.available])).toEqual([[0, 100], [0, 100], [30, 130]]);
   });
 
+  it('says what it dropped: the overspend of the month before, and nothing when the next month would not get it anyway', () => {
+    const months = [month(2026, 7, { adjustment: 10, spent: 160 }), month(2026, 8, { spent: 100 }), month(2026, 9, { spent: 130 }), month(2026, 10, { rolloverEnabled: false }), month(2026, 11, { spent: 130 })];
+
+    // July had 110 and spent 160. September's overspend ends with its run: October has rollover off.
+    expect(computeRollover(months, { carryOverspend: false }).map((result) => result.droppedOverspending)).toEqual([0, 50, 0, 0, 0]);
+    expect(computeRollover(months, carry).map((result) => result.droppedOverspending)).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it('carries exact decimal amounts', () => {
     const [, august] = computeRollover([month(2026, 7, { budgeted: 0.3, spent: 0.1 }), month(2026, 8, { budgeted: 0.1 })], carry);
 

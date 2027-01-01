@@ -14,8 +14,8 @@ it("shows the contribution estimate, preceding income quarter and following paym
   render(<RecibosVerdesCalculatorComp locale="en" />);
   expect(document.getElementById("rv-reserve")?.textContent).toBe("€299.60");
   expect(screen.getByText("€898.80")).toBeTruthy();
-  expect(screen.getByText("April 2026", { selector: "th" })).toBeTruthy();
-  expect(screen.getByText("10–20 May 2026")).toBeTruthy();
+  expect(screen.getByText("April 2027", { selector: "th" })).toBeTruthy();
+  expect(screen.getByText("10–20 May 2027")).toBeTruthy();
   expect(track).not.toHaveBeenCalled();
 });
 
@@ -30,6 +30,17 @@ it("removes stale estimates on invalid income and records only tool metadata onc
   expect(document.getElementById("rv-reserve")?.textContent).toBe("€449.40");
   fireEvent.change(field, { target: { value: "12000" } });
   expect(track).toHaveBeenCalledExactlyOnceWith({ event: "tool_used", tool: "recibos_verdes", page_type: "tools/recibos-verdes" });
+});
+
+it("offers the declarations of 2026 and 2027 and uses the IAS of the year picked", () => {
+  render(<RecibosVerdesCalculatorComp locale="en" />);
+  const period = screen.getByLabelText("Quarterly declaration month") as HTMLSelectElement;
+  expect([...period.options].map((option) => option.value)).toEqual(["2026-1", "2026-4", "2026-7", "2026-10", "2027-1", "2027-4", "2027-7", "2027-10"]);
+  fireEvent.change(screen.getByLabelText("Situation for all three contribution months"), { target: { value: "employment" } });
+  expect(screen.getByText(/at least €555\.39 \(one IAS of 2027\)\. Only relevant monthly income above €2,221\.56/)).toBeTruthy();
+  fireEvent.change(period, { target: { value: "2026-10" } });
+  expect(screen.getByText(/at least €537\.13 \(one IAS of 2026\)\. Only relevant monthly income above €2,148\.52/)).toBeTruthy();
+  expect(screen.getByText("December 2026", { selector: "th" })).toBeTruthy();
 });
 
 it("resets adjustment for qualifying employment and explains a confirmed exemption", () => {
