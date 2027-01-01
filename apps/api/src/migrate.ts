@@ -15,7 +15,7 @@ import { hasReferenceData, ReferenceDataSeeder } from './database/seeders/Refere
 import config from './mikro-orm.config.js';
 import { backfillAccountOpeningBalances } from './services/account/account-opening-balance.service.js';
 import { backfillBankConnections } from './services/bank-providers/bank-connection-backfill.service.js';
-import { databaseErrorsIn, driverMessageOf, scrubDatabaseError } from './utils/database-error.js';
+import { operatorWordsOf, scrubDatabaseError } from './utils/database-error.js';
 
 /**
  * Advisory-lock key for the migration runner.
@@ -222,20 +222,14 @@ export function shouldSeedReferenceData(referenceDataPresent: boolean, env: Node
 let running: string | undefined;
 
 /**
- * Syntax and names in the SQL itself (class 42), and a refusal a migration words for whoever upgrades
- * (`raise exception` with P0001). Both speak of the schema; any other message can quote a row.
- */
-const SAYS_NO_ROW = /^(?:42|P0001$)/;
-
-/**
  * What a failed start prints, in the log of the API's container: the migration, Postgres' own words where
  * they quote no row, and the error by its SQLSTATE, table, constraint and place (`scrubDatabaseError`).
  */
 export function migrationFailure(error: unknown, migration?: string): unknown[] {
-  const refusal = (databaseErrorsIn(error) as { code?: unknown; message?: unknown }[]).find(({ code }) => typeof code === 'string' && SAYS_NO_ROW.test(code));
+  const words = operatorWordsOf(error);
   return [
     `[migrate] failed${migration ? ` in ${migrationName(migration)}` : ''}`,
-    ...(typeof refusal?.message === 'string' ? [driverMessageOf(refusal.message)] : []),
+    ...(words ? [words] : []),
     scrubDatabaseError(error),
   ];
 }

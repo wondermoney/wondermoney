@@ -16,6 +16,7 @@
 import { pathToFileURL } from 'node:url';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 import type { HouseholdBudgetLinkReport } from '@service/budget/budget-account-link-repair.service';
 
 export interface RepairBudgetLinksArgs {
@@ -80,7 +81,7 @@ const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(pro
 
 if (executedAsScript) {
   main().catch((error: unknown) => {
-    console.error('repair-budget-account-links failed:', error instanceof Error ? error.message : error);
+    console.error(...scriptFailure(error, 'repair-budget-account-links failed:'));
     process.exitCode = 1;
   });
 }

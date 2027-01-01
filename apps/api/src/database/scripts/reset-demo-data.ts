@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { RequestContext } from '@mikro-orm/core';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 
 /**
  * `pnpm demo:reset` (built `dist`, `NODE_ENV=production`) or `pnpm demo:reset:dev` (source): put the
@@ -26,7 +27,7 @@ const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(pro
 
 if (executedAsScript) {
   main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
+    console.error(...scriptFailure(error));
     process.exitCode = 1;
   });
 }
