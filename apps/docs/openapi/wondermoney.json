@@ -19892,7 +19892,6 @@
                       "null"
                     ],
                     "maxLength": 200,
-                    "pattern": "^[^\\u202A-\\u202E\\u2066-\\u2069]*$",
                     "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty, without a visible character or null is no note."
                   }
                 },
@@ -20145,7 +20144,6 @@
                       "null"
                     ],
                     "maxLength": 200,
-                    "pattern": "^[^\\u202A-\\u202E\\u2066-\\u2069]*$",
                     "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty, without a visible character or null is no note."
                   }
                 },

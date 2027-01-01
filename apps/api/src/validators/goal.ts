@@ -132,10 +132,12 @@ const goalAmountCurrencySchema = currencyCodeSchema.optional()
 
 /**
  * One line: a pasted tab or line break becomes a space, as does a NUL, which Postgres refuses. Marks
- * that turn the direction of text are refused: they can make a note read as something else.
+ * that turn the direction of text are dropped: a number copied on a phone has them, and they can make
+ * a note read as something else.
  */
-const goalMoneyNoteSchema = z.string().overwrite((note) => note.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim()).max(200)
-  .regex(/^[^\u202A-\u202E\u2066-\u2069]*$/, 'note cannot hold marks that change the direction of text')
+const goalMoneyNoteSchema = z.string()
+  .overwrite((note) => note.replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim())
+  .max(200)
   .nullable()
   .optional()
   // One with nothing to see (spaces, zero-width characters) is no note.

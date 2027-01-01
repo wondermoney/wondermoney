@@ -82,10 +82,9 @@ describe('public API OpenAPI contract', () => {
       expect(found).not.toEqual([]);
       return found.map(([, pattern]) => pattern);
     };
-    for (const pattern of [...published('goals/{goalKey}/assign/post/requestBody/content/application/json/schema/properties/note'), ...published('goals/{goalKey}/move-out/post/requestBody/content/application/json/schema/properties/note')]) {
-      expect(pattern.test('Férias: voo + hotel 🏖️')).toBe(true);
-      expect(pattern.test('')).toBe(true);
-      expect(pattern.test('\u202Efdp.exe')).toBe(false);
+    for (const pattern of published('goals/{goalKey}/assign/post/requestBody/content/application/json/schema/properties/currency')) {
+      expect(pattern.test('EUR')).toBe(true);
+      expect(pattern.test('eur')).toBe(false);
     }
     for (const pattern of published('category/post/requestBody/content/application/json/schema/properties/color')) {
       expect(['#a1b2cf', '#A1B2CF'].every((color) => pattern.test(color))).toBe(true);
