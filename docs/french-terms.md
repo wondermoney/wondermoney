@@ -1,8 +1,8 @@
 # French terms
 
-The French words for WonderMoney's terms, for the web app, the mobile app, the emails and the
-API's own text. They come from the marketing site's French (`apps/landing/src/locales/fr`) wherever
-it has the term. How French copy is written (vous, typography, numbers) is in
+The French words for WonderMoney's terms, for the web app, the mobile app, the emails, the
+API's own text and the help pages. They come from the marketing site's French
+(`apps/landing/src/locales/fr`) wherever it has the term. How French copy is written (vous, typography, numbers) is in
 [CONTRIBUTING.md](../CONTRIBUTING.md#making-a-change). A number in brackets points to a note at the
 end.
 
@@ -49,6 +49,10 @@ end.
 | returned payment | paiement rejeté | |
 | chargeback | rétrofacturation | a disputed payment, not one the bank rejected |
 | ready-made rules | règles prédéfinies | |
+| categorization confidence | fiabilité de la catégorie | |
+| transaction fingerprint | empreinte de transaction | |
+| ghost-pending | attente fantôme | a pending transaction the bank never books |
+| audit log | journal d’audit | |
 
 ## Budget and cash flow
 

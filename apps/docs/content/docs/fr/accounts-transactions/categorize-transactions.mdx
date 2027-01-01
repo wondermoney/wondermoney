@@ -1,0 +1,154 @@
+---
+title: Attribuer une catégorie aux transactions
+description: Attribuez des catégories pour que les transactions apparaissent au bon endroit dans les budgets et les résumés.
+---
+
+Les catégories aident WonderMoney à regrouper les dépenses par domaine, comme les courses, le logement ou les transports. Des transactions bien classées rendent les budgets et les résumés plus faciles à lire.
+
+## Transactions à vérifier [#review-inbox]
+
+Sur le web, la page **Vérifier les transactions** liste ce qui demande encore votre attention :
+
+- **Sans catégorie** : les transactions qui n’ont pas encore de catégorie, en commençant par les moins fiables, pour que les plus incertaines soient en haut.
+- **Catégories suggérées** : les transactions dont la catégorie suggérée peut être approuvée ou changée.
+
+La page ne liste que les transactions que vous pouvez modifier. Celles d’un compte partagé avec vous en lecture seule n’y figurent pas et ne comptent pas dans le nombre affiché sur la page **Accueil** ; un lecteur du foyer n’a rien à vérifier.
+
+L’application mobile n’a pas cette page : dans la liste des transactions, ouvrez **Filtres** et activez **À vérifier** pour voir les transactions encore à vérifier dans la période affichée.
+
+Une ligne peut indiquer brièvement pourquoi elle est là : « Nouveau commerçant : pas encore de suggestion », « Incertain : plusieurs catégories conviennent » ou « D’après la catégorie habituelle de ce type de transaction ». Quand vous corrigez vous-même une catégorie, la ligne montre votre modification.
+
+Les catégories suggérées sont regroupées par commerçant. Choisissez **Approuver** sur une ligne, approuvez d’un coup le groupe d’un commerçant, ou choisissez **Approuver toutes les suggestions**.
+
+Une transaction divisée montre ses lignes au lieu du choix de catégorie. Quand sa plus grande ligne n’a pas de catégorie, elle attend sous **Sans catégorie** avec un bouton **Approuver** : approuvez pour garder les lignes telles quelles, ou ouvrez **Modifier** pour les changer.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/categorize-transactions-category-picker.png"
+  alt="Liste des transactions avec le choix de catégorie ouvert : un champ de recherche et les catégories regroupées sous leur catégorie principale."
+  caption="Ouvrez la catégorie d’une transaction pour voir la liste complète et choisir celle qui convient le mieux."
+  width={1440}
+  height={900}
+/>
+
+Vos corrections apprennent à WonderMoney quelle catégorie va avec ce commerçant : la prochaine transaction du même commerçant est plus facile à classer.
+
+## Suggestions locales [#local-suggestions]
+
+WonderMoney peut suggérer une catégorie sans rien envoyer à un service d’IA. Il apprend des catégories déjà confirmées, celles que vous avez choisies et celles dont il était sûr, et compare le commerçant, la description, le compte, le sens et l’ordre de grandeur du montant d’une nouvelle transaction à cet historique. Quand la correspondance est nette, il attribue la catégorie avec une fiabilité moyenne : la transaction apparaît donc encore parmi celles à vérifier, pour que vous l’approuviez ou la changiez.
+
+Il ne suggère une catégorie que s’il est sûr de lui ; sinon il ne dit rien, et la transaction attend que vous la classiez ou, si l’IA est configurée, une suggestion de l’IA. La suggestion locale passe avant toute étape d’IA et n’a besoin d’aucun fournisseur d’IA. Elle n’envoie jamais vos données ailleurs, et fonctionne donc aussi quand vous avez masqué l’IA dans vos réglages. Les retraits et les virements ne sont jamais classés ainsi, car leur description ne dit pas à quoi a servi l’argent.
+
+Plus vous confirmez de transactions, meilleures sont les suggestions locales. Les comptes privés que vous ne pouvez pas voir n’alimentent jamais vos suggestions.
+
+Si votre foyer a des règles, elles s’exécutent en premier sur chaque nouvelle transaction, qu’elle vienne de la synchronisation bancaire, de l’import d’un fichier, d’un reçu ou d’une saisie à la main. Une catégorie attribuée par une règle l’emporte sur l’association apprise, et une telle transaction n’est pas envoyée à l’IA pour une suggestion. Les règles ne changent jamais une catégorie que vous avez choisie, ni une description ou un commerçant que vous avez saisi ou modifié, et elles s’exécutent une seule fois, à l’arrivée de la transaction : une synchronisation ultérieure n’annule pas vos modifications. L’historique d’activité d’une transaction nomme la règle qui l’a modifiée.
+
+## Avant de commencer [#before-you-start]
+
+Parcourez d’abord la liste des transactions pour repérer celles qui vont ensemble. Si une transaction fait partie d’un paiement récurrent, décidez si elle doit avoir la même catégorie chaque mois.
+
+## Étapes [#steps]
+
+1. Ouvrez la transaction.
+2. Choisissez la catégorie la plus juste.
+3. Ajoutez une note ou le commerçant si cela vous aide à vous souvenir de ce choix.
+4. Recommencez pour les autres transactions sans catégorie.
+
+## Classer plusieurs transactions et lecture des reçus [#bulk-categorize-and-ocr]
+
+Quand vous attribuez une catégorie à plusieurs transactions à la fois, elle est enregistrée sur chacune et l’association du commerçant est mise à jour : votre choix est conservé et améliore les suggestions suivantes. Il en va de même quand vous confirmez la catégorie d’un reçu lu par reconnaissance de texte (OCR) : la catégorie choisie est celle qui est enregistrée.
+
+## Diviser une transaction [#split-a-transaction]
+
+Certains paiements couvrent plusieurs choses : un ticket de supermarché avec de la nourriture et des articles ménagers, ou un achat en pharmacie dont une partie est un cadeau. La division répartit le montant d’une transaction entre plusieurs catégories, pour que chaque partie compte dans son propre budget et son propre rapport.
+
+1. Ouvrez le menu de la transaction et choisissez **Modifier**.
+2. Sous **Catégorie**, choisissez **Diviser**. Vous commencez avec deux lignes : la catégorie actuelle avec le montant entier, et une ligne vide.
+3. Donnez à chaque ligne une catégorie et un montant. Saisissez le montant en chiffres ou en pourcentage de la transaction, comme `25%`. Vous pouvez ajouter une courte note à chaque ligne.
+4. Suivez **Restant à attribuer** sous les lignes. Utilisez **Ajouter le reste** sur une ligne pour y mettre ce qui reste, ou **Diviser en parts égales** pour répartir le montant également. **Enregistrer** reste désactivé tant que la somme des lignes n’est pas exactement le montant de la transaction.
+
+Les montants sont dans la devise du compte et se saisissent sans signe : chaque ligne prend celui de la transaction. Une division demande au moins deux lignes, et aucune ne peut être nulle.
+
+Dans la liste, une transaction divisée affiche **Divisée** avec le nombre de catégories utilisées au lieu d’une seule catégorie. Sélectionnez-la pour voir chaque ligne, ou ouvrez le détail de la transaction pour voir les lignes avec leurs notes. Un filtre par catégorie trouve une transaction divisée dès que l’une de ses lignes est dans cette catégorie.
+
+Pour changer une division, rouvrez **Modifier** et changez les lignes. Pour l’annuler, choisissez **Supprimer la division** et confirmez : la transaction revient à une seule catégorie, celle de sa plus grande ligne. Donner une seule catégorie à une transaction divisée par un autre chemin, comme le classement de plusieurs transactions, supprime aussi la division ; WonderMoney vous demande donc d’abord.
+
+Enregistrer une division marque la transaction comme vérifiée, comme le fait le choix d’une catégorie : elle quitte donc la liste à vérifier. Partager une transaction dans un groupe de dépenses a le même effet.
+
+Si le montant d’une transaction divisée change plus tard, quand un paiement en attente est comptabilisé par exemple, les lignes sont ajustées en proportion au nouveau montant et la transaction est à vérifier. Un remboursement de prêt ne peut pas être divisé, car il sépare déjà le capital des intérêts.
+
+## Étiquettes [#tags]
+
+Les étiquettes repèrent des transactions par-delà les catégories. Une transaction n’a qu’une catégorie, mais peut porter plusieurs étiquettes ; une étiquette convient donc à tout ce qui traverse les catégories : un voyage, des travaux, une dépense professionnelle à vous faire rembourser. Les étiquettes appartiennent au foyer, et tous ses membres voient et utilisent la même liste.
+
+### Ajouter ou retirer des étiquettes [#add-or-remove-tags]
+
+- **Sur le web**, ouvrez le menu d’une transaction et choisissez **Modifier**, puis utilisez le champ **Étiquettes**. Choisissez des étiquettes existantes, ou tapez un nouveau nom et choisissez **Créer l’étiquette** pour la créer sur place. Le même champ apparaît quand vous ajoutez une transaction à la main.
+- **Dans l’application mobile**, touchez une transaction pour ouvrir son détail et choisissez **Modifier les étiquettes**, ou utilisez **Modifier les étiquettes** dans le menu de la ligne. Tapez un nom sous **Nouvelle étiquette** pour en créer une. Quand vous ajoutez une transaction à la main, la ligne **Étiquettes** ouvre le même choix.
+
+Une transaction peut porter jusqu’à 50 étiquettes. Le nom d’une étiquette est unique dans un foyer, sans tenir compte des majuscules : « Voyage » et « voyage » sont donc la même étiquette.
+
+Pour étiqueter plusieurs transactions à la fois, sélectionnez-les et choisissez **Étiqueter** dans la barre (dans l’application mobile aussi), puis une étiquette sous **Ajouter une étiquette** ou **Retirer une étiquette**. Seules les étiquettes existantes y sont proposées ; créez-en de nouvelles dans **Réglages → Étiquettes** ou en modifiant une transaction. Quand toutes les transactions correspondantes sont sélectionnées, l’étiquette va sur chacune d’elles (consultez [Modifier plusieurs transactions à la fois](/fr/docs/accounts-transactions/understand-transactions#change-several-transactions-at-once)).
+
+### Voir et filtrer par étiquette [#see-and-filter-by-tag]
+
+Les étiquettes apparaissent sous forme de petites pastilles après la catégorie, dans la liste des transactions et dans le détail d’une transaction. Chaque pastille montre le nom de l’étiquette et sa couleur sous forme de point : le nom reste lisible en thème clair comme en thème sombre.
+
+Pour ne voir que les transactions étiquetées, ouvrez **Filtres** et choisissez une ou plusieurs étiquettes. Une transaction correspond quand elle porte l’une des étiquettes choisies, et le filtre couvre toute la période, pas seulement les lignes déjà chargées. Les filtres de la page **Rapports** ont le même filtre par étiquette, sur le web et, à partir de la version 1.0.31, dans l’application mobile.
+
+### Renommer, recolorer ou supprimer des étiquettes [#rename-recolour-or-delete-tags]
+
+Sur le web ou, à partir de la version 1.0.31, dans l’application mobile, allez dans **Réglages → Étiquettes**. Vous pouvez y renommer une étiquette, changer sa couleur, en ajouter une ou en supprimer une. Une personne dont l’accès au foyer est en lecture seule ne peut pas changer ses étiquettes. Supprimer une étiquette la retire de toutes les transactions du foyer ; les transactions elles-mêmes ne changent pas. Avant votre confirmation, WonderMoney indique combien de vos transactions portent l’étiquette, y compris celles qui sont masquées.
+
+## L’argent qui n’est pas une dépense [#money-that-is-not-spending]
+
+Envoyer de l’argent à un courtier, à une épargne retraite ou à une réserve n’est pas une dépense. WonderMoney le tient hors des totaux de dépenses de deux façons.
+
+### Investissements et épargne [#investments-and-savings]
+
+Chaque foyer a la catégorie système **Investissements et épargne**, avec **Investissements** et **Épargne** en dessous. Par défaut, ces catégories ne comptent pas comme des dépenses : leurs transactions n’entrent ni dans les rapports, ni dans les budgets, ni dans le flux de trésorerie de la page d’accueil. Rien n’y est classé à votre place ; choisissez la catégorie pour les transactions qui conviennent, comme toute autre catégorie. Quand une transaction est divisée, seules les parties dans ces catégories sont laissées de côté.
+
+Chaque catégorie, catégories système comprises, a un interrupteur **Compte comme une dépense**, sauf **Revenus** et les catégories en dessous : un revenu compte toujours dans le flux de trésorerie, il n’y a donc pas d’interrupteur. Il est actif par défaut, sauf pour Investissements et épargne. Désactivez-le pour une catégorie, comme une réserve à vous, et ses transactions sortent aussi des dépenses. Activez-le pour Investissements et épargne si vous voulez compter ces transactions comme des dépenses. Changer une catégorie change aussi celles en dessous, et une catégorie placée sous une autre qui ne compte pas comme une dépense ne compte pas non plus.
+
+L’interrupteur ne concerne que votre foyer : tous ses membres voient le même réglage, et aucun autre foyer n’est touché.
+
+- **Sur le web**, allez dans **Réglages → Catégories** et utilisez l’interrupteur **Compte comme une dépense** sur n’importe quelle ligne. Pour une catégorie à vous, il se trouve aussi dans le formulaire de création ou de modification.
+- **Dans l’application mobile**, une catégorie système a son interrupteur **Compte comme une dépense** sur sa ligne dans **Réglages → Catégories**. Pour une catégorie à vous, utilisez **Compte comme une dépense** en la créant ou en la modifiant. Les catégories qui ne comptent pas sont signalées dans la liste.
+
+### Marquer comme virement [#mark-as-transfer]
+
+WonderMoney reconnaît un virement entre deux de vos propres comptes quand il en trouve les deux côtés : l’argent qui quitte un compte et le même montant qui arrive sur l’autre à quelques jours d’écart au plus. Les deux lignes n’entrent alors ni dans les revenus ni dans les dépenses. Un paiement à un courtier, ou vers un compte que vous n’avez pas connecté, n’a pas d’autre côté : il reste un paiement tant que vous ne le marquez pas. Un virement ajouté à la main, ou à partir d’un reçu, est aussitôt associé à son autre côté, et WonderMoney revérifie immédiatement quand vous corrigez le montant ou la date d’une transaction. Si vous déplacez la date d’une transaction à plus de trois jours de l’autre côté, les deux ne forment plus une paire : chacune garde le type que vous lui avez donné, une transaction de votre banque compte à nouveau comme revenu ou paiement, et les deux peuvent s’associer à une autre transaction.
+
+Une transaction dans **Revenus**, ou dans une catégorie en dessous comme **Salaire**, ne devient jamais un virement de cette façon : un salaire reste donc un revenu même quand le même montant quitte un autre compte du foyer un ou deux jours plus tard. Cela vaut aussi pour une division dont une ligne est dans Revenus. La seule exception est une catégorie que WonderMoney a seulement suggérée : quand l’autre côté est un virement que vous avez marqué vous-même, les deux sont associés, sauf si vous avez indiqué que ce virement allait à un portefeuille ou à un objectif qui n’est pas lié au compte où l’argent est arrivé. Les autres catégories, comme **Épargne** ou une catégorie **Virements** à vous, n’empêchent jamais de reconnaître un virement. Quand vous ou une règle changez une catégorie, WonderMoney revérifie aussitôt ces dates : mettre un côté d’un virement dans Revenus sépare la paire, et les deux lignes redeviennent des revenus ou des paiements.
+
+Entre deux comptes de devises différentes, les montants ne sont pas les mêmes. WonderMoney convertit le montant parti au taux de change du jour et associe les deux quand le montant arrivé s’en écarte de 2 pour cent au plus, ce qui laisse de la place pour la marge de change et les frais de la banque. Sans taux de change pour ce jour, ou avec deux correspondances aussi probables l’une que l’autre, il laisse les deux lignes telles quelles, et vous pouvez marquer le virement vous-même. Il n’associe deux comptes que si exactement les mêmes personnes peuvent voir les deux : jamais un compte partagé avec un compte privé, ni deux comptes privés partagés avec des personnes différentes. Quand les personnes qui peuvent voir un compte changent (vous le partagez ou cessez de le partager, vous le rendez privé ou partagé, ou une personne qui le voit quitte le foyer ou y revient), WonderMoney revérifie les virements de ce compte en une minute environ, sans attendre la synchronisation suivante : une paire qui ne remplit plus les conditions se sépare, et une paire qui les remplit désormais se forme.
+
+- **Sur le web**, ouvrez le menu de la transaction, choisissez **Modifier** et activez **Marquer comme virement**.
+- **Dans l’application mobile**, ouvrez le menu de la ligne et choisissez **Marquer comme virement**.
+
+Pour une sortie d’argent, choisissez la **Destination**. Si le paiement n’est plus en attente et que vous pouvez ajouter des transactions au compte manuel choisi, **Ajouter la transaction entrante** est activé d’emblée. WonderMoney associe le dépôt le plus proche du même montant, daté de trois jours au plus avant ou après, ou en ajoute un et met le solde à jour. Il n’associe rien quand deux dépôts sont aussi proches l’un que l’autre, ou quand le plus proche est masqué, lié comme remboursement, ou dans Revenus parce que vous ou une règle l’y avez mis (une ligne de division compte aussi). Le formulaire l’indique alors au lieu de proposer l’interrupteur : modifiez ce dépôt, ou enregistrez le virement et ajoutez vous-même la transaction entrante. Avec des devises différentes, vérifiez le montant reçu : un dépôt qui s’en écarte de 2 pour cent au plus est associé. Vous pouvez modifier l’estimation au taux du jour, ou saisir le montant si le taux manque. Si vous corrigez plus tard le montant du paiement, la transaction ajoutée par WonderMoney prend aussi le nouveau montant, tant que vous n’avez pas changé le sien vous-même et que les deux comptes ont la même devise. Quand ce n’est pas possible, WonderMoney demande que faire de cette transaction avant d’enregistrer quoi que ce soit.
+
+Une banque connectée envoie sa propre transaction. WonderMoney cherche une correspondance à son arrivée. Un portefeuille ou un objectif n’est qu’une note. Chaque compte garde sa propre visibilité, même quand vous liez un compte partagé à un compte privé.
+
+Pour annuler, désactivez l’interrupteur sur le web ou choisissez **Ce n’est pas un virement** dans l’application mobile. Si vous annulez, changez la destination ou supprimez le paiement sortant, choisissez de garder ou de supprimer la transaction ajoutée par WonderMoney. Une transaction gardée compte comme un revenu. Un dépôt que vous aviez déjà reste dans le compte.
+
+Dans l’application mobile, l’ajout de la transaction entrante et les questions à son sujet fonctionnent à partir de la version 1.0.31. Dans une version antérieure, un virement avec une transaction ajoutée par WonderMoney doit être annulé, modifié ou supprimé sur le web.
+
+Une transaction que vous marquez reste un virement : l’association automatique des virements ne revient jamais dessus. Si elle trouve plus tard l’autre côté sur un autre de vos comptes, elle lie les deux.
+
+## Vérification [#review]
+
+Contrôlez les catégories en fin de semaine ou de mois et corrigez ce qui a été deviné trop vite. Des catégories cohérentes rendent le suivi du budget et les recherches plus fiables.
+
+## Problèmes courants [#common-issues]
+
+- Un seul paiement couvrait plusieurs choses : divisez-le au lieu de choisir la plus grande partie.
+- La catégorie est trop large pour être utile.
+- Des remboursements ou des annulations ont reçu la même catégorie que le débit d’origine.
+- Des transactions importées ont repris une catégorie qui ne convient pas à votre organisation.
+
+## Liens utiles [#related-links]
+
+- [Gérer les catégories](/fr/docs/settings-security-privacy/manage-categories)
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Paiements récurrents](/fr/docs/accounts-transactions/recurring-payments)
+- [Suivre les dépenses du mois](/fr/docs/budgets/track-monthly-spending)

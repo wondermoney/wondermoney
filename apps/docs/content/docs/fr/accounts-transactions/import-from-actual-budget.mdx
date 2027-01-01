@@ -1,0 +1,50 @@
+---
+title: Importer depuis Actual Budget
+description: Reprenez l’historique de vos transactions Actual Budget dans WonderMoney, en associant chaque compte et chaque catégorie aux vôtres.
+---
+
+L’import Actual Budget lit le fichier CSV des transactions qu’exporte Actual et importe les transactions de chaque compte Actual dans l’un des vôtres. Exporté depuis **All accounts**, un seul fichier contient tous les comptes. Les montants du budget, les échéances programmées et les règles ne sont pas importés, pas plus que le fichier complet du budget d’Actual (le zip avec sa base de données) ou son serveur de synchronisation.
+
+## Avant de commencer [#before-you-start]
+
+Exportez les transactions depuis Actual Budget :
+
+1. Ouvrez **All accounts**, pour que le fichier contienne tous les comptes et les deux côtés de chaque virement. Pour n’importer qu’un compte, ouvrez ce compte.
+2. Effacez toute recherche et tout filtre : Actual exporte les transactions affichées.
+3. Ouvrez le menu au-dessus des transactions et choisissez **Export**. Actual enregistre un fichier CSV.
+
+Sur un serveur auto-hébergé, les imports ont aussi besoin du [stockage de fichiers](/fr/docs/self-hosting/configure#file-storage).
+
+## Étapes [#steps]
+
+1. Ouvrez n’importe quel compte et choisissez **Importer des transactions**, puis **Importer depuis Actual Budget**. Les comptes créés aux étapes suivantes prennent la devise du compte de départ.
+2. Ajoutez le fichier CSV (5 Mo au maximum) et choisissez **Vérifier les transactions**.
+3. Choisissez où va chaque compte Actual. Tous les comptes du fichier sont listés, avec leur nombre de lignes, et celui de vos comptes qui porte le même nom est déjà sélectionné. Pour un compte que vous n’avez pas encore, choisissez **Nouveau compte manuel** : WonderMoney crée un compte manuel au nom du compte Actual, avec un solde initial tel que le compte finisse au solde du fichier. Choisissez **Enregistrer les comptes**.
+4. Choisissez une catégorie pour chaque catégorie Actual. Une catégorie Actual dont le nom correspond à l’une des vôtres, dans votre langue, est déjà remplie ; les majuscules et les accents ne comptent pas. Les autres restent sans catégorie, sauf si vous en choisissez une.
+5. Contrôlez les lignes, comme pour tout [import](/fr/docs/accounts-transactions/import-transactions-csv) : les nouvelles sont incluses, celles déjà présentes dans le compte sont ignorées.
+6. Choisissez **Importer**. L’import se fait en arrière-plan et montre combien de transactions sont déjà enregistrées ; les choix de catégories sont enregistrés avec lui.
+
+Dans l’application mobile, un export Actual s’arrête avant d’importer quoi que ce soit, car ses catégories demandent l’étape des catégories : annulez-le et importez le fichier sur le web.
+
+## Comment les lignes Actual sont importées [#how-actual-rows-import]
+
+- **Montants et dates.** Actual écrit des montants signés (une sortie d’argent est négative) et des dates ISO (`2026-01-31`). Un fichier ouvert puis enregistré à nouveau dans un tableur peut avoir un autre séparateur, un autre format de nombres ou un autre ordre des dates ; WonderMoney les déduit du fichier, et vous demande si le jour ou le mois vient en premier quand les dates ne permettent pas de le dire. Gardez le même séparateur décimal dans tout le fichier. Si WonderMoney signale des formats de nombres mélangés, exportez à nouveau le registre avec un seul format.
+- **Virements.** Actual donne comme bénéficiaire d’un virement l’autre compte : une ligne dont le bénéficiaire est un autre compte du fichier est donc un côté d’un virement, tout comme un bénéficiaire écrit `Transfer: <Account>`. Les deux côtés sont importés comme virements, et quand les deux comptes sont importés, les deux lignes sont liées en un seul virement, que les rapports excluent des revenus et des dépenses.
+- **Divisions.** Une transaction divisée est importée comme une seule transaction, pour son total. La catégorie, le montant et la note de chaque partie vont dans les notes de la transaction. Si toutes les parties ont la même catégorie, la transaction la reprend ; sinon, elle reste sans catégorie.
+- **Catégories.** Une catégorie que vous avez associée est attribuée à la ligne comme si vous l’aviez choisie vous-même : la ligne est marquée comme vérifiée et ne rejoint donc pas les transactions à vérifier, WonderMoney retient la catégorie pour le commerçant de la ligne, et ni la catégorisation apprise ni une règle du foyer ne la remplacent. Une règle qui correspond à la ligne applique quand même ses autres actions, comme pour toute nouvelle transaction. Une ligne que vous laissez sans catégorie ne reçoit pas celle d’une autre ligne du même commerçant dans le même fichier.
+- **Doublons.** L’export d’Actual ne contient pas d’identifiants de transaction : chaque ligne est reconnue par sa date et son montant dans son compte. Importer à nouveau le même export retrouve ses lignes déjà dans le compte et les ignore. Une ligne de même montant qu’une transaction déjà dans son compte, à 3 jours d’écart au plus (amenée par la synchronisation bancaire, par exemple), est un [doublon possible](/fr/docs/accounts-transactions/import-transactions-csv#possible-duplicates) : elle est ignorée, sauf si vous l’incluez.
+- **Gros fichiers.** L’import enregistre les lignes par lots : un fichier de plusieurs milliers de transactions est importé en quelques minutes, et la page de vérification montre l’avancement.
+
+## Problèmes courants [#common-issues]
+
+- Un virement est importé comme un paiement ou un dépôt ordinaire. Le fichier a été exporté depuis un seul compte, l’autre n’y figure donc pas : exportez depuis **All accounts**.
+- Il manque des transactions. Actual n’a exporté que les transactions affichées : effacez la recherche ou le filtre et exportez à nouveau.
+- Deux virements du même montant, le même jour, entre les mêmes comptes sont tous deux importés comme virements, mais ne sont pas liés : WonderMoney ne peut pas savoir lequel va avec lequel.
+
+## Liens utiles [#related-links]
+
+- [Importer des transactions depuis un fichier CSV, OFX, QIF ou CAMT.053](/fr/docs/accounts-transactions/import-transactions-csv)
+- [Importer depuis YNAB](/fr/docs/accounts-transactions/import-from-ynab)
+- [Compte manuel](/fr/docs/accounts-transactions/manual-offline-account)
+- [Attribuer une catégorie aux transactions](/fr/docs/accounts-transactions/categorize-transactions)
+- [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems)

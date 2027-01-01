@@ -1,0 +1,109 @@
+---
+title: Vue d’ensemble des prêts
+description: Comprenez comment WonderMoney traite les prêts et les crédits.
+---
+
+WonderMoney peut suivre des prêts et des crédits comme des engagements dans la durée.
+Cette partie vous permet de garder un œil sur ce que vous devez, sur ce qui a été remboursé et sur les transactions qui peuvent correspondre à un remboursement.
+
+<DocsImage
+  src="/images/docs/goals-loans/loans-overview-list.png"
+  alt="Page des prêts avec la dette restante, les remboursements mensuels, les intérêts et frais du mois, la part déjà remboursée et un tableau de deux prêts."
+  caption="La page des prêts résume la dette restante et liste chaque prêt ou crédit suivi."
+  width={1440}
+  height={900}
+/>
+
+De façon générale, un prêt enregistré vous aide à :
+
+- garder le solde restant visible
+- noter l’échéancier ou le rythme attendu des remboursements
+- vérifier les remboursements au fur et à mesure
+- relier les transactions d’un compte qui peuvent correspondre à un remboursement
+
+Les soldes sont les montants que suit WonderMoney aujourd’hui, et ne remplacent pas le relevé officiel de votre prêteur.
+Si les chiffres diffèrent, c’est celui du prêteur qui fait foi.
+
+## Remboursements et soldes [#repayments-and-balances]
+
+Chaque remboursement réduit le solde suivi.
+Vous enregistrez un remboursement en associant l’une de vos transactions au prêt et en la répartissant entre capital, intérêts et frais ; la part de capital réduit le solde.
+
+Quand vous mettez à jour un remboursement, le but est de garder le solde restant et l’historique des paiements faciles à vérifier.
+C’est surtout utile quand un prêt a des paiements variables, des remboursements supplémentaires ou des frais irréguliers.
+
+Un prêt marqué comme remboursé ou clôturé compte dans l’historique de votre patrimoine net jusqu’à son dernier remboursement ou ajustement enregistré, converti au taux de change de chaque date, et plus après ; un prêt sans rien d’enregistré n’entre pas dans l’historique.
+Pour le reprendre, ouvrez le prêt et choisissez **Rouvrir le prêt**, sur le web ou dans l’application mobile. Son solde et ses remboursements ne changent pas, et il compte à nouveau dans les totaux de vos prêts et, s’il y est inclus, dans votre patrimoine net, y compris pour les mois après son dernier remboursement ou ajustement enregistré.
+
+## Remboursements possibles et associations [#repayment-candidates-and-links]
+
+WonderMoney peut repérer des remboursements possibles parmi les transactions de vos comptes.
+Ce sont des transactions qui semblent correspondre à un remboursement par leur montant, leur date ou leur commerçant.
+
+Vérifiez-les avec soin avant de les associer.
+Associer une transaction ne change rien chez le prêteur ; cela aide seulement WonderMoney à la relier au prêt.
+
+Les associations servent à :
+
+- relier une transaction bancaire à un remboursement précis
+- éviter de compter deux fois le même paiement
+- garder l’historique du prêt facile à suivre
+
+<DocsImage
+  src="/images/docs/goals-loans/loans-overview-empty.png"
+  alt="Page des prêts vide avec une carte d’aperçu et un bouton Ajouter un prêt."
+  caption="Un nouveau compte commence avec une page de prêts vide et un bouton Ajouter un prêt."
+  width={1440}
+  height={900}
+/>
+
+## Méthodes d’amortissement [#amortization-methods]
+
+Le tableau d’amortissement d’un prêt montre chaque mensualité : la part d’intérêts, la part qui réduit le capital et le solde qui reste ensuite. Il s’ouvre sur les 12 prochains paiements ; le bouton en dessous les montre tous.
+Les lignes associées à un remboursement sont marquées comme payées : vous voyez ainsi si le prêt est en avance ou en retard sur le contrat.
+
+WonderMoney prend en charge deux méthodes courantes :
+
+- **Mensualités constantes.** La mensualité reste la même pendant toute la durée. Les premiers paiements sont surtout des intérêts, les derniers surtout du capital.
+- **Capital constant (SAC).** La même part de capital est remboursée chaque mois. Les intérêts baissent avec le solde : la mensualité commence donc plus haut et baisse avec le temps.
+
+Choisissez la méthode en ajoutant ou en modifiant un prêt. Le tableau utilise le montant initial du prêt (ou le capital, si vous ne l’avez pas indiqué), le taux d’intérêt et la durée ; s’il manque le taux ou la durée, la page explique quoi ajouter.
+
+## Projection de remboursement [#payoff-projection]
+
+La page du prêt prévoit quand le solde atteindra zéro avec la mensualité du contrat, et combien de temps vous fait gagner un paiement mensuel supplémentaire.
+Saisissez un supplément pour comparer les deux courbes du solde ; la projection se met à jour pendant la saisie.
+
+La projection part du capital restant dû aujourd’hui : les remboursements associés et les ajustements du solde y sont donc déjà.
+Elle utilise la mensualité enregistrée pour le prêt ou, à défaut, celle du tableau, et ajoute le supplément chaque mois.
+Le résumé montre la fin prévue, les mois gagnés et les intérêts économisés par rapport au seul contrat.
+
+La durée restante en haut de la page compte les mois jusqu’à la fin du contrat, alors que la projection compte le temps nécessaire pour solder le prêt avec votre mensualité et votre taux. Quand il faut plus longtemps que la durée du contrat, la page vous avertit et indique combien de mois sont nécessaires : vérifiez la mensualité et le taux d’intérêt. Un écart de deux mois au plus n’est pas signalé : l’arrondi, ou un paiement pas encore associé, peut l’expliquer. L’application mobile affiche le même avertissement.
+
+Si le paiement ne couvre pas les intérêts du mois, la page indique que le prêt ne se rembourse pas au lieu de montrer une date impossible.
+C’est une estimation à partir des chiffres enregistrés dans WonderMoney, pas un décompte de remboursement anticipé de votre prêteur.
+
+## Associer un prêt à l’actif qu’il finance [#link-a-loan-to-the-asset-it-finances]
+
+Un prêt immobilier finance un logement, et un prêt auto une voiture. Quand vous ajoutez ou modifiez un prêt, choisissez l’actif sous **Garanti par** : l’un des [logements, véhicules et autres actifs](/fr/docs/portfolio-investments/manual-assets) de votre foyer. Choisissez Aucun pour retirer l’association.
+
+- Un prêt est garanti par un seul actif au plus. Un actif peut avoir plusieurs prêts, comme deux prêts immobiliers successifs.
+- La page de l’actif montre alors sa valeur aujourd’hui, ce qui reste dû sur les prêts qu’il garantit, et la valeur nette : la valeur moins cette dette. La page du prêt nomme l’actif.
+- La dette est le capital restant dû de chaque prêt aujourd’hui, après ses remboursements associés et les ajustements de son solde. Un prêt dans une autre devise est converti dans celle de l’actif au dernier taux de change, y compris un taux que votre foyer a fixé lui-même. Sans taux, la page de l’actif indique quelle devise manque et ne montre pas de valeur nette, plutôt que d’additionner des montants de devises différentes.
+- Les prêts sont personnels : la valeur nette que vous voyez ne compte donc que vos propres prêts sur l’actif.
+- L’association ne change pas votre patrimoine net : l’actif compte toujours pour sa valeur et le prêt pour son solde, une fois chacun.
+- Supprimer l’actif retire l’association et laisse le prêt tel quel.
+- L’application mobile a le même choix dans le formulaire du prêt et montre la valeur nette sur la page de l’actif.
+
+## Ce que cela ne fait pas [#what-this-does-not-do]
+
+WonderMoney n’est pas un prêteur et ne remplace ni votre contrat de prêt, ni un avis d’échéance, ni un relevé officiel.
+C’est un outil pour organiser votre propre vue de la dette.
+
+
+## Pages liées [#related-pages]
+
+- [Créer un objectif](/fr/docs/goals-loans/create-fund-goal)
+- [Ajouter un prêt ou un crédit](/fr/docs/goals-loans/add-loan-credit-facility)
+- [Associer des comptes aux objectifs](/fr/docs/goals-loans/link-accounts-goals)
+- [Suivre les remboursements](/fr/docs/goals-loans/track-repayments)

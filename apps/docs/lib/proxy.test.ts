@@ -14,6 +14,7 @@ describe('?lang= on a link', () => {
     expect(await visit('/en/docs?lang=it&x=1')).toEqual({ status: 307, to: '/it/docs?x=1' });
     expect(await visit('/?lang=it')).toEqual({ status: 307, to: '/it' });
     expect(await visit('/en/docs/glossary?lang=de')).toEqual({ status: 307, to: '/de/docs/glossary' });
+    expect(await visit('/en/docs/glossary?lang=fr')).toEqual({ status: 307, to: '/fr/docs/glossary' });
     expect(await visit('/en?lang=pt')).toEqual({ status: 307, to: '/pt' });
   });
 
@@ -25,8 +26,8 @@ describe('?lang= on a link', () => {
 });
 
 describe('the legal pages', () => {
-  it('sends Italian and German readers to the English ones, for now', async () => {
-    for (const locale of ['it', 'de']) {
+  it('sends Italian, German and French readers to the English ones, for now', async () => {
+    for (const locale of ['it', 'de', 'fr']) {
       expect(await visit(`/${locale}/about/privacy-policy`)).toEqual({ status: 307, to: '/about/privacy-policy' });
     }
   });

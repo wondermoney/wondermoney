@@ -1,0 +1,71 @@
+---
+title: Transactions manquantes ou en double
+description: Comprenez comment les doublons sont évités et que faire quand une transaction manque.
+---
+
+WonderMoney écarte les doublons dans son traitement normal des transactions : la plupart des répétitions se règlent donc d’elles-mêmes. Quand une transaction manque ou apparaît malgré tout deux fois, la cause est en général un décalage dans le temps, un problème de connexion ou une saisie à la main qui recoupe un import.
+
+## Comment les doublons sont traités [#how-duplicates-are-handled]
+
+Une transaction envoyée par votre banque porte la référence de la banque, et si elle est déjà enregistrée, elle n’est pas ajoutée une seconde fois. Une transaction sans référence, saisie à la main ou importée d’un fichier par exemple, est identifiée par une empreinte formée de sa date et de son montant. Quand vous ajoutez à la main sur le web une transaction qui correspond à une autre du compte, elle est ajoutée quand même, et un message indique qu’elle ressemble à un doublon pour que vous décidiez.
+
+Les doublons écartés pendant une synchronisation bancaire et les changements d’état sont consignés dans le journal d’audit de la transaction ; sur le web, choisissez **Modifier** sur une transaction pour le voir sous **Activité**. Deux vraies transactions de votre banque qui se ressemblent, comme deux achats identiques le même jour, ne sont pas traitées comme des doublons. La référence de la banque les distingue, et quand la banque envoie des achats identiques sans référence, chacun de ceux qu’elle liste reste une transaction à part entière.
+
+L’import d’un fichier ajoute un contrôle : une ligne de même montant qu’une transaction déjà dans le compte, à 3 jours d’écart au plus, est signalée comme [doublon possible](/fr/docs/accounts-transactions/import-transactions-csv#possible-duplicates) et ignorée, sauf si vous l’incluez.
+
+## Versions en attente et comptabilisée [#pending-and-posted-versions]
+
+Un paiement par carte en attente est rapproché automatiquement de sa version comptabilisée quand la banque le confirme : les deux ne devraient pas rester séparés. Si la banque cesse de lister un paiement en attente sans le confirmer, il est marqué comme expiré quand il a plus de 7 jours, et il quitte la liste au lieu de rester indéfiniment en attente.
+
+## Une transaction que vous avez ajoutée et celle de la banque [#an-entry-you-added-and-the-banks-copy]
+
+Quand vous ajoutez un paiement à la main ou à partir d’un reçu sur un compte connecté à une banque, celle-ci envoie en général le même paiement plus tard. WonderMoney marque votre transaction **Correspondance possible** quand celle de la banque est sur le même compte, dans la même devise, pour exactement le même montant et à 3 jours d’écart au plus. Cela fonctionne quel que soit l’ordre d’arrivée, et avec un paiement encore en attente. Rien n’est fusionné sans votre accord.
+
+La marque apparaît sur la transaction dans la liste, et celle-ci compte parmi les transactions à vérifier, même si vous l’aviez déjà vérifiée. Ouvrez-la pour comparer les deux :
+
+- **Même paiement** garde votre transaction et sa date, avec le montant de la banque. Votre catégorie, votre description, le commerçant, les notes, les étiquettes, les pièces jointes et les divisions restent, et les informations de la banque remplissent ce que vous aviez laissé vide. La copie de la banque est supprimée et ne revient pas à la synchronisation suivante. Quand la date que vous avez saisie est à plus de 31 jours de celle de la banque, ou dans le futur, la transaction prend la date de la banque, et la vôtre reste dans son journal d’audit. Une transaction importée d’un fichier prend toujours la date de la banque. Cette action est irréversible.
+- **Garder les deux** les laisse comme deux paiements séparés. WonderMoney ne propose plus cette paire.
+
+Quand WonderMoney ne propose rien, parce que les montants diffèrent ou que la transaction vient d’un fichier par exemple, ouvrez-la et choisissez **Rapprocher d’une transaction bancaire**. La liste montre les transactions de la banque dans les 30 jours autour de la vôtre, dans le même sens et la même devise ; utilisez la recherche pour aller plus loin. Les montants et les dates peuvent différer : le montant gardé est celui de la banque.
+
+Si la transaction de la banque est liée à un remboursement de prêt, à un remboursement reçu, à un groupe de dépenses, à un paiement en plusieurs fois ou à un objectif, WonderMoney indique quel lien supprimer d’abord. Un rapprochement ne change pas le solde actuel du compte, et il faut pouvoir modifier le compte pour rapprocher ses transactions.
+
+Tant que la banque n’a pas envoyé le paiement, votre transaction compte dans le [solde attendu](/fr/docs/accounts-transactions/understand-transactions#expected-balance) du compte pendant 7 jours à partir de sa date. **Même paiement** y met fin, puisque la banque l’a envoyé. **Garder les deux** n’y change rien : cela indique que la banque doit encore envoyer le paiement que vous avez saisi.
+
+## Avant de commencer [#before-you-start]
+
+Vérifiez le compte, la période et les filtres de catégorie avant de chercher plus loin. Si la connexion bancaire n’est pas à jour, actualisez-la d’abord.
+
+## Étapes [#steps]
+
+1. Vérifiez si la transaction est en attente, comptabilisée, expirée ou simplement hors de la période choisie.
+2. Regardez si un autre compte a importé le même paiement.
+3. Comparez les transactions saisies à la main et celles qui ont été importées. Si la banque a envoyé un paiement que vous aviez déjà saisi, rapprochez les deux au lieu de supprimer le vôtre.
+4. Supprimez le doublon quand la source est claire. Une transaction venue de votre banque ne peut pas être supprimée, car la banque l’enverrait à nouveau : masquez-la pour l’écarter des listes et des totaux.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/missing-duplicate-transactions-review.png"
+  alt="Page Vérifier les transactions, avec des transactions sans catégorie qui en demandent une."
+  caption="Cette page montre les transactions à classer avant qu’elles ne comptent dans les budgets."
+  width={1440}
+  height={900}
+/>
+
+## Vérification [#review]
+
+Une fois le problème corrigé, regardez à nouveau le compte après la synchronisation suivante. Le même problème ne devrait pas réapparaître si la source a été corrigée.
+
+## Problèmes courants [#common-issues]
+
+- Une transaction a été saisie à la main avant l’arrivée de l’import bancaire, et un message suggère un doublon.
+- Une transaction affiche **Non envoyé par la banque** : 7 jours ont passé et la banque ne l’a pas envoyée. Rapprochez-la de celle de la banque, ou indiquez qu’elle est déjà dans le solde de la banque.
+- Une transaction en attente a quitté la liste parce que la banque ne l’a jamais confirmée et qu’elle a expiré.
+- La banque a omis une transaction jusqu’à l’actualisation suivante.
+- Un mauvais filtre de dates faisait croire qu’il manquait une transaction.
+
+## Liens utiles [#related-links]
+
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)
+- [Gérer les connexions bancaires](/fr/docs/accounts-transactions/manage-bank-connections)
+- [Problèmes d’import de transactions](/fr/docs/troubleshooting/transaction-import-problems)
+- [Compte manuel](/fr/docs/accounts-transactions/manual-offline-account)

@@ -410,6 +410,75 @@ const copy: Record<Locale, LandingCopy> = {
     supportCta: 'Support kontaktieren',
     mainSiteCta: 'Zu WonderMoney',
   },
+  fr: {
+    eyebrow: 'Documentation de WonderMoney',
+    title: 'Comment pouvons-nous vous aider ?',
+    description:
+      'Trouvez le bon guide pour la prise en main, les comptes, les budgets, les chiffres du portefeuille, le foyer, la sécurité et la résolution des problèmes.',
+    primaryCta: 'Commencer la configuration',
+    secondaryCta: 'Voir tous les sujets',
+    tasksTitle: 'Que voulez-vous faire ?',
+    tasks: [
+      {
+        title: 'Premiers pas',
+        description: 'Créez un compte, connectez-vous et découvrez le tableau de bord.',
+        href: '/docs/start-here',
+      },
+      {
+        title: 'Connecter ou importer des comptes',
+        description: 'Connectez vos banques, ajoutez des comptes manuels, importez des fichiers CSV et vérifiez les transactions.',
+        href: '/docs/accounts-transactions',
+      },
+      {
+        title: 'Prévoir un budget',
+        description: 'Suivez la méthode des enveloppes, choisissez des catégories et gardez un œil sur les dépenses du mois.',
+        href: '/docs/budgets',
+      },
+      {
+        title: 'Comprendre les chiffres du portefeuille',
+        description: 'Valeur du portefeuille, rendements, répartition, indices de référence et effets de change.',
+        href: '/docs/portfolio-investments/portfolio-metrics-explained',
+      },
+      {
+        title: 'Résoudre un problème',
+        description: 'De l’aide pour la connexion à votre compte, les connexions bancaires, les imports, les budgets et les portefeuilles.',
+        href: '/docs/troubleshooting',
+      },
+      {
+        title: 'Partager avec votre foyer',
+        description: 'Invitez les personnes avec qui vous vivez, choisissez leurs rôles et gardez des comptes privés.',
+        href: '/docs/household',
+      },
+      {
+        title: 'Sécurité et confidentialité',
+        description: 'Réglages de confidentialité, accès en lecture seule et authentification à deux facteurs.',
+        href: '/docs/settings-security-privacy',
+      },
+    ],
+    pathTitle: 'Ordre conseillé',
+    pathDescription: 'Vous découvrez WonderMoney ? Commencez par les données les plus utiles.',
+    pathSteps: [
+      { title: 'Connecter votre premier compte', href: '/docs/start-here/connect-first-bank-account' },
+      { title: 'Comprendre les transactions', href: '/docs/accounts-transactions/understand-transactions' },
+      { title: 'Suivre la méthode des enveloppes', href: '/docs/budgets/envelope-method' },
+      { title: 'Comprendre les chiffres du portefeuille', href: '/docs/portfolio-investments/portfolio-metrics-explained' },
+    ],
+    popularTitle: 'Souvent consultés',
+    popularLinks: [
+      { title: 'Créer un compte', href: '/docs/start-here/create-account' },
+      { title: 'Connecter votre premier compte bancaire', href: '/docs/start-here/connect-first-bank-account' },
+      { title: 'Comprendre les transactions', href: '/docs/accounts-transactions/understand-transactions' },
+      { title: 'Suivre la méthode des enveloppes', href: '/docs/budgets/envelope-method' },
+      { title: 'Comprendre les chiffres du portefeuille', href: '/docs/portfolio-investments/portfolio-metrics-explained' },
+      { title: 'Glossaire', href: '/docs/glossary' },
+      { title: 'Contacter l’assistance', href: '/docs/troubleshooting/contact-support' },
+    ],
+    supportTitle: 'Encore une question ?',
+    supportDescription:
+      'Si vous ne trouvez pas de réponse ici, contactez l’assistance ou retournez sur le site de WonderMoney.',
+    supportCta: 'Contacter l’assistance',
+    mainSiteCta: 'Aller sur WonderMoney',
+  },
 };
 
 export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promise<Metadata> {

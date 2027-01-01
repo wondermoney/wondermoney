@@ -142,6 +142,8 @@ accounts	native-funding	ios	owner		.atlas/modules/accounts/flows/native-funding.
 accounts	native-funding	android	owner		.atlas/modules/accounts/flows/native-funding.flow.yaml	bank-setup, bank-history, simplefin, crypto-wallet
 accounts	native-finances	ios	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
 accounts	native-finances	android	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
+accounts	account-ownership	ios	member	An account of someone else in a household of two. Nothing can be changed.	.atlas/modules/accounts/flows/account-ownership.flow.yaml	account-ownership
+accounts	account-ownership	android	member	An account of someone else in a household of two. Nothing can be changed.	.atlas/modules/accounts/flows/account-ownership.flow.yaml	account-ownership
 transactions	—	—	—	—	—	—
 transactions	ledger	desktop	owner		.atlas/modules/transactions/flows/ledger-web.flow.yaml	recurring, transactions, transaction-filters
 transactions	ledger	phone	owner		.atlas/modules/transactions/flows/ledger-web.flow.yaml	recurring, transactions, transaction-filters
@@ -283,6 +285,8 @@ investments	first-investment	desktop	wizarddesk	After create-portfolio on this p
 investments	first-investment	phone	wizardphone	After create-portfolio on this profile. Saves a trade.	.atlas/modules/investments/flows/first-investment-phone.flow.yaml	investment-start, investment-form, investment-types, certificate-kind, certificate-series, certificate-confirm, certificate-saved
 investments	native-portfolio	ios	sales		.atlas/modules/investments/flows/native-portfolio.flow.yaml	portfolio-target, holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
 investments	native-portfolio	android	sales		.atlas/modules/investments/flows/native-portfolio.flow.yaml	portfolio-target, holding-detail, portfolio-settings, portfolio-new, investment-import, trade-create
+investments	holding-price	ios	owner	A holding with stored prices, in a household the person can change. Leave without saving.	.atlas/modules/investments/flows/holding-price.flow.yaml	holding-prices, holding-price-form
+investments	holding-price	android	owner	A holding with stored prices, in a household the person can change. Leave without saving.	.atlas/modules/investments/flows/holding-price.flow.yaml	holding-prices, holding-price-form
 markets	—	—	—	—	—	—
 markets	markets	desktop	owner	No market data provider. Web leaves the destination out of its navigation and still opens the address.	.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer
 markets	markets	phone	owner	No market data provider. Web leaves the destination out of its navigation and still opens the address.	.atlas/modules/markets/flows/markets-web.flow.yaml	markets, watchlist, markets-explorer

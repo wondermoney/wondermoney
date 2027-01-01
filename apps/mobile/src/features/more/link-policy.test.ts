@@ -90,7 +90,8 @@ describe('Help destination', () => {
     ['es', 'es'],
     ['en', 'en'],
     ['de', 'de'],
-    ['fr', 'en'],
+    ['fr', 'fr'],
+    ['nl', 'en'],
     ['unknown', 'en'],
   ])('opens %s in the approved %s docs', (locale, expected) => {
     const url = helpDocsUrl(locale)
@@ -99,7 +100,7 @@ describe('Help destination', () => {
   })
 
   it('only approves exact docs destinations', () => {
-    expect(isApprovedExternalDestination('https://docs.wonder.money/fr')).toBe(false)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/nl')).toBe(false)
     expect(isApprovedExternalDestination('https://docs.wonder.money/it?next=evil')).toBe(false)
   })
 })
@@ -111,14 +112,15 @@ describe("What's new destination", () => {
     ['es', 'es'],
     ['it', 'it'],
     ['de', 'de'],
-    ['fr', 'en'],
+    ['fr', 'fr'],
+    ['nl', 'en'],
   ])('sends %s to the release pages in the %s docs', (locale, expected) => {
     expect(whatsNewUrl(locale)).toBe(`https://docs.wonder.money/${expected}/docs/whats-new`)
   })
 
   it('approves those pages and nothing near them', () => {
     for (const url of Object.values(whatsNewDocs)) expect(isApprovedExternalDestination(url)).toBe(true)
-    expect(isApprovedExternalDestination('https://docs.wonder.money/fr/docs/whats-new')).toBe(false)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/nl/docs/whats-new')).toBe(false)
     expect(isApprovedExternalDestination('https://docs.wonder.money/en/docs/whats-new/v1-48-0')).toBe(false)
   })
 })
@@ -131,7 +133,7 @@ describe('self-hosting docs destination', () => {
     ['es', selfHostingDocs.es],
     ['nl', selfHostingDocs.en],
     ['it', 'https://docs.wonder.money/it/docs/self-hosting'],
-    ['fr', selfHostingDocs.en],
+    ['fr', 'https://docs.wonder.money/fr/docs/self-hosting'],
     ['de', 'https://docs.wonder.money/de/docs/self-hosting'],
   ])('sends %s to its docs language', (locale, expected) => {
     expect(selfHostingDocsUrl(locale)).toBe(expected)
@@ -139,6 +141,6 @@ describe('self-hosting docs destination', () => {
 
   it('approves each docs language and nothing near it', () => {
     for (const url of Object.values(selfHostingDocs)) expect(isApprovedExternalDestination(url)).toBe(true)
-    expect(isApprovedExternalDestination('https://docs.wonder.money/fr/docs/self-hosting')).toBe(false)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/nl/docs/self-hosting')).toBe(false)
   })
 })

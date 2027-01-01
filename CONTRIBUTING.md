@@ -94,9 +94,8 @@ User-facing text goes through the translation files; please don't hardcode strin
 web app, the mobile app, the emails and the API's own text speak English, Portuguese, Spanish,
 Italian, French and German. Every key must exist in all of an app's locales with the same ICU
 placeholders (`{name}`, plural and select arguments). Every documentation page and `meta.json`
-entry must exist in `en`, `pt` and `es`; Italian and German are being added
-[page by page](#italian-and-german-documentation), and a French account gets the English docs and
-privacy links. CI enforces this: the web and mobile i18n tests, the email copy check, the API's copy
+entry must exist in `en`, `pt` and `es`; Italian, German and French are
+being added [page by page](#italian-german-and-french-documentation). CI enforces this: the web and mobile i18n tests, the email copy check, the API's copy
 test and the docs locale-parity check fail with the locale, file and key to fix. If you can't
 translate, add the English text to every locale and say so in the pull request.
 
@@ -178,12 +177,14 @@ would agree with the reader is rephrased, never written "prêt(e)" or "prêt·e"
 - **Terms** are in [docs/french-terms.md](docs/french-terms.md), taken from the marketing site's
   French. The web app, the mobile app, the emails and the API all use them; add a term there
   before using a new one.
-- The legal pages and the docs are not in French: a French account gets the English ones, and the
-  link says so ("en anglais").
+- The legal pages are not in French: a French account gets the English ones, and the link says so
+  ("en anglais"). So does a link to a docs page that is [not in French
+  yet](#italian-german-and-french-documentation).
 
 The email check and the API's copy test fail on "tu", on "(e)" and "·e" forms, on a straight
-apostrophe and on a missing narrow no-break space. The web app's `fr-form-of-address` test does
-the same for `apps/web/messages/fr`, and the mobile app's for its `fr.json`.
+apostrophe and on a missing narrow no-break space. The `fr-form-of-address` tests
+of the web app, the mobile app and the docs do the same for `apps/web/messages/fr`, `fr.json` and
+the French pages.
 
 German copy addresses the reader as **Sie**, never "du", and without a gender: a word that would
 name the reader's gender is rephrased, never written "Nutzer:in" or "Nutzer/in", nor as a
@@ -239,28 +240,28 @@ masculine meant for everyone ("der Nutzer"). "Sie", "Ihr" and "Ihnen" always tak
   before using a new one.
 - The legal pages are not in German: a German account gets the English ones, and the link says so
   ("auf Englisch"). So does a link to a docs page that is [not in German
-  yet](#italian-and-german-documentation).
+  yet](#italian-german-and-french-documentation).
 
 The email check and the API's copy test fail on "du" and its forms, on "Nutzer:in" and the like, on
 "Bitte", on straight and English quotation marks, on "Email", on a dash between clauses and on a
 missing no-break space before `%` and `€`. The `de-form-of-address` tests of the web app,
 the mobile app and the docs do the same for `apps/web/messages/de`, `de.json` and the German pages.
 
-### Italian and German documentation
+### Italian, German and French documentation
 
-A docs page that is not in Italian or German yet shows the English one with a notice, so a missing
-page under `apps/docs/content/docs/it` or `de` is fine. A page that is there must say what the
+A docs page that is not in Italian, German or French yet shows the English one with a notice, so a
+missing page under `apps/docs/content/docs/it`, `de` or `fr` is fine. A page that is there must say what the
 English one says: change them in the same pull request, or delete the translated one until it is
 translated again. `node scripts/check-locale-parity.mjs` (part of the docs lint) compares them section by
 section.
 
 - Every heading carries the English page's anchor, so a link works whether or not the page it
   goes to is translated: `## Prima di iniziare [#before-you-start]`.
-- An Italian or German `meta.json` has only a `title`. The section follows the English page order.
-- Button and menu names are the app's own (`apps/web/messages/it` and `de`).
-- When a page an app link goes to becomes available in German, take "(auf Englisch)" out of that
-  link's label.
-- The legal pages are in neither language: link to the English ones and say that they are in English.
+- An Italian, German or French `meta.json` has only a `title`. The section follows the English page order.
+- Button and menu names are the app's own (`apps/web/messages/it`, `de` and `fr`).
+- When a page an app link goes to becomes available in German or French, take "(auf Englisch)" or
+  "(en anglais)" out of that link's label.
+- The legal pages are in none of these languages: link to the English ones and say that they are in English.
 
 ## Changing a screen or journey
 

@@ -978,6 +978,30 @@ const ROUTE_SLUGS = {
 		de: "beste-budget-apps-spanien",
 		it: "migliori-app-budget-spagna",
 	},
+	pageBestAppsItaly: {
+		pt: "melhores-apps-orcamento-italia",
+		en: "best-budgeting-apps-italy",
+		es: "mejores-apps-presupuesto-italia",
+		fr: "meilleures-applis-budget-italie",
+		de: "beste-budget-apps-italien",
+		it: "migliori-app-budget-italia",
+	},
+	pageBestAppsFrance: {
+		pt: "melhores-apps-orcamento-franca",
+		en: "best-budgeting-apps-france",
+		es: "mejores-apps-presupuesto-francia",
+		fr: "meilleures-applis-budget-france",
+		de: "beste-budget-apps-frankreich",
+		it: "migliori-app-budget-francia",
+	},
+	pageBestAppsGermany: {
+		pt: "melhores-apps-orcamento-alemanha",
+		en: "best-budgeting-apps-germany",
+		es: "mejores-apps-presupuesto-alemania",
+		fr: "meilleures-applis-budget-allemagne",
+		de: "beste-budget-apps-deutschland",
+		it: "migliori-app-budget-germania",
+	},
 	pageYnabAlternatives: {
 		pt: "alternativas-gratis-ynab-europa",
 		en: "free-ynab-alternatives-europe",
@@ -1175,6 +1199,9 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageSelfHostedApps",
 	"pageBestAppsPortugal",
 	"pageBestAppsSpain",
+	"pageBestAppsItaly",
+	"pageBestAppsFrance",
+	"pageBestAppsGermany",
 	"pageYnabAlternatives",
 ] as const satisfies ReadonlyArray<RouteId>
 

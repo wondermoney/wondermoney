@@ -84,9 +84,11 @@ export default function FundTransactionFromGoalDialog({
   const goalsQuery = useGoals(undefined, { enabled: isOpen });
   const { data, error, isError, refetch } = goalsQuery;
   const left = useGoalLeftToPay(transactionKey, { enabled: isOpen });
-  const isPending = goalsQuery.isPending || left.isLoading;
+  // Only the first time: reading it again must not take the form away.
+  const isPending =
+    goalsQuery.isPending || (left.isFetching && !left.isFetched);
   const amounts = useMemo(
-    () => stillFundable(wholeAmounts, left.data),
+    () => stillFundable(wholeAmounts, left.data?.amounts),
     [left.data, wholeAmounts],
   );
   const isPaid =
@@ -261,7 +263,9 @@ export default function FundTransactionFromGoalDialog({
             <Spinner />
           ) : isPaid ? (
             <p className="text-muted-foreground text-sm">
-              {t("goals.fund-transaction-paid")}
+              {left.data?.isComplete
+                ? t("goals.fund-transaction-paid")
+                : t("goals.fund-transaction-nothing-left")}
             </p>
           ) : (
             <>

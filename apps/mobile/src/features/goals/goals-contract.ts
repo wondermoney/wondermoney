@@ -350,6 +350,8 @@ export function createGoalUndoFundingEndpoint(goalId: number, fundingId: number)
 /** The most goals can still pay toward a transaction, by currency: each is the whole of what is left. */
 const goalLeftToPaySchema = z.object({
   amounts: z.array(z.object({ currency: z.string(), max: z.number().finite().nonnegative() })),
+  /** False when what a goal paid can't be told any longer: nothing more can be paid then. */
+  isComplete: z.boolean(),
 })
 export type GoalLeftToPayDto = z.infer<typeof goalLeftToPaySchema>
 

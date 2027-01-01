@@ -369,8 +369,15 @@ describe('PortfolioImportScreen', () => {
 
     it('warns when it trades in another currency than the file uses', async () => {
       const { view } = await renderGroup({ currency: 'USD' })
-      expect(view.getByText("AIR.PA trades in EUR, but the file uses USD. Check that it's the right listing.")).toBeOnTheScreen()
+      expect(view.getByText("AIR.PA trades in EUR and the file says USD. That can be right, because some brokers settle in another currency. Check that it's the listing you bought.")).toBeOnTheScreen()
       expect(view.getByRole('button', { name: 'Confirm asset mappings' })).not.toBeDisabled()
+    })
+
+    it('takes pence and pounds as one currency', async () => {
+      mockListing = { ...airbus, currency: 'GBX', symbol: 'EXF.L' }
+      const { view } = await renderGroup({ currency: 'GBP' })
+      expect(view.getByText('Airbus SE · XPAR · GBX')).toBeOnTheScreen()
+      expect(view.queryByText(/trades in/)).toBeNull()
     })
 
     it('is refused when the file has another ISIN', async () => {

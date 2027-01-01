@@ -19,6 +19,9 @@ import {
 	countryBankCellKey,
 	countryBankCount,
 } from "./countryApps"
+import { FRANCE_APPS } from "./franceApps"
+import { GERMANY_APPS } from "./germanyApps"
+import { ITALY_APPS } from "./italyApps"
 import { PORTUGAL_APPS } from "./portugalApps"
 import { SUPPORTED_LANGS, getLocalizedSlug, toLocalizedPath, toLocalizedPathname, type Lang } from "./routes"
 import { isSitemapPage } from "./sitemap"
@@ -89,22 +92,99 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 		local: { names: /rural/iu, share: 0.3 },
 		renewal: { tesora: "90" },
 	},
+	{
+		page: ITALY_APPS,
+		ownPages: {
+			"Fast Budget": ["fastbudget.app/", "apps.apple.com/it/app/fast-budget-gestione-spese/"],
+			iDindi: ["www.idindi.it/", "apps.apple.com/it/app/idindi-soldi-e-spese/"],
+			Spendee: ["www.spendee.com/", "apps.apple.com/it/app/budget-e-finanze-spendee/"],
+			Toshl: ["toshl.com/", "apps.apple.com/it/app/toshl-finanze-budget-facile/"],
+			"Wallet by BudgetBakers": ["budgetbakers.com/", "apps.apple.com/it/app/wallet-finanza-personale/"],
+			"Banco BPM": ["www.bancobpm.it/", "apps.apple.com/it/app/youapp-banco-bpm/"],
+			BBVA: ["apps.apple.com/it/app/bbva-italia-banca-online/"],
+			HYPE: ["apps.apple.com/it/app/hype-carta-conto-e-app/"],
+			illimity: ["apps.apple.com/it/app/illimity-banca-ifis/"],
+			"Intesa Sanpaolo": ["www.intesasanpaolo.com/"],
+			Sella: ["www.sella.it/", "apps.apple.com/it/app/sella/"],
+			Webank: ["apps.apple.com/it/app/webank-conto-online/"],
+			"BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane, UniCredit": ["apps.apple.com/it/app/"],
+			Finary: ["finary.com/", "apps.apple.com/it/app/finary/"],
+			YNAB: ["apps.apple.com/it/app/ynab/"],
+		},
+		banks: ["Intesa Sanpaolo", "UniCredit", "Banco BPM", "BANCA NAZIONALE DEL LAVORO S.P.A. (IN FORMA CONTRATTA BNL S.P.A.)", "BPER Banca", "FinecoBank"],
+		missingBank: /poste|bancoposta|hype/iu,
+		local: { names: /\bBCC\b|cooperativ|coperativo|rurale|raiffeisen/iu, share: 0.5 },
+		renewal: {},
+	},
+	{
+		page: FRANCE_APPS,
+		ownPages: {
+			"Bankin'": ["bankin.com/", "apps.apple.com/fr/app/bankin-g%C3%A9rer-son-budget/", "play.google.com/store/apps/details?id=com.bankeen"],
+			Linxo: ["linxo.com/", "apps.apple.com/fr/app/linxo-lapp-n-1-de-budget/"],
+			Spendee: ["www.spendee.com/", "apps.apple.com/fr/app/spendee/"],
+			Toshl: ["toshl.com/", "apps.apple.com/fr/app/toshl-finances-mes-budgets/"],
+			"Wallet by BudgetBakers": ["budgetbakers.com/", "apps.apple.com/fr/app/wallet-finances-argent/"],
+			"Banque Populaire": ["www.banquepopulaire.fr/", "apps.apple.com/fr/app/banque-populaire/"],
+			"BNP Paribas": ["apps.apple.com/fr/app/mes-comptes-bnp-paribas/"],
+			BoursoBank: ["apps.apple.com/fr/app/boursobank/"],
+			"Caisse d'Epargne": ["apps.apple.com/fr/app/banxo-caisse-depargne/"],
+			"Crédit Agricole": ["www.credit-agricole.fr/", "apps.apple.com/fr/app/ma-banque/"],
+			"Hello bank!": ["apps.apple.com/fr/app/hello-bank-par-bnp-paribas/"],
+			LCL: ["apps.apple.com/fr/app/mes-comptes-lcl/"],
+			"Société Générale": ["particuliers.sg.fr/", "apps.apple.com/fr/app/lappli-sg/"],
+			"AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo, La Banque Postale, Monabanq": ["apps.apple.com/fr/app/", "www.labanquepostale.fr/"],
+			Finary: ["finary.com/"],
+			"Linxo Lab": ["linxo.com/", "apps.apple.com/fr/app/linxo-lab-budget-finances/"],
+			YNAB: ["apps.apple.com/fr/app/ynab/"],
+		},
+		banks: ["Société générale", "LCL", "Crédit Mutuel", "La Banque Postale", "Boursorama Banque"],
+		missingBank: /BNP|Hello|Bforbank|Nickel/iu,
+		local: { names: /cr[ée]dit agricole|banque populaire|caisse d'[ée]pargne/iu, share: 0.5 },
+		renewal: {},
+	},
+	{
+		page: GERMANY_APPS,
+		ownPages: {
+			finanzblick: ["www.buhl.de/", "apps.apple.com/de/app/finanzblick-online-banking/", "play.google.com/store/apps/details?id=de.buhl.finanzblick"],
+			Finanzguru: ["finanzguru.de/", "hilfe.finanzguru.de/", "apps.apple.com/de/app/finanzguru-konten-vertr%C3%A4ge/", "play.google.com/store/apps/details?id=de.dwins.financeguru"],
+			Outbank: ["outbankapp.com/", "apps.apple.com/de/app/outbank-banking-finanzen/"],
+			Spendee: ["www.spendee.com/", "apps.apple.com/de/app/spendee-haushaltsbuch-budget/"],
+			Toshl: ["toshl.com/", "apps.apple.com/de/app/toshl-finanzen-haushaltsbuch/"],
+			"Wallet by BudgetBakers": ["budgetbakers.com/", "apps.apple.com/de/app/wallet-pers%C3%B6nliche-finanzen/"],
+			"1822direkt": ["apps.apple.com/de/app/1822direkt-banking-app/"],
+			"C24 Bank": ["apps.apple.com/de/app/c24-bank/"],
+			"Sparda-Banken": ["www.sparda.de/", "apps.apple.com/de/app/spardabanking-app/"],
+			Sparkassen: ["www.sparkasse.de/", "apps.apple.com/de/app/sparkasse-ihre-mobile-filiale/"],
+			"Volksbanken Raiffeisenbanken": ["www.vr.de/", "apps.apple.com/de/app/vr-banking-einfach-sicher/"],
+			"comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken, Targobank": [
+				"apps.apple.com/de/app/",
+			],
+			Finary: ["finary.com/"],
+			MoneyMoney: ["moneymoney-app.com/"],
+			StarMoney: ["apps.apple.com/de/app/starmoney-banking-finanzen/"],
+			YNAB: ["apps.apple.com/de/app/ynab-budget-money-planner/"],
+		},
+		banks: ["Deutsche Bank", "Commerzbank", "ING", "DKB", "HypoVereinsbank", "N26", "C24"],
+		missingBank: /comdirect|postbank|trade republic|1822|consors/iu,
+		local: { names: /sparkasse|volksbank|raiffeisen/iu, share: 0.5 },
+		renewal: {},
+	},
 ]
 
 /** The number words the copy uses, in lower case. */
 const WORDS: Record<Lang, Record<number, string>> = {
-	pt: { 5: "cinco", 6: "seis", 7: "sete" },
-	en: { 5: "five", 6: "six", 7: "seven" },
-	es: { 5: "cinco", 6: "seis", 7: "siete" },
-	fr: { 5: "cinq", 6: "six", 7: "sept" },
-	de: { 5: "fünf", 6: "sechs", 7: "sieben" },
-	it: { 5: "cinque", 6: "sei", 7: "sette" },
+	pt: { 5: "cinco", 6: "seis", 7: "sete", 8: "oito" },
+	en: { 5: "five", 6: "six", 7: "seven", 8: "eight" },
+	es: { 5: "cinco", 6: "seis", 7: "siete", 8: "ocho" },
+	fr: { 5: "cinq", 6: "six", 7: "sept", 8: "huit" },
+	de: { 5: "fünf", 6: "sechs", 7: "sieben", 8: "acht" },
+	it: { 5: "cinque", 6: "sei", 7: "sette", 8: "otto" },
 }
 
 it("expects something of every country with a page", () => {
 	expect(EXPECTED.map(({ page }) => page)).toEqual(COUNTRY_APPS)
 	expect(countryAppsOf("ES")).toBe(SPAIN_APPS)
-	expect(countryAppsOf("FR")).toBeUndefined()
+	expect(countryAppsOf("DE")).toBe(GERMANY_APPS)
 })
 
 describe.each(EXPECTED)("$page.ns", ({ page, ownPages, banks, missingBank, local, renewal }) => {

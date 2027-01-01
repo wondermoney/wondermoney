@@ -1,0 +1,86 @@
+---
+title: Paiements récurrents
+description: Repérez et gérez les revenus et les dépenses qui se répètent.
+---
+
+Les paiements récurrents sont des transactions qui reviennent à un rythme régulier, comme le loyer, les abonnements, le salaire ou les mensualités d’un prêt. Bien les marquer vous aide à voir ce qui se répète et ce qui change d’un mois à l’autre.
+
+Quand une facture ou un abonnement possible attend votre vérification, vous pouvez l’ouvrir depuis Budgets. Confirmez le paiement ou indiquez qu’il est ponctuel.
+
+## Avant de commencer [#before-you-start]
+
+Parcourez si possible plusieurs mois d’activité. Un paiement récurrent se confirme plus facilement quand les mêmes dates se retrouvent sur plus d’un relevé.
+
+## Étapes [#steps]
+
+1. Ouvrez **Factures et abonnements**.
+2. La détection se fait automatiquement quand des transactions sont ajoutées, importées ou synchronisées. Sur le web, il n’y a aucune recherche à lancer.
+3. Sous **À vérifier**, regardez chaque paiement détecté : son commerçant, son montant habituel et sa fréquence.
+4. Choisissez **Confirmer** pour le garder ou **Non récurrent** pour l’écarter. **Rétablir** ramène un paiement écarté comme paiement confirmé.
+
+Un paiement détecté avec une forte certitude est listé sans attendre de vérification ; les autres restent sous **À vérifier** jusqu’à votre décision. **Modifier** (**Modifier les détails** dans l’application mobile) change le nom, le type, la fréquence, le montant prévu et la catégorie d’un paiement. Enregistrer un paiement pas encore confirmé le confirme aussi, pour que les détections suivantes gardent vos corrections. Dans un foyer partagé, un membre qui peut seulement voir le compte du paiement ne peut pas le modifier. Dans l’application mobile, rétablir ou corriger un paiement le confirme à partir de la version 1.0.31.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/recurring-payments-detected.png"
+  alt="Page Factures et abonnements avec le total mensuel estimé, un paiement à vérifier, les paiements à venir détectés dans vos transactions et le calendrier."
+  caption="Les paiements détectés apparaissent dans la liste à venir ; ceux qui attendent une décision sont sous À vérifier."
+  width={1440}
+  height={900}
+/>
+
+## Vérification [#review]
+
+Contrôlez les paiements récurrents avant de préparer le budget, pour que les charges fixes et les revenus attendus soient clairs. Mettez la série à jour quand le montant change ou que le paiement s’arrête. Quand vous changez la fréquence d’un paiement, sa prochaine date est recalculée à partir du dernier.
+
+## Quand un montant change [#when-an-amount-changes]
+
+Quand un paiement confirmé arrive avec un autre montant, **Factures et abonnements** affiche **Le montant du paiement a changé** au-dessus des paiements à venir, sur le web et dans l’application mobile. Le **Dernier paiement** y est comparé au **Paiement précédent**, avec les deux dates.
+
+- L’avis apparaît quand les deux derniers paiements diffèrent, à la hausse ou à la baisse, d’au moins 10 % et d’au moins 2 dans leur devise. Si le montant de la facture varie, le dernier paiement doit aussi sortir de la fourchette prévue.
+- Les paiements encore en attente, ou convertis avec un taux de change estimé, ne sont pas comparés.
+- Un seul changement s’affiche à la fois, le plus récent d’abord.
+
+**Voir la série** montre le compte, la fréquence, le **Montant prévu** et la date du **Prochain paiement**. Rien n’est modifié : pour corriger le montant prévu, utilisez **Modifier** sur le paiement dans la liste, ou **Modifier les détails** dans l’application mobile. **Masquer le changement** cache ce changement sur l’appareil que vous utilisez. Un paiement ultérieur avec un nouveau changement s’affiche à nouveau.
+
+## Calendrier [#calendar]
+
+Le calendrier montre chaque paiement récurrent confirmé au jour où il tombe ce mois-ci. Les flèches passent d’un mois à l’autre, et un jour sélectionné montre ses paiements.
+
+Chaque paiement est marqué payé, à payer, en retard ou prévu :
+
+- **Payé** : un débit correspondant a été enregistré. Le calendrier utilise le montant et la date de ce débit, y compris les corrections ultérieures de la banque. Si le débit expire, change de sens ou devient un virement entre vos propres comptes, la facture est de nouveau impayée et peut revenir dans la prévision. Un débit que vous masquez paie quand même sa facture, mais les débits masqués ne sont jamais détectés comme un nouveau paiement récurrent.
+- **À payer** : attendu aujourd’hui et pas encore payé.
+- **En retard** : attendu un jour précédent et pas payé.
+- **Prévu** : attendu plus tard ce mois-ci.
+
+Le total d’un jour n’apparaît que si tous ses paiements sont dans la même devise. Les paiements d’un compte privé n’apparaissent qu’aux personnes qui peuvent voir ce compte.
+
+## Prévision [#forecast]
+
+La page d’un compte prévoit son solde pour les 30 prochains jours : le solde d’aujourd’hui plus les paiements récurrents confirmés encore à venir. Sur le web et, à partir de la version 1.0.31, dans l’application mobile, le graphique du solde continue après aujourd’hui en pointillés quand le compte est dans votre devise principale (l’application marque aussi aujourd’hui), et le point le plus bas indique le plus petit solde prévu et son jour.
+
+Les paiements prévus apparaissent aussi en haut de la liste des transactions du compte, marqués comme prévisions. Sur le web, ils sont repliés : dépliez **Transactions prévues** pour voir leurs dates et leurs montants. À partir de la version 1.0.31, l’application mobile montre les trois prochains, plus ceux du jour où le solde pourrait passer sous zéro, et **Tout afficher** liste les autres. Ce ne sont pas des transactions : ils ne comptent ni dans les rapports, ni dans les budgets, ni dans les totaux, et rien n’est enregistré tant que vous n’ajoutez pas le paiement vous-même. Une facture déjà payée, même quelques jours en avance, sort de la prévision et ne compte donc jamais deux fois. Tant que le paiement d’une facture est en attente et que le solde du compte ne l’inclut pas encore, la facture reste dans la prévision, au jour attendu ou à aujourd’hui si ce jour est passé.
+
+Chaque compte est prévu dans sa propre devise. Une facture sur un compte dans une autre devise que la vôtre compte pour le montant que ses paiements ont pris sur ce compte, ou au dernier taux de change si aucun paiement ne l’indique. Quand le foyer a des comptes dans plusieurs devises, le total s’affiche par devise, jamais en un seul chiffre mélangé. La prévision d’un compte privé n’est visible que par les personnes qui peuvent voir ce compte.
+
+### Avertissement de solde sous zéro [#below-zero-warning]
+
+Si la prévision fait passer un compte courant, d’épargne ou d’espèces sous zéro, la page du compte affiche **Le solde pourrait passer sous zéro le** premier jour concerné, avec le solde prévu ce jour-là. L’avertissement se trouve sous le graphique du solde, sur le web et dans l’application mobile.
+
+- **Vérifier les paiements** liste les paiements prévus jusqu’à ce jour. Si l’un d’eux a pris fin, choisissez **Marquer comme non récurrent** dans **Factures et abonnements**, et il sort de la prévision.
+- **Masquer** cache l’avertissement jusqu’à ce que vous rouvriez le compte. Le reste de la prévision demeure.
+
+C’est une estimation : des dépenses ou des revenus que vous n’avez pas enregistrés peuvent la changer. L’avertissement a besoin d’un solde à jour : il n’apparaît pas quand un compte bancaire n’a pas été synchronisé depuis un jour. Il n’apparaît pas non plus quand le solde est déjà sous zéro, quand le compte n’a pas de type ou tant que les montants sont masqués. Il ne s’affiche que sur cette page : WonderMoney n’envoie ni e-mail ni notification à ce sujet.
+
+## Problèmes courants [#common-issues]
+
+- Le montant d’un abonnement change légèrement chaque mois.
+- Une dépense saisonnière semble récurrente, mais ne revient qu’une fois par trimestre.
+- Un salaire arrive un jour plus tôt ou plus tard que prévu.
+- La même série a été marquée dans plusieurs comptes.
+
+## Liens utiles [#related-links]
+
+- [Attribuer une catégorie aux transactions](/fr/docs/accounts-transactions/categorize-transactions)
+- [Suivre les dépenses du mois](/fr/docs/budgets/track-monthly-spending)
+- [Comprendre les transactions](/fr/docs/accounts-transactions/understand-transactions)

@@ -217,7 +217,7 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		const markup = html.match(/<table[\s\S]*?<\/table>/gu) ?? []
 		expect(markup).toHaveLength(tables.length)
 		tables.forEach((expected, index) => {
-			const table = markup[index]!
+			const table = decode(markup[index]!)
 			expect(texts(table, /<th scope="col"[^>]*>([\s\S]*?)<\/th>/gu).slice(1)).toEqual(expected.names)
 			expect(texts(table, /<td[^>]*>([\s\S]*?)<\/td>/gu).filter((text) => text !== "")).toHaveLength(expected.names.length * expected.rows)
 			expect(texts(table, /<td class="[^"]*text-muted-foreground"[^>]*>([\s\S]*?)<\/td>/gu)).toHaveLength(expected.notStated)
@@ -234,7 +234,7 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		const link = `href="${toLocalizedPath(country.routeId, locale)}"`
 		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
 		expect(await container.renderToString(BankDirectoryPage, { props: { locale, country: country.country } })).toContain(link)
-		expect(await container.renderToString(BankDirectoryPage, { props: { locale, country: "FR" } })).not.toContain(link)
+		expect(await container.renderToString(BankDirectoryPage, { props: { locale, country: country.country === "FR" ? "DE" : "FR" } })).not.toContain(link)
 
 		const html = await container.renderToString(CountryAppsPage, { props: { locale, page: country } })
 		expect(html).toContain(`href="${toLocalizedPath("pageBestBudgetingApps", locale)}"`)
