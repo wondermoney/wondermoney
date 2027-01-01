@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import {
   Keyboard,
   LayoutAnimation,
@@ -11,14 +11,16 @@ import {
   useWindowDimensions,
   View,
   type AccessibilityRole,
+  type HostInstance,
   type KeyboardEvent,
   type LayoutChangeEvent,
   type ScrollViewInstance,
   type ScrollViewProps,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { KeyboardEvents, useKeyboardContext } from 'react-native-keyboard-controller'
+import { KeyboardEvents, useFocusedInputHandler, useKeyboardContext } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 
 import { Button } from '@/components/ui/button'
 import { useSheetPanelStyle } from '@/components/ui/content-column'
@@ -243,19 +245,66 @@ function SheetScrim({
   )
 }
 
+/** The cursor in a focused field, from the field's top, and the field's height when it was last looked at. */
+type Cursor = { field: HostInstance; top: number; bottom: number; fieldHeight?: number }
+
 /**
  * Keeps a sheet's focused field in view when the keyboard shortens the panel:
  * the panel then fits in the window above the keyboard, and a field low in a
- * long form would otherwise be scrolled out of the shorter view.
+ * long form would otherwise be scrolled out of the shorter view. It does the
+ * same when the cursor moves to another line, as in a message that grows while
+ * it is typed. A field taller than the view shows the cursor's line.
+ *
+ * `FormScrollView` can't do this here: it leaves room for the keyboard at the
+ * bottom of its content, and a sheet already rests on the keyboard.
  */
 function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
-  const { onScroll, onLayout, scrollIntoView, viewport } = useScrollIntoView(ref)
+  const { onContentSizeChange, onScroll, onLayout, scrollIntoView, viewport } = useScrollIntoView(ref)
+  const cursor = useRef<Cursor | null>(null)
+
+  const showField = useCallback((onlyIfResized = false) => {
+    const field = TextInput.State.currentlyFocusedInput()
+    if (!field) return
+    const at = cursor.current?.field === field ? cursor.current : null
+    scrollIntoView({
+      measureLayout: (content, done, fail) => field.measureLayout(content, (x, y, width, height) => {
+        const resized = at?.fieldHeight !== undefined && at.fieldHeight !== height
+        if (at) at.fieldHeight = height
+        if (onlyIfResized && !resized) return
+        if (!at || height + themeTokens.spacing[4] * 2 <= viewport.current) { done(x, y, width, height); return }
+        const bottom = Math.min(at.bottom, height)
+        const top = Math.min(at.top, bottom)
+        done(x, y + top, width, bottom - top)
+      }, fail),
+    })
+  }, [scrollIntoView, viewport])
+
+  const moveCursor = useCallback((top: number, bottom: number) => {
+    const field = TextInput.State.currentlyFocusedInput()
+    if (!field) return
+    const last = cursor.current?.field === field ? cursor.current : null
+    cursor.current = { field, top, bottom, fieldHeight: last?.fieldHeight }
+    // A field that has just taken focus stays where it was tapped.
+    if (last && last.bottom !== bottom) showField()
+  }, [showField])
+  useFocusedInputHandler({
+    onSelectionChange: ({ selection }) => {
+      'worklet'
+      scheduleOnRN(moveCursor, selection.start.y, selection.end.y)
+    },
+  }, [moveCursor])
+
   return {
+    onContentSizeChange: (width: number, height: number) => {
+      onContentSizeChange(width, height)
+      // iOS says where the cursor is before the field has grown by the new line.
+      if (cursor.current) showField(true)
+    },
     onScroll,
     onLayout: (event: LayoutChangeEvent) => {
       const shrank = event.nativeEvent.layout.height < viewport.current
       onLayout(event)
-      if (shrank) scrollIntoView(TextInput.State.currentlyFocusedInput())
+      if (shrank) showField()
     },
     scrollIntoView,
   }
@@ -278,8 +327,16 @@ function SheetScrollView({ ref, ...props }: Omit<ScrollViewProps, 'style'> & { r
 }
 
 /**
+ * The system font size from which a sheet's title and footer scroll with its content. At 2 a title of three
+ * lines, the footer and the keyboard leave less than a field's height on a small phone; at iOS's next size
+ * down, 1.786, a field still fits. At the largest sizes the title alone can fill the panel.
+ */
+const SCROLLS_WHOLE_FROM = 2
+
+/**
  * Web's `DrawerDialog` / `Sheet` at phone width: a bottom sheet with its title
  * and a close control on one line, scrolling content, and an optional footer.
+ * With very large text the title and the footer scroll too (`SCROLLS_WHOLE_FROM`).
  * Tapping the scrim closes it.
  */
 export function Sheet({
@@ -304,8 +361,6 @@ export function Sheet({
 }) {
   const palette = usePalette()
   const panel = useSheetPanelStyle()
-  const scroll = useRef<ScrollViewInstance>(null)
-  const { onScroll, onLayout, scrollIntoView } = useFocusedFieldInView(scroll)
   return (
     <SheetModal onShow={onShow} dismissLabel={closeLabel ?? title} dismissRole="button" onClose={onClose} visible={visible}>
       <FullScreenSafeAreaView
@@ -313,23 +368,43 @@ export function Sheet({
         style={[styles.sheet, styles.sheetTall, panel, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}
         testID={testID}
       >
-        <View style={styles.titleRow}>
-          <Text accessibilityRole="header" style={styles.title} variant="section">{title}</Text>
-          {closeLabel ? <Button icon="x" label={closeLabel} onPress={onClose} size="icon" variant="ghost" /> : null}
-        </View>
-        <SheetScrollView
-          contentContainerStyle={styles.body}
-          keyboardShouldPersistTaps="handled"
-          onLayout={onLayout}
-          onScroll={onScroll}
-          ref={scroll}
-          scrollEventThrottle={16}
+        <SheetContent
+          footer={footer ? <View style={[styles.footer, { borderTopColor: palette.border }]}>{footer}</View> : null}
+          title={(
+            <View style={styles.titleRow}>
+              <Text accessibilityRole="header" style={styles.title} variant="section">{title}</Text>
+              {closeLabel ? <Button icon="x" label={closeLabel} onPress={onClose} size="icon" variant="ghost" /> : null}
+            </View>
+          )}
         >
-          <ScrollIntoViewContext value={scrollIntoView}>{children}</ScrollIntoViewContext>
-        </SheetScrollView>
-        {footer ? <View style={[styles.footer, { borderTopColor: palette.border }]}>{footer}</View> : null}
+          {children}
+        </SheetContent>
       </FullScreenSafeAreaView>
     </SheetModal>
+  )
+}
+
+/** Rendered only while the Modal shows, so a hidden sheet doesn't follow the cursor on the page. */
+function SheetContent({ title, footer, children }: { title: ReactNode; footer: ReactNode; children: ReactNode }) {
+  const whole = useWindowDimensions().fontScale >= SCROLLS_WHOLE_FROM
+  const scroll = useRef<ScrollViewInstance>(null)
+  const { scrollIntoView, ...follow } = useFocusedFieldInView(scroll)
+  return (
+    <>
+      {whole ? null : title}
+      <SheetScrollView
+        {...follow}
+        contentContainerStyle={whole ? styles.whole : styles.body}
+        keyboardShouldPersistTaps="handled"
+        ref={scroll}
+        scrollEventThrottle={16}
+      >
+        {whole ? title : null}
+        <ScrollIntoViewContext value={scrollIntoView}>{children}</ScrollIntoViewContext>
+        {whole ? footer : null}
+      </SheetScrollView>
+      {whole ? null : footer}
+    </>
   )
 }
 
@@ -508,6 +583,7 @@ const styles = StyleSheet.create({
   clipped: { overflow: 'hidden' },
   scroll: { flexGrow: 0 },
   body: { gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
+  whole: { gap: themeTokens.spacing[4] },
   footer: { borderTopWidth: 1, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
   groupLabel: { paddingTop: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[1] },
   option: {

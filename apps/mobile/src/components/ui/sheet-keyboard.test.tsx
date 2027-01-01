@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { DeviceEventEmitter, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, type KeyboardEvent } from 'react-native'
-import { KeyboardEvents, useKeyboardContext, type KeyboardEventData } from 'react-native-keyboard-controller'
+import { KeyboardEvents, useFocusedInputHandler, useKeyboardContext, type KeyboardEventData } from 'react-native-keyboard-controller'
 import { useAnimatedStyle } from 'react-native-reanimated'
 
 import { OptionSheet, Sheet } from './sheet'
@@ -302,6 +302,82 @@ describe('a bottom sheet and the keyboard', () => {
     const { y } = scrollTo.mock.calls[0]?.[0] as { y: number }
     expect(y).toBeLessThanOrEqual(field.top)
     expect(y + 450).toBeGreaterThanOrEqual(field.top + field.height)
+  })
+
+  describe('a message typed in it', () => {
+    /** A message 100pt down the content of a sheet that shows 200pt of it, and where the sheet scrolled to. */
+    const typeMessage = async () => {
+      const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, 'scrollTo').mockImplementation(() => {})
+      scrollTo.mockClear()
+      jest.spyOn(ScrollView.prototype as unknown as { getInnerViewRef: () => object }, 'getInnerViewRef').mockReturnValue({})
+      const field = { top: 100, height: 80 }
+      await render(<Sheet onClose={() => {}} testID="panel" title="Feedback" visible><Text>Body</Text></Sheet>)
+      focused = { measureLayout: jest.fn((_relativeTo, onSuccess: (x: number, y: number, w: number, h: number) => void) => onSuccess(0, field.top, 300, field.height)) }
+      const { scroller } = scrollerOf('panel')
+      const grow = async (height: number) => {
+        field.height = height
+        await fireEvent(scroller, 'contentSizeChange', 300, field.top + height + 12)
+      }
+      const cursorAt = (line: number) => act(async () => {
+        const handler = jest.mocked(useFocusedInputHandler).mock.lastCall?.[0]
+        const point = (y: number) => ({ x: 0, y, position: line })
+        handler?.onSelectionChange?.({ target: 1, selection: { start: point(line * 24 + 4), end: point(line * 24 + 28) } } as never)
+        jest.runOnlyPendingTimers()
+      })
+      await fireEvent(scroller, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } })
+      await grow(80)
+      await cursorAt(0)
+      const offset = () => (scrollTo.mock.lastCall?.[0] as { y: number } | undefined)?.y
+      const scrolled = (y: number) => fireEvent(scroller, 'scroll', { nativeEvent: { contentOffset: { x: 0, y } } })
+      return { cursorAt, grow, offset, scrolled, scrollTo }
+    }
+
+    it('keeps the line being typed in view as the field grows', async () => {
+      const { cursorAt, grow, offset, scrolled } = await typeMessage()
+      expect(offset()).toBeUndefined()
+      for (let line = 1; line < 10; line += 1) {
+        // iOS reports the cursor first, and the field grows after it.
+        await cursorAt(line)
+        await grow(Math.max(80, (line + 1) * 24 + 8))
+        if (offset() !== undefined) await scrolled(offset()!)
+      }
+      // The tenth line ends 344pt down, and the content 360pt.
+      expect(offset()! + 200).toBeGreaterThanOrEqual(344)
+      expect(offset()! + 200).toBeLessThanOrEqual(360)
+
+      // Back on the first line, which was out of view by then.
+      await cursorAt(0)
+      expect(offset()).toBeLessThanOrEqual(104)
+    })
+
+    it('stays still while the cursor is on the same line, and when something else in the sheet grows', async () => {
+      const { cursorAt, grow, scrolled, scrollTo } = await typeMessage()
+      await cursorAt(1)
+      await scrolled(0)
+      scrollTo.mockClear()
+      await cursorAt(1)
+      await grow(80)
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('with large text', () => {
+    afterEach(() => { mockWindow.fontScale = 1 })
+
+    it.each([[1, false], [1.786, false], [2, true], [3.571, true]])('at %s scrolls its title and footer with the content: %s', async (fontScale, scrolls) => {
+      mockWindow.fontScale = fontScale
+      await render(
+        <Sheet closeLabel="Close" footer={<Text>Send</Text>} onClose={() => {}} testID="panel" title="Feedback" visible>
+          <TextInput accessibilityLabel="Message" />
+        </Sheet>,
+      )
+      const { scroller } = scrollerOf('panel')
+      expect(within(scroller).getByLabelText('Message')).toBeTruthy()
+      for (const text of ['Feedback', 'Send']) {
+        expect(screen.getByText(text)).toBeTruthy()
+        expect(within(scroller).queryByText(text) !== null).toBe(scrolls)
+      }
+    })
   })
 })
 
