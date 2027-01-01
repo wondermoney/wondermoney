@@ -553,8 +553,8 @@
   "activation-learn-envelope-method": "Umschlagmethode kennenlernen",
   "activation-learn-portfolio-metrics": "Kennzahlen des Portfolios verstehen",
   "activation-learn-accounts-transactions": "Mehr zu Konten und Transaktionen",
-  "help-hint-accounts": "Mehr zu Konten (auf Englisch)",
-  "help-hint-budgets": "Mehr zu Budgets (auf Englisch)",
+  "help-hint-accounts": "Mehr zu Konten",
+  "help-hint-budgets": "Mehr zu Budgets",
   "help-hint-portfolios": "Mehr zu Portfolios (auf Englisch)",
   "activation-source-of-truth-title": "Alles beginnt mit Ihren Konten",
   "activation-source-of-truth-description": "Halten Sie Salden und Transaktionen aktuell, damit Budgets und Hinweise stimmen.",
@@ -1580,7 +1580,7 @@
   "transaction-date": "Datum der Transaktion",
   "hide": "Ausblenden",
   "add-asset": "Vermögenswert hinzufügen",
-  "help": "Hilfe (auf Englisch)",
+  "help": "Hilfe",
   "balance-chart-7d": "Saldoverlauf (7 T)",
   "whats-new": "Neuigkeiten",
   "profile": "Profil",
@@ -2944,7 +2944,7 @@
     "body": "Enable Banking meldet, dass Ihre Anwendung nicht aktiv ist. Deshalb lässt sich damit keine Bank verbinden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder oder registrieren Sie eine neue und fügen Sie ihren Schlüssel unter Einstellungen → Anbieter der Bankanbindung hinzu.",
     "bodyKeyRefused": "Enable Banking hat Ihren Schlüssel abgelehnt. Deshalb lässt sich damit keine Bank verbinden. Prüfen Sie Ihre Anwendung im „Control Panel“ von Enable Banking oder fügen Sie unter Einstellungen → Anbieter der Bankanbindung einen neuen Schlüssel hinzu.",
     "settings": "Einstellungen der Bankanbindung",
-    "guide": "Anleitung zum Einrichten (auf Englisch)"
+    "guide": "Anleitung zum Einrichten"
   },
   "faq": {
     "title": "Was sich bei WonderMoney geändert hat",
@@ -3005,7 +3005,7 @@
       "titleAdd": "Enable-Banking-Schlüssel hinzufügen",
       "titleUpdate": "Enable-Banking-Schlüssel ändern",
       "intro": "Enable Banking ist ein kostenloser, unabhängiger Dienst, mit dem Sie Ihre eigenen Bankkonten sicher mit WonderMoney verknüpfen. Dafür registrieren Sie dort zuerst eine eigene Anwendung.",
-      "helpCta": "So richten Sie das ein (auf Englisch)",
+      "helpCta": "So richten Sie das ein",
       "applicationIdLabel": "ID der Anwendung",
       "applicationIdPlaceholder": "z. B. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "privateKeyLabel": "Privater Schlüssel",
@@ -3056,7 +3056,7 @@
     "wizard": {
       "title": "Bankanbindung einrichten",
       "progress": "Schritt {current} von {total}",
-      "guide": "Anleitung Schritt für Schritt (auf Englisch)",
+      "guide": "Anleitung Schritt für Schritt",
       "back": "Zurück",
       "next": "Weiter",
       "signIn": {

@@ -63,6 +63,7 @@ const LP_PAGES = [
 	"openBankingApp",
 	"personalFinanceApp",
 	"portfolioTracker",
+	"portugalApps",
 	"pricing",
 	"privacy",
 	"selfHostedApps",

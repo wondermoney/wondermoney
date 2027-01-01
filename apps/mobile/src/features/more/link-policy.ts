@@ -11,6 +11,7 @@ export const externalDestinations = {
 } as const
 
 const helpDocs = {
+  de: 'https://docs.wonder.money/de',
   en: 'https://docs.wonder.money/en',
   es: 'https://docs.wonder.money/es',
   it: 'https://docs.wonder.money/it',
@@ -19,7 +20,7 @@ const helpDocs = {
 
 function docsLanguage(locale: string): keyof typeof helpDocs {
   const base = locale.trim().toLowerCase().split(/[-_]/)[0]
-  return base === 'pt' || base === 'es' || base === 'it' ? base : 'en'
+  return base === 'de' || base === 'pt' || base === 'es' || base === 'it' ? base : 'en'
 }
 
 /** The bare docs URL follows the browser language, which may differ from the app's. */
@@ -27,8 +28,9 @@ export function helpDocsUrl(locale: string): string {
   return helpDocs[docsLanguage(locale)]
 }
 
-/** Italian keeps its navigation and shows a notice above the English guide until it is translated. */
+/** Italian and German keep their navigation and show a notice above the English guide until it is translated. */
 export const selfHostingDocs = {
+  de: `${helpDocs.de}/docs/self-hosting`,
   en: `${helpDocs.en}/docs/self-hosting`,
   es: `${helpDocs.es}/docs/self-hosting`,
   it: `${helpDocs.it}/docs/self-hosting`,
@@ -39,8 +41,9 @@ export function selfHostingDocsUrl(locale: string): string {
   return selfHostingDocs[docsLanguage(locale)]
 }
 
-/** The docs' page for each release. The Italian address shows the English pages under Italian navigation. */
+/** The docs' page for each release. The Italian and German addresses show the English pages under their own navigation. */
 export const whatsNewDocs = {
+  de: `${helpDocs.de}/docs/whats-new`,
   en: `${helpDocs.en}/docs/whats-new`,
   es: `${helpDocs.es}/docs/whats-new`,
   it: `${helpDocs.it}/docs/whats-new`,

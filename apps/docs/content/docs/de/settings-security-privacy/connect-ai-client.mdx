@@ -1,0 +1,126 @@
+---
+title: KI-Client verbinden
+description: ChatGPT, Claude Desktop, Cursor oder einen anderen MCP-Client nach Ihren eigenen Finanzen fragen lassen, nur mit Lesezugriff.
+---
+
+WonderMoney betreibt einen Server für das [Model Context Protocol](https://modelcontextprotocol.io) (MCP) mit reinem Lesezugriff. Ein MCP-Client wie Claude Desktop, Cursor oder VS Code kann ihn nach Ihren Konten, Ausgaben, Budgets, Zielen, Ihrem Nettovermögen und Portfolio fragen und im eigenen Chat antworten.
+
+Der Server liegt unter `POST /v1/mcp` auf Ihrer API. Er ist kein eigenes WonderMoney-Konto und hat keine Werkzeuge zum Schreiben: Er kann lesen und, wenn Sie es erlauben, eine Änderung vorschlagen, die Sie bestätigen. Er ändert nie selbst etwas.
+
+## Was der Client sehen kann [#what-the-client-can-see]
+
+Der Client sieht genau das, was Sie sehen:
+
+- Die geteilten Konten, Transaktionen, Budgets, Kategorien, Ziele und Portfolios des Haushalts.
+- Ihre eigenen privaten Konten und die, die mit Ihnen geteilt sind, aber **nicht** die privaten Konten anderer Mitglieder, die vor Ihnen verborgen sind.
+- Nie die Daten eines anderen Haushalts.
+
+Jedes Werkzeug übernimmt Ihre Identität aus dem Token oder aus der OAuth-Verbindung, die Sie erlaubt haben. Deshalb gelten hier dieselben Regeln zur Privatsphäre wie in der App.
+
+## Was der Client tun kann [#what-the-client-can-do]
+
+Der Client kann diese Werkzeuge mit reinem Lesezugriff aufrufen:
+
+- `get_account_balance_summary`, `list_accounts`, `get_net_worth_summary`
+- `get_cashflow_summary`, `get_spending_by_category`, `get_spending_trend`, `get_large_transactions_summary`
+- `search_transactions` (Zeitraum, Konto, Kategorie, Betragsspanne, bis zu 100 Zeilen)
+- `get_budget_status`, `compare_budget_periods`, `list_budgets`, `list_categories`
+- `get_goal_progress_summary`, `get_recurring_payments_summary`
+- `get_portfolio_summary`, `get_portfolio_income_summary`
+- `get_insights`
+
+Er kann nichts erstellen, ändern oder löschen und erreicht weder den Haushalt noch Bankanbindungen, Exporte oder die Verwaltung der Tokens.
+
+## Vorschläge [#proposals]
+
+Mit der Berechtigung für Vorschläge (`mcp:propose`) kann der Client auch `propose_categorize_transactions`, `propose_mark_transactions_reviewed` und `propose_update_transaction_note` aufrufen. Jedes davon prüft, ob Sie alle Transaktionen sehen können, und bereitet einen Vorschlag vor. Die Transaktion ändert es nicht. Der Vorschlag wartet unter **Einstellungen > Assistent > Ausstehende Änderungen** (und in der mobilen App unter **Mehr > Ausstehende Änderungen**), bis Sie ihn übernehmen oder ablehnen, und läuft nach sieben Tagen ab. Übernehmen kann ihn der Client nicht und auch kein API-Token. Siehe [Einstellungen des Assistenten](/de/docs/settings-security-privacy/assistant-settings#proposals-and-pending-changes).
+
+## Token erstellen [#create-a-token]
+
+1. Öffnen Sie **Einstellungen → API-Tokens**.
+2. Wählen Sie unter **KI-Client verbinden** die Option **Token für KI-Client erstellen**.
+3. Kopieren Sie das Token sofort. Es wird nur einmal angezeigt.
+
+Damit entsteht ein Token für KI-Clients mit der Berechtigung **KI-Client (MCP)**, das 90 Tage gilt. Wenn Sie die Zwei-Faktor-Authentifizierung nutzen, geben Sie vorher den Code Ihrer Authentifizierungs-App ein. Wählen Sie vorher **Der Client darf Änderungen vorschlagen, die ich erst bestätigen muss**, um die Berechtigung für Vorschläge hinzuzufügen. Sie können das Token auch selbst im Formular darüber erstellen, mit denselben Berechtigungen.
+
+Die Berechtigungen `mcp:read` und `mcp:propose` erreichen nur den MCP-Endpunkt: `mcp:read` gibt die Werkzeuge mit reinem Lesezugriff frei und `mcp:propose` die Werkzeuge für Vorschläge. Ein Token mit `mcp:propose` und ohne `mcp:read` bekommt Vorschläge ohne Vorschau: Jede Antwort enthält nur die ID des Vorschlags, seinen Status, eine kurze Zusammenfassung (wie viele Transaktionen und welches Feld) und wann er abläuft, aber nie Beschreibung, Datum, Notiz, Kategorie oder aktuellen Wert einer Transaktion. Diese Vorschläge prüfen Sie in der App. Die übrigen Datenrouten öffnen diese Berechtigungen nicht, und ein Token mit `read` erreicht MCP nicht: Das sind absichtlich zwei getrennte Zugänge.
+
+## Konfiguration des Clients [#client-configuration]
+
+Claude Desktop bindet einen entfernten MCP-Server mit `mcp-remote` an. Fügen Sie das in die Datei `claude_desktop_config.json` ein:
+
+```json
+{
+  "mcpServers": {
+    "wondermoney": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.example.com/v1/mcp",
+        "--header",
+        "Authorization: Bearer <your-token>"
+      ]
+    }
+  }
+}
+```
+
+Cursor und andere Clients, die Streamable HTTP direkt sprechen, verwenden die Form mit URL und Header:
+
+```json
+{
+  "mcpServers": {
+    "wondermoney": {
+      "url": "https://api.example.com/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer <your-token>"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie die Adresse der API durch Ihre eigene und `<your-token>` durch den kopierten Wert. Der Endpunkt speichert keinen Zustand: Der Client sendet das Token mit jeder Anfrage, und es gibt keine Sitzung, die offen bleiben muss.
+
+## ChatGPT verbinden [#connect-chatgpt]
+
+ChatGPT und andere Clients, die sich mit OAuth anmelden, verbinden sich ohne Token, wenn der Server das anbietet (siehe [Self-Hosting](#self-hosting)). In den Einstellungen steht dann **ChatGPT verbinden** unter **KI-Client verbinden**.
+
+1. Fügen Sie in ChatGPT eine App (einen Connector) hinzu, geben Sie den MCP-Endpunkt ein, `https://api.example.com/v1/mcp` mit der Adresse Ihrer API, und wählen Sie OAuth. Fragt das Formular, wie sich der Client registriert, wählen Sie **Client Identifier Metadata Document**. Die dynamische Registrierung funktioniert auch. Fragt das Formular nach einem Symbol (bei ChatGPT ein PNG mit höchstens 10 KB), laden Sie `https://money.example.com/wondermoney-icon.png` mit der Adresse Ihrer App herunter und dann dort hoch.
+2. ChatGPT leitet Sie zu WonderMoney. Melden Sie sich an, wenn Sie es noch nicht sind, mit Ihrem zweiten Faktor, wenn Sie einen nutzen.
+3. Die Seite zur Einwilligung nennt den Client (nach der Website, die seine Angaben veröffentlicht, wenn er sich mit einem Metadatendokument ausweist, wie ChatGPT es kann), die Adresse, zu der er Sie zurückleitet, und Ihren Haushalt, und listet auf, was er darf. Wählen Sie **Erlauben**. Dafür darf Ihre Anmeldung höchstens 24 Stunden zurückliegen, und wenn Sie die Zwei-Faktor-Authentifizierung nutzen, brauchen Sie den Code Ihrer Authentifizierungs-App, wie beim Erstellen eines Tokens.
+
+Der Client bekommt nur Lesezugriff (`mcp:read`): die Werkzeuge mit reinem Lesezugriff von oben, nie die für Vorschläge, die ein persönliches Token brauchen. Er bleibt verbunden, bis Sie ihn trennen. Sein Zugriffstoken gilt 15 Minuten und wird erneuert, ohne Sie noch einmal zu fragen. Clients, die Sie erlaubt haben, stehen unter **Über OAuth verbunden**, mit dem Zeitpunkt, an dem sie zuletzt ein Werkzeug aufgerufen haben.
+
+Prüfen Sie die Adresse auf der Seite zur Einwilligung, bevor Sie den Zugriff erlauben: Jeder Client kann sich unter jedem Namen registrieren, und nur die Adresse, zu der er Sie zurückleitet (zum Beispiel `https://chatgpt.com`), sagt, wohin Ihre Antwort geht. Ein Client, der sich mit einem Metadatendokument ausweist, wird in der Überschrift stattdessen nach der Website genannt, die seine Angaben veröffentlicht (zum Beispiel `chatgpt.com`). Diese Website hat der Server geprüft. Den Namen darunter wählt der Client weiterhin selbst. Richten Sie sich also nach der Website. Ein Client, der an eine App auf Ihrem eigenen Computer antwortet, wird als solcher angezeigt, mit einer Warnung. Clients können nur `https`-Adressen verwenden oder `http` auf `127.0.0.1` oder `localhost`, egal wie sie sich ausweisen.
+
+Die Verbindung gehört zu dem Haushalt, in dem Sie waren, als Sie sie erlaubt haben. Wenn Sie ihn verlassen oder einem anderen beitreten, wird der Client getrennt.
+
+## Protokoll [#audit-log]
+
+Jeder Aufruf eines Werkzeugs steht im Protokoll des Assistenten, mit dem Namen des Werkzeugs, dem Token oder OAuth-Client und der Zeit. Beträge und Beschreibungen werden dort nie gespeichert. **Einstellungen → API-Tokens → KI-Client verbinden** listet die letzten Aufrufe auf.
+
+## Zugriff widerrufen [#revoke-access]
+
+Wählen Sie **Widerrufen** neben dem Token unter **Einstellungen → API-Tokens**. Das gilt sofort: Die nächste Anfrage des Clients bekommt `401 Unauthorized`. Löschen Sie auch den Eintrag des Servers aus der Konfiguration des Clients, damit er es nicht weiter versucht.
+
+Bei einem Client, der über OAuth verbunden ist, wählen Sie neben ihm unter **Über OAuth verbunden** die Option **Trennen**. Seine Tokens funktionieren sofort nicht mehr, und die nächste Anfrage bekommt `401 Unauthorized`. Um ihn wieder zu verwenden, verbinden Sie ihn im Client neu. Auch wenn Sie Ihr Passwort ändern oder zurücksetzen oder sich auf anderen Geräten oder überall abmelden, werden alle OAuth-Clients getrennt.
+
+Der Server entfernt einen Client, der sieben Tage ohne Verbindung war: einen, den innerhalb von sieben Tagen nach seiner Registrierung niemand erlaubt hat, oder einen, der vor mehr als sieben Tagen getrennt wurde. Ein Client, der sich mit einem Metadatendokument ausweist, wird bei der nächsten Verbindung wieder eingerichtet. Lässt sich ein Client, der sich selbst registriert hat, danach nicht mehr verbinden, entfernen Sie die App (den Connector) im Client und fügen sie neu hinzu.
+
+## Begrenzung der Anfragen [#rate-limits]
+
+Anfragen über MCP zählen zur eigenen Grenze des Tokens, und jedes Token darf pro Minute nur eine begrenzte Zahl von Werkzeugen aufrufen (standardmäßig 60). Ein Client über einer der beiden Grenzen bekommt einen Fehler und kann es kurz darauf erneut versuchen. Diese Grenze ist von Ihrer Anmeldung im Browser getrennt.
+
+## Self-Hosting [#self-hosting]
+
+Der Server ist standardmäßig eingeschaltet. Setzen Sie auf der API `MCP_ENABLED=false`, um ihn auszuschalten: `POST /v1/mcp` antwortet dann mit `404`, und `GET /v1/instance` meldet `features.mcp: false`. Der Bereich in den Einstellungen verschwindet damit. Siehe [Konfigurieren](/de/docs/self-hosting/configure).
+
+OAuth, das ChatGPT braucht, ist standardmäßig ausgeschaltet. Setzen Sie auf der API `MCP_OAUTH_ENABLED=true`, um es anzubieten. Es braucht eine `API_URL` mit `https`, und jeder Client kann sich damit selbst registrieren oder sich mit der `https`-Adresse eines Client ID Metadata Document ausweisen, wie MCP-Clients es erwarten. Die Einwilligung einer Person braucht trotzdem jeder. Bei einem Metadatendokument ruft die API die Angaben des Clients von dieser Adresse ab, zum Beispiel auf `chatgpt.com`. Sie braucht also ausgehendes HTTPS zur Website des Clients. Sie ruft nur öffentliche Adressen auf Port 443 ab, folgt keiner Weiterleitung, nimmt höchstens 5 KB an und behält das Dokument bis zu einer Stunde. Ist OAuth eingeschaltet, stellt die API die Dokumente zur Erkennung unter `/.well-known/oauth-protected-resource` und `/.well-known/oauth-authorization-server` bereit, und ein `401` von `POST /v1/mcp` verweist den Client darauf. Bei nur einem Hostnamen leiten Sie auch `/.well-known/oauth-*` an die API weiter. Der mitgelieferte Proxy macht das. Schalten Sie es wieder aus, kann sich kein Client mehr über OAuth verbinden oder den Server aufrufen. Früher verbundene Clients bleiben in den Einstellungen stehen, damit sie sich trennen lassen.
+
+## Verwandte Seiten [#related-pages]
+
+- [API-Tokens](/de/docs/settings-security-privacy/api-tokens)
+- [Einwilligung für den KI-Assistenten](/de/docs/settings-security-privacy/ai-assistant-consent)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)

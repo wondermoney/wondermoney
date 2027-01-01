@@ -1,7 +1,7 @@
 import { defineI18n } from 'fumadocs-core/i18n';
 import { i18nProvider, uiTranslations, type Translations } from 'fumadocs-ui/i18n';
 
-export const locales = ['en', 'pt', 'es', 'it'] as const;
+export const locales = ['en', 'pt', 'es', 'it', 'de'] as const;
 export type Locale = (typeof locales)[number];
 
 export const defaultLocale = 'en' satisfies Locale;
@@ -190,6 +190,48 @@ const uiStrings: Record<Exclude<Locale, typeof defaultLocale>, UiStrings> = {
     notFoundDescription: 'La pagina che cerchi non esiste.',
     notFoundLink: 'Torna alla documentazione',
   },
+  de: {
+    displayName: 'Deutsch',
+    search: 'Suchen',
+    searchPlaceholder: 'Suchen',
+    searchOpen: 'Suche öffnen',
+    searchClose: 'Suche schließen',
+    searchNoResult: 'Keine Ergebnisse',
+    searchFailed: 'Die Suche hat nicht geklappt',
+    toc: 'Auf dieser Seite',
+    tocInline: 'Auf dieser Seite',
+    tocNoHeadings: 'Keine Überschriften',
+    chooseLanguage: 'Sprache auswählen',
+    nextPage: 'Nächste Seite',
+    previousPage: 'Vorherige Seite',
+    themeToggle: 'Darstellung wechseln',
+    themeLight: 'Hell',
+    themeDark: 'Dunkel',
+    themeSystem: 'System',
+    codeBlockCopy: 'Code kopieren',
+    codeBlockCopied: 'Kopiert',
+    headingCopyAnchor: 'Link zum Abschnitt kopieren',
+    headingCopiedAnchor: 'Link kopiert',
+    pageActionsCopyMarkdown: 'Markdown kopieren',
+    pageActionsCopiedMarkdown: 'Markdown kopiert',
+    pageActionsOpen: 'Öffnen',
+    pageActionsOpenGitHub: 'In GitHub öffnen',
+    pageActionsOpenChatGPT: 'In ChatGPT öffnen',
+    pageActionsOpenClaude: 'In Claude öffnen',
+    pageActionsOpenCursor: 'In Cursor öffnen',
+    pageActionsOpenScira: 'In Scira AI öffnen',
+    pageActionsViewMarkdown: 'Markdown anzeigen',
+    sidebarOpen: 'Menü öffnen',
+    sidebarClose: 'Menü schließen',
+    sidebarCollapse: 'Menü einklappen',
+    imageClose: 'Schließen',
+    imageZoomIn: 'Vergrößern',
+    imageZoomOut: 'Verkleinern',
+    skipToContent: 'Zum Inhalt springen',
+    notFoundTitle: 'Seite nicht gefunden',
+    notFoundDescription: 'Diese Seite gibt es nicht.',
+    notFoundLink: 'Zurück zur Dokumentation',
+  },
 };
 
 function translated(strings: UiStrings): Partial<Translations> {
@@ -206,6 +248,7 @@ const translations = i18n
     pt: translated(uiStrings.pt),
     es: translated(uiStrings.es),
     it: translated(uiStrings.it),
+    de: translated(uiStrings.de),
   });
 
 export function getI18nProvider(locale: string) {

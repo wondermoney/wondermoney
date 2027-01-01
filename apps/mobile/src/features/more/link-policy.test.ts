@@ -89,7 +89,7 @@ describe('Help destination', () => {
     ['pt-PT', 'pt'],
     ['es', 'es'],
     ['en', 'en'],
-    ['de', 'en'],
+    ['de', 'de'],
     ['fr', 'en'],
     ['unknown', 'en'],
   ])('opens %s in the approved %s docs', (locale, expected) => {
@@ -110,7 +110,7 @@ describe("What's new destination", () => {
     ['pt-PT', 'pt'],
     ['es', 'es'],
     ['it', 'it'],
-    ['de', 'en'],
+    ['de', 'de'],
     ['fr', 'en'],
   ])('sends %s to the release pages in the %s docs', (locale, expected) => {
     expect(whatsNewUrl(locale)).toBe(`https://docs.wonder.money/${expected}/docs/whats-new`)
@@ -132,7 +132,7 @@ describe('self-hosting docs destination', () => {
     ['nl', selfHostingDocs.en],
     ['it', 'https://docs.wonder.money/it/docs/self-hosting'],
     ['fr', selfHostingDocs.en],
-    ['de', selfHostingDocs.en],
+    ['de', 'https://docs.wonder.money/de/docs/self-hosting'],
   ])('sends %s to its docs language', (locale, expected) => {
     expect(selfHostingDocsUrl(locale)).toBe(expected)
   })

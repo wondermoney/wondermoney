@@ -1,0 +1,246 @@
+---
+// "The best budgeting apps in Portugal": a short answer first, then the table of apps with the banks
+// they link here, their Portuguese and their price, what the banks' own apps do with accounts at
+// other banks, who each app suits and who it doesn't, what WonderMoney doesn't do, and the other
+// apps' own pages with the date they were read. Apps are alphabetical, never ranked. The facts and
+// their sources are in src/lib/portugalApps.ts. Server-rendered.
+import "@/styles/globals.css";
+import Header from "@/components/shared/Header";
+import Footer from "@/components/shared/Footer";
+import Layout from "@/layouts/Layout.astro";
+import StructuredData from "@/components/shared/StructuredData.astro";
+import CTABanner from "@/components/shared/CTABanner";
+import RoundupAppCard from "./roundup/RoundupAppCard.astro";
+import RoundupSources from "./roundup/RoundupSources.astro";
+import RoundupTable from "./roundup/RoundupTable.astro";
+import { comparisonCorrectionUrl, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
+import {
+  PORTUGAL_APPS_CITED,
+  PORTUGAL_APPS_LEFT_OUT,
+  PORTUGAL_APPS_MISSING,
+  PORTUGAL_APPS_NS,
+  PORTUGAL_APPS_ROWS,
+  PORTUGAL_BANK_APPS,
+  PORTUGAL_BANK_COUNT,
+  PORTUGAL_BANK_ROWS,
+  portugalAppListings,
+  portugalAppsCellKey,
+  portugalAppsLabelKey,
+  portugalAppsOldestChecked,
+  portugalBankCellKey,
+} from "@/lib/portugalApps";
+import { bankDirectoryPath, buildAlternateLinks, toLocalizedPath, type Lang, type RouteId } from "@/lib/routes";
+import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
+import { getTranslations } from "@/lib/translations";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const k = (key: string) => `lp.${PORTUGAL_APPS_NS}.${key}`;
+const routeId = "pageBestAppsPortugal";
+
+const title = t(k("metaTitle"));
+const description = t(k("metaDescription"));
+const url = `${SITE_URL}${toLocalizedPath(routeId, locale)}`;
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+const checked = portugalAppsOldestChecked();
+
+const toComparison = (comparison: ComparisonRouteId) => ({
+  href: toLocalizedPath(comparison, locale),
+  label: t(`lp.${getComparison(comparison).ns}.heroTitle`),
+});
+const comparisonLink = (comparison: ComparisonRouteId | null | undefined) => (comparison ? toComparison(comparison) : null);
+const related: ReadonlyArray<{ href: string; label: string }> = [
+  { href: bankDirectoryPath("PT", locale), label: t("learn.banks.titles.PT") },
+  ...(
+    [
+      { id: "pageBestBudgetingApps", title: "lp.bestBudgetingApps.heroTitle" },
+      { id: "pageYnabAlternatives", title: "lp.ynabAlternatives.heroTitle" },
+      { id: "pageSelfHostedApps", title: "lp.selfHostedApps.heroTitle" },
+    ] satisfies ReadonlyArray<{ id: RouteId; title: string }>
+  ).map(({ id, title: key }) => ({ href: toLocalizedPath(id, locale), label: t(key) })),
+];
+
+const apps = portugalAppListings();
+
+const notStated = t("lp.bestBudgetingApps.notStated");
+const cell = (key: string | null) =>
+  key ? { text: t(key, { count: PORTUGAL_BANK_COUNT }), stated: true } : { text: notStated, stated: false };
+const tableRows = PORTUGAL_APPS_ROWS.map((row) => ({
+  label: t(portugalAppsLabelKey(row)),
+  cells: apps.map((app) => cell(portugalAppsCellKey(app, row))),
+}));
+const bankRows = PORTUGAL_BANK_ROWS.map((row) => ({
+  label: t(k(`bankRows.${row}`)),
+  cells: PORTUGAL_BANK_APPS.map((app) => cell(portugalBankCellKey(app, row))),
+}));
+
+const sources = PORTUGAL_APPS_CITED.map((entry) => ({
+  name: entry.name,
+  link: comparisonLink(entry.routeId),
+  checkedOn: formatDate(entry.checked),
+  sources: entry.sources,
+}));
+
+const listFormat = new Intl.ListFormat(inLanguage(locale), { type: "conjunction" });
+const trademarkLines = [
+  t("lp.bestBudgetingApps.trademark", { names: listFormat.format(PORTUGAL_APPS_CITED.flatMap(({ name }) => name.split(", "))) }),
+];
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: pageNameFromTitle(title),
+    description,
+    url,
+    inLanguage: inLanguage(locale),
+    dateModified: checked,
+    author: { "@type": "Organization", name: "WonderMoney", url: SITE_URL },
+    about: apps.map((app) => ({
+      "@type": "SoftwareApplication",
+      name: app.name,
+      url: app.competitor?.url ?? SITE_URL,
+      applicationCategory: "FinanceApplication",
+    })),
+  },
+];
+
+const link = "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
+---
+
+<Layout
+  locale={locale}
+  title={title}
+  description={description}
+  canonicalUrl={url}
+  alternateLinks={buildAlternateLinks(routeId)}
+>
+  <Header locale={locale} client:load />
+  <main class="relative">
+    <section class="bg-background py-16 md:py-24">
+      <div class="mx-auto max-w-4xl px-6 lg:px-8">
+        <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
+          {t(k("heroTitle"))}
+        </h1>
+        <p class="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{t(k("heroSubtitle"))}</p>
+
+        <h2 id="portugal-answer" class="mt-10 text-2xl font-semibold tracking-tight text-foreground">{t(k("answerTitle"))}</h2>
+        <p class="mt-4 max-w-3xl text-base leading-7 text-ink-2">{t(k("answerBody"))}</p>
+        <dl class="mt-6 divide-y divide-border border-y border-border text-base leading-7">
+          {apps.map((app) => (
+            <div class="py-3 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <dt class="font-semibold text-foreground">{app.name}</dt>
+              <dd class="text-ink-2">{t(k(`apps.${app.key}.answer`))}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <p class="mt-8 max-w-3xl rounded-card border border-border bg-paper-2 p-4 text-sm leading-6 text-ink-2">
+          {t(k("disclosure"))}
+        </p>
+      </div>
+    </section>
+
+    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="portugal-table">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 id="portugal-table" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("tableTitle"))}</h2>
+        <p class="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">{t(k("tableSubtitle"), { date: formatDate(checked) })}</p>
+        <RoundupTable
+          caption={t(k("heroTitle"))}
+          featureLabel={t("lp.comparison.featureLabel")}
+          apps={apps.map((app) => app.name)}
+          rows={tableRows}
+        />
+        <div class="mt-6 max-w-3xl space-y-2 text-sm leading-6 text-ink-2">
+          {PORTUGAL_APPS_LEFT_OUT.map(({ key, routeId: comparison }) => {
+            const page = comparisonLink(comparison);
+            return (
+              <p>
+                {t(k(`leftOut.${key}`))}
+                {page && <>{" "}<a href={page.href} class={link}>{page.label}</a></>}
+              </p>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="portugal-banks">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 id="portugal-banks" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("banksTitle"))}</h2>
+        <p class="mt-3 max-w-3xl text-base leading-7 text-ink-2">{t(k("banksBody"))}</p>
+        <RoundupTable
+          caption={t(k("banksTitle"))}
+          featureLabel={t("lp.comparison.featureLabel")}
+          apps={PORTUGAL_BANK_APPS.map((app) => app.name)}
+          rows={bankRows}
+        />
+        <p class="mt-6 max-w-3xl text-sm leading-6 text-ink-2">{t(k("banksNote"))}</p>
+      </div>
+    </section>
+
+    <section class="bg-paper-2 py-16 md:py-20" aria-labelledby="portugal-texts">
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <h2 id="portugal-texts" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("textsTitle"))}</h2>
+        <div class="mt-8 grid gap-4 md:grid-cols-2">
+          {apps.map((app) => (
+            <RoundupAppCard
+              name={app.name}
+              heading="h3"
+              points={[
+                { label: t(k(app.competitor ? "chooseOther" : "chooseUs")), text: t(k(`apps.${app.key}.chooseIf`)) },
+                { label: t("lp.bestBudgetingApps.skipIfLabel"), text: t(k(`apps.${app.key}.skipIf`)) },
+              ]}
+              link={comparisonLink(app.competitor?.routeId ?? null)}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-background py-16 md:py-20">
+      <div class="mx-auto grid max-w-5xl gap-12 px-6 md:grid-cols-2 lg:px-8">
+        <div>
+          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{t(k("missingTitle"))}</h2>
+          <ul class="mt-4 space-y-2 text-base leading-7 text-ink-2">
+            {PORTUGAL_APPS_MISSING.map((key) => <li class="ml-5 list-disc">{t(key)}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{t("lp.shared.relatedFeatures.title")}</h2>
+          <ul class="mt-4 space-y-2 text-base leading-7">
+            {related.map(({ href, label }) => <li><a href={href} class={link}>{label}</a></li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <RoundupSources
+      locale={locale}
+      note={t(k("sourcesNote"))}
+      entries={sources}
+      correctionUrl={comparisonCorrectionUrl(url)}
+      trademarkLines={trademarkLines}
+    />
+
+    <section class="py-8 pb-16 md:pb-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <CTABanner
+          locale={locale}
+          headline={t("lp.comparison.ctaHeadline")}
+          description={t("lp.comparison.ctaBody")}
+          ctaText={t("lp.shared.ctaPrimary")}
+          demoPosition="roundup_banner"
+          client:idle
+        />
+      </div>
+    </section>
+  </main>
+  <Footer locale={locale} client:idle />
+  <StructuredData data={structuredData} />
+</Layout>

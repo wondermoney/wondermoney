@@ -1,0 +1,264 @@
+---
+title: Regeln
+description: Weisen Sie Transaktionen automatisch Kategorien und Schlagwörter zu, benennen Sie sie um oder blenden Sie sie aus. Sie sehen vor dem Speichern, was eine Regel erfasst, und können sie auf vorhandene Transaktionen anwenden.
+---
+
+Eine Regel sagt WonderMoney, was mit bestimmten Transaktionen geschehen soll, zum Beispiel: „Wenn die Beschreibung NETFLIX enthält, Kategorie Unterhaltung zuweisen“. Regeln gehören zum Haushalt: Alle darin sehen dieselbe Liste, und alle außer Mitgliedern mit der Rolle Betrachter können sie verwalten.
+
+## Wo Sie Regeln finden [#where-to-find-them]
+
+Im Web öffnen Sie **Einstellungen → Regeln**. Die Liste zeigt alle Regeln in der Reihenfolge, in der sie laufen, jeweils mit einer kurzen Zusammenfassung wie „Beschreibung enthält NETFLIX, Kategorie Unterhaltung zuweisen“ und einem Schalter zum Ein- und Ausschalten.
+
+- **Suchen** Sie nach dem Namen oder **filtern** Sie nach der Kategorie, die eine Regel zuweist, um eine Regel schnell zu finden.
+- **Sortieren** Sie, indem Sie eine Regel ziehen oder ihre Pfeile nach oben und unten nutzen. Leeren Sie vorher Suche und Filter: Die Reihenfolge gilt immer für die ganze Liste.
+- **Bearbeiten** oder **löschen** Sie eine Regel in ihrer Zeile. Was sie schon geändert hat, bleibt nach dem Löschen bestehen.
+
+In der mobilen App zeigt **Einstellungen → Regeln** ab Version 1.0.31 dieselbe Liste und funktioniert genauso: Regeln erstellen, bearbeiten, suchen, ein- und ausschalten und auf vorhandene Transaktionen anwenden. Um die Reihenfolge zu ändern, öffnen Sie das Menü einer Regel und wählen **Nach oben verschieben** oder **Nach unten verschieben**. Leeren Sie vorher die Suche. Steht bei einer Regel **In der Web-App bearbeiten**, verwendet sie etwas, das Ihre Version der App noch nicht kennt: Aktualisieren Sie die App oder bearbeiten Sie die Regel im Web. Den Filter nach Kategorie, Export, Import und die vollständige Liste der Regelvorlagen gibt es im Web. Frühere Versionen erstellen eine Regel nur aus einer Transaktion, mit **Regel erstellen**, bearbeiten nur einfache Regeln und können die Reihenfolge nicht ändern.
+
+## Eine Regel erstellen [#create-a-rule]
+
+Wählen Sie **Regel erstellen** oder beginnen Sie bei einer Transaktion: Öffnen Sie ihr Menü, wählen Sie **Bearbeiten** und dann **Regel erstellen**. Händler (oder Beschreibung, wenn es keinen Händler gibt) und aktuelle Kategorie der Transaktion sind dann schon ausgefüllt.
+
+Eine Regel besteht aus:
+
+- **Bedingungen.** Jede vergleicht ein Feld der Transaktion:
+  - **Beschreibung** oder **Händler**: enthält, enthält nicht, ist, beginnt mit, endet mit. Großschreibung, Akzente und überzählige Leerzeichen spielen keine Rolle. Bei der Beschreibung können Sie den angezeigten Text oder den Originaltext der Bank vergleichen.
+  - **Betrag**: ist gleich, ist höher als, ist mindestens, ist niedriger als, ist höchstens oder liegt zwischen zwei Beträgen. Beträge werden ohne Vorzeichen verglichen. Um Eingang und Ausgang zu unterscheiden, fügen Sie eine Bedingung für die **Richtung** hinzu.
+  - **Konto**, **Kategorie** (auch „Ohne Kategorie“), **Transaktionsart** und **Währung**: ist eines von oder ist keines von den Werten, die Sie auswählen.
+- **Alle Bedingungen oder mindestens eine.** Eine Regel kann bis zu 20 Bedingungen haben.
+- **Aktionen**: Kategorie zuweisen, Händler festlegen (auswählen oder einen neuen Namen eingeben), Beschreibung ersetzen, Notiz hinzufügen (nur wo noch keine steht), Schlagwörter zuweisen, als geprüft markieren oder die Transaktion ausblenden. Jede Art von Aktion kann in einer Regel einmal vorkommen.
+- **Nach dieser Regel aufhören.** Erfasst die Regel eine Transaktion, werden die Regeln darunter nicht mehr darauf angewendet.
+
+Ein Haushalt kann bis zu 200 Regeln haben.
+
+## Vorgeschlagene Regeln [#rule-suggestions]
+
+Wenn Sie immer wieder dieselbe Art von Transaktion korrigieren, bietet WonderMoney eine Regel an, die das für Sie übernimmt. Haben Sie die Kategorie einer Transaktion selbst geändert, im Web oder in der App, und damit innerhalb von 90 Tagen drei ähnlichen Transaktionen diese Kategorie gegeben, fragt WonderMoney: „Transaktionen wie dieser immer die Kategorie Lebensmittel zuweisen?“
+
+- **Wie diese** heißt: derselbe Händler oder derselbe Anfang der Beschreibung, ohne Referenzen und Zahlen. „TRF MB WAY 912345678 JOAO“ und „TRF MB WAY 913333333 ANA“ beginnen beide mit „TRF MB WAY“. Der Vorspann einer Kartenzahlung wie „COMPRA 1192“ wird übersprungen, „COMPRA 1192 CONTINENTE“ zählt also als „CONTINENTE“.
+- Ändern Sie mehrere Transaktionen auf einmal, zählt jede davon, und jede Transaktion zählt einmal.
+- Nur Ihre eigenen Änderungen zählen. Änderungen anderer Mitglieder, ein von Ihnen bestätigter Vorschlag des Assistenten und Kategorien aus einer Regel, aus gelernter Zuordnung oder aus einem Import zählen nicht. Transaktionen auf privaten Konten, die Sie nicht sehen können, zählen nie.
+- Wählen Sie **Regel erstellen**, um das fertig ausgefüllte Formular mit seiner Vorschau zu öffnen, und prüfen Sie es vor dem Speichern. Mit **Nicht mehr vorschlagen** beenden Sie diesen Vorschlag für immer. Tun Sie keines von beidem, kann er beim nächsten Mal wiederkommen.
+
+Es kommt kein Vorschlag, wenn eine aktive Regel diesen Transaktionen die Kategorie schon zuweist oder wenn WonderMoney sie bereits an der Kategorie erkennt, die Sie für ihren Händler gewählt haben. Diese gelernte Kategorie gilt nur, wenn die Beschreibung einer neuen Transaktion genau der Name des Händlers ist. Steht mehr darin, wird deshalb trotzdem eine Regel vorgeschlagen.
+
+## Vorschau vor dem Speichern [#preview-before-you-save]
+
+Beim Bearbeiten zeigt die Vorschau neben dem Formular, wie viele Ihrer Transaktionen die Regel erfasst, wie viele davon sie ändern würde, und die 50 neuesten Treffer (in der mobilen App 5) mit der jeweiligen Änderung. Kurz nachdem Sie aufhören zu tippen, wird sie aktualisiert.
+
+Die Vorschau betrachtet die Regel für sich allein und umfasst die Transaktionen des Haushalts, die Sie sehen können, auch ausgeblendete. Private Konten, die Sie nicht sehen können, zeigt sie nie. Bei einem Treffer kann **Keine Änderung** stehen, wenn die Transaktion diese Werte schon hat oder Sie den Wert selbst festgelegt haben (siehe unten).
+
+Das Speichern einer Regel ändert Ihre vorhandenen Transaktionen nicht. Um auch sie zu ändern, wenden Sie die Regel an (siehe unten).
+
+Ein Händler oder eine Beschreibung aus einer Regel bleibt, wenn die Bank die Transaktion noch einmal liefert, genau wie ein selbst festgelegter Wert. Werden Regeln später angewendet, kann sich der Wert trotzdem ändern. Auch wenn Sie die Regel löschen, kommen Händler und Beschreibung der Bank bei schon geänderten Transaktionen nicht zurück.
+
+## Regeln auf vorhandene Transaktionen anwenden [#apply-rules-to-existing-transactions]
+
+Nachdem Sie eine aktive Regel gespeichert haben, prüft WonderMoney, wie viele Ihrer vorhandenen Transaktionen sie ändern würde. Gibt es welche, steht dort **Auf N Transaktionen anwenden**. Bestätigen Sie, um die Regel anzuwenden, oder wählen Sie **Nicht jetzt**, um alles zu lassen, wie es ist.
+
+Um alle aktiven Regeln auf Ihre vorhandenen Transaktionen anzuwenden (etwa nach einer neuen Reihenfolge), wählen Sie unter **Einstellungen → Regeln** die Option **Auf Transaktionen anwenden**. Die Regeln laufen dann von oben nach unten, wie bei neuen Transaktionen.
+
+- Geändert werden genau so viele, wie beim Bestätigen angegeben sind.
+- Das Anwenden läuft im Hintergrund: Der Dialog zeigt den Fortschritt, und Sie können ihn schließen. Ist alles fertig, sagt eine Meldung, wie viele Transaktionen sich geändert haben.
+- Erfasst werden die Transaktionen des Haushalts, die Sie sehen können, auch ausgeblendete, aber keine gelöschten und keine auf privaten Konten, die Sie nicht sehen können. Alles unter „Was Regeln nie ändern“ gilt auch hier.
+- Wenden Sie dieselbe Regel noch einmal an, ändert sich nichts mehr. Jede Änderung steht im Verlauf der Transaktion.
+- In jedem Haushalt läuft das nur einmal zur selben Zeit: Warten Sie, bis ein Durchgang fertig ist, bevor Sie den nächsten starten.
+
+## Was Regeln nie ändern [#what-rules-never-change]
+
+- Alles, was Sie selbst festgelegt haben: eine gewählte Kategorie, einen bearbeiteten Händler oder eine bearbeitete Beschreibung und Ihre Notizen. Die Regel zählt trotzdem als Treffer, lässt diese Felder aber in Ruhe.
+- Die Transaktionsart. Nur die Zuordnung von Umbuchungen macht aus einer Transaktion eine Umbuchung.
+- Transaktionen auf Konten, die das Mitglied hinter der Regel nicht bearbeiten darf. Eine Regel handelt für das Mitglied, das zuletzt ihre Bedingungen, ihre Aktionen oder die Wahl zwischen allen und mindestens einer Bedingung geändert oder sie wieder eingeschaltet hat. Sie wirkt nur auf Transaktionen, die dieses Mitglied sehen und bearbeiten kann, also nie auf private Konten, die ihm verborgen sind oder die es nur ansehen kann. Eine Regel umzubenennen, sie auszuschalten oder **Nach dieser Regel aufhören** zu ändern, lässt das Mitglied unverändert. Eine Regel kann nur Konten nennen, die Sie bearbeiten dürfen. Nennt sie ein anderes, können Sie deshalb keine der erstgenannten Änderungen vornehmen.
+
+## Reihenfolge [#order]
+
+Regeln laufen von oben nach unten. Jede betrachtet die Transaktion so, wie sie angekommen ist, und nicht so, wie frühere Regeln sie hinterlassen haben. Legen zwei Regeln dasselbe Feld fest, gilt die untere. Schlagwörter aus mehreren Regeln kommen zusammen. Schalten Sie **Nach dieser Regel aufhören** ein, damit die Regeln darunter bei den erfassten Transaktionen nicht mehr laufen.
+
+## Regeln exportieren und importieren [#export-and-import-rules]
+
+Wählen Sie oben unter **Einstellungen → Regeln** die Option **Exportieren**, um die Regeln des Haushalts als JSON-Datei herunterzuladen. Mit **Importieren** laden Sie eine: WonderMoney prüft zuerst die Datei und zeigt, was passieren würde, bevor sich etwas ändert.
+
+Die Datei enthält keine internen IDs. Eine Regel nennt, worauf sie sich bezieht: Konten, Händler und Schlagwörter mit ihrem Namen, eine vorgegebene Kategorie mit ihrem Schlüssel (dem ursprünglichen Namen, etwa `FOOD`) und eine eigene Kategorie mit ihrem Namen. So lässt sie sich auf eine andere Instanz übertragen. Konten, die Sie nicht sehen können, und gespeicherte Händler, die Ihnen nicht angezeigt werden, fehlen. Ersetzen Sie die Regeln mit dieser Datei, kann deshalb die Regel eines anderen Mitglieds verloren gehen.
+
+```json
+{
+  "format": "wondermoney-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Streaming",
+      "active": true,
+      "match": "all",
+      "stopProcessing": false,
+      "conditions": [
+        { "field": "merchant", "operator": "contains", "value": "netflix" },
+        { "field": "account", "operator": "in", "values": ["Current account"] },
+        { "field": "category", "operator": "in", "values": [{ "system": "ENTERTAINMENT" }] }
+      ],
+      "actions": [
+        { "type": "set_category", "category": { "name": "Streaming" } },
+        { "type": "set_merchant", "merchant": "Netflix" },
+        { "type": "add_tags", "tags": ["Subscriptions"] }
+      ]
+    }
+  ]
+}
+```
+
+- Eine Kategorie ist `{ "system": "FOOD" }` für eine vorgegebene, `{ "name": "Streaming" }` für eine eigene oder `"uncategorized"`.
+- Die Namen von Konten, Händlern und Schlagwörtern müssen zu den Namen in dem Haushalt passen, in den Sie importieren.
+- Die Datei darf bis zu 1.000 Regeln enthalten und höchstens 1 MB groß sein. Die Grenze von 200 Regeln pro Haushalt gilt weiterhin.
+
+**Arten des Imports.** *Behalten und ergänzen* lässt die vorhandenen Regeln stehen und hängt die der Datei an. *Alle ersetzen* entfernt die vorhandenen und behält nur die der Datei, sobald die ganze Datei geprüft ist. Schlägt der Import fehl, bleibt die Liste, wie sie war. In beiden Fällen bestätigen Sie vorher.
+
+**Die Prüfung vorab.** Bevor etwas gespeichert wird, zeigt der Import, welche Regeln er erstellt, welche er überspringt, weil es schon eine mit diesem Namen gibt, und welche Bezüge er nicht gefunden hat. Dann gilt:
+
+- Eine fehlende eigene Kategorie kann erstellt werden, wenn Sie das Kästchen anhaken.
+- Eine Regel mit einem Konto, das es in diesem Haushalt nicht gibt oder das Sie nicht bearbeiten dürfen, wird ausgeschaltet und ohne die Bedingung zu diesem Konto importiert.
+- Eine Regel mit einer fehlenden vorgegebenen Kategorie oder einem fehlenden Schlagwort wird übersprungen.
+
+Eine Datei, die kein Export von WonderMoney-Regeln ist, größer als 1 MB ist oder mehr als 1.000 Regeln enthält, wird abgelehnt, und eine Meldung nennt den Grund.
+
+## Regelvorlagen für Ihr Land [#rule-presets-for-your-country]
+
+WonderMoney bringt kurze Listen mit Regeln für bekannte Geschäfte und Versorger in Portugal, Spanien, Italien, Brasilien sowie Großbritannien und den USA mit. Häufige Händler bekommen so vom ersten Tag an eine Kategorie.
+
+- **Wo sie angeboten werden.** Am Ende des Einstiegs und oben unter **Einstellungen → Regeln** bietet WonderMoney die Vorlage an, die zu Ihnen passt. Es richtet sich zuerst nach den Ländern Ihrer Bankanbindungen, dann nach Ihrer Sprache und der Region Ihres Browsers oder Geräts und dann nach Ihrer Währung. Im Web zeigt **Regelvorlagen** oben unter **Einstellungen → Regeln** alle Vorlagen. Die mobile App bietet die passende auf ihrem Bildschirm „Regeln“ an.
+- **Nichts kommt von selbst hinzu.** Das Angebot öffnet eine Vorschau mit jeder Regel der Vorlage und dem, was sie festlegt. Hinzugefügt werden Regeln erst, wenn Sie **N Regeln hinzufügen** wählen, und zwar hinter Ihren eigenen. **Nicht jetzt** blendet das Angebot aus.
+- **Zweimal hinzufügen ändert nichts.** Eine Regel der Vorlage wird übersprungen, wenn Sie schon eine mit diesem Namen haben. Fügen Sie eine Vorlage noch einmal hinzu, auch nachdem Sie einige ihrer Regeln gelöscht haben, kommt nur hinzu, was fehlt.
+- **Was eine Vorlage darf.** Eine Regel aus einer Vorlage legt nur Kategorie, Händler oder Beschreibung fest. Weist sie eine Kategorie für Ausgaben zu, gilt sie nur für Ausgänge. Weist sie eine für Einnahmen zu, wie die Regel für das Gehalt in der italienischen Vorlage, gilt sie nur für Eingänge. Eine Vorlage macht aus einer Transaktion nie eine Umbuchung, blendet nie eine aus, gibt Einnahmen nie eine Kategorie für Ausgaben und leitet eine Kategorie nie aus einem Zahlungsweg wie MB WAY, PIX, Bizum, SEPA oder einer Überweisung ab, denn dort fließt Geld in beide Richtungen. Ein Test prüft das bei jeder Vorlage, bevor sie erscheint.
+- Nachdem Sie eine Vorlage hinzugefügt haben, können Sie ihre Regeln auf Ihre vorhandenen Transaktionen anwenden (siehe oben) und sie wie jede andere Regel bearbeiten oder löschen.
+
+Jede Regel vergleicht die ursprüngliche Beschreibung der Bank, ohne auf Großschreibung und Akzente zu achten. Die Vorlagen enthalten:
+
+{/* rule-presets:start (generated by scripts/rule-presets.mjs; do not edit by hand) */}
+
+### Portugal (`pt-PT`, 19 Regeln) [#portugal-pt-pt-19-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| Continente | „Continente“ | Lebensmittel | Continente |
+| Pingo Doce | „Pingo Doce“ | Lebensmittel | Pingo Doce |
+| Lidl | „Lidl“ | Lebensmittel | Lidl |
+| Auchan | „Auchan“ | Lebensmittel | Auchan |
+| Intermarché | „Intermarché“ | Lebensmittel | Intermarché |
+| Minipreço | „Minipreço“ | Lebensmittel | Minipreço |
+| Mercadona | „Mercadona“ | Lebensmittel | Mercadona |
+| EDP Comercial | „EDP Comercial“ | Strom | EDP |
+| Galp Electricidade | „Galp Electricidade“ | Strom | Galp |
+| Vodafone | „Vodafone“ | TV, Telefon und Internet | Vodafone |
+| Via Verde | „Via Verde“ | Kfz-Wartung | Via Verde |
+| Metropolitano de Lisboa | „Metropolitano de Lisboa“ | Bus und Bahn | Metropolitano de Lisboa |
+| Metro do Porto | „Metro do Porto“ | Bus und Bahn | Metro do Porto |
+| Comboios de Portugal | „Comboios de Portugal“ | Bus und Bahn | CP - Comboios de Portugal |
+| Glovo | „Glovo“ | Lieferdienste | Glovo |
+| Uber Eats | „Uber Eats“ | Lieferdienste | Uber Eats |
+| Netflix | „Netflix“ | Streaming | Netflix |
+| Spotify | „Spotify“ | Streaming | Spotify |
+| Farmácia | „Farmácia“ | Gesundheit | — |
+
+### Spanien (`es-ES`, 18 Regeln) [#spain-es-es-18-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| Mercadona | „Mercadona“ | Lebensmittel | Mercadona |
+| Carrefour | „Carrefour“ | Lebensmittel | Carrefour |
+| Lidl | „Lidl“ | Lebensmittel | Lidl |
+| Eroski | „Eroski“ | Lebensmittel | Eroski |
+| Alcampo | „Alcampo“ | Lebensmittel | Alcampo |
+| Iberdrola | „Iberdrola“ | Strom | Iberdrola |
+| Endesa | „Endesa“ | Strom | Endesa |
+| Movistar | „Movistar“ | TV, Telefon und Internet | Movistar |
+| Vodafone | „Vodafone“ | TV, Telefon und Internet | Vodafone |
+| Yoigo | „Yoigo“ | TV, Telefon und Internet | Yoigo |
+| Renfe | „Renfe“ | Bus und Bahn | Renfe |
+| Metro de Madrid | „Metro de Madrid“ | Bus und Bahn | Metro de Madrid |
+| Glovo | „Glovo“ | Lieferdienste | Glovo |
+| Just Eat | „Just Eat“ | Lieferdienste | Just Eat |
+| Uber Eats | „Uber Eats“ | Lieferdienste | Uber Eats |
+| Netflix | „Netflix“ | Streaming | Netflix |
+| Spotify | „Spotify“ | Streaming | Spotify |
+| Farmacia | „Farmacia“ | Gesundheit | — |
+
+### Italien (`it-IT`, 23 Regeln) [#italy-it-it-23-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| Esselunga | „Esselunga“ | Lebensmittel | Esselunga |
+| Conad | „Conad“ | Lebensmittel | Conad |
+| Eurospin | „Eurospin“ | Lebensmittel | Eurospin |
+| Lidl | „Lidl“ | Lebensmittel | Lidl |
+| Carrefour | „Carrefour“ | Lebensmittel | Carrefour |
+| Enel Energia | „Enel Energia“ | Strom | Enel Energia |
+| Vodafone | „Vodafone“ | TV, Telefon und Internet | Vodafone |
+| WindTre | „Wind Tre“ | TV, Telefon und Internet | WindTre |
+| Iliad | „Iliad“ | TV, Telefon und Internet | Iliad |
+| Fastweb | „Fastweb“ | TV, Telefon und Internet | Fastweb |
+| Trenitalia | „Trenitalia“ | Bus und Bahn | Trenitalia |
+| Telepass | „Telepass“ | Kfz-Wartung | Telepass |
+| Enilive | „Enilive“ | Tanken | Enilive |
+| Tamoil | „Tamoil“ | Tanken | Tamoil |
+| Glovo | „Glovo“ | Lieferdienste | Glovo |
+| Deliveroo | „Deliveroo“ | Lieferdienste | Deliveroo |
+| Just Eat | „Just Eat“ | Lieferdienste | Just Eat |
+| Netflix | „Netflix“ | Streaming | Netflix |
+| Spotify | „Spotify“ | Streaming | Spotify |
+| Farmacia | „Farmacia“ | Gesundheit | — |
+| Modello F24 | „F24“ | — | Modello F24 |
+| pagoPA | „pagoPA“ | — | pagoPA |
+| Stipendio | „Stipendio“ | Gehalt | — |
+
+### Brasilien (`pt-BR`, 14 Regeln) [#brazil-pt-br-14-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| Carrefour | „Carrefour“ | Lebensmittel | Carrefour |
+| Pão de Açúcar | „Pão de Açúcar“ | Lebensmittel | Pão de Açúcar |
+| Assaí Atacadista | „Assaí Atacadista“ | Lebensmittel | Assaí Atacadista |
+| Atacadão | „Atacadão“ | Lebensmittel | Atacadão |
+| CPFL | „CPFL“ | Strom | CPFL |
+| Cemig | „Cemig“ | Strom | Cemig |
+| Sabesp | „Sabesp“ | Wasser | Sabesp |
+| Comgás | „Comgás“ | Gas | Comgás |
+| iFood | „iFood“ | Lieferdienste | iFood |
+| Rappi | „Rappi“ | Lieferdienste | Rappi |
+| Netflix | „Netflix“ | Streaming | Netflix |
+| Spotify | „Spotify“ | Streaming | Spotify |
+| Drogasil | „Drogasil“ | Gesundheit | Drogasil |
+| Droga Raia | „Droga Raia“ | Gesundheit | Droga Raia |
+
+### Großbritannien und USA (`en`, 23 Regeln) [#united-kingdom-and-united-states-en-23-rules]
+
+| Regel | Beschreibung enthält | Kategorie | Händler |
+| --- | --- | --- | --- |
+| Tesco | „Tesco“ aber nicht „Bank“, „Mobile“ | Lebensmittel | Tesco |
+| Sainsbury's | „Sainsbury“ aber nicht „Bank“ | Lebensmittel | Sainsbury's |
+| Asda | „Asda“ | Lebensmittel | Asda |
+| Morrisons | „Morrisons“ | Lebensmittel | Morrisons |
+| Waitrose | „Waitrose“ | Lebensmittel | Waitrose |
+| Lidl | „Lidl“ | Lebensmittel | Lidl |
+| Kroger | „Kroger“ | Lebensmittel | Kroger |
+| Whole Foods | „Whole Foods“ | Lebensmittel | Whole Foods |
+| Trader Joe's | „Trader Joe“ | Lebensmittel | Trader Joe's |
+| Thames Water | „Thames Water“ | Wasser | Thames Water |
+| Virgin Media | „Virgin Media“ | TV, Telefon und Internet | Virgin Media |
+| Comcast | „Comcast“ | TV, Telefon und Internet | Comcast |
+| Verizon | „Verizon“ | TV, Telefon und Internet | Verizon |
+| TfL Travel | „TfL Travel“ | Bus und Bahn | Transport for London |
+| Trainline | „Trainline“ | Bus und Bahn | Trainline |
+| Deliveroo | „Deliveroo“ | Lieferdienste | Deliveroo |
+| Uber Eats | „Uber Eats“ | Lieferdienste | Uber Eats |
+| DoorDash | „DoorDash“ | Lieferdienste | DoorDash |
+| Just Eat | „Just Eat“ | Lieferdienste | Just Eat |
+| Netflix | „Netflix“ | Streaming | Netflix |
+| Spotify | „Spotify“ | Streaming | Spotify |
+| Boots | „Boots“ | Gesundheit | Boots |
+| Walgreens | „Walgreens“ | Gesundheit | Walgreens |
+
+{/* rule-presets:end */}
+
+## Weitere Seiten [#related-links]
+
+- [Kategorien zuweisen](/de/docs/accounts-transactions/categorize-transactions)
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Kategorien verwalten](/de/docs/settings-security-privacy/manage-categories)

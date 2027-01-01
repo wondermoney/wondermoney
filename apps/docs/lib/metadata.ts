@@ -11,6 +11,7 @@ export const localizedSiteDescription: Record<Locale, string> = {
   pt: 'Guias e documentação de suporte para gerires o teu dinheiro com o WonderMoney.',
   es: 'Guías y documentación de soporte para gestionar tu dinero con WonderMoney.',
   it: 'Guide e documentazione di supporto per gestire i tuoi soldi con WonderMoney.',
+  de: 'Anleitungen und Hilfe rund um Ihr Geld mit WonderMoney.',
 };
 
 export const localizedDocumentationLabel: Record<Locale, string> = {
@@ -18,6 +19,7 @@ export const localizedDocumentationLabel: Record<Locale, string> = {
   pt: 'Documentação',
   es: 'Documentación',
   it: 'Documentazione',
+  de: 'Dokumentation',
 };
 
 export function absoluteUrl(path: string): string {

@@ -6,14 +6,25 @@ import { ROUNDUP_TABLE_ROWS, roundupApps, roundupCellKey } from "@/lib/bestBudge
 import { COMPARISONS, getComparison, type ComparisonRouteId } from "@/lib/comparisons"
 import { SUPPORTED_LANGS } from "@/lib/i18nLocale"
 import { selfHostingDocsUrl, ynabImportDocsUrl } from "@/lib/openSource"
-import { toLocalizedPath } from "@/lib/routes"
+import {
+	PORTUGAL_APPS,
+	PORTUGAL_APPS_CITED,
+	PORTUGAL_APPS_LEFT_OUT,
+	PORTUGAL_APPS_ROWS,
+	PORTUGAL_BANK_APPS,
+	PORTUGAL_BANK_ROWS,
+	portugalAppListings,
+} from "@/lib/portugalApps"
+import { bankDirectoryPath, toLocalizedPath } from "@/lib/routes"
 import { SELF_HOSTED_COMPETITORS, SELF_HOSTED_ROWS, selfHostedListings } from "@/lib/selfHostedApps"
 import { inLanguage } from "@/lib/structuredData"
 import { getTranslations } from "@/lib/translations"
 import { YNAB_ALTERNATIVES, YNAB_ALTERNATIVES_LEFT_OUT, YNAB_ALTERNATIVES_ROWS, ynabAlternativeListings } from "@/lib/ynabAlternatives"
+import BankDirectoryPage from "./BankDirectoryPage.astro"
 import BestBudgetingAppsPage from "./BestBudgetingAppsPage.astro"
 import ComparisonPage from "./ComparisonPage.astro"
 import FeaturePage from "./FeaturePage.astro"
+import PortugalAppsPage from "./PortugalAppsPage.astro"
 import SelfHostedAppsPage from "./SelfHostedAppsPage.astro"
 import TopLevelPage from "./TopLevelPage.astro"
 import YnabAlternativesPage from "./YnabAlternativesPage.astro"
@@ -194,5 +205,47 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		for (const routeId of ["compareYnab", "pageBestBudgetingApps", "pageBudgetApp"] as const) {
 			expect(html, routeId).toContain(`href="${toLocalizedPath(routeId, locale)}"`)
 		}
+	})
+
+	it("prints the Portugal page with every app, bank app, row and source", async () => {
+		const t = getTranslations(locale)
+		const html = await container.renderToString(PortugalAppsPage, { props: { locale } })
+
+		expect(html).not.toMatch(/\{\{\s*\w+\s*\}\}/)
+		expect(html).not.toMatch(/>\s*lp\.\w+/)
+		const names = portugalAppListings().map(({ name }) => name)
+		const tables = [
+			{ names, rows: PORTUGAL_APPS_ROWS.length, notStated: PORTUGAL_APPS.flatMap(({ notStated }) => notStated).length },
+			{
+				names: PORTUGAL_BANK_APPS.map(({ name }) => name),
+				rows: PORTUGAL_BANK_ROWS.length,
+				notStated: PORTUGAL_BANK_APPS.flatMap(({ notStated }) => notStated).length,
+			},
+		]
+		const markup = html.match(/<table[\s\S]*?<\/table>/gu) ?? []
+		expect(markup).toHaveLength(tables.length)
+		tables.forEach((expected, index) => {
+			const table = markup[index]!
+			expect(texts(table, /<th scope="col"[^>]*>([\s\S]*?)<\/th>/gu).slice(1)).toEqual(expected.names)
+			expect(texts(table, /<td[^>]*>([\s\S]*?)<\/td>/gu).filter((text) => text !== "")).toHaveLength(expected.names.length * expected.rows)
+			expect(texts(table, /<td class="[^"]*text-muted-foreground"[^>]*>([\s\S]*?)<\/td>/gu)).toHaveLength(expected.notStated)
+		})
+		for (const { url } of PORTUGAL_APPS_CITED.flatMap(({ sources }) => sources)) expect(html).toContain(`href="${url}"`)
+		for (const { key } of PORTUGAL_APPS_LEFT_OUT) expect(decode(html)).toContain(t(`lp.portugalApps.leftOut.${key}`))
+
+		const page = jsonLd(html).find((entry) => entry["@type"] === "WebPage")
+		expect(page).toMatchObject({ url: `https://wonder.money${toLocalizedPath("pageBestAppsPortugal", locale)}` })
+		expect((page?.about as Array<{ name: string }>).map(({ name }) => name)).toEqual(names)
+	})
+
+	it("links the Portugal page from the Europe roundup and the Portuguese banks, and back", async () => {
+		const link = `href="${toLocalizedPath("pageBestAppsPortugal", locale)}"`
+		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
+		expect(await container.renderToString(BankDirectoryPage, { props: { locale, country: "PT" } })).toContain(link)
+		expect(await container.renderToString(BankDirectoryPage, { props: { locale, country: "ES" } })).not.toContain(link)
+
+		const html = await container.renderToString(PortugalAppsPage, { props: { locale } })
+		expect(html).toContain(`href="${toLocalizedPath("pageBestBudgetingApps", locale)}"`)
+		expect(html).toContain(`href="${bankDirectoryPath("PT", locale)}"`)
 	})
 })
