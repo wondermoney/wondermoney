@@ -97,6 +97,19 @@ describe('rule presets', () => {
     expect((await read())?.preset).toBeFalsy();
   });
 
+  it.each([{ name: 'Weekly groceries' }, { stopProcessing: true }])('keeps preset priority after a metadata edit %j', async (changes) => {
+    await seedSystemCategories();
+    const household = await seedHousehold(db.em());
+    await install(household.appuser, 'pt-PT');
+    const [rule] = await liveRules(household);
+    const ruleKey = rule!.ruleKey;
+    await db.em().nativeUpdate(Rule, { ruleKey }, changes);
+    const single = await loadSingleRule(db.em(), household.tenant.tenantKey, ruleKey);
+    const all = await loadRuleSet(db.em(), household.tenant.tenantKey);
+    expect(single).toMatchObject({ preset: true, stopProcessing: changes.stopProcessing ?? false });
+    expect(all.find((row) => row.ruleKey === ruleKey)).toEqual(single);
+  });
+
   it('only ever sets a selectable category: spending on money out, income on money in', async () => {
     await seedSystemCategories();
     const em = db.em();

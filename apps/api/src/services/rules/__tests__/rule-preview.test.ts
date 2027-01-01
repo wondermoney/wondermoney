@@ -6,6 +6,7 @@ import { addAccount, addCategory, addMerchant, addPartner, addTransaction, type 
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
+import { Category } from '@entity/Category';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
@@ -128,6 +129,33 @@ describe('previewRule', () => {
       expect(keys.sort()).toEqual([plain, hidden, alreadyStreaming, userChosen].map((row) => row.transactionKey).sort());
       expect(result.transactions.find((row) => row.transactionKey === plain.transactionKey)?.changes).toEqual({ categoryKey: streaming.categoryKey });
       expect(result.transactions.find((row) => row.transactionKey === userChosen.transactionKey)?.changes).toEqual({});
+    });
+
+    it('previews the same empty categories a ready-made rule fills, even with a different name and stop flag', async () => {
+      const { owner } = await households();
+      const personal = await addCategory(db.em(), owner, 'Medicines');
+      const em = db.em();
+      const health = em.create(Category, { isSystemCategory: true, name: 'HEALTH' }, { partial: true });
+      await em.flush();
+      const merchant = await addMerchant(db.em(), owner, 'Farmacia');
+      const payment = { amount: -17, date: new Date('2026-07-12T12:00:00Z'), merchant, status: 'BOOKED' as const };
+      const categorized = await addTransaction(db.em(), owner, { ...payment, category: personal });
+      const empty = await addTransaction(db.em(), owner, payment);
+      const draft: RuleDraft = {
+        actions: [{ categoryId: health.categoryKey, type: 'set_category' }],
+        conditions: [{ field: 'direction', operator: 'is', value: 'out' }, { field: 'description', operator: 'contains', source: 'raw', value: 'Farmacia' }],
+        match: 'all',
+      };
+
+      const result = await preview(owner, owner.appuser, draft);
+      expect(result).toMatchObject({ changeCount: 1, matchCount: 2 });
+      expect(result.transactions.find((row) => row.transactionKey === categorized.transactionKey)?.changes).toEqual({});
+      expect(result.transactions.find((row) => row.transactionKey === empty.transactionKey)?.changes).toEqual({ categoryKey: health.categoryKey });
+
+      em.create(Rule, { actions: draft.actions, active: true, conditions: draft.conditions, match: RuleMatchMode.ALL, name: 'My pharmacy', ownerAppuserKey: owner.appuser, position: 0, stopProcessing: true, tenantKey: owner.tenant, version: 1 }, { partial: true });
+      await em.flush();
+      const applied = await applyRulesToTransactions(db.em(), owner.tenant.tenantKey, [categorized.transactionKey, empty.transactionKey]);
+      expect(applied).toMatchObject([{ changes: { category: { categoryKey: health.categoryKey } }, transactionKey: empty.transactionKey }]);
     });
 
     it('reports exactly the changes applying the saved rule then makes', async () => {
