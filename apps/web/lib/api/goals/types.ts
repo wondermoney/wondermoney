@@ -258,6 +258,8 @@ export interface HeldInBudget {
 /** The most goals can still pay toward a transaction, by currency: each is the whole of what is left. */
 export interface GoalLeftToPayResponse {
   amounts: { currency: string; max: number }[];
+  /** False when what a goal paid can't be told any longer: nothing more can be paid then. */
+  isComplete: boolean;
 }
 
 export interface GetAvailableToAssignResponse {
