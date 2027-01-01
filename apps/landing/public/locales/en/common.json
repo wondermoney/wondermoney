@@ -11718,7 +11718,8 @@
       },
       "leftOut": {
         "compareMonarch": "Monarch Money isn't on this list: it's available in the United States and Canada only.",
-        "compareGhostfolio": "Ghostfolio isn't on this list: it follows investments and net worth, and its pages list no budgets."
+        "compareGhostfolio": "Ghostfolio isn't on this list: it follows investments and net worth, and its pages list no budgets.",
+        "compareFinanzguru": "Finanzguru isn't on this list: it's made for Germany, with the larger banks in Austria. It's on our page about apps in Germany."
       },
       "tableTitle": "Side by side",
       "tableSubtitle": "Each app as its own pages describe it; the oldest check was on {{date}}. Where an app's pages don't settle a row, the cell says so.",
@@ -12717,12 +12718,8 @@
           "chooseIf": "You want your contracts and insurance found from your payments and cancelled from the app, or, with Plus, to see what is left until your next salary.",
           "skipIf": "You want to set your own budgets or look back more than three months without paying, or an app on the web.",
           "rows": {
-            "price": "Free for your accounts, spending and contracts, going back at most three months. Plus, with your own budgets, forecasts and full history, costs €0.99 a week on its site",
-            "banks": "On the free plan. It cites more than 4000 banks and providers, among them Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "German, in the app and on its site",
-            "local": "A German app, supervised by BaFin. It recognises your contracts and insurance and can cancel them. It also offers free insurance advice and arranges a state-subsidised pension account (Altersvorsorgedepot)",
-            "platforms": "iPhone, iPad, Android and Macs with Apple silicon",
-            "budgeting": "Budgets you set, with Plus. The free plan shows your income, spending and contracts"
+            "local": "A German app, supervised by BaFin. It recognises your contracts and insurance and can cancel them. It also offers free insurance advice and arranges a state-subsidised pension account (Altersvorsorgedepot)"
           }
         },
         "outbank": {
@@ -12799,6 +12796,34 @@
           "spending": "Money in and out analysed in a digital household book, at participating banks"
         }
       }
+    },
+    "compareFinanzguru": {
+      "metaTitle": "Finanzguru vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Finanzguru links German banks and cancels contracts, with budgets in a paid plan; WonderMoney is free and open source. Price, banks and sharing compared.",
+      "heroTitle": "WonderMoney vs Finanzguru",
+      "heroSubtitle": "Finanzguru is a German app that links your accounts, finds your contracts and insurance and can cancel them for you. Budgets and your full history come with its Plus plan. WonderMoney is free and open source, with budgets for the whole household and your investments beside them, and you can run it on your own server. Which bank you use, and whether contracts matter more to you than budgets, decide most of this comparison.",
+      "rows": {
+        "price": "Free for your accounts, spending and contracts, going back at most three months. Plus, with your own budgets, forecasts and full history, costs €0.99 a week on its site",
+        "openSource": "No source code mentioned on the pages we read",
+        "since": "Since at least 2017, the year its press page goes back to; by dwins GmbH, a company in Frankfurt",
+        "hosting": "Finanzguru's own service only, in a data centre in Frankfurt",
+        "platforms": "iPhone, iPad, Android and Macs with Apple silicon; no web app listed",
+        "europeanBanks": "On the free plan, with nothing to register first: you enter your bank login. It cites more than 4000 banks and providers, among them Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, and links the larger banks in Austria. Most current accounts need approving again every 90 days",
+        "budgeting": "With Plus: budgets you set by category, recipient or account, topped up every month or when your salary arrives, with or without carrying over what is left, and a figure for what you can still spend until your next salary. The free plan shows your income, spending and contracts",
+        "rules": "Gives transactions a category by itself. When you change one, it offers to change the others from the same recipient. You can add categories and split a transaction; no rules to write yourself listed",
+        "reports": "Bar and pie charts you set up and name, filtered by category, recipient or account, and your net worth over time. Income against spending, average spending per month, a balance forecast and anything older than three months need Plus",
+        "investments": "Links investment accounts at banks and crypto exchanges, and leaves their transactions out of its charts and its export; no holdings or performance listed",
+        "household": "No shared household listed. Several people can each link the same account with their own bank login, or use one Finanzguru account on several devices",
+        "importExport": "Exports all your transactions to Excel, with Plus. Doesn't import files",
+        "api": "None listed"
+      },
+      "chooseThem1": "You bank in Germany and want your accounts linked with nothing to register first, comdirect, Postbank and Trade Republic included",
+      "chooseThem2": "You want contracts and insurance found in your payments and cancelled from the app, or free insurance advice",
+      "chooseThem3": "You want your budgets topped up when your salary arrives, or to send transfers from the app, and a phone app is enough for you",
+      "chooseUs1": "You want your own budgets, or to look back more than three months, without paying: WonderMoney is free at wonder.money and on your own server, with no paid tier",
+      "chooseUs2": "You share your finances: each person has their own login and shares only the accounts they choose, and you can keep a budget together",
+      "chooseUs3": "You have investments, or want your finances in the browser: WonderMoney values the holdings you add or import daily, counts them in your net worth and has a web app",
+      "verdict": "Finanzguru is ahead if you bank in Germany and want your accounts linked with nothing to register: its free plan covers comdirect, Postbank and Trade Republic too. It finds your contracts and insurance and can cancel them, sends transfers and has been around since at least 2017. Budgets, what is left until your next salary and anything older than three months need Plus, and there is no web app listed. WonderMoney shows your recurring payments, but it can't cancel a contract or send a transfer. Its bank sync asks you to register a free Enable Banking key once, and comdirect, Postbank and Trade Republic aren't on that list: for those you import a file. In return it's free and open source, with budgets, shared accounts, investments valued daily and rules you write yourself, and you can run it on your own server. There it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     }
   },
   "article": {

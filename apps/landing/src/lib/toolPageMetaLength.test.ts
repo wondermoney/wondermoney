@@ -27,6 +27,7 @@ const LP_PAGES = [
 	"budgeting",
 	"categorization",
 	"compareActualBudget",
+	"compareFinanzguru",
 	"compareFinary",
 	"compareFireflyIii",
 	"compareGhostfolio",

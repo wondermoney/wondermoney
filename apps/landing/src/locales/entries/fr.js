@@ -11720,7 +11720,8 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "leftOut": {
         "compareMonarch": "Monarch Money ne figure pas dans cette liste : il n'est disponible qu'aux États-Unis et au Canada.",
-        "compareGhostfolio": "Ghostfolio ne figure pas dans cette liste : il suit les investissements et le patrimoine net, et ses pages ne mentionnent pas de budgets."
+        "compareGhostfolio": "Ghostfolio ne figure pas dans cette liste : il suit les investissements et le patrimoine net, et ses pages ne mentionnent pas de budgets.",
+        "compareFinanzguru": "Finanzguru ne figure pas dans cette liste : elle est faite pour l'Allemagne, avec les plus grandes banques d'Autriche. Elle est sur notre page des applis en Allemagne."
       },
       "tableTitle": "Côte à côte",
       "tableSubtitle": "Chaque application telle que ses propres pages la décrivent ; la vérification la plus ancienne date du {{date}}. Quand les pages d'une application ne tranchent pas une ligne, la case le dit.",
@@ -12719,12 +12720,8 @@ self.__WM_TRANSLATIONS__.fr = {
           "chooseIf": "Vous voulez que vos contrats et assurances soient repérés à partir de vos paiements et résiliés depuis l'appli ou, avec Plus, voir ce qu'il vous reste jusqu'au prochain salaire.",
           "skipIf": "Vous voulez fixer vos propres budgets ou remonter à plus de trois mois sans payer, ou une appli sur le web.",
           "rows": {
-            "price": "Gratuit pour vos comptes, dépenses et contrats, sur trois mois au plus. Plus, avec vos propres budgets, des prévisions et tout l'historique, coûte 0,99 € par semaine sur son site",
-            "banks": "Dans l'offre gratuite. Elle cite plus de 4000 banques et prestataires, dont Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Allemand, dans l'appli et sur son site",
-            "local": "Une appli allemande, supervisée par la BaFin. Elle reconnaît vos contrats et assurances et peut les résilier. Elle propose aussi du conseil en assurance gratuit et sert d'intermédiaire pour un compte d'épargne retraite aidé par l'État (Altersvorsorgedepot)",
-            "platforms": "iPhone, iPad, Android et Mac avec puce Apple",
-            "budgeting": "Des budgets que vous fixez, avec Plus. L'offre gratuite montre vos revenus, vos dépenses et vos contrats"
+            "local": "Une appli allemande, supervisée par la BaFin. Elle reconnaît vos contrats et assurances et peut les résilier. Elle propose aussi du conseil en assurance gratuit et sert d'intermédiaire pour un compte d'épargne retraite aidé par l'État (Altersvorsorgedepot)"
           }
         },
         "outbank": {
@@ -12801,6 +12798,34 @@ self.__WM_TRANSLATIONS__.fr = {
           "spending": "Entrées et sorties analysées dans un livre de comptes numérique, dans les banques participantes"
         }
       }
+    },
+    "compareFinanzguru": {
+      "metaTitle": "Finanzguru vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Finanzguru relie les banques allemandes et résilie vos contrats, avec des budgets payants ; WonderMoney est gratuit et open source. Prix, banques, partage.",
+      "heroTitle": "WonderMoney vs Finanzguru",
+      "heroSubtitle": "Finanzguru est une appli allemande qui relie vos comptes, repère vos contrats et assurances et peut les résilier pour vous. Les budgets et tout l'historique viennent avec son offre Plus. WonderMoney est gratuit et open source, avec des budgets pour tout le foyer et vos investissements à côté, et vous pouvez l'installer sur votre propre serveur. Votre banque, et le fait que les contrats comptent plus pour vous que les budgets, décident de l'essentiel de cette comparaison.",
+      "rows": {
+        "price": "Gratuit pour vos comptes, dépenses et contrats, sur trois mois au plus. Plus, avec vos propres budgets, des prévisions et tout l'historique, coûte 0,99 € par semaine sur son site",
+        "openSource": "Non mentionné : les pages que nous avons lues ne parlent pas de code source",
+        "since": "Depuis au moins 2017, l'année jusqu'à laquelle remonte sa page presse ; par dwins GmbH, une entreprise de Francfort",
+        "hosting": "Uniquement le service de Finanzguru, dans un centre de données à Francfort",
+        "platforms": "iPhone, iPad, Android et Mac avec puce Apple ; aucune appli web mentionnée",
+        "europeanBanks": "Dans l'offre gratuite, sans rien enregistrer au préalable : vous saisissez les identifiants de votre banque. Elle cite plus de 4000 banques et prestataires, dont Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, et relie les plus grandes banques d'Autriche. La plupart des comptes courants demandent une nouvelle autorisation tous les 90 jours",
+        "budgeting": "Avec Plus : des budgets que vous fixez par catégorie, bénéficiaire ou compte, rechargés chaque mois ou à l'arrivée du salaire, avec ou sans report de ce qui reste, et un montant de ce que vous pouvez encore dépenser jusqu'au prochain salaire. L'offre gratuite montre vos revenus, vos dépenses et vos contrats",
+        "rules": "Donne elle-même une catégorie aux opérations. Quand vous en changez une, elle propose de changer les autres du même bénéficiaire. Vous pouvez ajouter des catégories et diviser une opération ; aucune règle à écrire soi-même mentionnée",
+        "reports": "Des graphiques en barres et en secteurs que vous réglez et nommez, filtrés par catégorie, bénéficiaire ou compte, et votre patrimoine dans le temps. Les revenus face aux dépenses, la dépense moyenne par mois, une prévision du solde et tout ce qui a plus de trois mois demandent Plus",
+        "investments": "Relie des comptes d'investissement dans des banques et des plateformes de cryptomonnaies, et laisse leurs opérations hors de ses graphiques et de son export ; ni positions ni performance mentionnées",
+        "household": "Aucun foyer partagé mentionné. Plusieurs personnes peuvent relier le même compte, chacune avec ses identifiants bancaires, ou utiliser un même compte Finanzguru sur plusieurs appareils",
+        "importExport": "Exporte toutes vos opérations vers Excel, avec Plus. N'importe pas de fichiers",
+        "api": "Aucune mentionnée"
+      },
+      "chooseThem1": "Vos banques sont en Allemagne et vous voulez les relier sans rien enregistrer au préalable, comdirect, Postbank et Trade Republic compris",
+      "chooseThem2": "Vous voulez que l'appli repère contrats et assurances dans vos paiements et les résilie, ou du conseil en assurance gratuit",
+      "chooseThem3": "Vous voulez des budgets rechargés à l'arrivée du salaire, ou faire des virements depuis l'appli, et une appli mobile vous suffit",
+      "chooseUs1": "Vous voulez vos propres budgets, ou remonter à plus de trois mois, sans payer : WonderMoney est gratuit sur wonder.money et sur votre propre serveur, sans offre payante",
+      "chooseUs2": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit, et vous pouvez tenir un budget ensemble",
+      "chooseUs3": "Vous avez des investissements, ou voulez voir vos finances dans le navigateur : WonderMoney valorise chaque jour les positions que vous ajoutez ou importez, les compte dans votre patrimoine net et a une appli web",
+      "verdict": "Finanzguru a l'avantage si vos banques sont en Allemagne et que vous voulez les relier sans rien enregistrer : son offre gratuite comprend aussi comdirect, Postbank et Trade Republic. Elle repère vos contrats et assurances et peut les résilier, fait des virements et existe depuis au moins 2017. Les budgets, ce qu'il vous reste jusqu'au prochain salaire et tout ce qui a plus de trois mois demandent Plus, et aucune appli web n'est mentionnée. WonderMoney montre vos paiements récurrents, mais ne résilie pas de contrat et ne fait pas de virement. Sa connexion bancaire vous demande d'enregistrer une fois une clé Enable Banking gratuite, et comdirect, Postbank et Trade Republic ne figurent pas dans cette liste : pour elles, vous importez un fichier. En échange, il est gratuit et open source, avec des budgets, des comptes partagés, des investissements valorisés chaque jour et des règles que vous écrivez vous-même, et vous pouvez l'installer sur votre propre serveur. Là, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
     }
   },
   "article": {

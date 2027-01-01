@@ -11710,17 +11710,18 @@
         "compareToshl": {
           "bestFor": "Dinheiro em muitas moedas: cerca de 200, a taxas atualizadas de hora a hora ou a uma definida por ti, com orçamentos para quase qualquer período. O plano Medici liga bancos de mais de 30 países europeus sem nada para registar.",
           "skipIf": "Queres mais de duas contas ou dois orçamentos, ou ligação ao banco, sem subscrição, ou um login separado para cada pessoa: no Toshl todos usam o mesmo.",
-          "price": "Grátis para duas contas e dois orçamentos. Nos EUA, o Pro custa 2,99 USD por mês ou 19,99 USD por ano, e o Medici, que tem a ligação ao banco, 4,99 USD ou 39,99 USD. Na App Store portuguesa, custam 2,99 € e 4,99 € por mês; os preços dependem do país"
+          "price": "Grátis para duas contas e dois orçamentos. Nos EUA, o Pro custa 2,99 USD por mês ou 19,99 USD por ano, e o Medici, que tem a ligação ao banco, 4,99 USD ou 39,99 USD. Na App Store portuguesa, custam 2,99 € e 4,99 € por mês; os preços dependem do país"
         },
         "compareSpendee": {
           "bestFor": "Carteiras em moedas diferentes com um só total, a tua própria taxa de câmbio numa compra, e um orçamento que mostra quanto ainda podes gastar por dia. O Premium liga bancos de 31 países europeus sem nada para registar antes.",
           "skipIf": "Queres ligação ao banco, mais de uma carteira ou mais de um orçamento sem subscrição, ou partilhar uma conta bancária ligada ou um orçamento: o Spendee só partilha carteiras de dinheiro.",
-          "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços do Spendee, nos países do euro que verificámos, o Plus custa 2,99 € por mês ou 29,99 € por ano, e o Premium, que tem a ligação ao banco, 6,99 € ou 7,99 € por mês ou 39,99 € por ano; os preços dependem do país e da loja"
+          "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços do Spendee, nos países do euro que verificámos, o Plus custa 2,99 € por mês ou 29,99 € por ano, e o Premium, que tem a ligação ao banco, 6,99 € ou 7,99 € por mês ou 39,99 € por ano; os preços dependem do país e da loja"
         }
       },
       "leftOut": {
         "compareMonarch": "O Monarch Money não está nesta lista: só está disponível nos Estados Unidos e no Canadá.",
-        "compareGhostfolio": "O Ghostfolio não está nesta lista: acompanha investimentos e património líquido, e as suas páginas não indicam orçamentos."
+        "compareGhostfolio": "O Ghostfolio não está nesta lista: acompanha investimentos e património líquido, e as suas páginas não indicam orçamentos.",
+        "compareFinanzguru": "A Finanzguru não está nesta lista: foi feita para a Alemanha, com os maiores bancos da Áustria. Está na nossa página sobre apps na Alemanha."
       },
       "tableTitle": "Lado a lado",
       "tableSubtitle": "Cada app tal como as suas próprias páginas a descrevem; a verificação mais antiga foi a {{date}}. Quando as páginas de uma app não esclarecem uma linha, a célula di-lo.",
@@ -12719,12 +12720,8 @@
           "chooseIf": "Queres que os teus contratos e seguros sejam encontrados a partir dos pagamentos e cancelados na app ou, com o Plus, ver quanto sobra até ao próximo salário.",
           "skipIf": "Queres definir os teus próprios orçamentos ou ver mais de três meses para trás sem pagar, ou uma app na web.",
           "rows": {
-            "price": "Grátis para as tuas contas, gastos e contratos, até três meses para trás. O Plus, com orçamentos teus, previsões e o histórico completo, custa 0,99 € por semana no site",
-            "banks": "No plano grátis. Refere mais de 4000 bancos e fornecedores, entre eles Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Alemão, na app e no site",
-            "local": "Uma app alemã, supervisionada pela BaFin. Reconhece os teus contratos e seguros e pode cancelá-los. Também oferece aconselhamento de seguros gratuito e faz a mediação de uma conta de reforma com apoio do Estado (Altersvorsorgedepot)",
-            "platforms": "iPhone, iPad, Android e Macs com Apple silicon",
-            "budgeting": "Orçamentos que defines, com o Plus. O plano grátis mostra as tuas receitas, gastos e contratos"
+            "local": "Uma app alemã, supervisionada pela BaFin. Reconhece os teus contratos e seguros e pode cancelá-los. Também oferece aconselhamento de seguros gratuito e faz a mediação de uma conta de reforma com apoio do Estado (Altersvorsorgedepot)"
           }
         },
         "outbank": {
@@ -12801,6 +12798,34 @@
           "spending": "Entradas e saídas analisadas num livro de contas digital, nos bancos aderentes"
         }
       }
+    },
+    "compareFinanzguru": {
+      "metaTitle": "Finanzguru vs WonderMoney: qual escolher — WonderMoney",
+      "metaDescription": "A Finanzguru liga bancos alemães e cancela contratos, com orçamentos num plano pago; o WonderMoney é grátis e de código aberto. Preço, bancos e partilha.",
+      "heroTitle": "WonderMoney vs Finanzguru",
+      "heroSubtitle": "A Finanzguru é uma app alemã que liga as tuas contas, encontra os teus contratos e seguros e pode cancelá-los por ti. Os orçamentos e o histórico completo vêm com o plano Plus. O WonderMoney é grátis e de código aberto, com orçamentos para todo o agregado e os teus investimentos ao lado, e podes corrê-lo no teu próprio servidor. O banco que usas, e se os contratos te importam mais do que os orçamentos, decidem quase tudo nesta comparação.",
+      "rows": {
+        "price": "Grátis para as tuas contas, gastos e contratos, até três meses para trás. O Plus, com orçamentos teus, previsões e o histórico completo, custa 0,99 € por semana no site",
+        "openSource": "Não há código-fonte mencionado nas páginas que lemos",
+        "since": "Desde pelo menos 2017, o ano até onde recua a sua página de imprensa; da dwins GmbH, uma empresa de Frankfurt",
+        "hosting": "Só no serviço da própria Finanzguru, num centro de dados em Frankfurt",
+        "platforms": "iPhone, iPad, Android e Macs com Apple silicon; não indica uma app web",
+        "europeanBanks": "No plano grátis, sem nada para registar antes: introduzes os dados de acesso do teu banco. Refere mais de 4000 bancos e fornecedores, entre eles Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, e liga os maiores bancos da Áustria. A maioria das contas à ordem pede nova autorização a cada 90 dias",
+        "budgeting": "Com o Plus: orçamentos que defines por categoria, destinatário ou conta, renovados todos os meses ou quando recebes o salário, com ou sem transporte do que sobra, e um valor do que ainda podes gastar até ao próximo salário. O plano grátis mostra as tuas receitas, gastos e contratos",
+        "rules": "Dá sozinha uma categoria aos movimentos. Quando mudas um, propõe mudar os outros do mesmo destinatário. Podes criar categorias e dividir um movimento; não indica regras escritas por ti",
+        "reports": "Gráficos de barras e circulares que configuras e a que dás nome, filtrados por categoria, destinatário ou conta, e o teu património ao longo do tempo. Receitas face a gastos, a média de gastos por mês, uma previsão do saldo e tudo o que tenha mais de três meses precisam do Plus",
+        "investments": "Liga contas de investimento em bancos e corretoras de criptomoedas, e deixa os movimentos delas fora dos gráficos e da exportação; não indica posições nem rentabilidade",
+        "household": "Não indica um agregado partilhado. Várias pessoas podem ligar a mesma conta, cada uma com os seus dados de acesso ao banco, ou usar uma conta Finanzguru em vários dispositivos",
+        "importExport": "Exporta todos os teus movimentos para Excel, com o Plus. Não importa ficheiros",
+        "api": "Nenhuma indicada"
+      },
+      "chooseThem1": "Tens conta em bancos na Alemanha e queres ligá-los sem registar nada antes, incluindo o comdirect, o Postbank e a Trade Republic",
+      "chooseThem2": "Queres que a app encontre contratos e seguros nos teus pagamentos e os cancele, ou aconselhamento de seguros gratuito",
+      "chooseThem3": "Queres que os orçamentos se renovem quando recebes o salário, ou fazer transferências a partir da app, e uma app no telemóvel chega-te",
+      "chooseUs1": "Queres orçamentos teus, ou ver mais de três meses para trás, sem pagar: o WonderMoney é grátis em wonder.money e no teu próprio servidor, sem plano pago",
+      "chooseUs2": "Partilhas as tuas finanças: cada pessoa tem o seu próprio login e partilha só as contas que escolhe, e podem ter um orçamento em comum",
+      "chooseUs3": "Tens investimentos, ou queres ver as tuas finanças no browser: o WonderMoney avalia todos os dias as posições que adicionas ou importas, soma-as ao teu património líquido e tem uma app web",
+      "verdict": "A Finanzguru está à frente se tens conta em bancos na Alemanha e os queres ligar sem nada para registar: o plano grátis inclui também o comdirect, o Postbank e a Trade Republic. Encontra os teus contratos e seguros e pode cancelá-los, faz transferências e existe desde pelo menos 2017. Os orçamentos, o que sobra até ao próximo salário e tudo o que tenha mais de três meses precisam do Plus, e não indica uma app web. O WonderMoney mostra os teus pagamentos recorrentes, mas não cancela contratos nem faz transferências. A ligação aos bancos pede-te que registes uma vez uma chave grátis da Enable Banking, e o comdirect, o Postbank e a Trade Republic não estão nessa lista: para esses importas um ficheiro. Em troca, é grátis e de código aberto, com orçamentos, contas partilhadas, investimentos avaliados todos os dias e regras escritas por ti, e podes corrê-lo no teu próprio servidor. Aí, precisa de uma fonte de preços configurada por ti para mostrar preços de mercado, e de um fornecedor de IA teu para ler extratos em PDF."
     }
   },
   "article": {
