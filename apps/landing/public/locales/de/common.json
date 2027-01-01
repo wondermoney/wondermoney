@@ -11397,7 +11397,7 @@
         },
         "europeanBanks": {
           "label": "Anbindung europäischer Banken",
-          "wonderMoney": "Open Banking mit reinem Lesezugriff über Enable Banking, mit einem kostenlosen Enable-Banking-Schlüssel, den Sie einmal registrieren"
+          "wonderMoney": "Open Banking mit reinem Lesezugriff über Enable Banking, mit einem kostenlosen Enable-Banking-Schlüssel, den Sie einmal registrieren. Den Zugriff bestätigen Sie bei Ihrer Bank erneut, wenn er endet, mindestens alle 180 Tage"
         },
         "northAmericanBanks": {
           "label": "Anbindung von Banken in den USA und Kanada",
@@ -11719,7 +11719,7 @@
       "leftOut": {
         "compareMonarch": "Monarch Money steht nicht auf dieser Liste: Es ist nur in den USA und in Kanada verfügbar.",
         "compareGhostfolio": "Ghostfolio steht nicht auf dieser Liste: Es verfolgt Investments und Nettovermögen, und seine Seiten führen keine Budgets auf.",
-        "compareFinanzguru": "Finanzguru steht nicht auf dieser Liste: Die App ist für Deutschland gemacht, mit den größeren Banken in Österreich. Sie steht auf unserer Seite über Apps in Deutschland.",
+        "compareFinanzguru": "Finanzguru steht nicht auf dieser Liste: Die App ist für Deutschland und Österreich gemacht, auf Deutsch und Englisch. Sie steht auf unserer Seite über Apps in Deutschland.",
         "compareBankin": "Bankin' steht nicht auf dieser Liste: Die App ist für Frankreich gemacht, mit Banken in einigen anderen Ländern. Sie steht auf unserer Seite über Apps in Frankreich."
       },
       "tableTitle": "Im direkten Vergleich",
@@ -12805,22 +12805,22 @@
         "since": "Seit mindestens 2017, so weit reicht die Presseseite zurück; von der dwins GmbH, einem Unternehmen in Frankfurt",
         "hosting": "Nur Finanzgurus eigener Dienst, in einem Rechenzentrum in Frankfurt",
         "platforms": "iPhone, iPad, Android und Macs mit Apple-Chip; keine Web-App aufgeführt",
-        "europeanBanks": "Im kostenlosen Tarif, ohne vorher etwas zu registrieren: Sie geben die Zugangsdaten Ihrer Bank ein. Die App nennt mehr als 4000 Banken und Anbieter, darunter Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, und bindet die größeren Banken in Österreich an. Die meisten Girokonten müssen Sie alle 90 Tage neu freigeben",
+        "europeanBanks": "Im kostenlosen Tarif, ohne einen Schlüssel zu registrieren: Sie geben die Zugangsdaten Ihrer Bank ein. Die App nennt mehr als 4000 Banken und Anbieter, darunter Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, und bindet Girokonten bei den meisten österreichischen Banken an. Die meisten Girokonten müssen Sie alle 90 Tage neu freigeben",
         "budgeting": "Mit Plus: Budgets, die Sie nach Kategorie, Empfänger oder Konto festlegen und die sich jeden Monat oder beim Gehaltseingang aufladen, mit oder ohne Übertrag des Rests, und ein Betrag, den Sie bis zum nächsten Gehalt noch ausgeben können. Der kostenlose Tarif zeigt Einnahmen, Ausgaben und Verträge",
-        "rules": "Gibt Buchungen von selbst eine Kategorie. Wenn Sie eine ändern, schlägt die App vor, die anderen vom selben Empfänger mitzuändern. Sie können Kategorien anlegen und Buchungen aufteilen; keine Regeln zum Selbstschreiben aufgeführt",
-        "reports": "Balken- und Kreisdiagramme, die Sie einstellen und benennen, gefiltert nach Kategorie, Empfänger oder Konto, und Ihr Vermögen im Zeitverlauf. Einnahmen und Ausgaben im Vergleich, durchschnittliche Ausgaben pro Monat, eine Prognose des Kontostands und alles, was älter als drei Monate ist, brauchen Plus",
+        "rules": "Ordnet Buchungen automatisch einer Kategorie zu. Wenn Sie eine ändern, schlägt die App vor, die anderen vom selben Empfänger mitzuändern. Sie können Kategorien anlegen und Buchungen aufteilen; keine Regeln zum Selbstschreiben aufgeführt",
+        "reports": "Balken- und Kreisdiagramme, die Sie einstellen und benennen, gefiltert nach Kategorie, Empfänger oder Konto, und Ihr Vermögen im Zeitverlauf. Einnahmen und Ausgaben im Vergleich, durchschnittliche Ausgaben pro Monat, eine Prognose des Kontostands und alles, was älter als drei Monate ist, brauchen Plus, ebenso unbegrenzt viele Diagramme",
         "investments": "Bindet Depots bei Banken und Konten bei Krypto-Börsen an und lässt deren Umsätze in den Diagrammen und im Export weg; weder Positionen noch Wertentwicklung aufgeführt",
         "household": "Kein gemeinsamer Haushalt aufgeführt. Mehrere Personen können dasselbe Konto einbinden, jede mit eigenen Zugangsdaten bei der Bank, oder ein Finanzguru-Konto auf mehreren Geräten nutzen",
         "importExport": "Exportiert alle Buchungen nach Excel, mit Plus. Importiert keine Dateien",
         "api": "Keine aufgeführt"
       },
-      "chooseThem1": "Sie haben Konten bei Banken in Deutschland und möchten sie anbinden, ohne vorher etwas zu registrieren, auch bei comdirect, Postbank und Trade Republic",
-      "chooseThem2": "Sie möchten Verträge und Versicherungen aus Ihren Zahlungen erkennen und in der App kündigen lassen oder kostenlose Versicherungsberatung",
+      "chooseThem1": "Sie haben Konten bei Banken in Deutschland und möchten sie anbinden, ohne einen Schlüssel zu registrieren, auch bei comdirect, Postbank und Trade Republic",
+      "chooseThem2": "Sie möchten Verträge und Versicherungen aus Ihren Zahlungen erkennen und in der App kostenlos kündigen lassen, oder Sie möchten kostenlose Versicherungsberatung",
       "chooseThem3": "Sie möchten Budgets, die sich beim Gehaltseingang aufladen, oder Überweisungen aus der App, und eine App auf dem Handy genügt Ihnen",
       "chooseUs1": "Sie möchten eigene Budgets oder mehr als drei Monate zurückblicken, ohne zu bezahlen: WonderMoney ist auf wonder.money und auf Ihrem eigenen Server kostenlos, ohne Bezahlstufe",
       "chooseUs2": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login und teilt nur die Konten, die sie auswählt, und Sie können ein gemeinsames Budget führen",
       "chooseUs3": "Sie haben Investments oder möchten Ihre Finanzen im Browser sehen: WonderMoney bewertet die Positionen, die Sie hinzufügen oder importieren, täglich, zählt sie zu Ihrem Nettovermögen und hat eine Web-App",
-      "verdict": "Finanzguru liegt vorn, wenn Sie Konten bei Banken in Deutschland haben und sie ohne Registrierung anbinden möchten: Der kostenlose Tarif umfasst auch comdirect, Postbank und Trade Republic. Die App erkennt Ihre Verträge und Versicherungen und kann sie kündigen, führt Überweisungen aus und besteht seit mindestens 2017. Budgets, der Betrag bis zum nächsten Gehalt und alles, was älter als drei Monate ist, brauchen Plus, und eine Web-App ist nicht aufgeführt. WonderMoney zeigt Ihre wiederkehrenden Zahlungen, kann aber weder Verträge kündigen noch überweisen. Für die Bankanbindung registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel, und comdirect, Postbank und Trade Republic stehen nicht auf dessen Liste: Dort importieren Sie eine Datei. Dafür ist es kostenlos und Open Source, mit Budgets, geteilten Konten, täglich bewerteten Investments und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
+      "verdict": "Finanzguru liegt vorn, wenn Sie Konten bei Banken in Deutschland haben und sie anbinden möchten, ohne einen Schlüssel zu registrieren: Der kostenlose Tarif umfasst auch comdirect, Postbank und Trade Republic. Die App erkennt Ihre Verträge und Versicherungen und kann sie kostenlos kündigen, führt Überweisungen aus und besteht seit mindestens 2017. Budgets, der Betrag bis zum nächsten Gehalt und alles, was älter als drei Monate ist, brauchen Plus, und eine Web-App ist nicht aufgeführt. WonderMoney zeigt Ihre wiederkehrenden Zahlungen, kann aber weder Verträge kündigen noch überweisen. Für die Bankanbindung registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel, und comdirect, Postbank und Trade Republic stehen nicht auf der Bankenliste von Enable Banking: Dort importieren Sie eine Datei. Dafür ist es kostenlos und Open Source, mit Budgets, geteilten Konten, täglich bewerteten Investments und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
     },
     "compareBankin": {
       "metaTitle": "Bankin' vs. WonderMoney: was passt — WonderMoney",
@@ -12832,23 +12832,23 @@
         "openSource": "Nein: Die Nutzungsbedingungen verbieten den Zugriff auf den Quellcode",
         "since": "Seit 2011, von Bankin' SAS, einem Unternehmen in Paris",
         "hosting": "Nur der eigene Dienst von Bankin', bei Amazon Web Services, mit Servern in Europa",
-        "platforms": "iPhone, iPad und Android. Laut den Nutzungsbedingungen geht es auch auf der Website; was dort funktioniert, steht nicht dabei",
-        "europeanBanks": "Im kostenlosen Tarif, ohne vorher etwas zu registrieren: Sie geben die Zugangsdaten Ihrer Bank ein. Die App nennt mehr als 350 Banken in Frankreich und einigen anderen europäischen Ländern, darunter BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank und Nickel",
-        "budgeting": "Ein Budget, das Sie für jede Ausgabenkategorie festlegen, eine Prognose des Kontostands am Monatsende und ein Hinweis, bevor Sie ins Minus geraten. Frühere Budgets gibt es mit Plus",
-        "rules": "Gibt Buchungen von selbst eine Kategorie. Eigene Kategorien, das Verknüpfen einer Erstattung mit einer Ausgabe und das Abhaken von Buchungen gibt es mit Plus; keine Regeln zum Selbstschreiben aufgeführt",
+        "platforms": "iPhone, iPad, Android und Web: Sie können sich auf der Website anmelden, laut den Nutzungsbedingungen auch für Kontoübersicht und Überweisungen",
+        "europeanBanks": "Im kostenlosen Tarif, ohne einen Schlüssel zu registrieren: Sie geben die Zugangsdaten Ihrer Bank ein. Die App nennt mehr als 350 Banken in Frankreich und einigen anderen europäischen Ländern, darunter BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank und Nickel",
+        "budgeting": "Ein Budget, das Sie für jede Ausgabenkategorie festlegen, eine Prognose des Kontostands am Monatsende und eine Benachrichtigung, bevor Sie ins Minus geraten. Frühere Budgets gibt es mit Plus",
+        "rules": "Ordnet Buchungen automatisch einer Kategorie zu. Eigene Kategorien, das Verknüpfen einer Erstattung mit einer Ausgabe und das Abhaken von Buchungen gibt es mit Plus; keine Regeln zum Selbstschreiben aufgeführt",
         "reports": "Interaktive Diagramme Ihrer Ausgaben. Den laufenden Monat im Vergleich zum vorigen, den Verlauf des Budgets und die Entwicklung der Sparkonten gibt es mit Plus; keine speicherbaren Berichte aufgeführt",
         "investments": "Plus bindet Spar- und Anlagekonten an, und die Website kündigt Krypto für bald an; weder Positionen noch Wertentwicklung aufgeführt",
         "household": "Nichts dazu aufgeführt",
         "importExport": "Exportiert alle Buchungen, mit Plus; kein Import aufgeführt",
         "api": "Keine aufgeführt"
       },
-      "chooseThem1": "Sie haben Konten bei Banken in Frankreich und möchten sie anbinden, ohne vorher etwas zu registrieren, auch bei BNP Paribas, Hello bank!, BforBank und Nickel",
+      "chooseThem1": "Sie haben Konten bei Banken in Frankreich und möchten sie anbinden, ohne einen Schlüssel zu registrieren, auch bei BNP Paribas, Hello bank!, BforBank und Nickel",
       "chooseThem2": "Sie möchten Cashback auf Ihre Einkäufe, bei Marken wie Fnac und Franprix",
-      "chooseThem3": "Sie möchten einen Hinweis, bevor Sie ins Minus geraten, oder Überweisungen aus der App, und die Werbung im kostenlosen Tarif stört Sie nicht",
+      "chooseThem3": "Sie möchten eine Benachrichtigung, bevor Sie ins Minus geraten, oder Überweisungen aus der App an Empfänger, die bei Ihrer Bank schon gespeichert sind, und die Werbung im kostenlosen Tarif stört Sie nicht",
       "chooseUs1": "Sie möchten eigene Kategorien, frühere Budgets und einen Export, ohne zu bezahlen und ohne Werbung: WonderMoney ist auf wonder.money und auf Ihrem eigenen Server kostenlos, ohne Bezahlstufe",
       "chooseUs2": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login und teilt nur die Konten, die sie auswählt, und Sie können ein gemeinsames Budget führen",
       "chooseUs3": "Sie haben Investments: WonderMoney bewertet die Positionen, die Sie hinzufügen oder importieren, täglich und zählt sie zu Ihrem Nettovermögen",
-      "verdict": "Bankin' liegt vorn, wenn Sie Konten bei Banken in Frankreich haben und sie ohne Registrierung anbinden möchten: Der kostenlose Tarif umfasst auch BNP Paribas, Hello bank!, BforBank und Nickel. Die App besteht seit 2011, warnt Sie, bevor Sie ins Minus geraten, führt Überweisungen aus und zahlt Cashback. Der kostenlose Tarif zeigt Werbung; eigene Kategorien, Spar- und Anlagekonten, frühere Budgets und ein Export brauchen Plus. WonderMoney liest Ihre Konten nur und hat kein Cashback. Für die Bankanbindung registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel, und diese vier Banken stehen nicht auf dessen Liste: Dort importieren Sie eine Datei. Dafür ist es kostenlos und Open Source, ohne Werbung, mit geteilten Konten und Budgets, täglich bewerteten Investments und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
+      "verdict": "Bankin' liegt vorn, wenn Sie Konten bei Banken in Frankreich haben und sie anbinden möchten, ohne einen Schlüssel zu registrieren: Der kostenlose Tarif umfasst auch BNP Paribas, Hello bank!, BforBank und Nickel. Die App besteht seit 2011, benachrichtigt Sie, bevor Sie ins Minus geraten, überweist an Empfänger, die bei Ihrer Bank schon gespeichert sind, und zahlt Cashback. Der kostenlose Tarif zeigt Werbung; eigene Kategorien, Spar- und Anlagekonten, frühere Budgets und ein Export brauchen Plus. WonderMoney liest Ihre Konten nur und hat kein Cashback. Für die Bankanbindung registrieren Sie einmal einen kostenlosen Enable-Banking-Schlüssel, und diese vier Banken stehen nicht auf der Bankenliste von Enable Banking: Dort importieren Sie eine Datei. Dafür ist es kostenlos und Open Source, ohne Werbung, mit geteilten Konten und Budgets, täglich bewerteten Investments und Regeln, die Sie selbst schreiben, und Sie können es auf Ihrem eigenen Server betreiben. Dort braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
     }
   },
   "article": {

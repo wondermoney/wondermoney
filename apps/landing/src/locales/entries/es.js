@@ -11399,7 +11399,7 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "europeanBanks": {
           "label": "Sincronización con bancos europeos",
-          "wonderMoney": "Open Banking de solo lectura a través de Enable Banking, con una clave gratuita de Enable Banking que registras una vez"
+          "wonderMoney": "Open Banking de solo lectura a través de Enable Banking, con una clave gratuita de Enable Banking que registras una vez. Vuelves a aprobar el acceso en tu banco cuando termina, al menos cada 180 días"
         },
         "northAmericanBanks": {
           "label": "Sincronización con bancos de EE. UU. y Canadá",
@@ -11721,7 +11721,7 @@ self.__WM_TRANSLATIONS__.es = {
       "leftOut": {
         "compareMonarch": "Monarch Money no está en esta lista: solo está disponible en Estados Unidos y Canadá.",
         "compareGhostfolio": "Ghostfolio no está en esta lista: sigue inversiones y patrimonio neto, y sus páginas no mencionan presupuestos.",
-        "compareFinanzguru": "Finanzguru no está en esta lista: está hecha para Alemania, con los bancos más grandes de Austria. Está en nuestra página sobre apps en Alemania.",
+        "compareFinanzguru": "Finanzguru no está en esta lista: está hecha para Alemania y Austria, en alemán e inglés. Está en nuestra página sobre apps en Alemania.",
         "compareBankin": "Bankin' no está en esta lista: está hecha para Francia, con bancos en algunos otros países. Está en nuestra página sobre apps en Francia."
       },
       "tableTitle": "Lado a lado",
@@ -12807,22 +12807,22 @@ self.__WM_TRANSLATIONS__.es = {
         "since": "Desde al menos 2017, el año hasta el que se remonta su página de prensa; de dwins GmbH, una empresa de Fráncfort",
         "hosting": "Solo en el servicio de Finanzguru, en un centro de datos en Fráncfort",
         "platforms": "iPhone, iPad, Android y Macs con Apple silicon; no indica una app web",
-        "europeanBanks": "En el plan gratuito, sin nada que registrar antes: introduces los datos de acceso de tu banco. Cita más de 4000 bancos y proveedores, entre ellos Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, y conecta los bancos más grandes de Austria. La mayoría de las cuentas corrientes piden una nueva autorización cada 90 días",
+        "europeanBanks": "En el plan gratuito, sin nada que registrar antes: introduces los datos de acceso de tu banco. Cita más de 4000 bancos y proveedores, entre ellos Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic, y conecta cuentas corrientes de la mayoría de los bancos austriacos. La mayoría de las cuentas corrientes piden una nueva autorización cada 90 días",
         "budgeting": "Con Plus: presupuestos que fijas por categoría, destinatario o cuenta, que se recargan cada mes o cuando llega tu nómina, pasando o no lo que sobra, y una cifra de lo que puedes gastar hasta la próxima nómina. El plan gratuito muestra tus ingresos, gastos y contratos",
         "rules": "Pone sola una categoría a los movimientos. Cuando cambias uno, te propone cambiar los demás del mismo destinatario. Puedes añadir categorías y dividir un movimiento; no indica reglas que escribas tú",
-        "reports": "Gráficos de barras y circulares que configuras y a los que pones nombre, filtrados por categoría, destinatario o cuenta, y tu patrimonio en el tiempo. Ingresos frente a gastos, el gasto medio al mes, una previsión del saldo y todo lo que tenga más de tres meses necesitan Plus",
+        "reports": "Gráficos de barras y circulares que configuras y a los que pones nombre, filtrados por categoría, destinatario o cuenta, y tu patrimonio en el tiempo. Ingresos frente a gastos, el gasto medio al mes, una previsión del saldo y todo lo que tenga más de tres meses necesitan Plus, igual que los gráficos sin límite",
         "investments": "Conecta cuentas de inversión en bancos y plataformas de criptomonedas, y deja sus movimientos fuera de los gráficos y de la exportación; no indica posiciones ni rentabilidad",
         "household": "No indica un hogar compartido. Varias personas pueden conectar la misma cuenta, cada una con su propio acceso al banco, o usar una cuenta de Finanzguru en varios dispositivos",
         "importExport": "Exporta todos tus movimientos a Excel, con Plus. No importa archivos",
         "api": "Ninguna indicada"
       },
       "chooseThem1": "Tienes cuentas en bancos de Alemania y quieres conectarlas sin registrar nada antes, también en comdirect, Postbank y Trade Republic",
-      "chooseThem2": "Quieres que encuentre contratos y seguros en tus pagos y los cancele desde la app, o asesoramiento de seguros gratuito",
+      "chooseThem2": "Quieres que encuentre contratos y seguros en tus pagos y los cancele sin coste desde la app, o asesoramiento de seguros gratuito",
       "chooseThem3": "Quieres que tus presupuestos se recarguen cuando llega la nómina, o hacer transferencias desde la app, y una app en el móvil te basta",
       "chooseUs1": "Quieres presupuestos propios, o mirar más de tres meses atrás, sin pagar: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
       "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, y podéis llevar un presupuesto en común",
       "chooseUs3": "Tienes inversiones, o quieres ver tus finanzas en el navegador: WonderMoney valora cada día las posiciones que añades o importas, las suma a tu patrimonio neto y tiene una app web",
-      "verdict": "Finanzguru va por delante si tienes cuentas en bancos de Alemania y quieres conectarlas sin nada que registrar: su plan gratuito incluye también comdirect, Postbank y Trade Republic. Encuentra tus contratos y seguros y puede cancelarlos, hace transferencias y existe desde al menos 2017. Los presupuestos, lo que te queda hasta la próxima nómina y todo lo que tenga más de tres meses necesitan Plus, y no indica una app web. WonderMoney muestra tus pagos recurrentes, pero no cancela contratos ni hace transferencias. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y comdirect, Postbank y Trade Republic no están en esa lista: para esos importas un archivo. A cambio, es gratis y de código abierto, con presupuestos, cuentas compartidas, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+      "verdict": "Finanzguru va por delante si tienes cuentas en bancos de Alemania y quieres conectarlas sin nada que registrar: su plan gratuito incluye también comdirect, Postbank y Trade Republic. Encuentra tus contratos y seguros y puede cancelarlos sin coste, hace transferencias y existe desde al menos 2017. Los presupuestos, lo que te queda hasta la próxima nómina y todo lo que tenga más de tres meses necesitan Plus, y no indica una app web. WonderMoney muestra tus pagos recurrentes, pero no cancela contratos ni hace transferencias. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y comdirect, Postbank y Trade Republic no están en la lista de bancos de Enable Banking: para esos importas un archivo. A cambio, es gratis y de código abierto, con presupuestos, cuentas compartidas, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     },
     "compareBankin": {
       "metaTitle": "Bankin' vs WonderMoney: cuál elegir — WonderMoney",
@@ -12834,9 +12834,9 @@ self.__WM_TRANSLATIONS__.es = {
         "openSource": "No: sus condiciones prohíben el acceso a su código fuente",
         "since": "Desde 2011, de Bankin' SAS, una empresa de París",
         "hosting": "Solo en el servicio de Bankin', en Amazon Web Services, con servidores en Europa",
-        "platforms": "iPhone, iPad y Android. Sus condiciones dicen que también puedes usarla en su sitio, sin decir qué funciona ahí",
+        "platforms": "iPhone, iPad, Android y web: puedes iniciar sesión en su sitio, donde sus condiciones incluyen la vista general de las cuentas y las transferencias",
         "europeanBanks": "En el plan gratuito, sin nada que registrar antes: introduces los datos de acceso de tu banco. Cita más de 350 bancos en Francia y en algunos otros países europeos, entre ellos BNP Paribas, Crédit Agricole, Société Générale, Crédit Mutuel, La Banque Postale, LCL, Hello bank!, BforBank y Nickel",
-        "budgeting": "Un presupuesto que fijas para cada categoría de gasto, una previsión del saldo a fin de mes y un aviso antes de quedarte en descubierto. Los presupuestos pasados vienen con Plus",
+        "budgeting": "Un presupuesto que fijas para cada categoría de gasto, una previsión del saldo a fin de mes y una notificación antes de quedarte en descubierto. Los presupuestos pasados vienen con Plus",
         "rules": "Pone sola una categoría a los movimientos. Tus propias categorías, vincular un reembolso a un gasto y marcar movimientos como revisados vienen con Plus; no indica reglas que escribas tú",
         "reports": "Gráficos interactivos de tus gastos. Este mes frente al anterior, el historial del presupuesto y la variación de las cuentas de ahorro vienen con Plus; no indica informes guardados",
         "investments": "Plus conecta cuentas de ahorro y de inversión, y su sitio dice que las criptomonedas llegarán pronto; no indica posiciones ni rentabilidad",
@@ -12846,11 +12846,11 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "chooseThem1": "Tienes cuentas en bancos de Francia y quieres conectarlas sin registrar nada antes, también en BNP Paribas, Hello bank!, BforBank y Nickel",
       "chooseThem2": "Quieres cashback en lo que compras, en marcas como Fnac y Franprix",
-      "chooseThem3": "Quieres un aviso antes de quedarte en descubierto, o hacer transferencias desde la app, y no te molestan los anuncios del plan gratuito",
+      "chooseThem3": "Quieres una notificación antes de quedarte en descubierto, o hacer transferencias desde la app a beneficiarios ya guardados en tu banco, y no te molestan los anuncios del plan gratuito",
       "chooseUs1": "Quieres categorías propias, presupuestos pasados y una exportación sin pagar, y sin anuncios: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
       "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, y podéis llevar un presupuesto en común",
       "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
-      "verdict": "Bankin' va por delante si tienes cuentas en bancos de Francia y quieres conectarlas sin nada que registrar: su plan gratuito incluye también BNP Paribas, Hello bank!, BforBank y Nickel. Existe desde 2011, te avisa antes de quedarte en descubierto, hace transferencias y paga cashback. El plan gratuito muestra anuncios, y tus propias categorías, las cuentas de ahorro y de inversión, los presupuestos pasados y una exportación necesitan Plus. WonderMoney solo lee tus cuentas y no tiene cashback. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y esos cuatro bancos no están en esa lista: para ellos importas un archivo. A cambio, es gratis y de código abierto, sin anuncios, con cuentas y presupuestos compartidos, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+      "verdict": "Bankin' va por delante si tienes cuentas en bancos de Francia y quieres conectarlas sin nada que registrar: su plan gratuito incluye también BNP Paribas, Hello bank!, BforBank y Nickel. Existe desde 2011, te envía una notificación antes de quedarte en descubierto, hace transferencias a beneficiarios ya guardados en tu banco y paga cashback. El plan gratuito muestra anuncios, y tus propias categorías, las cuentas de ahorro y de inversión, los presupuestos pasados y una exportación necesitan Plus. WonderMoney solo lee tus cuentas y no tiene cashback. Para conectar bancos te pide registrar una vez una clave gratuita de Enable Banking, y esos cuatro bancos no están en la lista de bancos de Enable Banking: para ellos importas un archivo. A cambio, es gratis y de código abierto, sin anuncios, con cuentas y presupuestos compartidos, inversiones valoradas cada día y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     }
   },
   "article": {

@@ -22,7 +22,7 @@ export const FRANCE_APPS: CountryApps = {
 				{ title: "Bankin': Plus and Pro (in French)", url: "https://bankin.com/fr/pluspro.html" },
 				{ title: "Bankin' on the French App Store (prices, banks, languages)", url: "https://apps.apple.com/fr/app/bankin-g%C3%A9rer-son-budget/id447040033" },
 				{ title: "Bankin' on Google Play (ads, cashback)", url: "https://play.google.com/store/apps/details?id=com.bankeen" },
-				{ title: "Bankin': Terms of use (its website, in French)", url: "https://bankin.com/fr/cgu.html" },
+				{ title: "Bankin': Terms of use (its website, transfers, in French)", url: "https://bankin.com/fr/cgu.html" },
 			],
 		},
 		{
