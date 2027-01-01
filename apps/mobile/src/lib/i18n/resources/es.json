@@ -1233,7 +1233,7 @@
       "loan-repayment-other": "Esta transacción paga el préstamo de otro miembro y el cambio no encaja con ese pago. Esa persona tiene que cambiarlo antes en el préstamo.",
       "loan-repayment-several": "Esta transacción paga varios préstamos y el cambio no encaja con los pagos. Cámbialos antes en los préstamos. Si uno es de otro miembro, solo esa persona puede cambiarlo.",
       "linked": "Esta transacción tiene vinculado un reembolso, un pago de préstamo o un gasto compartido en su propia moneda. Desvincúlalo primero y después indica el importe cobrado.",
-      "changed": "Esta transacción se ha modificado o eliminado. Actualiza la lista e inténtalo de nuevo.",
+      "changed": "Esta transacción se ha modificado o eliminado desde que la abriste. Cancela y vuelve a abrirla.",
       "split-invalid": "No se pudo guardar la división: las líneas deben sumar el importe de la transacción.",
       "split-loan-repayment": "El pago de un préstamo no se puede dividir.",
       "error": "No se pudieron modificar las transacciones seleccionadas. Inténtalo de nuevo"

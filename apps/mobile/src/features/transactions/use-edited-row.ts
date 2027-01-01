@@ -10,6 +10,7 @@ type EditDraft = Readonly<{ amount: string; description: string; date: string | 
 type Field = keyof EditDraft
 
 const FIELDS: readonly Field[] = ['amount', 'description', 'date']
+const sameDraft = (one: EditDraft, other: EditDraft) => FIELDS.every((field) => one[field] === other[field])
 /** What of a transaction each field is about: these belong together. */
 const FIELD_KEYS = {
   amount: ['settlementAmount', 'settlementCurrency', 'storedAmount', 'uneditedAmount', 'chargedCurrency', 'balanceCurrency'],
@@ -22,11 +23,13 @@ type Edit = Readonly<{
   row: TransactionViewModel
   /** As the fields are about it: as last seen for one nobody typed in, and as it was then for one that was. */
   openedRow: TransactionViewModel
-  /** What the fields of `openedRow` show untouched. */
-  opened: EditDraft
   draft: EditDraft
-  /** Saves that ended without an answer. Each may have arrived. */
-  unanswered: readonly EditDraft[]
+  /**
+   * What the server may hold, as far as the editor knows, each as the fields would show it: what it
+   * opened with, what somebody else made of a field that was typed in, and any save that ended
+   * without an answer, which may have arrived.
+   */
+  known: readonly EditDraft[]
 }>
 
 const openingDraft = (row: TransactionViewModel, locale: string): EditDraft => ({
@@ -35,17 +38,18 @@ const openingDraft = (row: TransactionViewModel, locale: string): EditDraft => (
   date: editableDayOf(row),
 })
 
-/** What the server may hold, as far as the editor knows. */
-const knownDrafts = ({ opened, unanswered }: Edit) => [opened, ...unanswered]
-const isTouched = (edit: Edit, field: Field) => knownDrafts(edit).some((known) => known[field] !== edit.draft[field])
+const isTouched = ({ draft, known }: Edit, field: Field) => known.some((state) => state[field] !== draft[field])
 
 /** The edit over the transaction as the list has it now: only the fields somebody typed in stay as they are. */
 function follow(edit: Edit, row: TransactionViewModel, locale: string): Edit {
   const touched = FIELDS.filter((field) => isTouched(edit, field))
   const openedRow = { ...row, ...Object.fromEntries(touched.flatMap((field) => FIELD_KEYS[field].map((key) => [key, edit.openedRow[key]]))) }
-  const shown = openingDraft(openedRow, locale)
-  const over = (draft: EditDraft): EditDraft => ({ ...shown, ...Object.fromEntries(touched.map((field) => [field, draft[field]])) })
-  return { row, openedRow, opened: over(edit.opened), draft: over(edit.draft), unanswered: edit.unanswered.map(over) }
+  // A date that is the bank's alone by now can't be saved over, so it is nothing to differ from.
+  const newer = { ...openingDraft(row, locale), ...(editableDayOf(row) === null && { date: edit.known[0].date }) }
+  const over = (state: EditDraft): EditDraft => ({ ...newer, ...Object.fromEntries(touched.map((field) => [field, state[field]])) })
+  // Without the newer value, typing past the one the editor opened with would count as putting it back.
+  const known = [...edit.known.map(over), newer]
+  return { row, openedRow, draft: over(edit.draft), known: known.filter((state, index) => known.findIndex((other) => sameDraft(state, other)) === index) }
 }
 
 /** The one transaction being edited in the list, with what was typed. */
@@ -69,11 +73,11 @@ export function useEditedRow(rows: readonly TransactionViewModel[] | null, listK
   } else if (edit && listed && listed !== edit.row) setEdit(follow(edit, listed, locale))
 
   const start = useCallback((row: TransactionViewModel) => {
-    const opened = openingDraft(row, locale)
-    setEdit({ row, openedRow: row, opened, draft: opened, unanswered: [] })
+    const draft = openingDraft(row, locale)
+    setEdit({ row, openedRow: row, draft, known: [draft] })
   }, [locale])
   const change = useCallback((typed: Partial<EditDraft>) => setEdit((current) => current && { ...current, draft: { ...current.draft, ...typed } }), [])
-  const lost = useCallback(() => setEdit((current) => current && { ...current, unanswered: [...current.unanswered, current.draft] }), [])
+  const lost = useCallback(() => setEdit((current) => current && { ...current, known: [...current.known, current.draft] }), [])
   const close = useCallback(() => setEdit(null), [])
   return {
     id: edit?.row.id ?? null,
@@ -124,7 +128,7 @@ function draftValues(row: TransactionViewModel, draft: EditDraft, locale: string
 function editChanges(edit: Edit, locale: string) {
   const row = edit.openedRow
   const next = draftValues(row, edit.draft, locale)
-  const known = knownDrafts(edit).map((state) => draftValues(row, state, locale))
+  const known = edit.known.map((state) => draftValues(row, state, locale))
   const changed = (field: 'size' | 'description' | 'date') => known.some((state) => state[field] !== next[field])
   const amount = next.amount !== null && changed('size') ? next.amount : undefined
   return {

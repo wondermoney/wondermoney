@@ -393,6 +393,52 @@ describe('what an edit sends', () => {
     await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false))
   })
 
+  describe('a field that passes through the value it opened with, once the server changed that field', () => {
+    /** Types each text in turn, the list coming back again after each, as it does whenever the page is drawn. */
+    const typeOn = async ({ view, change }: Awaited<ReturnType<typeof openManual>>, name: FieldName, type: (view: View, text: string) => unknown, texts: readonly string[]) => {
+      for (const [index, text] of texts.entries()) {
+        await type(view, text)
+        await change(fields[name].theirs)
+        await change({ ...fields[name].theirs })
+        expect([index, fields[name].value(view)]).toEqual([index, text])
+      }
+    }
+    it.each<[FieldName, string, (view: View, text: string) => unknown, readonly string[], readonly unknown[]]>([
+      ['amount', 'while more is typed', typeAmount, ['12.', '12.5', '12.55'], ['-12.55', undefined]],
+      ['amount', 'and stays there', typeAmount, ['10', '12.5'], ['-12.5', undefined]],
+      ['description', 'while more is typed', typeDescription, ['Card purchas', 'Card purchase', 'Card purchases'], [undefined, 'Card purchases']],
+      ['description', 'and stays there', typeDescription, ['Team lunch', 'Card purchase'], [undefined, 'Card purchase']],
+      ['date', 'and stays there', typeDate, ['2026-07-15', '2026-07-18'], [undefined, undefined, '2026-07-18']],
+    ])('keeps the %s %s, and sends it', async (name, _how, type, texts, sent) => {
+      const list = await openManual()
+      await typeOn(list, name, type, texts)
+      expect(list.dirty).toHaveBeenLastCalledWith(true)
+      await saveChanges(list.view)
+      expect(list.save.mock.calls).toEqual([[41, ...sent]])
+    })
+
+    it('leaves out a date put back after the bank took over the date', async () => {
+      const list = await openManual()
+      await typeAmount(list.view, '9')
+      await typeDate(list.view, '2026-07-15')
+      await list.change({ dateEditable: false })
+      await typeDate(list.view, '2026-07-18')
+      await saveChanges(list.view)
+      expect(list.save.mock.calls).toEqual([[41, '-9', undefined]])
+    })
+  })
+
+  it('has nothing to discard when what was typed was put back and the transaction is the same', async () => {
+    const { view, save, dirty, change } = await openManual()
+    for (const text of ['10', '12.5']) { await typeAmount(view, text); await change({}) }
+    for (const text of ['Team lunch', 'Card purchase']) { await typeDescription(view, text); await change({}) }
+    expect(dirty).toHaveBeenLastCalledWith(false)
+    await press(view, 'button', 'Cancel')
+    expect(alert).not.toHaveBeenCalled()
+    expect(draft(view)).toBeUndefined()
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('has nothing to save when only somebody else changed the transaction', async () => {
     const { view, save, dirty, change } = await openManual()
     await change({ editedSettlementAmount: -7.5, description: 'Dinner with Bruno', transactionDate: '2026-07-16T10:00:00.000Z' })

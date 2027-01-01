@@ -1233,7 +1233,7 @@
       "loan-repayment-other": "Esta transação paga o empréstimo de outro membro e a alteração não é compatível com esse pagamento. Essa pessoa tem de o alterar primeiro no empréstimo.",
       "loan-repayment-several": "Esta transação paga vários empréstimos e a alteração não é compatível com os pagamentos. Altera-os primeiro nos empréstimos. Se um for de outro membro, só essa pessoa o pode alterar.",
       "linked": "Esta transação tem um reembolso, um pagamento de empréstimo ou uma despesa partilhada ligada na sua própria moeda. Remove primeiro essa ligação e depois indica o montante cobrado.",
-      "changed": "Esta transação foi alterada ou eliminada. Atualiza a lista e tenta novamente.",
+      "changed": "Esta transação foi alterada ou eliminada desde que a abriste. Cancela e volta a abri-la.",
       "split-invalid": "Não foi possível guardar a divisão: as linhas têm de somar o montante da transação.",
       "split-loan-repayment": "O pagamento de um empréstimo não pode ser dividido.",
       "error": "Não foi possível alterar as transações selecionadas. Tenta novamente"

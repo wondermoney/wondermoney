@@ -266,7 +266,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     } catch (error) {
       if (error instanceof PairedEntryUndecided) return 'dismissed'
       const refusal = classifyEdit(error, blockAccess)
-      if (refusal === 'changed') void keptRow.check()
+      // Opened again, the row is the current one.
+      if (refusal === 'changed') void Promise.all([query.refetch(), keptRow.check()])
       return refusal
     }
   }

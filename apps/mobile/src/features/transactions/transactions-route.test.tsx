@@ -389,7 +389,8 @@ describe('TransactionsRoute', () => {
 
   it('finds out whether a row kept for its unsaved changes was deleted, again on a refresh and after a refused save', async () => {
     mockGone.ids = new Set([41]); mockGone.check.mockClear()
-    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    const refetch = jest.fn()
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch })
     await render(<TransactionsRoute />)
     expect(mockGone.asked).toBeNull()
     expect(mockCapturedProps.keptRowGone).toBe(false)
@@ -397,9 +398,12 @@ describe('TransactionsRoute', () => {
     expect(mockCapturedProps.keptRowGone).toBe(true)
     await act(async () => { await (mockCapturedProps.onRefresh as () => Promise<void>)() })
     expect(mockGone.check).toHaveBeenCalledTimes(1)
+    refetch.mockClear()
     mockMutateAmountAsync.mockRejectedValueOnce(new ApiError('http', 404, { serverCode: 'not_found' }))
     await act(async () => { await (mockCapturedProps.onEditAmount as (id: number, updatedAmount: string) => Promise<unknown>)(41, '45') })
     expect(mockGone.check).toHaveBeenCalledTimes(2)
+    // The refusal says to open it again, which has to be the current one.
+    expect(refetch).toHaveBeenCalled()
   })
 
   it('tells the list when the person has joined another household', async () => {
