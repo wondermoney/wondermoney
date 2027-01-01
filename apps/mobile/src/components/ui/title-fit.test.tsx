@@ -51,6 +51,17 @@ describe('a header title', () => {
     expect(view.getByRole('header').props.numberOfLines).toBe(1)
   })
 
+  // On one line, an account named after an address ended inside the address.
+  it.each([1.15, LARGEST])('lets a name with a long word break on a page, so it can be read, at text size %d', async (scale) => {
+    mockFontScale = scale
+    const name = 'Conta maria.fernandes.de.oliveira.santos@example.com Santander'
+    const view = await render(<><PageHeader title={name} /><ObjectHeader title={name} /></>)
+    for (const title of view.getAllByRole('header')) {
+      expect(title.props.numberOfLines).toBe(3)
+      expect(sizeOf(title) * scale).toBeCloseTo(16)
+    }
+  })
+
   it('changes nothing at the normal size', async () => {
     mockFontScale = 1
     const view = await render(<><View>{bar('Vermögensverwaltungsgesellschaft')}</View><PageHeader title="Kontoeinstellungsübersicht" /><ObjectHeader title="ActivoBank Current Account" /></>)

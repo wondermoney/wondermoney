@@ -69,6 +69,8 @@ function HelpControl({ helpText, showLabel }: { helpText: string; showLabel: boo
   )
 }
 
+const TITLE_LINES = 3
+
 export type PageHeaderProps = {
   title: string
   /**
@@ -231,7 +233,7 @@ export function ObjectHeader({
       <View onLayout={primaryAction ? fit.onLayout : undefined} style={[styles.objectTitleRow, primaryAction ? null : styles.objectTitleRowFixed]}>
         <View onLayout={primaryAction ? undefined : fit.onLayout} style={[styles.objectTitleGroup, primaryAction ? null : styles.objectTitleGroupFixed]}>
           {leading}
-          <Text accessibilityRole="header" numberOfLines={fit.text.numberOfLines ?? 3} style={[styles.title, fit.text.style]} variant="title">
+          <Text accessibilityRole="header" numberOfLines={TITLE_LINES} style={[styles.title, fit.text.style]} variant="title">
             {title}
           </Text>
           {badge}
@@ -248,10 +250,13 @@ export function ObjectHeader({
   )
 }
 
-/** The title's room is the page's width until the header is laid out. */
+/**
+ * The title's room is the page's width until the header is laid out. It can be a name somebody typed,
+ * with an address or an IBAN in it.
+ */
 function usePageTitleFit(title: string) {
   const { width } = useWindowDimensions()
-  return useTitleFit(title, width - 2 * themeTokens.layout.screenPadding)
+  return useTitleFit(title, width - 2 * themeTokens.layout.screenPadding, TITLE_LINES)
 }
 
 function TitleActions({ action, primaryAction }: Pick<PageHeaderProps, 'action' | 'primaryAction'>) {
