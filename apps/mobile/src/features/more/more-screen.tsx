@@ -226,7 +226,8 @@ export function MoreScreen({
                 {appVersion ? (
                   <Text align="center" tone="muted" variant="meta">{t('more.version', { version: formatAppVersion(appVersion) })}</Text>
                 ) : null}
-                {appInfo ? (
+                {/* The store app is always production: naming it tells the person nothing. */}
+                {appInfo && appInfo.environment !== 'production' ? (
                   <Text align="center" tone="muted" variant="meta">
                     {t('more.environment', { environment: t(`more.environments.${appInfo.environment}`) })}
                   </Text>

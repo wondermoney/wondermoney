@@ -49,6 +49,12 @@ describe('support and feedback in the store build', () => {
     expect(parseEnv(production).appEnv).toBe('production')
   })
 
+  it('shows the version without naming the environment', async () => {
+    const view = await open(<MoreRoute />)
+    expect(view.getByText('Version 1.0.30 (30)')).toBeOnTheScreen()
+    expect(view.queryByText(/^Environment/)).toBeNull()
+  })
+
   it('opens the mail app for Support from More', async () => {
     const view = await open(<MoreRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'Support, opens your mail app' }))

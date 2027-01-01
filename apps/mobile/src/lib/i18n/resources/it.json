@@ -2183,8 +2183,7 @@
     "environment": "Ambiente {{environment}}",
     "environments": {
       "local": "Locale",
-      "staging": "Staging",
-      "production": "Produzione"
+      "staging": "Staging"
     },
     "supportEmail": {
       "address": "Puoi scriverci a {{address}}.",

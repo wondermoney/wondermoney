@@ -20,8 +20,8 @@ describe('More app display information', () => {
   })
 
   // Every language has the same keys: validateFoundationResources.
-  it('has a name for every environment', () => {
-    expect(Object.keys(en.more.environments).sort()).toEqual([...APP_ENVIRONMENTS].sort())
+  it('has a name for every environment More shows: all but the store app\'s', () => {
+    expect([...Object.keys(en.more.environments), 'production'].sort()).toEqual([...APP_ENVIRONMENTS].sort())
   })
 
   it.each([
