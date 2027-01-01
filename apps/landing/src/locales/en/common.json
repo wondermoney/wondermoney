@@ -5095,11 +5095,11 @@
       }
     },
     "dismissalCompensation": {
-      "title": "Portugal dismissal compensation calculator 2026",
+      "title": "Portugal dismissal compensation calculator 2027",
       "shortName": "Dismissal compensation",
       "subtitle": "Estimate the compensation for a collective dismissal, extinction of the post or unsuitability on a permanent contract, or for the expiry of a fixed-term contract, with the caps and the rates.",
       "description": "Estimate your dismissal or fixed-term expiry compensation in Portugal: rates, caps and a payout plan.",
-      "pageTitle": "Dismissal compensation calculator Portugal 2026",
+      "pageTitle": "Dismissal compensation calculator Portugal 2027",
       "pageDescription": "Estimate severance pay in Portugal for a collective dismissal, a post being cut or a fixed-term contract ending (12 to 30 days per year), with the 12-month cap.",
       "fields": {
         "baseMonthly": "Monthly base pay (gross)",
@@ -5132,7 +5132,7 @@
         "invalidDate": "Enter a valid date.",
         "endBeforeStart": "The termination date cannot be before the start date.",
         "startFuture": "The contract cannot start in the future.",
-        "endOutsideYear": "This estimate covers terminations in {{year}}, the year whose minimum wage the caps use.",
+        "endOutsideYear": "This estimate covers terminations in {{year}}: the caps use the minimum wage of that year.",
         "summary": "Check the highlighted fields to see your estimate.",
         "wholeNumber": "Enter a whole number from {{min}} to {{max}}, or leave it empty."
       },
@@ -5161,7 +5161,7 @@
         },
         "caps": {
           "none": "No cap applied.",
-          "monthlyBase": "The monthly amount was limited to 20 times the minimum wage ({{limit}}; the minimum wage is {{rmmg}}).",
+          "monthlyBase": "The monthly amount was limited to 20 times the minimum wage ({{limit}}; the {{year}} minimum wage is {{rmmg}}).",
           "total": "The compensation was limited to 12 monthly amounts ({{cap}}).",
           "earlyPart": "The part up to 30 September 2013 already reaches the cap of {{cap}}, so the later period is not added."
         },
@@ -5177,7 +5177,7 @@
         "methodBase": "The base is the monthly base pay plus diuturnidades. The daily amount is that monthly amount divided by 30.",
         "methodRates": "For seniority from 1 May 2023, the compensation is 14 days of base pay and diuturnidades per full year (art. 366(1) of the Código do Trabalho, as amended by Lei n.º 13/2023). Seniority before that date keeps the earlier rate: 12 days a year from 1 October 2013.",
         "methodTransitional": "Older contracts keep the earlier rates for the time already worked (art. 5 of Lei n.º 69/2013). Before 1 November 2011: one month per year until 31 October 2012, then 20 days a year until 30 September 2013. From 1 November 2011 to 30 September 2013: 20 days a year until 30 September 2013. From 1 October 2013 to 30 April 2023 every contract counts 12 days a year, except that the first three years of seniority count 18 days when the contract was less than three years old on 1 October 2013. From 1 May 2023 every year counts 14 days.",
-        "methodCaps": "The monthly amount cannot exceed 20 times the minimum wage ({{baseCap}} with the 2026 minimum wage of {{rmmg}}), and the whole compensation cannot exceed 12 monthly amounts, at most {{totalCapRmmg}} (240 times the minimum wage). When the part up to 30 September 2013 already reaches that cap, the later periods are not added.",
+        "methodCaps": "The monthly amount cannot exceed 20 times the minimum wage in force on the termination date, and the whole compensation cannot exceed 12 monthly amounts, at most 240 times the minimum wage. In 2027 (minimum wage of {{rmmg}}) that is {{baseCap}} a month and {{totalCapRmmg}} in all; in 2026 ({{rmmg2026}}), {{baseCap2026}} and {{totalCap2026}}. When the part up to 30 September 2013 already reaches that cap, the later periods are not added.",
         "methodFraction": "An incomplete year counts proportionally: the calculator counts whole anniversaries of the start date plus the days since the last one over the days of that year. The termination date counts as a day worked.",
         "methodTax": "Information only, not part of the figure: part of a termination payment can be excluded from IRS under art. 2(4) of the CIRS, up to a limit tied to your regular pay over the last 12 months and your years of seniority. The rest is taxable income. Ask the Tax Authority or an accountant for the exact limit in your case.",
         "methodBudget": "The compensation is a one-off amount. Spreading it over your upcoming months, together with any unemployment benefit you are entitled to, shows how long it covers your spending.",
@@ -5198,7 +5198,7 @@
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Budget",
         "supportedTitle": "Supported",
-        "supported": "Collective dismissal, extinction of the post and unsuitability of the worker on a permanent contract, and the expiry of a fixed-term contract of certain or uncertain term, with termination in 2026.",
+        "supported": "Collective dismissal, extinction of the post and unsuitability of the worker on a permanent contract, and the expiry of a fixed-term contract of certain or uncertain term, with termination in 2026 or 2027.",
         "unsupportedTitle": "Not supported",
         "unsupportedFixedTerm": "Fixed-term contracts that expired before 1 May 2023 (18 days a year under the earlier text), early termination of a fixed-term contract, and expiry caused by the worker's own declaration.",
         "unsupportedJustCause": "Dismissal with just cause (disciplinary), which follows different rules.",
@@ -5209,13 +5209,14 @@
         "sourceLaw69": "Lei n.º 69/2013, of 30 August (Diário da República): new wording of art. 366 and the transitional regimes of arts. 5 and 6",
         "sourceCode": "Código do Trabalho, consolidated text (Diário da República): arts. 147, 148, 149, 344, 345 and 366",
         "sourceDgert": "DGERT: compensation for collective dismissal (art. 366)",
-        "reviewed": "Rules reviewed on 20 November 2026 against the Diário da República: the consolidated Código do Trabalho (arts. 147, 148, 149, 344, 345 and 366), Lei n.º 93/2019 (arts. 11 and 13), Lei n.º 13/2023 (art. 35) and Lei n.º 69/2013 (arts. 5 and 6), with the 2026 minimum wage of 920 euros (Decreto-Lei n.º 139/2025). The 14 days count only for seniority from 1 May 2023, as art. 35(2) of Lei n.º 13/2023 sets. The 24 days of a fixed-term expiry count for the whole contract: that reading of art. 35(1) is the one in the IGeFE note, and a court could read it differently for contracts signed before 1 May 2023. Educational, not legal advice.",
-        "methodFixedTerm": "Expiry of a fixed-term contract (arts. 344(2) and 345(4) of the Código do Trabalho, as amended by Lei n.º 13/2023): 24 days of base pay and diuturnidades per full year of seniority, calculated as in art. 366. The daily amount, the 20 times minimum wage cap on the monthly amount, the cap of 12 monthly amounts and the proportional fraction of a year all apply. Art. 35(1) of Lei n.º 13/2023 submits contracts signed before 1 May 2023 to the new text, and its art. 35(2) limits only the 14 days of art. 366(1) to the time from that date. The IGeFE note of 5 July 2023 reads this as 24 days for every contract that expires from 1 May 2023: its example of a contract from 1 September 2021 to 31 August 2023 counts all 730 days at 24 days. So the whole duration counts at 24 days, and the rates of permanent contracts (12, 14, 18 and 20 days) do not apply. A fixed-term contract lasts at most two years, or four with an uncertain term (art. 148), so one that keeps to those limits and expires in 2026 was not signed before 1 October 2013 and the transitional rules of art. 6 of Lei n.º 69/2013 do not apply.",
+        "reviewed": "Rules reviewed on 20 November 2026 against the Diário da República: the consolidated Código do Trabalho (arts. 147, 148, 149, 344, 345 and 366), Lei n.º 93/2019 (arts. 11 and 13), Lei n.º 13/2023 (art. 35) and Lei n.º 69/2013 (arts. 5 and 6), with the 2026 minimum wage of 920 euros (Decreto-Lei n.º 139/2025). On 1 January 2027 we checked art. 366 again and added the 2027 minimum wage, 970 euros (Decreto-Lei n.º 236-B/2026). The 14 days count only for seniority from 1 May 2023, as art. 35(2) of Lei n.º 13/2023 sets. The 24 days of a fixed-term expiry count for the whole contract: that reading of art. 35(1) is the one in the IGeFE note, and a court could read it differently for contracts signed before 1 May 2023. Educational, not legal advice.",
+        "methodFixedTerm": "Expiry of a fixed-term contract (arts. 344(2) and 345(4) of the Código do Trabalho, as amended by Lei n.º 13/2023): 24 days of base pay and diuturnidades per full year of seniority, calculated as in art. 366. The daily amount, the 20 times minimum wage cap on the monthly amount, the cap of 12 monthly amounts and the proportional fraction of a year all apply. Art. 35(1) of Lei n.º 13/2023 submits contracts signed before 1 May 2023 to the new text, and its art. 35(2) limits only the 14 days of art. 366(1) to the time from that date. The IGeFE note of 5 July 2023 reads this as 24 days for every contract that expires from 1 May 2023: its example of a contract from 1 September 2021 to 31 August 2023 counts all 730 days at 24 days. So the whole duration counts at 24 days, and the rates of permanent contracts (12, 14, 18 and 20 days) do not apply. A fixed-term contract lasts at most two years, or four with an uncertain term (art. 148), so one that keeps to those limits and expires in 2026 or 2027 was not signed before 1 October 2013 and the transitional rules of art. 6 of Lei n.º 69/2013 do not apply.",
         "sourceLaw13Text": "Lei n.º 13/2023, of 3 April (Diário da República): new wording of arts. 344(2), 345(4) and 366(1) of the Código do Trabalho and art. 35 on its application in time",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5 July 2023): 24 days for every fixed-term contract that expires from 1 May 2023, whatever its signing date",
         "methodDurationLimit": "Maximum duration (art. 148 of the Código do Trabalho, as amended by Lei n.º 93/2019): 2 years with a certain term, renewals included, and 4 years with an uncertain term. A certain-term contract can be renewed up to three times, and the renewals together cannot last longer than the first period (art. 149(4)). Earlier fixed-term contracts and temporary agency work in the same job, and service contracts for the same work, with the same employer also count towards the 2 years (art. 148(6)). Contracts signed before 1 October 2019 keep the earlier limits (art. 11(4) of Lei n.º 93/2019): 3 years with a certain term (18 months for a first job seeker and 2 years in the other cases of art. 140(4)) and 6 years with an uncertain term; the calculator takes the start date as the signing date. When the dates pass the limit, the calculator warns that the contract would likely be open-ended (art. 147(2)(b)) and that ending it would be a dismissal, but still shows the expiry figure. For a certain-term contract you can also enter the number of renewals, the length of the first period and the months of earlier contracts for the same job, and the warning then covers those rules too: more than three renewals, renewals longer in total than the first period (art. 147(2)(a)), or earlier contracts that bring the 2-year limit forward. Contracts signed before 1 October 2019 could be renewed three times with no limit on how long the renewals last (initial wording of art. 148(1)), and earlier contracts count towards their 3 years (initial wording of art. 148(5)). Earlier contracts do not count towards the limit of an uncertain term.",
         "sourceLaw93": "Lei n.º 93/2019, of 4 September (Diário da República): new wording of arts. 148 and 149 of the Código do Trabalho, its application in time (art. 11(4)) and entry into force on 1 October 2019 (art. 13)",
-        "sourceArt148": "Código do Trabalho, art. 148 (Diário da República), with its initial 2009 wording: the limits for contracts signed before 1 October 2019"
+        "sourceArt148": "Código do Trabalho, art. 148 (Diário da República), with its initial 2009 wording: the limits for contracts signed before 1 October 2019",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027"
       },
       "nextStepHeadline": "Plan the payout before it arrives",
       "nextStepDescription": "WonderMoney shows your accounts and monthly spending together, so you can spread a severance payment over the months ahead.",
@@ -8816,15 +8817,15 @@
     },
     "cryptoTax": {
       "title": "Crypto gains tax in Portugal",
-      "subtitle": "Estimate 2026 IRS on supported cash sales, with fees and the 365-day exclusion.",
-      "pageTitle": "Portugal crypto capital gains tax calculator 2026",
-      "pageDescription": "Estimate 28% IRS on supported 2026 crypto cash sales in Portugal. Compare taxable and excluded FIFO lots, deduct transaction fees and see a worked example.",
+      "subtitle": "Estimate 2026 or 2027 IRS on supported cash sales, with fees and the 365-day exclusion.",
+      "pageTitle": "Portugal crypto capital gains tax calculator 2026-2027",
+      "pageDescription": "Estimate 28% IRS on crypto cash sales in Portugal in 2026 or 2027. Compare taxable and excluded FIFO lots, deduct fees and see a worked example.",
       "nextStepHeadline": "Make room for the tax in your budget",
       "nextStepDescription": "Use the estimate to plan a tax reserve in WonderMoney alongside your other household expenses.",
       "nextStepCta": "Plan my budget in the app",
-      "scope": "For tax residents in mainland Portugal selling personally held, fungible cryptoassets that are not securities, bought directly for EUR and sold for EUR cash. This is a standalone 28% estimate for 2026 income, not a tax return.",
+      "scope": "For tax residents in mainland Portugal selling personally held, fungible cryptoassets that are not securities, bought directly for EUR and sold for EUR cash. This is a standalone 28% estimate for 2026 or 2027 income, not a tax return.",
       "sales": "Your FIFO sale lots",
-      "year": "Income year: 2026",
+      "year": "Income year: {{year}}",
       "lot": "Lot {{number}}",
       "add": "Add FIFO lot",
       "remove": "Remove lot",
@@ -8862,12 +8863,12 @@
         "scope": "Confirm this condition to use the estimate; otherwise this tool cannot assess your case.",
         "date": "Enter a valid calendar date from 2009 onwards.",
         "order": "Purchase must be on or before the sale.",
-        "year": "Only sales in the 2026 income year are supported.",
+        "year": "This sale is outside the income year {{year}}, set by the first sale. Use one year at a time, 2026 or 2027.",
         "amount": "Enter a finite amount from €0 to €100,000,000.",
         "empty": "Add at least one sale."
       },
       "result": {
-        "title": "2026 annual estimate",
+        "title": "{{year}} annual estimate",
         "tax": "Estimated IRS at 28%",
         "balance": "Balance included in tax",
         "taxable": "Positive taxable balance",
@@ -8892,19 +8893,20 @@
         "basis": "Cost basis and fees",
         "basisText": "Use the documented EUR purchase cost for the sold FIFO lot. The result is gross proceeds minus purchase cost minus necessary purchase and sale fees. Keep the evidence; the tool does not verify deductibility.",
         "taxYear": "The year of disposal",
-        "taxYearText": "The sale date determines the income year. Only sales from 1 January to 31 December 2026 belong in this balance; the return is filed the following year. This tool blocks dates outside 2026 rather than netting years together.",
+        "taxYearText": "The sale date determines the income year. Only sales of the same calendar year belong in one balance; the return is filed the following year. The first sale sets the year, 2026 or 2027, and the tool blocks sales from another year rather than netting years together.",
         "limitsTitle": "Accepted cases and limits",
         "limitsText": "Only the EUR cash sales described above. Swaps can defer taxation with carry-over basis under CIRS article 10(23); this tool does not reconstruct swap chains. Payments, gifts, transfers, NFTs, securities, rewards, business activity and exit tax require separate treatment. Residency or counterparty exceptions and preferential jurisdictions need individual review. Exclusion does not remove any reporting obligation.",
         "sourcesTitle": "Official rules and effective dates",
-        "reviewed": "2026 income rules, checked {{reviewed}}. The crypto rules began on 1 January 2023 (Law 24-D/2022, including article 220); article 10 was renumbered by Decree-Law 97/2026. Current article 10(24) retains old cross-references, so jurisdiction exceptions are outside this estimate.",
+        "reviewed": "Rules for 2026 and 2027 income, checked {{reviewed}}. The 2027 State Budget (Law 71-D/2026) keeps the 28% rate and the 365-day exclusion. The crypto rules began on 1 January 2023 (Law 24-D/2022, including article 220); article 10 was renumbered by Decree-Law 97/2026. Current article 10(24) retains old cross-references, so jurisdiction exceptions are outside this estimate.",
         "sourceGains": "CIRS article 10 — scope, timing, 365 days and swaps",
         "sourceBalance": "CIRS article 43 — annual balance and FIFO by provider",
         "sourceProceeds": "CIRS article 44 — disposal proceeds",
         "sourceFees": "CIRS article 51 — necessary expenses",
         "sourceRate": "CIRS article 72 — 28% and optional aggregation",
-        "sourceCommencement": "Law 24-D/2022 — commencement and pre-2023 holding time"
+        "sourceCommencement": "Law 24-D/2022 — commencement and pre-2023 holding time",
+        "sourceBudget2027": "Law 71-D/2026, article 92 — the CIRS articles the 2027 State Budget changes"
       },
-      "description": "Estimate 2026 IRS on supported cash sales, with fees and the 365-day exclusion.",
+      "description": "Estimate 2026 or 2027 IRS on supported cash sales, with fees and the 365-day exclusion.",
       "shortName": "Crypto gains tax"
     },
     "vatExemption": {
@@ -9324,7 +9326,7 @@
       "title": "Recibos Verdes contributions calculator",
       "shortName": "Recibos Verdes",
       "subtitle": "Estimate Portuguese Social Security contributions from quarterly receipts and plan a monthly reserve.",
-      "scopeShort": "Portugal · 2026 contribution months · quarterly regime. Enter totals for all three income months, before IRS withholding and without VAT.",
+      "scopeShort": "Portugal · 2026 and 2027 contribution months · quarterly regime. Enter totals for all three income months, before IRS withholding and without VAT.",
       "fields": {
         "period": "Quarterly declaration month",
         "services": "Quarterly services received (70%)",
@@ -9351,7 +9353,7 @@
       },
       "conditions": {
         "ordinary": "Includes the €20 monthly minimum. An exemption is never inferred from low receipts alone.",
-        "employment": "Use only if all three months qualify: a different employer outside the same group, full social protection and an average employment salary of at least €537.13. Only relevant monthly income above €2,148.52 contributes; amounts below €5 are disregarded. No optional adjustment.",
+        "employment": "Use only if all three months qualify: a different employer outside the same group, full social protection and an average employment salary of at least {{ias}} (one IAS of {{year}}). Only relevant monthly income above {{iasFour}} contributes; amounts below €5 are disregarded. No optional adjustment.",
         "initial": "Only before the first registration takes effect, normally the first day of the 12th month after starting. No early coverage request or restart. Confirm your effective date with Social Security; the whole three-month period must precede it.",
         "pension": "Only with a legally compatible old-age or invalidity pension, or an occupational-risk pension with incapacity of at least 70%. Assume the exemption is already effective for all three months.",
         "lowIncome": "Only if Social Security has recognised the exemption after a preceding year of minimum contributions due to no or low income. Zero receipts this quarter alone do not qualify."
@@ -9377,21 +9379,22 @@
       "nextStepCta": "Plan the reserve in WonderMoney",
       "guide": {
         "exampleTitle": "Worked example: quarterly services of €6,000",
-        "example": "Receive {{receipts}} in January–March 2026 and declare it in April. At 70%, relevant income is {{relevant}}; divided by three, the monthly base is {{base}}. At 21.4% with no adjustment or exemption, contribute {{monthly}} for April, May and June. Pay in May, June and July: {{total}} in total. Reserve {{monthly}} each month.",
+        "example": "Receive {{receipts}} in January–March 2027 and declare it in April. At 70%, relevant income is {{relevant}}; divided by three, the monthly base is {{base}}. At 21.4% with no adjustment or exemption, contribute {{monthly}} for April, May and June. Pay in May, June and July: {{total}} in total. Reserve {{monthly}} each month.",
         "methodTitle": "How the estimate works",
-        "method": "Relevant income = 70% of ordinary services + 20% of goods and eligible hospitality. Divide by three, apply any permitted adjustment, cap the monthly base at 12 IAS (€6,445.56) and multiply by the category rate. Round the relevant income, monthly base and each payment to cents.",
-        "limits": "Ordinary contributions have a €20 monthly minimum. For qualifying concurrent employment, subtract 4 IAS (€2,148.52) from monthly relevant income, apply the cap and rate, and disregard contributions below €5. The €20 floor and optional adjustment do not apply to this excess.",
+        "method": "Relevant income = 70% of ordinary services + 20% of goods and eligible hospitality. Divide by three, apply any permitted adjustment, cap the monthly base at 12 IAS ({{cap}} in 2027, {{cap2026}} in 2026) and multiply by the category rate. Round the relevant income, monthly base and each payment to cents.",
+        "limits": "Ordinary contributions have a €20 monthly minimum. For qualifying concurrent employment, subtract 4 IAS ({{iasFour}} in 2027, {{iasFour2026}} in 2026) from monthly relevant income, apply the cap and rate, and disregard contributions below €5. The €20 floor and optional adjustment do not apply to this excess.",
         "scopeTitle": "Covered scenarios and limits",
         "scope": "Supports quarterly reporting, services, production/sales of goods and eligible hotel, restaurant and beverage services, including mixed receipts, at 21.4% or 25.2%. Exempt scenarios assume conditions hold throughout all three contribution months; they do not establish entitlement.",
         "excluded": "Excludes organised accounts using annual taxable profit, spouses/partners with a derived contribution base, CPAS, cross-border rules, annual corrections and special regimes. Do not enter rental income, local accommodation in a house/apartment, renewable electricity income, capital gains, investment grants or intellectual/industrial property income; optional inclusion of otherwise excluded income is not modelled.",
-        "transitions": "Partial-quarter starts, restarts, cessations and changes of exemption need a Social Security assessment. Q4 2026 receipts are declared in January 2027, outside these 2026 rules. December 2026 contributions paid in January 2027 still use the 2026 base. January 2026 reporting covers Q4 2025 receipts.",
+        "transitions": "Partial-quarter starts, restarts, cessations and changes of exemption need a Social Security assessment. Q4 2026 receipts are declared in January 2027 and set the contributions of January to March 2027, with the 2027 IAS. December 2026 contributions paid in January 2027 still use the 2026 base. January 2026 reporting covers Q4 2025 receipts.",
         "sourcesTitle": "Official sources and effective dates",
         "sourceGuide": "ISS practical guide 1009 v1.09 · 12 January 2026 · pages 8–10 and 14–19",
         "sourcePortal": "Social Security · independent workers",
-        "reviewed": "Rules effective for contribution months from 1 January to 31 December 2026; IAS €537.13 under Portaria 480-A/2025/1. Official sources checked on 2 December 2026. Recheck each January and after legal changes."
+        "sourceCode": "Código dos Regimes Contributivos · consolidated text · arts. 145, 155, 157, 162–164 and 168",
+        "reviewed": "Rules for contribution months of 2026 and 2027. The contribution month picks the IAS: {{ias}} in 2027 (Portaria 620-E/2026/1) and {{ias2026}} in 2026 (Portaria 480-A/2025/1). The code was checked on 1 January 2027; Social Security had not yet published a 2027 guide, and we found no new amount for the €20 minimum."
       },
       "description": "Estimate Portuguese Social Security contributions from quarterly receipts and plan a monthly reserve.",
-      "pageTitle": "Recibos Verdes contributions calculator 2026",
+      "pageTitle": "Recibos Verdes contributions calculator 2027",
       "pageDescription": "Estimate Portuguese Social Security contributions from quarterly receipts and plan a monthly reserve."
     }
   },

@@ -5099,11 +5099,11 @@ self.__WM_TRANSLATIONS__.pt = {
       }
     },
     "dismissalCompensation": {
-      "title": "Simulador de compensação por despedimento 2026",
+      "title": "Simulador de compensação por despedimento 2027",
       "shortName": "Compensação por despedimento",
       "subtitle": "Estima a compensação por despedimento coletivo, extinção do posto de trabalho ou inadaptação num contrato sem termo, ou pela caducidade de um contrato a termo, com os limites e as taxas.",
       "description": "Estima a tua compensação por despedimento ou por caducidade de contrato a termo em Portugal: taxas, limites e plano de recebimento.",
-      "pageTitle": "Simulador de compensação por despedimento 2026",
+      "pageTitle": "Simulador de compensação por despedimento 2027",
       "pageDescription": "Estima a compensação por despedimento coletivo, extinção do posto ou fim de contrato a termo (12 a 30 dias por ano de antiguidade), com o limite de 12 meses.",
       "fields": {
         "baseMonthly": "Retribuição base mensal (bruta)",
@@ -5136,7 +5136,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "invalidDate": "Indica uma data válida.",
         "endBeforeStart": "A data de cessação não pode ser anterior à data de início.",
         "startFuture": "O contrato não pode começar no futuro.",
-        "endOutsideYear": "Esta estimativa cobre cessações em {{year}}, o ano do salário mínimo usado nos limites.",
+        "endOutsideYear": "Esta estimativa cobre cessações em {{year}}: os limites usam o salário mínimo desse ano.",
         "summary": "Verifica os campos assinalados para veres a estimativa.",
         "wholeNumber": "Indica um número inteiro de {{min}} a {{max}}, ou deixa em branco."
       },
@@ -5165,7 +5165,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "caps": {
           "none": "Não foi aplicado nenhum limite.",
-          "monthlyBase": "O valor mensal foi limitado a 20 vezes o salário mínimo ({{limit}}; o salário mínimo é {{rmmg}}).",
+          "monthlyBase": "O valor mensal foi limitado a 20 vezes o salário mínimo ({{limit}}; o salário mínimo de {{year}} é {{rmmg}}).",
           "total": "A compensação foi limitada a 12 valores mensais ({{cap}}).",
           "earlyPart": "A parte até 30 de setembro de 2013 já atinge o limite de {{cap}}, por isso o período seguinte não é somado."
         },
@@ -5181,7 +5181,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "methodBase": "A base é a retribuição base mensal mais as diuturnidades. O valor diário é esse valor mensal dividido por 30.",
         "methodRates": "Para a antiguidade a partir de 1 de maio de 2023, a compensação é de 14 dias de retribuição base e diuturnidades por cada ano completo (art. 366.º, n.º 1, do Código do Trabalho, na redação da Lei n.º 13/2023). A antiguidade anterior mantém a taxa antiga: 12 dias por ano desde 1 de outubro de 2013.",
         "methodTransitional": "Os contratos mais antigos mantêm as taxas anteriores para o tempo já trabalhado (art. 5.º da Lei n.º 69/2013). Antes de 1 de novembro de 2011: um mês por ano até 31 de outubro de 2012 e depois 20 dias por ano até 30 de setembro de 2013. De 1 de novembro de 2011 a 30 de setembro de 2013: 20 dias por ano até 30 de setembro de 2013. De 1 de outubro de 2013 a 30 de abril de 2023 todos os contratos contam 12 dias por ano, exceto que os três primeiros anos de antiguidade contam 18 dias quando o contrato tinha menos de três anos a 1 de outubro de 2013. A partir de 1 de maio de 2023 cada ano conta 14 dias.",
-        "methodCaps": "O valor mensal não pode exceder 20 vezes o salário mínimo ({{baseCap}} com o salário mínimo de {{rmmg}} em 2026) e a compensação total não pode exceder 12 valores mensais, no máximo {{totalCapRmmg}} (240 vezes o salário mínimo). Quando a parte até 30 de setembro de 2013 já atinge esse limite, os períodos seguintes não são somados.",
+        "methodCaps": "O valor mensal não pode exceder 20 vezes o salário mínimo em vigor na data da cessação, e a compensação total não pode exceder 12 valores mensais, no máximo 240 vezes o salário mínimo. Em 2027 (salário mínimo de {{rmmg}}) são {{baseCap}} por mês e {{totalCapRmmg}} no total; em 2026 ({{rmmg2026}}), {{baseCap2026}} e {{totalCap2026}}. Quando a parte até 30 de setembro de 2013 já atinge esse limite, os períodos seguintes não são somados.",
         "methodFraction": "Um ano incompleto conta proporcionalmente: o simulador conta os aniversários completos da data de início mais os dias desde o último, a dividir pelos dias desse ano. A data de cessação conta como dia trabalhado.",
         "methodTax": "Só como informação, não entra no valor: parte da indemnização pode ficar excluída de IRS ao abrigo do art. 2.º, n.º 4, do CIRS, até um limite ligado à remuneração regular dos últimos 12 meses e aos anos de antiguidade. O resto é rendimento tributável. Pergunta à Autoridade Tributária ou a um contabilista qual é o limite exato no teu caso.",
         "methodBudget": "A compensação é um valor único. Repartires o valor pelos próximos meses, juntamente com o subsídio de desemprego a que tenhas direito, mostra quanto tempo cobre as tuas despesas.",
@@ -5202,7 +5202,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Orçamento",
         "supportedTitle": "Situações cobertas",
-        "supported": "Despedimento coletivo, extinção do posto de trabalho e inadaptação do trabalhador num contrato sem termo, e caducidade de contrato a termo, certo ou incerto, com cessação em 2026.",
+        "supported": "Despedimento coletivo, extinção do posto de trabalho e inadaptação do trabalhador num contrato sem termo, e caducidade de contrato a termo, certo ou incerto, com cessação em 2026 ou 2027.",
         "unsupportedTitle": "Não cobre",
         "unsupportedFixedTerm": "Contratos a termo que caducaram antes de 1 de maio de 2023 (18 dias por ano no texto anterior), cessação antecipada de contrato a termo e caducidade provocada por declaração do próprio trabalhador.",
         "unsupportedJustCause": "O despedimento com justa causa (disciplinar), que segue outras regras.",
@@ -5213,13 +5213,14 @@ self.__WM_TRANSLATIONS__.pt = {
         "sourceLaw69": "Lei n.º 69/2013, de 30 de agosto (Diário da República): nova redação do art. 366.º e regimes transitórios dos arts. 5.º e 6.º",
         "sourceCode": "Código do Trabalho, texto consolidado (Diário da República): arts. 147.º, 148.º, 149.º, 344.º, 345.º e 366.º",
         "sourceDgert": "DGERT: compensação por despedimento coletivo (art. 366.º)",
-        "reviewed": "Regras revistas a 20 de novembro de 2026 com o Diário da República: o Código do Trabalho consolidado (arts. 147.º, 148.º, 149.º, 344.º, 345.º e 366.º), a Lei n.º 93/2019 (arts. 11.º e 13.º), a Lei n.º 13/2023 (art. 35.º) e a Lei n.º 69/2013 (arts. 5.º e 6.º), com o salário mínimo de 2026 de 920 euros (Decreto-Lei n.º 139/2025). Os 14 dias contam só para a antiguidade desde 1 de maio de 2023, como manda o art. 35.º, n.º 2, da Lei n.º 13/2023. Os 24 dias da caducidade de contrato a termo contam para todo o contrato: é a leitura do art. 35.º, n.º 1, feita na nota do IGeFE, e um tribunal pode lê-lo de outra forma nos contratos celebrados antes de 1 de maio de 2023. Informação para aprender, não é aconselhamento jurídico.",
-        "methodFixedTerm": "Caducidade de contrato a termo (arts. 344.º, n.º 2, e 345.º, n.º 4, do Código do Trabalho, na redação da Lei n.º 13/2023): 24 dias de retribuição base e diuturnidades por cada ano completo de antiguidade, calculados como no art. 366.º. Aplicam-se o valor diário, o limite de 20 vezes o salário mínimo para o valor mensal, o limite de 12 valores mensais e a fração proporcional de um ano. O art. 35.º, n.º 1, da Lei n.º 13/2023 sujeita ao novo texto os contratos celebrados antes de 1 de maio de 2023, e o n.º 2 do mesmo artigo limita ao tempo a partir dessa data apenas os 14 dias do art. 366.º, n.º 1. A nota do IGeFE de 5 de julho de 2023 lê-o como 24 dias para todos os contratos que caduquem a partir de 1 de maio de 2023: o seu exemplo de um contrato de 1 de setembro de 2021 a 31 de agosto de 2023 conta os 730 dias a 24 dias. Assim, toda a duração conta a 24 dias, e as taxas dos contratos sem termo (12, 14, 18 e 20 dias) não se aplicam. Um contrato a termo dura no máximo dois anos, ou quatro se for a termo incerto (art. 148.º), por isso um contrato que respeite esse limite e caduque em 2026 não foi celebrado antes de 1 de outubro de 2013 e o regime transitório do art. 6.º da Lei n.º 69/2013 não se aplica.",
+        "reviewed": "Regras revistas a 20 de novembro de 2026 com o Diário da República: o Código do Trabalho consolidado (arts. 147.º, 148.º, 149.º, 344.º, 345.º e 366.º), a Lei n.º 93/2019 (arts. 11.º e 13.º), a Lei n.º 13/2023 (art. 35.º) e a Lei n.º 69/2013 (arts. 5.º e 6.º), com o salário mínimo de 2026 de 920 euros (Decreto-Lei n.º 139/2025). A 1 de janeiro de 2027 voltámos a confirmar o art. 366.º e juntámos o salário mínimo de 2027, 970 euros (Decreto-Lei n.º 236-B/2026). Os 14 dias contam só para a antiguidade desde 1 de maio de 2023, como manda o art. 35.º, n.º 2, da Lei n.º 13/2023. Os 24 dias da caducidade de contrato a termo contam para todo o contrato: é a leitura do art. 35.º, n.º 1, feita na nota do IGeFE, e um tribunal pode lê-lo de outra forma nos contratos celebrados antes de 1 de maio de 2023. Informação para aprender, não é aconselhamento jurídico.",
+        "methodFixedTerm": "Caducidade de contrato a termo (arts. 344.º, n.º 2, e 345.º, n.º 4, do Código do Trabalho, na redação da Lei n.º 13/2023): 24 dias de retribuição base e diuturnidades por cada ano completo de antiguidade, calculados como no art. 366.º. Aplicam-se o valor diário, o limite de 20 vezes o salário mínimo para o valor mensal, o limite de 12 valores mensais e a fração proporcional de um ano. O art. 35.º, n.º 1, da Lei n.º 13/2023 sujeita ao novo texto os contratos celebrados antes de 1 de maio de 2023, e o n.º 2 do mesmo artigo limita ao tempo a partir dessa data apenas os 14 dias do art. 366.º, n.º 1. A nota do IGeFE de 5 de julho de 2023 lê-o como 24 dias para todos os contratos que caduquem a partir de 1 de maio de 2023: o seu exemplo de um contrato de 1 de setembro de 2021 a 31 de agosto de 2023 conta os 730 dias a 24 dias. Assim, toda a duração conta a 24 dias, e as taxas dos contratos sem termo (12, 14, 18 e 20 dias) não se aplicam. Um contrato a termo dura no máximo dois anos, ou quatro se for a termo incerto (art. 148.º), por isso um contrato que respeite esse limite e caduque em 2026 ou 2027 não foi celebrado antes de 1 de outubro de 2013 e o regime transitório do art. 6.º da Lei n.º 69/2013 não se aplica.",
         "sourceLaw13Text": "Lei n.º 13/2023, de 3 de abril (Diário da República): nova redação dos arts. 344.º, n.º 2, 345.º, n.º 4, e 366.º, n.º 1, do Código do Trabalho e art. 35.º sobre a aplicação no tempo",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5 de julho de 2023): 24 dias para todos os contratos a termo que caduquem a partir de 1 de maio de 2023, seja qual for a data de celebração",
         "methodDurationLimit": "Duração máxima (art. 148.º do Código do Trabalho, na redação da Lei n.º 93/2019): 2 anos a termo certo, renovações incluídas, e 4 anos a termo incerto. Um contrato a termo certo pode ser renovado até três vezes, e a duração total das renovações não pode exceder a do período inicial (art. 149.º, n.º 4). Para os 2 anos contam também os contratos a termo e o trabalho temporário no mesmo posto de trabalho, e as prestações de serviço para o mesmo objeto, com o mesmo empregador (art. 148.º, n.º 6). Os contratos celebrados antes de 1 de outubro de 2019 mantêm os limites anteriores (art. 11.º, n.º 4, da Lei n.º 93/2019): 3 anos a termo certo (18 meses para quem procura o primeiro emprego e 2 anos nos outros casos do art. 140.º, n.º 4) e 6 anos a termo incerto; o simulador usa a data de início como data de celebração. Quando as datas ultrapassam o limite, o simulador avisa que o contrato seria provavelmente sem termo (art. 147.º, n.º 2, alínea b)) e que pôr-lhe fim seria um despedimento, mas continua a mostrar o valor da caducidade. Num contrato a termo certo podes indicar também o número de renovações, a duração do período inicial e os meses de contratos anteriores para o mesmo posto, e o aviso cobre também essas regras: mais de três renovações, renovações mais longas no total do que o período inicial (art. 147.º, n.º 2, alínea a)) ou contratos anteriores que antecipam o limite de 2 anos. Os contratos celebrados antes de 1 de outubro de 2019 podiam ser renovados três vezes sem limite à duração das renovações (redação inicial do art. 148.º, n.º 1), e os contratos anteriores contam para os seus 3 anos (redação inicial do art. 148.º, n.º 5). Os contratos anteriores não contam para o limite do termo incerto.",
         "sourceLaw93": "Lei n.º 93/2019, de 4 de setembro (Diário da República): nova redação dos arts. 148.º e 149.º do Código do Trabalho, aplicação no tempo (art. 11.º, n.º 4) e entrada em vigor a 1 de outubro de 2019 (art. 13.º)",
-        "sourceArt148": "Código do Trabalho, art. 148.º (Diário da República), com a redação inicial de 2009: os limites dos contratos celebrados antes de 1 de outubro de 2019"
+        "sourceArt148": "Código do Trabalho, art. 148.º (Diário da República), com a redação inicial de 2009: os limites dos contratos celebrados antes de 1 de outubro de 2019",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027"
       },
       "nextStepHeadline": "Planeia o recebimento antes de ele chegar",
       "nextStepDescription": "O WonderMoney mostra as tuas contas e as despesas mensais em conjunto, para repartires uma indemnização pelos meses seguintes.",
@@ -8820,15 +8821,15 @@ self.__WM_TRANSLATIONS__.pt = {
     },
     "cryptoTax": {
       "title": "Imposto sobre mais-valias de criptoativos",
-      "subtitle": "Estima o IRS de 2026 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
-      "pageTitle": "Simulador de IRS sobre mais-valias de criptoativos 2026",
-      "pageDescription": "Estima o IRS de 28% de vendas de criptoativos em Portugal em 2026. Separa lotes FIFO tributáveis e excluídos, deduz despesas e consulta um exemplo.",
+      "subtitle": "Estima o IRS de 2026 ou 2027 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
+      "pageTitle": "Simulador de IRS sobre mais-valias de criptoativos 2026-2027",
+      "pageDescription": "Estima o IRS de 28% de vendas de criptoativos em Portugal em 2026 ou 2027. Separa lotes FIFO tributáveis e excluídos, deduz despesas e consulta um exemplo.",
       "nextStepHeadline": "Reserva o imposto no teu orçamento",
       "nextStepDescription": "Usa a estimativa para planear uma reserva para impostos no WonderMoney, juntamente com as outras despesas do agregado.",
       "nextStepCta": "Planear o meu orçamento na app",
-      "scope": "Para residentes fiscais em Portugal continental que vendem criptoativos fungíveis do património pessoal, que não sejam valores mobiliários, comprados diretamente em EUR e vendidos por dinheiro em EUR. Estimativa autónoma a 28% para rendimentos de 2026; não substitui a declaração.",
+      "scope": "Para residentes fiscais em Portugal continental que vendem criptoativos fungíveis do património pessoal, que não sejam valores mobiliários, comprados diretamente em EUR e vendidos por dinheiro em EUR. Estimativa autónoma a 28% para rendimentos de 2026 ou 2027; não substitui a declaração.",
       "sales": "Os teus lotes FIFO vendidos",
-      "year": "Ano dos rendimentos: 2026",
+      "year": "Ano dos rendimentos: {{year}}",
       "lot": "Lote {{number}}",
       "add": "Adicionar lote FIFO",
       "remove": "Remover lote",
@@ -8866,12 +8867,12 @@ self.__WM_TRANSLATIONS__.pt = {
         "scope": "Confirma esta condição para usar a estimativa; caso contrário, esta ferramenta não avalia o teu caso.",
         "date": "Introduz uma data válida a partir de 2009.",
         "order": "A compra tem de ser anterior ou igual à venda.",
-        "year": "Apenas são aceites vendas no ano de rendimentos de 2026.",
+        "year": "Esta venda fica fora do ano de rendimentos de {{year}}, definido pela primeira venda. Usa um ano de cada vez, 2026 ou 2027.",
         "amount": "Introduz um valor finito entre 0 € e 100 000 000 €.",
         "empty": "Adiciona pelo menos uma venda."
       },
       "result": {
-        "title": "Estimativa anual de 2026",
+        "title": "Estimativa anual de {{year}}",
         "tax": "IRS estimado a 28%",
         "balance": "Saldo incluído na tributação",
         "taxable": "Saldo positivo tributável",
@@ -8896,19 +8897,20 @@ self.__WM_TRANSLATIONS__.pt = {
         "basis": "Custo de aquisição e despesas",
         "basisText": "Usa o custo de compra em EUR comprovado para o lote FIFO vendido. O resultado é o valor bruto da venda menos o custo de compra e as despesas necessárias de compra e venda. Guarda os comprovativos; a ferramenta não verifica a dedutibilidade.",
         "taxYear": "O ano da alienação",
-        "taxYearText": "A data de venda determina o ano dos rendimentos. Só as vendas de 1 de janeiro a 31 de dezembro de 2026 entram neste saldo; a declaração entrega-se no ano seguinte. A ferramenta bloqueia datas fora de 2026 em vez de compensar anos diferentes.",
+        "taxYearText": "A data de venda determina o ano dos rendimentos. Só as vendas do mesmo ano civil entram num saldo; a declaração entrega-se no ano seguinte. A primeira venda define o ano, 2026 ou 2027, e a ferramenta bloqueia vendas de outro ano em vez de compensar anos diferentes.",
         "limitsTitle": "Casos aceites e limites",
         "limitsText": "Apenas as vendas por dinheiro em EUR descritas acima. As trocas podem diferir a tributação com transferência do custo nos termos do artigo 10.º, n.º 23, do CIRS; a ferramenta não reconstrói cadeias de trocas. Pagamentos, doações, transferências, NFTs, valores mobiliários, recompensas, atividade empresarial e imposto de saída exigem tratamento separado. Exceções de residência, contrapartes e jurisdições privilegiadas precisam de análise individual. A exclusão não elimina obrigações declarativas.",
         "sourcesTitle": "Regras oficiais e datas de aplicação",
-        "reviewed": "Regras para rendimentos de 2026, verificadas em {{reviewed}}. O regime dos criptoativos começou em 1 de janeiro de 2023 (Lei n.º 24-D/2022, incluindo o artigo 220.º); o Decreto-Lei n.º 97/2026 renumerou o artigo 10.º. O atual n.º 24 mantém remissões antigas, pelo que as exceções de jurisdição ficam fora desta estimativa.",
+        "reviewed": "Regras para rendimentos de 2026 e 2027, verificadas em {{reviewed}}. O Orçamento do Estado para 2027 (Lei n.º 71-D/2026) mantém a taxa de 28% e a exclusão aos 365 dias. O regime dos criptoativos começou em 1 de janeiro de 2023 (Lei n.º 24-D/2022, incluindo o artigo 220.º); o Decreto-Lei n.º 97/2026 renumerou o artigo 10.º. O atual n.º 24 mantém remissões antigas, pelo que as exceções de jurisdição ficam fora desta estimativa.",
         "sourceGains": "CIRS, artigo 10.º — âmbito, momento, 365 dias e trocas",
         "sourceBalance": "CIRS, artigo 43.º — saldo anual e FIFO por prestador",
         "sourceProceeds": "CIRS, artigo 44.º — valor de realização",
         "sourceFees": "CIRS, artigo 51.º — despesas necessárias",
         "sourceRate": "CIRS, artigo 72.º — 28% e englobamento opcional",
-        "sourceCommencement": "Lei n.º 24-D/2022 — início e detenção anterior a 2023"
+        "sourceCommencement": "Lei n.º 24-D/2022 — início e detenção anterior a 2023",
+        "sourceBudget2027": "Lei n.º 71-D/2026, artigo 92.º — os artigos do CIRS que o Orçamento do Estado para 2027 altera"
       },
-      "description": "Estima o IRS de 2026 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
+      "description": "Estima o IRS de 2026 ou 2027 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
       "shortName": "IRS de criptoativos"
     },
     "vatExemption": {
@@ -9328,7 +9330,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "title": "Simulador de contribuições dos recibos verdes",
       "shortName": "Recibos verdes",
       "subtitle": "Estima as contribuições para a Segurança Social a partir dos recebimentos trimestrais e planeia uma reserva mensal.",
-      "scopeShort": "Portugal · meses contributivos de 2026 · regime trimestral. Introduz os totais dos três meses de rendimento, antes da retenção de IRS e sem IVA.",
+      "scopeShort": "Portugal · meses contributivos de 2026 e 2027 · regime trimestral. Introduz os totais dos três meses de rendimento, antes da retenção de IRS e sem IVA.",
       "fields": {
         "period": "Mês da declaração trimestral",
         "services": "Serviços recebidos no trimestre (70%)",
@@ -9355,7 +9357,7 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "conditions": {
         "ordinary": "Inclui o mínimo mensal de 20 €. Rendimentos baixos, por si só, não dão direito à isenção.",
-        "employment": "Usa apenas se reunires as condições nos três meses: entidades diferentes e fora do mesmo grupo, proteção social completa e salário médio de pelo menos 537,13 €. Só contribui o rendimento relevante mensal acima de 2 148,52 €; contribuições inferiores a 5 € não contam. Sem ajuste opcional.",
+        "employment": "Usa apenas se reunires as condições nos três meses: entidades diferentes e fora do mesmo grupo, proteção social completa e salário médio de pelo menos {{ias}} (um IAS de {{year}}). Só contribui o rendimento relevante mensal acima de {{iasFour}}; contribuições inferiores a 5 € não contam. Sem ajuste opcional.",
         "initial": "Apenas antes dos efeitos do primeiro enquadramento, normalmente no primeiro dia do 12.º mês após o início. Sem antecipação nem reinício. Confirma a data com a Segurança Social; os três meses devem ser anteriores.",
         "pension": "Apenas com pensão de velhice ou invalidez legalmente compatível, ou pensão por risco profissional com incapacidade de pelo menos 70%. Pressupõe isenção em vigor nos três meses.",
         "lowIncome": "Apenas se a Segurança Social reconheceu a isenção após um ano anterior de contribuições mínimas por ausência ou insuficiência de rendimentos. Não basta não teres recebimentos neste trimestre."
@@ -9381,21 +9383,22 @@ self.__WM_TRANSLATIONS__.pt = {
       "nextStepCta": "Planear a reserva no WonderMoney",
       "guide": {
         "exampleTitle": "Exemplo: 6 000 € de serviços num trimestre",
-        "example": "Recebes {{receipts}} entre janeiro e março de 2026 e declaras em abril. A 70%, o rendimento relevante é {{relevant}}; dividido por três, a base mensal é {{base}}. A 21,4%, sem ajuste nem isenção, contribuis {{monthly}} por abril, maio e junho. Pagas em maio, junho e julho: {{total}} no total. Reserva {{monthly}} por mês.",
+        "example": "Recebes {{receipts}} entre janeiro e março de 2027 e declaras em abril. A 70%, o rendimento relevante é {{relevant}}; dividido por três, a base mensal é {{base}}. A 21,4%, sem ajuste nem isenção, contribuis {{monthly}} por abril, maio e junho. Pagas em maio, junho e julho: {{total}} no total. Reserva {{monthly}} por mês.",
         "methodTitle": "Como funciona a estimativa",
-        "method": "Rendimento relevante = 70% dos serviços comuns + 20% dos bens e hotelaria elegível. Divide por três, aplica o ajuste permitido, limita a base mensal a 12 IAS (6 445,56 €) e multiplica pela taxa da categoria. Arredonda o rendimento relevante, a base mensal e cada pagamento aos cêntimos.",
-        "limits": "As contribuições normais têm um mínimo mensal de 20 €. Na acumulação elegível, subtrai 4 IAS (2 148,52 €) ao rendimento relevante mensal, aplica o teto e a taxa e ignora contribuições inferiores a 5 €. O mínimo de 20 € e o ajuste opcional não se aplicam a este excedente.",
+        "method": "Rendimento relevante = 70% dos serviços comuns + 20% dos bens e hotelaria elegível. Divide por três, aplica o ajuste permitido, limita a base mensal a 12 IAS ({{cap}} em 2027, {{cap2026}} em 2026) e multiplica pela taxa da categoria. Arredonda o rendimento relevante, a base mensal e cada pagamento aos cêntimos.",
+        "limits": "As contribuições normais têm um mínimo mensal de 20 €. Na acumulação elegível, subtrai 4 IAS ({{iasFour}} em 2027, {{iasFour2026}} em 2026) ao rendimento relevante mensal, aplica o teto e a taxa e ignora contribuições inferiores a 5 €. O mínimo de 20 € e o ajuste opcional não se aplicam a este excedente.",
         "scopeTitle": "Cenários abrangidos e limites",
         "scope": "Abrange declaração trimestral, serviços, produção/venda de bens e serviços elegíveis de hotelaria, restauração e bebidas, incluindo rendimentos mistos, a 21,4% ou 25,2%. Os cenários de isenção pressupõem condições válidas nos três meses contributivos; não determinam o direito à isenção.",
         "excluded": "Exclui contabilidade organizada apurada pelo lucro tributável anual, cônjuges com base derivada, CPAS, regras transfronteiriças, acertos anuais e regimes especiais. Não introduzas rendas, alojamento local em moradia/apartamento, eletricidade renovável, mais-valias, subsídios ao investimento nem propriedade intelectual/industrial; a inclusão opcional destes rendimentos não está modelada.",
-        "transitions": "Inícios, reinícios, cessações e alterações de isenção a meio do trimestre exigem avaliação da Segurança Social. Os recebimentos do 4.º trimestre de 2026 são declarados em janeiro de 2027, fora destas regras de 2026. As contribuições de dezembro de 2026 pagas em janeiro de 2027 mantêm a base de 2026. A declaração de janeiro de 2026 abrange o 4.º trimestre de 2025.",
+        "transitions": "Inícios, reinícios, cessações e alterações de isenção a meio do trimestre exigem avaliação da Segurança Social. Os recebimentos do 4.º trimestre de 2026 são declarados em janeiro de 2027 e definem as contribuições de janeiro a março de 2027, com o IAS de 2027. As contribuições de dezembro de 2026 pagas em janeiro de 2027 mantêm a base de 2026. A declaração de janeiro de 2026 abrange o 4.º trimestre de 2025.",
         "sourcesTitle": "Fontes oficiais e datas de aplicação",
         "sourceGuide": "Guia prático ISS 1009 v1.09 · 12 de janeiro de 2026 · páginas 8–10 e 14–19",
         "sourcePortal": "Segurança Social · trabalhadores independentes",
-        "reviewed": "Regras para meses contributivos de 1 de janeiro a 31 de dezembro de 2026; IAS de 537,13 € pela Portaria 480-A/2025/1. Fontes oficiais verificadas em 2 de dezembro de 2026. Rever em janeiro e após alterações legais."
+        "sourceCode": "Código dos Regimes Contributivos · texto consolidado · arts. 145.º, 155.º, 157.º, 162.º a 164.º e 168.º",
+        "reviewed": "Regras para os meses contributivos de 2026 e 2027. O mês da contribuição define o IAS: {{ias}} em 2027 (Portaria 620-E/2026/1) e {{ias2026}} em 2026 (Portaria 480-A/2025/1). O código foi verificado em 1 de janeiro de 2027; a Segurança Social ainda não tinha publicado um guia de 2027 e não encontrámos um novo valor para o mínimo de 20 €."
       },
       "description": "Estima as contribuições para a Segurança Social a partir dos recebimentos trimestrais e planeia uma reserva mensal.",
-      "pageTitle": "Simulador de contribuições dos recibos verdes 2026",
+      "pageTitle": "Simulador de contribuições dos recibos verdes 2027",
       "pageDescription": "Estima as contribuições para a Segurança Social a partir dos recebimentos trimestrais e planeia uma reserva mensal."
     }
   },
