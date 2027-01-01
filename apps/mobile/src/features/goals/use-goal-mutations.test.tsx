@@ -148,7 +148,7 @@ describe('goal guarded writes', () => {
     const hook = await renderHook(() => useGoalMutations(), { wrapper })
     await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'assign', goalId: 3, amount: 10 })).rejects.toBe(unsent) })
     expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
-    expect(classifyGoalWriteFailure(unsent)).toBe('general')
+    expect(classifyGoalWriteFailure(unsent)).toBe('unsent')
     await hook.unmount(); client.clear()
   })
 

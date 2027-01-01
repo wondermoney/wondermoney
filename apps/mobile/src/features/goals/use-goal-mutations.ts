@@ -21,7 +21,7 @@ import {
 } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
 
-export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'network-ambiguous' | 'invalid-response' | 'general'
+export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unsent' | 'network-ambiguous' | 'invalid-response' | 'general'
 
 export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (!(error instanceof ApiError)) return 'general'
@@ -31,7 +31,7 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'cancelled') return 'cancelled'
-  if (isUnsentWrite(error)) return 'general'
+  if (isUnsentWrite(error)) return 'unsent'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
   return 'general'

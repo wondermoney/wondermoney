@@ -184,7 +184,7 @@ describe('GoalsScreen', () => {
 
   it('shows the epoch unknown banner and disables another create', async () => {
     const { view, createGoal } = await renderScreen({ status: 'loaded', data }, 'en', true)
-    expect(view.getByRole('alert', { name: /Goal creation outcome unknown/ })).toBeOnTheScreen()
+    expect(view.getByRole('alert', { name: /The goal may have been created/ })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Create goal' })).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Create goal' }))
     expect(createGoal).not.toHaveBeenCalled()

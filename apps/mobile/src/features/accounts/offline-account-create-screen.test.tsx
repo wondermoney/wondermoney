@@ -157,7 +157,7 @@ describe('OfflineAccountCreateScreen', () => {
       onCheckAccounts: check,
       onCreateAnother: clear,
     })
-    expect(view.getByRole('alert')).toHaveTextContent(/matching fields do not prove/i)
+    expect(view.getByRole('alert')).toHaveTextContent(/may be one you already had/)
     expect(view.getByText('Cash')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Create manual account' })).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Check accounts' }))

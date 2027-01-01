@@ -18,6 +18,7 @@ import { classifyGoalWriteFailure } from '@/features/goals/use-goal-mutations'
 import { classifyAcceptInviteFailure, classifyHouseholdWriteFailure } from '@/features/household/household-write-failures'
 import { classifyInstallmentLinkFailure, classifyInstallmentWriteFailure } from '@/features/installments/use-installment-plan-mutations'
 import { classifyRepaymentWriteFailure } from '@/features/loans/use-loan-repayment-mutation'
+import { classifyUpdateNotificationFailure } from '@/features/notifications/use-notification-preferences'
 import { classifyPortfolioCreateFailure } from '@/features/portfolios/use-create-portfolio'
 import { classifyDeletePortfolioTransactionFailure } from '@/features/portfolios/use-delete-portfolio-transaction'
 import { classifyEditPortfolioTransactionFailure } from '@/features/portfolios/use-edit-portfolio-transaction'
@@ -54,9 +55,10 @@ it.each(([
   [classifyBudgetCategoryWriteFailure, 'general', 'network-ambiguous'],
   [classifyBudgetCategoryDeleteFailure, 'general', 'network-ambiguous'],
   [classifyBudgetDeleteFailure, 'general', 'network-ambiguous'],
-  [classifyGoalWriteFailure, 'general', 'network-ambiguous'],
+  [classifyGoalWriteFailure, 'unsent', 'network-ambiguous'],
   [classifyHouseholdWriteFailure, 'general', 'network-ambiguous'],
   [classifyAcceptInviteFailure, 'general', 'network-ambiguous'],
+  [classifyUpdateNotificationFailure, 'unsent', 'unknown'],
   [classifyInstallmentWriteFailure, 'general', 'network'],
   [classifyInstallmentLinkFailure, 'general', 'network'],
   [classifySimplefinConnectFailure, { reason: 'general', serverMessage: null }, { reason: 'network', serverMessage: null }],

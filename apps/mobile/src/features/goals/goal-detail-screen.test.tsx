@@ -841,6 +841,19 @@ describe('GoalDetailScreen', () => {
       alert.mockRestore()
     })
 
+    it('says that an archive which never left the phone was not saved', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+      const zeroBalanceGoal = mapGoalDetail({ goal, summary: { ...summary, availableAmount: 0 } })
+      const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: zeroBalanceGoal }, activityStatus: 'loaded', hasMore: false })
+      handlers.archive.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+      await openSheet(view, 'Manage goal')
+      await fireEvent.press(view.getByRole('button', { name: 'Archive goal' }))
+      const buttons = alert.mock.calls[0][2]!
+      await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
+      await waitFor(() => expect(view.getByText("Your change wasn't saved. You can try again")).toBeOnTheScreen())
+      alert.mockRestore()
+    })
+
     it('surfaces a classified failure without navigating away', async () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
       const zeroBalanceGoal = mapGoalDetail({ goal, summary: { ...summary, availableAmount: 0 } })

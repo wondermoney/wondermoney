@@ -290,8 +290,9 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onDetai
       <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {stale && !refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.stale')} /> : null}
-          {failure ? <Notice key={turn} scrollIntoView message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
-          {refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" /> : null}
+          {/* After a save without an answer, this one notice says it all; the save's own line would repeat it. */}
+          {refreshRequired ? <Notice key={turn} scrollIntoView action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" />
+            : failure ? <Notice key={turn} scrollIntoView message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
           <AmountEntry
             accessibilityLabel={t('loanEdit.principal')}
             caption={t('loanEdit.principal')}

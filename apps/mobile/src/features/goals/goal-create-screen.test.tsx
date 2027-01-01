@@ -129,8 +129,8 @@ describe('GoalCreateScreen', () => {
       unknownPayload: { name: 'Reserve', targetAmount: 100 },
       onRefreshGoals: refresh,
     })
-    expect(view.getByText('Creation outcome unknown')).toBeOnTheScreen()
-    expect(view.getByText(/Do not infer success from names, amounts, dates, or newly visible goal IDs/)).toBeOnTheScreen()
+    expect(view.getByText('The goal may have been created')).toBeOnTheScreen()
+    expect(view.getByText('A goal with the same name may be one you already had')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Confirm and create' })).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: /Create another/i })).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Refresh Goals' }))
