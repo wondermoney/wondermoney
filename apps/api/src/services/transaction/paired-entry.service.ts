@@ -24,12 +24,11 @@ import { reconcileSplitsWithAmount } from './transaction-split.service';
 
 /**
  * What becomes of the entry added to a manual account for a transfer (`ManualTransferRole.CREATED`)
- * when the amount of its payment changes. An edit, a bank sync and a match with the bank's copy call
- * {@link followPayment} once they have written it, in the same database transaction, so the two are saved
- * together or not at all. An estimated amount that the rate job or a recalculation works out again does not
- * call it yet (`restateForeignRows`, issue #2577): there the entry stays behind.
+ * when the amount of its payment changes. An edit, a bank sync, a match with the bank's copy and a better
+ * rate for an estimated amount (`restateAccount`) call {@link followPayment} once they have written it, in
+ * the same database transaction, so the two are saved together or not at all.
  *
- * {@link canFollow} is the whole rule. After a sync or a match, an entry that can't follow stays as it is.
+ * {@link canFollow} is the whole rule. After a sync, a match or a better rate, an entry that can't follow stays as it is.
  * After an edit, {@link followOrAsk} asks the person who made it, if they can see the entry's account and their
  * client says that it can ask; {@link questionFor} is what they may answer.
  *
@@ -47,6 +46,9 @@ export type EntryAnswer = 'delete' | 'keep' | 'update';
 
 /** Why an entry can't follow by itself, as the question names it (`details.reason`). */
 type StayReason = 'account_closed' | 'account_connected' | 'amount_differs' | 'currency' | 'linked' | 'read_only' | 'transfer_ends';
+
+/** Who a change is recorded as when no person made it. */
+type UnattendedActor = TransactionAuditActorType.SYNC | TransactionAuditActorType.SYSTEM;
 
 /** What the request says about the entry. */
 export interface EntryReply {
@@ -140,20 +142,21 @@ async function movedPayment(em: EntityManager, payment: Transaction, before: Pay
 }
 
 /**
- * Bring the entry added for `payment` to the amount the payment now has, when it can follow by itself. Tells
- * whether it was brought there. The caller holds the locks on both accounts and both rows (`addedEntryOf`),
- * and passes the member who changed the payment, or nobody for a bank sync.
+ * Bring the entry added for `payment` to the amount the payment now has, when it can follow by itself.
+ * Returns the key of the entry's account when it was brought there, and null when it stays. The caller holds
+ * the locks on both accounts and both rows (`addedEntryOf`), and passes the member who changed the payment,
+ * or nobody for a bank sync or, as `unattended` then says, for the system.
  */
-export async function followPayment(em: EntityManager, payment: Transaction, before: PaymentAmount, actorAppuserKey?: number): Promise<boolean> {
+export async function followPayment(em: EntityManager, payment: Transaction, before: PaymentAmount, actorAppuserKey?: number, unattended: UnattendedActor = TransactionAuditActorType.SYNC): Promise<null | number> {
   const moved = await movedPayment(em, payment, before);
-  if (!moved || !(await canFollow(moved))) return false;
-  await follow(moved, actorAppuserKey);
-  return true;
+  if (!moved || !(await canFollow(moved))) return null;
+  await follow(moved, actorAppuserKey, unattended);
+  return moved.entry.accountKey?.accountKey ?? null;
 }
 
 /** Give the entry the payment's amount, once {@link canFollow} says it can take it. */
-async function follow(moved: MovedPayment, actorAppuserKey?: number): Promise<void> {
-  if (moved.now.amount !== null) await writeEntry(moved, { actorAppuserKey, amount: -moved.now.amount });
+async function follow(moved: MovedPayment, actorAppuserKey?: number, unattended?: UnattendedActor): Promise<void> {
+  if (moved.now.amount !== null) await writeEntry(moved, { actorAppuserKey, amount: -moved.now.amount, unattended });
 }
 
 /**
@@ -263,7 +266,7 @@ async function updateEntry(moved: MovedPayment, account: Account, actorAppuserKe
 }
 
 /** Write the entry's amount as though it had been added with it, and the balances of its account from there on. */
-async function writeEntry({ entry, own: em, tenantKey }: MovedPayment, { actorAppuserKey, amount }: { actorAppuserKey?: number; amount: number }): Promise<void> {
+async function writeEntry({ entry, own: em, tenantKey }: MovedPayment, { actorAppuserKey, amount, unattended = TransactionAuditActorType.SYNC }: { actorAppuserKey?: number; amount: number; unattended?: UnattendedActor }): Promise<void> {
   const account = entry.accountKey;
   if (!account) return;
   const was = { balance: entry.balance ?? null, settlementAmount: entry.settlementAmount ?? null };
@@ -279,7 +282,7 @@ async function writeEntry({ entry, own: em, tenantKey }: MovedPayment, { actorAp
     account.appuserCurrencyBalance = tail.appuserCurrencyBalance;
     if (tail.appuserCurrencyBalance === null) account.fxStatus = FxStatus.MISSING;
   }
-  const by = { actorAppuserKey: actorAppuserKey ?? null, actorType: actorAppuserKey === undefined ? TransactionAuditActorType.SYNC : TransactionAuditActorType.USER, source: PAIRED_ENTRY_SOURCE };
+  const by = { actorAppuserKey: actorAppuserKey ?? null, actorType: actorAppuserKey === undefined ? unattended : TransactionAuditActorType.USER, source: PAIRED_ENTRY_SOURCE };
   await reconcileSplitsWithAmount(em, entry, by);
   await TransactionAuditService.log(em, {
     ...by,
