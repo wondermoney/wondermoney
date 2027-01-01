@@ -14,6 +14,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import type { SaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -35,6 +36,7 @@ export type LoanCreateScreenProps = Readonly<{
   loading: boolean
   metadataError: boolean
   pending: boolean
+  saveCheck?: SaveCheck
   outcome: LoanCreateFailure | null
   onBack: () => void
   onRetryMetadata?: () => Promise<void>
@@ -54,7 +56,7 @@ const localToday = () => {
  * until the required fields are valid; an error shows under a row only for
  * what was entered and is wrong.
  */
-export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadataError, pending, outcome, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
+export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadataError, pending, saveCheck, outcome, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -124,6 +126,7 @@ export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadat
         saveDisabled={!result.success || locked}
         saveLabel={pending ? t('loanCreate.saving') : t('loanCreate.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t('loanCreate.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>

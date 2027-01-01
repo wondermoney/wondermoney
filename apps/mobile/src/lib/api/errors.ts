@@ -132,6 +132,24 @@ export const isPostDispatchCancellation = (error: unknown): error is ApiError & 
 )
 
 /**
+ * A save whose time ran out before it left the phone, while the session was being checked. Its
+ * code is `network` like any other save without an answer, but nothing can have been saved.
+ */
+export const isUnsentWrite = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'network' && error.writeDispatchState === 'pre-dispatch'
+)
+
+/**
+ * A save that was sent and got no usable answer: it may have been made, or still be on its way.
+ * Repeating it is only safe when it sets something rather than adding it. A 501 is an answer: the
+ * server has the feature off and tried nothing.
+ */
+export const mayHaveBeenSaved = (error: unknown): boolean => error instanceof ApiError && !isUnsentWrite(error) && (
+  error.code === 'network' || error.code === 'invalid-response' || isPostDispatchCancellation(error)
+  || (error.code === 'http' && (error.status ?? 0) >= 500 && error.status !== 501)
+)
+
+/**
  * A request the server's schema refused before anything ran (`bad_request`), as a server older
  * than the app answers a value it does not know. Nothing was written. A 400 with its own code is
  * a decision about the request and is not one of these.

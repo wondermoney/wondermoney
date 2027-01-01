@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { WritersOnly } from '@/features/household/writers-only'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { useCryptoWalletChains } from '@/lib/server/use-instance'
 
 import { AssetCreateScreen } from './asset-create-screen'
@@ -197,18 +198,20 @@ function CryptoWalletCreateForm() {
   const router = useRouter()
   const chains = useCryptoWalletChains()
   const mutation = useCreateCryptoWallet()
+  const saveCheck = useSaveCheck()
   const back = () => router.replace('/assets' as Href)
   return <CryptoWalletCreateScreen
     chains={chains}
     pending={mutation.isPending}
+    saveCheck={saveCheck}
     onBack={back}
     onCreate={async (value) => {
       try {
-        const { asset } = await mutation.mutateAsync(value)
+        const { asset } = await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
         router.replace(detailHref(asset.manualAssetKey))
         return null
       } catch (error) {
-        return classifyCryptoWalletWriteFailure(error)
+        return mayHaveBeenSaved(error) ? null : classifyCryptoWalletWriteFailure(error)
       }
     }}
   />
@@ -219,6 +222,7 @@ function AssetCreateForm() {
   const currencies = useLoanCurrencies()
   const assets = useManualAssets()
   const mutation = useCreateManualAsset()
+  const saveCheck = useSaveCheck()
   const [outcome, setOutcome] = useState<ManualAssetWriteFailure | null>(null)
   return <AssetCreateScreen
     currencies={currencies.data?.currencies ?? []}
@@ -227,15 +231,16 @@ function AssetCreateForm() {
     metadataError={!currencies.isLoading && !currencies.data}
     pending={mutation.isPending}
     outcome={outcome}
+    saveCheck={saveCheck}
     onBack={() => router.replace('/assets' as Href)}
     onRetryMetadata={() => { void currencies.refetch() }}
     onCreate={async (value) => {
       setOutcome(null)
       try {
-        const { asset } = await mutation.mutateAsync(value)
+        const { asset } = await saveCheck.watch(() => mutation.mutateAsync(value), () => mutation.isSaved(value))
         router.replace(detailHref(asset.manualAssetKey))
       } catch (error) {
-        setOutcome(classifyManualAssetWriteFailure(error))
+        if (!mayHaveBeenSaved(error)) setOutcome(classifyManualAssetWriteFailure(error))
       }
     }}
   />

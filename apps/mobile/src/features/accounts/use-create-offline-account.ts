@@ -3,7 +3,7 @@ import { useCallback, useRef } from 'react'
 
 import { type AuthEpochId, useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { createOfflineAccountEndpoint, offlineAccountPayloadSchema, type OfflineAccountPayload } from './offline-account-contract'
 import { accountFamilyKey, accountsKey, offlineAccountCreateGuardKey } from './query-keys'
@@ -18,7 +18,7 @@ export function classifyOfflineAccountCreateFailure(error: unknown): OfflineAcco
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (isPostDispatchCancellation(error)) return 'unknown'
-  if (error.code === 'cancelled') return 'cancelled'
+  if (error.code === 'cancelled' || isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && (error.status === 400 || error.status === 409 || error.status === 422)) return 'validation'
   return 'general'

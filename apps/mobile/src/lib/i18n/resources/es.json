@@ -154,7 +154,27 @@
     "close": "Cerrar",
     "moreActions": "Más acciones",
     "householdReadOnly": "Tienes acceso de solo lectura a este hogar, así que no se cambió nada. Pide a un titular o administrador si necesitas hacer cambios.",
-    "accountReadOnly": "Puedes ver esta cuenta, pero no cambiarla."
+    "accountReadOnly": "Puedes ver esta cuenta, pero no cambiarla.",
+    "saveCheck": {
+      "check": "Comprobar ahora",
+      "checking": "Comprobando…",
+      "needed": {
+        "title": "No pudimos confirmar el guardado",
+        "message": "Puede que se haya guardado. Compruébalo antes de volver a guardar, para no añadirlo dos veces."
+      },
+      "failed": {
+        "title": "No pudimos comprobarlo",
+        "message": "Puede que se haya guardado. Vuelve a comprobarlo antes de guardar."
+      },
+      "found": {
+        "title": "Ya está guardado",
+        "message": "Encontramos uno como este. Si vuelves a guardar, habrá dos."
+      },
+      "missing": {
+        "title": "No lo encontramos",
+        "message": "Parece que no se guardó. Puedes guardarlo de nuevo."
+      }
+    }
   },
   "navigation": {
     "search": "Buscar",
@@ -3719,6 +3739,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Las categorías de tu presupuesto ya guardan {{amount}}. Este dinero sigue incluido en Disponible para asignar.",
+      "moreThanAvailable": "Las categorías del presupuesto ya guardan {{amount}}, más de lo que hay disponible para asignar.",
+      "incomplete": "Algunos gastos no se pudieron convertir, así que este importe no es exacto."
+    },
     "contribution": {
       "review": "Revisar aportación",
       "dismiss": "Ocultar este mes",
@@ -6742,7 +6767,6 @@
       "save": "Guardar regla",
       "saving": "Guardando…",
       "saveFailed": "No se pudo guardar la regla.",
-      "mayBeSaved": "Se perdió la respuesta del servidor, así que puede que la regla se haya guardado. Revisa tus reglas antes de guardarla de nuevo.",
       "duplicateActions": "Cada tipo de acción puede aparecer solo una vez.",
       "valueRequired": "Introduce un valor.",
       "valueTooLong": "Usa como máximo 255 caracteres.",

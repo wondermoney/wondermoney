@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark, portfolioMark, type EntityMarkSource } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { Icon } from '@/components/ui/icon'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
@@ -606,6 +607,16 @@ export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }:
   )
 }
 
+function InsightHead({ title, severity, tone }: { title: string; severity: string; tone: 'destructive' | 'warning' | 'success' }) {
+  const line = useFigureRow(title, 'bodyStrong')
+  return (
+    <View style={[styles.insightHead, line.row]}>
+      <Text style={line.name} variant="bodyStrong">{title}</Text>
+      <Text style={line.figure} tone={tone} variant="label">{severity}</Text>
+    </View>
+  )
+}
+
 function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; locale: string; onNavigate: Navigate }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
@@ -620,12 +631,7 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
     const money = (value: string) => formatMoney(Number(value), { locale, currency: facts.currency })
     return (
       <View style={rowStyle} testID={`home-insight-${insight.id}`}>
-        <View style={styles.insightHead}>
-          <Text style={styles.flex} variant="bodyStrong">
-            {t(`netWorth.insights.spending.${facts.direction}`, { category: insightCategoryName(facts, t), percent })}
-          </Text>
-          <Text tone={tone} variant="label">{severity}</Text>
-        </View>
+        <InsightHead severity={severity} title={t(`netWorth.insights.spending.${facts.direction}`, { category: insightCategoryName(facts, t), percent })} tone={tone} />
         <Text tone="muted" variant="meta">
           {t('netWorth.insights.spending.figures', { baseline: money(facts.baselineAmount), current: money(facts.currentAmount) })}
         </Text>
@@ -649,10 +655,7 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
   const money = (value: string) => formatMoney(Number(value), { locale, currency: facts.currencyCode })
   return (
     <View style={rowStyle} testID={`home-insight-${insight.id}`}>
-      <View style={styles.insightHead}>
-        <Text style={styles.flex} variant="bodyStrong">{t('netWorth.insights.budget.pace', { category: insightCategoryName(facts, t) })}</Text>
-        <Text tone={tone} variant="label">{severity}</Text>
-      </View>
+      <InsightHead severity={severity} title={t('netWorth.insights.budget.pace', { category: insightCategoryName(facts, t) })} tone={tone} />
       <Text tone="muted" variant="meta">
         {t('netWorth.insights.budget.figures', { budgeted: money(facts.amountBudgeted), projected: money(facts.projectedAmount) })}
       </Text>

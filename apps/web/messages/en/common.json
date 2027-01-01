@@ -2448,6 +2448,11 @@
   "got-it": "Got it",
   "demo-mode-restricted": "Some actions are restricted in this mode.",
   "goals": {
+    "held-in-budget": {
+      "line": "Your budget categories already hold <money></money>. This money is still included in Available to assign.",
+      "more-than-available": "Budget categories already hold <money></money>, more than is available to assign.",
+      "incomplete": "Some spending couldn’t be converted, so this amount isn’t exact."
+    },
     "contribution": {
       "review": "Review contribution",
       "dismiss": "Hide for this month",

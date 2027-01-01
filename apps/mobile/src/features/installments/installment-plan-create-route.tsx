@@ -6,6 +6,8 @@ import { BackControl } from '@/components/ui/back-control'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
 import { useAccount } from '@/features/accounts/use-account'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 
 import { InstallmentPlanCreateScreen, type InstallmentPlanDraft } from './installment-plan-create-screen'
 import { suggestionLinks, type InstallmentPlanCreate } from './installments-contract'
@@ -25,6 +27,7 @@ export function InstallmentPlanCreateRoute() {
   const account = useAccount(accountId)
   const suggestions = useInstallmentSuggestions(accountId, suggestionKey !== null)
   const mutation = useCreateInstallmentPlan()
+  const saveCheck = useSaveCheck()
   const router = useRouter()
   const { t } = useTranslation()
   const submitting = useRef(false)
@@ -73,7 +76,7 @@ export function InstallmentPlanCreateRoute() {
     submitting.current = true
     setFailure(null)
     try {
-      const created = await mutation.mutateAsync(payload)
+      const created = await saveCheck.watch(() => mutation.mutateAsync(payload), () => mutation.isSaved(payload))
       setDone(true)
       disablePrevention()
       router.replace({
@@ -81,7 +84,7 @@ export function InstallmentPlanCreateRoute() {
         params: { accountId: String(created.installmentPlan.accountKey), planId: String(created.installmentPlan.installmentPlanKey) },
       })
     } catch (error) {
-      setFailure(classifyInstallmentWriteFailure(error))
+      if (!mayHaveBeenSaved(error)) setFailure(classifyInstallmentWriteFailure(error))
     } finally {
       submitting.current = false
     }
@@ -98,6 +101,7 @@ export function InstallmentPlanCreateRoute() {
       onClose={close}
       onSubmit={submit}
       pending={mutation.isPending}
+      saveCheck={saveCheck}
     />
   )
 }

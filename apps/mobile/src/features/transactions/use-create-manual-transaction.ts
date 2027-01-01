@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { createManualTransactionEndpoint, type FrozenManualTransaction } from './manual-transaction-contract'
 import { refreshAfterTransactionChange } from './transaction-changes'
@@ -21,6 +21,7 @@ export function classifyManualTransactionFailure(error: unknown): ManualTransact
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (isChargedAmountRequired(error)) return 'charged-amount'
   if (error.code === 'http' && error.status !== undefined && error.status >= 400 && error.status < 500) return 'validation'
+  if (isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'unknown' : 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   return 'unknown'

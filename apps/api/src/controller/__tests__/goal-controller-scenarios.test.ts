@@ -38,12 +38,14 @@ const mocked = vi.hoisted(() => ({
     unlinkGoalAccount: vi.fn(),
     updateGoal: vi.fn(),
   },
+  loadHeldInBudget: vi.fn(),
   zParse: vi.fn(),
 }));
 
 vi.mock('@service/account/account-access', async (importOriginal) => (await import('@app/__tests__/__helpers__/account-access-double')).allAccountsWritable(await importOriginal()));
 vi.mock('@validators/parser', () => ({ zParse: mocked.zParse }));
 vi.mock('@app/app', () => ({ DI: { em: { getReference: vi.fn(), getRepository: vi.fn(() => mocked.appuserTenantRepo) } } }));
+vi.mock('@service/budget/budget-held.service', () => ({ loadHeldInBudget: mocked.loadHeldInBudget }));
 vi.mock('@service/goal/goal.service', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   GoalService: vi.fn(function GoalService() {
@@ -216,15 +218,28 @@ describe('goal controller scenarios', () => {
     expect(res.json).toHaveBeenCalledWith({ activities: [] });
   });
 
-  it('gets available-to-assign for the current appuser/tenant, in the currency asked for', async () => {
+  it('gets available-to-assign for the current appuser/tenant, in the currency asked for, with what budgets hold of it', async () => {
     mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValueOnce({ tenantKey: { tenantKey: 22 } });
     mocked.zParse.mockResolvedValueOnce({ query: { currency: 'USD' } });
-    mocked.goalService.getAvailableToAssignSummary.mockResolvedValueOnce({ availableToAssign: 350, isComplete: true, unconvertedAccounts: 0 });
+    mocked.goalService.getAvailableToAssignSummary.mockResolvedValueOnce({ availableToAssign: 350, currency: 'USD', isComplete: true, unconvertedAccounts: 0 });
+    mocked.loadHeldInBudget.mockResolvedValueOnce({ amount: 300, isComplete: true });
 
     const res = mockRes({ json: vi.fn() });
     await getAvailableToAssign(Object.assign(mockReq(), { user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), res);
 
     expect(mocked.goalService.getAvailableToAssignSummary).toHaveBeenCalledWith({ appuserKey: 11, currency: 'USD', tenantKey: 22 });
-    expect(res.json).toHaveBeenCalledWith({ availableToAssign: 350, isComplete: true, unconvertedAccounts: 0 });
+    expect(mocked.loadHeldInBudget).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ currency: 'USD', startYear: true, tenantKey: 22, viewerAppuserKey: 11 }));
+    expect(res.json).toHaveBeenCalledWith({ availableToAssign: 350, currency: 'USD', heldInBudget: { amount: 300, isComplete: true }, isComplete: true, unconvertedAccounts: 0 });
+  });
+
+  it('starts no budget year for an example request, whose reads change nothing', async () => {
+    mocked.appuserTenantRepo.getAppuserTenantByAppuser.mockResolvedValueOnce({ tenantKey: { tenantKey: 22 } });
+    mocked.zParse.mockResolvedValueOnce({ query: {} });
+    mocked.goalService.getAvailableToAssignSummary.mockResolvedValueOnce({ availableToAssign: 350, currency: 'USD', isComplete: true, unconvertedAccounts: 0 });
+    mocked.loadHeldInBudget.mockResolvedValueOnce(null);
+
+    await getAvailableToAssign(Object.assign(mockReq(), { isExampleRequest: true, user: { appuserKey: 11, currencyKey: entityFixture(Currency, { currencyKey: 2 }) } }), mockRes({ json: vi.fn() }));
+
+    expect(mocked.loadHeldInBudget).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ startYear: false }));
   });
 });

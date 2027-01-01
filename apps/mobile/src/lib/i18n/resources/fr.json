@@ -154,7 +154,27 @@
     "close": "Fermer",
     "moreActions": "Plus d’actions",
     "householdReadOnly": "Vous avez un accès en lecture seule à ce foyer : rien n’a été modifié. Pour faire des changements, adressez-vous à un propriétaire ou à un administrateur.",
-    "accountReadOnly": "Vous pouvez voir ce compte, mais pas le modifier."
+    "accountReadOnly": "Vous pouvez voir ce compte, mais pas le modifier.",
+    "saveCheck": {
+      "check": "Vérifier maintenant",
+      "checking": "Vérification…",
+      "needed": {
+        "title": "L’enregistrement n’a pas pu être confirmé",
+        "message": "Il a peut-être abouti. Vérifiez avant d’enregistrer à nouveau, pour éviter un doublon."
+      },
+      "failed": {
+        "title": "La vérification n’a pas abouti",
+        "message": "L’enregistrement a peut-être abouti. Vérifiez encore avant de recommencer."
+      },
+      "found": {
+        "title": "C’est déjà enregistré",
+        "message": "Un élément semblable existe déjà. Si vous enregistrez à nouveau, il y en aura deux."
+      },
+      "missing": {
+        "title": "Rien n’a été trouvé",
+        "message": "L’enregistrement ne semble pas avoir abouti. Vous pouvez recommencer."
+      }
+    }
   },
   "navigation": {
     "search": "Rechercher",
@@ -3719,6 +3739,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Les catégories de votre budget contiennent déjà {{amount}}. Cet argent est toujours compris dans « Disponible à affecter ».",
+      "moreThanAvailable": "Les catégories de budget contiennent déjà {{amount}}, plus que le montant disponible à affecter.",
+      "incomplete": "Certaines dépenses n’ont pas pu être converties : ce montant n’est pas exact."
+    },
     "contribution": {
       "review": "Vérifier la contribution",
       "dismiss": "Masquer ce mois-ci",
@@ -6742,7 +6767,6 @@
       "save": "Enregistrer la règle",
       "saving": "Enregistrement…",
       "saveFailed": "La règle n’a pas pu être enregistrée.",
-      "mayBeSaved": "La réponse du serveur a été perdue : la règle a peut-être été enregistrée. Vérifiez vos règles avant de l’enregistrer à nouveau.",
       "duplicateActions": "Chaque type d’action ne peut apparaître qu’une fois.",
       "valueRequired": "Saisissez une valeur.",
       "valueTooLong": "255 caractères au maximum.",

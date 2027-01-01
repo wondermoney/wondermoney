@@ -69,6 +69,7 @@ export function BudgetIncomeSection({ incomes, planned, goals, currency, locale,
                   key={id ?? `income-${index}`}
                   meta={[payment]}
                   onPress={onOpenIncome && id !== null && !disabled ? () => onOpenIncome(id) : undefined}
+                  testID="budget-income-row"
                   title={name}
                 />
               )

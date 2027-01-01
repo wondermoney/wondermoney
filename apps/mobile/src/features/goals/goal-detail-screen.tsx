@@ -39,9 +39,10 @@ import type { GoalActivityViewModel, GoalDetailViewModel } from './goal-detail-v
 import { buildGoalMetadataChanges } from './goal-detail-view-model'
 import { tomorrow } from './goal-date'
 import { GoalPriorityField } from './goal-priority-field'
-import { goalMetadataWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
+import { goalMetadataWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalMetadataWrite, type HeldInBudgetDto } from './goals-contract'
 import { formatGoalDate, goalStatusTone } from './goals-screen'
 import { goalProgressLabelKey } from './goals-view-model'
+import { HeldInBudget } from './held-in-budget'
 import { classifyGoalWriteFailure, type GoalWriteFailure } from './use-goal-mutations'
 
 
@@ -91,7 +92,7 @@ export type GoalDetailScreenProps = Readonly<{
   onLinkAccount: (accountId: number) => Promise<void>
   onUnlinkAccount: (accountId: number) => Promise<void>
   /** What can be assigned in the goal's currency; `null` when the check could not say. */
-  assignable?: { amount: number; exchangeRateMissing: boolean } | null
+  assignable?: { amount: number; exchangeRateMissing: boolean; heldInBudget?: HeldInBudgetDto | null } | null
   onCheckAvailable?: () => void
   onAssign: (amount: number) => Promise<void>
   onMoveOut: (amount: number) => Promise<void>
@@ -348,12 +349,14 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
   return classifyGoalWriteFailure(error)
 }
 
-export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review }: {
+export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review, heldInBudget }: {
   action: ReserveAction
   goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
   assignable?: GoalDetailScreenProps['assignable']
   onCheckAvailable?: () => void
   review?: Contribution
+  /** With `review`: what budget categories hold of its available amount. */
+  heldInBudget?: HeldInBudgetDto | null
   locale: string
   pending: boolean
   disabled: boolean
@@ -381,6 +384,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
     return () => { active.current = false }
   }, [])
   const [confirming, setConfirming] = useState(false)
+  const [writing, setWriting] = useState(false)
   const [failure, setFailure] = useState<ReserveFailure | null>(null)
 
   const requestConfirmation = () => {
@@ -415,11 +419,12 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
           if (!alertOpen.current || !active.current) return
           alertOpen.current = false
           if (isGoalWriteBlocked()) { setConfirming(false); return }
+          setWriting(true)
           void onWrite(frozen.amount).then(() => {
             setAmountInput('')
             setFailure(null)
             onSuccess(announcement)
-          }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => setConfirming(false))
+          }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => { setConfirming(false); setWriting(false) })
         } },
       ],
       { cancelable: true, onDismiss: cancel },
@@ -431,6 +436,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
       {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
       {available !== undefined ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(roundDownToCurrency(available, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
+      {available !== undefined ? <HeldInBudget held={review ? heldInBudget : assignable?.heldInBudget} available={roundDownToCurrency(available, goal.currencyCode)} currency={goal.currencyCode} locale={locale} /> : null}
       {action === 'assign' && assignable?.exchangeRateMissing ? <Text tone="muted" variant="meta">{t('goalDetail.reserve.failures.no-rate', { currency: goal.currencyCode })}</Text> : null}
       {checking ? <Text tone="muted">{t('goalCreate.checking')}</Text> : null}
       {checkFailed ? (
@@ -449,6 +455,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
           block
           disabled={disabled || checking || confirming || (rest === null && amountInput.trim() === '')}
           label={pending ? t('goalDetail.reserve.working') : t(rest === null ? `goalDetail.reserve.${action}` : 'goalDetail.reserve.rest.action')}
+          loading={pending || writing}
           onPress={requestConfirmation}
         />
         <Button block label={t('common.cancel')} onPress={onCancel} variant="secondary" disabled={confirming} />

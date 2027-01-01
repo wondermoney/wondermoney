@@ -13,8 +13,6 @@ import {
   type AccessibilityRole,
   type KeyboardEvent,
   type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +26,7 @@ import { hasFocusedField, useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
+import { ScrollIntoViewContext, useScrollIntoView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
 import { matchesSearch } from '@/lib/formatters/search-text'
@@ -249,26 +248,16 @@ function SheetScrim({
  * long form would otherwise be scrolled out of the shorter view.
  */
 function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
-  const offset = useRef(0)
-  const viewport = useRef(0)
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    offset.current = event.nativeEvent.contentOffset.y
+  const { onScroll, onLayout, scrollIntoView, viewport } = useScrollIntoView(ref)
+  return {
+    onScroll,
+    onLayout: (event: LayoutChangeEvent) => {
+      const shrank = event.nativeEvent.layout.height < viewport.current
+      onLayout(event)
+      if (shrank) scrollIntoView(TextInput.State.currentlyFocusedInput())
+    },
+    scrollIntoView,
   }
-  const onLayout = (event: LayoutChangeEvent) => {
-    const height = event.nativeEvent.layout.height
-    const shrank = height < viewport.current
-    viewport.current = height
-    const field = TextInput.State.currentlyFocusedInput()
-    const content = ref.current?.getInnerViewRef()
-    if (!shrank || !field || !content) return
-    // Fails, and nothing scrolls, when the focused field isn't in this sheet.
-    field.measureLayout(content, (_x, y, _width, fieldHeight) => {
-      const margin = themeTokens.spacing[4]
-      if (y + fieldHeight + margin > offset.current + height) ref.current?.scrollTo({ y: y + fieldHeight + margin - height })
-      else if (y - margin < offset.current) ref.current?.scrollTo({ y: Math.max(0, y - margin) })
-    }, () => {})
-  }
-  return { onScroll, onLayout }
 }
 
 /**
@@ -299,7 +288,7 @@ export function Sheet({
   const palette = usePalette()
   const panel = useSheetPanelStyle()
   const scroll = useRef<ScrollViewInstance>(null)
-  const { onScroll, onLayout } = useFocusedFieldInView(scroll)
+  const { onScroll, onLayout, scrollIntoView } = useFocusedFieldInView(scroll)
   return (
     <SheetModal onShow={onShow} dismissLabel={closeLabel ?? title} dismissRole="button" onClose={onClose} visible={visible}>
       <FullScreenSafeAreaView
@@ -320,7 +309,7 @@ export function Sheet({
           scrollEventThrottle={16}
           style={styles.scroll}
         >
-          {children}
+          <ScrollIntoViewContext value={scrollIntoView}>{children}</ScrollIntoViewContext>
         </ScrollView>
         {footer ? <View style={[styles.footer, { borderTopColor: palette.border }]}>{footer}</View> : null}
       </FullScreenSafeAreaView>

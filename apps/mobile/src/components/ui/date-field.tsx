@@ -1,11 +1,13 @@
-import { createElement, useState } from 'react'
+import { createElement, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, Platform, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native'
+import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, TextInput, useColorScheme, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
 import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { fieldFrame, rowFocus } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
+import { ScrollIntoViewContext } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -106,12 +108,72 @@ function NativeDatePicker(props: DateTimePickerProps) {
   return createElement(loadNativePicker(), props)
 }
 
+/** The longest a calendar waits for a keyboard to have left before it scrolls into view. */
+const KEYBOARD_LEAVES_MS = 1000
+
+/**
+ * iOS's calendar under its field, scrolled into view when it opens. `FormScrollView` slides back down
+ * as the keyboard leaves, so with one up it waits for keyboard-controller's `keyboardDidHide`, not
+ * React Native's. That one is iOS's and comes about 0.2s sooner: the library times its own end by the
+ * keyboard's spring, and then sets a page that was at its end to where it ended without the calendar.
+ *
+ * The native calendar has no height at first and gets it later; its size is followed until it is
+ * touched, so a month that takes another height doesn't move the page under the finger.
+ */
+function CalendarInView({ calendar, children, style }: { calendar: ReactNode; children: ReactNode; style: StyleProp<ViewStyle> }) {
+  const scrollIntoView = useContext(ScrollIntoViewContext)
+  const view = useRef<ViewInstance>(null)
+  const state = useRef({ keyboardUp: false, sized: false, touched: false })
+
+  const show = useCallback(() => {
+    const ready = () => state.current.sized && !state.current.keyboardUp && !state.current.touched
+    if (!scrollIntoView || !ready()) return
+    const scroll = (reduceMotion: boolean) => {
+      if (ready()) scrollIntoView(view.current, { animated: !reduceMotion, keepTop: true })
+    }
+    AccessibilityInfo.isReduceMotionEnabled().then(scroll, () => scroll(false))
+  }, [scrollIntoView])
+
+  useLayoutEffect(() => {
+    if (!KeyboardController.isVisible()) return
+    const current = state.current
+    current.keyboardUp = true
+    const stop = () => {
+      subscription.remove()
+      clearTimeout(limit)
+    }
+    const left = () => {
+      stop()
+      current.keyboardUp = false
+      show()
+    }
+    const subscription = KeyboardEvents.addListener('keyboardDidHide', left)
+    const limit = setTimeout(left, KEYBOARD_LEAVES_MS)
+    return stop
+  }, [show])
+
+  return (
+    <View onTouchStart={() => { state.current.touched = true }} ref={view} style={style}>
+      <View
+        onLayout={({ nativeEvent }) => {
+          state.current.sized = nativeEvent.layout.height > 0
+          show()
+        }}
+      >
+        {calendar}
+      </View>
+      {children}
+    </View>
+  )
+}
+
 /**
  * The one date input. Strings in, strings out: callers keep a `YYYY-MM-DD`
  * (or `null`) in state exactly as they did when this was a typed text field.
  *
  * iOS opens SwiftUI's graphical calendar inline under the field; Android opens
- * the Material 3 date dialog. Opening either closes the keyboard. Both are reached through `@expo/ui`'s
+ * the Material 3 date dialog. Opening either closes the keyboard, and iOS's
+ * scrolls into view (`CalendarInView`). Both are reached through `@expo/ui`'s
  * datetime-picker layer, which already converts Material's UTC days to local
  * ones.
  */
@@ -320,22 +382,26 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
         />
       ) : null}
       {open && Platform.OS === 'ios' ? (
-        <View style={[styles.inlinePicker, row && styles.rowPicker]}>
-          <NativeDatePicker
-            accentColor={palette.primary}
-            display="inline"
-            locale={i18n.language}
-            maximumDate={max ?? undefined}
-            minimumDate={min ?? undefined}
-            mode="date"
-            onValueChange={(_event, date) => {
-              setDraft(date)
-              commit(date)
-            }}
-            testID={testID ? `${testID}-picker` : undefined}
-            themeVariant={scheme}
-            value={draft ?? initial()}
-          />
+        <CalendarInView
+          calendar={(
+            <NativeDatePicker
+              accentColor={palette.primary}
+              display="inline"
+              locale={i18n.language}
+              maximumDate={max ?? undefined}
+              minimumDate={min ?? undefined}
+              mode="date"
+              onValueChange={(_event, date) => {
+                setDraft(date)
+                commit(date)
+              }}
+              testID={testID ? `${testID}-picker` : undefined}
+              themeVariant={scheme}
+              value={draft ?? initial()}
+            />
+          )}
+          style={[styles.inlinePicker, row && styles.rowPicker]}
+        >
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
@@ -351,7 +417,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
               {t('common.done')}
             </Text>
           </Pressable>
-        </View>
+        </CalendarInView>
       ) : null}
     </View>
   )

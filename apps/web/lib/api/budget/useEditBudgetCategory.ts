@@ -7,6 +7,7 @@ export interface BudgetEditRequest {
   categoryKey: string | number;
   year: number;
   month: number;
+  /** For the following months, send it with `recurrency`: each keeps its own recurrence otherwise. */
   amount?: number;
   recurrency?: string;
   /** With `applyToFollowingMonths` (default true) it applies to every later stored month too. */

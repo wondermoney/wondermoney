@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { IconButton } from '@/components/ui/icon-button'
 import { Text } from '@/components/ui/text'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -38,6 +39,10 @@ export function RecurringMonthCalendar({ month, today, selectedDay, groups, load
   const byDay = new Map(groups.map((group) => [group.day, group.entries]))
   const selected = byDay.get(selectedDay) ?? []
   const formatDay = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(new Date(`${day}T00:00:00`))
+  const monthLabel = formatDay(`${month}-01`, { month: 'long', year: 'numeric' })
+  const dayLabel = formatDay(selectedDay, { day: 'numeric', month: 'long', weekday: 'long' })
+  const line = useFigureRow(monthLabel, 'metaStrong')
+  const dayLine = useFigureRow(dayLabel, 'metaStrong')
   const totalOf = (entries: readonly RecurringAgendaEntry[]) => {
     const total = dayTotal(entries)
     return total && isCurrency(total.currency) ? formatMoney(total.amount, { locale, currency: total.currency }) : t('recurring.paymentCount', { count: entries.length })
@@ -45,11 +50,13 @@ export function RecurringMonthCalendar({ month, today, selectedDay, groups, load
 
   return (
     <View>
-      <View style={styles.monthNav}>
-        <Text style={styles.month} variant="metaStrong">{formatDay(`${month}-01`, { month: 'long', year: 'numeric' })}</Text>
-        <Button label={t('recurring.calendarToday')} onPress={onToday} size="sm" variant="ghost" />
-        <IconButton accessibilityLabel={t('recurring.calendarPreviousMonth')} icon="chevron-left" onPress={() => onMonthChange(shiftMonth(month, -1))} />
-        <IconButton accessibilityLabel={t('recurring.calendarNextMonth')} icon="chevron-right" onPress={() => onMonthChange(shiftMonth(month, 1))} />
+      <View style={[styles.monthNav, line.row]}>
+        <Text style={line.name} variant="metaStrong">{monthLabel}</Text>
+        <View style={[styles.monthNav, line.figure]}>
+          <Button label={t('recurring.calendarToday')} onPress={onToday} size="sm" variant="ghost" />
+          <IconButton accessibilityLabel={t('recurring.calendarPreviousMonth')} icon="chevron-left" onPress={() => onMonthChange(shiftMonth(month, -1))} />
+          <IconButton accessibilityLabel={t('recurring.calendarNextMonth')} icon="chevron-right" onPress={() => onMonthChange(shiftMonth(month, 1))} />
+        </View>
       </View>
 
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.week}>
@@ -101,9 +108,9 @@ export function RecurringMonthCalendar({ month, today, selectedDay, groups, load
       ))}
 
       <View style={[styles.selected, { borderTopColor: palette.border }]}>
-        <View style={styles.between}>
-          <Text accessibilityRole="header" style={styles.shrink} variant="metaStrong">{formatDay(selectedDay, { day: 'numeric', month: 'long', weekday: 'long' })}</Text>
-          {!loading && !unavailable && selected.length > 1 ? <Text tone="muted" variant="meta">{totalOf(selected)}</Text> : null}
+        <View style={[styles.between, dayLine.row]}>
+          <Text accessibilityRole="header" style={dayLine.name} variant="metaStrong">{dayLabel}</Text>
+          {!loading && !unavailable && selected.length > 1 ? <Text style={dayLine.figure} tone="muted" variant="meta">{totalOf(selected)}</Text> : null}
         </View>
         {loading ? (
           <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.calendarLoading')}</Text>
@@ -111,21 +118,28 @@ export function RecurringMonthCalendar({ month, today, selectedDay, groups, load
           <Text tone="muted" variant="meta">{t('recurring.calendarUnavailable')}</Text>
         ) : selected.length === 0 ? (
           <Text tone="muted" variant="meta">{t('recurring.calendarEmptyDay')}</Text>
-        ) : selected.map((entry) => (
-          <View key={entry.key} style={styles.between}>
-            <View style={styles.name}>
-              <Text numberOfLines={1} style={styles.shrink} variant="meta">{entry.name}</Text>
-              {entry.installment ? (
-                <Text accessibilityLabel={t('installments.badgeLabel', { number: entry.installment.number, total: entry.installment.count })} tone="muted" variant="amountSmall">
-                  {`${entry.installment.number}/${entry.installment.count}`}
-                </Text>
-              ) : null}
-              <OccurrenceBadge status={entry.status} />
-            </View>
-            <Text variant="amount">{entry.amount === null || !isCurrency(entry.currency) ? '—' : formatMoney(entry.amount, { locale, currency: entry.currency })}</Text>
-          </View>
-        ))}
+        ) : selected.map((entry) => <DayEntry entry={entry} key={entry.key} locale={locale} />)}
       </View>
+    </View>
+  )
+}
+
+function DayEntry({ entry, locale }: { entry: RecurringAgendaEntry; locale: string }) {
+  const { t } = useTranslation()
+  const formatMoney = useFormatMoney()
+  const line = useFigureRow(entry.name, 'meta')
+  return (
+    <View style={[styles.between, line.row]}>
+      <View style={[styles.name, line.name, line.row]}>
+        <Text numberOfLines={1} style={styles.shrink} variant="meta">{entry.name}</Text>
+        {entry.installment ? (
+          <Text accessibilityLabel={t('installments.badgeLabel', { number: entry.installment.number, total: entry.installment.count })} tone="muted" variant="amountSmall">
+            {`${entry.installment.number}/${entry.installment.count}`}
+          </Text>
+        ) : null}
+        <OccurrenceBadge status={entry.status} />
+      </View>
+      <Text style={line.figure} variant="amount">{entry.amount === null || !isCurrency(entry.currency) ? '—' : formatMoney(entry.amount, { locale, currency: entry.currency })}</Text>
     </View>
   )
 }
@@ -142,14 +156,14 @@ const { radius, spacing, touchTarget } = themeTokens
 
 const styles = StyleSheet.create({
   monthNav: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
-  month: { flex: 1 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, paddingVertical: spacing[2] },
-  day: { flex: 1, height: touchTarget.minimum, alignItems: 'center', justifyContent: 'center', gap: spacing[1], borderRadius: radius.md },
+  // Grows with the text, so a day's dot never ends up beside the number of the next week.
+  day: { flex: 1, minHeight: touchTarget.minimum, alignItems: 'center', justifyContent: 'center', gap: spacing[1], borderRadius: radius.md },
   number: { fontVariant: ['tabular-nums'] },
   dot: { width: 6, height: 6, borderRadius: 3 },
   selected: { borderTopWidth: 1, marginTop: spacing[4], paddingTop: spacing[4], gap: spacing[3] },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] },
-  name: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   shrink: { flexShrink: 1 },
 })

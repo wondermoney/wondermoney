@@ -2446,6 +2446,11 @@
   "got-it": "J’ai compris",
   "demo-mode-restricted": "Certaines actions sont limitées dans ce mode.",
   "goals": {
+    "held-in-budget": {
+      "line": "Les catégories de votre budget contiennent déjà <money></money>. Cet argent est toujours compris dans « Disponible à affecter ».",
+      "more-than-available": "Les catégories de budget contiennent déjà <money></money>, plus que le montant disponible à affecter.",
+      "incomplete": "Certaines dépenses n’ont pas pu être converties : ce montant n’est pas exact."
+    },
     "contribution": {
       "review": "Vérifier la contribution",
       "dismiss": "Masquer ce mois-ci",
