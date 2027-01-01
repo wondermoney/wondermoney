@@ -1,5 +1,7 @@
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 
+import type { GoalLeftToPayDto } from './goals-contract'
+
 /** What a goal in `currency` can pay toward a transaction, before what other goals already paid. */
 export type FundableAmount = Readonly<{ currency: string | null; max: number }>
 
@@ -18,6 +20,14 @@ export function fundableAmounts({ amount, balanceCurrency, currency, settlementC
   const payable = [converted, ...settled].filter(({ max }) => max > 0)
   return payable.filter((item, index) => payable.findIndex((other) => other.currency === item.currency) === index)
 }
+
+/** The amounts less what goals already paid; as they are where that isn't known. */
+export const stillFundable = (amounts: readonly FundableAmount[], left: GoalLeftToPayDto['amounts'] | undefined): FundableAmount[] => (
+  amounts.map((amount) => {
+    const max = left?.find(({ currency }) => currency === amount.currency)?.max
+    return max === undefined ? amount : { ...amount, max: Math.min(amount.max, max) }
+  })
+)
 
 /** "Fund from goal" is offered on money out, also while it can't be paid yet: the form says why. */
 export const canFundFromGoal = ({ direction, id, synthetic }: Pick<TransactionViewModel, 'direction' | 'id' | 'synthetic'>): boolean => (

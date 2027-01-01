@@ -7,13 +7,13 @@ let mockDemo = false
 jest.mock('@/features/household/use-household', () => ({ useHousehold: () => mockHousehold }))
 jest.mock('@/features/navigation/demo-banner', () => ({ useIsDemoAccount: () => mockDemo }))
 
-const household = (role: string) => ({ data: { viewerAppuserKey: 7, members: [{ appuserKey: 7, role }] }, isInitialFailure: false })
+const household = (role: string) => ({ data: { viewerAppuserKey: 7, members: [{ appuserKey: 7, role }] }, errorUpdateCount: 0 })
 
 it.each([
   ['an owner', household('owner'), false, true],
   ['a member', household('member'), false, true],
-  ['nobody while the role is being read', { data: undefined, isInitialFailure: false }, false, false],
-  ['nobody when the role can not be read', { data: undefined, isInitialFailure: true }, false, false],
+  ['nobody while the role is being read', { data: undefined, errorUpdateCount: 0 }, false, false],
+  ['anyone when the role could not be read', { data: undefined, errorUpdateCount: 1 }, false, true],
   ['no viewer', household('viewer'), false, false],
   ['not the demo account', household('owner'), true, false],
 ])('offers changes to a group to %s', async (_label, query, demo, canWrite) => {
@@ -25,7 +25,7 @@ it.each([
 
 it('reads the role again when asked', async () => {
   const refetch = jest.fn()
-  mockHousehold = { data: undefined, isInitialFailure: true, refetch }
+  mockHousehold = { data: undefined, errorUpdateCount: 1, refetch }
   mockDemo = false
   const { result } = await renderHook(() => useGroupAccess())
   await result.current.refetch()

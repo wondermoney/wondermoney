@@ -8,6 +8,7 @@ export const archivedGoalsKey = (epochId: number) => ['goals', 'archived', epoch
 export const goalDetailKey = (epochId: number, goalId: number) => ['goal', epochId, goalId] as const
 export const goalActivityKey = (epochId: number, goalId: number) => ['goal-activity', epochId, goalId] as const
 export const goalCreateUnknownKey = (epochId: number) => ['goal-create-unknown', epochId] as const
+export const goalLeftToPayKey = (epochId: number, transactionId: number) => ['goals', 'left-to-pay', epochId, transactionId] as const
 export const debtStrategyKey = (epochId: number) => ['goals', 'debt-strategy', epochId] as const
 
 /** The goals and their progress, which follow the balances of the accounts linked to them. */

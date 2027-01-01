@@ -21,6 +21,7 @@ const GET = createLocaleSearch(
         page('pt/server.mdx', 'Servidor', 'Guarda o orçamento.'),
         page('es/server.mdx', 'Servidor', 'Guarda el presupuesto.'),
         page('it/server.mdx', 'Server', "Novità sull'archiviazione dei dati."),
+        page('de/server.mdx', 'Server', 'So ändern Sie den Enable-Banking-Schlüssel für Ihre Konten.'),
       ],
     },
   }),
@@ -37,6 +38,12 @@ describe('createLocaleSearch', () => {
   it('finds Italian words behind an elided article, and without their accents', async () => {
     expect(await urls('archiviazione', 'it')).toEqual(['/it/docs/server']);
     expect(await urls('novita', 'it')).toEqual(['/it/docs/server']);
+  });
+
+  it('finds German words in another form, inside a hyphenated one, and without umlauts', async () => {
+    for (const query of ['Konto', 'kontos', 'Schlüssel', 'schluessel', 'schlussel', 'aendern', 'Enable-Banking-Schlüssel']) {
+      expect(await urls(query, 'de'), query).toEqual(['/de/docs/server']);
+    }
   });
 
   it('finds accented Portuguese words with and without the accents', async () => {

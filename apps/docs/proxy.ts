@@ -43,14 +43,17 @@ const legalPaths = new Set(
 // has no prefix, so redirect there.
 const englishLegalPaths = new Set(legalPages.map((page) => `/en/about/${page}`));
 
-// The legal pages are not in Italian: the English ones stand in until a reviewed translation
-// ships, so this redirect is temporary and the pages that link to them say they are in English.
-const untranslatedLegalPaths = new Set(legalPages.map((page) => `/it/about/${page}`));
+// The legal pages are not in Italian or German: the English ones stand in until a reviewed
+// translation ships, so this redirect is temporary and the pages that link to them say they are in
+// English.
+const untranslatedLegalPaths = new Map<string, string>(
+  legalPages.flatMap((page) => ['it', 'de'].map((locale) => [`/${locale}/about/${page}`, `/about/${page}`] as const)),
+);
 
 /**
  * Where `?lang=<locale>` goes: the same docs page, or the front page, in that locale. The web app
- * links Italian readers to `/en/docs/...?lang=it`, which a docs deployment without Italian answers
- * with the English page and this one with the Italian page (or its English stand-in).
+ * links Italian and German readers to `/en/docs/...?lang=it`, which a docs deployment without their
+ * language answers with the English page and this one with theirs (or its English stand-in).
  */
 function requestedLanguageUrl(url: NextRequest['nextUrl']) {
   const lang = url.searchParams.get('lang');
@@ -81,9 +84,10 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(url, 308);
   }
 
-  if (untranslatedLegalPaths.has(pathname)) {
+  const englishLegalPath = untranslatedLegalPaths.get(pathname);
+  if (englishLegalPath) {
     const url = request.nextUrl.clone();
-    url.pathname = pathname.slice('/it'.length);
+    url.pathname = englishLegalPath;
     return NextResponse.redirect(url, 307);
   }
 

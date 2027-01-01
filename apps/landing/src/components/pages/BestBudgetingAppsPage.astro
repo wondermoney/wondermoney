@@ -23,6 +23,7 @@ import {
   roundupGroups,
 } from "@/lib/bestBudgetingApps";
 import { comparisonCorrectionUrl, comparisonTrademarkKey, getComparison } from "@/lib/comparisons";
+import { COUNTRY_APPS } from "@/lib/countryApps";
 import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
 import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
 import { getTranslations } from "@/lib/translations";
@@ -148,6 +149,12 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
         <p class="mt-2 text-sm leading-6 text-muted-foreground">
           {t(k("selfHosted"))}{" "}
           <a href={toLocalizedPath("pageSelfHostedApps", locale)} class={link}>{t("lp.selfHostedApps.heroTitle")}</a>
+        </p>
+        <p class="mt-2 text-sm leading-6 text-muted-foreground">
+          {t("lp.countryApps.linkLine")}
+          {COUNTRY_APPS.map(({ ns, routeId: countryRoute }, index) => (
+            <>{index === 0 ? " " : " · "}<a href={toLocalizedPath(countryRoute, locale)} class={link}>{t(`lp.${ns}.heroTitle`)}</a></>
+          ))}
         </p>
         <p class="mt-2 text-sm leading-6 text-muted-foreground">
           {t("lp.ynabAlternatives.linkLine")}{" "}

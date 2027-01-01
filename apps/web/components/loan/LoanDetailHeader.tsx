@@ -3,6 +3,7 @@ import { Link2, Pencil, RotateCcw, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
@@ -144,7 +145,7 @@ export default function LoanDetailHeader({
         />
       }
       actions={
-        <>
+        <WritersOnly>
           <PageActionsMenu
             actions={[
               { icon: Pencil, label: t("actions.edit"), onSelect: onEdit },
@@ -163,7 +164,7 @@ export default function LoanDetailHeader({
               onClick={onReopen}
             />
           )}
-        </>
+        </WritersOnly>
       }
     />
   );

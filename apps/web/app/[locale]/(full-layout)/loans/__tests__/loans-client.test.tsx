@@ -21,6 +21,20 @@ const h = vi.hoisted(() => ({
   loansFailed: false,
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
@@ -116,5 +130,15 @@ test("a loan with no exchange rate is said to be out of the total", () => {
   assert.match(
     screen.getByRole("note").textContent ?? "",
     /1 loan is left out of the total/,
+  );
+});
+
+test.each(["viewer", "loading"] as const)("offers no loan to add while the reader is: %s", (access) => {
+  household.access = access;
+  h.overview = overview;
+  renderLoans();
+  assert.equal(
+    screen.queryByRole("button", { name: loansMessages.loans.actions.add }),
+    null,
   );
 });

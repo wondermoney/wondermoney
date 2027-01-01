@@ -26,7 +26,7 @@ import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import useAccounts from "@/lib/api/account/useAccounts";
 import { useFeature, useInstanceKnown } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import { CardAccountSetup } from "./CardAccountSetup";
 import { EmptyHome } from "./EmptyHome";
@@ -280,7 +280,7 @@ export function useNoAccountsCardShown(): boolean {
 
 function useAccountOptions() {
   const { data, isSuccess } = useAccounts();
-  const viewer = useIsHouseholdViewer();
+  const { viewer } = useHouseholdWriteAccess();
   const canImport = isSuccess && !viewer;
   return {
     canImport,

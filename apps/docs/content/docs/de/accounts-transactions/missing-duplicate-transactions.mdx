@@ -1,0 +1,71 @@
+---
+title: Fehlende oder doppelte Transaktionen
+description: So werden Duplikate vermieden, und das können Sie tun, wenn eine Transaktion fehlt.
+---
+
+WonderMoney vermeidet Duplikate schon beim Verarbeiten der Transaktionen, deshalb lösen sich die meisten Fälle von selbst. Fehlt eine Transaktion oder erscheint sie trotzdem zweimal, liegt es meist am Zeitpunkt, an der Bankanbindung oder an einem Eintrag von Hand, der sich mit einem Import überschneidet.
+
+## So geht WonderMoney mit Duplikaten um [#how-duplicates-are-handled]
+
+Eine Transaktion Ihrer Bank hat eine eigene Referenz der Bank, und was schon gespeichert ist, wird kein zweites Mal hinzugefügt. Eine Transaktion ohne Referenz der Bank, etwa eine von Hand eingetragene oder aus einer Datei importierte, wird an einem Fingerabdruck aus Datum und Betrag erkannt. Tragen Sie im Web eine Transaktion von Hand ein, die einer im Konto gleicht, wird sie trotzdem hinzugefügt. Eine Meldung sagt, dass sie wie ein Duplikat aussieht, und Sie entscheiden.
+
+Duplikate, die bei einer Synchronisierung übersprungen wurden, und Änderungen des Status stehen im Änderungsprotokoll der Transaktion. Wählen Sie dafür im Web bei einer Transaktion **Bearbeiten**, dann steht es unter **Aktivität**. Zwei echte Transaktionen Ihrer Bank, die gleich aussehen, zum Beispiel zwei gleiche Einkäufe am selben Tag, gelten nicht als Duplikate. Unterschieden werden sie an der Referenz der Bank. Sendet die Bank gleiche Einkäufe ohne Referenz, bleibt trotzdem jeder, den sie aufführt, eine eigene Transaktion.
+
+Beim Import einer Datei kommt eine weitere Prüfung hinzu: Eine Zeile mit demselben Betrag wie eine Transaktion, die schon im Konto ist und höchstens 3 Tage entfernt liegt, steht als [mögliches Duplikat](/de/docs/accounts-transactions/import-transactions-csv#possible-duplicates) da und wird übersprungen, außer Sie nehmen sie auf.
+
+## Vorgemerkt und gebucht [#pending-and-posted-versions]
+
+Eine vorgemerkte Kartenzahlung wird von selbst mit ihrer gebuchten Fassung abgeglichen, sobald die Bank sie bestätigt, beide sollten also nicht nebeneinander stehen bleiben. Führt die Bank eine vorgemerkte Zahlung nicht mehr auf, ohne sie bestätigt zu haben, gilt sie nach mehr als 7 Tagen als abgelaufen und verschwindet aus der Liste, statt dort als Vormerkung stehen zu bleiben.
+
+## Ihr Eintrag und die Fassung der Bank [#an-entry-you-added-and-the-banks-copy]
+
+Wenn Sie bei einem verbundenen Bankkonto eine Zahlung von Hand oder aus einem Beleg hinzufügen, sendet die Bank meist später dieselbe Zahlung. WonderMoney kennzeichnet Ihren Eintrag mit **Möglicher Treffer**, wenn die Transaktion der Bank auf demselben Konto liegt, dieselbe Währung und genau denselben Betrag hat und höchstens 3 Tage entfernt ist. Das gilt unabhängig davon, was zuerst da war, und auch bei einer noch vorgemerkten Zahlung. Zusammengeführt wird erst etwas, wenn Sie es sagen.
+
+Die Kennzeichnung steht beim Eintrag in der Liste der Transaktionen, und er zählt als zu prüfen, auch wenn Sie ihn schon geprüft hatten. Öffnen Sie ihn, um beide zu vergleichen:
+
+- **Dieselbe Zahlung** behält Ihren Eintrag und sein Datum, mit dem Betrag der Bank. Ihre Kategorie, Beschreibung, der Händler, Notizen, Schlagwörter, Anhänge und Aufteilungen bleiben, und was Sie leer gelassen haben, kommt von der Bank. Die Fassung der Bank wird entfernt und kommt bei der nächsten Synchronisierung nicht wieder. Liegt Ihr Datum mehr als 31 Tage von dem der Bank entfernt oder in der Zukunft, übernimmt der Eintrag das der Bank, und Ihres bleibt in seinem Änderungsprotokoll. Ein aus einer Datei importierter Eintrag übernimmt immer das der Bank. Das lässt sich nicht rückgängig machen.
+- **Beide behalten** lässt beide als getrennte Zahlungen stehen. WonderMoney schlägt dieses Paar nicht noch einmal vor.
+
+Schlägt WonderMoney nichts vor, zum Beispiel weil die Beträge abweichen oder der Eintrag aus einer Datei stammt, öffnen Sie ihn und wählen Sie **Mit einer Banktransaktion abgleichen**. Dort stehen die Transaktionen der Bank aus den 30 Tagen rund um den Eintrag, mit derselben Richtung und Währung. Weiter entfernte finden Sie über die Suche. Betrag und Datum dürfen abweichen: Behalten wird der Betrag der Bank.
+
+Ist die Transaktion der Bank mit einer Kreditrate, einer Erstattung, einer Ausgabengruppe, einem Ratenplan oder einem Ziel verknüpft, sagt WonderMoney, welche Verknüpfung Sie zuerst lösen müssen. Das Abgleichen ändert den heutigen Saldo des Kontos nicht, und Sie müssen das Konto dafür bearbeiten dürfen.
+
+Bis die Bank die Zahlung sendet, zählt Ihr Eintrag ab seinem Datum 7 Tage lang im [erwarteten Saldo](/de/docs/accounts-transactions/understand-transactions#expected-balance) des Kontos. **Dieselbe Zahlung** beendet das, weil die Bank sie gesendet hat. **Beide behalten** beendet es nicht, denn damit sagen Sie, dass die Bank die eingetragene Zahlung noch senden wird.
+
+## Bevor Sie beginnen [#before-you-start]
+
+Prüfen Sie Konto, Zeitraum und die Filter nach Kategorie, bevor Sie weitersuchen. Ist die Bankanbindung nicht aktuell, erneuern Sie sie zuerst.
+
+## Schritte [#steps]
+
+1. Prüfen Sie, ob die Transaktion vorgemerkt, gebucht oder abgelaufen ist oder noch außerhalb des gewählten Zeitraums liegt.
+2. Sehen Sie nach, ob ein anderes Konto dieselbe Zahlung importiert hat.
+3. Vergleichen Sie von Hand eingetragene mit importierten Transaktionen. Hat die Bank eine Zahlung gesendet, die Sie schon eingetragen hatten, gleichen Sie beide ab, statt Ihren Eintrag zu löschen.
+4. Löschen Sie das Duplikat, wenn klar ist, woher es stammt. Eine Transaktion Ihrer Bank lässt sich nicht löschen, weil die Bank sie erneut senden würde: Blenden Sie sie stattdessen aus, damit sie in Listen und Summen fehlt.
+
+<DocsImage
+  src="/images/docs/accounts-transactions/missing-duplicate-transactions-review.png"
+  alt="Seite „Transaktionen prüfen“ mit Transaktionen, denen noch eine Kategorie fehlt."
+  caption="Hier stehen Transaktionen, die eine Kategorie brauchen, bevor sie sich auf Budgets auswirken (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Ergebnis prüfen [#review]
+
+Sehen Sie sich das Konto nach der nächsten Synchronisierung noch einmal an, wenn Sie das Problem behoben haben. Ist die Ursache beseitigt, sollte es nicht wieder auftreten.
+
+## Häufige Probleme [#common-issues]
+
+- Eine Transaktion wurde von Hand eingetragen, bevor der Import der Bank kam, und ein Hinweis sagt, dass sie ein Duplikat sein könnte.
+- Bei einem Eintrag steht **Von der Bank nicht gesendet**: Nach 7 Tagen hat die Bank ihn noch nicht gesendet. Gleichen Sie ihn mit der Transaktion der Bank ab oder geben Sie an, dass er im Saldo der Bank schon enthalten ist.
+- Eine vorgemerkte Transaktion fehlt in der Liste, weil die Bank sie nie bestätigt hat und sie abgelaufen ist.
+- Die Bank hat eine Transaktion bis zur nächsten Aktualisierung ausgelassen.
+- Wegen des falschen Zeitraums sah es so aus, als fehle die Transaktion.
+
+## Weitere Seiten [#related-links]
+
+- [Transaktionen verstehen](/de/docs/accounts-transactions/understand-transactions)
+- [Bankanbindungen verwalten](/de/docs/accounts-transactions/manage-bank-connections)
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)
+- [Konto selbst anlegen](/de/docs/accounts-transactions/manual-offline-account)

@@ -36,8 +36,11 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 const viewer = vi.hoisted(() => ({ value: false }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => viewer.value,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: viewer.value,
+    canWrite: !viewer.value,
+  }),
 }));
 
 afterEach(cleanup);

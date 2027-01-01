@@ -1,0 +1,128 @@
+---
+title: Hosting bei einem Anbieter
+description: WonderMoney bei einem Hosting-Anbieter statt auf einem eigenen Server betreiben, was es kostet und wo Ihre Daten liegen.
+---
+
+Wenn Sie sich nicht um einen Server kümmern möchten, kann ein Hosting-Anbieter Ihre Instanz für Sie betreiben. Es bleibt Ihre eigene Instanz mit eigener Datenbank, aber der Anbieter betreibt die Rechner, und Sie bezahlen ihn dafür.
+
+| | Eigener Server | Render | Railway | PikaPods |
+|---|---|---|---|---|
+| Wie | [Installationsskript](/de/docs/self-hosting/install) oder [Helm-Chart](/de/docs/self-hosting/kubernetes) | Die Schaltfläche „Deploy to Render“ | Deploy-Vorlage (experimentell) | Noch nicht verfügbar |
+| Kosten | Der Rechner, den Sie schon haben, oder ein kleiner VPS | Fünf kostenpflichtige Ressourcen bei Render, monatlich abgerechnet: [Preise von Render](https://render.com/pricing) | Nach Nutzung: [Preise von Railway](https://railway.com/pricing) | |
+| Wo Ihre Daten liegen | Wo der Rechner steht | In der Render-Region aus dem Blueprint (Frankfurt), dazu die Region Ihres Speicher-Buckets | In der Region, die Sie für Dienst und Volume wählen | |
+| Wer die Rechner betreibt | Sie oder Ihr VPS-Anbieter | Render, Inc., ein Unternehmen aus den USA | Railway | |
+| Backups | Der mitgelieferte Backup-Dienst | Datenbank-Backups und Exporte von Render, in kostenpflichtigen Tarifen | Dump der Datenbank, Dateien und erzeugte geheime Schlüssel; Snapshots des Volumes | |
+| Updates | Sie führen sie aus | Automatisch mit Auto Sync oder per Hand mit einer Synchronisierung | Neu deployen oder automatische Updates des Images einschalten | |
+
+## Render [#render]
+
+[Render](https://render.com) ist ein Hosting-Anbieter. Die Datei [`render.yaml`](https://github.com/wondermoney/wondermoney/blob/develop/render.yaml) im Repository ist ein Render-Blueprint: eine Beschreibung von allem, was eine Instanz braucht. Render legt es in Ihrem Konto in einem Schritt an.
+
+[![Auf Render deployen](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/wondermoney/wondermoney)
+
+### Was angelegt wird [#what-it-creates]
+
+| Ressource | Was es ist |
+|---|---|
+| `wondermoney` | Die Adresse, die alle verwenden. Ein kleiner Proxy, der `/v1/*` und `/api/auth/*` an die API und alles andere an die Web-App schickt. So teilen sich beide einen Hostnamen, und eine Cookie-Domain ist nicht nötig. |
+| `wondermoney-api` | Die API. Sie wendet Datenbankmigrationen beim Start an. |
+| `wondermoney-web` | Die Web-App. |
+| `wondermoney-worker` | Aufgaben im Hintergrund: Synchronisierung von Banken und Kursen, Importe, geplante E-Mails. |
+| `wondermoney-db` | Postgres 16, nur von den Diensten oben erreichbar. |
+
+Die API und die Web-App bekommen auch eigene Adressen unter `onrender.com`. Verwenden Sie die Adresse des Dienstes `wondermoney`: Nur dort funktioniert die Anmeldung.
+
+### Kosten [#cost]
+
+Jede Ressource läuft auf einem kostenpflichtigen Instanztyp von Render. Eine Instanz kostet also die Summe aus vier Diensten und einer Datenbank. Die aktuellen Preise stehen auf der [Preisseite von Render](https://render.com/pricing). Die [kostenlosen Instanztypen](https://render.com/docs/free) von Render passen nicht: Für Worker gibt es keine, kostenlose Webdienste halten nach 15 Minuten ohne Zugriffe an und brauchen etwa eine Minute zum Aufwachen, und kostenlose Datenbanken laufen 30 Tage nach dem Anlegen ab und haben keine Backups.
+
+Nach dem Deploy können Sie den Instanztyp jeder Ressource im Dashboard von Render ändern. Ihr Speicher-Bucket, Ihr E-Mail-Anbieter und Ihr KI-Anbieter rechnen getrennt mit Ihnen ab, falls Sie sie verwenden.
+
+### Wo Ihre Daten liegen [#where-your-data-lives]
+
+Alles läuft in der Render-Region Frankfurt, in der EU. Render kann einen Dienst oder eine Datenbank später nicht in eine andere Region verschieben. Für eine andere Region (Oregon, Ohio, Virginia oder Singapur) forken Sie das Repository, ändern jede Zeile mit `region` in `render.yaml` und deployen aus Ihrem Fork.
+
+Render betreibt die Datenbank und die Server. Ihre Daten liegen also auf der Infrastruktur von Render, und Render, Inc., ein Unternehmen aus den USA, verarbeitet sie für Sie. Lesen Sie die [Datenschutzerklärung](https://render.com/privacy) und den [Vertrag zur Auftragsverarbeitung](https://render.com/dpa), wenn das für Sie oder die Personen auf Ihrer Instanz wichtig ist. Hochgeladene Dateien (CSV-Importe, Kopien von Belegen) liegen im Bucket, den Sie wählen, in der Region dieses Anbieters.
+
+Die Datenbank nimmt keine Verbindungen von außerhalb des Netzwerks von Render an. Um `pg_dump` auf Ihrem eigenen Rechner auszuführen, fügen Sie Ihre Adresse im Dashboard bei der Zugriffskontrolle der Datenbank hinzu.
+
+### Vor dem Deploy [#before-you-deploy]
+
+1. **Adresse wählen.** Passkeys gehören zu einem Hostnamen. Bei einem späteren Umzug auf eine andere Adresse müssen also alle ihre Passkeys neu hinzufügen. Verwenden Sie Ihre eigene Domain (`https://money.example.com`), wenn Sie eine haben. Sonst bekommen Sie eine Adresse unter `onrender.com`, die Render beim Deploy festlegt.
+2. **Schlüssel für die Verschlüsselung erzeugen**, der die Bankzugangsdaten jeder Person schützt, und eine Kopie an einem sicheren Ort außerhalb von Render aufbewahren. Eine wiederhergestellte Datenbank ist ohne ihn nicht lesbar.
+
+   ```sh
+   openssl rand -base64 32
+   ```
+
+3. **Optional: ein Speicher-Bucket** für CSV-Importe und Kopien von Belegen, bei einem beliebigen S3-kompatiblen Dienst wie Cloudflare R2, Backblaze B2 oder AWS S3. Browser laden direkt dorthin hoch. Erlauben Sie also in den CORS-Einstellungen des Buckets `PUT`-Anfragen von der Adresse Ihrer Instanz. Sie können ihn auch später hinzufügen.
+
+### Deployen [#deploy]
+
+Klicken Sie auf die Schaltfläche oben, und melden Sie sich bei Render an. Render zeigt die Ressourcen, die gleich angelegt werden, und fragt nach diesen Werten:
+
+| Einstellung | Dienst | Was Sie eintragen |
+|---|---|---|
+| `APP_URL` | `wondermoney` | Die Adresse aus Schritt 1, mit `https://`. Kennen Sie Ihre Adresse unter `onrender.com` noch nicht, tragen Sie `https://wondermoney.onrender.com` ein und korrigieren sie nach dem Deploy. |
+| `CREDENTIAL_ENCRYPTION_KEY_V1` | `wondermoney-api` | Der Schlüssel aus Schritt 2. Ändern Sie ihn nie, sobald er verwendet wird. |
+| `SIGNUP_MODE` | `wondermoney-api` | `invite`: Nur Personen, die Sie in Ihren Haushalt einladen, können sich registrieren. Das erste Konto ist immer erlaubt, Sie können Ihres also trotzdem erstellen. Mit `open` kann sich jede Person registrieren, mit `closed` niemand. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION` | `wondermoney-api` und `wondermoney-worker` | Der Bucket aus Schritt 3, bei beiden Diensten gleich. Lassen Sie die Felder leer, um ohne Dateispeicher zu arbeiten. |
+
+Die anderen geheimen Werte (der Schlüssel für die Anmeldung, die Admin- und internen Schlüssel, der Schlüssel für Abmeldelinks und das Datenbankpasswort) erzeugt Render, und sie verlassen Ihr Konto dort nie. Der erste Deploy dauert einige Minuten: Die API legt die Tabellen an und lädt die Referenzdaten, bevor sie antwortet.
+
+### Nach dem Deploy [#after-the-deploy]
+
+1. Öffnen Sie im Dashboard den Dienst `wondermoney`. Seine Adresse steht oben auf der Seite.
+2. Ist das nicht die `APP_URL`, die Sie eingetragen haben, setzen Sie `APP_URL` in den Umgebungsvariablen („Environment“) dieses Dienstes darauf. Die anderen Dienste übernehmen `APP_URL` von dort, wenn der Blueprint synchronisiert wird: Öffnen Sie die Seite des Blueprints, und klicken Sie auf **Manual Sync**.
+3. Eine eigene Domain fügen Sie beim Dienst `wondermoney` unter **Custom Domains** hinzu und legen den DNS-Eintrag an, den Render zeigt. Render holt das Zertifikat. Siehe [Render-Anleitung zu eigenen Domains](https://render.com/docs/custom-domains).
+4. Öffnen Sie die Adresse, und schließen Sie die Einrichtung ab: Das erste WonderMoney-Konto, das Sie erstellen, ist Admin des Servers.
+
+<Callout type="warn" title="Einrichtung direkt nach dem ersten Deploy abschließen">
+  Eine Instanz bei Render ist ab dem ersten Deploy öffentlich. Solange es kein Konto gibt, wird Admin dieses Servers, wer die Adresse als Erstes öffnet. Öffnen Sie sie also, und erstellen Sie Ihr Konto, sobald der Deploy fertig ist.
+</Callout>
+
+Die mobile App verbindet sich mit derselben Adresse: Siehe [Mobile App mit Ihrem Server verwenden](/de/docs/self-hosting/mobile-app).
+
+### Weitere Einstellungen [#more-settings]
+
+Alles aus [Instanz konfigurieren](/de/docs/self-hosting/configure) funktioniert auch hier: Fügen Sie die Einstellungen in den Umgebungsvariablen von `wondermoney-api` und `wondermoney-worker` hinzu, bei beiden gleich, und die mit `NEXT_PUBLIC_` bei `wondermoney-web`. Einstellungen, die Sie selbst hinzufügen, bleiben bei der Synchronisierung des Blueprints erhalten; die aus `render.yaml` (zum Beispiel `PORT` oder `TRUST_PROXY`) werden bei jeder Synchronisierung zurückgesetzt. Ohne E-Mail-Anbieter werden E-Mails in die Logs von `wondermoney-api` geschrieben.
+
+### Updates [#upgrades]
+
+Der Blueprint betreibt ein bestimmtes WonderMoney-Release, und jedes Release hebt ihn auf das nächste. Ist Auto Sync eingeschaltet (die Vorgabe bei Render), wendet Render die Änderung an, sobald sie veröffentlicht ist: Es lädt die neuen Images, und die API migriert die Datenbank beim Start.
+
+Um den Zeitpunkt selbst zu wählen, setzen Sie Auto Sync auf der Einstellungsseite des Blueprints auf **No**. Lesen Sie dann für jedes Release die [Versionshinweise](/de/docs/whats-new), erstellen Sie ein Backup (**Create export** auf der Recovery-Seite der Datenbank), und klicken Sie auf der Seite des Blueprints auf **Manual Sync**. Kostenpflichtige Datenbanken bei Render haben außerdem laufende Backups, mit denen Sie einen bestimmten Zeitpunkt wiederherstellen können: Siehe [Render-Anleitung zu Backups](https://render.com/docs/postgresql-backups). Eine wiederhergestellte Datenbank braucht denselben `CREDENTIAL_ENCRYPTION_KEY_V1`.
+
+## Railway [#railway]
+
+[Railway](https://railway.com) kann das veröffentlichte All-in-one-Image als einen Dienst mit dauerhaftem Volume ausführen. Es enthält Datenbank, Dateispeicher, API, Worker und Web-App. Öffnen Sie die [experimentelle Deploy-Vorlage](https://railway.com/deploy/Kd9DQ7?referralCode=mg3O-_&utm_medium=integration&utm_source=template&utm_campaign=generic), und prüfen Sie ihre Einstellungen, bevor Sie deployen. Die Schritte unten beschreiben auch die Einrichtung von Hand.
+
+**Experimentell:** Das Image hat lokal die Prüfungen für Einrichtung, Anmeldung, Zustand und Datenerhalt bestanden, aber diese Konfiguration wurde noch nicht auf Railway deployt.
+
+Diese Konfiguration braucht einen kostenpflichtigen Tarif, der dauerhaft laufende Dienste und etwa 2 GB Arbeitsspeicher erlaubt. Der [kostenlose Tarif](https://docs.railway.com/pricing/free-plan) von Railway verlangt, dass Dienste im Leerlauf anhalten, und begrenzt jeden Dienst auf 0,5 GB RAM. Er passt also nicht zu diesen Einstellungen.
+
+1. Fügen Sie einen Dienst aus `ghcr.io/wondermoney/wondermoney-aio:1.49.0` hinzu.
+2. Hängen Sie **vor dem ersten Deploy** ein dauerhaftes Volume unter `/config` ein. Dort liegen die Datenbank, die hochgeladenen Dateien und die erzeugten geheimen Schlüssel.
+3. Erzeugen Sie eine öffentliche HTTPS-Domain mit dem Zielport `3000`. Fügen Sie diese Variablen zum Dienst hinzu:
+
+   ```dotenv
+   APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+   WM_PORT=3000
+   PORT=3000
+   SIGNUP_MODE=invite
+   RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
+   RAILWAY_HEALTHCHECK_TIMEOUT_SEC=900
+   ```
+
+4. Setzen Sie die Zustandsprüfung auf `/v1/health`, mit einem Timeout von `900` Sekunden für die Migrationen beim ersten Start. Behalten Sie ein Replikat, schalten Sie das Anhalten im Leerlauf aus, und lassen Sie den Startbefehl des Images unverändert. Planen Sie zum Start etwa 2 GB Arbeitsspeicher ein.
+5. Deployen Sie, öffnen Sie sofort die zugewiesene Adresse, und erstellen Sie Ihr WonderMoney-Konto. Das erste Konto wird Admin des Servers; danach beschränkt `invite` weitere Konten auf Einladungen in einen Haushalt.
+
+Railway berechnet die Ressourcen, die Sie verbrauchen; siehe [aktuelle Preise](https://railway.com/pricing). Wählen Sie die Region von Dienst und Volume vor dem Deploy: Dort liegen Ihre Datenbank und Ihre Dateien. Für eine eigene Domain schließen Sie die DNS-Einrichtung bei Railway ab und ersetzen `APP_URL` durch genau diese HTTPS-Adresse. Die mobile App verwendet dieselbe Adresse.
+
+Behalten Sie bei Updates das Volume `/config`, und sichern Sie die Datenbank, die Dateien und `secrets.env`. Um Bankzugangsdaten wiederherzustellen, ist der ursprüngliche Schlüssel nötig. Die geteilte Vorlage folgt `latest`; deployen Sie neu, um ein neues Image zu laden, oder schalten Sie unter **Settings → Source → Configure Auto Updates** die [automatischen Updates des Images](https://docs.railway.com/deployments/image-auto-updates) ein und wählen ein Wartungsfenster. Um die Version selbst zu bestimmen, verwenden Sie ein festes Release-Tag und lassen automatische Updates ausgeschaltet. Lesen Sie vor Updates von Hand die Versionshinweise, und erstellen Sie ein Backup; sorgen Sie für Backups, bevor Sie unbeaufsichtigte Updates einschalten. Eine Änderung an der geteilten Vorlage ändert bestehende Instanzen nicht.
+
+Der [Railway-Leitfaden](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) im Repository enthält eine Compose-Datei zum Importieren in den Vorlagen-Editor, alle Einstellungen und Prüfungen für einen neuen Deploy.
+
+## PikaPods [#pikapods]
+
+[PikaPods](https://www.pikapods.com) betreibt Open-Source-Apps aus seinem Katalog gegen eine monatliche Gebühr. WonderMoney steht noch nicht im Katalog, deshalb gibt es keine Schaltfläche für PikaPods. PikaPods muss die App erst über den [Prozess für neue Apps](https://help.pikapods.com/faq/apps) annehmen und testen. Im Repository liegen [Angaben zur Vorbereitung des Eintrags](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); das bedeutet nicht, dass ein Antrag angenommen wurde. Verwenden Sie bis dahin Render, die experimentelle Vorlage für Railway oder einen eigenen Server.

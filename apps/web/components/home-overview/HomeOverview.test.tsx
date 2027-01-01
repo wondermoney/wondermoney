@@ -36,8 +36,11 @@ vi.mock("@/lib/api/user-preferences/useUserPreferences", () => ({
   default: () => state.preferences,
 }));
 vi.mock("@/lib/utils/useHydrated", () => ({ useHydrated: () => true }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => state.readOnly,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: state.readOnly,
+    canWrite: !state.readOnly,
+  }),
 }));
 vi.mock("@/lib/household/useMemberFilter", () => ({
   useMemberFilter: () => ({

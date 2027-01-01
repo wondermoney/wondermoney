@@ -29,6 +29,20 @@ const state = vi.hoisted(() => ({
   chains: [] as CryptoChain[],
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/instance/useInstance", () => ({
   useCryptoWalletChains: () => state.chains,
 }));
@@ -248,4 +262,13 @@ test("a wallet is listed like any asset, as a crypto wallet in US dollars", () =
   within(row).getByText(m.kinds.crypto_wallet);
   within(row).getByText(figure(/\$1,200\.00/));
   within(row).getByText(figure("€1,100.00"));
+});
+
+test.each(["viewer", "loading"] as const)("offers nothing to add while the reader is: %s", (access) => {
+  household.access = access;
+  renderPage([]);
+  assert.equal(screen.queryByRole("button", { name: m.actions.add }), null);
+  cleanup();
+  renderPage([manualAsset()]);
+  assert.equal(screen.queryByRole("button", { name: m.actions.add }), null);
 });

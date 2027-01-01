@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,6 +38,7 @@ import {
   useSetWalletTokenTracked,
   useUpdateWalletAddressLabel,
 } from "@/lib/api/manual-asset/useCryptoWalletMutations";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import {
   shortAddress,
   walletErrorKey,
@@ -119,6 +121,7 @@ function TokenRow({
 }) {
   const t = useTranslations("assets");
   const formatQuantity = useFormatQuantity();
+  const { canWrite } = useHouseholdWriteAccess();
   const id = `wallet-token-${token.cryptoWalletTokenKey}`;
 
   return (
@@ -127,7 +130,7 @@ function TokenRow({
         <Checkbox
           id={id}
           checked={token.tracked}
-          disabled={busy}
+          disabled={busy || !canWrite}
           onCheckedChange={(checked) => onTrackedChange(checked === true)}
           aria-label={t("wallet.tokens.count", { symbol: token.symbol })}
         />
@@ -443,30 +446,32 @@ export default function CryptoWalletSection({
                     </p>
                     <AddressStatus address={address} />
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setEditing(address)}
-                      aria-label={t("wallet.actions.editLabelOf", { title })}
-                    >
-                      <Pencil className="size-4" aria-hidden="true" />
-                      {t("wallet.actions.editLabel")}
-                    </Button>
-                    {canRemove ? (
+                  <WritersOnly>
+                    <div className="flex flex-wrap gap-1">
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setRemoving(address)}
-                        aria-label={t("wallet.actions.removeAddressOf", {
-                          title,
-                        })}
+                        onClick={() => setEditing(address)}
+                        aria-label={t("wallet.actions.editLabelOf", { title })}
                       >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                        {t("wallet.actions.removeAddress")}
+                        <Pencil className="size-4" aria-hidden="true" />
+                        {t("wallet.actions.editLabel")}
                       </Button>
-                    ) : null}
-                  </div>
+                      {canRemove ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setRemoving(address)}
+                          aria-label={t("wallet.actions.removeAddressOf", {
+                            title,
+                          })}
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" />
+                          {t("wallet.actions.removeAddress")}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </WritersOnly>
                 </div>
                 {address.tokens.length > 0 ? (
                   <ul
@@ -495,12 +500,14 @@ export default function CryptoWalletSection({
         </ul>
 
         {chains.length > 0 && (
-          <div>
-            <Button variant="secondary" onClick={() => setAddOpen(true)}>
-              <Plus className="size-4" aria-hidden="true" />
-              {t("wallet.actions.addAddress")}
-            </Button>
-          </div>
+          <WritersOnly>
+            <div>
+              <Button variant="secondary" onClick={() => setAddOpen(true)}>
+                <Plus className="size-4" aria-hidden="true" />
+                {t("wallet.actions.addAddress")}
+              </Button>
+            </div>
+          </WritersOnly>
         )}
       </div>
 

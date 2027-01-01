@@ -183,6 +183,12 @@ export const fundGoalTransactionRequestSchema = z.object({
   }),
 });
 
+export const goalLeftToPayRequestSchema = z.object({
+  query: z.object({
+    transactionKey: positiveKeySchema,
+  }),
+});
+
 export const goalAccountLinkRequestSchema = z.object({
   body: z.object({
     accountKey: positiveKeySchema,

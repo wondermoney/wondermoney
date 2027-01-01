@@ -1,0 +1,61 @@
+---
+title: PDF-Kontoauszüge importieren
+description: Machen Sie aus einem PDF-Kontoauszug Transaktionen. Ein KI-Modell liest jede Seite, und Sie prüfen Zeilen und Salden, bevor etwas importiert wird.
+---
+
+Viele Banken bieten Kontoauszüge nur als PDF an. Beim Import eines PDF-Kontoauszugs liest ein KI-Modell den Auszug Seite für Seite und listet die gefundenen Transaktionen zum Prüfen auf. Importiert wird erst, wenn Sie bestätigen.
+
+## Bevor Sie beginnen [#before-you-start]
+
+- Die Instanz braucht einen Dateispeicher und ein KI-Modell, das Bilder liest. Welches Modell eine selbst gehostete Instanz verwendet, steht unter [Instanz konfigurieren](/de/docs/self-hosting/configure#ai-features). Fehlt eines von beiden, wird **PDF-Kontoauszug importieren** nicht angeboten.
+- Haben Sie **Einstellungen > Datenschutz > KI-Funktionen ausblenden** eingeschaltet, ist der Import verborgen, und der Server lehnt ihn für Ihr WonderMoney-Konto ab.
+- Der Kontoauszug muss ein PDF mit bis zu 10 MB und 20 Seiten sein, außer die Instanz hat andere Grenzen. Sie stehen im Dialog für den Import. Ihr Haushalt kann 10 Kontoauszüge am Tag importieren, außer die Instanz hat eine andere Tagesgrenze. Jeder zählt als einer, egal wie viele Seiten er hat.
+- Gedacht ist der Import für Auszüge von Girokonten. Auszüge von Depots und Kartenabrechnungen mit einem anderen Aufbau werden vielleicht nicht gut gelesen.
+
+## Was gesendet wird und was bleibt [#what-is-sent-and-what-is-kept]
+
+Jede Seite des Kontoauszugs wird in ein Bild umgewandelt und einzeln an den KI-Anbieter der Instanz gesendet. Der Dialog nennt diesen Anbieter, bevor Sie etwas hochladen. Bei einem Server mit eigenem OpenAI-kompatiblem Endpunkt steht dort, dass die Seiten an den KI-Anbieter gehen, der auf dem Server eingerichtet ist. Die Seiten sind Ihre eigenen Daten. Sie werden gesendet, damit das Modell die Transaktionen lesen kann: Datum, Beschreibung, Betrag und, falls abgedruckt, Währung und laufenden Saldo jeder Zeile, dazu den Anfangs- und den Endsaldo des Auszugs.
+
+Das PDF und die Bilder der Seiten werden gelöscht, sobald der Kontoauszug gelesen ist, auch wenn das Lesen nicht geklappt hat. Die Bilder werden nie auf die Festplatte geschrieben. WonderMoney behält nur die gefundenen Zeilen, damit Sie sie prüfen können, und die Salden des Auszugs für die Prüfung weiter unten. Ein Import, den Sie nicht abschließen, verfällt nach sieben Tagen, wie jeder [Import](/de/docs/accounts-transactions/import-transactions-csv).
+
+## Schritte [#steps]
+
+1. Öffnen Sie das Konto und wählen Sie **Transaktionen importieren** und dann **PDF-Kontoauszug importieren**.
+2. Lesen Sie, an welchen Anbieter die Seiten gehen, und fügen Sie das PDF hinzu.
+3. Wählen Sie **Transaktionen prüfen**. Der Kontoauszug wird hochgeladen, und das Modell liest ihn Seite für Seite. Dabei sehen Sie, wie viele Seiten schon gelesen sind. Mit **Import abbrechen** halten Sie ihn an: Er endet nach der Seite, die gerade gelesen wird, und das PDF wird gelöscht.
+4. Sehen Sie sich oben die Prüfung der Salden an (siehe unten).
+5. Vergleichen Sie die Zeilen mit Ihrem Kontoauszug, wie bei jedem Import: Neue werden aufgenommen, schon vorhandene übersprungen, und mögliche Duplikate übersprungen, außer Sie nehmen sie auf. Eine Zeile, die das Modell nicht richtig lesen konnte, steht mit dem Grund unter **Nicht lesbar** und wird nie importiert.
+6. Wählen Sie **Importieren**. Der Import läuft im Hintergrund.
+
+## Die Prüfung der Salden [#the-balance-check]
+
+Ein Kontoauszug lässt sich an sich selbst prüfen: Der Anfangssaldo und alle Transaktionen ergeben zusammen den Endsaldo. WonderMoney vergleicht die Salden mit den gelesenen Zeilen auf bis zu vier Dezimalstellen.
+
+- **Die Salden gehen auf.** Der Anfangssaldo und die gelesenen Zeilen ergeben zusammen den Endsaldo.
+- **Die Salden gehen nicht auf.** Sie sehen den Anfangssaldo, die gelesenen Zeilen, den Endsaldo und die Differenz. Meist wurde dann eine Transaktion übersehen, doppelt oder falsch gelesen. Vergleichen Sie die Zeilen mit Ihrem Kontoauszug: Entfernen Sie das Häkchen einer falschen Zeile und tragen Sie eine fehlende nach dem Import von Hand ein. Die Schaltfläche zum Importieren bleibt gesperrt, bis Sie **Ich habe die Zeilen geprüft und möchte sie trotzdem importieren** anhaken.
+- **Nichts zu prüfen.** Ein Saldo fehlt, oder der Auszug enthält mehr als eine Währung. Vergleichen Sie die Zeilen vor dem Import mit Ihrem Kontoauszug.
+
+Zeilen, die Sie überspringen, ändern an der Prüfung nichts: Es geht darum, was im Kontoauszug steht, und nicht darum, was Sie importieren.
+
+## Duplikate [#duplicates]
+
+Ein PDF-Kontoauszug enthält keine IDs für Transaktionen. Jede Zeile wird deshalb im Konto an Datum und Betrag erkannt. Importieren Sie denselben Auszug noch einmal, sind seine Zeilen schon im Konto und werden übersprungen, auch wenn das Modell eine Beschreibung anders formuliert. Eine Zeile mit demselben Betrag wie eine Transaktion, die schon im Konto ist und höchstens 3 Tage entfernt liegt (zum Beispiel eine von der Bank), ist ein [mögliches Duplikat](/de/docs/accounts-transactions/import-transactions-csv#possible-duplicates): Sie wird übersprungen, außer Sie nehmen sie auf.
+
+## In der mobilen App [#in-the-mobile-app]
+
+Auf dem Smartphone wählen Sie das PDF auf dem Bildschirm für den Import des Kontos. Sehen Sie nach, welcher Anbieter verwendet wird, und stimmen Sie der Verarbeitung durch KI zu, bevor Sie hochladen. Prüfen Sie die Zeilen und bestätigen Sie eine mögliche Differenz bei den Salden, bevor Sie importieren.
+
+## Häufige Probleme [#common-issues]
+
+- Der Kontoauszug hat mehr Seiten, als die Instanz liest. Laden Sie bei Ihrer Bank einen kürzeren Zeitraum herunter oder teilen Sie das PDF.
+- Das PDF ist mit einem Passwort geschützt. Laden Sie eine Fassung ohne Passwort herunter.
+- Es wurden keine Transaktionen gefunden. Vielleicht ist das PDF ein zu schwacher Scan oder gar kein Kontoauszug.
+- Das Modell konnte eine Seite auch nach mehreren Versuchen nicht lesen. Es wird nichts importiert, und das PDF wird gelöscht. Versuchen Sie es später noch einmal.
+- Einige Zeilen haben eine andere Währung als das Konto. Das steht bei der Prüfung: Achten Sie darauf, dass die Beträge die sind, mit denen das Konto belastet wurde.
+
+## Weitere Seiten [#related-links]
+
+- [Transaktionen aus CSV, OFX, QIF oder CAMT.053 importieren](/de/docs/accounts-transactions/import-transactions-csv)
+- [Datenschutz](/de/docs/settings-security-privacy/data-privacy)
+- [Instanz konfigurieren](/de/docs/self-hosting/configure#ai-features)
+- [Probleme beim Import von Transaktionen](/de/docs/troubleshooting/transaction-import-problems)

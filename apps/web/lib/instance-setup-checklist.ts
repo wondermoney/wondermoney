@@ -32,12 +32,13 @@ const ENGLISH_ANCHORS = {
 
 /**
  * The heading anchors of `self-hosting/configure` in each docs locale. The docs slug the localized
- * heading, so the anchor differs per language; the Italian headings keep the English anchors.
+ * heading, so the anchor differs per language; the Italian and German headings keep the English anchors.
  */
 const CONFIGURE_ANCHORS: Record<
   DocsLocale,
   Record<Exclude<SetupFeature, "singleSignOn">, string>
 > = {
+  de: ENGLISH_ANCHORS,
   en: ENGLISH_ANCHORS,
   es: {
     ai: "funciones-de-ia",

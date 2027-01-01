@@ -11,6 +11,7 @@ import {
   getGoal,
   getGoalActivity,
   getGoalDebtStrategy,
+  getGoalLeftToPay,
   linkGoalAccount,
   listGoals,
   moveGoalMoneyOut,
@@ -26,6 +27,7 @@ router.get('/', listGoals);
 router.post('/', savedOnce(), createGoal);
 router.get('/available-to-assign', getAvailableToAssign);
 router.get('/debt-strategy', getGoalDebtStrategy);
+router.get('/left-to-pay', getGoalLeftToPay);
 router.get('/:goalKey/activity', getGoalActivity);
 // The goal's page names its linked accounts, so a repeat reads the goal again instead of keeping it.
 router.post('/:goalKey/assign', savedOnce({ repeatWith: getGoal }), assignGoalMoney);

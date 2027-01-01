@@ -3577,6 +3577,16 @@
         }
       }
     },
+    "/v1/goals/left-to-pay": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/goals/{goalKey}/activity": {
       "get": {
         "description": "",

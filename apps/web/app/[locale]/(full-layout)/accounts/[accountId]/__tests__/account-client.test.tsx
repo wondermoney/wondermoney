@@ -74,9 +74,6 @@ const account = () => ({
   syncStatus: null,
 });
 
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.householdViewer,
-}));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({
     viewer: h.householdViewer,

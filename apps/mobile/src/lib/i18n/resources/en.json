@@ -3795,7 +3795,8 @@
       "amountMax": "Amount cannot exceed {{amount}}.",
       "wrongCurrency": "This transaction has no amount in {{currency}}, so this goal can't fund it.",
       "exceeds": "That is more than is left to fund. This goal can pay up to {{amount}}.",
-      "nothingLeft": "There is nothing left of this transaction for this goal to fund."
+      "nothingLeft": "There is nothing left of this transaction for this goal to fund.",
+      "paid": "Goals already pay for this transaction. There is nothing left to fund."
     },
     "heldInBudget": {
       "line": "Your budget categories already hold {{amount}}. This money is still included in Available to assign.",

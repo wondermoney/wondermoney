@@ -1,0 +1,16 @@
+---
+title: Automatische Wechselkurse
+description: So hält WonderMoney Umrechnungen zwischen Währungen aktuell, ohne dass Sie etwas einrichten müssen.
+---
+
+WonderMoney ruft an Werktagen automatisch die Referenzkurse der Europäischen Zentralbank ab. Sie müssen in der Web-App keine Wechselkurse eingeben.
+
+## Was automatisch aktualisiert wird [#what-updates-automatically]
+
+Nach einem erfolgreichen Abruf der Kurse berechnet WonderMoney im Hintergrund geschätzte oder nicht umgerechnete Beträge von Transaktionen und die Salden von Konten in Fremdwährung neu. Berichte und Nettovermögen verwenden die verfügbaren Kurse, sobald sie aufgerufen werden.
+
+## Wenn ein Kurs fehlt [#when-a-rate-is-missing]
+
+Abgerufen werden Kurse für [30 Währungen](/de/docs/accounts-transactions/currencies-exchange-rates#currencies-that-convert). Fehlt eine Währung oder ein früheres Datum, kann ein Betrag ohne Umrechnung bleiben. Der ursprüngliche Betrag bleibt sichtbar, und die Summe erklärt, was fehlt. Ein älterer verfügbarer Kurs kann als geschätzt markiert sein.
+
+[Mehr zu den Kennzeichnungen bei Umrechnungen](/de/docs/accounts-transactions/currencies-exchange-rates)

@@ -25,8 +25,11 @@ import ReconnectCardQuestions from "./ReconnectCardQuestions";
  */
 
 const household = vi.hoisted(() => ({ viewer: false }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => household.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.viewer,
+    canWrite: !household.viewer,
+  }),
 }));
 
 vi.mock("@/lib/api/api", () => ({
