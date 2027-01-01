@@ -226,6 +226,26 @@ describe('runBankSyncPhases', () => {
     });
   });
 
+  // Enable Banking refusing the key, or SimpleFIN's own `gen.auth`: both hold for every call.
+  describe('an aggregator that refuses the sign-in', () => {
+    const run = (h: ReturnType<typeof harness>) => runBankSyncPhases({ accountService: h.accountService, connection, correlationId, fetchWindowDays: 5, provider, queueJobId, transactionService: h.transactionService });
+
+    it('finishes, without a retry, a failed run recorded under it', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: ['acc-1'], reportedErrorCode: 'authentication', status: 'failed' });
+
+      expect(await run(h)).toMatchObject({ failedAt: 'account', failureRetryable: false, reportedErrorCode: 'authentication', status: 'failed' });
+    });
+
+    it('finishes, without a retry, a partial run recorded under it', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: [], status: 'completed' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 1, failedAccountIds: ['acc-2'], reportedErrorCode: 'authentication', status: 'partial' });
+
+      expect(await run(h)).toMatchObject({ partialRetryable: false, reportedErrorCode: 'authentication', status: 'partial' });
+    });
+  });
+
   describe('a partial run with balances the bank did not give', () => {
     const run = (h: ReturnType<typeof harness>) => runBankSyncPhases({ accountService: h.accountService, connection, correlationId, fetchWindowDays: 5, provider, queueJobId, transactionService: h.transactionService });
 

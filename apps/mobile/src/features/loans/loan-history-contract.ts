@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint } from '@/lib/api/runtime-schema'
 
 import { isValidLoanId } from './loans-contract'
 
@@ -41,7 +41,7 @@ export function loanHistoryEndpoints(loanId: number) {
     schedule: readEndpoint({ method: 'GET', path: `${base}/schedule`, schema: z.object({ schedule }) }),
     rates: readEndpoint({ method: 'GET', path: `${base}/rate-periods`, schema: z.object({ ratePeriods: z.array(rateRow) }) }),
     adjustments: readEndpoint({ method: 'GET', path: `${base}/adjustments`, schema: z.object({ adjustments: z.array(adjustmentRow) }) }),
-    addRate: writeEndpoint({ method: 'POST', path: `${base}/rate-periods`, schema: z.object({ ratePeriod: rateRow }), successStatuses: [201] }),
-    addAdjustment: writeEndpoint({ method: 'POST', path: `${base}/adjustments`, schema: z.object({ adjustment: adjustmentRow }), successStatuses: [201] }),
+    addRate: keyedWriteEndpoint({ method: 'POST', path: `${base}/rate-periods`, schema: z.object({ ratePeriod: rateRow }), successStatuses: [201] }),
+    addAdjustment: keyedWriteEndpoint({ method: 'POST', path: `${base}/adjustments`, schema: z.object({ adjustment: adjustmentRow }), successStatuses: [201] }),
   }
 }

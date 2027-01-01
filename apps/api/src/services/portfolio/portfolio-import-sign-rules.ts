@@ -72,6 +72,15 @@ export function withoutUnsupportedSignRules(rows: Record<string, Cell>[], mappin
   };
 }
 
+/**
+ * The mapping's formatting rules without a suggested sign rule beside a direction the person chose:
+ * it decided nothing, and the import's review would have two sources to name.
+ */
+export function withoutIdleSignRules(mapping: DirectionMapping): PortfolioColumnMappingTransformations {
+  if (!mapping.fixedValues?.transactionType && !mapping.derivedValues?.transactionType) return mapping.transformations;
+  return { ...mapping.transformations, negativeAmountMeansBuy: undefined, quantitySignIndicatesDirection: undefined };
+}
+
 /** The directions the signs of the file's trades give, by column; undefined when every trade names its own. */
 function tradeDirections(rows: Record<string, Cell>[], columnMapping: PortfolioColumnMapping): undefined | { byQuantity: Direction[]; byTotal: Direction[] } {
   const cell = (row: Record<string, Cell>, field: keyof PortfolioColumnMapping) => columnMapping[field] ? row[columnMapping[field]] : undefined;

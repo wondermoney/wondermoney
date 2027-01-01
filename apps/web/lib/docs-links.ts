@@ -7,6 +7,7 @@ const DOCS_PAGES = {
   enableBankingSetup: "start-here/connect-first-bank-account",
   portfolioMetrics: "portfolio-investments/portfolio-metrics-explained",
   selfHosting: "self-hosting",
+  whatsNew: "whats-new",
 } as const;
 
 export type DocsLinkKey = keyof typeof DOCS_PAGES;

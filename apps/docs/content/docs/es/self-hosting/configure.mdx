@@ -44,7 +44,7 @@ EMAIL_FROM=money@example.com
 
 O define `RESEND_API_KEY` para usar Resend. Para probar sin un proveedor real, usa el Mailpit incluido: añade `mail` a `COMPOSE_PROFILES`, define `SMTP_HOST=mailpit` y `SMTP_PORT=1025`, ejecuta `docker compose up -d` y lee los correos en http://localhost:8025.
 
-`SMTP_PORT` es `587` por defecto. La conexión usa TLS implícito en el puerto 465 y, en los demás, STARTTLS cuando el servidor lo ofrece; define `SMTP_SECURE` como `true` o `false` para elegirlo tú.
+`SMTP_PORT` es `587` por defecto. La conexión usa TLS implícito en el puerto 465 y, en los demás, STARTTLS cuando el servidor lo ofrece; define `SMTP_SECURE` como `true` o `false` para elegirlo tú. La API tiene que confiar en el certificado del servidor: con uno autofirmado, o emitido por tu propia autoridad de certificación, no se envía ningún correo. Para que confíe en él, monta el certificado de la autoridad (o el autofirmado) como archivo PEM en los contenedores `api` y `worker`, define `NODE_EXTRA_CA_CERTS` en `.env` con su ruta dentro de ellos y ejecuta `docker compose up -d`.
 
 La API elige el proveedor a partir de lo que está definido: Resend cuando `RESEND_API_KEY` está definida y, si no, SMTP cuando lo está `SMTP_HOST`. Para elegirlo tú, define `EMAIL_DRIVER` como `smtp`, `resend` o `log`; `log` escribe cada mensaje en el registro de la API en lugar de enviarlo. `EMAIL_FROM_NAME` define el nombre del remitente, que es `INSTANCE_NAME` cuando está vacío.
 
@@ -140,7 +140,7 @@ Define `EODHD_API_KEY` para activar la búsqueda de tickers, las cotizaciones en
 | Proveedor | Qué ofrece | Necesita |
 |---|---|---|
 | `eodhd` | Búsqueda, últimas cotizaciones, histórico diario, dividendos y splits, en la mayoría de las bolsas | `EODHD_API_KEY` |
-| `yahoo` | Ingresos y beneficio neto anuales, beneficios por acción trimestrales y estimaciones cuando estén disponibles | Permiso para el acceso automatizado |
+| `yahoo` | Indicadores principales, perfil de la empresa, ingresos y beneficio neto anuales, beneficios por acción trimestrales y estimaciones, cuando estén disponibles | Permiso para el acceso automatizado |
 | `stooq` | El último cierre diario y el histórico diario de valores cotizados en EE. UU., Londres, Xetra y Tokio, y de los principales índices de EE. UU. Sin búsqueda, dividendos ni splits | Nada |
 | `coingecko` | Búsqueda de criptomonedas, últimas cotizaciones y hasta un año de histórico diario, para pares escritos como `BTC-USD` | Nada |
 

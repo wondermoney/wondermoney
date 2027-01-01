@@ -5,18 +5,20 @@ import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { FormGroup, FormSelectRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { ColumnMatchNotice } from '@/features/imports/column-match-notice'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 import { PortfolioImportAssetReviewStep } from './portfolio-import-asset-review-step'
 import { groupsNeedingReview, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
 import { PortfolioButton, type PortfolioPalette } from './portfolio-form-parts'
-import { chooseImportColumn, IMPORT_CURRENCY_CHOICES, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, isOnlyImportDirectionMissing, type PortfolioImportColumnField, type PortfolioImportColumnsWrite } from './portfolio-import-columns'
+import { chooseImportColumn, confirmedImportSources, IMPORT_CURRENCY_CHOICES, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, isOnlyImportDirectionMissing, type PortfolioImportColumnField, type PortfolioImportColumnsWrite } from './portfolio-import-columns'
 import type { PortfolioImportAssetMappingDecision, PortfolioImportPreviewDto } from './portfolio-import-contract'
 import type { PortfolioImportPhase } from './use-portfolio-import'
 
@@ -34,12 +36,14 @@ export type PortfolioImportScreenProps = Readonly<{
   resolvingAssetGroups: boolean
   /** Holdings already in the portfolio, offered as mapping targets in the asset review. */
   existingAssets?: readonly PortfolioImportExistingAsset[]
+  /** Whether columns or assets were chosen by hand and not sent yet. */
+  onDirtyChange?: (dirty: boolean) => void
   palette: PortfolioPalette
 }>
 
 const IN_PROGRESS_PHASES: ReadonlySet<PortfolioImportPhase['phase']> = new Set(['uploading', 'parsing', 'mapping', 'confirming'])
 
-export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryPreview, onSubmitColumns, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
+export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryPreview, onSubmitColumns, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], onDirtyChange, palette }: PortfolioImportScreenProps) {
   const { t } = useTranslation()
   // Two consecutive retries can fail with the same message. Announce each answer.
   const failedMatch = (state.phase === 'failed' || state.phase === 'columns') && state.matchProblem === 'match_failed' ? state : null
@@ -77,12 +81,12 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
           ) : null}
 
           {state.phase === 'columns' ? (
-            <ManualColumns state={state} onSubmit={onSubmitColumns} onRetryMatch={onRetryMatch} onReset={onReset} palette={palette} />
+            <ManualColumns state={state} onSubmit={onSubmitColumns} onRetryMatch={onRetryMatch} onReset={onReset} onDirtyChange={onDirtyChange} palette={palette} />
           ) : null}
 
           {state.phase === 'review' ? (
             <View style={styles.form}>
-              <ImportSummary summary={state.preview.summary} palette={palette} />
+              <ImportSummary preview={state.preview} palette={palette} />
               <NotTradeRows reasons={state.preview.summary.skippedRowReasons ?? []} palette={palette} />
               {reviewGroups.length > 0 ? (
                 <PortfolioImportAssetReviewStep
@@ -93,11 +97,15 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
                   palette={palette}
                   busy={resolvingAssetGroups}
                   onSubmit={onResolveAssetGroups}
+                  onDirtyChange={onDirtyChange}
                 />
               ) : !state.preview.summary.canConfirm ? (
                 <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>
                   {t(state.preview.summary.needsAssetReviewRows > 0 ? 'portfolioImport.needsAssetReview' : 'portfolioImport.nothingToImport')}
                 </Text>
+              ) : null}
+              {state.confirmUnsent ? (
+                <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>{t('portfolioImport.failures.network')}</Text>
               ) : null}
               <View style={styles.actions}>
                 <PortfolioButton label={t('portfolioImport.startOver')} onPress={onReset} palette={palette} secondary disabled={resolvingAssetGroups} />
@@ -156,12 +164,14 @@ const fields = [
   'isin', 'ticker', 'assetName', 'brokerExchange', 'feeAmount', 'externalTransactionId',
 ] as const
 
-function ManualColumns({ state, onSubmit, onRetryMatch, onReset, palette }: {
+function ManualColumns({ state, onSubmit, onRetryMatch, onReset, onDirtyChange, palette }: {
   state: Extract<PortfolioImportPhase, { phase: 'columns' }>
   onSubmit: PortfolioImportScreenProps['onSubmitColumns']
-} & Pick<PortfolioImportScreenProps, 'onReset' | 'onRetryMatch' | 'palette'>) {
+} & Pick<PortfolioImportScreenProps, 'onReset' | 'onRetryMatch' | 'onDirtyChange' | 'palette'>) {
   const { t } = useTranslation()
   const [values, setValues] = useState(() => importColumnChoices(state.initial))
+  const matched = importColumnChoices(state.matched)
+  useReportDirty(fields.some((key) => values[key] !== matched[key]), onDirtyChange)
   const selected = new Set(Object.values(values).filter(Boolean))
   const none = t('portfolioImport.not-mapped')
   const optionsFor = (field: PortfolioImportColumnField) => {
@@ -210,15 +220,27 @@ function ManualColumns({ state, onSubmit, onRetryMatch, onReset, palette }: {
   )
 }
 
-function ImportSummary({ summary, palette }: { summary: { readyRows: number; duplicateRows: number; invalidRows: number; needsAssetReviewRows: number; totalRows: number }; palette: PortfolioPalette }) {
+function ImportSummary({ preview, palette }: { preview: PortfolioImportPreviewDto; palette: PortfolioPalette }) {
   const { t } = useTranslation()
+  const { readyTrades, ...summary } = preview.summary
+  const { currency, direction } = confirmedImportSources(preview.columnMapping?.confirmed)
   return (
     <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.muted }]}>
       <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.foreground }]}>{t('portfolioImport.reviewTitle')}</Text>
       <SummaryRow label={t('portfolioImport.readyRows')} value={summary.readyRows} palette={palette} />
+      {readyTrades ? (
+        <>
+          <SummaryRow label={t('portfolioImport.readyTrades.buys')} value={readyTrades.buys} palette={palette} />
+          <SummaryRow label={t('portfolioImport.readyTrades.sales')} value={readyTrades.sales} palette={palette} />
+          {readyTrades.dividends > 0 ? <SummaryRow label={t('portfolioImport.readyTrades.dividends')} value={readyTrades.dividends} palette={palette} /> : null}
+        </>
+      ) : null}
       <SummaryRow label={t('portfolioImport.duplicateRows')} value={summary.duplicateRows} palette={palette} />
       <SummaryRow label={t('portfolioImport.invalidRows')} value={summary.invalidRows} palette={palette} />
       <SummaryRow label={t('portfolioImport.needsAssetReviewRows')} value={summary.needsAssetReviewRows} palette={palette} />
+      {/* An API without the counts leaves a fixed type out of its preview: what else it names may not decide. */}
+      {readyTrades && direction ? <MappingRow label={t('portfolioImport.columns.transactionType')} value={'column' in direction ? direction.column : t(direction.labelKey)} palette={palette} /> : null}
+      {currency ? <MappingRow label={t('portfolioImport.columns.currency')} value={t('portfolioImport.fixed-currency', { currency })} palette={palette} /> : null}
     </View>
   )
 }
@@ -263,11 +285,22 @@ function FailedRows({ rows, palette }: { rows: PortfolioImportPreviewDto['rows']
   )
 }
 
-function SummaryRow({ label, value, palette }: { label: string; value: number; palette: PortfolioPalette }) {
+/** What the mapping settled for every row, in the words of its choice. A long one goes below its label. */
+function MappingRow({ label, value, palette }: { label: string; value: string; palette: PortfolioPalette }) {
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.summaryRow}>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.summaryRow, styles.mappingRow]}>
       <Text style={[styles.helper, { color: palette.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.summaryValue, { color: palette.foreground }]}>{value}</Text>
+      <Text style={[styles.helper, { color: palette.foreground }]}>{value}</Text>
+    </View>
+  )
+}
+
+function SummaryRow({ label, value, palette }: { label: string; value: number; palette: PortfolioPalette }) {
+  const line = useFigureRow(label, 'body')
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.summaryRow, line.row]}>
+      <Text style={[styles.helper, { color: palette.mutedForeground }, line.name]}>{label}</Text>
+      <Text style={[styles.summaryValue, { color: palette.foreground }, line.figure]}>{value}</Text>
     </View>
   )
 }
@@ -282,7 +315,8 @@ const styles = StyleSheet.create({
   form: { gap: themeTokens.spacing[4] },
   card: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[2] },
   sectionTitle: { ...textStyles.section },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', columnGap: themeTokens.spacing[3] },
+  mappingRow: { flexWrap: 'wrap', columnGap: themeTokens.spacing[4] },
   summaryValue: { ...textStyles.amount },
   failedRow: { gap: themeTokens.spacing[1] },
   failedRowNumber: { ...textStyles.bodyStrong },

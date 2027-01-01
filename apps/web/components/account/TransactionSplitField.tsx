@@ -40,6 +40,7 @@ import {
   isDemoReadOnlyError,
 } from "@/lib/api/errors";
 import { sharedGroupOf } from "@/lib/expense-group/expense-group";
+import { useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { TransactionSplitEditor } from "./TransactionSplitEditor";
 import { useSplitCategoryLabel } from "./TransactionSplitLines";
@@ -77,6 +78,10 @@ export interface SplitDraft {
   changed: boolean;
   /** Changed, but the lines cannot be saved yet. */
   blocked: boolean;
+  /** A new split can be dropped: nothing of it can have been saved yet. */
+  cancellable: boolean;
+  /** Runs the request that saves the lines, and remembers that they were. */
+  save: <T>(send: () => Promise<T>) => Promise<T>;
   start: () => void;
   cancel: () => void;
 }
@@ -102,7 +107,12 @@ export function useSplitDraft(
     () => summarizeSplit(lines, totalUnits, locale, currency),
     [currency, lines, locale, totalUnits],
   );
-  const changed = editing && (!wasSplit || !sameSplitDraft(lines, initial));
+  const saved = useSavedValue<SplitDraftLine[] | null>(
+    wasSplit ? initial : null,
+  );
+  const changed =
+    editing &&
+    saved.known.some((known) => !known || !sameSplitDraft(lines, known));
 
   return {
     wasSplit,
@@ -114,6 +124,8 @@ export function useSplitDraft(
     totalUnits,
     changed,
     blocked: changed && summary.problem !== null,
+    cancellable: saved.known.every((known) => known === null),
+    save: (send) => saved.save(lines, send),
     // Two lines to start: the current category with the whole amount, and an empty one.
     start: () => {
       if (shared) return;
@@ -212,7 +224,7 @@ export function TransactionSplitField({
         <h3 id="edit-transaction-split" className="text-sm font-medium">
           {split.editing ? t("lines") : tRoot("category")}
         </h3>
-        {split.editing && !split.wasSplit ? (
+        {split.editing && split.cancellable ? (
           <Button
             type="button"
             variant="ghost"

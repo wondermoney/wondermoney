@@ -103,6 +103,7 @@
     "home": "Go home"
   },
   "common": {
+    "mayHaveTwice": "If you send the same one again, you may have it twice",
     "next": "Next",
     "save": "Save",
     "back": "Back",
@@ -843,8 +844,14 @@
     "saveOnly": "Save account only",
     "confirm": "Create manual account",
     "creating": "Creating account",
-    "unknownTitle": "The outcome is unknown",
-    "unknownMessage": "The request may have reached the server, but the result could not be verified. Do not submit these details again. Check Accounts instead; matching fields do not prove which request created an account.",
+    "unknownTitle": "Check your accounts first",
+    "unknownMessage": "If you send the same details again, you could have the account twice. One with the same name may be one you already had.",
+    "accountsRead": {
+      "reading": "Refreshing your accounts…",
+      "failed": "Your accounts could not be refreshed, so it still isn't known whether the account was created.",
+      "found": "Your accounts are up to date. One of them has this name.",
+      "none": "Your accounts are up to date. None of them has this name."
+    },
     "checkAccounts": "Check accounts",
     "createAnother": "Create another account",
     "unavailable": "Unavailable",
@@ -852,13 +859,14 @@
       "fields": "Enter a name of 1–100 characters, choose a currency, and enter a balance within the supported limit."
     },
     "errors": {
+      "arrived": "This account wasn't sent. One with the same name as the account that got no answer is now in your accounts. Look there before you send this one.",
       "validation": "The server did not accept these values. Edit the details and review them again.",
       "demo": "Demo profiles are read-only. No account was created.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You do not currently have access to create an account.",
       "mfa": "Additional verification is required before an account can be created.",
-      "cancelled": "Account creation was cancelled before it was sent. No account was created.",
-      "unknown": "The result cannot be safely confirmed.",
+      "cancelled": "This account wasn't sent. You can try again.",
+      "unknown": "It isn't known whether the account was created.",
       "general": "The account could not be created. Review the details before trying again."
     },
     "institutionMore": "{{count}} more — keep typing to narrow",
@@ -967,7 +975,6 @@
   },
   "accountEdit": {
     "title": "Edit account",
-    "helper": "Update the name and privacy of this account",
     "back": "Back",
     "loading": "Loading account editor",
     "stale": "Could not refresh. Showing previously loaded account details.",
@@ -977,6 +984,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Save details",
     "saving": "Saving…",
+    "saved": "Account changes saved.",
     "privacyTitle": "Private account",
     "privacyHelper": "Only you can see this account and its transactions. Other people in your household won't see it anywhere.",
     "privacySwitch": "Private account",
@@ -994,6 +1002,8 @@
       "memberAccess": "Access for {{name}}",
       "viewerHint": "Viewers can only view, never edit.",
       "unnamedMember": "Household member",
+      "wholeHousehold": "Share with the whole household",
+      "wholeHouseholdHint": "Also with people who join later.",
       "laterShared": "People who join the household later can see and edit it too.",
       "laterPrivate": "People who join the household later won't see it until someone shares it with them.",
       "alone": "There's nobody else in your household to share it with yet.",
@@ -1008,7 +1018,7 @@
         "cancelled": "The save was cancelled because your signed-in context changed.",
         "not-found": "This account no longer exists.",
         "invalid": "Someone joined or left the household since this list loaded. Refresh and try again.",
-        "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
+        "network-ambiguous": "It isn't known whether the sharing was saved. You can safely save again.",
         "general": "Sharing could not be saved."
       }
     },
@@ -1022,7 +1032,7 @@
       "access": "You no longer have access to change this account.",
       "cancelled": "The save was cancelled because your signed-in context changed. Review the current form before trying again.",
       "not-found": "This account no longer exists. Your form has not been cleared.",
-      "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
+      "network-ambiguous": "It isn't known whether your changes were saved. You can safely save again.",
       "invalid": "Enter an account name and check the submitted values.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
@@ -1208,6 +1218,10 @@
       "title": "Account not available",
       "message": "Return to Accounts and choose an account"
     },
+    "keptEdit": {
+      "missing": "This transaction is no longer in this list. It stays here until you save or discard your changes.",
+      "gone": "This transaction was deleted or is no longer available. You can still copy what you typed, but it can’t be saved."
+    },
     "reviewResult": {
       "busy": "Transfers are being matched right now. Try again in a moment.",
       "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
@@ -1229,7 +1243,7 @@
       "loan-repayment-other": "This transaction pays another member’s loan, and the change doesn’t fit that repayment. They have to change it in the loan first.",
       "loan-repayment-several": "This transaction pays several loans, and the change doesn’t fit their repayments. Change them in the loans first. If one is another member’s, only they can change it.",
       "linked": "A refund, a loan repayment or a shared expense is linked to this transaction in its own currency. Unlink it first, then enter the amount charged.",
-      "changed": "This transaction was changed or deleted. Refresh the list, then try again.",
+      "changed": "This transaction was changed or deleted since you opened it. Cancel, then open it again.",
       "split-invalid": "The split could not be saved: the lines must add up to the transaction's amount.",
       "split-loan-repayment": "A loan repayment can't be split.",
       "error": "The selected transactions could not be changed. Try again"
@@ -1436,6 +1450,7 @@
       "noteOnly": "This saves a note only. No money is moved.",
       "pairTitle": "Keep the incoming transaction?",
       "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
+      "pairDescriptionOne": "An incoming entry was added for this transfer of {{amount}}. If you keep it, it counts as income.",
       "keep": "Keep",
       "remove": "Delete",
       "changed": {
@@ -1677,8 +1692,8 @@
     },
     "unknown": {
       "title": "The result is unknown",
-      "message": "The request may have completed. This reviewed transaction cannot be submitted again. Refresh and inspect the matching account, date, amount, and merchant before taking any further action.",
-      "inspect": "Refresh and inspect account"
+      "message": "This transaction may have been saved, so it can't be sent again from here. Look for it in the account before you add it again.",
+      "inspect": "Refresh and open the account"
     },
     "kindLabel": "Kind of transaction",
     "kinds": {
@@ -2185,6 +2200,12 @@
       "local": "Local",
       "staging": "Staging"
     },
+    "supportEmail": {
+      "address": "You can email us at {{address}}.",
+      "copy": "Copy email address",
+      "copied": "Email address copied",
+      "copyFailed": "Could not copy the email address. Try again."
+    },
     "goals": "Goals",
     "help": "Help",
     "whatsNew": "What's new",
@@ -2311,6 +2332,11 @@
     "editTitle": "Edit category",
     "editHelper": "Update this personal category. System categories cannot be changed.",
     "back": "Back to Categories",
+    "unanswered": {
+      "discardTitle": "Leave this form?",
+      "discardMessage": "These details may already have been saved. Check your categories before you try again.",
+      "discard": "Leave"
+    },
     "discardTitle": "Discard category changes?",
     "discardMessage": "Your reviewed category details will not be saved.",
     "discard": "Discard changes",
@@ -2333,6 +2359,7 @@
     "review": "Review category",
     "reviewTitle": "Review and confirm",
     "reviewHelper": "Check the frozen category details before creating it.",
+    "createAnother": "Create another category",
     "editForm": "Edit details",
     "confirm": "Confirm category",
     "saving": "Saving…",
@@ -2340,15 +2367,15 @@
     "refreshCategories": "Refresh Categories",
     "reconciliationTitle": "Check the category result",
     "reconciliation": {
-      "checking": "Refreshing authoritative Categories before any further change.",
-      "refresh-failed": "The category result is still unknown. No request was repeated. Refresh Categories before making another change.",
-      "create-neutral": "Categories refreshed, but matching names or colors cannot prove whether this create request completed. No request was repeated.",
-      "edit-applied": "Categories refreshed and this category now matches every confirmed change.",
-      "edit-not-applied": "Categories refreshed and this category does not match the confirmed changes. Start again from the current category if needed; this request was not repeated.",
-      "edit-not-found": "Categories refreshed and this personal category is no longer available. The request was not repeated."
+      "checking": "Refreshing your categories to see whether it was saved…",
+      "refresh-failed": "Your categories could not be refreshed, so it still isn't known whether it was saved. Refresh them before you change anything else.",
+      "create-neutral": "Your categories are up to date. Check whether the new one is there before you add it again. One with the same name may be one you already had.",
+      "edit-applied": "Your changes were saved.",
+      "edit-not-applied": "This category doesn't show your changes. Open it again if you still want to make them.",
+      "edit-not-found": "This category is no longer available."
     },
     "states": {
-      "loading": "Loading authoritative Categories…",
+      "loading": "Loading categories…",
       "error": "Could not load Categories. Check your connection and try again.",
       "invalid-response": "The Categories response could not be verified.",
       "not-found": "This category is not available. Return to Categories and choose a visible personal category.",
@@ -2356,6 +2383,7 @@
       "access-transition": "Access is changing."
     },
     "failures": {
+      "arrived": "This category wasn't sent. One with the same name as the category that got no answer is now in your categories. Look there before you send this one.",
       "validation": "The category details are invalid.",
       "demo": "Demo profiles are read-only. No category changed.",
       "read-only": "$t(common.householdReadOnly)",
@@ -2363,8 +2391,8 @@
       "mfa": "Additional verification is required before changing categories.",
       "not-found": "This category or selected main category is no longer available. Refresh Categories.",
       "request": "The server rejected these category details.",
-      "cancelled": "The request was cancelled before dispatch. Nothing changed and you may confirm again.",
-      "unknown": "The result is unknown. Categories must be refreshed before another change.",
+      "cancelled": "This was cancelled before it was sent. Nothing changed, and you can confirm again.",
+      "unknown": "It isn't known whether the category was saved. Refresh your categories before you change anything else.",
       "general": "The category could not be changed."
     },
     "countsAsSpending": "Counts as spending",
@@ -2549,14 +2577,14 @@
     "confirmUnlink": "Confirm unlink",
     "unlinking": "Unlinking…",
     "unknownTitle": "Repayment result unknown",
-    "unknownMessage": "The last repayment request may have completed. All repayment changes are blocked until both repayment history and candidates refresh successfully.",
+    "unknownMessage": "It isn't known whether your last repayment change was saved. Refresh before you make another one.",
     "refreshBoth": "Refresh history and candidates",
     "result": {
       "demo": "Demo profiles are read-only. No repayment classification changed.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You do not have access to change this repayment classification.",
       "mfa": "Additional verification is required before changing repayment classifications.",
-      "cancelled": "The request was cancelled before dispatch. Nothing changed and you may confirm again.",
+      "cancelled": "This was cancelled before it was sent. Nothing changed, and you can confirm again.",
       "not-found": "This linked repayment is no longer available. Refresh repayment history.",
       "staleCandidate": "This candidate is no longer available. Refresh candidates before selecting another transaction.",
       "closed": "This loan is closed or paid off. Reopen it to link or edit repayments.",
@@ -2623,7 +2651,7 @@
     "back": "Back to loan",
     "loading": "Loading loan editor",
     "stale": "Could not refresh. Showing previously loaded loan details.",
-    "refreshRequired": "The last save has an unknown result. Refresh authoritative loan data before saving or changing this setting again.",
+    "refreshRequired": "It isn't known whether your changes were saved. Refresh the loan before you save again.",
     "refreshAuthoritative": "Refresh loan data",
     "refreshing": "Refreshing…",
     "detailsTitle": "Loan details",
@@ -2643,6 +2671,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Save details",
     "saving": "Saving…",
+    "saved": "Loan changes saved.",
     "netWorthTitle": "Estimated net worth",
     "netWorthHelper": "Choose whether this liability affects your estimated net worth. This does not change the debt itself.",
     "netWorthSwitch": "Include this liability in estimated net worth",
@@ -2661,9 +2690,9 @@
       "mfa": "Additional verification is required before this loan can be changed.",
       "cancelled": "The save was cancelled because your signed-in context changed. Review the current form before trying again.",
       "not-found": "This loan no longer exists. Your form has not been cleared.",
-      "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh the loan before trying again.",
+      "network-ambiguous": "$t(loanEdit.refreshRequired)",
       "invalid": "Enter a name and check the amounts, dates, and character limits.",
-      "invalid-response": "The server response could not be verified. Your form has not been cleared.",
+      "invalid-response": "$t(loanEdit.refreshRequired)",
       "below-zero": "This change would take the balance below zero once repayments are counted. Raise the opening principal balance or check the start date.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
@@ -2786,6 +2815,7 @@
     "householdMember": "Household",
     "outsideHousehold": "Not in the household",
     "addPerson": "Add person",
+    "personAdded": "{{name}} is now in the group.",
     "create": {
       "title": "New group",
       "save": "Create",
@@ -3481,6 +3511,7 @@
     "inventoryErrorTitle": "Could not load budget inventory",
     "inventoryErrorMessage": "Refresh the budget list before creating a budget",
     "step": "Step {{current}} of {{total}}",
+    "edit": "Edit details",
     "back": "Back to Budgets",
     "previous": "Previous",
     "continue": "Continue",
@@ -3529,7 +3560,8 @@
       "safety": "Creation is submitted once. This app will not retry or assume success if the result is uncertain"
     },
     "failures": {
-      "unknown": "The creation result is unknown. The app is checking both budget lists and will not submit again",
+      "arrived": "This budget wasn't sent. There is a new one in your budgets, which may be the one that got no answer. Look there before you send this one",
+      "unknown": "It isn't known whether the budget was created. Checking your budgets now",
       "demo": "Demo profiles are read-only. No budget was created",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You no longer have access to create a budget",
@@ -3537,16 +3569,16 @@
       "general": "The budget could not be created. Your entries were retained"
     },
     "unknown": {
-      "title": "Creation result unknown",
+      "title": "The budget may have been created",
       "message": "The outcome cannot be determined. Review the refreshed candidates without treating any as proof of success",
-      "refreshFailed": "The budget lists could not be refreshed. No further creation will be submitted from this attempt",
+      "refreshFailed": "Your budgets could not be refreshed, so it still isn't known whether the budget was created",
       "count": {
-        "zero": "No new budget candidates appeared in the refreshed inventory",
-        "one": "One new budget candidate appeared in the refreshed inventory",
-        "many": "{{count}} new budget candidates appeared in the refreshed inventory"
+        "zero": "No new budget was found",
+        "one": "One new budget was found",
+        "many": "{{count}} new budgets were found"
       },
-      "candidate": "Budget candidate {{id}}",
-      "noInference": "A candidate does not confirm how it was created"
+      "candidate": "Budget {{id}}",
+      "noInference": "A new budget may also have been created on another device"
     },
     "dependents": {
       "question": "From your household, how many dependents do you have?",
@@ -3588,8 +3620,8 @@
     "adding": "Adding category…",
     "newAttempt": "Start a new attempt",
     "failures": {
-      "unknown": "The result is uncertain. The current month is being refreshed before another attempt is allowed",
-      "duplicate": "The server reported a duplicate. The current month was refreshed because the category may already exist",
+      "unknown": "It isn't known whether the category was added. Refreshing the month to check",
+      "duplicate": "This category may already be in the budget. Refreshing the month to check",
       "demo": "Demo profiles are read-only. No category was added",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You no longer have access to add a budget category",
@@ -3598,11 +3630,11 @@
       "general": "The category could not be added. Your values were retained"
     },
     "reconciliation": {
-      "committed": "The category is present in the refreshed current month and is treated as committed",
-      "absent": "The category is absent from the refreshed current month. You may deliberately start a new attempt",
-      "duplicate-present": "The server reported a duplicate and the category is present in the refreshed current month. It may already have existed",
-      "duplicate-unknown": "The category state could not be confirmed. Refresh the current month again before starting any new attempt",
-      "refresh-failed": "The current month could not be refreshed, so the result remains unknown"
+      "committed": "The category is in this month's budget",
+      "absent": "The category is not in this month's budget. You can try again",
+      "duplicate-present": "The category is in this month's budget. It may have been there already",
+      "duplicate-unknown": "It isn't known whether the category is in the budget. Refresh the month before you try again",
+      "refresh-failed": "The month could not be refreshed, so it isn't known whether the category was added"
     }
   },
   "budgetAccounts": {
@@ -3687,7 +3719,6 @@
   },
   "budgetEdit": {
     "title": "Edit budget",
-    "helper": "Update the name and description for this budget",
     "back": "Back to Budgets",
     "loading": "Loading budget editor",
     "stale": "Could not refresh. Showing previously loaded budget details.",
@@ -3706,6 +3737,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Save details",
     "saving": "Saving…",
+    "saved": "Budget changes saved.",
     "discardTitle": "Discard unsaved changes?",
     "discardMessage": "Your unsaved budget changes will be lost.",
     "discard": "Discard changes",
@@ -3715,7 +3747,7 @@
       "access": "You no longer have access to change this budget.",
       "cancelled": "The save was cancelled because your signed-in context changed. Review the current form before trying again.",
       "not-found": "This budget no longer exists. Your form has not been cleared.",
-      "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
+      "network-ambiguous": "It isn't known whether your changes were saved. You can safely save again.",
       "invalid": "Enter a budget name and check the submitted values.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
@@ -3769,8 +3801,9 @@
     "previewEmergency": "Emergency fund",
     "previewVacation": "Vacation",
     "previewTaxes": "Taxes",
-    "createUnknownTitle": "Goal creation outcome unknown",
-    "createUnknownMessage": "Another goal cannot be created during this session. Refresh Goals to review the authoritative list; matching details do not confirm the earlier outcome",
+    "createUnknownTitle": "The goal may have been created",
+    "createUnknownMessage": "Refresh your goals to see whether it's there. After that you can create another one",
+    "createCheckMessage": "Your goals are up to date. Look whether it's there before you create it again",
     "helper": "Internal reserves allocated by purpose",
     "tabArchived": "Archived",
     "loading": "Loading goals",
@@ -3895,17 +3928,18 @@
     "currency": "Currency",
     "profileCurrency": "Your profile currency",
     "notSet": "Not set",
+    "createAnother": "Create another goal",
     "edit": "Edit details",
     "confirm": "Confirm and create",
     "creating": "Creating goal",
-    "unknownTitle": "Creation outcome unknown",
-    "unknownMessage": "The request may have reached the server. This exact attempt is locked and will not be sent again",
-    "reconciling": "Refreshing the authoritative Goals list…",
-    "refreshFailed": "Goals could not be refreshed. No conclusion can be made about the creation attempt",
-    "reviewGoals": "Review the refreshed Goals list. It cannot confirm which request created any item",
+    "unknownTitle": "The goal may have been created",
+    "unknownMessage": "If you send the same details again, you could have the goal twice",
+    "reconciling": "Refreshing your goals…",
+    "refreshFailed": "Your goals could not be refreshed, so it still isn't known whether it was created",
+    "reviewGoals": "Your goals are up to date. Look there to see whether it was created",
     "refreshGoals": "Refresh Goals",
     "refreshingGoals": "Refreshing Goals",
-    "noInference": "Do not infer success from names, amounts, dates, or newly visible goal IDs",
+    "noInference": "A goal with the same name may be one you already had",
     "detailLoading": "Goal created—verifying details",
     "detailLoadingMessage": "Goal ID {{id}} was created. Waiting for a verified detail response before opening it",
     "detailUnavailableTitle": "Goal created, details unavailable",
@@ -3919,8 +3953,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your access changed before this goal could be created",
       "mfa": "Complete multi-factor authentication before creating a goal",
-      "cancelled": "Creation was cancelled before the request was sent. No goal was created",
-      "general": "The goal could not be created. Review your details or return to Goals"
+      "cancelled": "This goal wasn't sent. You can try again",
+      "general": "The goal could not be created. Review your details or return to Goals",
+      "arrived": "This goal wasn't sent. One with the same name as the goal that got no answer is now in your goals. Look there before you send this one"
     },
     "fieldErrors": {
       "name": "Enter a name up to 100 characters.",
@@ -3961,7 +3996,7 @@
       "saving": "Saving",
       "discard": "Discard changes",
       "discardTitle": "Discard goal changes?",
-      "discardMessage": "Your unsaved goal details will be lost"
+      "discardMessage": "Your unsaved goal details will be lost."
     },
     "accounts": {
       "loading": "Loading accounts",
@@ -4010,9 +4045,11 @@
         "mfa": "Complete multi-factor authentication before changing this reserve",
         "not-found": "This goal is no longer available",
         "cancelled": "The reserve change was cancelled when your session changed",
-        "network-ambiguous": "The connection ended before the result was confirmed. Goal writes are locked until a successful refresh",
+        "network-ambiguous": "It isn't known whether the amount was saved. Refresh before you change this goal again",
+        "unsent": "Your change wasn't saved. You can try again",
         "invalid-response": "The reserve response could not be verified. Refresh before making another change",
-        "general": "The reserve change could not be completed. Your amount has been kept"
+        "refused": "The reserve change could not be completed. Your amount has been kept",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "Less than {{amount}} is left in this goal",
@@ -4030,7 +4067,9 @@
       "not-found": "This goal or account is no longer available. Refresh before trying again",
       "cancelled": "The change was cancelled when your session changed",
       "network-ambiguous": "The connection ended before we could confirm the result. Your input is still here; refresh before trying again",
+      "unsent": "Your change wasn't saved. You can try again",
       "invalid-response": "The server response could not be verified. Refresh before trying again",
+      "refused": "Your change wasn't saved. Check the goal and try again",
       "general": "The change could not be confirmed. Refresh before trying again"
     },
     "activity": "Activity",
@@ -4217,19 +4256,20 @@
     "review": "Review portfolio",
     "reviewTitle": "Review creation",
     "reviewHelper": "Check these details before creating the portfolio",
+    "createAnother": "Create another portfolio",
     "edit": "Edit",
     "confirm": "Create portfolio",
     "creating": "Creating portfolio",
     "confirming": "Confirming portfolio",
-    "confirmingMessage": "Portfolio {{id}} was created. Verifying its authoritative details",
+    "confirmingMessage": "Portfolio {{id}} was created. Loading its details",
     "detailUnavailableTitle": "Portfolio created; details unavailable",
     "detailUnavailableMessage": "Portfolio {{id}} was created, but its details could not be verified yet",
     "retryDetail": "Retry details",
-    "unknownTitle": "Creation outcome unknown",
-    "unknownMessage": "The request may have reached the server. Another portfolio cannot be created in this signed-in session",
-    "reconciling": "Refreshing the portfolio list without guessing from the name",
-    "refreshFailed": "The portfolio list could not be refreshed. No duplicate-name assumption was made",
-    "noInference": "Review the refreshed list. The app will not infer success from a matching name",
+    "unknownTitle": "The portfolio may have been created",
+    "unknownMessage": "If you send the same details again, you could have the portfolio twice",
+    "reconciling": "Refreshing your portfolios…",
+    "refreshFailed": "Your portfolios could not be refreshed, so it still isn't known whether it was created",
+    "noInference": "Your portfolios are up to date. Look there to see whether it was created. One with the same name may be one you already had",
     "refreshList": "Refresh portfolio list",
     "options": {
       "loadingTitle": "Loading currencies",
@@ -4245,9 +4285,10 @@
       "access": "Your access changed. Return to the app and try again",
       "mfa": "Additional verification is required",
       "cancelled": "Creation was cancelled before it was sent",
-      "unknown": "The creation outcome is unknown",
+      "unknown": "It isn't known whether the portfolio was created",
       "request": "The portfolio could not be created with these details",
-      "general": "Could not create the portfolio"
+      "general": "Could not create the portfolio",
+      "arrived": "This portfolio wasn't sent. One with the same name as the portfolio that got no answer is now in your portfolios. Look there before you send this one"
     }
   },
   "portfolioSettings": {
@@ -4300,15 +4341,15 @@
     "validation": "Change at least one field and enter a valid name",
     "nameError": "Enter a name up to 255 characters.",
     "descriptionCleared": "Remove the current description",
-    "unknownTitle": "Save outcome unknown",
-    "unknownMessage": "Your submitted values are retained. Authoritative portfolio details must be refreshed before another save",
-    "reconciling": "Refreshing authoritative details",
-    "reconciliationFailed": "The refreshed details did not provide a certain result. Another save remains blocked",
-    "reconcileRequired": "Refresh authoritative details before saving again",
-    "notAppliedMessage": "The authoritative details differ from every submitted field. Acknowledge that the changes were not applied before making another attempt",
-    "acknowledge": "Acknowledge not applied",
+    "unknownTitle": "Your changes may have been saved",
+    "unknownMessage": "What you entered is still here",
+    "reconciling": "Refreshing the details",
+    "reconciliationFailed": "It still isn't known whether everything was saved. Refresh again before you save",
+    "reconcileRequired": "Refresh the details before you save again",
+    "notAppliedMessage": "None of your changes were saved. Continue to save them again",
+    "acknowledge": "Continue",
     "appliedTitle": "Changes confirmed",
-    "appliedMessage": "Every submitted field matches the authoritative portfolio details",
+    "appliedMessage": "All your changes were saved",
     "continue": "Continue",
     "refresh": "Refresh details",
     "states": {
@@ -4330,7 +4371,7 @@
       "mfa": "Additional verification is required",
       "not-found": "This portfolio is no longer available",
       "cancelled": "The save was cancelled before it was sent",
-      "unknown": "The save outcome is unknown",
+      "unknown": "It isn't known whether your changes were saved",
       "request": "These changes were not accepted",
       "general": "Could not save portfolio settings"
     }
@@ -4462,6 +4503,9 @@
       "message": "The portfolio activity received could not be verified"
     },
     "emptyTitle": "No activity yet",
+    "otherDatesTitle": "No activity in these dates",
+    "otherDates": "There is activity on other dates",
+    "showAllDates": "Show all dates",
     "addTransaction": "Add transaction"
   },
   "portfolioAnalytics": {
@@ -4918,6 +4962,7 @@
     "retry": "Try again",
     "saving": "Saving change…",
     "saveError": "This change could not be confirmed. Your preferences are being refreshed from the server.",
+    "unsent": "Your change wasn't saved. You can try again.",
     "push": {
       "title": "Push notifications",
       "description": "Get alerts on this phone. Each one is off until you turn it on, and the phone asks for permission the first time. If email and push are both on, you get both.",
@@ -5254,11 +5299,16 @@
         "title": "Your Enable Banking application isn't active",
         "message": "Enable Banking says your application isn't active, so no bank can be connected with it. Reactivate it in Enable Banking's Control Panel, or register a new one and add its key on the web in Settings → Bank Provider."
       },
+      "keyRefused": {
+        "title": "Enable Banking refused your key",
+        "message": "No bank can be connected with it. Check your application in Enable Banking's Control Panel, or add a new key on the web in Settings → Bank Provider."
+      },
       "startError": {
         "access": "You don't have access to connect a bank.",
         "mfa": "Additional verification is required before you can connect a bank.",
         "notFound": "That bank is no longer available. Choose another one.",
         "applicationInactive": "Enable Banking says your application isn't active. Reactivate it in Enable Banking's Control Panel, or add a new key on the web in Settings → Bank Provider.",
+        "keyRefused": "Enable Banking refused your key. Check your application in Enable Banking's Control Panel, or add a new key on the web in Settings → Bank Provider.",
         "unavailable": "That didn't go through. Check your connection and try again.",
         "general": "Something went wrong starting that connection. Please try again."
       },
@@ -5558,6 +5608,7 @@
     },
     "priceChart": {
       "heading": "Price history",
+      "chartLabel": "Price from {{from}} to {{to}}, between {{low}} and {{high}}",
       "loading": "Loading price history…",
       "error": "Could not load price history",
       "empty": "Not enough price history to chart",
@@ -5568,6 +5619,19 @@
         "YTD": "YTD",
         "ALL": "All"
       }
+    },
+    "notCovered": "This section is not part of the market data this server gets. Prices and price history are not affected.",
+    "keyStatistics": {
+      "heading": "Key statistics",
+      "lastClose": "Last close",
+      "yearChange": "Change (1 year)",
+      "basis_one": "From {{count}} trading session of price history",
+      "basis_other": "From {{count}} trading sessions of price history"
+    },
+    "company": {
+      "heading": "About the company",
+      "employees": "Employees",
+      "website": "Website"
     },
     "fundamentals": {
       "heading": "Fundamentals",
@@ -5740,6 +5804,11 @@
     },
     "reviewTitle": "Review import",
     "readyRows": "Ready to import",
+    "readyTrades": {
+      "buys": "Buys",
+      "sales": "Sales",
+      "dividends": "Dividends"
+    },
     "duplicateRows": "Already imported",
     "invalidRows": "Could not be read",
     "needsAssetReviewRows": "Need manual review",
@@ -5890,7 +5959,7 @@
       "type": "Choose a transaction type.",
       "asset": "Search for and select an asset.",
       "quantity": "Enter a quantity greater than 0.",
-      "unitPrice": "Enter a unit price greater than 0.",
+      "unitPrice": "Enter a valid unit price.",
       "date": "Enter a valid date (YYYY-MM-DD).",
       "currency": "Choose a settlement currency."
     }
@@ -7076,7 +7145,7 @@
     "invalid": "Enter a positive amount within the limit, using the currency’s decimals.",
     "stale": "The figures changed. Check the updated amounts before trying again.",
     "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
-    "failed": "Could not confirm the move. Check this month’s plan before trying again."
+    "failed": "The money wasn't moved. You can try again."
   },
   "budgetAdjustment": {
     "starting": "Starting balance",

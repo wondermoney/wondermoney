@@ -7,12 +7,11 @@ import { useFormatCompactMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
-import { type Palette } from './markets-screen-parts'
+import { type Palette, type TickerSectionGap, TickerSectionNotice } from './markets-screen-parts'
 import type { FinancialsChartPoint } from './markets-view-model'
 
 export type TickerFinancialsState =
-  | { status: 'loading' }
-  | { status: 'error' }
+  | TickerSectionGap
   | { status: 'loaded'; points: readonly FinancialsChartPoint[] }
 
 export type TickerFinancialsPanelProps = Readonly<{
@@ -41,14 +40,8 @@ export function TickerFinancialsPanel({ state, palette }: TickerFinancialsPanelP
   return (
     <Section title={t('assetDetail.financials.heading')} variant="open">
 
-      {state.status === 'loading' ? (
-        <Text accessibilityRole="progressbar" accessibilityLabel={t('assetDetail.financials.loading')} allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
-          {t('assetDetail.financials.loading')}
-        </Text>
-      ) : state.status === 'error' ? (
-        <Text accessibilityRole="alert" allowFontScaling style={[styles.helper, { color: palette.destructiveText }]}>
-          {t('assetDetail.financials.error')}
-        </Text>
+      {state.status !== 'loaded' ? (
+        <TickerSectionNotice error={t('assetDetail.financials.error')} loading={t('assetDetail.financials.loading')} palette={palette} state={state} />
       ) : state.points.length === 0 ? (
         <Text allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('assetDetail.financials.empty')}

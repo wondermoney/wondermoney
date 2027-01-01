@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import type { ListRenderItemInfo } from 'react-native'
@@ -47,6 +47,7 @@ import { translateCategoryName } from '@/lib/formatters/category-name'
 import { amountExpressionResult, formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, PRIVACY_MASK } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
+import { useDiscardBefore, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -68,7 +69,7 @@ import { TransactionSplitScreen } from './transaction-split-screen'
 import { transactionTitle, transferDestinationName } from './transaction-title'
 import { TransferEntrySheet } from './transfer-entry-sheet'
 import { isTransferRefusal, transferRefusalOf, type TransferRefusal } from './transfer-refusal'
-import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
+import { BULK_TRANSACTION_LIMIT, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { REVIEW_FILTERS } from './transactions-link'
 import { ReviewCategoryPicker } from './review-category-picker'
@@ -77,6 +78,7 @@ import { TransactionsLead } from './transactions-lead'
 import { TransactionsReportPanel, type TransactionsReportSource } from './transactions-report-panel'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
+import { editedCurrency, useEditedRow, withKeptRow, type EditedRow, type EditField } from './use-edited-row'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
 export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'busy' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | TransferRefusal | 'error'
@@ -172,6 +174,14 @@ type Props = Readonly<{
   /** Delete one row from its menu. Omitted, the action is not offered. */
   onDeleteOne?: (transactionId: number) => Promise<DeleteOneResult>
   onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<EditAmountResult>
+  /** Tells the route whether a row being edited has changes. */
+  onEditDirtyChange?: (dirty: boolean) => void
+  /** Tells the route which row is on the page only for its unsaved changes: the list no longer has it. */
+  onKeptRowChange?: (transactionId: number | null) => void
+  /** That row was deleted, or the person may no longer see it. */
+  keptRowGone?: boolean
+  /** Another number is another household: an edit does not go along to it. */
+  household?: number
   /** The household's tags, for the filter and the picker. Omitted or failed, both stay hidden. */
   tags?: TagsState
   /** Replace a transaction's tags. Omitted, rows show their tags read-only. */
@@ -231,6 +241,7 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 
 export function TransactionsScreen(props: Props) {
   const { filters } = props
+  const { i18n } = useTranslation()
   // The merchant text is left out: remounting while someone types would drop the keyboard.
   const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${(filters.merchantIds ?? []).join(',')}|${filters.memberCurrency ?? ''}|${filters.direction ?? ''}|${(filters.statuses ?? []).join(',')}|${filters.excludeTransfers ?? false}|${filters.excludeNonSpending ?? false}|${filters.limit ?? 100}`
   // The filters are drawn beside the keyed content, not in it: every choice remounts that content,
@@ -239,27 +250,35 @@ export function TransactionsScreen(props: Props) {
   const [scopeLocked, setScopeLocked] = useState(false)
   const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
   const merchantFilter = filters.merchantSearch ?? ''
-  const { onFiltersChange } = props
+  const { onFiltersChange, onKeptRowChange, state } = props
+  // Beside the keyed content as well: what was typed in a row outlasts the list it was opened in.
+  const edit = useEditedRow('transactions' in state ? state.transactions : null, `${serverScope}|${merchantFilter}`, { household: props.household ?? 0, locale: i18n.resolvedLanguage ?? i18n.language ?? 'en' })
+  useReportDirty(edit.dirty, props.onEditDirtyChange)
+  // While a list is read it is not known whether it has the row. An account nobody can open any more has none.
+  const keptId = 'transactions' in state || state.status === 'not-found' ? edit.kept?.id ?? null : null
+  useEffect(() => onKeptRowChange?.(keptId), [keptId, onKeptRowChange])
   // A search this field did not send (a link, "Exit review") replaces what is in it.
   const [merchant, setMerchant] = useState({ applied: merchantFilter, sent: merchantFilter })
   if (merchant.applied !== merchantFilter) {
     setMerchant({ applied: merchantFilter, sent: merchantFilter })
     if (merchant.sent !== merchantFilter) setMerchantDraft(merchantFilter)
   }
+  const searchMerchant = useEffectEvent((next: string) => {
+    setMerchant((current) => ({ ...current, sent: next }))
+    onFiltersChange({ ...filters, merchantSearch: next || undefined })
+  })
   // The merchant text is sent once typing pauses.
   useEffect(() => {
     const next = merchantDraft.trim()
     if (next === merchantFilter) return
-    const timer = setTimeout(() => {
-      setMerchant((current) => ({ ...current, sent: next }))
-      onFiltersChange({ ...filters, merchantSearch: next || undefined })
-    }, MERCHANT_SEARCH_DELAY_MS)
+    const timer = setTimeout(() => searchMerchant(next), MERCHANT_SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
+  }, [merchantDraft, merchantFilter])
   const activeCount = countSheetFilters(filters, props)
   const clearFilters = () => {
     setMerchantDraft('')
-    if (activeCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
+    if (activeCount === 0) return
+    onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
   }
   return (
     <>
@@ -268,6 +287,7 @@ export function TransactionsScreen(props: Props) {
         {...props}
         advancedFilterCount={activeCount}
         onClearFilters={clearFilters}
+        edit={edit}
         onOpenFilters={() => setFiltersOpen(true)}
         onScopeLockedChange={setScopeLocked}
       />
@@ -293,7 +313,9 @@ export function TransactionsScreen(props: Props) {
 }
 
 type EditingBundle = Readonly<{
-  transactionId: number
+  /** The transaction as the editor opened with: its fields are about that one, whatever it is by now. */
+  row: TransactionViewModel
+  dirty: boolean
   amountDraft: string
   /** The draft is not a number (blank only keeps Save disabled). */
   amountInvalid: boolean
@@ -304,8 +326,9 @@ type EditingBundle = Readonly<{
   onAmountChange: (value: string) => void
   onDescriptionChange: (value: string) => void
   onDateChange: (value: string | null) => void
+  onTypingChange: (field: EditField | null) => void
   onCancel: () => void
-  onSave: (transaction: TransactionViewModel) => void
+  onSave: () => void
 }>
 
 function TransactionsContent({
@@ -339,6 +362,7 @@ function TransactionsContent({
   onBulkDelete,
   onDeleteOne,
   onEditAmount,
+  keptRowGone = false,
   tags = { status: 'loading' },
   onSetTags,
   onCreateTag,
@@ -363,10 +387,12 @@ function TransactionsContent({
   onSetSpentBy,
   onSaveOpeningBalance,
   advancedFilterCount,
+  edit,
   onClearFilters,
   onOpenFilters,
   onScopeLockedChange,
 }: Props & Readonly<{
+  edit: EditedRow
   /** How many filters in the sheet are doing something. The date range has its own control. */
   advancedFilterCount: number
   onClearFilters: () => void
@@ -378,7 +404,9 @@ function TransactionsContent({
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const { hidden: amountsHidden } = usePrivacyMode()
-  const [expandedId, setExpandedId] = useState<number | null>(focusTransactionId)
+  const { id: editingAmountId, openedRow: editedRow, dirty: editDirty, submitting: amountSubmitting, setSubmitting: setAmountSubmitting, start: startEdit, changes: editChanges, lost: editLost, close: closeEdit } = edit
+  const { amount: amountDraft, description: descriptionDraft, date: dateDraft } = edit.draft
+  const [expandedId, setExpandedId] = useState<number | null>(editDirty ? editingAmountId : focusTransactionId)
   const listRef = useRef<FlatList<TransactionViewModel>>(null)
   const [unlinkingKey, setUnlinkingKey] = useState<number | null>(null)
   const [unlinkError, setUnlinkError] = useState<Readonly<{ transactionId: number; message: string }> | null>(null)
@@ -386,11 +414,6 @@ function TransactionsContent({
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null)
   /** Why the last change to one row was refused. Shown on that row: the top of the list may be far away. */
   const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: Exclude<EditAmountResult, 'dismissed'> }> | null>(null)
-  const [editingAmountId, setEditingAmountId] = useState<number | null>(null)
-  const [amountDraft, setAmountDraft] = useState('')
-  const [descriptionDraft, setDescriptionDraft] = useState('')
-  const [dateDraft, setDateDraft] = useState<string | null>(null)
-  const [amountSubmitting, setAmountSubmitting] = useState(false)
   // The merchant is a server filter, sent once typing pauses, and does not remount this list.
   const merchantFilter = filters.merchantSearch ?? ''
   const period = presetFor(filters)
@@ -461,6 +484,20 @@ function TransactionsContent({
       return next
     })
   }, [])
+  const discardBefore = useDiscardBefore({ dirty: editDirty, busy: amountSubmitting })
+  const startEditAmount = useCallback((item: TransactionViewModel) => {
+    // Its details were hidden meanwhile: what was typed is still there.
+    if (editingAmountId === item.id) { setExpandedId(item.id); return }
+    void discardBefore(() => {
+      setExpandedId(item.id)
+      setRowRefusal(null)
+      startEdit(item)
+    })
+  }, [discardBefore, editingAmountId, startEdit])
+  const cancelEditAmount = useCallback(() => {
+    setRowRefusal(null)
+    closeEdit()
+  }, [closeEdit])
   const markReviewed = useCallback((id: number) => {
     void (async () => {
       setReviewingId(id)
@@ -470,59 +507,31 @@ function TransactionsContent({
       setReviewingId(null)
     })()
   }, [onMarkReviewed])
-  const startEditAmount = useCallback((item: TransactionViewModel) => {
-    setExpandedId(item.id)
-    setRowRefusal(null)
-    setEditingAmountId(item.id)
-    setAmountDraft(item.settlementAmount !== null && item.chargedCurrency === null ? formatNumberInput(item.settlementAmount, locale) : '')
-    setDescriptionDraft(item.description ?? '')
-    setDateDraft(editableDayOf(item))
-  }, [locale])
-  const cancelEditAmount = useCallback(() => {
-    setRowRefusal(null)
-    setEditingAmountId(null)
-    setAmountDraft('')
-    setDescriptionDraft('')
-  }, [])
-  // Read in the app's language ("-1.234,56" in pt and es) and sent as a dot decimal.
-  const editedRow = editingAmountId === null ? undefined : loaded.find((item) => item.id === editingAmountId)
-  const amountWire = parseAmountInput(amountDraft, locale, editedRow && editedCurrency(editedRow))
-  const saveEditAmount = useCallback((item: TransactionViewModel) => {
-    const savedDay = editableDayOf(item)
-    const amountMissing = (item.settlementAmount === null || item.chargedCurrency !== null) && amountDraft.trim() === ''
-    if (!onEditAmount || (!amountMissing && amountWire === null) || (savedDay !== null && !dateDraft) || dateDraftRefusal(item, dateDraft)) return
-    // The editor shows the size alone: what was typed takes the row's direction, and "-50" over an expense of 50 is no change.
-    const edited = amountWire === null || Number(amountWire) === item.settlementAmount ? undefined : signedAmountEdit(amountWire, item.uneditedAmount)
-    const changedEdit = edited !== undefined && Number(edited) !== item.storedAmount ? edited : undefined
-    // What the account was charged takes the purchase's direction too.
-    const charged = amountWire === null || Number(amountWire) === 0 ? undefined : signedAmountEdit(amountWire, item.uneditedAmount)
-    const changedAmount = item.chargedCurrency === null ? changedEdit : charged
-    const amountCurrency = changedAmount === undefined || item.settlementCurrency === item.balanceCurrency ? undefined : item.chargedCurrency ?? item.settlementCurrency ?? undefined
-    const description = descriptionDraft.trim()
-    const changedDescription = description !== (item.description ?? '').trim() ? description : undefined
-    // The bank's own day is no date of the person's: the row follows the bank again.
-    const changedDate = savedDay === null || !dateDraft || dateDraft === savedDay ? undefined : dateDraft === bankDayOf(item) ? null : dateDraft
-    if (changedAmount === undefined && changedDescription === undefined && changedDate === undefined) {
+  const amountWire = parseAmountInput(amountDraft, locale, editedRow ? editedCurrency(editedRow) : undefined)
+  const saveEditAmount = (id: number) => {
+    if (!editedRow || !editChanges || !onEditAmount) return
+    const amountMissing = (editedRow.settlementAmount === null || editedRow.chargedCurrency !== null) && amountDraft.trim() === ''
+    if ((!amountMissing && amountWire === null) || (editableDayOf(editedRow) !== null && !dateDraft) || dateDraftRefusal(editedRow, dateDraft)) return
+    const { amount, currency, description, date } = editChanges
+    if (amount === undefined && description === undefined && date === undefined) {
       cancelEditAmount()
       return
     }
     void (async () => {
       setAmountSubmitting(true)
       setRowRefusal(null)
-      const result = amountCurrency
-        ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate, amountCurrency)
-        : changedDate !== undefined
-        ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
-        : await onEditAmount(item.id, changedAmount, changedDescription)
-      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: item.id, result })
+      const result = currency
+        ? await onEditAmount(id, amount, description, date, currency)
+        : date !== undefined
+        ? await onEditAmount(id, amount, description, date)
+        : await onEditAmount(id, amount, description)
+      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: id, result })
+      // The change may have been saved all the same.
+      if (result === 'network' || result === 'cancelled' || result === 'error') editLost()
       setAmountSubmitting(false)
-      if (result === 'success') {
-        setEditingAmountId(null)
-        setAmountDraft('')
-        setDescriptionDraft('')
-      }
+      if (result === 'success') closeEdit()
     })()
-  }, [onEditAmount, amountWire, amountDraft, cancelEditAmount, descriptionDraft, dateDraft])
+  }
   const answerBankWait = useCallback((id: number, included: boolean) => {
     if (!onAnswerBankWait) return
     void (async () => {
@@ -539,18 +548,21 @@ function TransactionsContent({
     : reportSource ? <BackControl disabled={mutationPending} fallback="/reports" onPress={onBack} /> : null
 
   if (state.status === 'access-transition') return null
-  if (state.status === 'loading') return <Loading palette={palette} label={t('transactions.loading')} backLink={backLink} />
-  if (!('transactions' in state)) {
-    const key = state.status === 'invalid-response' ? 'invalid'
-      : state.status === 'not-found' ? 'notFound'
-        : state.status === 'invalid-account' ? 'invalidAccount' : 'error'
+  // A transaction with unsaved changes stays in view while another list is read, or cannot be.
+  const waiting = !('transactions' in state)
+  const keepsPage = edit.kept !== null && (state.status === 'loading' || state.status === 'error' || state.status === 'invalid-response' || state.status === 'not-found')
+  if (state.status === 'loading' && !keepsPage) return <Loading palette={palette} label={t('transactions.loading')} backLink={backLink} />
+  const failureKey = state.status === 'invalid-response' ? 'invalid'
+    : state.status === 'not-found' ? 'notFound'
+      : state.status === 'invalid-account' ? 'invalidAccount' : 'error'
+  if (waiting && !keepsPage) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <View style={styles.failure}>
           {spendingReview ? <UiButton label={t('transactions.insight.showAll')} variant="link" onPress={exitReview} /> : null}
           {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : backLink}
-          <Text accessibilityRole="header" variant="section">{t(`transactions.${key}.title`)}</Text>
-          <Text tone="muted" variant="meta">{t(`transactions.${key}.message`)}</Text>
+          <Text accessibilityRole="header" variant="section">{t(`transactions.${failureKey}.title`)}</Text>
+          <Text tone="muted" variant="meta">{t(`transactions.${failureKey}.message`)}</Text>
           {state.status === 'error' || state.status === 'invalid-response'
             ? <UiButton label={t('common.retry')} onPress={onRefresh} variant="outline" /> : null}
         </View>
@@ -564,7 +576,9 @@ function TransactionsContent({
   const resultMessage = reviewResult && reviewResult !== 'success'
     ? t(`transactions.reviewResult.${reviewResult}`) : null
   const filtered = loaded
-  const visible = filtered.slice(0, visibleCount)
+  const editedIndex = editDirty ? filtered.findIndex((row) => row.id === editingAmountId) : -1
+  const visible = filtered.slice(0, Math.max(visibleCount, editedIndex + 1))
+  const drawn = withKeptRow(visible, edit.kept)
   const requestLimit = filters.limit ?? 100
   // Synthetic opening-balance rows ride along with the first page, so 100
   // requested rows can arrive as 101. Count only persisted rows against the
@@ -832,7 +846,7 @@ function TransactionsContent({
   const openLinked = (linked: LinkedTransactionDto) => {
     const target = loaded.find((row) => row.id === linked.transactionKey)
     if (!target) { onOpenTransaction?.(linked); return }
-    const index = filtered.indexOf(target)
+    const index = withKeptRow(filtered, edit.kept).indexOf(target)
     setVisibleCount((count) => Math.max(count, index + 1))
     setExpandedId(target.id)
     // After the list has re-rendered with the row in it.
@@ -866,19 +880,21 @@ function TransactionsContent({
     )
   }
 
-  const editingBundle: EditingBundle | null = editingAmountId === null ? null : {
-    transactionId: editingAmountId,
+  const editingBundle: EditingBundle | null = editedRow === null ? null : {
+    row: editedRow,
+    dirty: editDirty,
     amountDraft,
     amountInvalid: amountDraft.trim() !== '' && amountWire === null,
     amountReadable: amountWire !== null,
     descriptionDraft,
     dateDraft,
     amountSubmitting,
-    onAmountChange: setAmountDraft,
-    onDescriptionChange: setDescriptionDraft,
-    onDateChange: setDateDraft,
-    onCancel: cancelEditAmount,
-    onSave: saveEditAmount,
+    onAmountChange: (amount) => edit.change({ amount }),
+    onDescriptionChange: (description) => edit.change({ description }),
+    onDateChange: (date) => edit.change({ date }),
+    onTypingChange: edit.setTyping,
+    onCancel: () => void discardBefore(cancelEditAmount),
+    onSave: () => saveEditAmount(editedRow.id),
   }
 
   const canEditAmount = Boolean(onEditAmount)
@@ -898,9 +914,10 @@ function TransactionsContent({
   const renderRow = ({ item, index }: ListRenderItemInfo<TransactionViewModel>) => (
     <TransactionRow
       item={item}
+      kept={item.id !== edit.kept?.id ? null : keptRowGone ? 'gone' : waiting ? 'waiting' : 'missing'}
       isFirst={index === 0}
-      monthStart={index === 0 || monthKey(visible[index - 1].date) !== monthKey(item.date)}
-      dayStart={index === 0 || localCalendarDay(visible[index - 1].date) !== localCalendarDay(item.date)}
+      monthStart={index === 0 || monthKey(drawn[index - 1].date) !== monthKey(item.date)}
+      dayStart={index === 0 || localCalendarDay(drawn[index - 1].date) !== localCalendarDay(item.date)}
       showAccount={!perAccount}
       expanded={expandedId === item.id}
       readOnly={readOnlyAccountIds.has(item.accountId)}
@@ -909,7 +926,7 @@ function TransactionsContent({
       scopeLocked={scopeLocked}
       mutationPending={mutationPending}
       reviewing={reviewingId === item.id}
-      editing={editingBundle && editingBundle.transactionId === item.id ? editingBundle : null}
+      editing={editingBundle && editingBundle.row.id === item.id ? editingBundle : null}
       canEditAmount={canEditAmount}
       canEditTags={canEditTags}
       onEditTags={openTagEditor}
@@ -955,8 +972,10 @@ function TransactionsContent({
     setDeleteRowError(null)
     try {
       const result = await onDeleteOne(deleteRow.id)
-      if (result === 'success') setDeleteRowId(null)
-      else if (result === 'dismissed') return
+      if (result === 'success') {
+        if (editingAmountId === deleteRow.id) cancelEditAmount()
+        setDeleteRowId(null)
+      } else if (result === 'dismissed') return
       else setDeleteRowError(result === 'bank-synced' ? t('transactions.bulk.deleteOnlySynced', { count: 1 }) : t(`transactions.reviewResult.${result}`))
     } finally {
       setDeleteRowPending(false)
@@ -1040,7 +1059,7 @@ function TransactionsContent({
         visible={actionsOpen}
       />
 
-      {reportSource && filters.excludeNonSpending ? (
+      {reportSource && filters.excludeNonSpending && !waiting ? (
         <TransactionsReportPanel
           accountChoices={accountChoices}
           categories={categories}
@@ -1055,7 +1074,7 @@ function TransactionsContent({
         />
       ) : null}
 
-      {lead && !perAccount ? (
+      {lead && !perAccount && !waiting ? (
         <TransactionsLead
           data={lead}
           locale={locale}
@@ -1090,6 +1109,13 @@ function TransactionsContent({
           <View accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]}>
             <Text variant="meta">{t('transactions.stale')}</Text>
             <UiButton label={t('common.retry')} onPress={onRefresh} size="sm" variant="outline" />
+          </View>
+        ) : null}
+        {waiting && state.status !== 'loading' ? (
+          <View accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]}>
+            <Text variant="metaStrong">{t(`transactions.${failureKey}.title`)}</Text>
+            <Text variant="meta">{t(`transactions.${failureKey}.message`)}</Text>
+            {state.status === 'not-found' ? null : <UiButton label={t('common.retry')} onPress={onRefresh} size="sm" variant="outline" />}
           </View>
         ) : null}
         {resultMessage ? <Text accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]} variant="meta">{resultMessage}</Text> : null}
@@ -1200,15 +1226,7 @@ function TransactionsContent({
 
   const showMoreLocal = visible.length < filtered.length
   // Every page can be reached: each press loads the server's next one.
-  const loadMoreServer = !showMoreLocal && serverHasMore && onLoadMore !== undefined
-  const footer = (
-    <View style={[styles.footerGroup, visible.length > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
-      <Text tone="muted" variant="label">{countLine}</Text>
-      {showMoreLocal ? <UiButton disabled={scopeLocked} label={t('transactions.showMore', { count: filtered.length - visible.length })} onPress={() => setVisibleCount((count) => count + 50)} size="sm" variant="outline" /> : null}
-      {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
-      {!perAccount && freshnessLine ? <Text tone="muted" variant="label">{freshnessLine}</Text> : null}
-    </View>
-  )
+  const loadMoreServer = !waiting && !showMoreLocal && serverHasMore && onLoadMore !== undefined
   // "Nothing recorded yet" only when there is nothing at all, as on web: a filter or a date range
   // that matches nothing (rows older than the 60 days shown, say) keeps the filters and says so,
   // and so does a filter set on a ledger whose only rows are opening balances.
@@ -1216,6 +1234,25 @@ function TransactionsContent({
   const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 && hasAnyTransactions !== true && !narrowed ? 'domain' : 'filtered'
   // Only the date range left to widen: the hint says so, and there is no filter to clear.
   const emptyMessage = emptyKind === 'filtered' && advancedFilterCount === 0 ? 'transactions.empty.filtered.dateRangeMessage' : `transactions.empty.${emptyKind}.message`
+  const emptyList = (
+    <View style={styles.empty}>
+      <Text accessibilityRole="header" variant="bodyStrong">{t(`transactions.empty.${emptyKind}.title`)}</Text>
+      {!spendingReview ? <Text tone="muted" variant="meta">{t(emptyMessage)}</Text> : null}
+      {/* Nothing recorded yet: the first transactions, added or from a statement. */}
+      {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
+      {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={onClearFilters} size="sm" variant="outline" /> : null}
+    </View>
+  )
+  const footer = (
+    <View style={[styles.footerGroup, drawn.length > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
+      {edit.kept && filtered.length === 0 && !waiting ? emptyList : null}
+      {waiting ? null : <Text tone="muted" variant="label">{countLine}</Text>}
+      {state.status === 'loading' ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('transactions.loading')}</Text> : null}
+      {showMoreLocal ? <UiButton disabled={scopeLocked} label={t('transactions.showMore', { count: filtered.length - visible.length })} onPress={() => setVisibleCount((count) => count + 50)} size="sm" variant="outline" /> : null}
+      {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
+      {!perAccount && freshnessLine ? <Text tone="muted" variant="label">{freshnessLine}</Text> : null}
+    </View>
+  )
   // Selection starts from a row's "…" menu (web has no toolbar toggle at phone
   // width), so the bar shows for the whole of selection mode and carries Done.
   const bulkOpen = selecting
@@ -1228,7 +1265,7 @@ function TransactionsContent({
         ref={listRef}
         // The row being edited holds text fields: they stay above the keyboard, as on a form.
         renderScrollComponent={renderFormScrollView}
-        data={visible}
+        data={drawn}
         // Rows have no fixed height: a jump to a row not yet measured lands near it, then on it.
         onScrollToIndexFailed={({ index, averageItemLength }) => {
           listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false })
@@ -1240,16 +1277,8 @@ function TransactionsContent({
         contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
-        refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
-        ListEmptyComponent={filtered.length === 0 ? (
-          <View style={styles.empty}>
-            <Text accessibilityRole="header" variant="bodyStrong">{t(`transactions.empty.${emptyKind}.title`)}</Text>
-            {!spendingReview ? <Text tone="muted" variant="meta">{t(emptyMessage)}</Text> : null}
-            {/* Nothing recorded yet: the first transactions, added or from a statement. */}
-            {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={onClearFilters} size="sm" variant="outline" /> : null}
-          </View>
-        ) : undefined}
+        refreshControl={<RefreshControl refreshing={'refreshing' in state && state.refreshing} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
+        ListEmptyComponent={drawn.length === 0 ? emptyList : undefined}
       />
 
       {reviewRow && onAssignCategory && !members.readOnly ? (
@@ -1410,13 +1439,15 @@ function DeleteConfirmation({ confirmation, pending, palette, onCancel, onConfir
   )
 }
 
-/** The currency an edited amount is typed in: the account's when it asks what the account was charged. */
-const editedCurrency = (item: TransactionViewModel) => item.chargedCurrency ?? item.settlementCurrency
-
 const isSelectable = (transaction: TransactionViewModel) => !transaction.synthetic && Number.isSafeInteger(transaction.id) && transaction.id > 0
 
 type TransactionRowProps = Readonly<{
   item: TransactionViewModel
+  /**
+   * On the page only for its unsaved changes, as last seen: the list no longer has it (`missing`),
+   * it was deleted (`gone`), or the list is not there to tell. Only its editor is offered.
+   */
+  kept: 'missing' | 'gone' | 'waiting' | null
   isFirst: boolean
   /** Opens a month: the row carries web's month line ("October 2025") above it. */
   monthStart: boolean
@@ -1485,6 +1516,7 @@ type TransactionRowProps = Readonly<{
  */
 const TransactionRow = memo(function TransactionRow({
   item,
+  kept,
   isFirst,
   monthStart,
   dayStart,
@@ -1542,17 +1574,17 @@ const TransactionRow = memo(function TransactionRow({
   // The quiet "= 15,55" under the amount while the draft is an expression.
   const amountExpressionHint = editing
     ? (() => {
-        const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(item))
+        const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(editing.row))
         return result === null ? null : `= ${formatNumberInput(result, locale)}`
       })()
     : null
   const title = item.synthetic ? t('recentTransactions.initialBalance') : transactionTitle(item, t) ?? t('transactions.unnamed')
   const account = item.accountName ?? t('transactions.accountUnavailable')
   const stored = isSelectable(item)
-  const editable = stored && !readOnly
+  const editable = stored && !readOnly && !kept
   const selectable = selecting && editable
-  const dateEditable = editableDayOf(item) !== null
-  const dateRefusal = editing ? dateDraftRefusal(item, editing.dateDraft) : null
+  const dateEditable = editableDayOf(editing?.row ?? item) !== null
+  const dateRefusal = editing ? dateDraftRefusal(editing.row, editing.dateDraft) : null
   // A row shared in an expense group: its split is the group's, one line per person.
   const groupShare = groupShareOf(item)
   // A split row shows its count in place of the one category, as web's ledger does.
@@ -1611,12 +1643,12 @@ const TransactionRow = memo(function TransactionRow({
           </View>
         )}
         moreAccessibilityLabel={t('transactions.rowActions', { name: title })}
-        onMorePress={item.synthetic ? undefined : () => onOpenMenu(item.id)}
+        onMorePress={item.synthetic || kept ? undefined : () => onOpenMenu(item.id)}
         // While selecting, the row is the checkbox's larger target; it never
         // opens details then, and a locked selection ignores it.
         onPress={() => { if (!selecting) onToggleExpand(item.id); else if (selectable && !scopeLocked) onToggleSelect(item.id) }}
         // With no "…" button, its width stays free so the amounts keep one right edge.
-        style={item.synthetic ? styles.withoutMenu : undefined}
+        style={item.synthetic || kept ? styles.withoutMenu : undefined}
         title={title}
         wholeWords
       >
@@ -1639,6 +1671,7 @@ const TransactionRow = memo(function TransactionRow({
         ) : null}
         <TagChips tags={item.tags} />
       </ListRow>
+      {kept === 'missing' || kept === 'gone' ? <FormNotice>{t(`transactions.keptEdit.${kept}`)}</FormNotice> : null}
       {onChooseCategory && editable && !item.isSplit ? (
         <UiButton label={t('transactions.chooseCategory')} accessibilityLabel={t('transactions.insight.edit', { description: title })} variant="link" disabled={mutationPending} onPress={() => onChooseCategory(item.id)} />
       ) : null}
@@ -1658,7 +1691,7 @@ const TransactionRow = memo(function TransactionRow({
           <Detail label={t('transactions.rawDescription')} value={item.rawDescription ?? t('transactions.unavailable')} />
           <Detail label={t('transactions.settlement')} value={formatAvailableMoney(item.settlementAmount, item.settlementCurrency, locale, t, amountsHidden)} data />
           {/* An entry the bank's balance does not have is in no running balance; its state says why. */}
-          {bankWait && item.bankWait !== 'in_balance' ? null : (
+          {kept || (bankWait && item.bankWait !== 'in_balance') ? null : (
             <>
               <Detail label={t('transactions.balanceAfter')} value={formatAvailableMoney(item.balance, item.balanceCurrency, locale, t, amountsHidden)} data />
               <Detail label={t('transactions.convertedBalanceAfter')} value={formatAvailableMoney(item.convertedBalance, item.convertedBalanceCurrency, locale, t, amountsHidden)} data />
@@ -1775,12 +1808,12 @@ const TransactionRow = memo(function TransactionRow({
               ? formatAvailableMoney(shownValue === null ? null : Math.abs(shownValue), shownCurrency, locale, t, amountsHidden)
               : formatAvailableMoney(item.repayment.spendingAmount, item.currency, locale, t, amountsHidden),
           })} /> : null}
-          {stored ? <TransactionAttachmentsSection readOnly={readOnly} transactionId={item.id} /> : null}
-          {editable && canEditAmount && editing ? (
+          {stored && !kept ? <TransactionAttachmentsSection readOnly={readOnly} transactionId={item.id} /> : null}
+          {(editable || editing?.dirty) && canEditAmount && editing ? (
             <View style={styles.amountEdit}>
               {dateEditable ? (
                 <TransactionDateField
-                  bankDay={bankDayOf(item)}
+                  bankDay={bankDayOf(editing.row)}
                   disabled={editing.amountSubmitting}
                   locale={locale}
                   onChange={editing.onDateChange}
@@ -1790,12 +1823,14 @@ const TransactionRow = memo(function TransactionRow({
               ) : null}
               <TextField
                 editable={!editing.amountSubmitting}
-                hint={amountExpressionHint ?? (item.chargedCurrency ? t('transactionCreate.chargedAmountHint') : null)}
+                hint={amountExpressionHint ?? (editing.row.chargedCurrency ? t('transactionCreate.chargedAmountHint') : null)}
                 {...expressionKeyboard}
-                label={item.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: item.chargedCurrency }) : t('transactions.editAmountInput')}
+                label={editing.row.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: editing.row.chargedCurrency }) : t('transactions.editAmountInput')}
                 invalid={editing.amountInvalid}
+                onFocus={() => editing.onTypingChange('amount')}
                 onBlur={() => {
-                  const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(item))
+                  editing.onTypingChange(null)
+                  const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(editing.row))
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
                 onChangeText={editing.onAmountChange}
@@ -1808,17 +1843,19 @@ const TransactionRow = memo(function TransactionRow({
                 label={t('transactions.editDescriptionInput')}
                 maxLength={255}
                 multiline
+                onBlur={() => editing.onTypingChange(null)}
+                onFocus={() => editing.onTypingChange('description')}
                 onChangeText={editing.onDescriptionChange}
                 placeholder={t('transactions.descriptionPlaceholder')}
                 value={editing.descriptionDraft}
               />
-              {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
+              {refusal && kept !== 'gone' ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
               {onOpenLoan && item.repayment ? (
                 <UiButton icon="receipt-text" label={t('transactions.openLoan', { count: loansOf(item).length })} onPress={() => onOpenLoan(loansOf(item))} size="sm" variant="secondary" />
               ) : null}
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
-                <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (dateEditable && !editing.dateDraft) || dateRefusal !== null} label={editing.amountSubmitting ? t('transactions.updating') : t(dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
+                <UiButton disabled={kept === 'gone' || editing.amountSubmitting || (!editing.amountReadable && ((editing.row.settlementAmount !== null && editing.row.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (dateEditable && !editing.dateDraft) || dateRefusal !== null} label={editing.amountSubmitting ? t('transactions.updating') : t(dateEditable || editing.descriptionDraft.trim() !== (editing.row.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={editing.onSave} />
               </View>
             </View>
           ) : (

@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { RequestContext } from '@mikro-orm/core';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 
 export interface DemoRefreshArgs {
   asOfDate: Date;
@@ -63,5 +64,8 @@ export function parseDemoRefreshArgs(args: string[]): DemoRefreshArgs {
 const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
 
 if (executedAsScript) {
-  void main();
+  main().catch((error: unknown) => {
+    console.error(...scriptFailure(error, 'refresh-demo-data failed:'));
+    process.exitCode = 1;
+  });
 }

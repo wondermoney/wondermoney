@@ -9,7 +9,7 @@ function makeEm() {
   const flush = vi.fn().mockResolvedValue(undefined);
   const getReference = vi.fn((entity: unknown, id: unknown) => ({ entity, id }));
   const persist = vi.fn();
-  const em = { flush, getReference, persist };
+  const em = { flush, getReference, isInTransaction: () => false, persist };
   persist.mockImplementation(() => em);
   return { em, flush, getReference, persist };
 }

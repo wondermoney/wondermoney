@@ -1,8 +1,18 @@
 import { execFile } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
+import {
+  appendFileSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
+import { setup } from './failure-issue.mjs'
+import { lastScreen } from './native-screen.mjs'
 import { dir, runtimeEnv, workspace } from './runtime.mjs'
 
 // Keep this smoke test independent of catalog edits that could remove a step
@@ -82,7 +92,8 @@ const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8')
 // Only report fixed categories. Never interpolate a match or the command.
 function failureHint(error) {
   const output = String(error?.stderr ?? '') + '\n' + String(error?.stdout ?? '')
-  const missing = /Landed on the wrong screen: "([^"]+)" is missing/.exec(output)
+  // The quotes are escaped once for each JSON text the message is wrapped in.
+  const missing = /Landed on the wrong screen: \\*"([^"\\]+)\\*" is missing/.exec(output)
   if (missing) {
     for (const [screen, landmark] of Object.values(signedOut).flat()) {
       if (missing[1] === landmark) return 'missing ' + screen + ' landmark'
@@ -134,6 +145,8 @@ export async function nativeCI(
   let hint = ''
   let home
   let shots = 0
+  // For the failure issue. Like the message, only fixed names and categories.
+  const results = []
   try {
     // Keep the reviewed order and reject duplicates, unknown IDs and empty
     // arguments before creating any resources or printing a journey name.
@@ -248,7 +261,15 @@ export async function nativeCI(
           await command('atlas', ['compare', '--run', run.id, '--fail-on-missing', '--json'], 90000),
         )
         stage = journey + ' evidence'
-        shots += verifyReview({ home, revision, profile, journey, run, review })
+        shots += verifyReview({
+          home,
+          revision,
+          profile,
+          journey,
+          run,
+          review,
+        })
+        results.push({ journey, profile, ok: true })
       }
     } finally {
       const previous = stage
@@ -261,7 +282,18 @@ export async function nativeCI(
     cancel.signal.throwIfAborted()
     stage = 'passed'
   } catch (error) {
-    hint = failureHint(error)
+    // Before the evidence is deleted below.
+    hint = [failureHint(error), home && lastScreen(error, home)].filter(Boolean).join(', ')
+    const journey = nativeJourneys.find((id) => stage.startsWith(id + ' '))
+    const step =
+      (journey ? stage.slice(journey.length + 1) : profile + ' ' + stage) + (hint && ' (' + hint + ')')
+    // Without a journey, the failure is in what every journey needs. A canceled run says nothing.
+    if (valid && !cancel.signal.aborted)
+      results.push(
+        journey
+          ? { journey, profile, ok: false, error: step }
+          : { journey: setup, profile: 'native', ok: false, error: step },
+      )
   } finally {
     if (home) rmSync(home, { recursive: true, force: true })
     process.off('SIGINT', stop)
@@ -270,16 +302,17 @@ export async function nativeCI(
   const result = stage === 'passed' ? stage : 'failed during ' + stage + (hint ? ' (' + hint + ')' : '')
   const count = shots + (shots === 1 ? ' screen.' : ' screens.')
   const message = 'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + count
-  return { passed: stage === 'passed', message }
+  return { passed: stage === 'passed', message, results }
 }
 
 if (import.meta.main) {
   try {
-    const { message, passed } = await nativeCI(process.argv.slice(2), {
+    const { message, passed, results } = await nativeCI(process.argv.slice(2), {
       progress: (stage) => console.log('Native QA starting ' + stage),
     })
     if (!passed) process.exitCode = 1
     console.log(message)
+    if (process.env.WM_QA_RESULTS) writeFileSync(process.env.WM_QA_RESULTS, JSON.stringify(results))
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n')
   } catch {
     console.error('Native QA failed during cleanup or reporting.')

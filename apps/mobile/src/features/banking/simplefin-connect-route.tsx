@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { bankConnectionsHref } from './bank-connection-return'
@@ -23,15 +24,17 @@ export function SimplefinConnectRoute() {
   const { t } = useTranslation()
   const connect = useConnectSimplefin()
   const [failure, setFailure] = useState<SimplefinConnectFailure | null>(null)
+  const guard = useDiscardGuard({ busy: connect.isPending })
 
   return (
     <SimplefinConnectScreen
       submitting={connect.isPending}
       failure={failure}
-      onBack={() => {
+      onBack={() => void guard.leave(() => {
         if (router.canGoBack()) router.back()
         else router.replace('/more/banking' as Href)
-      }}
+      })}
+      onDirtyChange={guard.setDirty}
       onOpenBridge={() => {
         void openApprovedExternalOrAlert(externalDestinations.simplefinBridge, t)
       }}
@@ -41,6 +44,7 @@ export function SimplefinConnectRoute() {
         captureAnalyticsEvent('bank_connection_started', { provider: 'simplefin' })
         connect.mutate(setupToken, {
           onSuccess: () => {
+            guard.release()
             router.replace(bankConnectionsHref('success') as Href)
           },
           onError: (error) => {

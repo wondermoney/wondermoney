@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -61,7 +62,7 @@ export function HouseholdJoinScreen({ state, joining, onJoin, onCancel, onRetry 
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <BackControl disabled={joining} fallback="/settings/household" label={t('household.back')} onPress={onCancel} />
         {state.status === 'validating' ? <SettingsLoading label={t('household.joinExisting.validating')} /> : null}
         {state.status === 'invalid' ? (
@@ -83,7 +84,7 @@ export function HouseholdJoinScreen({ state, joining, onJoin, onCancel, onRetry 
         {state.status === 'ready' ? (
           <JoinConfirmation failure={state.failure} invite={state.invite} joining={joining} onCancel={onCancel} onJoin={onJoin} />
         ) : null}
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -126,6 +127,7 @@ function JoinConfirmation({ invite, failure, joining, onJoin, onCancel }: {
 
       {failure ? (
         <Notice
+          scrollIntoView
           message={t(`household.joinExisting.failures.${failure}`)}
           testID="household-join-failure"
           title={t('household.joinExisting.failureTitle')}

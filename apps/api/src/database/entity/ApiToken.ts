@@ -79,7 +79,7 @@ export class ApiToken extends Base {
   @Unique()
   secretHash!: string;
 
-  /** Set once the provider accepted the seven-day expiry reminder, so the daily job does not repeat it. */
+  /** Set once the provider accepted the seven-day expiry reminder, or may have, so the daily job does not repeat it. */
   @Property({ columnType: 'timestamptz', nullable: true })
   reminderSentAt?: Date;
 

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { noteFailure } from '@/lib/rating/run-failures'
 
@@ -76,12 +77,14 @@ export function useRulePreview(draft: RuleDraft | null) {
 export function useCreateRule() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateRule requires an authenticated runtime')
+  const keyedWrite = useKeyedWrite()
   const invalidate = useInvalidateRules()
   const mutation = useMutation({
     retry: false,
     mutationFn: async (input: RuleInput): Promise<RuleDto> => {
-      const { rule } = await runtime.apiClient.write(createRuleEndpoint, {
+      const { rule } = await keyedWrite(runtime.apiClient, createRuleEndpoint, {
         body: freezeRuleInput(input),
+        lists: [rulesKey(runtime.epochId)],
         commit: () => { void invalidate() },
       })
       return rule

@@ -17,6 +17,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { FeedbackDialog } from './feedback-dialog'
 import { SettingsGroup, SettingsNavRow } from './settings-ui'
+import { SupportEmail } from './support-email'
 import type { AppDisplayInfo, FeedbackCategory } from './link-policy'
 import { formatAppVersion, formatBuild, formatVersionInfo, type AppVersion } from './version-info'
 
@@ -208,6 +209,8 @@ export function MoreScreen({
             />
           ) : null}
 
+          {failedAction === 'support' ? <SupportEmail /> : null}
+
           {email ? (
             <View style={styles.accountHeader}>
               <Avatar palette={palette} source={email} tone="neutral" />
@@ -223,7 +226,8 @@ export function MoreScreen({
                 {appVersion ? (
                   <Text align="center" tone="muted" variant="meta">{t('more.version', { version: formatAppVersion(appVersion) })}</Text>
                 ) : null}
-                {appInfo ? (
+                {/* The store app is always production: naming it tells the person nothing. */}
+                {appInfo && appInfo.environment !== 'production' ? (
                   <Text align="center" tone="muted" variant="meta">
                     {t('more.environment', { environment: t(`more.environments.${appInfo.environment}`) })}
                   </Text>
@@ -253,7 +257,6 @@ export function MoreScreen({
       </ScrollView>
       {feedbackOpen ? (
         <FeedbackDialog
-          visible
           pending={feedbackPending}
           failed={feedbackFailed}
           onCancel={() => { setFeedbackOpen(false); setFeedbackFailed(false) }}

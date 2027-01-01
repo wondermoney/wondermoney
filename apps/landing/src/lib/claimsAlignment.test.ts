@@ -142,6 +142,22 @@ describe("public claims alignment", () => {
       .toEqual(["claim", "claim"]);
   });
 
+  it("lets the other apps' cells on the self-hosted apps page name their crypto support, and nothing else", () => {
+    const catalogue = JSON.stringify({
+      lp: {
+        selfHostedApps: {
+          apps: {
+            ghostfolio: { chooseIf: "You hold crypto", rows: { investments: "Shares and crypto" } },
+            wonderMoney: { rows: { needs: "Your crypto" } },
+          },
+          rows: { needs: "Crypto" },
+        },
+      },
+    }, null, 2);
+    expect(scanContent("src/locales/en/common.json", catalogue).map(({ classification }) => classification))
+      .toEqual(["claim", "not-claim", "claim", "claim"]);
+  });
+
   it("reads storage in Europe as a claim, and stocks valued daily as not one", () => {
     const storage = [
       "Your data is stored in the EU.",

@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 /**
  * Shared across the household writes (invite, resend, revoke, change role, transfer, remove,
@@ -28,6 +28,7 @@ export function classifyHouseholdWriteFailure(error: unknown): HouseholdWriteFai
     && (error.serverCode === 'household_role_required' || error.serverCode === 'household_owner_required')) return 'role-required'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'http' && error.status === 409) {
     if (error.serverCode === 'household_full') return 'full'
@@ -73,6 +74,7 @@ export function classifyAcceptInviteFailure(error: unknown): AcceptInviteFailure
   if (!(error instanceof ApiError)) return 'general'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'http') {
     const known = error.serverCode ? ACCEPT_CODES.get(error.serverCode) : undefined

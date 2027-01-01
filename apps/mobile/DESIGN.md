@@ -161,7 +161,12 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
 - **Saves without an answer.** A save that ends without an answer may have arrived. A form that
   would add the same thing twice keeps what was typed, holds its save button and shows
   `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or
-  `FormBar`'s `saveCheck`). Setting a value can simply be saved again.
+  `FormBar`'s `saveCheck`). After a goal, portfolio, category, account or budget without an
+  answer, nothing else of its kind is created until its list has been read. The form shows what it
+  found and waits for the person to go on to another; opened again before that, it shows the same.
+  The next one reads the list again just before it is sent (`lost-create.ts`, `useLostCreate`).
+  Names tell the entries apart, except for budgets, which all begin with the same one: there any
+  new budget counts. Setting a value can simply be saved again.
 - **Wide screens.** At 1,024pt, move the same destinations to a 248pt rail. Centre phone
   content inside `layout.contentMaxWidth` (760pt) and account for the rail when positioning
   sheets. Use `pageColumn` in a padded scroll view or `paddedPageColumn` for a block with its
@@ -176,7 +181,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   its figure share a line, use `ListRow` or `useFigureRow`: with larger text the figure goes
   under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
   The five bottom tabs, and the labels of a segmented control, share the size their longest
-  label fits in (`useSharedLabelSize`).
+  label fits in (`useSharedLabelSize`). A header title shrinks until its words are whole, down to
+  its normal size (`useTitleFit`). So do form labels, section headings and buttons
+  (`useWholeWords`), where a form label takes the whole line first. From a font scale of 2, a
+  `Sheet`'s title and footer scroll with its content, so a field stays in view above the keyboard.
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
   navigation use 20pt with stroke 1.75, raised to 2 on the selected tab. Preserve brand marks,

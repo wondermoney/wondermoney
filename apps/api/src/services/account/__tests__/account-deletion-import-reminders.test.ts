@@ -9,6 +9,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Appuser } from '@entity/Appuser';
 import { ImportReminder } from '@entity/ImportReminder';
+import { KeyedRequest } from '@entity/KeyedRequest';
 import { TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { sweepTransactionImportSessions } from '@service/transaction-import/transaction-import-sweep';
 
@@ -28,6 +29,21 @@ describe('deleting an account', () => {
     await deleteWonderMoneyAccount(appuser, { adminEmail: vi.fn(), authAdmin: { deleteUser: vi.fn() }, now: new Date(), sentry: { captureException: vi.fn() } });
 
     const left = await db.em().fork().find(ImportReminder, {});
+    expect(left.map((row) => row.appuserKey.appuserKey)).toEqual([household.appuser.appuserKey]);
+  });
+
+  it('erases the keys of its requests and what they were answered at once, and no one else\'s', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const member = await addPartner(em, household);
+    const soon = new Date(Date.now() + 3_600_000);
+    for (const appuserKey of [household.appuser, member]) em.create(KeyedRequest, { answerBody: '{"goal":{}}', answerStatus: 201, appuserKey, claim: randomUUID(), claimedUntil: soon, expiresAt: soon, keyHash: 'a'.repeat(64), tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+
+    const appuser = await DI.em.findOneOrFail(Appuser, { appuserKey: member.appuserKey });
+    await deleteWonderMoneyAccount(appuser, { adminEmail: vi.fn(), authAdmin: { deleteUser: vi.fn() }, now: new Date(), sentry: { captureException: vi.fn() } });
+
+    const left = await db.em().fork().find(KeyedRequest, {});
     expect(left.map((row) => row.appuserKey.appuserKey)).toEqual([household.appuser.appuserKey]);
   });
 

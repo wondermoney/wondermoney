@@ -134,12 +134,12 @@ describe('mobile product i18n', () => {
     const pt = await initMobileI18n('pt-PT')
     const esI18n = await initMobileI18n('es')
     expect(enI18n.t('offlineAccount.manualContext')).toContain('not a real transaction')
-    expect(enI18n.t('offlineAccount.unknownMessage')).toContain('matching fields do not prove')
-    expect(enI18n.t('offlineAccount.errors.cancelled')).toContain('before it was sent')
+    expect(enI18n.t('offlineAccount.unknownMessage')).toContain('may be one you already had')
+    expect(enI18n.t('offlineAccount.errors.cancelled')).toContain("wasn't sent")
     expect(pt.t('offlineAccount.checkAccounts')).toBe('Consultar contas')
-    expect(pt.t('offlineAccount.errors.cancelled')).toContain('antes do envio')
+    expect(pt.t('offlineAccount.errors.cancelled')).toContain('não foi enviada')
     expect(esI18n.t('offlineAccount.errors.demo')).toContain('solo lectura')
-    expect(esI18n.t('offlineAccount.errors.cancelled')).toContain('antes del envío')
+    expect(esI18n.t('offlineAccount.errors.cancelled')).toContain('no se envió')
   })
 
   it('provides localized access, goal disclosure, stale recovery, and not-found copy', async () => {
@@ -213,13 +213,13 @@ describe('mobile product i18n', () => {
     const enI18n = await initMobileI18n('en')
     const pt = await initMobileI18n('pt-PT')
     const esI18n = await initMobileI18n('es')
-    expect(enI18n.t('portfolioCreate.noInference')).toContain('will not infer success')
+    expect(enI18n.t('portfolioCreate.noInference')).toContain('may be one you already had')
     expect(enI18n.t('portfolioSettings.descriptionCleared')).toBe('Remove the current description')
-    expect(enI18n.t('portfolioSettings.notAppliedMessage')).toContain('Acknowledge')
+    expect(enI18n.t('portfolioSettings.notAppliedMessage')).toContain('None of your changes were saved')
     expect(pt.t('portfolioSettings.confirm')).toBe('Confirmar alterações')
-    expect(pt.t('portfolioSettings.reconciliationFailed')).toContain('resultado seguro')
+    expect(pt.t('portfolioSettings.reconciliationFailed')).toContain('Ainda não se sabe')
     expect(esI18n.t('portfolioSettings.review')).toBe('Revisar cambios')
-    expect(esI18n.t('portfolioSettings.acknowledge')).toContain('no se aplicaron')
+    expect(esI18n.t('portfolioSettings.notAppliedMessage')).toContain('No se guardó ninguno')
   })
 
   it('keeps external-link and long More labels translated in every locale', async () => {
@@ -245,9 +245,9 @@ describe('mobile product i18n', () => {
     const enI18n = await initMobileI18n('en')
     const pt = await initMobileI18n('pt-PT')
     const esI18n = await initMobileI18n('es')
-    expect(enI18n.t('budgetAddCategory.reconciliation.duplicate-unknown')).toBe('The category state could not be confirmed. Refresh the current month again before starting any new attempt')
-    expect(pt.t('budgetAddCategory.reconciliation.duplicate-unknown')).toContain('Atualiza novamente o mês atual')
-    expect(esI18n.t('budgetAddCategory.reconciliation.duplicate-unknown')).toContain('Actualiza de nuevo el mes actual')
+    expect(enI18n.t('budgetAddCategory.reconciliation.duplicate-unknown')).toBe("It isn't known whether the category is in the budget. Refresh the month before you try again")
+    expect(pt.t('budgetAddCategory.reconciliation.duplicate-unknown')).toContain('Atualiza o mês antes')
+    expect(esI18n.t('budgetAddCategory.reconciliation.duplicate-unknown')).toContain('Actualiza el mes antes')
   })
 
   it.each([

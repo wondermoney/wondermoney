@@ -207,9 +207,10 @@ if (installChanged) {
 if (libraries.length > 0 || affectedOnly.some((pkg) => pkg.library)) {
   add(1, 'build:lib', { argv: ['pnpm', 'build:lib'], cwd: ROOT });
 }
+const sourcesOf = (pkg) => existing(pkg).filter((file) => CODE.test(file) || file.endsWith('.json')).map((file) => inPkg(pkg, file));
 for (const pkg of touched) {
   const label = `${pkg.name.replace('@wondermoney/', '')}: related tests`;
-  const sources = existing(pkg).filter((file) => CODE.test(file) || file.endsWith('.json')).map((file) => inPkg(pkg, file));
+  const sources = sourcesOf(pkg);
   if (pkg.tests === 'script') {
     if (pkg.scripts.test) add(1, `${pkg.name.replace('@wondermoney/', '')}: test`, cmd(pkg, ['pnpm', 'run', 'test']), covers(pkg, 'test'));
     continue;
@@ -225,6 +226,17 @@ for (const pkg of touched) {
       sources.includes('package.json') && pkg.scripts.test === 'vitest run' ? covers(pkg, 'test') : {});
   } else if (pkg.tests === 'jest') {
     add(1, label, cmd(pkg, ['pnpm', 'exec', 'jest', '--findRelatedTests', ...sources, '--passWithNoTests', `--maxWorkers=${env.maxWorkers}`]));
+  }
+}
+
+// The oracles (`*.oracle.ts`), which no `test` script loads: the related ones, and all of them when
+// a dependency changed, which can stop a file from loading.
+for (const pkg of [...touched, ...affectedOnly].filter((other) => other.scripts['test:oracles'])) {
+  const label = `${pkg.name.replace('@wondermoney/', '')}: oracles`;
+  if (FULL || affectedPackages.some((other) => other.name === pkg.name)) {
+    add(1, label, cmd(pkg, ['pnpm', 'run', 'test:oracles']), covers(pkg, 'test:oracles'));
+  } else if (sourcesOf(pkg).length > 0) {
+    add(1, label, cmd(pkg, ['pnpm', 'exec', 'vitest', 'related', '--run', '--passWithNoTests', '--config', 'vitest.oracle.config.ts', ...sourcesOf(pkg)]));
   }
 }
 

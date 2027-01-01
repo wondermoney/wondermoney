@@ -1,13 +1,18 @@
+"use client";
+
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import * as React from "react";
 
+import { useOpening } from "@/lib/hooks/use-opening";
 import { cn } from "@/lib/utils";
 
 import { CloseLabel } from "./close-label";
 import { InsideDialog } from "./inside-dialog";
 
-const Dialog = DialogPrimitive.Root;
+const Dialog = (props: React.ComponentProps<typeof DialogPrimitive.Root>) => (
+  <DialogPrimitive.Root {...props} onOpenChange={useOpening(props)} />
+);
 
 const DialogTrigger = DialogPrimitive.Trigger;
 

@@ -127,6 +127,28 @@ committed checkout. It starts and removes its own stack for each fixture.
 node scripts/qa/refresh.mjs capture --tasks '[{"fixture":"owner","journeys":["debt"],"profiles":["phone"]}]'
 ```
 
+### The failure issue
+
+Nothing waits for these captures, so the workflow reports a lasting failure in a GitHub issue.
+It opens one when a journey fails on the same profile in two `develop` runs in a row that
+captured it, edits the text after each run, comments only when the list changes and closes it
+once everything passes. A failure counts only if the retry failed too. Atlas stops at the first
+profile that fails, so the other one may be broken as well. A canceled run and a journey that
+was not captured change nothing.
+
+`setup` in the list means a run failed before or outside a journey, for example when a stack did
+not start or the build failed. The [native smoke tests](DEVICES.md#native-ci) have an issue of
+their own. If someone closes an issue while a journey still fails, the next run opens a new one.
+
+`scripts/qa/failure-issue.mjs` keeps the count in an artifact named `atlas-failures-web` or
+`atlas-failures-native`. To see what it would do for a run, without changing anything on GitHub:
+
+```sh
+gh run download RUN_ID --pattern 'atlas-results-*' --dir /tmp/results
+GITHUB_REPOSITORY=wondermoney/wondermoney GITHUB_RUN_ID=RUN_ID \
+  node scripts/qa/failure-issue.mjs web --results /tmp/results --state /tmp/state.json --dry-run
+```
+
 CI builds the web app once and every runner serves that build, so pages open without compiling.
 To do the same here, build first. `refresh.mjs` then uses the build by itself, and `up` needs
 `--built`. The build does not follow source changes: run it again after an edit, or delete

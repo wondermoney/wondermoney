@@ -33,6 +33,7 @@ const PAGE_KEYS = [
 
 const SHARED_KEYS = [
 	"eyebrow",
+	"disclosure",
 	"tableTitle",
 	"tableSubtitle",
 	"featureLabel",
@@ -90,6 +91,16 @@ describe("comparison pages", () => {
 				`correct the copy in all six locales where they changed, and set checked to the day you read them.`,
 		).toBeLessThanOrEqual(COMPARISON_STALE_AFTER_DAYS)
 		expect(age, `${routeId}: checked ${checked} is in the future`).toBeGreaterThanOrEqual(0)
+	})
+
+	it.each(COMPARISON_ROUTE_IDS)("%s dates a source on its own only when it was read after the rest", (routeId) => {
+		const { sources, checked } = getComparison(routeId)
+		for (const source of sources) {
+			if (source.checked === undefined) continue
+			expect(source.checked, source.url).toMatch(/^\d{4}-\d{2}-\d{2}$/u)
+			expect(source.checked > checked, `${source.url}: drop its date, the whole entry was checked since`).toBe(true)
+			expect(daysSinceChecked(source.checked, new Date()), source.url).toBeGreaterThanOrEqual(0)
+		}
 	})
 
 	it("counts the days since a check in whole UTC days", () => {

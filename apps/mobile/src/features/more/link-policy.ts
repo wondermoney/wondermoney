@@ -1,9 +1,9 @@
 import { isPrivateHttpHostname } from '@/lib/api/fetch-transport'
+import { type AppEnvironment, isAppEnvironment } from '@/lib/env/env'
 
 export const externalDestinations = {
   privacy: 'https://docs.wonder.money/about/privacy-policy',
   terms: 'https://docs.wonder.money/about/terms-of-service',
-  whatsNew: 'https://wondermoney.canny.io/changelog',
   // Where a person creates the one-time setup token Connect with SimpleFIN asks for.
   simplefinBridge: 'https://bridge.simplefin.org/',
   // Where a person ends a bank consent WonderMoney could not end itself.
@@ -39,16 +39,28 @@ export function selfHostingDocsUrl(locale: string): string {
   return selfHostingDocs[docsLanguage(locale)]
 }
 
-export type ApprovedEnvironment = 'local' | 'staging'
+/** The docs' page for each release. The Italian address shows the English pages under Italian navigation. */
+export const whatsNewDocs = {
+  en: `${helpDocs.en}/docs/whats-new`,
+  es: `${helpDocs.es}/docs/whats-new`,
+  it: `${helpDocs.it}/docs/whats-new`,
+  pt: `${helpDocs.pt}/docs/whats-new`,
+} as const
+
+export function whatsNewUrl(locale: string): string {
+  return whatsNewDocs[docsLanguage(locale)]
+}
+
 export type AppDisplayInfo = Readonly<{
   version: string
-  environment: ApprovedEnvironment
+  environment: AppEnvironment
 }>
 
 const approvedExternalDestinations = new Set<string>([
   ...Object.values(externalDestinations),
   ...Object.values(helpDocs),
   ...Object.values(selfHostingDocs),
+  ...Object.values(whatsNewDocs),
 ])
 const approvedVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
@@ -89,11 +101,11 @@ export function isExportDownloadDestination(candidate: string, apiBaseUrl: strin
   }
 }
 
-const SUPPORT_EMAIL = 'support@wonder.money'
+export const SUPPORT_EMAIL = 'support@wonder.money'
 
 export function buildSupportMailDestination(info: AppDisplayInfo): string | null {
   if (!approvedVersion.test(info.version)) return null
-  if (info.environment !== 'local' && info.environment !== 'staging') return null
+  if (!isAppEnvironment(info.environment)) return null
   const subject = encodeURIComponent('WonderMoney support')
   const body = encodeURIComponent(
     `App version: ${info.version}\nEnvironment: ${info.environment}`,
@@ -124,7 +136,7 @@ export function buildFeedbackMailDestination(
   feedback: { category: FeedbackCategory; message: string },
 ): string | null {
   if (!approvedVersion.test(info.version)) return null
-  if (info.environment !== 'local' && info.environment !== 'staging') return null
+  if (!isAppEnvironment(info.environment)) return null
   const trimmedMessage = feedback.message.trim()
   if (!trimmedMessage) return null
 

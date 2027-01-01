@@ -3,6 +3,8 @@ import { pathToFileURL } from 'node:url';
 
 import { z } from 'zod';
 
+import { scriptFailure } from '@app/database/utils/script-failure';
+
 /**
  * Scores a blind-labelled sample (see export-categoriser-eval-sample.ts and
  * categoriser-eval-page.html) into a precision-by-confidence-bucket table, in the
@@ -109,6 +111,6 @@ export async function main(argv: readonly string[] = process.argv.slice(2)) {
 
 const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
 if (executedAsScript) void main().catch((error: unknown) => {
-  console.error(error);
+  console.error(...scriptFailure(error, 'score-categoriser-eval failed:'));
   process.exitCode = 1;
 });

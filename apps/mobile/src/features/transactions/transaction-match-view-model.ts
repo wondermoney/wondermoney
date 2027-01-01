@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 import type { MatchTransactionDto } from './transaction-match-contract'
 import type { TransactionViewModel } from './transactions-view-model'
@@ -32,6 +32,7 @@ export function classifyMatchFailure(error: unknown): MatchFailure {
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'error'
   if (error.code === 'network') return 'network'
   if (error.serverCode === 'transaction_pending') return 'pending'
   if (error.serverCode === 'transaction_has_loan_repayment') return 'loan-repayment'

@@ -1,6 +1,7 @@
 import {
   buildWatchlistRows,
   selectLastClose,
+  selectPriceStatistics,
   formatAsOfTimestamp,
   formatDateOnly,
   formatScreenerMarketCap,
@@ -375,5 +376,20 @@ describe('selectLastClose', () => {
     expect(selectLastClose([point('2026-08-07', 110)])).toEqual({ close: 110, changePercent: null, date: '2026-08-07' })
     expect(selectLastClose([point('2026-08-06', 0), point('2026-08-07', 110)])?.changePercent).toBeNull()
     expect(selectLastClose([])).toBeNull()
+  })
+})
+
+describe('selectPriceStatistics', () => {
+  const point = (date: string, close: number | null, more: { high?: number; low?: number; volume?: number } = {}) => ({ adjClose: null, close, date, high: null, low: null, open: null, volume: null, ...more })
+
+  it('takes the range, the change and the volume from the days with a close', () => {
+    expect(selectPriceStatistics([
+      point('2026-08-07', 120, { high: 130, volume: 300 }), point('2026-08-05', 100, { low: 90, volume: 100 }), point('2026-08-06', null, { high: 999 }),
+    ])).toEqual({ averageVolume: 200, lastClose: 120, sessions: 2, yearChangePercent: expect.closeTo(20), yearHigh: 130, yearLow: 90 })
+  })
+
+  it('gives no volume or change it cannot work out, and nothing without a close', () => {
+    expect(selectPriceStatistics([point('2026-08-05', 0), point('2026-08-06', 5)])).toMatchObject({ averageVolume: null, yearChangePercent: null })
+    expect(selectPriceStatistics([point('2026-08-05', null)])).toBeNull()
   })
 })

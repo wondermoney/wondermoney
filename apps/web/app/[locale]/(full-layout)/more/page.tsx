@@ -28,7 +28,7 @@ import { useIsDemoProfile } from "@/lib/api/user/useProfile";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { useUser } from "@/lib/auth/user-context";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { docsHomeUrl } from "@/lib/docs-links";
+import { docsHomeUrl, getDocsLink } from "@/lib/docs-links";
 import { instanceConfig } from "@/lib/instance";
 
 const rowClass =
@@ -146,7 +146,7 @@ export default function MorePage() {
         <Destination
           icon={Lightbulb}
           label={t("whats-new")}
-          href="https://wondermoney.canny.io/changelog"
+          href={getDocsLink("whatsNew", locale)}
           external
         />
         <li>

@@ -57,7 +57,7 @@ describe('csrfOriginProtection', () => {
     runCsrfOriginProtection(req, next);
 
     expect(next).toHaveBeenCalledTimes(1);
-    expect(next.mock.calls[0]?.[0]).toMatchObject({ message: 'Invalid request origin' });
+    expect(next.mock.calls[0]?.[0]).toMatchObject({ code: 'request_origin_refused', message: 'Invalid request origin', status: 403 });
   });
 
   it('allows cookie-authenticated writes from allowed origins', () => {

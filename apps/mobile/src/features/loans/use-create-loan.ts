@@ -5,6 +5,7 @@ import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { loanCreateEndpoint, loanCreateWriteSchema, loansEndpoint, type LoanCreateWrite } from './loans-contract'
@@ -27,6 +28,7 @@ export function useCreateLoan() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateLoan requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const refresh = () => {
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId) }),
@@ -43,9 +45,10 @@ export function useCreateLoan() {
     networkMode: 'always',
     mutationFn: (value: LoanCreateWrite) => {
       const body = loanCreateWriteSchema.parse(value)
-      return runtime.apiClient.write(loanCreateEndpoint, {
+      return keyedWrite(runtime.apiClient, loanCreateEndpoint, {
         body,
         commit: refresh,
+        lists: [loansKey(runtime.epochId)],
       })
     },
     onError: (error) => {

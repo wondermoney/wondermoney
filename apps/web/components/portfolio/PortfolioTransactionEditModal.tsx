@@ -34,6 +34,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { Button } from "../ui/button";
 import { ComboBoxForm } from "../ui/combobox";
@@ -103,6 +104,29 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
     .superRefine(validateTradeAmounts(t));
 
 type FormProps = z.infer<ReturnType<typeof createFormSchema>>;
+
+/** A trade as it is saved. What is in one group belongs together, and is sent together. */
+interface SavedTrade {
+  /**
+   * What was traded and at what price. The API works the total and the exchange rate out of
+   * these, so one sent alone would be combined with what someone else has made of the others.
+   */
+  amounts: {
+    quantity: number;
+    unitPrice: number;
+    settlementCurrencyId: string;
+    originalUnitPrice: number | null;
+    originalCurrencyId: string | null;
+    /** Only of a savings certificate's redemption; null when it was never given. */
+    amountReceived?: number | null;
+  };
+  broker: { brokerId: number | null };
+  date: { transactionDate: string };
+  fee: { feeAmount: number | null; feeCurrencyId: string | null };
+  notes: { notes: string | null };
+  /** Buy or sell. The API signs the quantity by it, whichever quantity it holds. */
+  type: { financialTransactionTypeId: string };
+}
 
 const TRADE_TYPE_NAMES = new Set(["BUY", "SELL"]);
 
@@ -205,6 +229,36 @@ const PortfolioTransactionEditModal = (
   const enableOriginalCurrency = useWatch({ control, name: "addOriginalCurrency" });
 
   const savedDate = new Date(data.transactionDate);
+  const saved = useSavedValue<SavedTrade>({
+    amounts: {
+      quantity: isSavingsCertificateSymbol(data.ticker)
+        ? savedPrincipal
+        : Number(data.quantity),
+      unitPrice: Number(data.unitPrice),
+      settlementCurrencyId: data.settlementCurrencyId.toString(),
+      originalUnitPrice: hasOriginalCurrency
+        ? Number(data.originalUnitPrice)
+        : null,
+      originalCurrencyId: hasOriginalCurrency
+        ? (data.originalCurrencyId?.toString() ?? null)
+        : null,
+      // A sale is stored with a negative quantity.
+      ...(isSavingsCertificateSymbol(data.ticker) &&
+        Number(data.quantity) < 0 && {
+          amountReceived: savedAmount === savedPrincipal ? null : savedAmount,
+        }),
+    },
+    broker: { brokerId: data.brokerId ?? null },
+    date: { transactionDate: savedDate.toISOString() },
+    fee: {
+      feeAmount: hasFees ? feeAmount : null,
+      feeCurrencyId: hasFees ? (data.feeCurrencyId?.toString() ?? null) : null,
+    },
+    notes: { notes: data.notes || null },
+    type: {
+      financialTransactionTypeId: data.financialTransactionTypeId.toString(),
+    },
+  });
   /** The date saved with the trade while it stays on its day, else the new day's. */
   const savedOrMovedDate = (picked: Date) => {
     const moved = tradeDateOfDay(picked);
@@ -238,48 +292,54 @@ const PortfolioTransactionEditModal = (
   });
 
   const onSubmit: SubmitHandler<FormProps> = async (formData: any) => {
-    const body: Record<string, any> = {
-      ...(isRedemption
-        ? { amountReceived: formData.amountReceived ?? null }
-        : {}),
-      quantity: formData.quantity,
-      unitPrice: formData.unitPrice,
-      financialTransactionTypeId: formData.financialTransactionTypeId,
-      // The amount received is in euros. With none given, an old redemption keeps its currency.
-      settlementCurrencyId:
-        (isRedemption && formData.amountReceived != null
-          ? euroCurrencyId
-          : undefined) ?? formData.settlementCurrencyId,
-      brokerId: formData.brokerId
-        ? Number.parseInt(formData.brokerId, 10)
-        : null,
-      notes: formData.notes || null,
+    const trade: SavedTrade = {
+      amounts: {
+        quantity: formData.quantity,
+        unitPrice: formData.unitPrice,
+        // The amount received is in euros. With none given, an old redemption keeps its currency.
+        settlementCurrencyId:
+          (isRedemption && formData.amountReceived != null
+            ? euroCurrencyId
+            : undefined) ?? formData.settlementCurrencyId,
+        originalUnitPrice: formData.addOriginalCurrency
+          ? formData.originalUnitPrice
+          : null,
+        originalCurrencyId: formData.addOriginalCurrency
+          ? formData.originalCurrencyId
+          : null,
+        ...(isRedemption && {
+          amountReceived: formData.amountReceived ?? null,
+        }),
+      },
+      broker: {
+        brokerId: formData.brokerId
+          ? Number.parseInt(formData.brokerId, 10)
+          : null,
+      },
+      // The date saved with the trade, unless it was moved to another day.
+      date: {
+        transactionDate: savedOrMovedDate(formData.transactionDate).toISOString(),
+      },
+      fee: {
+        feeAmount: formData.hasFees ? formData.feeAmount : null,
+        feeCurrencyId: formData.hasFees ? (formData.feeCurrencyId ?? null) : null,
+      },
+      notes: { notes: formData.notes || null },
+      type: { financialTransactionTypeId: formData.financialTransactionTypeId },
     };
-
-    // Sent only when it was moved to another day, so saving anything else keeps the stored date.
-    const transactionDate = savedOrMovedDate(formData.transactionDate);
-    if (transactionDate.getTime() !== savedDate.getTime()) {
-      body.transactionDate = transactionDate.toISOString();
-    }
-
-    if (formData.hasFees) {
-      body.feeAmount = formData.feeAmount;
-      body.feeCurrencyId = formData.feeCurrencyId;
-    } else {
-      body.feeAmount = null;
-      body.feeCurrencyId = null;
-    }
-
-    if (formData.addOriginalCurrency) {
-      body.originalUnitPrice = formData.originalUnitPrice;
-      body.originalCurrencyId = formData.originalCurrencyId;
-    } else {
-      body.originalUnitPrice = null;
-      body.originalCurrencyId = null;
+    // Only what the person changed is sent (`useSavedValue`): a save puts back nothing that
+    // someone else changed since the form was opened.
+    const body = Object.assign(
+      {},
+      ...Object.values(changesFrom(saved.known, trade)),
+    );
+    if (Object.keys(body).length === 0) {
+      closeModal();
+      return;
     }
 
     try {
-      await updateMutation.mutateAsync(
+      await saved.save(trade, () => updateMutation.mutateAsync(
         {
           portfolioId: data.portfolioId,
           transactionId: data.transactionId,
@@ -311,7 +371,7 @@ const PortfolioTransactionEditModal = (
             );
           },
         },
-      );
+      ));
     } catch {
       // Error toast is handled by the mutation callback above.
     }

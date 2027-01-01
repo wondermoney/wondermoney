@@ -70,9 +70,10 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
   const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
   // Rounded before the formatters divide by 100: 4.85 / 100 is a little under 0.0485, and web's holding page formats the points undivided.
-  const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(roundHalfUp(value, 1), locale, { maximumFractionDigits: 1 })
+  const percent = (value: number) => formatPercentagePoints(roundHalfUp(value, 1), locale, { maximumFractionDigits: 1 })
 
-  const gainText = holding.gain === null ? t('holdingDetail.unavailable') : `${holding.gain > 0 ? '+' : ''}${money(holding.gain)} · ${percent(holding.gainPercent)}`
+  // What cost nothing has a gain, but not in percent.
+  const gainText = holding.gain === null ? t('holdingDetail.unavailable') : `${holding.gain > 0 ? '+' : ''}${money(holding.gain)}${holding.gainPercent === null ? '' : ` · ${percent(holding.gainPercent)}`}`
   const realizedGain = holding.realizedGain ?? null
   const toneOf = (amount: number | null) => (amount === null ? 'muted' : amount > 0 ? 'success' : amount < 0 ? 'destructive' : 'default') as 'muted' | 'success' | 'destructive' | 'default'
   const leads = [

@@ -23,20 +23,21 @@ export interface CreateCategoryResponse {
 const useCreateCategory = () => {
   return useAdditiveMutation({
     lists: [["categories"]],
-    mutationFn: ({
-      name,
-      icon,
-      color,
-      parentCategoryKey,
-      countsAsSpending,
-    }: CreateCategoryRequest) =>
-      api.post<CreateCategoryResponse>(`/v1/category`, {
+    mutationFn: (
+      {
         name,
         icon,
         color,
         parentCategoryKey,
         countsAsSpending,
-      }),
+      }: CreateCategoryRequest,
+      keyed,
+    ) =>
+      api.post<CreateCategoryResponse>(
+        `/v1/category`,
+        { name, icon, color, parentCategoryKey, countsAsSpending },
+        keyed,
+      ),
   });
 };
 

@@ -3,8 +3,10 @@ import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { createManualTransactionEndpoint, type FrozenManualTransaction } from './manual-transaction-contract'
+import { transactionsRootKey } from './query-keys'
 import { refreshAfterTransactionChange } from './transaction-changes'
 
 export type ManualTransactionFailure = 'unknown' | 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'validation' | 'charged-amount' | 'cancelled'
@@ -31,6 +33,7 @@ export function useCreateManualTransaction(entryPoint?: 'onboarding') {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateManualTransaction requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const dispatched = useRef(false)
 
   const mutation = useMutation({
@@ -40,7 +43,8 @@ export function useCreateManualTransaction(entryPoint?: 'onboarding') {
       if (dispatched.current) throw new Error('This reviewed transaction has already been submitted.')
       dispatched.current = true
       try {
-        return await runtime.apiClient.write(createManualTransactionEndpoint(frozen.accountId), {
+        return await keyedWrite(runtime.apiClient, createManualTransactionEndpoint(frozen.accountId), {
+          lists: [transactionsRootKey(runtime.epochId)],
           body: entryPoint ? { ...frozen.payload, entryPoint } : frozen.payload,
           commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'added') },
         })

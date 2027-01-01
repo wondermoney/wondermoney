@@ -39,6 +39,16 @@ describe('account shares', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('reads the sharing kept from an earlier visit again on opening', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+    client.setQueryData(['account', 8, 12, 'shares'], { ...shares, isPrivate: false })
+    mockRead.mockResolvedValue(shares)
+    const hook = await renderHook(() => useAccountShares(12), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> })
+    await waitFor(() => expect(hook.result.current.data).toEqual(shares))
+    expect(mockRead).toHaveBeenCalledTimes(1)
+    await hook.unmount(); client.clear()
+  })
+
   it('reads a 404 as an older server without the route', async () => {
     const { client, wrapper } = setup()
     mockRead.mockRejectedValue(new ApiError('http', 404))
@@ -89,6 +99,8 @@ describe('account shares', () => {
     expect(classifyAccountSharingFailure(new ApiError('http', 400))).toBe('invalid')
     expect(classifyAccountSharingFailure(new ApiError('http', 404))).toBe('not-found')
     expect(classifyAccountSharingFailure(new ApiError('network'))).toBe('network-ambiguous')
+    expect(classifyAccountSharingFailure(new ApiError('invalid-response'))).toBe('network-ambiguous')
+    expect(classifyAccountSharingFailure(new ApiError('http', 502))).toBe('network-ambiguous')
     expect(classifyAccountSharingFailure(new Error('boom'))).toBe('general')
   })
 })

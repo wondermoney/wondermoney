@@ -20,7 +20,7 @@ let mockRole: 'member' | 'viewer' | 'pending' = 'member'
 jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({ data: { viewerAppuserKey: 2, members: [{ appuserKey: 2, role: mockRole }] } }) }))
 jest.mock('./use-budgets', () => ({ useBudgets: () => mockUseBudgets() }))
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleConfirmed: mockRole !== 'pending', readOnly: mockRole === 'viewer' }),
+  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: mockRole !== 'pending', refetch: jest.fn(), readOnly: mockRole === 'viewer' }),
 }))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: (...args: unknown[]) => mockUseBudgetMonth(...args) }))
 jest.mock('./use-budget-year', () => ({ useBudgetYear: () => ({ data: undefined, refetch: jest.fn() }) }))

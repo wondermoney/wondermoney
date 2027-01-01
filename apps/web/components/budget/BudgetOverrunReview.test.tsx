@@ -479,7 +479,7 @@ test("moves a monthly plan in one request, with a stale snapshot requiring anoth
   });
   await user.click(submit());
   await screen.findByText(messages.budgetMove.stale);
-  assert.deepEqual(state.move.mock.calls, [
+  assert.deepEqual(state.move.mock.calls.map((call) => call.slice(0, 2)), [
     [
       `/v1/budget/${data.budget.budgetKey}/2027/1/move`,
       {
@@ -671,6 +671,10 @@ test("a move that never arrived says that nothing moved, and can be sent again",
   await user.click(submitMove());
   await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
   assert.deepEqual(plans, { groceries: 104, lunch: 596 });
+  // The same request with the same key, should the first one arrive after all.
+  const [first, second] = state.move.mock.calls;
+  assert.ok(first![2].headers["Idempotency-Key"]);
+  assert.deepEqual(second, first);
 });
 
 test("while the month can't be read, a lost move is not sent again", async () => {

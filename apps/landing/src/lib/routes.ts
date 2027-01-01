@@ -954,6 +954,14 @@ const ROUTE_SLUGS = {
 		de: "beste-budget-apps-europa",
 		it: "migliori-app-budget-europa",
 	},
+	pageSelfHostedApps: {
+		pt: "apps-financas-alojamento-proprio",
+		en: "self-hosted-personal-finance-apps",
+		es: "apps-finanzas-personales-autoalojadas",
+		fr: "applis-finances-personnelles-auto-hebergees",
+		de: "selbst-gehostete-finanz-apps",
+		it: "app-finanza-personale-self-hosted",
+	},
 	compareActualBudget: {
 	
 		pt: "wondermoney-vs-actual-budget",
@@ -1025,6 +1033,38 @@ const ROUTE_SLUGS = {
 		fr: "wondermoney-vs-lunch-money",
 		de: "wondermoney-vs-lunch-money",
 		it: "wondermoney-vs-lunch-money",
+	},
+	compareGhostfolio: {
+		pt: "wondermoney-vs-ghostfolio",
+		en: "wondermoney-vs-ghostfolio",
+		es: "wondermoney-vs-ghostfolio",
+		fr: "wondermoney-vs-ghostfolio",
+		de: "wondermoney-vs-ghostfolio",
+		it: "wondermoney-vs-ghostfolio",
+	},
+	compareGnucash: {
+		pt: "wondermoney-vs-gnucash",
+		en: "wondermoney-vs-gnucash",
+		es: "wondermoney-vs-gnucash",
+		fr: "wondermoney-vs-gnucash",
+		de: "wondermoney-vs-gnucash",
+		it: "wondermoney-vs-gnucash",
+	},
+	compareToshl: {
+		pt: "wondermoney-vs-toshl",
+		en: "wondermoney-vs-toshl",
+		es: "wondermoney-vs-toshl",
+		fr: "wondermoney-vs-toshl",
+		de: "wondermoney-vs-toshl",
+		it: "wondermoney-vs-toshl",
+	},
+	compareSpendee: {
+		pt: "wondermoney-vs-spendee",
+		en: "wondermoney-vs-spendee",
+		es: "wondermoney-vs-spendee",
+		fr: "wondermoney-vs-spendee",
+		de: "wondermoney-vs-spendee",
+		it: "wondermoney-vs-spendee",
 	},
 	toolChildcare: {
 	
@@ -1108,6 +1148,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageSavingsGuide",
 	"guideMoneyCheckin",
 	"pageBestBudgetingApps",
+	"pageSelfHostedApps",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the
@@ -1236,6 +1277,10 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareFinary",
 	"compareSure",
 	"compareLunchMoney",
+	"compareGhostfolio",
+	"compareGnucash",
+	"compareToshl",
+	"compareSpendee",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]
@@ -1294,6 +1339,12 @@ const SECTION_PAGE_IDS = {
 } as const
 
 export type PageId = RouteId | (typeof SECTION_PAGE_IDS)[keyof typeof SECTION_PAGE_IDS]
+
+/** Every id `pageIdForPathname` can give, and so every id a store link can carry. */
+export const PAGE_IDS: ReadonlyArray<PageId> = [
+	...(Object.keys(ROUTE_SLUGS) as RouteId[]),
+	...Object.values(SECTION_PAGE_IDS),
+]
 
 let pageIdByPath: Map<string, PageId> | undefined
 

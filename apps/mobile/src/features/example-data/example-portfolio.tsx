@@ -31,7 +31,7 @@ export function ExamplePortfolio() {
       <PageHeader title={t('navigation.portfolio')} />
       {figures ? <PortfolioLead count={figures.portfolioCount} figures={figures} locale={locale} />
         : portfolio.isError ? <ExampleError onRetry={() => void portfolio.refetch()} /> : <RowsSkeleton label={t('portfolioSections.loading')} rows={3} />}
-      {holdings.isError ? <ExampleError onRetry={() => void holdings.refetch()} /> : (
+      {holdings.isError && !holdings.data ? <ExampleError onRetry={() => void holdings.refetch()} /> : (
         <PortfolioPositionsSection
           allocation={rows ? { status: 'loaded', data: allocationOf(rows) } : undefined}
           holdings={rows ? { status: 'loaded', data: rows } : { status: 'loading' }}

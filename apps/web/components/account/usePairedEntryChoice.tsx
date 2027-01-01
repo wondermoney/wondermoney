@@ -22,6 +22,8 @@ import {
   type AddedEntryReply,
   addedEntryTexts,
 } from "@/lib/account/added-entry-question";
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
+import type { Transaction } from "@/lib/api/account/useTransactions";
 import { cn } from "@/lib/utils";
 import { formatLocaleNumberInput, parseAmountInput } from "@/lib/utils/number";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
@@ -38,8 +40,10 @@ type Asked = {
  * Only the server knows whether an entry added with a transfer would be left behind, or can't take the
  * payment's new amount. `run` saves, and when the server asks, asks the person and saves again: with
  * `choice` after an undo, with `reply` after a new amount. Null when they cancelled, and nothing was saved.
+ *
+ * `payments` are the rows the request is about: with one payment among them, the question names its amount.
  */
-export function usePairedEntryChoice() {
+export function usePairedEntryChoice(payments: readonly Transaction[] = []) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const run = async <T,>(
     save: (choice?: Choice, reply?: AddedEntryReply) => Promise<T>,
@@ -81,6 +85,7 @@ export function usePairedEntryChoice() {
         <Question
           key={asked.about?.question}
           about={asked.about}
+          transfer={onlyTransfer(payments)}
           onAnswer={asked.answer}
         />
       )}
@@ -89,13 +94,24 @@ export function usePairedEntryChoice() {
   return { dialog, run };
 }
 
+/** The one payment an undo or a deletion asks about, when there is only one. */
+function onlyTransfer(payments: readonly Transaction[]) {
+  if (payments.length === 1) return payments[0];
+  const transfers = payments.filter(
+    (row) => row.transactionTypeKey?.name === "TRANSFER_OUT",
+  );
+  return transfers.length === 1 ? transfers[0] : undefined;
+}
+
 const UNDO: AddedEntryAnswer[] = ["keep", "delete"];
 
 function Question({
   about,
+  transfer,
   onAnswer,
 }: {
   about: AddedEntryQuestion | null;
+  transfer?: Transaction;
   onAnswer: (answer: Answer) => void;
 }) {
   const t = useTranslations();
@@ -123,7 +139,14 @@ function Question({
                 entry: formatCurrency(about.entry.amount, about.entry.currency),
                 payment: formatCurrency(about.payment.amount, about.payment.currency),
               })
-            : tt("pairDescription")}
+            : transfer
+              ? tt("pairDescriptionOne", {
+                  amount: formatCurrency(
+                    Math.abs(effectiveAmount(transfer)),
+                    transfer.settlementCurrencyKey.code,
+                  ),
+                })
+              : tt("pairDescription")}
         </AlertDialogDescription>
       </AlertDialogHeader>
       {needsReceived && (

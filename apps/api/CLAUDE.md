@@ -43,6 +43,12 @@ need only the database settings, not the app's secrets.
   in `src/database/seeders/`. Shipped migrations are immutable.
 - **Refusals.** A message a migration raises with SQLSTATE `P0001` is printed when the API starts,
   so it says what to do and never holds a value from a row.
+- **Locks.** At API start a migration waits 3 s for a lock, rolls back and tries again, 10 times in
+  all (`src/database/migration-lock-limit.ts`), so requests aren't queued behind it for long. One
+  that opts out of its transaction (`isTransactional()` false, for `create index concurrently`)
+  gets neither the limit nor a second try. SQL in a migration never catches `others` or
+  `lock_not_available`: that swallows the timeout, and the migration is recorded with a step
+  missing. A setting of its own uses `set local`, not `set`, which would stay on the connection.
 - **Baseline.** `Migration20261025000000` creates the whole schema; it replaced the original
   chain of 128 migrations. `src/migrate.ts` runs it on an empty database and only *records* it
   on one that ran the whole original chain (the hosted staging and production databases). A
@@ -295,9 +301,11 @@ Every integration is optional and fails closed: unconfigured, its feature report
 - **Market data** goes through one registry (`services/market-data/registry.ts`) over the ordered
   `MARKET_DATA_PROVIDERS` (default `eodhd,yahoo`; `stooq` and `coingecko` are opt-in for operators). It
   falls through per capability and per symbol, and stored prices record their `source`.
-  **Yahoo Finance** provides the two ticker reports. `company_report` stores the combined answer
-  per symbol in PostgreSQL. `services/market-data/company-reports.ts` reuses it for 12 hours
-  and serves the last good answer on failure. The worker schedules traded and watchlisted
+  **Yahoo Finance** provides a ticker's statements, earnings, key figures and profile in one
+  request. `company_report` stores the combined answer per symbol in PostgreSQL.
+  `services/market-data/company-reports.ts` reuses it for 12 hours, keeps the saved parts a new
+  reply lacks (with their own date, `keptSince`) and serves the last good answer on failure.
+  The worker schedules traded and watchlisted
   symbols at 04:15 UTC daily and checks for pending work every five minutes. It retries after
   15 minutes, one hour and four hours, respecting longer provider delays. Other symbols load
   on demand. Omit `yahoo` from an explicit list on both processes to disable reports.
@@ -373,6 +381,11 @@ Every integration is optional and fails closed: unconfigured, its feature report
   through its foreign keys (`services/privacy/row-erasure.ts`), so a new table with a `tenant_key`
   is erased with it; the erasure refuses, and deletes nothing, when a row of another household
   would be touched. A new kind of personal data with a stated retention gets a step there.
+- **Request keys.** A client that may send an add twice sends an `Idempotency-Key`; the route has
+  `savedOnce(...)` in front of its handler (`middleware/request-key.ts`), which saves the key and the
+  answer in the handler's transaction. Every new `POST` under `/v1` gets it or a reason in
+  `WITHOUT_A_KEY` (`src/__tests__/request-key-routes.http.test.ts`), which fails until it has one.
+  Inside such a handler, work outside the database goes in `afterCommit` (`database/after-commit.ts`).
 
 ## Deploys
 
@@ -454,5 +467,6 @@ optimization project.
 - Oracle files: `src/**/*.oracle.ts`. Gap check:
   `pnpm --filter @wondermoney/api oracles`. The package is installed hoisted, so the skill
   paths above are from the repository root.
+- CI runs them with `pnpm test:oracles`; use the gap check when you work on an oracle.
 
 <!-- END @tanstack/oracles -->

@@ -17,6 +17,8 @@ savings:
     - apps/web/app/[locale]/(full-layout)/goals/[goalKey]/page.tsx
     - apps/mobile/src/app/(app)/goals/[goalId].tsx
     - apps/mobile/src/app/(app)/goals/create.tsx
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
     - apps/mobile/src/lib/navigation/discard-guard.ts
 goal-contribution:
   title: Review a savings goal contribution

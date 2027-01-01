@@ -9,7 +9,7 @@ import type { CategoryViewModel } from '@/features/categories/categories-view-mo
 import type { HouseholdResponseDto } from '@/features/household/household-contract'
 import { amountToUnits, decimalToUnits, formatUnitsForInput, smallestAmount, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 
@@ -428,6 +428,7 @@ export function classifyGroupFailure(error: unknown): ExpenseGroupFailure {
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'error'
   if (error.code === 'network') return 'network'
   if (error.code !== 'http') return 'error'
   const known = error.serverCode ? SERVER_FAILURES[error.serverCode] : undefined

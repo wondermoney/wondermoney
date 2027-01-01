@@ -21,7 +21,7 @@ const SENSITIVE_KEY_PATTERNS = [
   /token/i,
 ];
 
-const REDACTED_KEYS = ['authorization', 'cookie', 'apiKey', 'api_key', 'apikey', 'creditCard', 'cvv', 'email', 'iban', 'account', 'accountId', 'accountNumber', 'billingId', 'captcha', 'password', 'privateKey', 'secret', 'token', 'vat'] as const;
+const REDACTED_KEYS = ['authorization', 'cookie', 'apiKey', 'api_key', 'apikey', 'creditCard', 'cvv', 'email', 'iban', 'idempotencyKey', 'account', 'accountId', 'accountNumber', 'billingId', 'captcha', 'password', 'privateKey', 'secret', 'token', 'vat'] as const;
 
 const SAFE_QUERY_KEYS = new Set(['direction', 'limit', 'offset', 'order', 'page', 'sort']);
 

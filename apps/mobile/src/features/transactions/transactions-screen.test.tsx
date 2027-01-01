@@ -474,6 +474,14 @@ describe('TransactionsScreen', () => {
   })
 
   describe('edit amount', () => {
+    /** Cancel on a changed transaction, and "Discard changes" to what it asks. */
+    const cancelAndDiscard = async (view: View) => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _message, buttons) => buttons?.find(({ style }) => style === 'destructive')?.onPress?.())
+      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      expect(alert).toHaveBeenCalledTimes(1)
+      alert.mockRestore()
+    }
+
     it('saves a corrected manual date without resubmitting its amount', async () => {
       const { view, editAmount, i18n } = await renderLoaded([{ ...transactionFixture, dateEditable: true }])
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
@@ -641,7 +649,7 @@ describe('TransactionsScreen', () => {
       const message = view.getByText('The selected transactions could not be changed. Try again')
       expect(around(message, { role: 'button', name: 'Save amount' }).queryByRole('button', { name: /^Date range,/ })).toBeNull()
 
-      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      await cancelAndDiscard(view)
       expect(view.queryByText('The selected transactions could not be changed. Try again')).toBeNull()
     })
 
@@ -786,7 +794,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
       await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
       await fireEvent.changeText(view.getByLabelText('Transaction amount'), '1')
-      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      await cancelAndDiscard(view)
       expect(editAmount).not.toHaveBeenCalled()
       expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
       expect(view.queryByLabelText('Transaction description')).not.toBeOnTheScreen()
@@ -1247,6 +1255,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.press(view.getByRole('checkbox', { name: 'Work' }))
       await fireEvent.press(view.getByRole('button', { name: 'Save tags' }))
       expect(extra.onSetTags).toHaveBeenCalledWith(41, [5, 6])
+      expect(view.queryByRole('button', { name: 'Save tags' })).toBeNull()
     })
 
     it('keeps the picker open with the reason when the change is refused', async () => {

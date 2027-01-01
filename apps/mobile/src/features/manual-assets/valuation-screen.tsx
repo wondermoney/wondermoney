@@ -131,7 +131,7 @@ export function ValuationScreen({ assetName, correcting = false, currency, start
           </FormGroup>
           {/* About recording a value: a correction onto another valuation's date is refused, not swapped in. */}
           {correcting ? null : <Text tone="muted" variant="meta">{t('manualAssetValuation.description')}</Text>}
-          {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>

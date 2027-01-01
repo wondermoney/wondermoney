@@ -7,7 +7,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -45,11 +45,14 @@ export type PortfolioImportPhase =
       columns: string[]
       canAskAi: boolean
       initial?: PortfolioImportColumnMappingWrite
+      /** The mapping as the file was matched; `initial` is the person's own once the API refused it. */
+      matched?: PortfolioImportColumnMappingWrite
       matchProblem?: ColumnMatchProblem
       invalid?: boolean
       matchRetried?: boolean
     }
-  | { phase: 'review'; preview: PortfolioImportPreviewDto }
+  /** `confirmUnsent`: the last confirm never left the phone. */
+  | { phase: 'review'; preview: PortfolioImportPreviewDto; confirmUnsent?: true }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
   | {
@@ -248,7 +251,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     if (columns.length >= 2 || (initial && suggestion?.mappingSource === 'llm')) {
       // Never silently accept a model's trade direction or currency.
       setState({
-        phase: 'columns', initial, canAskAi: canAskAi && !initial,
+        phase: 'columns', initial, matched: initial, canAskAi: canAskAi && !initial,
         columns: columns.length ? columns : Object.values(initial?.columnMapping ?? {}).filter((v): v is string => !!v),
         matchRetried: retry?.matchProblem !== undefined,
         matchProblem: suggestion?.aiNotUsedReason ?? (retry && !initial ? 'match_failed' : undefined),
@@ -418,7 +421,10 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         if (!TERMINAL_FAILURE_STATUSES.has(final.status)) funnelRef.current?.failed({ reason: 'unknown' })
       }
     } catch (error) {
-      if (['general', 'network'].includes(classifyFailure(error))) setState({ phase: 'failed', reason: 'commitPending' })
+      if (isUnsentWrite(error)) {
+        startedConfirmFor.current = null
+        setState({ phase: 'review', preview: state.preview, confirmUnsent: true })
+      } else if (['general', 'network'].includes(classifyFailure(error))) setState({ phase: 'failed', reason: 'commitPending' })
       else fail(error)
       recordRequestFailed(funnelRef.current, error, 'commit')
     }

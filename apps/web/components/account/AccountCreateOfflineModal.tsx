@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -104,13 +104,16 @@ const AccountAddOfflineModal = ({
 
   const queryClient = useQueryClient();
   const createOfflineAccountMutation = useCreateOfflineAccount();
+  const accountsBefore = useRef<GetAccountsResponse["accounts"]>(undefined);
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     clearErrors("root");
-    // The create answers no body: the new account is the one the list did not have before.
-    const accountsBefore = queryClient.getQueryData<GetAccountsResponse>([
-      "accounts",
-    ])?.accounts;
+    // The create answers no body: the new account is the one the list did not have before. Read
+    // since a lost answer, the list may have it already.
+    if (!isSaveUnconfirmedError(createOfflineAccountMutation.error))
+      accountsBefore.current = queryClient.getQueryData<GetAccountsResponse>([
+        "accounts",
+      ])?.accounts;
     const accountData = {
       ...data,
       financialInstitutionId: data.financialInstitutionId,
@@ -127,7 +130,7 @@ const AccountAddOfflineModal = ({
             onSuccess: () =>
               onSuccess?.(
                 findCreatedAccount(
-                  accountsBefore,
+                  accountsBefore.current,
                   queryClient.getQueryData<GetAccountsResponse>(["accounts"])
                     ?.accounts,
                 ),
@@ -181,7 +184,7 @@ const AccountAddOfflineModal = ({
       <Form {...methods}>
         <form
           className="w-full space-y-6"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
           id="add-offline-modal"
         >
           <FormField

@@ -144,6 +144,25 @@ test('a new screen name alone runs no database tests, and still checks the API',
   assert.equal(scope('schedule').api_db, 'true')
 })
 
+test('the oracles run whenever the API, packages/shared or the lockfile changes', (t) => {
+  const { commit, scope } = fixture(t)
+  for (const path of ['apps/api/src/utils/money.ts', 'packages/shared/lib/import/amount.ts', 'pnpm-lock.yaml']) {
+    commit(path)
+    for (const event of ['pull_request', 'merge_group']) assert.equal(scope(event).api, 'true', `${path} ${event}`)
+  }
+  const { run, ...step } = jobs.api.steps.find(({ name }) => name === 'Oracles')
+  assert.deepEqual(step, { name: 'Oracles', if: "needs.changes.outputs.api == 'true'" })
+  // An oracle file that no config includes would never run.
+  const configs = { 'apps/api': ['src', /^pnpm run test:oracles/m], 'packages/shared': ['tests', /^pnpm --filter @wondermoney\/shared run test:oracles/m] }
+  const files = execFileSync('git', ['ls-files', '*.oracle.ts'], { cwd: root, encoding: 'utf8' }).trim().split('\n')
+  for (const [dir, [folder, command]] of Object.entries(configs)) {
+    assert.ok(files.some((file) => file.startsWith(`${dir}/${folder}/`)), dir)
+    assert.ok(readFileSync(join(root, dir, 'vitest.oracle.config.ts'), 'utf8').includes(`include: ['${folder}/**/*.oracle.ts']`), dir)
+    assert.match(run, command)
+  }
+  assert.deepEqual(files.filter((file) => !Object.entries(configs).some(([dir, [folder]]) => file.startsWith(`${dir}/${folder}/`))), [])
+})
+
 test('files that another package reads run that check', (t) => {
   const { commit, scope } = fixture(t)
   commit('docs/user-journeys.md')

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { activityCalendarFilters } from './portfolio-activity-toolbar'
 import {
@@ -37,6 +38,7 @@ export function useCreatePortfolioTransaction(portfolioId: number) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreatePortfolioTransaction requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const refresh = () => {
     void queryClient.invalidateQueries({
       predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId),
@@ -49,8 +51,9 @@ export function useCreatePortfolioTransaction(portfolioId: number) {
     mutationFn: (draft: PortfolioTransactionCreateDraft) => {
       if (!isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
       const body = freezePortfolioTransactionCreate(draft)
-      return runtime.apiClient.write(createCreatePortfolioTransactionEndpoint(portfolioId), {
+      return keyedWrite(runtime.apiClient, createCreatePortfolioTransactionEndpoint(portfolioId), {
         body,
+        lists: [['portfolio-activity', runtime.epochId]],
         commit: refresh,
       })
     },

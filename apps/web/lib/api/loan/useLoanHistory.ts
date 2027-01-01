@@ -79,8 +79,8 @@ function useLoanHistoryMutations<Body>(
   return {
     create: useAdditiveMutation({
       lists: [loanKeys.detail(loanId)],
-      mutationFn: (body: Body) =>
-        api.post(path, body, { params: viewerTimeZoneParams() }),
+      mutationFn: (body: Body, keyed) =>
+        api.post(path, body, { ...keyed, params: viewerTimeZoneParams() }),
       onError,
       onSuccess,
     }),

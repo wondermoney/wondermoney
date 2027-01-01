@@ -53,6 +53,13 @@ describe('HoldingDetailScreen', () => {
     expect(view.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(3)
   })
 
+  it('shows what shares that cost nothing have gained, without a percentage, as web does', async () => {
+    const { view } = await renderScreen({ status: 'loaded', holding: { ...holding, averageBuyPrice: 0, gain: 1100, gainPercent: null }, activity: [], refreshing: false })
+    expect(view.getByText('+€1,100.00')).toBeOnTheScreen()
+    expect(view.getByLabelText('Average buy price, €0.00')).toBeOnTheScreen()
+    expect(renderedText(view.toJSON())).not.toMatch(/NaN|Infinity|∞|Unavailable/)
+  })
+
   // 4.85 / 100 is 0.048499999999999995 in binary: divided before it is rounded, it reads 4.8%.
   it.each([[4.85, '4.9%'], [1.45, '1.5%'], [4.84, '4.8%']])('rounds a gain and a weight of %d%% to %s, as web does', async (value, shown) => {
     const { view } = await renderScreen({ status: 'loaded', holding: { ...holding, allocation: value, gainPercent: value }, activity: [], refreshing: false })

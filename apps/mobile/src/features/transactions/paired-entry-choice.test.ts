@@ -40,6 +40,17 @@ describe('withPairedEntryChoice', () => {
     expect(seen[0]?.buttons.map((option) => option.style ?? 'default')).toEqual(['cancel', 'default', 'destructive'])
   })
 
+  it('names the amount of a single payment, and speaks of several without one', async () => {
+    const seen = answerWith(1)
+    const save = (answer?: string) => (answer ? Promise.resolve(answer) : Promise.reject(undecided()))
+    await withPairedEntryChoice(t, save, '€50.00')
+    await withPairedEntryChoice(t, save)
+    expect(seen.map(({ message }) => message)).toEqual([
+      'An incoming entry was added for this transfer of €50.00. If you keep it, it counts as income.',
+      expect.stringContaining('these transfers'),
+    ])
+  })
+
   it('sends nothing more when it is closed without an answer', async () => {
     answerWith(0)
     const save = jest.fn(() => Promise.reject(undecided()))

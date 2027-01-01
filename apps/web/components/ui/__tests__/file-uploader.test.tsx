@@ -2,10 +2,13 @@
 import assert from "node:assert/strict";
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { useForm } from "react-hook-form";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
 import { FileUploader } from "@/components/ui/FileUploader";
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/Form";
 
 import messages from "../../../messages/en/common.json";
 
@@ -75,4 +78,47 @@ test("a drop within the file limit adds the file and uploads it", async () => {
   await screen.findByText("january.csv");
   assert.equal(mocks.toastError.mock.calls.length, 0);
   assert.equal(mocks.toastPromise.mock.calls.length, 1);
+});
+
+/** As in the import dialogs, where the form passes the uploader an id, a description and a ref. */
+function UploaderInForm() {
+  const form = useForm<{ files: File[] }>({ defaultValues: { files: [] } });
+  return (
+    <Form {...form}>
+      <FormField
+        control={form.control}
+        name="files"
+        render={() => (
+          <FormItem>
+            <FormControl>
+              <FileUploader accept={CSV} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+    </Form>
+  );
+}
+
+test("in a form, Enter and Space open the file picker as a click does", async () => {
+  const user = userEvent.setup();
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <UploaderInForm />
+    </NextIntlClientProvider>,
+  );
+  const input = document.querySelector<HTMLInputElement>("input[type=file]");
+  assert.ok(input);
+  const open = vi.spyOn(input, "click").mockImplementation(() => {});
+
+  await user.tab();
+  // Its own text and nothing before it: the hidden file input has an English name.
+  const picker = screen.getByRole("button", { name: /^Choose a file/ });
+  assert.equal(document.activeElement, picker);
+  await user.keyboard("{Enter}");
+  assert.equal(open.mock.calls.length, 1);
+  await user.keyboard(" ");
+  assert.equal(open.mock.calls.length, 2);
+  await user.click(picker);
+  assert.equal(open.mock.calls.length, 3);
 });

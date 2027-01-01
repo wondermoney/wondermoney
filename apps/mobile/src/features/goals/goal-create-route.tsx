@@ -4,15 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { ApiError } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalCreateScreen } from './goal-create-screen'
-import { createGoalDetailEndpoint, goalCreateFitsCurrency, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
-import { goalDetailKey, goalsKey } from './query-keys'
+import { createGoalDetailEndpoint, goalCreateFitsCurrency, type GoalCreateWrite } from './goals-contract'
+import { goalDetailKey } from './query-keys'
 import { classifyGoalCreateFailure, useCreateGoal, type GoalCreateFailure } from './use-create-goal'
 
 export function GoalCreateRoute() {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('GoalCreateRoute requires an authenticated runtime')
   const mutation = useCreateGoal()
   const accounts = useAccounts()
@@ -24,8 +25,11 @@ export function GoalCreateRoute() {
   const didNavigate = useRef(false)
   const unknownRefreshAttempted = useRef(false)
   const [failure, setFailure] = useState<GoalCreateFailure | null>(null)
+  // What may have been created stays on the page until the person goes on to another.
+  const [lost, setLost] = useState(mutation.unknownGate?.payload ?? null)
   const [refreshingGoals, setRefreshingGoals] = useState(false)
   const [goalsRefreshFailed, setGoalsRefreshFailed] = useState(false)
+  const [goalsRead, setGoalsRead] = useState(false)
   const [confirmedGoalId, setConfirmedGoalId] = useState<number | null>(null)
   const [detailState, setDetailState] = useState<'idle' | 'loading' | 'unavailable'>('idle')
 
@@ -35,14 +39,12 @@ export function GoalCreateRoute() {
     if (refreshingGoals) return
     setRefreshingGoals(true)
     setGoalsRefreshFailed(false)
+    setGoalsRead(false)
     try {
-      await queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true, refetchType: 'all' })
-      await queryClient.fetchQuery({
-        queryKey: goalsKey(runtime.epochId),
-        queryFn: () => runtime.apiClient.read(goalsEndpoint),
-        staleTime: 0,
-      })
-    } catch {
+      await mutation.checkGoals()
+      setGoalsRead(true)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setGoalsRefreshFailed(true)
     } finally {
       setRefreshingGoals(false)
@@ -79,7 +81,7 @@ export function GoalCreateRoute() {
   }
 
   const submit = async (payload: GoalCreateWrite) => {
-    if (submissionGate.current || mutation.isPending || mutation.unknownGate) return
+    if (submissionGate.current || mutation.isPending || lost) return
     submissionGate.current = true
     setNavigationLocked(true)
     setFailure(null)
@@ -100,15 +102,27 @@ export function GoalCreateRoute() {
       const kind = classifyGoalCreateFailure(error)
       setFailure(kind)
       if (kind !== 'unknown') submissionGate.current = false
-      else await refreshGoals()
+      else {
+        unknownRefreshAttempted.current = true
+        // Another one that only got no answer since this form was opened comes first. The form keeps what was typed.
+        setLost(mutation.getUnknown()?.payload ?? payload)
+        await refreshGoals()
+      }
     }
+  }
+
+  const createAnother = () => {
+    mutation.createAnother()
+    submissionGate.current = false
+    setLost(null)
+    setFailure(null)
   }
 
   return <GoalCreateScreen
     currencyCode={accounts.data?.currencyCode}
     pending={mutation.isPending || navigationLocked || detailState === 'loading'}
     failure={failure}
-    unknownPayload={mutation.unknownGate?.payload ?? null}
+    unknownPayload={lost}
     refreshingGoals={refreshingGoals}
     goalsRefreshFailed={goalsRefreshFailed}
     confirmedGoalId={confirmedGoalId}
@@ -117,6 +131,7 @@ export function GoalCreateRoute() {
     onBack={() => void guard.leave(() => router.replace('/goals'))}
     onSubmit={submit}
     onRefreshGoals={refreshGoals}
+    onCreateAnother={goalsRead ? createAnother : undefined}
     onRetryDetails={async () => { if (confirmedGoalId !== null) await loadCreatedDetail(confirmedGoalId) }}
   />
 }

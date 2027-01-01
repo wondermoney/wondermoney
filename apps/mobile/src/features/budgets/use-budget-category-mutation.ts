@@ -3,10 +3,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { BudgetMoveRequest } from '@wondermoney/shared/budget-recurrence'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { budgetCategoryWriteSchema, createBudgetCategoryEndpoint, createBudgetMoveEndpoint, type BudgetCategoryWrite } from './budgets-contract'
-import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
+import { budgetMonthKey, isBudgetWriteAffectedQueryForEpoch } from './query-keys'
 
 export type BudgetCategoryWriteFailure = 'demo' | 'read-only' | 'access' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid-response' | 'invalid' | 'adjustment-over-left' | 'adjustment-left-unknown' | 'general'
 
@@ -16,6 +17,7 @@ export function classifyBudgetCategoryWriteFailure(error: unknown): BudgetCatego
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.serverCode === 'budget_adjustment_over_left') return 'adjustment-over-left'
@@ -36,6 +38,7 @@ export function useBudgetCategoryMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useBudgetCategoryMutation requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
 
   return useMutation({
     retry: false,
@@ -44,7 +47,7 @@ export function useBudgetCategoryMutation() {
       const { budgetId, year, month } = input
       if ('move' in input) {
         try {
-          await runtime.apiClient.write(createBudgetMoveEndpoint(budgetId, year, month), { body: input.move, commit: () => undefined })
+          await keyedWrite(runtime.apiClient, createBudgetMoveEndpoint(budgetId, year, month), { body: input.move, commit: () => undefined, lists: [budgetMonthKey(runtime.epochId, budgetId, year, month)] })
         } finally {
           // A stale request needs refreshed figures as much as a successful move. The answer never
           // waits for them: with the server down the refresh fails late or not at all.

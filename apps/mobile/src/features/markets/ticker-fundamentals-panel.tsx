@@ -4,15 +4,17 @@ import { StyleSheet, Text, View } from 'react-native'
 
 import { useFormatMoney, useHideMoneyText } from '@/lib/formatters/money-display'
 import { Section } from '@/components/ui/section'
+import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { formatNumber } from '@/lib/formatters/number-format'
 import { textStyles } from '@/theme/typography'
 
-import { type Palette, ReadOnlyField } from './markets-screen-parts'
-import { formatDateOnly, formatScreenerMarketCap, type FundamentalsViewModel } from './markets-view-model'
+import { type Palette, ReadOnlyField, type TickerSectionGap, TickerSectionNotice } from './markets-screen-parts'
+import { formatDateOnly, formatScreenerMarketCap, type FundamentalsViewModel, type PriceStatistics } from './markets-view-model'
 
 export type TickerFundamentalsState =
-  | { status: 'loading' }
-  | { status: 'error' }
+  | TickerSectionGap
+  /** No key figures, as web: what the price history says instead. */
+  | { status: 'prices'; data: PriceStatistics }
   | { status: 'loaded'; data: FundamentalsViewModel }
 
 export type TickerFundamentalsPanelProps = Readonly<{
@@ -93,22 +95,43 @@ function FundamentalsMetrics({ data, currency, palette }: { data: FundamentalsVi
   )
 }
 
+function PriceStatisticsMetrics({ data, currency, palette }: { data: PriceStatistics; currency: string | null; palette: Palette }) {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
+  const unavailable = t('assetDetail.unavailable')
+  const formatMoney = useFormatMoney()
+  const amount = (value: number) => formatMoney(value, { locale, currency, ...unitPriceDigits(value, currency) })
+  const change = data.yearChangePercent
+  return (
+    <View>
+      <ReadOnlyField label={t('assetDetail.keyStatistics.lastClose')} value={amount(data.lastClose)} palette={palette} />
+      <ReadOnlyField label={t('assetDetail.fundamentals.weekRange')} value={`${amount(data.yearLow)} – ${amount(data.yearHigh)}`} palette={palette} separated />
+      <ReadOnlyField label={t('assetDetail.fundamentals.avgVolume')} value={data.averageVolume === null ? unavailable : formatNumber(data.averageVolume, locale)} palette={palette} separated />
+      <ReadOnlyField
+        label={t('assetDetail.keyStatistics.yearChange')}
+        value={change === null ? unavailable : formatPercentagePoints(change, locale, { maximumFractionDigits: 2 })}
+        palette={palette}
+        separated
+        tone={change === null || change === 0 ? 'default' : change > 0 ? 'positive' : 'negative'}
+      />
+      <Text allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>{t('assetDetail.keyStatistics.basis', { count: data.sessions })}</Text>
+    </View>
+  )
+}
+
 export function TickerFundamentalsPanel({ state, currency, palette }: TickerFundamentalsPanelProps) {
   const { t } = useTranslation()
+  const withoutFigures = state.status === 'prices' || state.status === 'not-covered'
 
   return (
-    <Section title={t('assetDetail.fundamentals.heading')} variant="open">
+    <Section title={t(withoutFigures ? 'assetDetail.keyStatistics.heading' : 'assetDetail.fundamentals.heading')} variant="open">
 
-      {state.status === 'loading' ? (
-        <Text accessibilityRole="progressbar" accessibilityLabel={t('assetDetail.fundamentals.loading')} allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
-          {t('assetDetail.fundamentals.loading')}
-        </Text>
-      ) : state.status === 'error' ? (
-        <Text accessibilityRole="alert" allowFontScaling style={[styles.helper, { color: palette.destructiveText }]}>
-          {t('assetDetail.fundamentals.error')}
-        </Text>
-      ) : (
+      {state.status === 'loaded' ? (
         <FundamentalsMetrics data={state.data} currency={currency} palette={palette} />
+      ) : state.status === 'prices' ? (
+        <PriceStatisticsMetrics data={state.data} currency={currency} palette={palette} />
+      ) : (
+        <TickerSectionNotice error={t('assetDetail.fundamentals.error')} loading={t('assetDetail.fundamentals.loading')} palette={palette} state={state} />
       )}
     </Section>
   )

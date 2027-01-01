@@ -1,0 +1,220 @@
+---
+// "Self-hosted personal finance apps, compared": a short answer first, then the table, who each app
+// suits better than WonderMoney and who it doesn't, what WonderMoney doesn't do, the self-hosting
+// guide, and the other apps' own pages with the date they were read. Apps are alphabetical, never
+// ranked. The facts and their sources are in src/lib/selfHostedApps.ts. Server-rendered.
+import "@/styles/globals.css";
+import Header from "@/components/shared/Header";
+import Footer from "@/components/shared/Footer";
+import Layout from "@/layouts/Layout.astro";
+import StructuredData from "@/components/shared/StructuredData.astro";
+import CTABanner from "@/components/shared/CTABanner";
+import RoundupAppCard from "./roundup/RoundupAppCard.astro";
+import RoundupSources from "./roundup/RoundupSources.astro";
+import RoundupTable from "./roundup/RoundupTable.astro";
+import { comparisonCorrectionUrl, comparisonTrademarkKey, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
+import { selfHostingDocsUrl } from "@/lib/openSource";
+import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
+import {
+  GNUCASH_URL,
+  SELF_HOSTED_COMPETITORS,
+  SELF_HOSTED_MISSING,
+  SELF_HOSTED_NS,
+  SELF_HOSTED_ROWS,
+  selfHostedCellKey,
+  selfHostedLabelKey,
+  selfHostedListings,
+  selfHostedOldestChecked,
+} from "@/lib/selfHostedApps";
+import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
+import { getTranslations } from "@/lib/translations";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const k = (key: string) => `lp.${SELF_HOSTED_NS}.${key}`;
+const routeId = "pageSelfHostedApps";
+
+const title = t(k("metaTitle"));
+const description = t(k("metaDescription"));
+const url = `${SITE_URL}${toLocalizedPath(routeId, locale)}`;
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+const checked = selfHostedOldestChecked();
+
+const toComparison = (comparison: ComparisonRouteId) => ({
+  href: toLocalizedPath(comparison, locale),
+  label: t(`lp.${getComparison(comparison).ns}.heroTitle`),
+});
+const comparisonLink = (comparison: ComparisonRouteId | null) => (comparison ? toComparison(comparison) : null);
+const gnucash = toComparison("compareGnucash");
+
+const apps = selfHostedListings();
+
+const notStated = t("lp.bestBudgetingApps.notStated");
+const tableRows = SELF_HOSTED_ROWS.map((row) => ({
+  label: t(selfHostedLabelKey(row)),
+  cells: apps.map((app) => {
+    const key = selfHostedCellKey(app, row);
+    return key ? { text: t(key), stated: true } : { text: notStated, stated: false };
+  }),
+}));
+
+const sources = SELF_HOSTED_COMPETITORS.map((app) => ({
+  name: app.name,
+  link: comparisonLink(app.routeId),
+  checkedOn: formatDate(app.checked),
+  sources: app.sources,
+}));
+
+// The other apps' names in one sentence, then the own line of any whose pages say its name is not a
+// trademark, as its comparison page prints it.
+const ownTrademark = SELF_HOSTED_COMPETITORS.flatMap(({ routeId: id }) => {
+  const comparison = id && getComparison(id);
+  return comparison && comparison.ownTrademarkLine ? [comparison] : [];
+});
+const listFormat = new Intl.ListFormat(inLanguage(locale), { type: "conjunction" });
+const trademarkLines = [
+  t("lp.bestBudgetingApps.trademark", {
+    names: listFormat.format(
+      SELF_HOSTED_COMPETITORS.map(({ name }) => name).filter((name) => !ownTrademark.some((c) => c.competitor === name)),
+    ),
+  }),
+  ...ownTrademark.map((c) => t(comparisonTrademarkKey(c), { name: c.competitor })),
+];
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: pageNameFromTitle(title),
+    description,
+    url,
+    inLanguage: inLanguage(locale),
+    dateModified: checked,
+    author: { "@type": "Organization", name: "WonderMoney", url: SITE_URL },
+    about: apps.map((app) => ({
+      "@type": "SoftwareApplication",
+      name: app.name,
+      url: app.competitor?.url ?? SITE_URL,
+      applicationCategory: "FinanceApplication",
+    })),
+  },
+];
+
+const link = "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
+---
+
+<Layout
+  locale={locale}
+  title={title}
+  description={description}
+  canonicalUrl={url}
+  alternateLinks={buildAlternateLinks(routeId)}
+>
+  <Header locale={locale} client:load />
+  <main class="relative">
+    <section class="bg-background py-16 md:py-24">
+      <div class="mx-auto max-w-4xl px-6 lg:px-8">
+        <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
+          {t(k("heroTitle"))}
+        </h1>
+        <p class="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{t(k("heroSubtitle"))}</p>
+
+        <h2 id="self-hosted-answer" class="mt-10 text-2xl font-semibold tracking-tight text-foreground">{t(k("answerTitle"))}</h2>
+        <dl class="mt-4 divide-y divide-border border-y border-border text-base leading-7">
+          {apps.map((app) => (
+            <div class="py-3 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <dt class="font-semibold text-foreground">{app.name}</dt>
+              <dd class="text-ink-2">{t(k(`apps.${app.key}.answer`))}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <p class="mt-8 max-w-3xl rounded-card border border-border bg-paper-2 p-4 text-sm leading-6 text-ink-2">
+          {t(k("disclosure"))}
+        </p>
+      </div>
+    </section>
+
+    <section class="border-t border-border bg-background py-16 md:py-20" aria-labelledby="self-hosted-table">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 id="self-hosted-table" class="text-3xl font-semibold tracking-tight text-foreground">{t("lp.comparison.tableTitle")}</h2>
+        <p class="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">{t(k("tableSubtitle"), { date: formatDate(checked) })}</p>
+        <RoundupTable
+          caption={t(k("heroTitle"))}
+          featureLabel={t("lp.comparison.featureLabel")}
+          apps={apps.map((app) => app.name)}
+          rows={tableRows}
+        />
+        <p class="mt-6 max-w-3xl text-sm leading-6 text-ink-2">
+          {t(k("leftOut"))}{" "}
+          <a href={GNUCASH_URL} rel="noopener" class={link}>GnuCash</a>{" · "}<a href={gnucash.href} class={link}>{gnucash.label}</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="bg-paper-2 py-16 md:py-20" aria-labelledby="self-hosted-texts">
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <h2 id="self-hosted-texts" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("textsTitle"))}</h2>
+        <div class="mt-8 grid gap-4 md:grid-cols-2">
+          {apps.map((app) => (
+            <RoundupAppCard
+              name={app.name}
+              heading="h3"
+              points={[
+                { label: t(k(app.competitor ? "chooseOther" : "chooseUs")), text: t(k(`apps.${app.key}.chooseIf`)) },
+                { label: t("lp.bestBudgetingApps.skipIfLabel"), text: t(k(`apps.${app.key}.skipIf`)) },
+              ]}
+              link={comparisonLink(app.competitor?.routeId ?? null)}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-background py-16 md:py-20">
+      <div class="mx-auto grid max-w-5xl gap-12 px-6 md:grid-cols-[3fr_2fr] lg:px-8">
+        <div>
+          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{t(k("missingTitle"))}</h2>
+          <ul class="mt-4 space-y-2 text-base leading-7 text-ink-2">
+            {SELF_HOSTED_MISSING.map((item) => <li class="ml-5 list-disc">{t(k(`missing.${item}`))}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-2xl font-semibold tracking-tight text-foreground">{t(k("installTitle"))}</h2>
+          <p class="mt-4 text-base leading-7 text-ink-2">{t(k("installBody"))}</p>
+          <p class="mt-4 text-base font-medium">
+            <a href={selfHostingDocsUrl(locale)} class={link}>{t(k("installLink"))}</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <RoundupSources
+      locale={locale}
+      note={t(k("sourcesNote"))}
+      entries={sources}
+      correctionUrl={comparisonCorrectionUrl(url)}
+      trademarkLines={trademarkLines}
+    />
+
+    <section class="py-8 pb-16 md:pb-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <CTABanner
+          locale={locale}
+          headline={t("lp.comparison.ctaHeadline")}
+          description={t("lp.comparison.ctaBody")}
+          ctaText={t("lp.shared.ctaPrimary")}
+          demoPosition="roundup_banner"
+          client:idle
+        />
+      </div>
+    </section>
+  </main>
+  <Footer locale={locale} client:idle />
+  <StructuredData data={structuredData} />
+</Layout>

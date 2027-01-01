@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { profileKey } from './query-keys'
 import { profileNamePayloadSchema, updateProfileNameEndpoint, type ProfileNamePayload } from './profile-update-contract'
@@ -15,6 +15,7 @@ export function classifyProfileUpdateFailure(error: unknown): ProfileUpdateFailu
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (error.code === 'http' && error.status !== undefined && error.status >= 400 && error.status < 500) return 'validation'
+  if (isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'unknown' : 'cancelled'
   return 'unknown'
 }

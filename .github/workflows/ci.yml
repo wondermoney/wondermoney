@@ -737,7 +737,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.api_extras == 'true'
     runs-on: ubuntu-latest
-    # Typically 2-3 minutes; the timeout is there to catch a hang.
+    # Typically about 3 minutes; the timeout is there to catch a hang.
     timeout-minutes: 10
     defaults:
       run:
@@ -819,6 +819,17 @@ jobs:
             echo "::error::src/database/migrations/.snapshot-wmdb.json does not match the entities. Regenerate it with 'pnpm --filter @wondermoney/api migrate:dev:create' against a local database migrated to the head of the chain, and commit it with the migration."
             exit 1
           fi
+      # The oracles: generated checks of the money arithmetic (`*.oracle.ts`), which no other test
+      # run loads. They are here because this job ends well before the API's type-check and lint,
+      # so they add no wait and need no set-up of their own. packages/shared has the same gate:
+      # every change to it, or to the lockfile, affects the API too. vitest.oracle.config.ts
+      # fixes the seed, so the same command repeats a red run. An oracle file that does not load
+      # fails it, and so does a run that finds no file.
+      - name: Oracles
+        if: needs.changes.outputs.api == 'true'
+        run: |
+          pnpm --filter @wondermoney/shared run test:oracles --reporter=dot
+          pnpm run test:oracles --reporter=dot
       # Reporting-only: known, triaged advisories remain in the production tree.
       - name: Audit production dependencies
         if: needs.changes.outputs.deep == 'true'

@@ -45,7 +45,11 @@ account-change:
   sources:
     - apps/web/components/account/AccountsList.tsx
     - apps/web/components/account/AccountEditSheet.tsx
+    - apps/web/components/account/AccountSharingField.tsx
+    - apps/web/lib/account/account-sharing.ts
     - apps/mobile/src/features/accounts/account-edit-screen.tsx
+    - apps/mobile/src/features/accounts/account-sharing-contract.ts
+    - apps/mobile/src/features/accounts/account-sharing-section.tsx
     - apps/mobile/src/lib/navigation/discard-guard.ts
 account-page-change:
   title: Edit an account or recalculate its balances from its page
@@ -176,3 +180,5 @@ native-finances:
     - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
     - apps/mobile/src/app/(app)/assets/[assetId]/edit.tsx
     - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts

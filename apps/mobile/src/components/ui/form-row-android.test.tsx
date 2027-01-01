@@ -34,7 +34,7 @@ describe('a text field in a form on Android', () => {
     const view = await show(<Row value="Groceries" />)
     expect(styleOf(view).textAlign).toBe('left')
     expect(styleOf(view).flex).toBeUndefined()
-    expect(StyleSheet.flatten(view.getByTestId('field-slot').props.style)).toMatchObject({ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' })
+    expect(StyleSheet.flatten(view.getByTestId('field-slot').props.style)).toMatchObject({ flexGrow: 1, flexDirection: 'row', justifyContent: 'flex-end' })
   })
 
   it('leaves the drag to the form while a text longer than the field is not being edited', async () => {
@@ -122,5 +122,5 @@ describe('a text field in a form on Android', () => {
 it('changes nothing on iOS, where a drag on a field scrolls the form', async () => {
   const view = await show(<Row value="Groceries" />)
   expect(view.queryByTestId('field-slot')).toBeNull()
-  expect(styleOf(view)).toMatchObject({ flex: 1, textAlign: 'right' })
+  expect(styleOf(view)).toMatchObject({ flexGrow: 1, textAlign: 'right' })
 })

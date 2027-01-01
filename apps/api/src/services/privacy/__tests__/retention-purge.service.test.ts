@@ -12,6 +12,7 @@ import { BankSyncAlertChannel, BankSyncAlertDelivery, BankSyncAlertDeliveryStatu
 import { CreditCardDueReminderChannel, CreditCardDueReminderDelivery, CreditCardDueReminderStatus } from '@entity/CreditCardDueReminderDelivery';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential, EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
+import { KeyedRequest } from '@entity/KeyedRequest';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportRow } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
@@ -22,6 +23,7 @@ import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
+import { REQUEST_KEY_HOURS } from '@service/request-key/request-key.service';
 
 import {
   purgeAssistantAuditLog,
@@ -106,6 +108,38 @@ describe('the daily retention purge', () => {
       expect(await purgeDeliveredAnalyticsEvents(db.em(), now)).toEqual({ deleted: 1, more: false });
       expect(await remaining('analytics_outbox', 'analytics_outbox_key')).toEqual(new Set([undelivered.analyticsOutboxKey, young.analyticsOutboxKey]));
       expect(old.analyticsOutboxKey).toBeGreaterThan(0);
+    });
+  });
+
+  describe('request keys', () => {
+    it('deletes a key and its answer once its day is over, answered or not, and keeps the others', async () => {
+      const household = await seedHousehold(db.em());
+      const em = db.em();
+      const key = (expiresAt: Date, answered: boolean) => em.create(KeyedRequest, {
+        answerBody: answered ? '{"goal":{}}' : null, answerStatus: answered ? 201 : null, appuserKey: household.appuser, claim: randomUUID(), claimedUntil: expiresAt, expiresAt,
+        fingerprint: null, keyHash: randomUUID(), tenantKey: household.tenant,
+      }, { partial: true });
+      key(daysAgo(1), true);
+      key(daysAgo(0), false);
+      const young = key(daysAgo(-1), true);
+      await em.flush();
+
+      const result = await runRetentionPurge({ em: db.em(), now, storage: storage() });
+      expect(result.failed).toEqual([]);
+      expect(result.steps['requestKeys']).toEqual({ deleted: 2, more: false });
+      expect(await remaining('keyed_request', 'keyed_request_key')).toEqual(new Set([young.keyedRequestKey]));
+    });
+
+    it('a key saved just after one day\'s run is gone within two days, as the privacy pages say', async () => {
+      const household = await seedHousehold(db.em());
+      const em = db.em();
+      const savedAt = now.getTime() + 60_000;
+      em.create(KeyedRequest, { answerBody: null, answerStatus: 200, appuserKey: household.appuser, claim: randomUUID(), claimedUntil: now, expiresAt: new Date(savedAt + REQUEST_KEY_HOURS * 3_600_000), keyHash: randomUUID(), tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      await runRetentionPurge({ em: db.em(), now: daysAgo(-1), storage: storage() });
+      expect((await remaining('keyed_request', 'keyed_request_key')).size).toBe(1);
+      await runRetentionPurge({ em: db.em(), now: daysAgo(-2), storage: storage() });
+      expect((await remaining('keyed_request', 'keyed_request_key')).size).toBe(0);
     });
   });
 

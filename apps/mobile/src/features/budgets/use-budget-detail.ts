@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 
 import { createBudgetDetailEndpoint, isValidBudgetId } from './budgets-contract'
 import { budgetDetailKey } from './query-keys'
@@ -13,6 +14,7 @@ export function useBudgetDetail(budgetId: number | null) {
   const query = useBudgetQueryState(useQuery({
     queryKey: budgetDetailKey(runtime.epochId, budgetId ?? 0),
     queryFn: () => runtime.apiClient.read(createBudgetDetailEndpoint(budgetId!)),
+    meta: DROP_WHEN_REFUSED,
     enabled: valid,
     retry: false,
     refetchOnReconnect: false,

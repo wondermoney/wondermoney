@@ -135,4 +135,25 @@ describe("an account's opening balance in its ledger", () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(await view.findByText(/saved, but/)).toBeOnTheScreen()
   })
+
+  it.each([
+    ['got no answer', 'network-ambiguous', /You can safely save again/],
+    ['was made, but its balances were not rebuilt', 'rebuild-failed', /saved, but/],
+  ])('can be put back after a save that %s', async (_what, outcome, message) => {
+    const { save, view } = await renderRow()
+    await openRow(view)
+    const type = (value: string) => fireEvent.changeText(view.getByLabelText('Opening balance'), value)
+    const press = () => fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    save.mockResolvedValueOnce(outcome).mockResolvedValueOnce('demo')
+    await type('75')
+    await press()
+    expect(await view.findByText(message)).toBeOnTheScreen()
+    await type('100')
+    await press()
+    expect(await view.findByText(/Demo mode is read-only/)).toBeOnTheScreen()
+    await press()
+    expect(await view.findByText('Opening balance saved.')).toBeOnTheScreen()
+    expect(save.mock.calls).toEqual([[7, 75], [7, 100], [7, 100]])
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  })
 })

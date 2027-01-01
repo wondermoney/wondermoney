@@ -350,7 +350,7 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
     if (error.serverCode === 'goal_amount_not_available') return 'not-available'
     if (error.serverCode === 'goal_exchange_rate_missing') return 'no-rate'
     // Older servers give no reason, and the amount was already checked here.
-    return action === 'move-out' ? 'insufficient-reserve' : 'general'
+    return action === 'move-out' ? 'insufficient-reserve' : 'refused'
   }
   return classifyGoalWriteFailure(error)
 }

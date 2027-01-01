@@ -11,6 +11,8 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 
+import api from "@/lib/api/api";
+
 import common from "../../messages/en/common.json";
 import AccountAddOfflineModal from "./AccountCreateOfflineModal";
 
@@ -81,3 +83,48 @@ test.each([
     expect(name.value).toBe("Holiday savings");
   },
 );
+
+test("saved without an answer, then saved again, it still hands over the new account", async () => {
+  const everyday = { accountKey: 1 };
+  const savings = { accountKey: 2 };
+  const after = { accounts: [everyday, savings] };
+  const client = new QueryClient();
+  client.setQueryDefaults(["accounts"], { queryFn: () => after });
+  client.setQueryData(["accounts"], { accounts: [everyday] });
+  const post = vi
+    .spyOn(api, "post")
+    .mockImplementationOnce(async () => {
+      // Saved, and the list is read again before the next press.
+      client.setQueryData(["accounts"], after);
+      throw new Error("Network Error");
+    })
+    .mockResolvedValue({ data: {} });
+  const onSuccess = vi.fn();
+  render(
+    <NextIntlClientProvider locale="en" messages={common}>
+      <QueryClientProvider client={client}>
+        <AccountAddOfflineModal
+          isOpen
+          closeModal={() => {}}
+          onSuccess={onSuccess}
+        />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+  fireEvent.change(screen.getByLabelText(/^Name/), {
+    target: { value: "Savings" },
+  });
+  fireEvent.change(document.querySelector('input[name="currentBalance"]')!, {
+    target: { value: "100" },
+  });
+  const save = screen.getByRole<HTMLButtonElement>("button", {
+    name: common["add-account"],
+  });
+  fireEvent.click(save);
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(save.disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(savings));
+  expect(post).toHaveBeenCalledTimes(2);
+  post.mockRestore();
+});

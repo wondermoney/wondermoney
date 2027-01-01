@@ -77,8 +77,21 @@ function quotedTextsOf(databaseErrors: readonly object[]): string[] {
 }
 
 /** What Postgres itself said, without the `detail` and `hint` that MikroORM adds to it. */
-export function driverMessageOf(message: string): string {
+function driverMessageOf(message: string): string {
   return message.replace(/\n - (?:detail|hint): .*$/su, '');
+}
+
+/**
+ * The SQLSTATEs whose message speaks of the connection (08, 28, 3D, 53, 57), of the SQL and its names (42),
+ * or is a refusal a migration words for whoever upgrades (`raise exception` with P0001), and the codes of
+ * a server that can't be reached (`ECONNREFUSED`). Any other message can quote a row.
+ */
+const SAYS_NO_ROW = /^(?:08|28|3D|42|53|57|E[A-Z]|P0001$)/;
+
+/** The database's own words on a failure, for whoever has to fix it, when they quote no row. */
+export function operatorWordsOf(error: unknown): string | undefined {
+  const refusal = databaseErrorsIn(error).find((databaseError) => SAYS_NO_ROW.test(readText(databaseError, 'code') ?? ''));
+  return driverMessageOf(readText(refusal, 'message') ?? '') || undefined;
 }
 
 const repeats = (text: string, quoted: readonly string[]) => quoted.some((part) => text.includes(part));

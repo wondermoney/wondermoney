@@ -18,15 +18,15 @@ jest.mock('./use-account-metadata-mutation', () => ({ useAccountMetadataMutation
 jest.mock('./use-account-delete-mutation', () => ({ useAccountDeleteMutation: () => mockDeleteMutation }))
 jest.mock('./use-account-shares', () => ({ useAccountShares: (...args: unknown[]) => mockUseAccountShares(...args), useAccountSharesMutation: () => mockSharesMutation }))
 jest.mock('./use-credit-card-mutation', () => ({ useCreditCardMutation: () => ({ isPending: false, mutateAsync: jest.fn() }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, viewerAppuserKey: 3 }) }))
 jest.mock('./account-edit-screen', () => ({
-  AccountEditScreen: ({ state, sharing, onSaveAccount, onSaveSharing, onDeleteAccount }: { state: { status: string; model?: { name: string; myAccess?: string } }; sharing: { status: string }; onSaveAccount: (value: { accountName?: string; isPrivate?: boolean }) => Promise<void>; onSaveSharing: (value: { isPrivate: boolean; shares: { appuserKey: number; access: 'read' | 'write' }[] }) => Promise<void>; onDeleteAccount: () => Promise<void> }) => {
+  AccountEditScreen: ({ state, sharing, onSaveAccount, onSaveSharing, onSaved, onDeleteAccount }: { state: { status: string; model?: { name: string; myAccess?: string } }; sharing: { status: string }; onSaveAccount: (value: { accountName?: string; isPrivate?: boolean }) => Promise<void>; onSaveSharing: (value: { isPrivate: boolean; shares: { appuserKey: number; access: 'read' | 'write' }[] }) => Promise<void>; onSaved: () => void; onDeleteAccount: () => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <>
       <Native.Text>{`${state.status}:${state.model?.name ?? '-'}`}</Native.Text>
       <Native.Text>{`access:${state.model?.myAccess ?? '-'}`}</Native.Text>
       <Native.Text>{`sharing:${sharing.status}`}</Native.Text>
-      <Native.Pressable accessibilityRole="button" accessibilityLabel="Save sharing route" onPress={() => void onSaveSharing({ isPrivate: true, shares: [{ appuserKey: 4, access: 'read' }] })} />
+      <Native.Pressable accessibilityRole="button" accessibilityLabel="Save sharing route" onPress={() => void onSaveSharing({ isPrivate: true, shares: [{ appuserKey: 4, access: 'read' }] }).then(onSaved)} />
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Save account route" onPress={() => void onSaveAccount({ accountName: 'Everyday', isPrivate: true })} />
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Delete account route" onPress={() => void onDeleteAccount()} />
     </>
@@ -39,7 +39,7 @@ describe('account edit route', () => {
     mockReplace.mockReset()
     mockMutation.mutateAsync.mockReset().mockResolvedValue(undefined)
     mockDeleteMutation.mutateAsync.mockReset().mockResolvedValue(undefined)
-    mockSharesMutation.mutateAsync.mockReset().mockResolvedValue(undefined)
+    mockSharesMutation.mutateAsync.mockReset().mockResolvedValue({ members: [] })
     mockUseAccountShares.mockReset().mockReturnValue({ data: undefined, isLoading: true, isUnsupported: false, refetch: jest.fn() })
     mockUseAccount.mockReset().mockReturnValue({
       data: { account: { accountKey: 12, accountName: 'Authoritative', isPrivate: false, isOwnedByViewer: true, myAccess: 'owner' } },
@@ -68,6 +68,16 @@ describe('account edit route', () => {
     expect(view.getByText('sharing:loading')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Save sharing route' }))
     expect(mockSharesMutation.mutateAsync).toHaveBeenCalledWith({ accountId: 12, value: { isPrivate: true, shares: [{ appuserKey: 4, access: 'read' }] } })
+  })
+
+  it.each([
+    ['the account', 'read', { pathname: '/accounts/[accountId]', params: { accountId: '12' } }],
+    ['the list when the viewer hid it from themselves', 'hidden', '/accounts'],
+  ])('closes a saved sharing to %s', async (_where, access, destination) => {
+    mockSharesMutation.mutateAsync.mockResolvedValue({ members: [{ appuserKey: 3, access }, { appuserKey: 4, access: 'hidden' }] })
+    const view = await render(<AccountEditRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Save sharing route' }))
+    expect(mockReplace.mock.calls).toEqual([[destination]])
   })
 
   it.each([

@@ -58,19 +58,21 @@ export function budgetPeriodDays(range: BudgetPeriodRange): { firstDay: string; 
   return { firstDay: isoDay(range.start), lastDay: isoDay(new Date(range.end.getTime() - 86_400_000)) };
 }
 
+/** A budget month as one number, `YYYYMM`: what {@link budgetMonthNumberSql} gives an instant. */
+export function budgetMonthNumber({ month, year }: BudgetMonth): number {
+  return year * 100 + month;
+}
+
 /**
- * {@link budgetPeriodRange} in SQL, for a budget month held in columns (`year` and `month` are SQL
- * expressions for integers, such as `"budget_template_category"."year"`): `start` and `end` are
- * timestamptz expressions for the same instants. The start day is checked and inlined.
+ * {@link budgetMonthOf} in SQL: the budget month that holds `instant` (a timestamptz SQL
+ * expression), as a {@link budgetMonthNumber}. The start day is checked and inlined.
  */
-export function budgetPeriodRangeSql(year: string, month: string, periodStartDay: number): { end: string; start: string } {
+export function budgetMonthNumberSql(instant: string, periodStartDay: number): string {
   const startDay = checkedStartDay(periodStartDay);
-  if (startDay === 1) {
-    const first = `make_date(${year}, ${month}, 1)`;
-    return { end: `((${first} + interval '1 month') at time zone 'UTC')`, start: `(${first}::timestamp at time zone 'UTC')` };
-  }
-  const startOfNext = `make_date(${year}, ${month}, ${String(startDay)})`;
-  return { end: `(${startOfNext}::timestamp at time zone 'UTC')`, start: `((${startOfNext} - interval '1 month') at time zone 'UTC')` };
+  // Moving a period back to begin on the 1st puts all its days in one calendar month, the one it
+  // starts in; its budget month is the next one.
+  const shift = startDay === 1 ? '' : ` - interval '${String(startDay - 1)} days' + interval '1 month'`;
+  return `to_char((${instant}) at time zone 'UTC'${shift}, 'YYYYMM')::int`;
 }
 
 /** The month `offset` months after `month` (before, when negative), across years. */

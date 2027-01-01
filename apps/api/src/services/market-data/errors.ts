@@ -9,7 +9,7 @@ import { handleEodhdError } from './eodhd.service';
 /** The ways a call to a free provider fails; EODHD's client reports the same codes. */
 export type MarketDataErrorCode = 'auth_error' | 'client_error' | 'network_error' | 'not_found' | 'parse_error' | 'rate_limit' | 'server_error' | 'timeout';
 
-/** A failed call to a provider other than EODHD (whose client throws `EodhdError`). */
+/** A failed call to a provider other than EODHD (whose client throws `EodhdError`), or any provider's answer that can't be read. */
 export class MarketDataProviderError extends Error {
   constructor(
     readonly provider: MarketDataProviderId,

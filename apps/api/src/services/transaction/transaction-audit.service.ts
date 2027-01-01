@@ -1,5 +1,6 @@
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
+import { inSavepoint } from '@app/database/savepoint';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Tenant } from '@entity/Tenant';
@@ -70,7 +71,7 @@ export class TransactionAuditService {
       const auditLog = auditLogOf(em, input);
 
       if (shouldFlush) {
-        await em.persist(auditLog).flush();
+        await inSavepoint(em, () => em.persist(auditLog).flush());
       } else {
         em.persist(auditLog);
       }

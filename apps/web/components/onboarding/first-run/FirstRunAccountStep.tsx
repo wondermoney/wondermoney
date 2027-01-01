@@ -3,10 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, KeyRound, Pencil, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import BankApplicationInactiveNotice, {
   isBankApplicationInactiveError,
+  isBankKeyRefusedError,
 } from "@/components/account/BankApplicationInactiveNotice";
 import BankList from "@/components/account/BankList";
 import StatementImportFlow, {
@@ -36,6 +37,7 @@ import useCreateOfflineAccount from "@/lib/api/account/useCreateOfflineAccount";
 import useCurrencies from "@/lib/api/account/useCurrencies";
 import useBankList from "@/lib/api/banking/useBankList";
 import useCreateRequisition from "@/lib/api/banking/useCreateRequisition";
+import { isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import { useUser } from "@/lib/auth/user-context";
@@ -120,6 +122,7 @@ export default function FirstRunAccountStep() {
   const returnPage = buildOnboardingConnectRedirectPage(locale);
   const {
     data: requisition,
+    error: requisitionFailure,
     isError: requisitionError,
     refetch: retryRequisition,
   } = useCreateRequisition(bankId!, {
@@ -176,6 +179,7 @@ export default function FirstRunAccountStep() {
           banks.find((b) => b.id === bankId)?.name ?? tCommon("your-bank")
         }
         error={requisitionError}
+        keyRefused={isBankKeyRefusedError(requisitionFailure)}
         onRetry={() => void retryRequisition()}
         onBack={() => {
           setMode("list");
@@ -346,6 +350,8 @@ export default function FirstRunAccountStep() {
                 ) : isBankApplicationInactiveError(banksError) ? (
                   // Settings is out of reach mid onboarding (see the wizard above).
                   <BankApplicationInactiveNotice visible={!wizardOpen} settingsLink={false} />
+                ) : isBankKeyRefusedError(banksError) ? (
+                  <BankApplicationInactiveNotice keyRefused visible={!wizardOpen} settingsLink={false} />
                 ) : (
                   <BankList bankList={banks} onClick={startConnect} />
                 )}
@@ -430,12 +436,14 @@ function AccountStepSkipButton({ onSkip }: { onSkip: () => void }) {
 function HandoffPanel({
   bankName,
   error,
+  keyRefused,
   onRetry,
   onBack,
   t,
 }: {
   bankName: string;
   error: boolean;
+  keyRefused: boolean;
   onRetry: () => void;
   onBack: () => void;
   t: ReturnType<typeof useTranslations>;
@@ -444,7 +452,11 @@ function HandoffPanel({
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-8 text-center">
       {error ? (
         <>
-          <p className="text-base font-medium">{t("connect.handoffError")}</p>
+          {keyRefused ? (
+            <BankApplicationInactiveNotice keyRefused visible settingsLink={false} />
+          ) : (
+            <p className="text-base font-medium">{t("connect.handoffError")}</p>
+          )}
           <div className="flex gap-3">
             <Button type="button" variant="ghost" onClick={onBack}>
               {t("back")}
@@ -490,6 +502,7 @@ function ManualPanel({
   // Observed here, so the create's refresh refetches the list the new account is read from.
   useAccounts();
   const createOffline = useCreateOfflineAccount();
+  const accountsBefore = useRef<GetAccountsResponse["accounts"]>(undefined);
   const [name, setName] = useState(() => tCommon("my-account"));
   const [balance, setBalance] = useState("");
   const [currencyId, setCurrencyId] = useState("151");
@@ -507,10 +520,12 @@ function ManualPanel({
       setBalanceInvalid(true);
       return;
     }
-    // The create answers no body: the new account is the one the list did not have before.
+    // The create answers no body: the new account is the one the list did not have before. Read
+    // since a lost answer, the list may have it already.
     const accountsOf = () =>
       queryClient.getQueryData<GetAccountsResponse>(["accounts"])?.accounts;
-    const accountsBefore = accountsOf();
+    if (!isSaveUnconfirmedError(createOffline.error))
+      accountsBefore.current = accountsOf();
     createOffline.mutate(
       {
         name: name.trim() || tCommon("my-account"),
@@ -522,7 +537,10 @@ function ManualPanel({
       {
         onSuccess: () => {
           // Kept so the completion can open the account on its first transactions.
-          const created = findCreatedAccount(accountsBefore, accountsOf());
+          const created = findCreatedAccount(
+            accountsBefore.current,
+            accountsOf(),
+          );
           if (user?.id)
             patchFirstRunState(
               {

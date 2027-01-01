@@ -16,7 +16,7 @@ const mockRemove = { isPending: false, mutateAsync: jest.fn(), variables: undefi
 const mockChangeRole = { isPending: false, mutateAsync: jest.fn() }
 const mockTransfer = { isPending: false, mutateAsync: jest.fn() }
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: mockCanGoBack, replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ usePreventRemove: () => jest.fn(), useRouter: () => ({ back: mockBack, canGoBack: mockCanGoBack, replace: mockReplace }) }))
 jest.mock('./use-household', () => ({ useHousehold: () => mockUseHousehold() }))
 jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => mockUseProfile() }))
 jest.mock('./use-invite-household-member', () => ({ useInviteHouseholdMember: () => mockInvite }))

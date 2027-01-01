@@ -4,6 +4,7 @@ import type { AxiosInstance } from "axios";
 import api from "../api";
 
 export interface TickerFundamentalsMetrics {
+  beta: number | null;
   // P/E (TTM) and EPS (TTM). `null` when the provider has no value.
   peTtm: number | null;
   epsTtm: number | null;
@@ -32,6 +33,7 @@ export interface TickerFundamentalsResponse {
 // The API's flat fundamentals DTO. We reshape it into the nested
 // { quote, metrics } the card consumes.
 interface FundamentalsDto {
+  beta: number | null;
   marketCap: number | null;
   fiftyTwoWeekLow: number | null;
   fiftyTwoWeekHigh: number | null;
@@ -58,6 +60,7 @@ async function getTickerFundamentals(
         volume: data.avgVolume,
       },
       metrics: {
+        beta: data.beta,
         peTtm: data.peRatio,
         epsTtm: data.earningsPerShare,
         dividendYieldTtm: data.dividendYield,

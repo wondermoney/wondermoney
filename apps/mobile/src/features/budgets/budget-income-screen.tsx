@@ -156,7 +156,7 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   center: { flex: 1, alignItems: 'flex-start', justifyContent: 'center', padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },
   actions: { flexDirection: 'row', marginTop: themeTokens.spacing[4] },

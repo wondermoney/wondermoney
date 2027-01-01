@@ -285,6 +285,30 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('goes back to the review when the confirm never left the phone, and can be confirmed again', async () => {
+    mockWrite
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce(suggestion)
+      .mockResolvedValueOnce(confirmMapping)
+      .mockRejectedValueOnce(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+      .mockResolvedValueOnce(confirmImport)
+    mockUpload.mockResolvedValue(undefined)
+    mockRead
+      .mockResolvedValueOnce(needsMapping)
+      .mockResolvedValueOnce(readyPreview)
+      .mockResolvedValueOnce(succeededPreview)
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+    await act(async () => { await hook.result.current.confirm() })
+    expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview, confirmUnsent: true })
+    await act(async () => { await hook.result.current.confirm() })
+    expect(hook.result.current.state.phase).toBe('succeeded')
+    await hook.unmount(); client.clear()
+  })
+
   it('never calls confirm without a reviewed session', async () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })

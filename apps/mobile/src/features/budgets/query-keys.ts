@@ -9,6 +9,8 @@ export const budgetsKey = (epochId: number, member?: string) => (
 // An in-memory handoff from the create screen. A deep link alone is never a creation.
 export const firstBudgetVisitKey = (epochId: number) => ['budgets', 'first-creation', epochId] as const
 
+/** The budget whose create got no answer. Not under `budgets`: refreshing them must not touch it. */
+export const budgetCreateUnknownKey = (epochId: number) => ['budget-create-unknown', epochId] as const
 export const budgetInventoryKey = (epochId: number) => ['budgets', 'inventory', epochId] as const
 
 export const budgetDetailKey = (epochId: number, budgetId: number) => (

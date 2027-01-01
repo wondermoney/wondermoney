@@ -1,25 +1,31 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
+import type { z } from 'zod'
 
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
+import { LostCreateArrivedError } from '@/lib/api/lost-create'
+import { useLostCreate } from '@/lib/api/use-lost-create'
 
-import { createGoalEndpoint, goalCreateWriteSchema, type GoalCreateWrite } from './goals-contract'
+import { archivedGoalsEndpoint, createGoalEndpoint, goalCreateWriteSchema, type GoalCreateWrite, type goalsResponseSchema } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalCreateUnknownKey, goalsKey } from './query-keys'
 
-export type GoalCreateFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'request' | 'cancelled' | 'unknown' | 'general'
-export type GoalCreateUnknownGate = Readonly<{ payload: Readonly<GoalCreateWrite> }>
+type GoalsResponse = z.infer<typeof goalsResponseSchema>
+export type GoalCreateFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'request' | 'cancelled' | 'unknown' | 'arrived' | 'general'
 
 class GoalCreateBlockedError extends Error {
   constructor() {
-    super('Goal creation is blocked after an unknown outcome for this session.')
+    super('Goal creation is blocked after an unknown outcome until the goals have been read.')
     this.name = 'GoalCreateBlockedError'
   }
 }
 
 export function classifyGoalCreateFailure(error: unknown): GoalCreateFailure {
+  if (error instanceof LostCreateArrivedError) return 'arrived'
+  if (error instanceof GoalCreateBlockedError) return 'unknown'
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'validation' : 'general'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'household-read-only') return 'read-only'
@@ -32,43 +38,52 @@ export function classifyGoalCreateFailure(error: unknown): GoalCreateFailure {
   return 'general'
 }
 
-export function useGoalCreateUnknownGate(): GoalCreateUnknownGate | null {
+/** A goal whose create got no answer. The list with the archived ones is the one the Goals page shows. */
+export function useLostGoal() {
   const { runtime } = useProductRuntime()
-  if (!runtime) throw new Error('useGoalCreateUnknownGate requires an authenticated runtime')
+  if (!runtime) throw new Error('useLostGoal requires an authenticated runtime')
   const queryClient = useQueryClient()
-  const key = goalCreateUnknownKey(runtime.epochId)
+  const { apiClient, epochId } = runtime
   useEffect(() => {
     queryClient.removeQueries({
-      predicate: (query) => query.queryKey[0] === 'goal-create-unknown' && query.queryKey[1] !== runtime.epochId,
+      predicate: (query) => query.queryKey[0] === 'goal-create-unknown' && query.queryKey[1] !== epochId,
     })
-  }, [queryClient, runtime.epochId])
-  const query = useQuery<GoalCreateUnknownGate | null>({
-    queryKey: key,
-    queryFn: () => Promise.resolve(null),
-    enabled: false,
-    gcTime: Infinity,
+  }, [queryClient, epochId])
+  return useLostCreate<GoalCreateWrite, GoalsResponse>({
+    blockedKey: goalCreateUnknownKey(epochId),
+    listKey: archivedGoalsKey(epochId),
+    read: async () => {
+      const goals = await apiClient.read(archivedGoalsEndpoint)
+      void queryClient.invalidateQueries({ queryKey: goalsKey(epochId), exact: true })
+      return goals
+    },
+    nameOf: ({ name }) => name,
+    entries: ({ goals }) => goals.map(({ goalKey, name }) => ({ id: goalKey, name })),
   })
-  return query.data ?? null
 }
 
 export function useCreateGoal() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateGoal requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const inFlight = useRef(false)
-  const unknownGate = useGoalCreateUnknownGate()
+  const lost = useLostGoal()
 
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: async (input: GoalCreateWrite) => {
       if (inFlight.current) throw new Error('Goal creation is already pending.')
-      if (queryClient.getQueryData(goalCreateUnknownKey(runtime.epochId))) throw new GoalCreateBlockedError()
+      if (lost.isBlocked()) throw new GoalCreateBlockedError()
       const payload = Object.freeze(goalCreateWriteSchema.parse(input))
       inFlight.current = true
       try {
+        await lost.beforeCreate()
         try {
-          return await runtime.apiClient.write(createGoalEndpoint, {
+          const created = await keyedWrite(runtime.apiClient, createGoalEndpoint, {
+            lists: [goalsKey(runtime.epochId), archivedGoalsKey(runtime.epochId)],
+            untilSeen: { epochId: runtime.epochId, lookFor: lost.lookFor(payload) },
             body: payload.type === 'debt_paydown' ? { ...payload, timezone: deviceTimeZone() } : payload,
             commit: () => {
               void queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true })
@@ -79,10 +94,10 @@ export function useCreateGoal() {
               void queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) })
             },
           })
+          lost.answered(created.goalId)
+          return created
         } catch (error) {
-          if (classifyGoalCreateFailure(error) === 'unknown') {
-            queryClient.setQueryData(goalCreateUnknownKey(runtime.epochId), Object.freeze({ payload }))
-          }
+          if (classifyGoalCreateFailure(error) === 'unknown') lost.block(payload)
           throw error
         }
       } finally {
@@ -94,5 +109,5 @@ export function useCreateGoal() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, unknownGate }
+  return { ...mutation, unknownGate: lost.blocked, getUnknown: lost.getBlocked, checkGoals: lost.checkList, createAnother: lost.createAnother }
 }

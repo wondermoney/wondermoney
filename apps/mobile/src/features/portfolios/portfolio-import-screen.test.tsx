@@ -1,6 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { AccessibilityInfo, Pressable as MockPressable, Text as MockText } from 'react-native'
+import { AccessibilityInfo, Dimensions, Pressable as MockPressable, StyleSheet, Text as MockText } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -54,6 +54,14 @@ async function renderScreen(state: PortfolioImportPhase, overrides: Partial<Reac
 jest.mock('@/lib/server/use-instance', () => ({ useSupportEmail: () => null }))
 
 describe('PortfolioImportScreen', () => {
+  it('says to check the connection when the confirm never left the phone, and keeps the review', async () => {
+    const onConfirm = jest.fn()
+    const { view } = await renderScreen({ phase: 'review', preview: readyPreview, confirmUnsent: true }, { onConfirm })
+    expect(view.getByRole('alert')).toHaveTextContent('Check your connection and try again.')
+    await fireEvent.press(view.getByRole('button', { name: 'Import transactions' }))
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
   it('offers to choose a file when idle', async () => {
     const onPickFile = jest.fn()
     const { view } = await renderScreen({ phase: 'idle' }, { onPickFile })
@@ -161,6 +169,68 @@ describe('PortfolioImportScreen', () => {
     expect(confirmButton).not.toBeDisabled()
     await fireEvent.press(confirmButton)
     expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  describe('a count beside a long label', () => {
+    const window = Dimensions.get('window')
+    afterEach(() => { Dimensions.set({ window } as never) })
+    const style = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>
+    const preview = {
+      ...readyPreview,
+      summary: { ...readyPreview.summary, readyRows: 120, skippedRowReasons: [{ reason: 'fee', rows: 117 }] },
+    }
+
+    it.each(['fr', 'de'])('goes under it with the largest text, in %s (#2730)', async (locale) => {
+      Dimensions.set({ window: { ...window, fontScale: 3.571 } } as never)
+      const { view, i18n } = await renderScreen({ phase: 'review', preview }, {}, locale)
+      for (const [label, count] of [[i18n.t('portfolioImport.readyRows'), 120], [i18n.t('portfolioImport.notTrades.fee'), 117]] as const) {
+        expect(style(view.getByLabelText(`${label}: ${count}`))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
+        expect(style(view.getByText(label))).toMatchObject({ flexShrink: 1 })
+        expect(style(view.getByText(String(count)))).toMatchObject({ marginLeft: 'auto', maxWidth: '100%' })
+      }
+    })
+
+    it('stays beside it at the normal size, where the label gives way', async () => {
+      Dimensions.set({ window: { ...window, fontScale: 1 } } as never)
+      const { view } = await renderScreen({ phase: 'review', preview })
+      expect(style(view.getByLabelText('Ready to import: 120')).flexWrap).toBeUndefined()
+      expect(style(view.getByText('Ready to import'))).toMatchObject({ flexGrow: 1, flexShrink: 1, width: 0 })
+      expect(style(view.getByText('120'))).toMatchObject({ flexShrink: 0 })
+    })
+
+    it('is laid out anew when the text size changes with the page open', async () => {
+      Dimensions.set({ window: { ...window, fontScale: 3.571 } } as never)
+      const { view } = await renderScreen({ phase: 'review', preview })
+      expect(style(view.getByText('Ready to import')).width).toBeGreaterThan(0)
+      await act(async () => { Dimensions.set({ window: { ...window, fontScale: 1 } } as never) })
+      // React Native would keep a `flexBasis` the label had, and leave no room for the count.
+      expect(style(view.getByText('Ready to import'))).toMatchObject({ width: 0 })
+      expect(style(view.getByText('Ready to import')).flexBasis).toBeUndefined()
+      expect(style(view.getByText('120'))).toMatchObject({ flexShrink: 0 })
+    })
+  })
+
+  it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('shows the buys, the sales and what a remembered layout settled, before the import, in %s', async (locale) => {
+    const preview = portfolioImportPreviewResponseSchema.parse({
+      ...readyPreview,
+      columnMapping: { confirmed: { columnMapping: { quantity: 'Units' }, derivedValues: { transactionType: 'quantitySign' }, fixedValues: { currency: 'USD' } } },
+      summary: { ...readyPreview.summary, readyTrades: { buys: 2, dividends: 0, sales: 1 } },
+    })
+    const { i18n, view } = await renderScreen({ phase: 'review', preview }, {}, locale)
+    const label = (key: string) => i18n.t(`portfolioImport.${key}`)
+    expect(view.getByLabelText(`${label('readyTrades.buys')}: 2`)).toBeOnTheScreen()
+    expect(view.getByLabelText(`${label('readyTrades.sales')}: 1`)).toBeOnTheScreen()
+    expect(view.queryByText(label('readyTrades.dividends'))).toBeNull()
+    expect(view.getByLabelText(`${label('columns.transactionType')}: ${label('directions.quantitySign')}`)).toBeOnTheScreen()
+    expect(view.getByLabelText(`${label('columns.currency')}: ${i18n.t('portfolioImport.fixed-currency', { currency: 'USD' })}`)).toBeOnTheScreen()
+  })
+
+  it('counts a dividend on its own, and nothing for an API without the counts', async () => {
+    const withDividend = { ...readyPreview, summary: { ...readyPreview.summary, readyTrades: { buys: 1, dividends: 1, sales: 1 } } }
+    expect((await renderScreen({ phase: 'review', preview: withDividend })).view.getByLabelText('Dividends: 1')).toBeOnTheScreen()
+    const older = await renderScreen({ phase: 'review', preview: { ...readyPreview, columnMapping: { confirmed: { columnMapping: { transactionType: 'Side' } } } } })
+    expect(older.view.queryByText('Buys')).toBeNull()
+    expect(older.view.queryByText('Transaction type')).toBeNull()
   })
 
   it('disables confirm and explains why when rows need asset review but no structured groups are available', async () => {

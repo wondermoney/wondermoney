@@ -6,6 +6,7 @@ import { AccessibilityInfo } from 'react-native'
 import { ApiError } from '@/lib/api/errors'
 import { clearReturnAfterSignIn, type ReturnAfterSignInHref, takeReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing } from '@/test/discard-question'
 
 import { EnableBankingSetupRoute } from '../enable-banking-setup-route'
 
@@ -25,7 +26,8 @@ const mockRetryValues = jest.fn()
 let mockCredential: { data: unknown; isLoading: boolean } = { data: null, isLoading: false }
 let mockCertificate: { certificatePem: string; expiresAt: string } | undefined
 let mockViewerRole: string | null = 'owner'
-let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false, isError: false }
+let mockHousehold = { isLoading: false }
+let mockRoleKnown = true
 let mockWebAppUrl: string | null = null
 const mockShareLink = jest.fn().mockResolvedValue(true)
 let mockFeatures: { bankKeySetupEmail?: boolean } = {}
@@ -46,6 +48,7 @@ jest.mock('@/components/ui/form-scroll-view', () => {
 })
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
@@ -58,7 +61,7 @@ jest.mock('@/features/household/use-household', () => ({
   useHousehold: () => mockHousehold,
 }))
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ viewerRole: mockViewerRole }),
+  useHouseholdMembers: () => ({ viewerRole: mockViewerRole, roleKnown: mockRoleKnown }),
 }))
 jest.mock('@/lib/server/use-instance', () => ({
   useWebAppUrl: () => mockWebAppUrl,
@@ -125,7 +128,8 @@ describe('EnableBankingSetupRoute', () => {
     mockCredential = { data: null, isLoading: false }
     mockCertificate = undefined
     mockViewerRole = 'owner'
-    mockHousehold = { isLoading: false, isError: false }
+    mockHousehold = { isLoading: false }
+    mockRoleKnown = true
     mockWebAppUrl = null
     mockFeatures = {}
     mockEmailLink.mockReset().mockResolvedValue({ emailAddress: 'person@example.test' })
@@ -197,7 +201,7 @@ describe('EnableBankingSetupRoute', () => {
     expect(mockResetOwnKey).toHaveBeenCalledTimes(1)
     // Left and opened again, the form does not start with the last answer.
     expect(view.getByText('Enter your authenticator code to continue.')).toBeOnTheScreen()
-    await press(view, 'Back')
+    await expectAskedBeforeClosing(() => press(view, 'Back'), () => view.queryByLabelText('Private key') !== null)
     await press(view, 'Other options')
     await press(view, 'I already have a key')
     expect(view.queryByText('Enter your authenticator code to continue.')).not.toBeOnTheScreen()
@@ -249,13 +253,14 @@ describe('EnableBankingSetupRoute', () => {
   })
 
   it('waits for the household before showing any step', async () => {
-    mockHousehold = { isLoading: true, isError: false }
+    mockHousehold = { isLoading: true }
     const { view } = await renderRoute(jest.fn(), { waitForScreen: false })
     expect(view.queryByTestId(/^enable-banking-setup-/)).not.toBeOnTheScreen()
   })
 
   it('shows the read-only notice when the household can\'t be read', async () => {
-    mockHousehold = { isLoading: false, isError: true }
+    mockHousehold = { isLoading: false }
+    mockRoleKnown = false
     const { view } = await renderRoute()
     expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
   })
@@ -305,7 +310,8 @@ describe('EnableBankingSetupRoute', () => {
     const { view } = await renderRoute()
     await press(view, 'Paste')
     await press(view, 'Activate')
-    await press(view, 'Sign in again')
+    // Signing out loses the application ID that was pasted.
+    await expectAskedBeforeClosing(() => press(view, 'Sign in again'), () => mockSignOut.mock.calls.length === 0)
 
     expect(mockSignOut).toHaveBeenCalledTimes(1)
     expect(takeReturnAfterSignIn('someone-else', SERVER)).toBeNull()
@@ -365,7 +371,7 @@ describe('EnableBankingSetupRoute', () => {
     expect(view.queryByText('Paste an existing key')).toBeNull()
     await press(view, 'Try again')
     expect(view.getByText(/Sandbox/)).toBeOnTheScreen()
-    await press(view, 'Import a bank statement instead')
+    await expectAskedBeforeClosing(() => press(view, 'Import a bank statement instead'), () => onChooseImport.mock.calls.length === 0)
     expect(onChooseImport).toHaveBeenCalledTimes(1)
   })
 

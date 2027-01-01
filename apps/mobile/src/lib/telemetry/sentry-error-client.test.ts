@@ -121,7 +121,7 @@ describe('scrubSentryEvent', () => {
       method: 'POST',
       data: requestBody,
       cookies: { sb_session: 'super-secret-access-token' },
-      headers: { Authorization: bearerToken, Cookie: 'sb_session=super-secret-access-token' },
+      headers: { Authorization: bearerToken, Cookie: 'sb_session=super-secret-access-token', 'Idempotency-Key': 'form-opened-once-0001' },
       query_string: 'access_token=super-secret-access-token',
     },
     breadcrumbs: [
@@ -141,7 +141,7 @@ describe('scrubSentryEvent', () => {
           status_code: 200,
           request_body: requestBody,
           response_body: responseBody,
-          headers: { Authorization: bearerToken },
+          headers: { Authorization: bearerToken, 'Idempotency-Key': 'form-opened-once-0001' },
         },
       },
       { category: 'app.lifecycle', type: 'navigation', level: 'info', message: 'foreground' },
@@ -205,6 +205,7 @@ describe('scrubSentryEvent', () => {
     })
     expect(serialized()).not.toContain('98765.43')
     expect(serialized()).not.toContain('response_body')
+    expect(serialized()).not.toContain('form-opened-once-0001')
   })
 
   it('passes non-HTTP, non-console breadcrumbs through untouched', () => {

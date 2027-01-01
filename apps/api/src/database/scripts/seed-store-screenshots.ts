@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { RequestContext } from '@mikro-orm/core';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 import { seedPassword } from '@app/database/utils/seed';
 import {
   isStoreScreenshotLocale,
@@ -89,7 +90,7 @@ const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(pro
 
 if (executedAsScript) {
   main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
+    console.error(...scriptFailure(error));
     process.exitCode = 1;
   });
 }

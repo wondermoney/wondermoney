@@ -2,12 +2,23 @@ import NetInfo from '@react-native-community/netinfo'
 import { focusManager, MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query'
 import { AppState, type AppStateStatus } from 'react-native'
 
+import { keepsLastRead, refusedByApi } from '@/lib/api/errors'
 import { noteFailure } from '@/lib/rating/run-failures'
 
 /** The account calls (password, two-factor, passkeys, the verification email) answer this when they fail, and never throw. */
 const isUnavailable = (outcome: unknown): boolean => (
   typeof outcome === 'object' && outcome !== null && 'status' in outcome && outcome.status === 'unavailable'
 )
+
+/**
+ * For a query whose page keeps what it read while the server can't be reached (`keepsLastRead`). A
+ * refusal drops the data, as the query only carries its latest error: without this, a network error
+ * after a 403 would bring back what the 403 took away.
+ */
+export const DROP_WHEN_REFUSED = { dropsDataAfter: (error: unknown) => !keepsLastRead(error) }
+
+/** The same for what open forms depend on: only the API's own refusal may close them, not a proxy's. */
+export const DROP_WHEN_API_REFUSED = { dropsDataAfter: refusedByApi }
 
 export const createQueryClient = () =>
   new QueryClient({
@@ -16,7 +27,13 @@ export const createQueryClient = () =>
       onError: (error) => noteFailure(error),
       onSuccess: (outcome) => { if (isUnavailable(outcome)) noteFailure() },
     }),
-    queryCache: new QueryCache({ onError: (error) => noteFailure(error) }),
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        noteFailure(error)
+        const dropsDataAfter = query.meta?.dropsDataAfter as ((error: unknown) => boolean) | undefined
+        if (dropsDataAfter?.(error)) query.setState({ data: undefined, dataUpdatedAt: 0 })
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

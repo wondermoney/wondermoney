@@ -35,7 +35,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({ useProduct
 const mockDelete = jest.fn()
 const mockEdit = jest.fn()
 let mockAccess: 'allowed' | 'refused' = 'allowed'
-jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 jest.mock('./use-delete-portfolio-transaction', () => ({ ...jest.requireActual('./use-delete-portfolio-transaction'), useDeletePortfolioTransaction: () => ({ mutateAsync: mockDelete }) }))
 jest.mock('./use-edit-portfolio-transaction', () => ({ ...jest.requireActual('./use-edit-portfolio-transaction'), useEditPortfolioTransaction: () => ({ mutateAsync: mockEdit }) }))
 jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({}) }))
@@ -127,7 +127,7 @@ describe('HoldingDetailRoute', () => {
     await fireEvent.press(view.getByText('Edit'))
     await fireEvent.changeText(view.getByLabelText('Quantity'), '12')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { quantity: '12' } }))
+    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { originalCurrencyId: null, originalUnitPrice: null, quantity: '12' } }))
   })
 
   it.each([

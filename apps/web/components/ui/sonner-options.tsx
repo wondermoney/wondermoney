@@ -26,15 +26,21 @@ const surface = {
   "--info-text": "inherit",
 } as CSSProperties;
 
+// `--toast-top` is 16px, or 64px while a full-height form is open (`globals.css`).
+const phoneOffset = { top: "calc(env(safe-area-inset-top, 0px) + var(--toast-top))" };
+
 export function AppToaster() {
   const { resolvedTheme } = useTheme();
-  // DrawerDialog puts the main action at the bottom below this breakpoint.
+  // Below this breakpoint a DrawerDialog has its main action at the bottom, or in the 56px header
+  // of a full-height form, so a toast sits at the top, under that header if there is one.
   const isDesktop = useMediaQuery("(min-width: 768px)");
   return (
     <Toaster
       theme={resolvedTheme === "dark" ? "dark" : "light"}
       position={isDesktop ? "bottom-right" : "top-center"}
-      mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
+      // `mobileOffset` only applies up to 600px.
+      offset={isDesktop ? undefined : phoneOffset}
+      mobileOffset={phoneOffset}
       style={surface}
       toastOptions={{
         classNames: {

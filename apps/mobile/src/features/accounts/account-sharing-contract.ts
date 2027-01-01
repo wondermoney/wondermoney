@@ -84,21 +84,26 @@ export function initialShareChoices(dto: AccountSharesDto): ShareChoices {
   }))
 }
 
+/** Whether every other member has the most they can get, so the account can be shared with the household. */
+export const everyoneHasTheMost = (dto: Pick<AccountSharesDto, 'members'>, choices: ShareChoices): boolean => (
+  shareableMembers(dto).every((member) => clamp(member, choices[member.appuserKey]) === mostFor(member))
+)
+
 /**
- * The PUT body for the control's state. Everyone at their most (Can edit, a viewer Can view) is
- * the account shared with the household, which also lets people who join later edit it;
- * otherwise it is private with the members who can view or edit (Hidden ones left out). With
- * nobody else in the household the control is a plain private toggle (`privateToggle`, which
- * defaults to the account's current state).
+ * The PUT body for the control's state. Shared with the household also lets people who join later
+ * see and edit the account, so it takes both: everyone at their most (Can edit, a viewer Can view)
+ * and the account not private (`isPrivate`, the person's choice; its current state by default).
+ * Otherwise it is private with the members who can view or edit (Hidden ones left out). With nobody
+ * else in the household the choice is the plain private switch.
  */
-export function buildAccountSharesWrite(dto: AccountSharesDto, choices: ShareChoices, privateToggle?: boolean): AccountSharesWrite {
-  const members = shareableMembers(dto)
-  if (members.length === 0) return { isPrivate: privateToggle ?? dto.isPrivate, shares: [] }
-  const chosen = members.map((member) => ({ member, choice: clamp(member, choices[member.appuserKey]) }))
-  if (chosen.every(({ member, choice }) => choice === mostFor(member))) return { isPrivate: false, shares: [] }
+export function buildAccountSharesWrite(dto: AccountSharesDto, choices: ShareChoices, isPrivate = dto.isPrivate): AccountSharesWrite {
+  if (!isPrivate && everyoneHasTheMost(dto, choices)) return { isPrivate: false, shares: [] }
   return {
     isPrivate: true,
-    shares: chosen.flatMap(({ member, choice }) => (choice === 'hidden' ? [] : [{ appuserKey: member.appuserKey, access: choice }])),
+    shares: shareableMembers(dto).flatMap((member) => {
+      const choice = clamp(member, choices[member.appuserKey])
+      return choice === 'hidden' ? [] : [{ appuserKey: member.appuserKey, access: choice }]
+    }),
   }
 }
 

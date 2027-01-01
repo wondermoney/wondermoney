@@ -48,6 +48,7 @@ import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { authedContext } from '@middleware/authed-context';
+import { answerSaver } from '@middleware/request-key';
 import { analyticsPortfolioTransactionType, recordPortfolioCreated, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
 import { isMarketDataNotFound } from '@service/market-data/errors';
 import { dividendsInRange } from '@service/market-data/market-data-memo';
@@ -183,7 +184,7 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
     tenantId: tenantKey,
     transactionDate,
     unitPrice,
-  }, undefined, { enqueue: req.enqueue });
+  }, undefined, { enqueue: req.enqueue, saveAnswer: answerSaver(req, 201) });
   // Only this route: rows an import writes are counted by its `import_committed`.
   await recordServiceEvent(DI.em, user, 'portfolio_transaction_created', {
     platform: requestPlatform(req),

@@ -22,36 +22,45 @@ const k = (key: string) => `lp.${ROUNDUP_NS}.${key}`
 const CRITERIA = ["available", "europeanBanks", "price", "openSource", "apps", "budgeting", "investments"]
 
 describe("the roundup's registry fields", () => {
-	it.each(COMPARISON_ROUTE_IDS)("%s is in a group only when it is available in Europe, read off its own cells", (routeId) => {
+	it.each(COMPARISON_ROUTE_IDS)("%s is in a group only when someone in Europe can budget with it, read off its own cells", (routeId) => {
 		const { availableInEurope, roundupGroup, rows } = getComparison(routeId)
 		if (availableInEurope) {
-			expect(roundupGroup).not.toBeNull()
 			expect(rows).toContain("europeanBanks")
 			expect(rows).toContain("hosting")
-		} else {
-			expect(roundupGroup).toBeNull()
+		}
+		if (roundupGroup) {
+			expect(availableInEurope).toBe(true)
+			expect(rows).toContain("budgeting")
 		}
 	})
 
 	it.each(COMPARISON_ROUTE_IDS)("%s is grouped by what its own page says it does better", (routeId) => {
-		const { roundupGroup, ahead, selfHostable, rows } = getComparison(routeId)
+		const { openSource, roundupGroup, selfHostable, rows } = getComparison(routeId)
+		const ahead: ReadonlyArray<string> = getComparison(routeId).ahead
+		if (rows.includes("openSource")) {
+			expect(getTranslations("en")(`lp.${getComparison(routeId).ns}.rows.openSource`)).toMatch(openSource ? /^Yes\b/u : /^No\b/u)
+		}
+		if (openSource) expect(rows).toContain("openSource")
 		if (selfHostable) {
-			expect(rows).toContain("openSource")
+			expect(openSource).toBe(true)
 			expect(rows).toContain("hosting")
 		}
 		if (!roundupGroup) return
-		if (roundupGroup === "openSource") expect(selfHostable).toBe(true)
-		else expect(ahead).toContain(ROUNDUP_GROUP_ROW[roundupGroup])
+		if (roundupGroup === "openSource") {
+			expect(openSource).toBe(true)
+			expect(selfHostable || ahead.includes("offline")).toBe(true)
+		} else expect(ahead).toContain(ROUNDUP_GROUP_ROW[roundupGroup])
 	})
 })
 
 describe("the roundup", () => {
-	it("lists WonderMoney and every comparison available in Europe, and leaves out the rest", () => {
+	it("lists WonderMoney and every comparison in a group, and leaves out the rest", () => {
 		const listed = roundupApps().map(({ routeId }) => routeId)
 		expect(listed.filter((id) => id === null)).toHaveLength(1)
 		expect(listed.filter((id) => id !== null).sort()).toEqual([...roundupComparisons()].sort())
 		expect([...roundupComparisons(), ...leftOutComparisons()].sort()).toEqual([...COMPARISON_ROUTE_IDS].sort())
-		expect(leftOutComparisons()).toContain("compareMonarch")
+		// Monarch isn't sold in Europe; Ghostfolio is, but lists no budgets.
+		expect(leftOutComparisons()).toEqual(["compareMonarch", "compareGhostfolio"])
 	})
 
 	it("lists apps alphabetically, never WonderMoney first by default", () => {
@@ -72,7 +81,7 @@ describe("the roundup", () => {
 		expect(oldestChecked()).toBe([...dates].sort()[0])
 	})
 
-	it("prints each comparison page's own cell, or none where that page leaves the row out", () => {
+	it("prints each comparison page's own cell, or its shorter price, or none where that page leaves the row out", () => {
 		for (const app of roundupApps()) {
 			for (const row of ROUNDUP_TABLE_ROWS) {
 				const key = roundupCellKey(app, row)
@@ -80,7 +89,11 @@ describe("the roundup", () => {
 					expect(key).toBe(`lp.comparison.rows.${row}.wonderMoney`)
 					continue
 				}
-				const { ns, rows } = getComparison(app.routeId)
+				const { ns, rows, shortRoundupPrice } = getComparison(app.routeId)
+				if (row === "price" && shortRoundupPrice) {
+					expect(key).toBe(`lp.bestBudgetingApps.apps.${ns}.price`)
+					continue
+				}
 				expect(key).toBe((rows as readonly string[]).includes(row) ? `lp.${ns}.rows.${row}` : null)
 			}
 		}
@@ -88,6 +101,19 @@ describe("the roundup", () => {
 
 	describe.each(SUPPORTED_LANGS)("%s", (locale) => {
 		const t = getTranslations(locale)
+
+		it("gives no amount in a shorter price that the comparison page's price cell doesn't", () => {
+			const short = roundupComparisons().map(getComparison).filter((comparison) => comparison.shortRoundupPrice)
+			expect(short.map(({ ns }) => ns)).toEqual(["compareToshl", "compareSpendee"])
+			const amounts = (text: string) => text.match(/\d+[.,]\d+/gu) ?? []
+			for (const { ns } of short) {
+				const line = t(`lp.bestBudgetingApps.apps.${ns}.price`)
+				const cell = t(`lp.${ns}.rows.price`)
+				expect(line.length, ns).toBeLessThan(cell.length)
+				expect(amounts(line), ns).not.toEqual([])
+				expect(amounts(cell), ns).toEqual(expect.arrayContaining(amounts(line)))
+			}
+		})
 
 		it("has the page's copy, with a best-for and a pick-something-else line for every app", () => {
 			for (const key of [

@@ -10,6 +10,7 @@ import { useHousehold } from '@/features/household/use-household'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useProfile } from '@/features/self/use-self-resource'
 import { requestReturnAfterSignIn, type ReturnAfterSignInHref } from '@/lib/auth/return-after-sign-in'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { useConfirmedFeature, useEnableBankingSetup, useWebAppUrl } from '@/lib/server/use-instance'
 
 import { bankKeyLinkEmailFailure, bankKeySetupWebUrl } from './bank-key-handoff'
@@ -96,6 +97,11 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const retries = useRef<ActivationRetries | null>(null)
   const [retrying, setRetrying] = useState(false)
   useEffect(() => () => retries.current?.dispose(), [])
+  const guard = useDiscardGuard({ busy: createCertificate.isPending || activate.isPending || saveOwnKey.isPending || retrying })
+  const finishSetup = () => {
+    guard.release()
+    onActivated()
+  }
   const session = useQuery({
     queryKey: ['session-started-at', runtime?.epochId ?? 0],
     queryFn: () => sessionStartedAt(),
@@ -114,7 +120,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
   const certificatePem = madeHere ?? pendingCertificatePem(credential.data ?? undefined)
 
   // A household that can't be read gets the read-only notice, not steps the API may refuse.
-  const gate: EnableBankingSetupGate = householdQuery.isError || !canAddBankKey(household.viewerRole)
+  const gate: EnableBankingSetupGate = !household.roleKnown || !canAddBankKey(household.viewerRole)
     ? 'read-only'
     : sessionTooOldForSetup(session.data ?? null) ? 'sign-in-again' : 'steps'
 
@@ -146,7 +152,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
       isRefusal: (error) => classifyEnableBankingSetupFailure(error).reason === 'refused',
       onActivated: () => {
         finished()
-        onActivated()
+        finishSetup()
       },
       onGaveUp: (error) => {
         finished()
@@ -192,9 +198,11 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
       onEditApplicationId={() => setFailure(null)}
       askForCode={askForCode}
       onboardingVersion={onboardingVersion}
-      onBack={onBack}
-      onChooseManual={onChooseManual}
-      onChooseImport={onChooseImport}
+      onBack={() => void guard.leave(onBack)}
+      onDirtyChange={guard.setDirty}
+      onFinished={guard.release}
+      onChooseManual={onChooseManual && (() => void guard.leave(onChooseManual))}
+      onChooseImport={onChooseImport && (() => void guard.leave(onChooseImport))}
       onStepShown={onStepShown}
       onOpenUrl={openControlPanel}
       onCreateCertificate={(totpCode) => {
@@ -207,7 +215,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
         // When the key was created, as the server said before this attempt.
         const createdAt = createCertificate.data?.createdAt ?? pendingCertificateCreatedAt(credential.data ?? undefined)
         activate.mutate({ applicationId, totpCode }, {
-          onSuccess: onActivated,
+          onSuccess: finishSetup,
           onError: (error) => {
             // Automatic attempts run through mutateAsync and never increment this count.
             const { reason } = classifyEnableBankingSetupFailure(error)
@@ -231,7 +239,7 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
         onSave: (applicationId, privateKeyPem, totpCode) => {
           setOwnKeyFailure(null)
           saveOwnKey.mutate({ applicationId, privateKeyPem, totpCode }, {
-            onSuccess: onActivated,
+            onSuccess: finishSetup,
             onError: (error) => {
               const classified = classifyEnableBankingSetupFailure(error)
               if (failureAsksForCode(classified.reason)) setAskForCode(true)
@@ -243,12 +251,12 @@ export function EnableBankingSetupRoute({ onboardingVersion, sharedUnavailable, 
         },
       }}
       onReadClipboard={readClipboardText}
-      onSignInAgain={() => {
+      onSignInAgain={() => void guard.leave(() => {
         // Back to the connect screen as it was opened (still inside first run, when that is where it
         // was), which shows this setup again, for this person on this server.
         if (runtime && server) requestReturnAfterSignIn({ href: returnHref, principalId: runtime.principalId, server })
         void signOut()
-      }}
+      })}
     />
   )
 }

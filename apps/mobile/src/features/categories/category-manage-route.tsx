@@ -16,17 +16,20 @@ import { categoriesEndpoint, categoryIconSchema, isIncomeCategory, parseCategory
 import { CategoryManageScreen, type CategoryManageReconciliation } from './category-manage-screen'
 import { duplicateWarnings, findVisibleCategory, reconcileCategoryWrite } from './category-management-model'
 import { displayCategoryName, parseSafeCategoryColor } from './categories-view-model'
-import { categoriesKey, useCategories } from './use-categories'
-import { categoryWriteUnknownKey, classifyCategoryWriteFailure, useCategoryWrite, type CategoryWriteFailure, type CategoryWriteGate } from './use-category-write'
+import { categoriesKey, readCategoriesNow, useCategories } from './use-categories'
+import { categoryEditUnknownKey, classifyCategoryWriteFailure, releaseCategoryEdits, useCategoryWrite, type CategoryWriteFailure, type CategoryWriteGate } from './use-category-write'
 
 function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('Category management requires an authenticated runtime')
   const query = useCategories()
   const mutation = useCategoryWrite()
   const queryClient = useQueryClient()
   const router = useRouter()
   const { t } = useTranslation()
+  // An edit without an answer holds back every change; a create only the next one, once the list page has shown the categories.
+  const blocking = mode === 'create' ? mutation.editGate ?? mutation.createGate : mutation.blocksEdit
+  const relevantUnknown = mode === 'create' ? mutation.createGate : mutation.editGate?.categoryId === categoryId ? mutation.editGate : null
   const submissionGate = useRef(false)
   const reconciliationFlight = useRef(false)
   const attemptedGate = useRef<CategoryWriteGate | null>(null)
@@ -38,17 +41,15 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   const [forcedUnavailable, setForcedUnavailable] = useState<false | 'not-found' | 'refresh-error'>(false)
   const [resetReviewToken, setResetReviewToken] = useState(0)
   const [refreshedCurrent, setRefreshedCurrent] = useState<ReturnType<typeof findVisibleCategory>>(null)
-  const [reconciliation, setReconciliation] = useState<CategoryManageReconciliation | null>(mutation.unknownGate ? 'checking' : null)
+  const [reconciliation, setReconciliation] = useState<CategoryManageReconciliation | null>(relevantUnknown ? 'checking' : null)
 
   const current = refreshedCurrent ?? (categoryId !== null && query.data ? findVisibleCategory(query.data, categoryId) : null)
-  const relevantUnknown = mutation.unknownGate && (
-    (mode === 'create' && mutation.unknownGate.type === 'create')
-    || (mode === 'edit' && mutation.unknownGate.type === 'edit' && mutation.unknownGate.categoryId === categoryId)
-  ) ? mutation.unknownGate : null
   const demoLocked = mutation.demoLocked || (localDemoLock.epochId === runtime.epochId && localDemoLock.locked)
   const pending = mutation.isPending || submitting
 
-  const guard = useDiscardGuard({ busy: pending, copy: 'categoryManage' })
+  // After a save without an answer it can't be said that nothing will be saved.
+  const unanswered = reconciliation === 'checking' || reconciliation === 'refresh-failed' || reconciliation === 'create-neutral'
+  const guard = useDiscardGuard({ busy: pending, copy: unanswered ? 'categoryManage.unanswered' : 'categoryManage' })
 
   useEffect(() => {
     demoLock.current = { epochId: runtime.epochId, locked: mutation.demoLocked || (localDemoLock.epochId === runtime.epochId && localDemoLock.locked) }
@@ -60,16 +61,11 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
     reconciliationFlight.current = true
     setReconciliation('checking')
     try {
-      const response = await queryClient.fetchQuery({
-        queryKey: categoriesKey(runtime.epochId),
-        queryFn: () => runtime.apiClient.read(categoriesEndpoint),
-        retry: false,
-        staleTime: 0,
-      })
-      const result = reconcileCategoryWrite(response, gate)
-      setReconciliation(result)
-      if (result !== 'create-neutral') queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), null)
-    } catch {
+      const response = await (gate.type === 'create' ? mutation.checkCategories() : readCategoriesNow(runtime.apiClient, queryClient, runtime.epochId))
+      setReconciliation(reconcileCategoryWrite(response, gate))
+      if (gate.type === 'edit') releaseCategoryEdits(queryClient, runtime.epochId, gate)
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setReconciliation('refresh-failed')
     } finally {
       reconciliationFlight.current = false
@@ -105,13 +101,33 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
     void reconcile(relevantUnknown)
   })
 
+  /** Another form's write got no answer. An edit there only needs the categories to be read; a create is shown by the Categories page. */
+  const checkOtherWrite = async (gate: CategoryWriteGate) => {
+    if (gate.type === 'create') return false
+    try {
+      await readCategoriesNow(runtime.apiClient, queryClient, runtime.epochId)
+      releaseCategoryEdits(queryClient, runtime.epochId, gate)
+      return true
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      return false
+    }
+  }
+
   const submit = async (payload: CategoryCreateWrite | CategoryEditWrite) => {
-    if (submissionGate.current || writePending.current || mutation.unknownGate || (demoLock.current.epochId === runtime.epochId && demoLock.current.locked)) return
+    if (submissionGate.current || writePending.current || (blocking && blocking === relevantUnknown) || (demoLock.current.epochId === runtime.epochId && demoLock.current.locked)) return
     if (mode === 'edit' && (categoryId === null || !current || current.isSystemCategory || forcedUnavailable)) return
     submissionGate.current = true
     writePending.current = true
     setSubmitting(true)
     setFailure(null)
+    if (blocking && !await checkOtherWrite(blocking)) {
+      setFailure('unknown')
+      submissionGate.current = false
+      writePending.current = false
+      setSubmitting(false)
+      return
+    }
     const input = mode === 'create'
       ? { type: 'create' as const, payload: payload as CategoryCreateWrite }
       : { type: 'edit' as const, categoryId: categoryId!, payload: payload as CategoryEditWrite }
@@ -124,7 +140,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       setFailure(kind)
       if (kind === 'unknown') {
         setReconciliation('checking')
-        await reconcile(Object.freeze(input))
+        await reconcile((mode === 'edit' ? queryClient.getQueryData<CategoryWriteGate>(categoryEditUnknownKey(runtime.epochId)) : null) ?? Object.freeze(input))
       } else if (kind === 'demo') {
         demoLock.current = { epochId: runtime.epochId, locked: true }
         setDemoLock({ epochId: runtime.epochId, locked: true })
@@ -173,6 +189,12 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       if (relevantUnknown) await reconcile(relevantUnknown)
       else if (mode === 'edit' && categoryId !== null && forcedUnavailable === 'refresh-error') await refreshEditAfterNotFound(categoryId)
       else await query.refetch()
+    },
+    onCreateAnother: () => {
+      mutation.createAnother()
+      submissionGate.current = false
+      setReconciliation(null)
+      setFailure(null)
     },
     onSubmit: submit,
   }

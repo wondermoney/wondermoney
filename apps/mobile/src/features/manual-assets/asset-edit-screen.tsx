@@ -122,7 +122,7 @@ function AssetEditForm({ asset, pending, outcome, onDirtyChange, onBack, onSave 
             <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={(notes) => set({ notes })} placeholder={t('manualAssetCreate.optional')} value={draft.notes} />
           </FormGroup>
           {!asset.isOwner ? <FormRowNote>{t('manualAssetEdit.ownerOnlyPrivacy')}</FormRowNote> : null}
-          {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>
@@ -145,7 +145,7 @@ function StatePage({ title, onBack, onRetry, progress = false }: { title: string
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   state: { flex: 1, alignItems: 'flex-start', gap: themeTokens.spacing[3], padding: themeTokens.layout.screenPadding },
 })

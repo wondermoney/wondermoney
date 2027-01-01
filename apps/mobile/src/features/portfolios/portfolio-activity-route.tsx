@@ -30,7 +30,8 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
   const deleteMutation = useDeletePortfolioTransaction()
   const editMutation = useEditPortfolioTransaction()
   // Someone who can only read is offered no add, edit or delete, as the API refuses them.
-  const canWrite = useHouseholdWriteAccess().access === 'allowed' && portfolioId !== null
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed' && portfolioId !== null
   const router = useRouter()
   const { signOut } = useProductRuntime()
   // The aggregate page's "Add transaction" asks which portfolio, as web's add modal does.
@@ -77,7 +78,7 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
     filters={filters ?? {}}
     onApplyFilters={applyFilters}
     onBack={goBack}
-    onRefresh={query.refetch}
+    onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
     onLoadMore={query.loadMore}
     rowFilters={rowFilters}
     onRowFiltersChange={setRowFilters}

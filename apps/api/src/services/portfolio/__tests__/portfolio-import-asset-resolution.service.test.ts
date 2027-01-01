@@ -65,6 +65,7 @@ describe('portfolio import asset resolution service', () => {
     em.flush.mockResolvedValue(undefined);
     em.persist.mockReturnThis();
     findReusableAsset.mockResolvedValue(undefined);
+    eodhdSearchFn.mockResolvedValue([]);
   }
 
   it('groups rows by identity and links rows to one asset group', async () => {

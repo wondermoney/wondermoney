@@ -33,6 +33,28 @@ El ejemplo solicita cuentas; consulta [Cuentas en la referencia](/es/docs/api/re
 
 Cada token puede hacer 1200 solicitudes cada 15 minutos. Cuando una solicitud supera el límite, la API devuelve `429`. Espera el periodo indicado en la cabecera `Retry-After` antes de volver a intentarlo. Evita los ciclos de reintentos inmediatos y limita el número de intentos.
 
+## Repetir un cambio sin riesgo
+
+Si no te llega la respuesta, no puedes saber si el cambio se hizo. Para poder enviarlo otra vez, añade a la primera solicitud la cabecera `Idempotency-Key`: un valor nuevo para cada cambio, como un UUID, de 16 a 100 letras, dígitos, guiones o guiones bajos. Envía cada reintento con la misma clave y el mismo cuerpo.
+
+```bash
+curl --fail-with-body -X POST \
+  -H "Authorization: Bearer $WONDERMONEY_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"name": "Vacaciones", "targetAmount": "1500"}' \
+  https://api.wonder.money/v1/goals
+```
+
+En un script, guarda la clave en una variable para que el reintento envíe la misma.
+
+- Durante 24 horas, la misma solicitud con la misma clave hace el cambio una sola vez y recibe la primera respuesta.
+- Una solicitud rechazada o fallida no gasta su clave. Corrígela y envíala otra vez con la misma clave.
+- Si la primera solicitud aún se está procesando, la repetición la espera hasta 10 segundos. Después recibe `409` con el código `request_key_in_progress`: envíala otra vez tras `Retry-After`.
+- Una clave ya usada con otro cuerpo u otra operación devuelve `422` con el código `request_key_reused`, y una clave mal formada, `400` con `request_key_invalid`.
+
+La referencia muestra la cabecera en cada operación que la admite. Las demás operaciones la ignoran. Sin la cabecera, cada solicitud hace su cambio.
+
 ## Errores
 
 La referencia documenta los códigos y esquemas de respuesta de cada operación. Los errores de autenticación y permisos pueden devolver `401` o `403`; comprueba que el token sea válido e incluya el alcance indicado para la operación. El token de un observador del hogar puede leer pero no escribir: una escritura devuelve `403` con el código `household_read_only`. `422` indica que la solicitud no superó la validación. Para `429`, sigue `Retry-After`. Consulta el esquema de respuesta de cada operación; no supongas que todos los errores tienen el mismo cuerpo.

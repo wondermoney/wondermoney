@@ -189,7 +189,7 @@ function ReturnRow({ label, hint, testID, children }: { label: string; hint?: st
   const line = useFigureRow(`${label} ${hint ?? ''}`, 'body')
   return (
     <View accessible style={[styles.returnRow, line.row]} testID={testID}>
-      <View style={[styles.returnLabel, line.row && line.name]}>
+      <View style={[styles.returnLabel, line.name]}>
         <Text variant="body">{label}</Text>
         {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
       </View>
@@ -469,6 +469,6 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   swatch: { width: 12, height: 12, borderRadius: 3 },
   returnRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[4], paddingVertical: spacing[3] },
-  returnLabel: { flex: 1, gap: 2 },
+  returnLabel: { gap: 2 },
   returnValue: { maxWidth: '45%', alignItems: 'flex-end' },
 })
