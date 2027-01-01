@@ -94,6 +94,22 @@ describe('the requests', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each([
+    ['reads who can have a share again after a refusal, but no net worth', new ApiError('http', 400, { serverCode: 'account_ownership_invalid' }), true, false],
+    ['reads again who may change it', new ApiError('http', 403, { serverCode: 'account_ownership_manager_required' }), true, false],
+    ['refreshes net worth too when no answer came, as it may be saved', new ApiError('network'), true, true],
+    ['reads nothing again when the household is view only', new ApiError('household-read-only', 403), false, false],
+  ])('%s', async (_what, error, list, netWorth) => {
+    const { client, wrapper } = setup()
+    const keys = [['account', 8, 12, 'ownership'], ['net-worth', 8, 'history', 12]]
+    for (const key of keys) { client.setQueryDefaults(key, { gcTime: 60_000 }); client.setQueryData(key, {}) }
+    mockWrite.mockRejectedValue(error)
+    const hook = await renderHook(() => useAccountOwnershipMutation(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ accountId: 12, value: [{ appuserKey: 3, percent: 100 }] }).catch(() => undefined) })
+    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([list, netWorth])
+    await hook.unmount(); client.clear()
+  })
+
   it('tells a refused split apart', () => {
     expect(classifyAccountOwnershipFailure(new ApiError('http', 400, { serverCode: 'account_ownership_invalid' }))).toBe('invalid')
     expect(classifyAccountOwnershipFailure(new ApiError('http', 403, { serverCode: 'account_ownership_manager_required' }))).toBe('manager-required')
@@ -205,6 +221,22 @@ describe("in the account's settings", () => {
     expect(props.onSaveAccount).toHaveBeenCalledTimes(1)
     expect(onSaveOwnership).toHaveBeenCalledTimes(2)
     expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the typed shares when a member has left, and saves them for those who remain', async () => {
+    const onSaveOwnership = jest.fn().mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'account_ownership_invalid' })).mockResolvedValue(undefined)
+    const three = { ...split(50, 30), members: [...split(50, 30).members, { ...eva, percent: 20 }] }
+    const { read } = await open(three, { onSaveOwnership })
+    await fireEvent.changeText(shareOf('Ana'), '60')
+    await fireEvent.changeText(shareOf('Rui'), '40')
+    await fireEvent.changeText(shareOf('Eva'), '0')
+    await fireEvent.press(saveButton())
+    await screen.findByRole('alert')
+    await read(split(50, 30, { formerMembersPercent: 20 }))
+    expect(screen.queryByLabelText(/Eva/)).toBeNull()
+    expect(shareOf('Ana').props.value).toBe('60')
+    await fireEvent.press(saveButton())
+    expect(onSaveOwnership).toHaveBeenLastCalledWith([{ appuserKey: 3, percent: 60 }, { appuserKey: 4, percent: 40 }])
   })
 
   it('sends a split without an answer again, also when it is back as it was', async () => {
