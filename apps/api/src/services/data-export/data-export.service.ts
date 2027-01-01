@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
-import { stat, unlink } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { open, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Writable } from 'node:stream';
@@ -277,8 +277,17 @@ export class DataExportService {
 
       const bucket = this.storage.getFilesBucketName();
       const key = `data-exports/${scope.appuserKey}/${randomUUID()}.zip`;
-      const { size } = await stat(path);
-      await this.storage.uploadStream(bucket, key, createReadStream(path), size, 'application/zip');
+      // Opened before the upload: a stream that opens the file by its path may do so only after an
+      // upload that fails at once, when the file is gone, and nothing would catch that error.
+      const file = await open(path);
+      const { size } = await file.stat();
+      const body = file.createReadStream();
+      try {
+        await this.storage.uploadStream(bucket, key, body, size, 'application/zip');
+      } finally {
+        // Also closes the file, which an upload that failed may not have read to its end.
+        body.destroy();
+      }
       const expiresAt = new Date(this.now.getTime() + STORED_EXPORT_TTL_MS);
       const stored: ExportProgress = { bucket, bytes: size, delivery: 'storage', encrypted: password !== undefined, expiresAt: expiresAt.toISOString(), fileName, key };
       await bg.heartbeatJob(correlationId, queueJobId, { progress: stored as unknown as Record<string, unknown>, stage: 'user.data-export:stored' });
