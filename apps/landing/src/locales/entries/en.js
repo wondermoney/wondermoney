@@ -11846,7 +11846,7 @@ self.__WM_TRANSLATIONS__.en = {
       "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide."
     },
     "spreadsheetGuide": {
-      "metaTitle": "From a spreadsheet to an app | WonderMoney",
+      "metaTitle": "From a spreadsheet to an app — WonderMoney",
       "metaDescription": "Move transactions from Excel, Google Sheets or Numbers to WonderMoney by CSV. See what carries over, when to keep your sheet and how to export again.",
       "heroTitle": "From a spreadsheet to an app",
       "answer": "Switch if you spend more time copying bank transactions than checking where your money went. WonderMoney can sync supported banks, categorise purchases and show spending against a budget. A CSV file brings your past transactions with you.",

@@ -11846,7 +11846,7 @@ self.__WM_TRANSLATIONS__.es = {
       "sourcesNote": "Todo lo que esta página dice sobre las demás apps se leyó en sus propias páginas, enlazadas aquí con la fecha. Las funciones y los precios cambian, así que compruébalos allí antes de decidir."
     },
     "spreadsheetGuide": {
-      "metaTitle": "De la hoja de cálculo a una app | WonderMoney",
+      "metaTitle": "De la hoja de cálculo a una app — WonderMoney",
       "metaDescription": "Pasa tus transacciones de Excel, Google Sheets o Numbers a WonderMoney con un CSV. Descubre qué se conserva y cómo volver a la hoja de cálculo.",
       "heroTitle": "De la hoja de cálculo a una app",
       "answer": "Si dedicas más tiempo a copiar movimientos del banco que a ver en qué gastas el dinero, merece la pena cambiar. WonderMoney puede sincronizar los bancos compatibles, categorizar compras y comparar gastos con tu presupuesto. Un CSV te permite traer tu historial.",
