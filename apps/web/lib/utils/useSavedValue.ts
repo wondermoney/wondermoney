@@ -13,11 +13,15 @@ export function useSavedValue<T>(opened: T) {
   const [known, setKnown] = useState<readonly T[]>([opened]);
   return {
     known,
-    /** Sends `value` and keeps what that leaves on the server. */
-    save: async <R>(value: T, send: () => Promise<R>): Promise<R> => {
+    /** Sends `value` and keeps what that leaves on the server: `value`, or what `stored` reads in the answer. */
+    save: async <R>(
+      value: T,
+      send: () => Promise<R>,
+      stored?: (answer: R) => T,
+    ): Promise<R> => {
       try {
         const answer = await send();
-        setKnown([value]);
+        setKnown([stored ? stored(answer) : value]);
         return answer;
       } catch (error) {
         if (isAnswerLost(error)) setKnown((before) => [...before, value]);
