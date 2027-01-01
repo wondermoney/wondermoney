@@ -262,7 +262,9 @@ export function FileUploader(props: FileUploaderProps) {
       >
         {({ getRootProps, getInputProps, isDragActive }) => (
           <div
-            {...getRootProps()}
+            // First: `FormControl` passes a ref, and without its own the dropzone ignores the keyboard.
+            {...dropzoneProps}
+            {...getRootProps({ role: "button" })}
             className={cn(
               "group border-input hover:bg-muted relative grid min-h-46 w-full cursor-pointer place-items-center rounded-lg border border-dashed p-4 text-center transition-colors",
               "ring-offset-background focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden",
@@ -270,7 +272,6 @@ export function FileUploader(props: FileUploaderProps) {
               isDisabled && "pointer-events-none opacity-60",
               className,
             )}
-            {...dropzoneProps}
           >
             <input {...getInputProps()} />
             {isDragActive ? (

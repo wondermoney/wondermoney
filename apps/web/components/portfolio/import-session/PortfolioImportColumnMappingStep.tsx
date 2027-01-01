@@ -734,12 +734,14 @@ export function PortfolioImportColumnMappingStep({
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="matched-fields" className="border-t pt-1">
             <AccordionTrigger className="min-h-11 py-2 text-sm font-medium hover:no-underline">
-              {t.rich("portfolio-import-column-more-fields", {
-                count: matchedFields.length,
-                number: (chunks) => (
-                  <span className="font-mono tabular-nums">{chunks}</span>
-                ),
-              })}
+              <span>
+                {t.rich("portfolio-import-column-more-fields", {
+                  count: matchedFields.length,
+                  number: (chunks) => (
+                    <span className="font-mono tabular-nums">{chunks}</span>
+                  ),
+                })}
+              </span>
             </AccordionTrigger>
             <AccordionContent>
               <div className="divide-y divide-border/60">
