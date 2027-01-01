@@ -48,8 +48,9 @@ export function PortfolioImportStepRecoveryAlert({
 }: PortfolioImportStepRecoveryAlertProps) {
   const t = useTranslations();
 
+  // The ring is drawn inside the border: the step scrolls, and would cut off one around it.
   return (
-    <Alert ref={ref} tabIndex={ref ? -1 : undefined} variant={variant === "warning" ? "warning" : variant === "destructive" ? "destructive" : undefined}>
+    <Alert ref={ref} className="-outline-offset-2" tabIndex={ref ? -1 : undefined} variant={variant === "warning" ? "warning" : variant === "destructive" ? "destructive" : undefined}>
       <AlertTitle>{t(titleKey)}</AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         {missingMessageKeys.length > 0 ? (

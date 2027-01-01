@@ -730,7 +730,7 @@ export function PortfolioImportColumnMappingStep({
       {matchAction}
 
       {validationMessageKeys.length > 0 && !recovery ? (
-        <Alert ref={setNotice} tabIndex={-1} variant="destructive">
+        <Alert ref={setNotice} className="-outline-offset-2" tabIndex={-1} variant="destructive">
           <AlertTitle>{t("portfolio-import-column-validation-title")}</AlertTitle>
           <AlertDescription>
             <PortfolioImportMissingFields messageKeys={validationMessageKeys} />
