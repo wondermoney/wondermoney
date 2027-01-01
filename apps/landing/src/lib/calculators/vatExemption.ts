@@ -3,7 +3,8 @@
  * domicile in Portugal, in the wording of Decreto-Lei 35/2025 (published 24 March 2025; the new
  * regime applies from 1 July 2025 under its article 10). Checked on 2026-12-03 against the
  * consolidated CIVA (last amended by Lei 65/2026, 5 November 2026) and AT's
- * Ofício-Circulado 25062/2025.
+ * Ofício-Circulado 25062/2025, and on 2027-01-01 against the 2027 budget (Lei 71-D/2026), which
+ * amends the lists of reduced rates (arts. 102 to 104) and not these articles.
  *
  * - Art. 53(1): exempt if no exports or related activities and last calendar year's turnover in
  *   Portugal did not pass €15,000. Art. 52-A/52-B define the turnover (net of VAT).
@@ -23,7 +24,7 @@ const civa = "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos
 export const VAT_EXEMPTION = {
   years: [2026, 2027] as const,
   regimeFrom: "2025-07-01",
-  reviewed: "2026-12-03",
+  reviewed: "2027-01-01",
   thresholdCents: 1_500_000,
   toleranceBp: 2500,
   ceilingCents: 1_875_000,
@@ -62,8 +63,9 @@ export interface VatExemptionInput {
   ceasedLastYearOverThreshold: boolean;
 }
 
+/** The page opens on this example; its year is the one in the page's title and description. */
 export const VAT_EXEMPTION_EXAMPLE: VatExemptionInput = {
-  year: 2026,
+  year: 2027,
   status: "exempt",
   previousTurnover: 14_200,
   currentTurnover: 17_400,

@@ -59,7 +59,7 @@ describe("VAT exemption check (CIVA article 53)", () => {
     expect(VAT_EXEMPTION.ceilingCents).toBe(VAT_EXEMPTION.thresholdCents * (10_000 + VAT_EXEMPTION.toleranceBp) / 10_000);
   });
 
-  it("works the page's example: exempt all of 2026, VAT from 1 January 2027", () => {
+  it("works the page's example: exempt all of 2027, VAT from 1 January 2028", () => {
     const calculation = computeVatExemption(VAT_EXEMPTION_EXAMPLE);
     expect(calculation.ok).toBe(true);
     if (!calculation.ok) return;
@@ -73,8 +73,8 @@ describe("VAT exemption check (CIVA article 53)", () => {
       headroomCeilingCents: 135_000,
     });
     expect(calculation.result.steps).toEqual([
-      { id: "chargeFromJanuary", date: "2027-01-01" },
-      { id: "declareByDeadline", date: "2027-01-22" },
+      { id: "chargeFromJanuary", date: "2028-01-01" },
+      { id: "declareByDeadline", date: "2028-01-21" },
     ]);
   });
 
