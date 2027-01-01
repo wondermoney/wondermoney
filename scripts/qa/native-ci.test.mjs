@@ -117,14 +117,15 @@ async function exercise({ profile = 'ios', requested = [], change = () => {} } =
     return { stdout: JSON.stringify(result), stderr: privateText }
   }
   const stages = []
-  const { passed, message } = await nativeCI([profile, app, ...requested], {
+  const { passed, message, results } = await nativeCI([profile, app, ...requested], {
     execute,
     lease: () => lease,
     progress: (stage) => stages.push(stage),
   })
   assert.equal(existsSync(home), false)
-  assert(!message.includes(privateText) && !message.includes(app) && !message.includes(device.id))
-  return { passed, message, calls, app, stages }
+  for (const text of [message, JSON.stringify(results)])
+    assert(!text.includes(privateText) && !text.includes(app) && !text.includes(device.id))
+  return { passed, message, results, calls, app, stages }
 }
 
 test('one managed lease runs all three signed-out journeys on each native platform', async () => {
@@ -411,6 +412,31 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
       action === 'up' ? ['startup'] : ['startup', 'iOS driver preflight', 'sign-in capture', 'lease cleanup'],
     )
   }
+})
+
+test('tells the failure issue which journeys ran, and blames the setup for anything before them', async () => {
+  const broken = (action, journey) => (call) => {
+    if (call.action === action && (!journey || call.result.journeys[0] === journey))
+      throw Object.assign(Error(privateText), { stderr: 'Trazo run failed. No visible element' })
+  }
+  const second = await exercise({ change: broken('capture', 'sign-up') })
+  assert.deepEqual(second.results, [
+    { journey: 'sign-in', profile: 'ios', ok: true },
+    { journey: 'sign-up', profile: 'ios', ok: false, error: 'capture (screen assertion)' },
+  ])
+  const early = await exercise({ profile: 'android', change: broken('up') })
+  assert.deepEqual(early.results, [
+    { journey: 'setup', profile: 'native', ok: false, error: 'android startup (screen assertion)' },
+  ])
+  const all = await exercise()
+  assert.deepEqual(
+    all.results.map(({ journey, ok }) => [journey, ok]),
+    [
+      ['sign-in', true],
+      ['sign-up', true],
+      ['native-recovery', true],
+    ],
+  )
 })
 
 test('invalid input fails without reflecting arguments to either CI output channel', (t) => {
