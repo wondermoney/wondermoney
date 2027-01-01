@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Edit account",
-    "helper": "Update the name and privacy of this account",
     "back": "Back",
     "loading": "Loading account editor",
     "stale": "Could not refresh. Showing previously loaded account details.",

@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Modifier le compte",
-    "helper": "Modifiez le nom et la confidentialité de ce compte",
     "back": "Retour",
     "loading": "Chargement de l’éditeur du compte",
     "stale": "L’actualisation a échoué. Vous voyez les détails du compte déjà chargés.",

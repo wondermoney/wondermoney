@@ -4,6 +4,7 @@ import { AccessibilityInfo, Alert, Dimensions, ScrollView, Text, View } from 're
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 
 import { longestWordWidth } from '@/components/ui/text-width'
+import { AccountEditScreen } from '@/features/accounts/account-edit-screen'
 import { BudgetAccountsScreen } from '@/features/budgets/budget-accounts-screen'
 import { BudgetEditScreen } from '@/features/budgets/budget-edit-screen'
 import { BudgetIncomeScreen } from '@/features/budgets/budget-income-screen'
@@ -14,6 +15,7 @@ import { GoalCreateScreen, type GoalCreateScreenProps } from '@/features/goals/g
 import { GoalDetailScreen } from '@/features/goals/goal-detail-screen'
 import { mapGoalDetail } from '@/features/goals/goal-detail-view-model'
 import { goalFixture } from '@/features/goals/test-fixtures'
+import { LoanEditScreen } from '@/features/loans/loan-edit-screen'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
@@ -186,6 +188,58 @@ describe("a budget's settings", () => {
     await press('Delete budget')
     expectShown(/no longer have access to delete/)
   })
+})
+
+describe("an account's settings", () => {
+  const refuse = (code = 403) => () => Promise.reject(new ApiError('http', code))
+  const member = { appuserKey: 4, firstName: 'Rui', lastName: null, role: 'member', isAccountOwner: false, share: null, access: 'write' } as const
+  const settings = (props: Partial<React.ComponentProps<typeof AccountEditScreen>> = {}, myAccess?: 'read') => (
+    <AccountEditScreen creditCardPending={false} deletePending={false} onBack={noop} onDeleteAccount={refuse()} onRetry={noop} onSaveAccount={refuse()} onSaveCreditCard={refuse(404)} onSaved={noop} pending={false} state={{ status: 'loaded', model: { id: 7, name: 'Everyday', isPrivate: false, isOwnedByViewer: true, myAccess } }} {...props} />
+  )
+  const sharing = { onSaveSharing: refuse(), sharing: { status: 'loaded' as const, shares: { accountKey: 7, isPrivate: false, canManage: true, members: [member] } } }
+
+  it('bring a refused save into view, each time', async () => {
+    await open(settings())
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    for (let time = 0; time < 2; time++) {
+      await scrollDown()
+      await press('Save details')
+      expectShown(/no longer have access to change this account/)
+    }
+  })
+
+  it.each([['the account', undefined], ['only the sharing', 'read']] as const)('bring a refused sharing into view for someone who can change %s', async (_what, myAccess) => {
+    await open(settings(sharing, myAccess))
+    await press('Access for Rui, Can edit')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hidden' }))
+    await scrollDown()
+    await press('Save details')
+    expectShown(/no longer have access to change this account's sharing/)
+  })
+
+  it('bring a refused delete, from the end of the page, into view, beside a refused save', async () => {
+    const error = jest.spyOn(console, 'error')
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
+    await open(settings())
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    await press('Save details')
+    await scrollDown()
+    await press('Delete account')
+    expectShown(/delete/)
+    expect(screen.getAllByRole('alert')).toHaveLength(2)
+    expect(error).not.toHaveBeenCalled()
+  })
+})
+
+it('brings a refused save of a loan into view, each time', async () => {
+  const loan = { id: 7, name: 'Home loan', providerName: null, notes: null, includeInNetWorth: true, type: 'MORTGAGE', openingPrincipalBalance: 1000, openingBalanceDate: '2026-01-01', regularPaymentAmount: 100, annualInterestRateBps: 450, termMonths: 12 } as const
+  await open(<LoanEditScreen onBack={noop} onDetailsSaved={noop} onRefreshAuthoritative={async () => null} onRetry={noop} onSaveLoan={() => Promise.reject(new ApiError('http', 403))} pending={false} refreshRequired={false} state={{ status: 'loaded', model: loan }} />)
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+  for (let time = 0; time < 2; time++) {
+    await scrollDown()
+    await press('Save details')
+    expectShown(/no longer have access/)
+  }
 })
 
 it('brings a refused save of an income into view', async () => {

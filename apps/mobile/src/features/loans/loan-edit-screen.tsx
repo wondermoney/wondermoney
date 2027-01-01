@@ -11,6 +11,7 @@ import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { basisPointsToPercent, percentToBasisPoints } from '@/lib/formatters/interest-rate'
@@ -167,7 +168,7 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onDetai
   const [includeInNetWorth, setIncludeInNetWorth] = useState(model.includeInNetWorth)
   const [confirmationTarget, setConfirmationTarget] = useState<boolean | null>(null)
   const [refreshingAuthoritative, setRefreshingAuthoritative] = useState(false)
-  const [failure, setFailure] = useState<LoanWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<LoanWriteFailure>()
   const typed = { originalPrincipal: decimal(originalPrincipal), openingPrincipalBalance: decimal(openingPrincipalBalance), regularPaymentAmount: decimal(regularPaymentAmount), annualInterestRateBps: decimal(annualInterestRateBps), termMonths }
   const changes = createLoanMetadataChanges(saved, { name, providerName, notes, type, rateType, amortizationMethod, openingBalanceDate, paymentDayOfMonth, securedAssetKey, ...typed })
   const inclusionDirty = includeInNetWorth !== saved.includeInNetWorth
@@ -289,7 +290,7 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onDetai
       <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {stale && !refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.stale')} /> : null}
-          {failure ? <Notice message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={turn} scrollIntoView message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
           {refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" /> : null}
           <AmountEntry
             accessibilityLabel={t('loanEdit.principal')}

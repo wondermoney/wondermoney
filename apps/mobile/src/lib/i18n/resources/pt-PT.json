@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Editar conta",
-    "helper": "Atualiza o nome e a privacidade desta conta",
     "back": "Voltar",
     "loading": "A carregar o editor de conta",
     "stale": "Não foi possível atualizar. A mostrar os dados da conta carregados anteriormente.",

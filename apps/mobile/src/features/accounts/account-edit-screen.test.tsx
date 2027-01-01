@@ -272,6 +272,85 @@ describe('per-member sharing', () => {
   })
 })
 
+describe('after a save without an answer', () => {
+  const noAnswer = () => jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(undefined)
+  const save = (view: Awaited<ReturnType<typeof renderEditor>>['view']) => fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+  const rename = (view: Awaited<ReturnType<typeof renderEditor>>['view'], name: string) => fireEvent.changeText(view.getByLabelText('Name'), name)
+
+  it.each([
+    ['hidden and taken back', 'write', 'Can edit', 'Hidden', { isPrivate: false, shares: [] }],
+    ['shared and taken back', 'hidden', 'Hidden', 'Can edit', { isPrivate: true, shares: [{ appuserKey: 5, access: 'read' }] }],
+  ] as const)('sends the sharing of a member who was %s, with whatever else changed', async (_what, access, before, chosen, sent) => {
+    const onSaveSharing = noAnswer()
+    const { props, view } = await renderEditor({ sharing: loadedSharing({ isPrivate: access === 'hidden', members: [ana, { ...rui, access }, eva] }), onSaveSharing })
+    const choose = async (from: string, to: string) => {
+      await fireEvent.press(view.getByRole('button', { name: `Access for Rui, ${from}` }))
+      await fireEvent.press(view.getByRole('radio', { name: to }))
+    }
+    await choose(before, chosen)
+    await save(view)
+    await choose(chosen, before)
+    await rename(view, 'Renamed')
+    expect(props.onSaved).not.toHaveBeenCalled()
+    await save(view)
+    expect(props.onSaveAccount).toHaveBeenCalledWith({ accountName: 'Renamed' })
+    expect(onSaveSharing).toHaveBeenCalledTimes(2)
+    expect(onSaveSharing).toHaveBeenLastCalledWith(sent)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a name that was taken back, though nothing else changed', async () => {
+    const onSaveAccount = noAnswer()
+    const { props, view } = await renderEditor({ onSaveAccount })
+    await rename(view, 'Renamed')
+    await save(view)
+    await rename(view, 'Everyday')
+    await save(view)
+    expect(onSaveAccount.mock.calls).toEqual([[{ accountName: 'Renamed' }], [{ accountName: 'Everyday' }]])
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a name that was taken back even when a save after it was refused', async () => {
+    const onSaveAccount = noAnswer().mockRejectedValueOnce(new ApiError('http', 403))
+    const { view } = await renderEditor({ onSaveAccount })
+    await rename(view, 'Renamed')
+    await save(view)
+    await rename(view, 'Everyday')
+    await save(view)
+    await save(view)
+    expect(onSaveAccount).toHaveBeenCalledTimes(3)
+    expect(onSaveAccount).toHaveBeenLastCalledWith({ accountName: 'Everyday' })
+  })
+
+  it("sends a card's settings that were taken back, as a new cycle", async () => {
+    const onSaveCreditCard = noAnswer()
+    const { props, view } = await renderEditor({ onSaveCreditCard, state: { status: 'loaded', model: { ...ownedModel, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null } } } })
+    await fireEvent.changeText(view.getByLabelText('Payment due on (1–31)'), '12')
+    await save(view)
+    await fireEvent.changeText(view.getByLabelText('Payment due on (1–31)'), '10')
+    await save(view)
+    expect(onSaveCreditCard).toHaveBeenCalledTimes(2)
+    expect(onSaveCreditCard).toHaveBeenLastCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null }, true)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps an account that may be a card by now a card, as nothing turns it back', async () => {
+    const { view } = await renderEditor({ onSaveCreditCard: noAnswer() })
+    await fireEvent(view.getByRole('switch', { name: 'Credit card account' }), 'valueChange', true)
+    await save(view)
+    expect(view.getByRole('switch', { name: 'Credit card account' })).toBeDisabled()
+  })
+
+  it('has nothing to save once a refused name was taken back', async () => {
+    const onSaveAccount = jest.fn().mockRejectedValue(new ApiError('http', 403))
+    const { view } = await renderEditor({ onSaveAccount })
+    await rename(view, 'Renamed')
+    await save(view)
+    await rename(view, 'Everyday')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+  })
+})
+
 describe('createAccountMetadataChanges', () => {
   it('diffs only the name for an unowned shared account, ignoring privacy drift', () => {
     expect(createAccountMetadataChanges(sharedModel, { name: 'Joint savings', isPrivate: true })).toBeNull()
