@@ -45,8 +45,8 @@ describe('the import session responses match the document', () => {
     const transformations = { dateFormat: 'yyyy-MM-dd', decimalSeparator: ',', negativeAmountMeansBuy: true, quantitySignIndicatesDirection: false, thousandsSeparator: '.' };
     const { asset, em, path, session } = await portfolioImport(household, {
       columnMappingJson: {
-        confirmed: { asOfDate: '2026-12-31', columnMapping: mapping, confirmedAt: new Date().toISOString(), derivedValues: {}, fixedValues: {}, layout, transformations },
-        suggestion: { columnMapping: mapping, confidence: 0.6, detectedBroker: null, layout, transformations, warnings: [] },
+        confirmed: { asOfDate: '2026-12-31', columnMapping: mapping, confirmedAt: new Date().toISOString(), derivedValues: {}, fixedValues: { transactionType: 'BUY' }, layout, transformations },
+        suggestion: { columnMapping: mapping, confidence: 0.6, derivedValues: { transactionType: 'quantitySign' }, detectedBroker: 'Example Broker', fixedValues: { currency: 'EUR', transactionType: 'BUY' }, layout, transformations, warnings: [] },
         warning: 'unavailable',
       },
       importType: PortfolioImportSessionType.POSITIONS,
@@ -111,6 +111,7 @@ describe('the import session responses match the document', () => {
     {
       call: async (household) => portfolioImports.as(household.appuser).get(await reviewedPortfolioImport(household)),
       route: 'GET /v1/portfolio-import-sessions/:importSessionId',
+      sends: { columnMapping: { confirmed: { fixedValues: { transactionType: 'BUY' } }, suggestion: { derivedValues: { transactionType: 'quantitySign' }, fixedValues: { currency: 'EUR', transactionType: 'BUY' } } } },
       variant: 'under review',
     },
     {

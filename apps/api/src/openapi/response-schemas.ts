@@ -18,6 +18,7 @@ import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entit
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
+import { portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from '@service/portfolio/portfolio-csv-column-mapping.schema';
 import { NON_TRADE_ROW_KINDS } from '@service/portfolio/portfolio-csv-column-mapping.utils';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import { RULE_EXPORT_FORMAT, RULE_EXPORT_VERSION } from '@service/rules/rule-export.schema';
@@ -2294,6 +2295,8 @@ const importColumnMappingSchema = open('ImportColumnMapping', {
   }).optional().openapi({ description: 'The file\u2019s column for each field.' }),
   confidence: z.number().optional().openapi({ description: 'How sure a suggestion is, from 0 to 1.' }),
   confirmedAt: dateTime.optional(),
+  derivedValues: z.object(portfolioImportDerivedValuesSchema.shape).optional().openapi({ description: 'What tells buys from sells when no column names them: the sign of the quantity or of the total.' }),
+  fixedValues: z.object(portfolioImportFixedValuesSchema.shape).optional().openapi({ description: 'A currency or direction that every row has, in place of a column.' }),
   layout: z.object({
     dataStartRowIndex: z.number().int().optional(),
     footerMatchers: z.array(z.string()).optional(),

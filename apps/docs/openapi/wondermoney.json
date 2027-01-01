@@ -7045,6 +7045,67 @@
           "confirmedAt": {
             "type": "string"
           },
+          "derivedValues": {
+            "type": "object",
+            "properties": {
+              "transactionType": {
+                "type": "string",
+                "enum": [
+                  "quantitySign",
+                  "totalAmountSign"
+                ]
+              }
+            },
+            "description": "What tells buys from sells when no column names them: the sign of the quantity or of the total."
+          },
+          "fixedValues": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "EUR",
+                  "USD",
+                  "JPY",
+                  "GBP",
+                  "AUD",
+                  "CAD",
+                  "CHF",
+                  "SEK",
+                  "NOK",
+                  "BRL",
+                  "DKK",
+                  "CNY",
+                  "CZK",
+                  "HKD",
+                  "HUF",
+                  "IDR",
+                  "ILS",
+                  "INR",
+                  "ISK",
+                  "KRW",
+                  "MXN",
+                  "MYR",
+                  "NZD",
+                  "PHP",
+                  "PLN",
+                  "RON",
+                  "SGD",
+                  "THB",
+                  "TRY",
+                  "ZAR"
+                ]
+              },
+              "transactionType": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL"
+                ]
+              }
+            },
+            "description": "A currency or direction that every row has, in place of a column."
+          },
           "layout": {
             "type": "object",
             "properties": {

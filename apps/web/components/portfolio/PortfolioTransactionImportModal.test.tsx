@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import type { ComponentProps } from "react";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
 import messages from "../../messages/en/common.json";
@@ -15,6 +16,8 @@ const server = vi.hoisted(() => ({
   suggestions: [] as Record<string, unknown>[],
   suggestion: undefined as unknown,
   posts: [] as string[],
+  /** The columns each confirmation sent. */
+  mapped: [] as unknown[],
   /** Every POST, refused or not. */
   attempts: 0,
   /** Set while the preview cannot be read, with the HTTP status. */
@@ -82,9 +85,10 @@ vi.mock("@/lib/api/api", () => ({
         },
       };
     },
-    patch: async (url: string) => {
+    patch: async (url: string, body: unknown) => {
       refuse(url);
       server.posts.push(url);
+      server.mapped.push(body);
       return { data: {} };
     },
     post: async (url: string, body: unknown) => {
@@ -150,6 +154,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   server.posts = [];
+  server.mapped = [];
   server.suggestionRequests = [];
   server.attempts = 0;
   server.previewRefusal = undefined;
@@ -168,7 +173,7 @@ const m = messages as unknown as Record<string, string>;
 
 let client: QueryClient;
 
-async function selectFile(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
+function renderModal(props: Partial<ComponentProps<typeof PortfolioTransactionImportModal>> = {}) {
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -177,11 +182,16 @@ async function selectFile(file = new File(["Booked on,Paper,Units,Cost each\n"],
           isOpen
           setOpen={() => {}}
           trigger={null}
+          {...props}
         />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  const user = userEvent.setup();
+  return userEvent.setup();
+}
+
+async function selectFile(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
+  const user = renderModal();
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   assert.ok(input, "no file input");
   await user.upload(input, file);
@@ -268,6 +278,55 @@ test("an unverified account can match again on the same upload, keeping the colu
   );
   assert.match(picker("portfolio-import-column-quantity").textContent ?? "", /Cost each/);
   assert.equal(server.uploads, 1);
+});
+
+/** A layout this household saved before: the file names neither the currency nor the side of a trade. */
+const savedLayout = {
+  columnMapping: { quantity: "Units", ticker: "Paper", transactionDate: "Booked on", unitPrice: "Cost each" },
+  fixedValues: { currency: "USD", transactionType: "SELL" },
+  layout: { dataStartRowIndex: 1, headerRowIndex: 0 },
+  transformations: { quantitySignIndicatesDirection: true },
+};
+
+const save = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: m["portfolio-import-column-mapping-save"] }));
+
+test("a saved layout fills in its fixed currency and direction, and saving sends them back", async () => {
+  server.suggestions = [{ columnMapping: savedLayout }];
+  const user = await toColumnStep();
+  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+  await waitFor(() =>
+    assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/),
+  );
+  assert.equal(
+    picker("portfolio-import-column-transaction-type").textContent,
+    m["portfolio-import-column-use-fixed-sell"],
+  );
+
+  await save(user);
+
+  await waitFor(() => assert.equal(server.mapped.length, 1));
+  assert.deepEqual(server.mapped[0], { ...savedLayout, derivedValues: {} });
+});
+
+test("a reopened import starts from the fixed currency and direction it was suggested, and a picked column replaces them", async () => {
+  server.suggestion = savedLayout;
+  const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
+  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+  assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/);
+
+  await user.click(picker("portfolio-import-column-currency"));
+  await user.click(await screen.findByRole("option", { name: "Paper" }));
+  await save(user);
+
+  await waitFor(() => assert.equal(server.mapped.length, 1));
+  assert.deepEqual(server.mapped[0], {
+    ...savedLayout,
+    columnMapping: { ...savedLayout.columnMapping, currency: "Paper" },
+    derivedValues: {},
+    fixedValues: { transactionType: "SELL" },
+  });
+  assert.equal(server.suggestionRequests.length, 0);
 });
 
 test("a new try that AI could not answer says so and can be repeated", async () => {

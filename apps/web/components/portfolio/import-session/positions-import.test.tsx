@@ -159,6 +159,28 @@ test("maps a positions file without a transaction type, and buys undated rows on
   assert.deepEqual(submitted.columnMapping, { currency: "Currency", isin: "ISIN", quantity: "Qty", unitPrice: "Average cost" });
 });
 
+test("takes a suggested fixed currency for a positions file, and never sends the trade direction beside it", async () => {
+  const onSubmit = vi.fn();
+  const user = userEvent.setup();
+  renderWith(
+    <PortfolioImportColumnMappingStep
+      availableColumns={["ISIN", "Qty", "Average cost"]}
+      importType="positions"
+      initialAsOfDate="2024-12-31"
+      initialFixedValues={{ currency: "USD", transactionType: "BUY" }}
+      initialMapping={{ isin: "ISIN", quantity: "Qty", unitPrice: "Average cost" }}
+      hasWarning={false}
+      isSubmitting={false}
+      onSubmit={onSubmit}
+    />,
+  );
+
+  await user.click(screen.getByRole("button", { name: m["portfolio-import-column-mapping-save"] }));
+
+  await waitFor(() => assert.equal(onSubmit.mock.calls.length, 1));
+  assert.deepEqual(onSubmit.mock.calls[0][0].fixedValues, { currency: "USD" });
+});
+
 test("does not let the same holdings file through as a trade history", async () => {
   const onSubmit = vi.fn();
   const user = userEvent.setup();
