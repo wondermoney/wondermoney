@@ -189,10 +189,11 @@ const throwTrustedAuthError = async (
 }
 
 /**
- * A request for which there was no token to send it with, or no new one after the server refused the
- * old one. An ended session and a missing second factor say so; anything else is a check that got no
- * answer, usually because the server can't be reached. That is no loss of access, which is how
- * `auth-session` reads. A write is marked as one that can't have been saved (`pre-dispatch`).
+ * A request for which there was no token to send it with, or whose token the server refused. An ended
+ * session and a missing second factor say so; anything else is a check that got no answer, usually
+ * because the server can't be reached, or a write whose session has been renewed since. That is no loss
+ * of access, which is how `auth-session` reads. A write is marked as one that can't have been saved
+ * (`pre-dispatch`).
  */
 const throwNoTokenError = async (authRecovery: AuthRecoveryCoordinatorPort, options?: ApiErrorOptions): Promise<never> => {
   const result = await authRecovery.recoverTrustedUnauthorized().catch(() => null)
@@ -321,6 +322,9 @@ export const createApiClient = ({
   authRecovery,
   operationScope,
 }: ApiClientDependencies): ApiClient => {
+  /** The token that replaced one the server refused a write with, until the server takes a request with it. */
+  let renewedGeneration: number | null = null
+
   const dispatch = async (
     endpoint: ReadEndpoint<unknown> | WriteEndpoint<unknown> | RawReadEndpoint | StreamEndpoint,
     snapshot: TokenSnapshot,
@@ -342,7 +346,9 @@ export const createApiClient = ({
       ...(responseType === undefined ? {} : { responseType }),
       ...(onChunk === undefined ? {} : { onChunk }),
     }
-    return transport.request(request)
+    const response = await transport.request(request)
+    if (response.status !== 401) renewedGeneration = null
+    return response
   }
 
   /** Sends under the lease, within the endpoint's limit; a 401 is replayed once with the refreshed token. */
@@ -478,13 +484,18 @@ export const createApiClient = ({
           if (signal.aborted) throw new SessionOperationCancelledError()
 
           if (response.status === 401) {
-            // Refused before it ran, so nothing was saved, however long finding out why takes.
-            dispatchState = 'pre-dispatch'
+            // The API answers `unauthorized` before it does any work, so nothing was saved, however long
+            // finding out why takes. Any other 401 doesn't say so.
+            const refusedSession = parseCommonErrorEnvelope(response.body)?.code === 'unauthorized'
+            if (refusedSession) dispatchState = 'pre-dispatch'
             const refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
               .catch((): TokenSnapshotResult => ({ status: 'unavailable' }))
             if (signal.aborted) throw new SessionOperationCancelledError()
+            // A session that was renewed and is refused again is a loss of access, not one to try again.
+            const refusedAgain = refreshed.status === 'available' && renewedGeneration === initial.snapshot.tokenGeneration
+            if (refreshed.status === 'available') renewedGeneration = refreshed.snapshot.tokenGeneration
             // Trusted recovery remains the sole classifier for this 401.
-            return refreshed.status === 'unavailable'
+            return refusedSession && !refusedAgain
               ? throwNoTokenError(authRecovery, { writeDispatchState: dispatchState })
               : throwTrustedAuthError(authRecovery)
           }

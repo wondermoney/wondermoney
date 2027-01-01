@@ -141,6 +141,30 @@ describe('goal guarded writes', () => {
     await hook.unmount(); client.clear()
   })
 
+  it.each(['assign', 'move-out'] as const)('sends no second %s after a server error that may have come too late', async (kind) => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    for (const status of [500, 502, 504]) {
+      mockWrite.mockClear()
+      mockWrite.mockRejectedValue(new ApiError('http', status))
+      await act(async () => { await expect(hook.result.current.mutateAsync({ kind, goalId: 3, amount: 10 })).rejects.toMatchObject({ status }) })
+      expect(hook.result.current.isGoalWriteBlocked(3)).toBe(true)
+      await act(async () => { await expect(hook.result.current.mutateAsync({ kind, goalId: 3, amount: 10 })).rejects.toThrow('blocked') })
+      expect(mockWrite).toHaveBeenCalledTimes(1)
+      await act(() => hook.result.current.clearGoalUnknown(3))
+    }
+    await hook.unmount(); client.clear()
+  })
+
+  it.each([400, 409, 501])('does not lock a goal after a %s, which saved nothing', async (status) => {
+    const { client, wrapper } = setup()
+    mockWrite.mockRejectedValue(new ApiError('http', status))
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'assign', goalId: 3, amount: 10 })).rejects.toMatchObject({ status }) })
+    expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
   it('does not lock a goal after a write that never left the phone', async () => {
     const { client, wrapper } = setup()
     const unsent = new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })

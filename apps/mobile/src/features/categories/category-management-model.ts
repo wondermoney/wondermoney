@@ -17,6 +17,15 @@ export function findVisibleCategory(response: CategoriesResponse, categoryId: nu
   return flattenCategories(response).find(({ categoryKey }) => categoryKey === categoryId) ?? null
 }
 
+export function categoryIds(response: CategoriesResponse): number[] {
+  return flattenCategories(response).map(({ categoryKey }) => categoryKey)
+}
+
+/** Whether there is a category with this name that is not one of `known`. */
+export function hasNewCategoryNamed(response: CategoriesResponse, name: string, known: readonly number[]): boolean {
+  return flattenCategories(response).some((category) => category.name === name && !known.includes(category.categoryKey))
+}
+
 export function isVisibleRoot(response: CategoriesResponse, categoryId: number): boolean {
   return response.categories.some(({ categoryKey }) => categoryKey === categoryId)
 }

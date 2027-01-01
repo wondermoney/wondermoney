@@ -1,22 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
-import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import {
   categoryCreateWriteSchema,
   categoryEditWriteSchema,
   createCategoryEditEndpoint,
   createCategoryEndpoint,
+  categoriesEndpoint,
   type CategoriesResponse,
   type CategoryCreateWrite,
   type CategoryEditWrite,
 } from './categories-contract'
-import { findVisibleCategory, isEditAllowed, isVisibleRoot } from './category-management-model'
+import { categoryIds, findVisibleCategory, hasNewCategoryNamed, isEditAllowed, isVisibleRoot } from './category-management-model'
 import { categoriesKey } from './use-categories'
 
 export type CategoryWriteInput =
@@ -26,12 +27,34 @@ export type CategoryWriteGate = Readonly<CategoryWriteInput>
 export type CategoryWriteFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'request' | 'cancelled' | 'unknown' | 'general'
 
 export const categoryWriteUnknownKey = (epochId: number) => ['category-write-unknown', epochId] as const
+/**
+ * A create that got no answer, by name, with the categories there were before it. Its request may
+ * still arrive after the list was read, so the next create reads the list again before it is sent.
+ */
+export const lostCategoryKey = (epochId: number) => ['category-write-lost', epochId] as const
+type LostCategory = Readonly<{ name: string; known: readonly number[] }>
 export const categoryWriteDemoKey = (epochId: number) => ['category-write-demo-locked', epochId] as const
 
 class CategoryWriteBlockedError extends Error {
   constructor(message = 'Category writes are blocked after an unknown outcome for this session.') {
     super(message)
     this.name = 'CategoryWriteBlockedError'
+  }
+}
+
+/** Whether the create without an answer is in `categories`. The person then sees it there, so it is no longer looked for. */
+export function foundLostCategory(queryClient: QueryClient, epochId: number, categories: CategoriesResponse): boolean {
+  const lost = queryClient.getQueryData<LostCategory>(lostCategoryKey(epochId))
+  if (!lost || !hasNewCategoryNamed(categories, lost.name, lost.known)) return false
+  queryClient.removeQueries({ queryKey: lostCategoryKey(epochId), exact: true })
+  return true
+}
+
+/** The create without an answer arrived after all, before another one was sent. */
+export class LostCategoryArrivedError extends Error {
+  constructor() {
+    super('The category whose answer was lost has arrived.')
+    this.name = 'LostCategoryArrivedError'
   }
 }
 
@@ -69,6 +92,7 @@ export function useCategoryWriteGate(): CategoryWriteGate | null {
   const queryClient = useQueryClient()
   useEffect(() => {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-unknown' && query.queryKey[1] !== runtime.epochId })
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-lost' && query.queryKey[1] !== runtime.epochId })
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-demo-locked' && query.queryKey[1] !== runtime.epochId })
   }, [queryClient, runtime.epochId])
   const query = useQuery<CategoryWriteGate | null>({ queryKey: categoryWriteUnknownKey(runtime.epochId), queryFn: () => Promise.resolve(null), enabled: false, gcTime: Infinity })
@@ -89,6 +113,23 @@ export function useCategoryWrite() {
   const inFlight = useRef(false)
   const unknownGate = useCategoryWriteGate()
   const demoLocked = useCategoryWriteDemoLocked()
+  /** Throws when the create that got no answer has arrived since the list was last read. */
+  const checkLostCategory = async () => {
+    if (!queryClient.getQueryData(lostCategoryKey(runtime.epochId))) return
+    let categories: CategoriesResponse
+    try {
+      categories = await queryClient.fetchQuery({
+        queryKey: categoriesKey(runtime.epochId),
+        queryFn: () => runtime.apiClient.read(categoriesEndpoint),
+        retry: false,
+        staleTime: 0,
+      })
+    } catch (error) {
+      // Only the reading failed: the category has not been sent.
+      throw mayHaveBeenSaved(error) ? new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }) : error
+    }
+    if (foundLostCategory(queryClient, runtime.epochId, categories)) throw new LostCategoryArrivedError()
+  }
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
@@ -113,8 +154,9 @@ export function useCategoryWrite() {
         : { type: 'edit' as const, categoryId: input.categoryId, payload: parsed as CategoryEditWrite })
       inFlight.current = true
       try {
+        if (frozen.type === 'create') await checkLostCategory()
         try {
-          return await runtime.apiClient.write(
+          const saved = await runtime.apiClient.write(
             frozen.type === 'create' ? createCategoryEndpoint : createCategoryEditEndpoint(frozen.categoryId),
             {
               body: frozen.payload,
@@ -126,9 +168,16 @@ export function useCategoryWrite() {
               },
             },
           )
+          if (frozen.type === 'create') queryClient.removeQueries({ queryKey: lostCategoryKey(runtime.epochId), exact: true })
+          return saved
         } catch (error) {
           const failure = classifyCategoryWriteFailure(error)
-          if (failure === 'unknown') queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), frozen)
+          if (failure === 'unknown') {
+            queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), frozen)
+            if (frozen.type === 'create') {
+              queryClient.setQueryData<LostCategory>(lostCategoryKey(runtime.epochId), { name: frozen.payload.name, known: categoryIds(categories) })
+            }
+          }
           if (failure === 'demo') queryClient.setQueryData(categoryWriteDemoKey(runtime.epochId), true)
           throw error
         }

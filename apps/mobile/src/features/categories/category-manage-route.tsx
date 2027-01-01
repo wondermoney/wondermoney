@@ -17,7 +17,7 @@ import { CategoryManageScreen, type CategoryManageReconciliation } from './categ
 import { duplicateWarnings, findVisibleCategory, reconcileCategoryWrite } from './category-management-model'
 import { displayCategoryName, parseSafeCategoryColor } from './categories-view-model'
 import { categoriesKey, useCategories } from './use-categories'
-import { categoryWriteUnknownKey, classifyCategoryWriteFailure, useCategoryWrite, type CategoryWriteFailure, type CategoryWriteGate } from './use-category-write'
+import { categoryWriteUnknownKey, classifyCategoryWriteFailure, foundLostCategory, LostCategoryArrivedError, useCategoryWrite, type CategoryWriteFailure, type CategoryWriteGate } from './use-category-write'
 
 function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) {
   const { runtime } = useProductRuntime()
@@ -68,7 +68,9 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       })
       const result = reconcileCategoryWrite(response, gate)
       setReconciliation(result)
-      if (result !== 'create-neutral') queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), null)
+      // The list has been read, so the person sees whether it is there. One that is not may still arrive: see `lostCategoryKey`.
+      foundLostCategory(queryClient, runtime.epochId, response)
+      queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), null)
     } catch {
       setReconciliation('refresh-failed')
     } finally {
@@ -120,6 +122,10 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       guard.release()
       router.replace('/settings/categories')
     } catch (error) {
+      if (error instanceof LostCategoryArrivedError) {
+        setReconciliation('create-neutral')
+        return
+      }
       const kind = classifyCategoryWriteFailure(error)
       setFailure(kind)
       if (kind === 'unknown') {

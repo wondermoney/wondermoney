@@ -112,7 +112,9 @@ export function useGoalMutations() {
         return await runtime.apiClient.write(endpoint, { body, commit })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
-        if (error instanceof ApiError && !isUnsentWrite(error) && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
+        // Money can be counted twice, so any answer that leaves it open locks the goal until it is read again.
+        const mustRead = reserveWrite ? mayHaveBeenSaved(error) : error instanceof ApiError && error.code === 'network' && !isUnsentWrite(error)
+        if (mustRead) {
           unknownGoals.current.add(mutation.goalId)
           setLockVersion((version) => version + 1)
         }

@@ -63,6 +63,8 @@ type PortfolioSettingsScreenProps = {
   /** The accounts this member can see, for the link picker; empty while they load. */
   accounts?: readonly LinkableAccount[]
   unknownPayload: Readonly<PortfolioSettingsWrite> | null
+  /** Changes that were typed and are known not to be saved: the form opens with them. */
+  unsaved?: Readonly<PortfolioSettingsWrite> | null
   reconciling: boolean
   reconciliation: PortfolioSettingsReconciliation | null
   /** Something differs from what the form opened with. Changes that may already be saved can't be lost. */
@@ -83,6 +85,7 @@ export function PortfolioSettingsScreen({
   linkHolder = null,
   accounts = [],
   unknownPayload,
+  unsaved = null,
   reconciling,
   reconciliation,
   onDirtyChange,
@@ -99,16 +102,17 @@ export function PortfolioSettingsScreen({
   // Percentages are read in the app's language ("12,5" in pt and es).
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [baseline, setBaseline] = useState(model)
-  const [name, setName] = useState(unknownPayload?.name ?? model.name)
-  const [description, setDescription] = useState(unknownPayload && 'description' in unknownPayload ? unknownPayload.description ?? '' : model.description ?? '')
-  const [benchmarkSymbol, setBenchmarkSymbol] = useState(unknownPayload && 'benchmarkSymbol' in unknownPayload ? unknownPayload.benchmarkSymbol ?? '' : model.benchmarkSymbol ?? '')
-  const [excluded, setExcluded] = useState(unknownPayload?.excluded ?? model.excluded)
+  const typed = unknownPayload ?? unsaved
+  const [name, setName] = useState(typed?.name ?? model.name)
+  const [description, setDescription] = useState(typed && 'description' in typed ? typed.description ?? '' : model.description ?? '')
+  const [benchmarkSymbol, setBenchmarkSymbol] = useState(typed && 'benchmarkSymbol' in typed ? typed.benchmarkSymbol ?? '' : model.benchmarkSymbol ?? '')
+  const [excluded, setExcluded] = useState(typed?.excluded ?? model.excluded)
   const [allocationInputs, setAllocationInputs] = useState<Record<PortfolioTargetAssetClass, string>>(() => (
-    allocationInputsFrom(unknownPayload && 'targetAllocation' in unknownPayload ? unknownPayload.targetAllocation : model.targetAllocation, locale)
+    allocationInputsFrom(typed && 'targetAllocation' in typed ? typed.targetAllocation : model.targetAllocation, locale)
   ))
   const [link, setLink] = useState<PortfolioAccountLinkDraft>(() => (
-    unknownPayload && unknownPayload.accountLink !== undefined
-      ? unknownPayload.accountLink ?? NOT_LINKED_DRAFT
+    typed && typed.accountLink !== undefined
+      ? typed.accountLink ?? NOT_LINKED_DRAFT
       : draftFromLink(model.accountLink)
   ))
   const [reviewed, setReviewed] = useState<Readonly<PortfolioSettingsWrite> | null>(null)
@@ -155,7 +159,7 @@ export function PortfolioSettingsScreen({
   }
   // A stored value the form reads differently is a difference to save, but nobody typed it.
   const changed = useChangedSinceOpening([name, description, benchmarkSymbol, excluded, link.accountId, link.mode, ...Object.values(allocationInputs)])
-  useReportDirty(!blocked && changed && Object.keys(candidate).length > 0, onDirtyChange)
+  useReportDirty(!blocked && (changed || unsaved !== null) && Object.keys(candidate).length > 0, onDirtyChange)
   const parsed = portfolioSettingsWriteSchema.safeParse(candidate)
   const invalidAllocation = (key: PortfolioTargetAssetClass) => {
     const raw = allocationInputs[key].trim()
