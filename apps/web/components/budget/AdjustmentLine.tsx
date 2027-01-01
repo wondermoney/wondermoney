@@ -10,7 +10,8 @@ import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 /**
  * The line under a category's planned amount for the amount set for this month
  * on top of the plan: "+€400 adjustment" or "−€30 adjustment". Its own line,
- * apart from what last month carried in. Renders nothing without one.
+ * apart from what last month carried in. Over a whole year, its months' added up.
+ * Renders nothing without one.
  */
 export function AdjustmentLine({
   row,

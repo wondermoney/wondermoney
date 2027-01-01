@@ -110,13 +110,10 @@ export default function BudgetMonthClient({
 
   const {
     totalPlanned: totalYearlyPlanned,
+    totalRolledOver: totalYearlyRolledOver,
+    totalAdjustment: totalYearlyAdjustment,
     totalSpent: totalYearlySpent,
-    totalPercentage: _totalYearlyPercentage,
-  }: {
-    totalPlanned?: number;
-    totalSpent?: number;
-    totalPercentage?: number | null;
-  } = useMemo(() => {
+  }: Partial<ReturnType<typeof calculatePlannedAndSpentValue>> = useMemo(() => {
     if (!yearlyData) return {};
 
     return calculatePlannedAndSpentValue(yearlyData, currency);
@@ -264,6 +261,8 @@ export default function BudgetMonthClient({
           <BudgetYearSummary
             year={year}
             planned={totalYearlyPlanned}
+            rolledOver={totalYearlyRolledOver ?? 0}
+            adjustment={totalYearlyAdjustment ?? 0}
             spent={totalYearlySpent}
             currency={currencyCode}
           >
@@ -271,6 +270,11 @@ export default function BudgetMonthClient({
               completeness={budgetCategoriesYearlyData?.completeness}
               className="mt-4"
             />
+            {budgetCategoriesYearlyData?.rolloverComplete === false ? (
+              <p role="note" className="text-muted-foreground mt-4 text-sm">
+                {t("budgetPage.rollover-incomplete-month")}
+              </p>
+            ) : null}
           </BudgetYearSummary>
         ) : null}
         <GoalsBudgetSection />

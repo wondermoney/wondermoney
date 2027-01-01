@@ -16,24 +16,32 @@ import {
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 import { SupportedCurrencyCodes } from "../../lib/utils/currencySymbol";
+import { AdjustmentLine } from "./AdjustmentLine";
+import { RolloverCarryLine } from "./RolloverCarryLine";
 
 export type OverviewRow = {
   name: string;
   spent: number;
   budgeted: number;
+  /** What the year before carried in, and the adjustments: `remaining` counts both. */
+  rolledOver?: number;
+  adjustment?: number;
   remaining: number;
-  /** Null when there is no plan to measure against: the amount shows alone. */
+  /** Null when there is nothing to measure against: the amount shows alone. */
   remainingPercentage: number | null;
 };
 
 interface BudgetOverviewTableProps {
   data: OverviewRow[];
   currency: SupportedCurrencyCodes;
+  /** The year before the one shown, which `rolledOver` comes from. */
+  carriedFrom?: number;
 }
 
 const BudgetOverviewTable: React.FC<BudgetOverviewTableProps> = ({
   data,
   currency,
+  carriedFrom,
 }) => {
   const t = useTranslations();
   const formatPercentage = useFormatPercentage();
@@ -64,7 +72,15 @@ const BudgetOverviewTable: React.FC<BudgetOverviewTableProps> = ({
               className="text-right"
               mobileLabel={t("budgeted")}
             >
-              <Amount value={row.budgeted} currency={currency} />
+              <span className="inline-flex flex-col items-end gap-0.5">
+                <Amount value={row.budgeted} currency={currency} />
+                <RolloverCarryLine
+                  row={row}
+                  currency={currency}
+                  carriedFrom={carriedFrom}
+                />
+                <AdjustmentLine row={row} currency={currency} />
+              </span>
             </TableCell>
             <TableCell
               variant="numeric"
