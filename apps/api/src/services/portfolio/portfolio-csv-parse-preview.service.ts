@@ -16,6 +16,7 @@ import type { PortfolioImportAssetResolutionResult } from './portfolio-import-as
 import { ASSET_FAILURE, STORAGE_FAILURE, uploadFailure } from './portfolio-import-failures';
 import { isPositionsSession } from './portfolio-import-positions';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
+import portfolioImportSessionService from './portfolio-import-session.service';
 
 export interface ParsePreviewDeps {
   getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>;
@@ -136,18 +137,22 @@ export default class PortfolioCsvParsePreviewService {
     session.summaryJson = { ...session.summaryJson, canConfirm: confirmable };
     await DI.em.persist([session, ...persistedRows]).flush();
     const resolveImportSessionAssets = deps.resolveImportSessionAssets ?? defaultResolveImportSessionAssets;
+    // The assets are searched for without a lock, and by then the person can have confirmed the import.
+    let storedStatus = status;
     if (readyRows > 0) {
       try {
         const resolution = await resolveImportSessionAssets({ importSessionId: input.importSessionId });
+        storedStatus = resolution.status;
         const resolvedStatus = resolution.status === PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW ? PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW : session.status;
         if (resolvedStatus !== session.status) session.status = resolvedStatus;
         session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: canConfirm(session), duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
-        await DI.em.persist(session).flush();
+        await portfolioImportSessionService.saveIfStill(session, storedStatus, [session]);
         return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
-      } catch {
+      } catch (error) {
+        if (error instanceof ConflictError) return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status, totalRows, userSkippedRows };
         session.status = PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW;
         session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message: ASSET_FAILURE }, blockingRows, canConfirm: canConfirm(session), duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
-        await DI.em.persist(session).flush();
+        await portfolioImportSessionService.saveIfStill(session, storedStatus, [session]);
         return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status: session.status, totalRows, userSkippedRows };
       }
     }

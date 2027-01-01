@@ -24,7 +24,7 @@ const mocked = vi.hoisted(() => ({
 vi.mock('@app/database/di', () => ({ DI: { em: { find: mocked.find, findOne: mocked.findOne, flush: vi.fn().mockResolvedValue(undefined), persist: mocked.persist } } }));
 vi.mock('@service/account/csv-upload-boundary.service', async (importOriginal) => ({ ...(await importOriginal<typeof import('@service/account/csv-upload-boundary.service')>()), getLimitedCsvObjectText: mocked.getLimitedCsvObjectText, parseCsvRows: mocked.parseCsvRows }));
 vi.mock('../portfolio-csv-layout.utils', () => ({ applyPortfolioCsvLayout: mocked.applyPortfolioCsvLayout, parseRawCsvRowsForLayout: mocked.parseRawCsvRowsForLayout }));
-vi.mock('../portfolio-import-session.service', () => ({ default: { getOwnedSession: mocked.getOwnedSession } }));
+vi.mock('../portfolio-import-session.service', () => ({ default: { getOwnedSession: mocked.getOwnedSession, saveIfStill: async (_session: unknown, _status: unknown, entities: object[]) => { const { DI } = await import('@app/database/di'); const [first] = entities; await DI.em.persist(first && entities.length === 1 ? first : entities).flush(); } } }));
 vi.mock('../portfolio-import-asset-resolution.service', () => ({ default: { resolveImportSessionAssets: mocked.resolveImportSessionAssets } }));
 vi.mock('../portfolio-import-parser-spec.service', () => ({
   buildPortfolioImportParserSpecPayload: (input: Record<string, unknown>) => ({ columns: {}, derivedValues: input['derivedValues'] ?? {}, fixedValueOrigins: {}, fixedValues: input['fixedValues'] ?? {}, layout: input['layout'], parser: 'column-mapping-v2', transformations: input['transformations'] ?? {} }),
