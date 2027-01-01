@@ -17,6 +17,13 @@ export interface ExportSource {
   exportFile: string;
   exportedOn: string;
   fetchedOn: string;
+  withheld?: readonly WithheldListing[];
+}
+
+/** An offer left out of the module, by ERSE's supplier code and offer name. */
+export interface WithheldListing {
+  supplier: string;
+  name: string;
 }
 
 export function readZip(buffer: Uint8Array): Map<string, { data: Buffer; modifiedOn: string }>;
@@ -34,6 +41,11 @@ export function deriveOffers(
   csv: { conditions: string; prices: string },
   options: { date: string; minOffers?: number },
 ): ElectricityOffer[];
+export const WITHHELD_LISTINGS: readonly (WithheldListing & { powerKva: number; listedPowerPerDay: number })[];
+export function withholdListings(
+  offers: readonly ElectricityOffer[],
+  listings?: typeof WITHHELD_LISTINGS,
+): { offers: ElectricityOffer[]; withheld: WithheldListing[] };
 export function exportDate(fileName: string, files: Map<string, { modifiedOn: string }>): string;
 export function readExport(
   zip: Uint8Array,

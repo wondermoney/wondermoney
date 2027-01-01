@@ -5842,7 +5842,7 @@
           "title": "Données et sources",
           "tariffs": "Tarifs réglementés : ERSE (Entidade Reguladora dos Serviços Energéticos), tarifs transitoires de vente aux clients finals en basse tension jusqu'à 20,7 kVA au Portugal continental, en vigueur depuis le {{from}}, ainsi que la contribution audiovisuelle, la taxe sur l'électricité et les règles de TVA tirées des documents de l'ERSE. Relevés le {{checked}}. L'ERSE peut modifier le prix de l'énergie chaque trimestre.",
           "eurostat": "Indice de prix : Eurostat, « Electricity prices for household consumers - bi-annual data » (nrg_pc_204), tranche DC (2 500 à 4 999 kWh par an), toutes taxes et prélèvements compris, en euros par kWh, de {{firstPeriod}} à {{lastPeriod}}. Eurostat a mis à jour le jeu de données le {{updated}} et la copie de cette page a été générée le {{fetched}}.",
-          "tariffsLink": "ERSE, tarifs et prix pour 2026 (directive 4/2026)",
+          "tariffsLink": "ERSE, tarifs et prix pour 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manuel du simulateur de prix (charges de la facture)",
           "vatLink": "ERSE, TVA sur la facture d'électricité",
           "eurostatLink": "Eurostat, tableau nrg_pc_204",
@@ -6213,6 +6213,7 @@
         },
         "breakdownCaption": "Détail de {{offer}}",
         "socialNotApplied": "Le tarif social ne s'applique que jusqu'à {{kva}} kVA, il n'est donc pas compté à cette puissance.",
+        "fewerSuppliers": "La liste de l'ERSE du {{date}} compte moins de fournisseurs que d'habitude. Le vôtre n'y figure peut-être pas.",
         "countPerSupplier": "{{count}} fournisseurs · {{kwh}} par an",
         "detailsClose": "Masquer les détails"
       },
@@ -6270,6 +6271,7 @@
       },
       "source": {
         "asOf": "Offres : ERSE, export du {{date}} ({{offers}} offres de {{suppliers}} fournisseurs et le tarif réglementé).",
+        "withheld": "Hors comparaison : {{offers}}. Le prix de la puissance dans la liste de l'ERSE n'est pas celui de la fiche du fournisseur.",
         "negotiation": "Les prix sont ceux publiés, avant toute négociation personnelle. Confirmez l'offre auprès du fournisseur avant de signer.",
         "indexed": "Les prix indexés sont des estimations de l'ERSE pour les prochains mois, pas un prix fixe.",
         "indexedMarket": "Offres indexées à formule publiée : coût réel avec les prix OMIE du Portugal de {{period}}, pondérés par le profil de consommation BTN C d'E-REDES, avec les pertes d'E-REDES et de REN et les tarifs d'accès d'aujourd'hui. C'est ce qu'elles auraient coûté, pas une prévision. Les autres restent sur l'estimation de l'ERSE.",
@@ -6768,7 +6770,7 @@
         "scopeBody": "Usure et entretien, stationnement, traversées en bac, frais de session de recharge ou de carte de recharge, et les péages que vous ne saisissez pas : le calculateur ne calcule pas les péages d'un itinéraire. Le prix reste le même pendant tout le trajet.",
         "sourcesTitle": "Sources",
         "sourceDgeg": "DGEG : prix moyen quotidien des carburants routiers (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
         "sourceErseCharges": "ERSE : manuel du simulateur de prix, avec l'IEC et les autres postes de la facture",
         "sourceErseVat": "ERSE : application de la TVA sur la facture d'électricité",
         "sourceTolls": {
@@ -6902,7 +6904,7 @@
         },
         "tariffLink": "Comparez les offres d'électricité pour toute votre consommation",
         "sourcesTitle": "Sources",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
         "sourceErseCharges": "ERSE : manuel du simulateur de prix, avec l'IEC",
         "sourceErseVat": "ERSE : application de la TVA sur la facture d'électricité",
         "sourceLabel": "{{appliance}} :",

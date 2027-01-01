@@ -17,13 +17,13 @@ const run = (overrides: Partial<ElectricityBillInput> = {}) => {
   return outcome.result;
 };
 
-describe("ERSE regulated tariff data (Diretiva n.º 4/2026, from 1 October 2026)", () => {
+describe("ERSE regulated tariff data (Diretiva n.º 8/2026, from 1 January 2027)", () => {
   it("holds the published prices", () => {
-    expect(ERSE_TARIFFS.powerPerDay).toEqual({ 3.45: 0.1917, 4.6: 0.2499, 5.75: 0.3079, 6.9: 0.3659 });
-    expect(ERSE_TARIFFS.energyPerKwh).toEqual({ simple: 0.1711, biPeak: 0.2045, biOffPeak: 0.1143 });
+    expect(ERSE_TARIFFS.powerPerDay).toEqual({ 3.45: 0.1981, 4.6: 0.2583, 5.75: 0.3138, 6.9: 0.372 });
+    expect(ERSE_TARIFFS.energyPerKwh).toEqual({ simple: 0.174, biPeak: 0.2064, biOffPeak: 0.1181 });
     expect(ERSE_TARIFFS.cavPerMonth).toBe(2.85);
     expect(ERSE_TARIFFS.iecPerKwh).toBe(0.001);
-    expect(ERSE_TARIFFS.effectiveFrom).toBe("2026-10-01");
+    expect(ERSE_TARIFFS.effectiveFrom).toBe("2027-01-01");
   });
 });
 
@@ -32,39 +32,40 @@ describe("computeElectricityBill", () => {
     const r = run();
     expect(BILL_DAYS).toBe(30);
     // Código do IVA, Lista I verba 2.33 (Decreto-Lei n.º 60/2019): 6% only on the network-access
-    // tariff's fixed term (0.1718 EUR/day at 3.45 kVA), 23% on the rest of the 0.1917 EUR/day.
-    expect(r.breakdown.powerNetwork.net).toBeCloseTo(0.1718 * 30, 6);
+    // tariff's fixed term (0.1618 EUR/day at 3.45 kVA), 23% on the rest of the 0.1981 EUR/day.
+    expect(r.breakdown.powerNetwork.net).toBeCloseTo(0.1618 * 30, 6);
     expect(r.breakdown.powerNetwork.vatRate).toBe(0.06);
-    expect(r.breakdown.power.net).toBeCloseTo((0.1917 - 0.1718) * 30, 6);
+    expect(r.breakdown.power.net).toBeCloseTo((0.1981 - 0.1618) * 30, 6);
     expect(r.breakdown.power.vatRate).toBe(0.23);
-    expect(r.breakdown.energyReduced.net).toBeCloseTo(27.0338, 6);
+    expect(r.breakdown.energyReduced.net).toBeCloseTo(27.492, 6);
     expect(r.breakdown.energyStandard.net).toBeCloseTo(0, 6);
     expect(r.breakdown.cav.net).toBe(2.85);
     expect(r.breakdown.iec.net).toBeCloseTo(0.158, 6);
-    expect(r.subtotal).toBe(35.79);
-    expect(r.vat).toBe(2.28);
-    expect(r.total).toBe(38.07);
-    expect(r.yearly).toBe(456.82);
-    expect(r.effectivePerKwh).toBeCloseTo(0.2409, 4);
+    expect(r.subtotal).toBe(36.44);
+    expect(r.vat).toBe(2.4);
+    expect(r.total).toBe(38.84);
+    expect(r.yearly).toBe(466.1);
+    expect(r.effectivePerKwh).toBeCloseTo(0.2458, 4);
   });
 
-  it("lands close to ERSE's own published example for the same case", () => {
-    // ERSE, "Tarifa Social na Eletricidade em 2026": 3.45 kVA, 1 900 kWh a year, same tariffs,
-    // monthly bill 38.15 EUR. ERSE does not itemise the DGEG fee here, which we leave out.
+  it("lands close to ERSE's simulator for the same case", () => {
+    // ERSE's simulator, read on 2027-01-01: regulated tariff, 3.45 kVA, 1 900 kWh a year, simple:
+    // 467.93 EUR a year of 365 days, without the DGEG fee, which we leave out too. Ours has twelve
+    // months of 30 days.
     const r = run({ consumption: 1900, period: "year" });
-    expect(Math.abs(r.total - 38.15)).toBeLessThan(0.25);
+    expect(Math.abs(r.total - 467.93 / 12)).toBeLessThan(0.15);
   });
 
   it("taxes the power term at 23% above 3.45 kVA, and keeps 6% on the first 200 kWh up to 6.9 kVA", () => {
     const r = run({ contractedPower: 4.6, consumption: 250 });
     expect(r.breakdown.powerNetwork.net).toBe(0);
-    expect(r.breakdown.power.net).toBeCloseTo(0.2499 * 30, 6);
+    expect(r.breakdown.power.net).toBeCloseTo(0.2583 * 30, 6);
     expect(r.breakdown.power.vatRate).toBe(0.23);
     expect(r.reducedKwh).toBe(200);
-    expect(r.breakdown.energyReduced.net).toBeCloseTo(200 * 0.1711, 6);
-    expect(r.breakdown.energyStandard.net).toBeCloseTo(50 * 0.1711, 6);
+    expect(r.breakdown.energyReduced.net).toBeCloseTo(200 * 0.174, 6);
+    expect(r.breakdown.energyStandard.net).toBeCloseTo(50 * 0.174, 6);
     const expected =
-      (0.2499 * 30 + 250 * 0.001) * 1.23 + 2.85 * 1.06 + 200 * 0.1711 * 1.06 + 50 * 0.1711 * 1.23;
+      (0.2583 * 30 + 250 * 0.001) * 1.23 + 2.85 * 1.06 + 200 * 0.174 * 1.06 + 50 * 0.174 * 1.23;
     expect(r.total).toBeCloseTo(expected, 2);
   });
 
@@ -77,14 +78,14 @@ describe("computeElectricityBill", () => {
 
   it("prices bi-hourly by the share in the off-peak hours", () => {
     const r = run({ option: "biHourly", offPeakPercent: 40, consumption: 100 });
-    expect(r.breakdown.energyReduced.net).toBeCloseTo(60 * 0.2045 + 40 * 0.1143, 6);
+    expect(r.breakdown.energyReduced.net).toBeCloseTo(60 * 0.2064 + 40 * 0.1181, 6);
     const allValley = run({ option: "biHourly", offPeakPercent: 100, consumption: 100 });
-    expect(allValley.breakdown.energyReduced.net).toBeCloseTo(100 * 0.1143, 6);
+    expect(allValley.breakdown.energyReduced.net).toBeCloseTo(100 * 0.1181, 6);
   });
 
   it("finds the break-even off-peak share and prices both options the same there", () => {
     const share = breakEvenOffPeakPercent();
-    expect(share).toBeCloseTo(37.03, 1);
+    expect(share).toBeCloseTo(36.69, 1);
     const simple = run({ consumption: 500, contractedPower: 6.9 });
     const bi = run({ consumption: 500, contractedPower: 6.9, option: "biHourly", offPeakPercent: share });
     expect(bi.total).toBeCloseTo(simple.total, 1);
@@ -104,9 +105,9 @@ describe("computeElectricityBill", () => {
   });
 
   it("handles zero consumption: only the power term, with no audiovisual contribution", () => {
-    // 0.1718 * 30 * 1.06 + (0.1917 - 0.1718) * 30 * 1.23
+    // 0.1618 * 30 * 1.06 + (0.1981 - 0.1618) * 30 * 1.23
     const r = run({ consumption: 0 });
-    expect(r.total).toBe(6.2);
+    expect(r.total).toBe(6.48);
     expect(r.effectivePerKwh).toBeNull();
     expect(r.breakdown.energyReduced.net).toBe(0);
     expect(r.breakdown.cav.net).toBe(0);
@@ -121,7 +122,7 @@ describe("computeElectricityBill", () => {
     expect(above.breakdown.cav.net).toBe(2.85);
     // Nothing else moves: the two months differ by the CAV with its 6% VAT and the extra kWh, to
     // within the cent each total is rounded to.
-    const extraKwh = 0.1711 * 1.06 + 0.001 * 1.23;
+    const extraKwh = 0.174 * 1.06 + 0.001 * 1.23;
     expect(Math.abs(above.total - below.total - (2.85 * 1.06 + extraKwh))).toBeLessThan(0.011);
     // An annual figure is taken as entered, so the exemption follows ERSE's simulator: 399 kWh a
     // year carries no CAV, 400 kWh does.
@@ -133,11 +134,11 @@ describe("computeElectricityBill", () => {
   });
 
   it("rounds an exact half cent up", () => {
-    // 6.9 kVA, 1 000 kWh, bi-hourly with 1% off-peak, large family: the subtotal is 218.425 EUR
-    // exactly (power 10.977, energy 300 x 0.2045 x 0.99 + 300 x 0.1143 x 0.01 at 6% and the rest at
+    // 6.9 kVA, 1 000 kWh, bi-hourly with 1% off-peak, large family: the subtotal is 220.527 EUR
+    // exactly (power 11.16, energy 300 x 0.2064 x 0.99 + 300 x 0.1181 x 0.01 at 6% and the rest at
     // 23%, CAV 2.85, IEC 1), which floating point can land a hair below.
     const r = run({ contractedPower: 6.9, consumption: 1000, option: "biHourly", offPeakPercent: 1, largeFamily: true });
-    expect(r.subtotal).toBe(218.43);
+    expect(r.subtotal).toBe(220.53);
   });
 
   it("explains every invalid input instead of guessing", () => {

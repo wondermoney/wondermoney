@@ -5842,7 +5842,7 @@
           "title": "Dati e fonti",
           "tariffs": "Tariffe regolate: ERSE (Entidade Reguladora dos Serviços Energéticos), le tariffe transitorie di vendita ai clienti finali in bassa tensione fino a 20,7 kVA nel Portogallo continentale, in vigore dal {{from}}, più il contributo audiovisivo, l'imposta sull'elettricità e le regole dell'IVA dai documenti dell'ERSE stessa. Lette il {{checked}}. L'ERSE può cambiare il prezzo dell'energia ogni trimestre.",
           "eurostat": "Indice dei prezzi: Eurostat, «Electricity prices for household consumers - bi-annual data» (nrg_pc_204), fascia DC (da 2.500 a 4.999 kWh all'anno), con tutte le imposte e gli oneri, in euro al kWh, da {{firstPeriod}} a {{lastPeriod}}. Eurostat ha aggiornato il set di dati il {{updated}} e la copia di questa pagina è stata generata il {{fetched}}.",
-          "tariffsLink": "ERSE, tariffe e prezzi per il 2026 (Direttiva 4/2026)",
+          "tariffsLink": "ERSE, tariffe e prezzi per il 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manuale del simulatore di prezzi (oneri della bolletta)",
           "vatLink": "ERSE, IVA sulla bolletta dell'elettricità",
           "eurostatLink": "Eurostat, tabella nrg_pc_204",
@@ -6213,6 +6213,7 @@
         },
         "breakdownCaption": "Dettaglio di {{offer}}",
         "socialNotApplied": "La tariffa sociale si applica solo fino a {{kva}} kVA, quindi non viene conteggiata con questa potenza.",
+        "fewerSuppliers": "L'elenco dell'ERSE del {{date}} ha meno fornitori del solito. Il tuo potrebbe mancare.",
         "countPerSupplier": "{{count}} fornitori · {{kwh}} all'anno",
         "detailsClose": "Nascondi dettagli"
       },
@@ -6270,6 +6271,7 @@
       },
       "source": {
         "asOf": "Offerte: ERSE, esportazione del {{date}} ({{offers}} offerte di {{suppliers}} fornitori e la tariffa regolata).",
+        "withheld": "Fuori dal confronto: {{offers}}. Il prezzo della potenza nell'elenco dell'ERSE non è quello della scheda del fornitore.",
         "negotiation": "I prezzi sono quelli pubblicati, prima di qualsiasi trattativa personale. Conferma l'offerta con il fornitore prima di firmare.",
         "indexed": "I prezzi indicizzati sono stime dell'ERSE per i prossimi mesi, non un prezzo fisso.",
         "indexedMarket": "Offerte indicizzate con formula pubblicata: costo reale con i prezzi OMIE del Portogallo da {{period}}, ponderati con il profilo di consumo BTN C di E-REDES, con le perdite di rete di E-REDES e REN e le tariffe di rete di oggi. È quanto sarebbero costate, non una previsione. Le altre restano sulla stima dell'ERSE.",
@@ -6768,7 +6770,7 @@
         "scopeBody": "Usura e manutenzione, parcheggio, traghetti, costi per sessione di ricarica o per tessera di ricarica, e i pedaggi che non inserisci: il calcolatore non calcola i pedaggi di un percorso. Il prezzo resta lo stesso per tutto il viaggio.",
         "sourcesTitle": "Fonti",
         "sourceDgeg": "DGEG: prezzo medio giornaliero dei carburanti per autotrazione (Portogallo continentale)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: prezzi regolati dell'elettricità dal {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: prezzi regolati dell'elettricità dal {{erseFrom}}",
         "sourceErseCharges": "ERSE: manuale del simulatore di prezzi, con l'IEC e le altre voci della bolletta",
         "sourceErseVat": "ERSE: applicazione dell'IVA alla bolletta dell'elettricità",
         "sourceTolls": {
@@ -6902,7 +6904,7 @@
         },
         "tariffLink": "Confronta le tariffe elettriche per tutto il tuo consumo",
         "sourcesTitle": "Fonti",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: prezzi regolati dell'elettricità dal {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: prezzi regolati dell'elettricità dal {{erseFrom}}",
         "sourceErseCharges": "ERSE: manuale del simulatore di prezzi, con l'IEC",
         "sourceErseVat": "ERSE: come si applica l'IVA alla bolletta elettrica",
         "sourceLabel": "{{appliance}}:",

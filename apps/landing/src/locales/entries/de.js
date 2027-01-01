@@ -5844,7 +5844,7 @@ self.__WM_TRANSLATIONS__.de = {
           "title": "Daten und Quellen",
           "tariffs": "Regulierte Tarife: ERSE (Entidade Reguladora dos Serviços Energéticos), die Übergangstarife für den Verkauf an Endkunden in Niederspannung bis 20,7 kVA auf dem portugiesischen Festland, gültig seit {{from}}, dazu Rundfunkbeitrag, Stromsteuer und Mehrwertsteuerregeln aus ERSE-eigenen Dokumenten. Gelesen am {{checked}}. Die ERSE kann den Energiepreis jedes Quartal ändern.",
           "eurostat": "Preisindex: Eurostat, „Electricity prices for household consumers - bi-annual data“ (nrg_pc_204), Band DC (2.500 bis 4.999 kWh pro Jahr), inklusive aller Steuern und Abgaben, in Euro je kWh, von {{firstPeriod}} bis {{lastPeriod}}. Eurostat hat den Datensatz am {{updated}} aktualisiert, die Datenkopie dieser Seite wurde am {{fetched}} erstellt.",
-          "tariffsLink": "ERSE, Tarife und Preise für 2026 (Richtlinie 4/2026)",
+          "tariffsLink": "ERSE, Tarife und Preise für 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, Handbuch des Preissimulators (Rechnungsposten)",
           "vatLink": "ERSE, Mehrwertsteuer auf der Stromrechnung",
           "eurostatLink": "Eurostat, Tabelle nrg_pc_204",
@@ -6215,6 +6215,7 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "breakdownCaption": "Aufschlüsselung von {{offer}}",
         "socialNotApplied": "Der Sozialtarif gilt nur bis {{kva}} kVA und wird bei dieser Leistung daher nicht berücksichtigt.",
+        "fewerSuppliers": "Die Liste der ERSE vom {{date}} enthält weniger Versorger als üblich. Ihrer fehlt vielleicht.",
         "countPerSupplier": "{{count}} Anbieter · {{kwh}} im Jahr",
         "detailsClose": "Details ausblenden"
       },
@@ -6272,6 +6273,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "source": {
         "asOf": "Angebote: ERSE, Export vom {{date}} ({{offers}} Angebote von {{suppliers}} Versorgern und der regulierte Tarif).",
+        "withheld": "Nicht im Vergleich: {{offers}}. Der Leistungspreis in der Liste der ERSE weicht vom Datenblatt des Versorgers ab.",
         "negotiation": "Die Preise sind die veröffentlichten, vor jeder persönlichen Verhandlung. Bestätigen Sie das Angebot beim Versorger, bevor Sie unterschreiben.",
         "indexed": "Indexierte Preise sind Schätzungen der ERSE für die kommenden Monate, kein Festpreis.",
         "indexedMarket": "Indexierte Angebote mit veröffentlichter Formel: tatsächliche Kosten mit den portugiesischen OMIE-Preisen von {{period}}, gewichtet mit dem Verbrauchsprofil BTN C von E-REDES, mit den Netzverlusten von E-REDES und REN und den heutigen Netzentgelten. So viel hätten sie gekostet, keine Prognose. Die übrigen bleiben bei der Schätzung der ERSE.",
@@ -6770,7 +6772,7 @@ self.__WM_TRANSLATIONS__.de = {
         "scopeBody": "Verschleiß und Wartung, Parken, Fähren, Gebühren für einen Ladevorgang oder eine Ladekarte und Maut, die Sie nicht eingeben: Der Rechner ermittelt keine Maut für eine Strecke. Der Preis bleibt während der ganzen Fahrt gleich.",
         "sourcesTitle": "Quellen",
         "sourceDgeg": "DGEG: täglicher Durchschnittspreis der Kraftstoffe (portugiesisches Festland)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulierte Strompreise seit dem {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulierte Strompreise seit dem {{erseFrom}}",
         "sourceErseCharges": "ERSE: Handbuch des Preissimulators, mit der IEC und den übrigen Posten der Rechnung",
         "sourceErseVat": "ERSE: Anwendung der Mehrwertsteuer auf die Stromrechnung",
         "sourceTolls": {
@@ -6904,7 +6906,7 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "tariffLink": "Stromtarife für Ihren gesamten Verbrauch vergleichen",
         "sourcesTitle": "Quellen",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulierte Strompreise seit dem {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulierte Strompreise seit dem {{erseFrom}}",
         "sourceErseCharges": "ERSE: Handbuch des Preissimulators, mit der IEC",
         "sourceErseVat": "ERSE: Mehrwertsteuer auf der Stromrechnung",
         "sourceLabel": "{{appliance}}:",

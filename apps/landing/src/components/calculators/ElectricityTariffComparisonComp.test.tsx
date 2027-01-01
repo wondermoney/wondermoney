@@ -249,8 +249,8 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     expect(priced.priceBasis).toBe("market");
     expect(shows(edp, eur(priced.firstYear.total))).toBe(true);
     expect(within(edp).getByText(new RegExp(`supplier's published formula and OMIE prices ${OMIE_SPAN}`))).toBeTruthy();
-    expect(within(edp).getByRole("link", { name: "Supplier's formula (read on 20 November 2026)", hidden: true }).getAttribute("href")).toBe(
-      "https://www.edp.pt/media/uknapr1m/fin-indexada.pdf",
+    expect(within(edp).getByRole("link", { name: "Supplier's formula (read on 1 January 2027)", hidden: true }).getAttribute("href")).toBe(
+      "https://www.edp.pt/pdf/fin/fins_index.pdf",
     );
     // An offer whose supplier publishes no complete formula stays on ERSE's estimate.
     expect(within(card("TOP -T0 INDEXADO 12 meses")).getByText("Estimated price")).toBeTruthy();
@@ -309,8 +309,8 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     await screen.findByText("2026-01-14 to 2026-06-14: 6 days, 58 kWh.", {}, wait);
     await waitFor(() => expect(screen.getByText(/Portuguese price of each quarter-hour in your consumption file \(January 2026 to June 2026\)/)).toBeTruthy(), wait);
     expect(within(edp()).getByText("Real cost (OMIE)")).toBeTruthy();
-    // EDP's formula on 100 EUR/MWh: 0,1 x 1,164 x 1,10 + 0,0185 + TAR 0,0607 EUR/kWh.
-    expect(within(edp()).getByText(`Energy, before VAT: ${(0.1 * 1.164 * 1.1 + 0.0185 + 0.0607).toFixed(4)} €/kWh.`)).toBeTruthy();
+    // EDP's formula on 100 EUR/MWh: 0,1 x 1,1603 x 1,09 + 0,0282 + TAR 0,0457 EUR/kWh.
+    expect(within(edp()).getByText(`Energy, before VAT: ${(0.1 * 1.1603 * 1.09 + 0.0282 + 0.0457).toFixed(4)} €/kWh.`)).toBeTruthy();
     expect(screen.queryByText(/at least 6 are needed/)).toBeNull();
     cleanup();
 
@@ -477,4 +477,23 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     render(<ElectricityTariffComparisonComp locale="en" loadOffers={() => Promise.reject(new Error("offline"))} />);
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("The offers could not be loaded"));
   });
+});
+
+it("says when ERSE's list has few suppliers and names the offers left out, and neither otherwise", async () => {
+  const fewer = "ERSE's list of 17 November 2026 has fewer suppliers than usual. Yours may not be in it.";
+  const withSource = (source: Partial<Awaited<ReturnType<OffersLoader>>["ELECTRICITY_OFFERS_SOURCE"]>): OffersLoader =>
+    async () => ({ ELECTRICITY_OFFERS: FIXTURE_OFFERS, ELECTRICITY_OFFERS_SOURCE: { ...SOURCE, ...source } });
+
+  const short = withSource({ supplierCount: 12, withheld: [{ supplier: "LOGICA", name: "Base Index S" }] });
+  render(<ElectricityTariffComparisonComp locale="en" loadOffers={short} />);
+  expect(await screen.findByText(fewer)).toBeTruthy();
+  fireEvent.click(screen.getByText(/^Offers: ERSE/));
+  expect(screen.getByText(/^Left out of the comparison: Logica Energy \(Base Index S\)\./)).toBeTruthy();
+
+  cleanup();
+  const usual = withSource({ supplierCount: 21, withheld: [] });
+  render(<ElectricityTariffComparisonComp locale="en" loadOffers={usual} />);
+  fireEvent.click(await screen.findByText(/^Offers: ERSE/));
+  expect(screen.queryByText(fewer)).toBeNull();
+  expect(screen.queryByText(/^Left out of the comparison/)).toBeNull();
 });
