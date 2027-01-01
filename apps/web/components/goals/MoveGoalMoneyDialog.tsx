@@ -31,8 +31,10 @@ import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { zLocaleNumber } from "@/lib/utils/number";
 
 import { Input } from "../ui/input";
+import { GoalNoteField } from "./GoalNoteField";
 
-type FormValues = { amount: string | number };
+type FormValues = { amount: string | number; note: string };
+type Submitted = { amount: number; note: string };
 
 export default function MoveGoalMoneyDialog({
   goalKey,
@@ -73,19 +75,23 @@ export default function MoveGoalMoneyDialog({
         return z.NEVER;
       }),
   );
-  const form = useForm<FormValues, undefined, { amount: number }>({
-    resolver: zodResolver(z.object({ amount: amountSchema })),
-    defaultValues: { amount: "" },
+  const form = useForm<FormValues, undefined, Submitted>({
+    resolver: zodResolver(z.object({ amount: amountSchema, note: z.string().trim() })),
+    defaultValues: { amount: "", note: "" },
   });
 
   useEffect(() => {
-    if (isOpen) form.reset({ amount: "" });
+    if (isOpen) form.reset({ amount: "", note: "" });
   }, [form, isOpen]);
 
-  const moveOut = async (values: { amount: number }) => {
+  const moveOut = async (values: { amount: number; note?: string }) => {
     try {
       await mutation.mutateAsync(
-        { amount: values.amount, currency: currencyCode },
+        {
+          amount: values.amount,
+          currency: currencyCode,
+          note: values.note || undefined,
+        },
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {
@@ -168,6 +174,7 @@ export default function MoveGoalMoneyDialog({
                 </FormItem>
               )}
             />
+            <GoalNoteField />
             <div className="flex justify-end">
               <Button
                 type="submit"

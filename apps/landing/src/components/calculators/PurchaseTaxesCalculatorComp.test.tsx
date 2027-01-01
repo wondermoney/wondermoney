@@ -17,9 +17,9 @@ afterEach(() => {
 
 it("adds the down payment, the taxes, the registration and the bank charges to the deed-day total", () => {
   render(<PurchaseTaxesCalculatorComp locale="en" />);
-  expect(screen.getByText("€61,485.64", { selector: "#purchaseTaxes-total" })).toBeTruthy();
-  expect(screen.getByText("€259,292.04", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
-  expect(screen.getByText("€11,485.64 of that is beyond the price: taxes, registration and bank charges.")).toBeTruthy();
+  expect(screen.getByText("€61,245.10", { selector: "#purchaseTaxes-total" })).toBeTruthy();
+  expect(screen.getByText("€259,051.50", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
+  expect(screen.getByText("€11,245.10 of that is beyond the price: taxes, registration and bank charges.")).toBeTruthy();
   expect(screen.getByText("The mortgage is 80.0% of the lower of price and appraisal.")).toBeTruthy();
   expect(pushGtmEvent).not.toHaveBeenCalled();
 });
@@ -40,7 +40,7 @@ it("keeps a bank charge editable and charges 4% of stamp duty on the commissions
   render(<PurchaseTaxesCalculatorComp locale="en" />);
   fireEvent.change(screen.getByRole("spinbutton", { name: /Dossier commission/ }), { target: { value: "0" } });
   // 230 € of appraisal plus 195 € of other charges, and 4 % of 425 € of stamp duty.
-  expect(screen.getByText("€61,184.04", { selector: "#purchaseTaxes-total" })).toBeTruthy();
+  expect(screen.getByText("€60,943.50", { selector: "#purchaseTaxes-total" })).toBeTruthy();
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({
     event: "tool_used", tool: "purchase_taxes", page_type: "tools/property-purchase-taxes-calculator",
   });
@@ -56,13 +56,13 @@ it("drops the bank, the appraisal and the mortgage stamp duty on a cash purchase
   expect(screen.queryByText("With a mortgage: cash on the deed day")).toBeNull();
   expect(document.querySelector("#purchaseTaxes-total")).toBeNull();
   expect(document.querySelectorAll("#purchaseTaxes-total, #purchaseTaxes-cash-total")).toHaveLength(1);
-  expect(screen.getByText("€259,292.04", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
-  expect(screen.getByText("€9,292.04 beyond the price: taxes and the registration of the purchase.")).toBeTruthy();
+  expect(screen.getByText("€259,051.50", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
+  expect(screen.getByText("€9,051.50 beyond the price: taxes and the registration of the purchase.")).toBeTruthy();
 
   // Unticking brings the financed bill back beside it, for the comparison.
   fireEvent.click(screen.getByRole("checkbox", { name: "Paying in cash, with no mortgage" }));
-  expect(screen.getByText("€61,485.64", { selector: "#purchaseTaxes-total" })).toBeTruthy();
-  expect(screen.getByText("€259,292.04", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
+  expect(screen.getByText("€61,245.10", { selector: "#purchaseTaxes-total" })).toBeTruthy();
+  expect(screen.getByText("€259,051.50", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
 });
 
 it("rejects a down payment above the price and a blank field, and links the next steps", () => {
@@ -70,7 +70,7 @@ it("rejects a down payment above the price and a blank field, and links the next
   const price = screen.getByRole("spinbutton", { name: /Purchase price/ });
   fireEvent.change(price, { target: { value: "" } });
   expect(price.getAttribute("aria-invalid")).toBe("true");
-  expect(screen.queryByText("€61,485.64")).toBeNull();
+  expect(screen.queryByText("€61,245.10")).toBeNull();
   expect(pushGtmEvent).not.toHaveBeenCalled();
 
   fireEvent.change(price, { target: { value: "100000" } });
@@ -99,4 +99,13 @@ it("keeps the young-buyer exemption as a separate toggle", () => {
   expect(screen.getByText(/Isenção para jovens aplicada/)).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Habitação secundária ou outra" }));
   expect(screen.queryByRole("checkbox", { name: "Cumpro as condições para jovens" })).toBeNull();
+});
+
+it("keeps the 2026 bill for a deed signed in 2026 and says which table it uses", () => {
+  render(<PurchaseTaxesCalculatorComp locale="en" />);
+  expect(screen.getByText(/Tax table for 2027, reviewed on 2027-01-01/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(screen.getByText("€61,485.64", { selector: "#purchaseTaxes-total" })).toBeTruthy();
+  expect(screen.getByText("€259,292.04", { selector: "#purchaseTaxes-cash-total" })).toBeTruthy();
+  expect(screen.getByText(/Tax table for 2026, reviewed on 2026-11-19/)).toBeTruthy();
 });

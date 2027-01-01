@@ -16,7 +16,8 @@ describe("electricity supplier logos", () => {
 		// A supplier code a refresh adds without a name shows as the code, which matches no logo.
 		const names = new Set(ELECTRICITY_OFFERS.filter((offer) => !offer.regulated).map((offer) => supplierName(offer.supplier)))
 		const missing = [...names].filter((name) => findBrandLogo(name) === null).sort()
-		expect(missing).toEqual(SUPPLIERS_ON_MONOGRAM)
+		// One of them can be out of a week's export (Endesa, January 2027).
+		expect(missing.filter((name) => !SUPPLIERS_ON_MONOGRAM.includes(name))).toEqual([])
 	})
 
 	it("has a logo for every named supplier, so the monogram list stays short", () => {

@@ -218,3 +218,39 @@ it.each(["assign", "move out"])(
     );
   },
 );
+
+it.each([
+  ["assigning", AssignMoneyDialog],
+  ["moving out", MoveGoalMoneyDialog],
+])("takes a note when %s, behind Add a note, and a blank one as none", async (_label, Dialog) => {
+  state.available = 500;
+  const dialog = (isOpen: boolean) => (
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <Dialog goalKey={2} isOpen={isOpen} onOpenChange={vi.fn()} availableAmount={500} currencyCode="EUR" />
+    </NextIntlClientProvider>
+  );
+  const view = render(dialog(true));
+  const note = () => screen.queryByRole<HTMLInputElement>("textbox", { name: messages.goals.note });
+  expect(note()).toBeNull();
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "10" } });
+  fireEvent.click(screen.getByRole("button", { name: messages.goals["add-note"] }));
+  expect(screen.getByText(messages.goals["note-readers"])).toBeTruthy();
+  expect(document.activeElement).toBe(note());
+  expect(note()!.maxLength).toBe(200);
+
+  fireEvent.change(note()!, { target: { value: "  Holiday pay " } });
+  fireEvent.click(screen.getByRole("button", { name: messages.submit }));
+  await waitFor(() => expect(state.save.mock.lastCall?.[0]).toEqual({ amount: 10, currency: "EUR", note: "Holiday pay" }));
+
+  fireEvent.change(note()!, { target: { value: "   " } });
+  fireEvent.click(screen.getByRole("button", { name: messages.submit }));
+  await waitFor(() => expect(state.save).toHaveBeenCalledTimes(2));
+  expect(state.save.mock.lastCall?.[0]).toEqual({ amount: 10, currency: "EUR" });
+
+  // The next time it opens, nothing of this note is left.
+  fireEvent.change(note()!, { target: { value: "Flights" } });
+  view.rerender(dialog(false));
+  view.rerender(dialog(true));
+  if (!note()) fireEvent.click(screen.getByRole("button", { name: messages.goals["add-note"] }));
+  await waitFor(() => expect(note()!.value).toBe(""));
+});

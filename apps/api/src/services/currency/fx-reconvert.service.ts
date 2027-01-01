@@ -19,18 +19,19 @@
  * - An account balance is revalued at the latest rate on or before `now`. With no rate it keeps
  *   what it has.
  * - Each account is handled in its own database transaction, under a row lock on the account, so
- *   a concurrent edit or sync of that account waits and every account commits whole.
+ *   a concurrent edit or sync of that account waits and every account commits whole. An entry added to
+ *   another account for a transfer follows its payment's better rate in that transaction, which then
+ *   holds both accounts ({@link restateAccount}).
  *
  * Tenant safety: it runs without a tenant context (the system bypass of the tenant filter), but it
  * only ever works on one account at a time and converts each row to the currency already stored on
  * it, and each account to its own owner's currency, with the rates of the account's own household
- * (the feed's plus that household's overrides). Nothing is read across accounts.
+ * (the feed's plus that household's overrides). Nothing else is read across accounts.
  *
  * {@link reconvertFxForOverride} is the pass run after a household adds, changes or deletes an
  * override: it converts every row and balance of that household in that one pair again at whatever
  * the resolver now says, so it may also move a row back to the feed rate or to `missing`.
  */
-import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { sql } from 'kysely';
 
@@ -42,8 +43,10 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { conversionAt, convertWithStatus, type FxConversion, loadRateTable, type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { awaitsAccountAmount, chainAccountAmount, isBankLinkedAccount, isForeignToAccount, loadChainRows, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
+import { followPayment } from '@service/transaction/paired-entry.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
+import { withEstimatedAccountLocked } from '@service/transaction/transaction-lock';
 import logger from '@utils/logger';
 import { subtractMoney, sumMoney } from '@utils/money';
 
@@ -114,14 +117,36 @@ function emptyResult(dryRun: boolean, accountsScanned: number): FxReconvertResul
   return { accountsFailed: 0, accountsRebuilt: 0, accountsRevalued: 0, accountsScanned, dryRun, transactionsReconverted: 0, transactionsScanned: 0 };
 }
 
+/**
+ * {@link restateForeignRows} for a whole account, in the transaction that holds it
+ * (`withEstimatedAccountLocked`). The entry added for a payment whose estimate moved follows it as it does a
+ * bank sync: nobody is asked, and it is the system's change, also in a recalculation that a person started
+ * (`account-recalculation.service.ts`). Its account's balance in the owner's currency is then brought to the
+ * latest rate, as that account's own pass does, whichever of the two comes first. Returns how many
+ * of this account's rows were settled, and nothing about the entries: whoever asked may not see them.
+ */
+export async function restateAccount(em: EntityManager, account: Account, options: { now: Date; rows: 'all' | 'waiting'; source: string }): Promise<number> {
+  const { moved, settled } = await restateForeignRows(em, account, options);
+  const followedOn = new Set<number>();
+  for (const { before, payment } of moved) {
+    const accountKey = await followPayment(em, payment, before, undefined, TransactionAuditActorType.SYSTEM);
+    if (accountKey !== null) followedOn.add(accountKey);
+  }
+  for (const accountKey of followedOn) {
+    const other = await em.findOneOrFail(Account, { accountKey, tenantKey: account.tenantKey }, { filters: false, populate: ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], refresh: true });
+    if (await revalueAccount(em, other, options.now, rateScope(account.tenantKey))) await recalculateChainFromAccountBalance(em, other);
+  }
+  return settled;
+}
+
 async function reconvertAccount(em: EntityManager, accountKey: number, now: Date): Promise<AccountOutcome> {
   const outcome: AccountOutcome = { rebuilt: false, reconverted: 0, revalued: false, scanned: 0 };
-  const account = await em.findOne(Account, { accountKey, deletedAt: null }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+  const account = await em.findOne(Account, { accountKey, deletedAt: null }, { filters: false });
   if (!account) return outcome;
   await em.populate(account, ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], { filters: false });
 
   const scope = rateScope(account.tenantKey);
-  const settled = await restateForeignRows(em, account, { now, rows: 'waiting', source: FX_RECONVERT_AUDIT_SOURCE });
+  const settled = await restateAccount(em, account, { now, rows: 'waiting', source: FX_RECONVERT_AUDIT_SOURCE });
   outcome.revalued = await revalueAccount(em, account, now, scope);
 
   const rows = await reconvertAccountRows(em, account);
@@ -138,7 +163,7 @@ async function reconvertAccount(em: EntityManager, accountKey: number, now: Date
 
 async function runForAccount(em: EntityManager, accountKey: number, dryRun: boolean, pass: (tx: EntityManager, accountKey: number) => Promise<AccountOutcome>): Promise<AccountOutcome> {
   try {
-    return await em.transactional(async (tx) => {
+    return await withEstimatedAccountLocked(em, accountKey, async (tx) => {
       const outcome = await pass(tx, accountKey);
       if (dryRun) throw new DryRunRollback(outcome);
       return outcome;
@@ -270,17 +295,17 @@ async function revalueAccount(em: EntityManager, account: Account, now: Date, sc
 }
 
 /**
- * One account's part of {@link reconvertFxForOverride}, under a row lock on the account. The account
+ * One account's part of {@link reconvertFxForOverride}, under the locks of {@link runForAccount}. The account
  * must belong to the household: the pair's tenant is checked here, not only in the query that
  * found it.
  */
 async function reconvertAccountPair(em: EntityManager, accountKey: number, pair: FxOverridePair, now: Date): Promise<AccountOutcome> {
   const outcome: AccountOutcome = { rebuilt: false, reconverted: 0, revalued: false, scanned: 0 };
-  const account = await em.findOne(Account, { accountKey, deletedAt: null, tenantKey: { tenantKey: pair.tenantKey } }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+  const account = await em.findOne(Account, { accountKey, deletedAt: null, tenantKey: { tenantKey: pair.tenantKey } }, { filters: false });
   if (!account) return outcome;
   await em.populate(account, ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], { filters: false });
   const scope = rateScope(pair.tenantKey);
-  outcome.reconverted = await restateForeignRows(em, account, { now, rows: 'waiting', source: FX_OVERRIDE_AUDIT_SOURCE });
+  outcome.reconverted = await restateAccount(em, account, { now, rows: 'waiting', source: FX_OVERRIDE_AUDIT_SOURCE });
   const settled = outcome.reconverted;
 
   if (account.currencyKey.code === pair.fromCurrency && account.accountOwnerAppuserKey?.currencyKey.code === pair.toCurrency && account.balance != null) {

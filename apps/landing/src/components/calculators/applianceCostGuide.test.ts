@@ -50,7 +50,7 @@ describe("appliance cost guide content", () => {
 		expect(guide.powerFlow.map((figure) => figure.value)).toEqual([formatKwh(lang, 6), formatKwh(lang, 182.5), price, formatEnergyCost(lang, power.month.cost)])
 		expect(guide.labelFlow.map((figure) => figure.value)).toEqual([formatKwh(lang, 0.57), formatKwh(lang, label.month.kwh), price, formatEnergyCost(lang, label.month.cost)])
 		expect(APPLIANCE_GUIDE_OPERATORS).toHaveLength(guide.powerFlow.length - 1)
-		expect(guide.values.month).toBe(formatEnergyCost(lang, 38.64))
+		expect(guide.values.month).toBe(formatEnergyCost(lang, 39.29))
 	})
 
 	it("prints each label's unit, regulation and typical figure", () => {

@@ -234,7 +234,7 @@ describe('GoalDetailScreen', () => {
     expect(view.getByRole('button', { name: 'Assign to goal' })).toBeEnabled()
     await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
     await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.assign).toHaveBeenCalledWith(25)
+    expect(handlers.assign).toHaveBeenCalledWith(25, undefined)
     await waitFor(() => expect(view.getByText('This is more than you have available to assign')).toBeOnTheScreen())
     alert.mockRestore()
   })
@@ -454,10 +454,51 @@ describe('GoalDetailScreen', () => {
     expect(view.getByLabelText('Montante').props.value).toBe('10,5000')
     const buttons = alert.mock.calls[0][2]!
     await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.assign).toHaveBeenCalledWith(10.5)
+    expect(handlers.assign).toHaveBeenCalledWith(10.5, undefined)
     await waitFor(() => expect(view.getByText('Foram atribuídos 10,50 € a Emergency reserve')).toBeOnTheScreen())
     expect(view.queryByLabelText('Montante')).not.toBeOnTheScreen()
     alert.mockRestore()
+  })
+
+  it.each([
+    ['assign', 'Assign money', 'Assign to goal'],
+    ['moveOut', 'Move money out', 'Move out of goal'],
+  ] as const)('takes a note on %s behind Add a note, and keeps it out of the confirmation', async (action, title, submit) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { takesNote: true })
+    handlers[action].mockResolvedValue(undefined)
+    await openSheet(view, title)
+    expect(view.queryByLabelText('Note')).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Amount'), '10')
+    await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
+    expect(view.getByText('Everyone in your household who can see this goal can read the note')).toBeOnTheScreen()
+    expect(view.getByLabelText('Note').props).toMatchObject({ autoFocus: true, maxLength: 200 })
+    await fireEvent.changeText(view.getByLabelText('Note'), '  Holiday pay ')
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(JSON.stringify(alert.mock.calls[0])).not.toContain('Holiday pay')
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers[action]).toHaveBeenCalledWith(10, 'Holiday pay')
+    await openSheet(view, title)
+    expect(view.queryByLabelText('Note')).toBeNull()
+    alert.mockRestore()
+  })
+
+  it('sends a blank note as none, and offers no note where the server takes none', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { takesNote: true })
+    handlers.assign.mockResolvedValue(undefined)
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '10')
+    await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
+    await fireEvent.changeText(view.getByLabelText('Note'), '   ')
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.assign).toHaveBeenCalledWith(10, undefined)
+    alert.mockRestore()
+
+    const older = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+    await openSheet(older.view, 'Assign money')
+    expect(older.view.queryByRole('button', { name: 'Add a note' })).toBeNull()
   })
 
   it('prechecks available reserve and never opens a move-out confirmation for excess', async () => {
@@ -486,7 +527,7 @@ describe('GoalDetailScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Move out of goal' }))
     expect(alert.mock.calls[0][1]).toContain(`${shown} out of`)
     await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.moveOut).toHaveBeenCalledWith(amount)
+    expect(handlers.moveOut).toHaveBeenCalledWith(amount, undefined)
     alert.mockRestore()
   })
 
@@ -519,7 +560,7 @@ describe('GoalDetailScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Move out everything left' }))
     expect(alert.mock.calls[0][1]).toContain(`Move everything left out of Emergency reserve, less than ${unit}.`)
     await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.moveOut).toHaveBeenCalledWith(availableAmount)
+    expect(handlers.moveOut).toHaveBeenCalledWith(availableAmount, undefined)
     expect(view.getByText('Moved everything left out of Emergency reserve')).toBeOnTheScreen()
     alert.mockRestore()
   })
@@ -565,7 +606,7 @@ describe('GoalDetailScreen', () => {
     )
     const buttons = alert.mock.calls[0][2]!
     await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.moveOut).toHaveBeenCalledWith(20.25)
+    expect(handlers.moveOut).toHaveBeenCalledWith(20.25, undefined)
     alert.mockRestore()
   })
 

@@ -8,20 +8,25 @@ import { big, sumMoney, toNumber } from '@utils/money';
 import { computeRollover, monthIndex, type RolloverMonthResult } from './budget-rollover';
 import { type BudgetSpendingCategory, getBudgetRowSpending } from './spending';
 
-/** One stored budget row, as rollover needs it. */
-export interface MonthRolloverInput {
-  carryOverspend: boolean;
-  currency: { code: string; currencyKey: number };
+/** One budget month whose rollover is read. */
+export interface MonthRolloverInput extends RolloverScope {
   month: number;
-  /** The budget's start day: which days each month covers (`budget-period.ts`). */
-  periodStartDay: number;
-  /** Every stored row of the budget (any year): the months before `month` are walked from these. */
-  rows: RolloverBudgetRow[];
-  tenantKey: number;
-  viewerAppuserKey: number;
   year: number;
 }
 
+/** A budget, as rollover reads it for one member. */
+export interface RolloverScope {
+  carryOverspend: boolean;
+  currency: { code: string; currencyKey: number };
+  /** The budget's start day: which days each month covers (`budget-period.ts`). */
+  periodStartDay: number;
+  /** Every stored row of the budget (any year): the months before the ones read are walked from these. */
+  rows: RolloverBudgetRow[];
+  tenantKey: number;
+  viewerAppuserKey: number;
+}
+
+/** One stored budget row, as rollover needs it. */
 export interface RolloverBudgetRow {
   /** The accounts linked to the row: a month's spending counts the accounts of all its rows. */
   accountKeys: number[];
@@ -37,42 +42,54 @@ export interface RolloverBudgetRow {
 
 /**
  * The rollover of each category in one budget month, keyed by category, for the categories whose
- * row has rollover on.
+ * row has rollover on ({@link getRowRollover}).
+ */
+export async function getMonthRollover({ month, year, ...scope }: MonthRolloverInput): Promise<Map<number, RolloverMonthResult>> {
+  const byRow = await getRowRollover(scope, [{ month, year }]);
+  return new Map(scope.rows.flatMap((row) => {
+    const result = byRow.get(row.budgetTemplateCategoryKey);
+    return result ? [[row.categoryKey, result] as const] : [];
+  }));
+}
+
+/**
+ * The rollover of each budget row of `months` that has rollover on, keyed by
+ * `budgetTemplateCategoryKey`: what each of those months' budget page adds to the row's plan.
  *
  * Computed on read, never stored, so an edit to a past transaction, a budget amount or a rate shows
- * at once. For each such category it walks back over the unbroken run of earlier months with
+ * at once. For each such row it walks back over the unbroken run of earlier months with
  * rollover on, measures those months with the budget's own spending query (each month with the
  * accounts it counts), and runs {@link computeRollover} over the run.
  */
-export async function getMonthRollover(input: MonthRolloverInput): Promise<Map<number, RolloverMonthResult>> {
-  const target = monthIndex(input);
-  const byCategory = new Map<number, Map<number, RolloverBudgetRow>>();
-  for (const row of input.rows) {
-    const months = byCategory.get(row.categoryKey) ?? new Map<number, RolloverBudgetRow>();
-    months.set(monthIndex(row), row);
-    byCategory.set(row.categoryKey, months);
+export async function getRowRollover(scope: RolloverScope, months: readonly { month: number; year: number }[]): Promise<Map<number, RolloverMonthResult>> {
+  const targets = new Set(months.map(monthIndex));
+  // Each category's months with rollover on that are read or carry into one that is, oldest first.
+  const chains: RolloverBudgetRow[][] = [];
+  for (const ofCategory of Map.groupBy(scope.rows, (row) => row.categoryKey).values()) {
+    const enabled = new Map(ofCategory.filter((row) => row.rolloverEnabled).map((row) => [monthIndex(row), row]));
+    const needed = new Map<number, RolloverBudgetRow>();
+    for (const target of targets) {
+      for (let index = target, row = enabled.get(index); row && !needed.has(index); index -= 1, row = enabled.get(index)) needed.set(index, row);
+    }
+    if (needed.size > 0) chains.push([...needed.values()].toSorted((left, right) => monthIndex(left) - monthIndex(right)));
   }
 
-  // Each category's run of earlier months that carry into the target month, oldest first.
-  const chains = new Map<number, { current: RolloverBudgetRow; earlier: RolloverBudgetRow[] }>();
-  for (const [categoryKey, months] of byCategory) {
-    const current = months.get(target);
-    if (!current?.rolloverEnabled) continue;
-    const earlier: RolloverBudgetRow[] = [];
-    for (let row = months.get(target - 1); row?.rolloverEnabled; row = months.get(monthIndex(row) - 1)) earlier.unshift(row);
-    chains.set(categoryKey, { current, earlier });
-  }
-
-  const spending = await measureMonths(input, [...chains.values()].flatMap((chain) => chain.earlier));
+  // Only a month that carries into the next one needs its spending.
+  const spending = await measureMonths(scope, chains.flatMap((chain) => chain.filter((row, index) => {
+    const next = chain[index + 1];
+    return next != null && monthIndex(next) === monthIndex(row) + 1;
+  })));
 
   const result = new Map<number, RolloverMonthResult>();
-  for (const [categoryKey, { current, earlier }] of chains) {
-    const months = [...earlier, current].map((row) => {
+  for (const chain of chains) {
+    const computed = computeRollover(chain.map((row) => {
       const spent = spending.get(row.budgetTemplateCategoryKey);
       return { adjustment: row.adjustment, budgeted: row.amountBudgeted, month: row.month, rolloverEnabled: true, spendingComplete: spent?.complete ?? true, spent: spent?.spent ?? 0, year: row.year };
-    });
-    const last = computeRollover(months, { carryOverspend: input.carryOverspend }).at(-1);
-    if (last) result.set(categoryKey, last);
+    }), { carryOverspend: scope.carryOverspend });
+    for (const [index, row] of chain.entries()) {
+      const ofRow = computed[index];
+      if (ofRow && targets.has(monthIndex(row))) result.set(row.budgetTemplateCategoryKey, ofRow);
+    }
   }
   return result;
 }
@@ -81,7 +98,7 @@ export async function getMonthRollover(input: MonthRolloverInput): Promise<Map<n
  * Spending of `rows`, each in its own month. A budget month counts the accounts linked to any of its
  * rows, so months are grouped by that account set and each group is one spending query.
  */
-async function measureMonths(input: MonthRolloverInput, rows: RolloverBudgetRow[]) {
+async function measureMonths(input: RolloverScope, rows: RolloverBudgetRow[]) {
   const accountsByMonth = new Map<number, Set<number>>();
   for (const row of input.rows) {
     const accounts = accountsByMonth.get(monthIndex(row)) ?? new Set<number>();

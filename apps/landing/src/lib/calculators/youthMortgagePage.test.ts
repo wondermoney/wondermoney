@@ -44,10 +44,13 @@ describe("localized youth mortgage tool page", () => {
     expect(related).toContainEqual(expect.objectContaining({ href }));
   });
 
-  it.each(SUPPORTED_LANGS)("warns that the guarantee ends with 2026 contracts and cites the Portaria in %s", (lang) => {
+  it.each(SUPPORTED_LANGS)("says the guarantee covers contracts of 2027 and cites both Portarias in %s", (lang) => {
     const copy = localeCopy(lang, "src");
-    expect(copy.deadlineNotice).toMatch(/31\D+2026/);
-    expect(copy.deadlineNotice).toContain("2027");
+    expect(copy.deadlineNotice).toMatch(/31\D+2027/);
+    expect(copy.deadlineNotice).toContain("564/2026/1");
+    expect(copy.guide.conditionDate).toMatch(/31\D+2027/);
+    expect(copy.guide.conditionDate).toContain("564/2026/1");
+    expect(copy.guide.sourceExtension).toContain("564/2026/1");
     expect(copy.guide.sourcePortaria).toContain("236-A/2024/1");
     expect(copy.guide.conditionDate).toContain("236-A/2024/1");
   });

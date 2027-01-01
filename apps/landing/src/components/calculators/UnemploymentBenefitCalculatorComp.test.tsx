@@ -39,7 +39,11 @@ it("shows the example, explains edge cases and tracks one edit with metadata onl
 
   fireEvent.change(months, { target: { value: "30" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Gross monthly salary" }), { target: { value: "9000" } });
+  expect(headline()).toBe("€1,388.48");
+  expect(screen.getByText(/2\.5 times the 2027 IAS \(€1,388\.48 a month\)/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Year the benefit is paid"), { target: { value: "2026" } });
   expect(headline()).toBe("€1,342.83");
+  expect(screen.getByText(/2\.5 times the 2026 IAS \(€1,342\.83 a month\)/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Household"), { target: { value: "singleParent" } });
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({
     event: "tool_used", tool: "unemployment_benefit", page_type: "tools/portugal-unemployment-benefit-calculator",

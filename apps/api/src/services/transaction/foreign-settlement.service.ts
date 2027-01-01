@@ -31,7 +31,7 @@ import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
-import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
+import { FxStatus, ManualTransferRole, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
@@ -41,6 +41,7 @@ import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { big, convertMoney, roundMoney, subtractMoney, sumMoney } from '@utils/money';
 
 import { chainAccountAmount, isBankLinkedAccount, isForeignToAccount, loadChainRows, NOT_COUNTED, recalculateChainFromAccountBalance } from './balance-chain.service';
+import type { PaymentAmount } from './paired-entry.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { isBankSyncedTransaction } from './transaction-deletion.service';
 import { reconcileSplitsWithAmount } from './transaction-split.service';
@@ -277,6 +278,14 @@ export interface RestateOptions {
   source: string;
 }
 
+/** What {@link restateForeignRows} did. */
+export interface RestateResult {
+  /** Payments of a transfer a person linked whose estimate moved: an entry added for one follows it (`paired-entry.service.ts`), which is the caller's to do. */
+  moved: { before: PaymentAmount; payment: Transaction }[];
+  /** How many rows were settled. */
+  settled: number;
+}
+
 /** The owner's amount of a row still waiting for its account's, when it was `known`: converted at `date`, or as it was with no rate. */
 async function keepOwnersAmount(em: EntityManager, row: Transaction, date: Date, known: { amount?: null | number; rate?: number }, scope: RateScope): Promise<void> {
   if (known.amount != null) await convertForOwner(em, row, date, scope);
@@ -312,9 +321,9 @@ export async function canBeRestated(em: EntityManager, row: Transaction): Promis
 }
 
 /**
- * Settle an account's stored rows in another currency, and bring its balance with them. Returns how
- * many were settled. Call it in the transaction that holds the account's lock, with the account
- * loaded; on an account with nothing to do it writes nothing, so it can be repeated.
+ * Settle an account's stored rows in another currency, and bring its balance with them. Call it in the
+ * transaction that holds the account's lock, with the account loaded; on an account with nothing to do
+ * it writes nothing, so it can be repeated.
  *
  * On a bank account the bank's balance stands and the rows' balances follow. On a manual account
  * the balance moves by the difference, except for rows an import counted backwards from the balance
@@ -322,7 +331,7 @@ export async function canBeRestated(em: EntityManager, row: Transaction): Promis
  * ({@link countedBackwards}), unless the person stated that one since. Asked for `all` or for one row, a row that has no rate stops counting,
  * if it did.
  */
-export async function restateForeignRows(em: EntityManager, account: Account, { actorAppuserKey, now = new Date(), rows: which, source }: RestateOptions): Promise<number> {
+export async function restateForeignRows(em: EntityManager, account: Account, { actorAppuserKey, now = new Date(), rows: which, source }: RestateOptions): Promise<RestateResult> {
   await em.populate(account, ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], { filters: false });
   const estimates = { fxStatus: { $in: [FxStatus.MISSING, FxStatus.PROVISIONAL] }, originalCurrencyKey: { $ne: account.currencyKey }, settlementCurrencyKey: account.currencyKey, settlementExchangeRate: { $ne: null } };
   const candidates = await em.find(Transaction, {
@@ -331,7 +340,7 @@ export async function restateForeignRows(em: EntityManager, account: Account, { 
     deletedAt: null,
     transactionDate: { $ne: null },
   }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['appuserCurrencyKey', 'originalCurrencyKey', 'settlementCurrencyKey'] });
-  if (candidates.length === 0) return 0;
+  if (candidates.length === 0) return { moved: [], settled: 0 };
 
   const scope = rateScope(account.tenantKey);
   const chain = await loadChainRows(em, account, { transactionDate: { $ne: null } });
@@ -339,23 +348,27 @@ export async function restateForeignRows(em: EntityManager, account: Account, { 
   const wanted = candidates.filter((row) => (typeof which === 'object' ? row.transactionKey === which.transactionKey : which === 'all' || !isForeignToAccount(row) || row.fxStatus === FxStatus.MISSING));
   const left = await rowsToLeave(em, wanted);
   const actorType = actorAppuserKey === undefined ? TransactionAuditActorType.SYSTEM : TransactionAuditActorType.USER;
+  const moved: RestateResult['moved'] = [];
   const settled: Transaction[] = [];
   let stoppedCounting = false;
   for (const row of wanted) {
     if (left.has(row.transactionKey)) continue;
     const before = amountsOf(row);
-    const outcome = isForeignToAccount(row)
+    const foreign = isForeignToAccount(row);
+    const outcome = foreign
       ? await settleStored(em, row, account.currencyKey, scope, { keepWithoutRate: which === 'waiting', stated: typeof which === 'object' ? which.stated : undefined })
       : await improveEstimate(em, row, scope);
     if (outcome === 'unchanged') continue;
     if (outcome === 'settled') settled.push(row);
     else stoppedCounting = true;
+    // One settled only now has another currency than it had, which no entry follows.
+    if (!foreign && row.manualTransferRole === ManualTransferRole.OUTGOING) moved.push({ before: { amount: before.settlementAmount, currencyKey: account.currencyKey.currencyKey }, payment: row });
     await auditAmounts(em, account, row, before, { actorAppuserKey, actorType, source });
     if (outcome === 'settled') await reconcileSplitsWithAmount(em, row, { actorAppuserKey, actorType, source }, { sameMoney: true });
   }
 
   // A bank account's stored balances may still count its rows the old way, whatever was settled.
-  if (settled.length === 0 && !stoppedCounting && (which === 'waiting' || !isBankLinkedAccount(account))) return 0;
+  if (settled.length === 0 && !stoppedCounting && (which === 'waiting' || !isBankLinkedAccount(account))) return { moved, settled: 0 };
   await em.flush();
 
   if (!isBankLinkedAccount(account)) {
@@ -368,7 +381,7 @@ export async function restateForeignRows(em: EntityManager, account: Account, { 
     if (tail && chain.length > 0) await setBalance(em, account, tail, now, scope);
   }
   await recalculateChainFromAccountBalance(em, account);
-  return settled.length;
+  return { moved, settled: settled.length };
 }
 
 /**

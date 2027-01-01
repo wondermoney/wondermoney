@@ -26,7 +26,7 @@ const formula = (supplier: string, product?: string) => {
   if (!found) throw new Error(`No formula for ${supplier}`);
   return found;
 };
-/** A frozen offer from the 17 November 2026 export (indexedPricing.fixtures.ts). */
+/** A frozen offer from ERSE's exports (indexedPricing.fixtures.ts). */
 const offer = (id: string) => {
   const found = INDEXED_FIXTURE_OFFERS.find((candidate) => candidate.id === id);
   if (!found) throw new Error(`No fixture offer ${id}`);
@@ -56,15 +56,6 @@ const QUARTER_HOURS = JSON.parse(
 
 const YEAR = ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
 
-/**
- * The OMIE figure ERSE says it priced an indexed offer at, EUR/MWh: the three-month futures average
- * its notes quote ("... próximos 3 meses (0,15201 €/kWh)"), or null when the notes do not give one.
- */
-function erseFutures(o: ElectricityOffer): number | null {
-  const match = /próximos 3 meses \((\d+,\d+) €\/kWh\)/.exec(o.notes);
-  return match ? Number(match[1].replace(",", ".")) * 1000 : null;
-}
-
 /** ERSE's energy prices of an offer's option at a power, in the engine's order. */
 function ersePrices(o: ElectricityOffer, power: ContractedPowerKva, option: TariffOption): number[] {
   const prices = o.prices[power]!;
@@ -75,71 +66,27 @@ function ersePrices(o: ElectricityOffer, power: ContractedPowerKva, option: Tari
       : [prices.triHourly!.peak, prices.triHourly!.shoulder, prices.triHourly!.valley];
 }
 
-describe("EDP Eletricidade Indexada média: the supplier's published example", () => {
-  // edp.pt, "Exemplo ilustrativo": 3,45 kVA, simple tariff, 200 kWh a month, before taxes. OMIE PT at
-  // 50, 70 and 155 EUR/MWh gives 37, 42 and 64 EUR a month. EDP publishes them to the euro; the
-  // formula (ficha, p. 2) gives each of them over a 30-day month.
+describe("EDP Eletricidade Indexada média: the ficha's terms for 2027", () => {
+  // EDP's offer page still shows the example worked out with its 2026 terms, so the formula is checked
+  // by hand here and against ERSE's prices below.
   const edp = formula("EDPC");
-  const power = offer("EDPC_33").prices[3.45]!.simple!.powerPerDay;
 
   it("bills the power term as K3 plus the access tariff's power term", () => {
-    expect(power).toBeCloseTo(0.1171 + ERSE_TARIFFS.tarPowerPerDay[3.45], 10);
+    expect(offer("EDPC_33").prices[3.45]!.simple!.powerPerDay).toBeCloseTo(0.1153 + ERSE_TARIFFS.tarPowerPerDay[3.45], 10);
   });
 
-  it.each([
-    [50, 37, 37.31],
-    [70, 42, 42.43],
-    [155, 64, 64.2],
-  ])("OMIE %d EUR/MWh: %d EUR a month", (omie, published, exact) => {
-    const [energy] = formulaEnergyPrices(edp, flatMarket(omie), 3.45, "simple", "daily")!;
-    // (OMIE x 1,164 x 1,10 + 0,0185) + TAR 0,0607 EUR/kWh.
-    expect(energy).toBeCloseTo((omie / 1000) * 1.164 * 1.1 + 0.0185 + 0.0607, 12);
-    const bill = power * 30 + energy * 200;
-    expect(Math.round(bill * 100) / 100).toBe(exact);
-    expect(Math.round(bill)).toBe(published);
+  it("prices 100 EUR/MWh at OMIE x 1,1603 x 1,09 + 0,0282 + the 2027 access tariff", () => {
+    const [energy] = formulaEnergyPrices(edp, flatMarket(100), 3.45, "simple", "daily")!;
+    // 0,1264727 + 0,0282 + 0,0457.
+    expect(energy).toBeCloseTo(0.2003727, 10);
   });
 });
 
-describe("Lógica Base Index S: the supplier's 100 kWh examples", () => {
-  // Ficha, p. 4: "Preço Energia Total p/100 kWh (€/mês)" at each power, "calculado utilizando como
-  // referência o preço médio do mercado OMIE PT do mês de outubro de 2026", before taxes, a month
-  // being 365/12 days. Lógica does not publish the loss factor (FP) it used; with the E-REDES and REN
-  // loss profile on the BTN C profile, October 2026 (data/omiePrices.ts as generated on 2026-11-20:
-  // OMIE x loss factor 194,0893 EUR/MWh) prices each about 0,10 EUR below.
-  const october: OmieBucket = [100, 168.3851, 194.0893, 1.1509, 168.9414, 2980];
-  const market: MarketBasis = {
-    kind: "last12Months",
-    from: "2026-10",
-    to: "2026-10",
-    months: [{ month: "2026-10", quarters: 2980, mean: 168.9414, daily: [october, october, october], weekly: [october, october, october] }],
-  };
-  const PUBLISHED: [ContractedPowerKva, number][] = [
-    [1.15, 35.99], [2.3, 38.63], [3.45, 40.25], [4.6, 42.68], [5.75, 45.4],
-    [6.9, 47.79], [10.35, 55.25], [13.8, 63.29], [17.25, 70.51], [20.7, 78.41],
-  ];
-  it.each(PUBLISHED)("%d kVA: within 0,15 EUR of %d EUR", (power, published) => {
-    const [energy] = formulaEnergyPrices(formula("LOGICA"), market, power, "simple", "daily")!;
-    const bill = offer("LOGICA_02").prices[power]!.simple!.powerPerDay * (365 / 12) + 100 * energy;
-    expect(Math.abs(bill - published)).toBeLessThan(0.15);
-  });
-
-  it("prices the simple option its ficha ticks, and leaves bi-hourly on ERSE's estimate", () => {
-    const logica = formula("LOGICA");
-    expect(logica.options).toEqual(["simple"]);
-    expect(formulaEnergyPrices(logica, flatMarket(152.01), 6.9, "biHourly", "daily")).toBeNull();
-    // ERSE's bi-hourly off-valley price is far from anything this formula gives at ERSE's figure.
-    const [offValley] = formulaEnergyPrices({ ...logica, options: ["simple", "biHourly"] }, flatMarket(152.01), 6.9, "biHourly", "daily")!;
-    expect(offer("LOGICA_02").prices[6.9]!.biHourly!.offValley - offValley).toBeGreaterThan(0.07);
-  });
-});
-
-// ERSE prices every indexed offer at one OMIE figure, the three-month futures average it quotes in
-// each offer's notes. The same formula at that flat price must give ERSE's energy price, to a
-// hundredth of a cent per kWh, at every power and option. A formula with a fixed or a monthly loss
-// factor can be checked exactly (ERSE's flat year weighs Goldenergy's twelve monthly factors alike).
-// A formula on the quarter-hour loss profile cannot: ERSE's figure for it rests on a loss value the
-// supplier does not publish, so Galp and Lógica are left out (Lógica is measured against its own
-// examples above).
+// ERSE prices every indexed offer at one OMIE figure, a three-month futures average. The same formula
+// at that flat price must give ERSE's energy price, to a hundredth of a cent per kWh, at every power
+// and option. A formula with a fixed or a monthly loss factor can be checked exactly (ERSE's flat year
+// weighs Goldenergy's twelve monthly factors alike). A formula on the quarter-hour loss profile
+// cannot: ERSE's figure for it rests on a loss value the supplier does not publish, so Galp is left out.
 const CHECKABLE = INDEXED_FORMULAS.filter((f) => f.losses.kind !== "profile");
 const marketFor = (f: IndexedFormula, omie: number) => flatMarket(omie, { months: f.losses.kind === "monthly" ? YEAR : ["2026-10"] });
 function erseCases(offers: readonly ElectricityOffer[]) {
@@ -167,45 +114,70 @@ const median = (values: readonly number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
 };
-/** The one OMIE figure behind an export: the median of the suppliers' own medians. */
+/**
+ * Terms a supplier's offers fit in ERSE's listing where its own ficha says otherwise. EDP's ficha for
+ * January 2027 has losses of 16,03%; ERSE's prices fit 15,63%, 0,0006 EUR/kWh less. The ficha is what
+ * the customer signs, so the tool uses it. Delete the entry once ERSE's prices follow the ficha.
+ */
+const AS_LISTED_BY_ERSE: Partial<Record<string, Partial<IndexedFormula>>> = {
+  EDPC: { losses: { kind: "fixed", factor: 1.1563 } },
+};
+/** The one OMIE figure behind an export: the median of the suppliers' own medians, without the ones above. */
 function commonOmie(cases: ReturnType<typeof erseCases>): number {
-  const bySupplier = Map.groupBy(cases, ([, , , f]) => f.supplier);
+  const agreeing = cases.filter(([, , , f]) => !AS_LISTED_BY_ERSE[f.supplier]);
+  const bySupplier = Map.groupBy(agreeing.length > 0 ? agreeing : cases, ([, , , f]) => f.supplier);
   return median([...bySupplier.values()].map((own) => median(own.flatMap(impliedOmie))));
 }
-function checkAgainstErse([, power, option, f, o]: ReturnType<typeof erseCases>[number], omie: number) {
+/** The largest distance between a formula and ERSE's prices of an offer, EUR/kWh. */
+function gapToErse([, power, option, f, o]: ReturnType<typeof erseCases>[number], omie: number) {
   const ours = formulaEnergyPrices(f, marketFor(f, omie), power, option, "daily");
   expect(ours, "the formula covers what ERSE lists").not.toBeNull();
   const erse = ersePrices(o, power, option);
-  ours!.forEach((price, index) => expect(Math.abs(price - erse[index])).toBeLessThan(1e-4));
+  return Math.max(...ours!.map((price, index) => Math.abs(price - erse[index])));
+}
+function checkAgainstErse(item: ReturnType<typeof erseCases>[number], omie: number) {
+  const [id, power, option, f, o] = item;
+  const listed = AS_LISTED_BY_ERSE[f.supplier];
+  const gaps = [gapToErse(item, omie), ...(listed ? [gapToErse([id, power, option, { ...f, ...listed }, o], omie)] : [])];
+  expect(Math.min(...gaps)).toBeLessThan(1e-4);
 }
 
 describe("the formulas read the way each supplier reported its offer to ERSE (frozen offers)", () => {
   const cases = erseCases(INDEXED_FIXTURE_OFFERS);
+  const january = cases.filter(([, , , f]) => f.supplier !== "END");
+  // EUR/MWh. November 2026's export quotes its figure in the notes ("próximos 3 meses (0,15201 €/kWh)");
+  // January 2027's still quotes that one, but its prices are at 138,97.
+  const omieOf = (f: IndexedFormula) => (f.supplier === "END" ? 152.01 : 138.97);
 
-  it("reads ERSE's futures figure from the notes, and has an offer of every checkable formula", () => {
-    expect(erseFutures(offer("EDPC_33"))).toBeCloseTo(152.01, 9);
+  it("has an offer of every checkable formula", () => {
     for (const f of CHECKABLE) expect(cases.some(([, , , checked]) => checked === f), f.product).toBe(true);
   });
 
-  it.each(cases)("%s at %d kVA, %s", (...item) => checkAgainstErse(item, erseFutures(item[4])!));
+  it.each(cases)("%s at %d kVA, %s", (...item) => checkAgainstErse(item, omieOf(item[3])));
 
   it("finds that figure from the prices alone, and it exposes one supplier's changed terms", () => {
-    expect(Math.abs(commonOmie(cases) - 152.01)).toBeLessThan(0.05);
-    const changed = cases.map(([id, power, option, f, o]): (typeof cases)[number] =>
-      [id, power, option, f.supplier === "END" ? { ...f, adder: f.adder + 0.001 } : f, o]);
+    expect(Math.abs(commonOmie(january) - 138.97)).toBeLessThan(0.05);
+    const changed = january.map(([id, power, option, f, o]): (typeof cases)[number] =>
+      [id, power, option, f.supplier === "EDPC" ? { ...f, adder: f.adder + 0.001 } : f, o]);
     const omie = commonOmie(changed);
-    expect(Math.abs(omie - 152.01)).toBeLessThan(0.05);
+    expect(Math.abs(omie - 138.97)).toBeLessThan(0.05);
     for (const item of changed) {
-      if (item[3].supplier === "END") expect(() => checkAgainstErse(item, omie)).toThrow();
+      if (item[3].supplier === "EDPC") expect(() => checkAgainstErse(item, omie)).toThrow();
       else checkAgainstErse(item, omie);
     }
   });
 
-  it("would tell EDP's K1 = 1,10 (média) from 1,08 (Horária) and 1,09 (the gas K1)", () => {
+  it("prices EDP's offers 0,0006 EUR/kWh above ERSE's listing, by the losses in the ficha", () => {
+    const edp = formula("EDPC");
+    const [price] = formulaEnergyPrices(edp, flatMarket(138.97), 6.9, "simple", "daily")!;
+    expect(price - offer("EDPC_33").prices[6.9]!.simple!.energy).toBeCloseTo(0.0006, 4);
+  });
+
+  it("would tell EDP's K1 = 1,09 (média) from 1,07 (Horária) and 2026's 1,10", () => {
     const edp = formula("EDPC");
     const erse = offer("EDPC_33").prices[6.9]!.simple!.energy;
-    for (const k1 of [1.08, 1.09]) {
-      const [price] = formulaEnergyPrices({ ...edp, multiplier: k1 }, flatMarket(152.01), 6.9, "simple", "daily")!;
+    for (const k1 of [1.07, 1.1]) {
+      const [price] = formulaEnergyPrices({ ...edp, multiplier: k1 }, flatMarket(138.97), 6.9, "simple", "daily")!;
       expect(Math.abs(price - erse)).toBeGreaterThan(1e-3);
     }
   });
@@ -214,7 +186,7 @@ describe("the formulas read the way each supplier reported its offer to ERSE (fr
 describe("the formulas against the current snapshot", () => {
   // Whatever offers with a formula this week's export still holds, at the one OMIE figure their
   // prices share. Not the figure in their notes: ERSE has moved the prices and left the text behind
-  // (December 2026: priced at 139,01 EUR/MWh, the notes still said 152,01). None is fine (offers come
+  // (December 2026: priced at 138,97 EUR/MWh, the notes still said 152,01). None is fine (offers come
   // and go). A supplier that disagrees with the others changed its terms: read its documents again
   // and update data/indexedFormulas.ts.
   const cases = erseCases(ELECTRICITY_OFFERS);
@@ -235,17 +207,17 @@ describe("the formulas against the current snapshot", () => {
 
 describe("formulaFor", () => {
   it("goes by supplier, indexed status and name, never by an id ERSE may give to another offer", () => {
-    const goldenergy = offer("GOLD_85");
+    const goldenergy = offer("GOLD_88");
     expect(formulaFor(INDEXED_FORMULAS, goldenergy)?.product).toBe("Tarifa Index 04/25");
-    expect(formulaFor(INDEXED_FORMULAS, offer("GOLD_87"))?.product).toBe("Tarifa Index 100% Online");
+    expect(formulaFor(INDEXED_FORMULAS, offer("GOLD_90"))?.product).toBe("Tarifa Index 100% Online");
     // The names of the 23 December 2026 export, two spaces included.
     for (const name of ["Tarifa Dual Index Eletricidade 100% Online", "Tarifa Index  100% Online (Dual 100% Indexado)"])
       expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, name })?.product).toBe("Tarifa Index 100% Online");
     expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, name: "Desconto Máximo Dual" })).toBeUndefined();
     expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, indexed: false })).toBeUndefined();
     expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, supplier: "EDPC" })).toBeUndefined();
-    // Another product than Base Index S, whose terms were not read.
-    expect(formulaFor(INDEXED_FORMULAS, { ...offer("LOGICA_02"), name: "Base Index" })).toBeUndefined();
+    // Lógica's ficha and ERSE's listing disagree on the power term (data/indexedFormulas.ts).
+    expect(formulaFor(INDEXED_FORMULAS, offer("LOGICA_02"))).toBeUndefined();
     expect(formulaFor(INDEXED_FORMULAS, offer("IBD_46"))).toBeUndefined();
   });
 });
@@ -370,7 +342,7 @@ describe("formulaEnergyPrices", () => {
   it("returns null for an option the formula does not cover, or a power TAR has no such option for", () => {
     expect(formulaEnergyPrices(formula("GOLD", "Tarifa Index 04/25"), flatMarket(100), 6.9, "biHourly", "daily")).toBeNull();
     expect(tarEnergyPrices("simple", 27.6)).toBeNull();
-    expect(tarEnergyPrices("triHourly", 27.6)).toEqual([0.2457, 0.0524, 0.015]);
+    expect(tarEnergyPrices("triHourly", 27.6)).toEqual([0.1758, 0.0433, 0.015]);
   });
 
   it("keeps a month-mean formula on the month's mean in a period without consumption, on the visitor's cycle", () => {
@@ -549,7 +521,7 @@ describe("compareElectricityOffers with indexedPricing", () => {
     includeConditioned: true,
     includeDual: true,
   };
-  const offers = ["EDPC_33", "GOLD_85", "IBD_46", "TUR"].map(offer);
+  const offers = ["EDPC_33", "GOLD_88", "IBD_46", "TUR"].map(offer);
   const run = (extra: Partial<TariffComparisonInput>) => {
     const outcome = compareElectricityOffers(offers, { ...input, ...extra });
     if (!outcome.ok) throw new Error("unexpected errors");
@@ -578,7 +550,7 @@ describe("compareElectricityOffers with indexedPricing", () => {
     expect(edp.firstYear.energy).toBeCloseTo(1500 * offValley + 1000 * valley, 6);
     // The power term stays ERSE's.
     expect(edp.firstYear.power).toBeCloseTo(offer("EDPC_33").prices[6.9]!.biHourly!.powerPerDay * 365, 6);
-    expect(byId("GOLD_85").priceBasis).toBe("market");
+    expect(byId("GOLD_88").priceBasis).toBe("market");
     expect(byId("IBD_46")).toMatchObject({ priceBasis: "erseEstimate", estimated: true });
     expect(byId("TUR")).toMatchObject({ priceBasis: "fixed", estimated: false });
   });

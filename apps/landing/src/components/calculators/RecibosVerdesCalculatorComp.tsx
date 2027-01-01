@@ -4,7 +4,7 @@ import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
 import { SelectField } from "@/components/ui/selectField";
-import { computeRecibosVerdes, RECIBOS_VERDES_EXAMPLE, RECIBOS_VERDES_SITUATIONS, type RecibosVerdesInput } from "@/lib/calculators/recibosVerdes";
+import { computeRecibosVerdes, RECIBOS_VERDES_EXAMPLE, RECIBOS_VERDES_SITUATIONS, RECIBOS_VERDES_YEARS, recibosVerdesRules, type RecibosVerdesInput } from "@/lib/calculators/recibosVerdes";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import { formatMoney, formatPercent } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
@@ -25,6 +25,7 @@ function Calculator() {
   const errors = calculation.ok ? {} : calculation.errors;
   const text = (key: string, values?: Record<string, string>) => t(`tools.recibosVerdes.${key}`, values);
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
+  const iasCents = recibosVerdesRules(input.year)?.iasCents ?? 0;
   const update = <K extends keyof RecibosVerdesInput>(key: K, value: RecibosVerdesInput[K]) => setInput((current) => ({
     ...current, [key]: value, ...(key === "situation" && value === "employment" ? { adjustment: 0 } : {}),
   }));
@@ -38,9 +39,12 @@ function Calculator() {
   return <CalculatorLayout>
     <div className="space-y-5 rounded-card border border-border bg-background p-6">
       <p className="text-sm text-muted-foreground">{text("scopeShort")}</p>
-      <SelectField id="rv-period" label={text("fields.period")} value={String(input.declarationMonth)}
-        options={[1, 4, 7, 10].map((month) => ({ value: String(month), label: monthLabel(locale, 2026, month) }))}
-        onChange={(value) => update("declarationMonth", Number(value))} help={text("incomePeriod", { period: reportingLabel(locale, input.year, input.declarationMonth) })} />
+      <SelectField id="rv-period" label={text("fields.period")} value={`${input.year}-${input.declarationMonth}`}
+        options={RECIBOS_VERDES_YEARS.flatMap((year) => [1, 4, 7, 10].map((month) => ({ value: `${year}-${month}`, label: monthLabel(locale, year, month) })))}
+        onChange={(value) => {
+          const [year, declarationMonth] = value.split("-").map(Number);
+          setInput((current) => ({ ...current, year, declarationMonth }));
+        }} help={text("incomePeriod", { period: reportingLabel(locale, input.year, input.declarationMonth) })} />
       {(["services", "goods"] as const).map((field) => <CalculatorInput key={field} id={`rv-${field}`} label={text(`fields.${field}`)}
         value={input[field]} onChange={(value) => update(field, value)} min={0} max={1000000} kind="amount" step={0.01} prefix="€"
         helpText={text(`help.${field}`)} error={errors[field] ? text("error") : undefined} />)}
@@ -49,7 +53,7 @@ function Calculator() {
         onChange={(value) => update("category", value)} />
       <SelectField<RecibosVerdesInput["situation"]> id="rv-situation" label={text("fields.situation")} value={input.situation}
         options={RECIBOS_VERDES_SITUATIONS.map((value) => ({ value, label: text(`situations.${value}`) }))}
-        onChange={(value) => update("situation", value)} help={text(`conditions.${input.situation}`)} />
+        onChange={(value) => update("situation", value)} help={text(`conditions.${input.situation}`, { year: String(input.year), ias: money(iasCents), iasFour: money(iasCents * 4) })} />
       {input.situation !== "employment" && <SelectField id="rv-adjustment" label={text("fields.adjustment")} value={String(input.adjustment)}
         options={Array.from({ length: 11 }, (_, i) => i * 5 - 25).map((value) => ({ value: String(value), label: formatPercent(locale, value, { decimals: 0, sign: value > 0 ? "always" : "auto" }) }))}
         onChange={(value) => update("adjustment", Number(value))} help={text("help.adjustment")} />}

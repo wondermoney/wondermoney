@@ -3387,8 +3387,8 @@ self.__WM_TRANSLATIONS__.de = {
       "shortName": "Bargeld für den Kauf",
       "subtitle": "Rechnen Sie alles zusammen, was der Tag des Notartermins kostet, nicht nur IMT und Stempelsteuer: die Anzahlung, die Grundbucheintragung, das Gutachten der Bank und ihre Provisionen, jedes Feld änderbar.",
       "description": "Rechnen Sie das nötige Bargeld beim Kauf zusammen: IMT, Stempelsteuer, Eintragung, Gutachten und Bankgebühren.",
-      "pageTitle": "Bargeld für den Immobilienkauf 2026 in Portugal",
-      "pageDescription": "Das nötige Bargeld am Notartermin: IMT und Stempelsteuer 2026, Eintragung, Gutachten und Bankgebühren.",
+      "pageTitle": "Bargeld für den Immobilienkauf 2027 in Portugal",
+      "pageDescription": "Das nötige Bargeld am Notartermin: IMT und Stempelsteuer 2027, Eintragung, Gutachten und Bankgebühren.",
       "propertyTitle": "Immobilie",
       "financingTitle": "Anzahlung und Gutachten",
       "chargesTitle": "Eintragung und Bankgebühren",
@@ -3410,7 +3410,8 @@ self.__WM_TRANSLATIONS__.de = {
         "dossier": "Dossierprovision",
         "appraisalFee": "Gutachtenprovision",
         "otherCharges": "Weitere Bankgebühren",
-        "young": "Ich erfülle die Bedingungen für junge Käufer"
+        "young": "Ich erfülle die Bedingungen für junge Käufer",
+        "year": "Jahr der Beurkundung"
       },
       "help": {
         "price": "Der in der Urkunde genannte Preis.",
@@ -3491,7 +3492,9 @@ self.__WM_TRANSLATIONS__.de = {
         "tableNote": "Bis {{exempt}} ist die erste Stufe 0 %. Zweitwohnungen haben eine eigene Tabelle mit 1 % ab dem ersten Euro. Azoren und Madeira haben eigene Tabellen mit höheren Grenzen.",
         "sourcesTitle": "Quellen:",
         "sourceImt": "CIMT, Artikel 17 (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026: IMT-Tabellen (Steuerbehörde)",
+        "sourceCircular": "Ofício Circulado 40129/2026: IMT-Tabellen 2026 (Steuerbehörde)",
+        "sourceLaw2027": "Gesetz Nr. 71-D/2026, Art. 110: IMT-Stufen 2027 (Diário da República)",
+        "sourceIslands": "Gesetz Nr. 21/90: Koeffizient für die Azoren und Madeira (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Eintragungsgebühren (IRN)",
         "sourceCgd": "Preisverzeichnis der CGD: Immobiliendarlehen (2.1)",
@@ -3505,7 +3508,7 @@ self.__WM_TRANSLATIONS__.de = {
         "assumptionCharges": "Die Bankgebühren gehen vom Preisverzeichnis der Caixa Geral de Depósitos aus, gültig seit {{cgdDate}}: Bearbeitung {{dossierDefault}}, Gutachten {{appraisalDefault}}, Vertragsformalisierung {{otherChargesDefault}}. Millennium bcp verlangt {{millenniumAppraisalDefault}} für das Gutachten einer Wohnimmobilie (Preisverzeichnis gültig seit {{millenniumDate}}). Jede Bank veröffentlicht ihr eigenes Preisverzeichnis: ändern Sie jedes Feld. Die Stempelsteuer auf die Provisionen beträgt 4 % (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Nicht enthalten",
         "assumptionNotIncludedBody": "Die Urkunde selbst (Notarvertrag oder documento particular autenticado) und die Notar- oder Anwaltskosten, Umzug und Möbel, die IMI ab dem Folgejahr, Versicherungen, Hausgeld und die Stempelsteuer auf Zinsen oder andere Bankleistungen.",
-        "assumptionIslands": "Auf den Azoren und Madeira nutzt der Rechner die regionalen Grenzen der Tabellen IV bis VI des Ofício Circulado 40129/2026, mit denselben Sätzen wie das Festland.",
+        "assumptionIslands": "Auf den Azoren und Madeira gelten die Grenzen des Festlands, multipliziert mit 1,25 (Gesetz Nr. 21/90), mit denselben Sätzen. Die Grenzen für 2026 stehen in den Tabellen IV bis VI des Ofício Circulado 40129/2026. Die Steuerbehörde hatte die Tabellen für 2027 am {{date}} noch nicht veröffentlicht, daher haben wir die Grenzen wie in denen für 2026 auf den Euro gerundet.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Stempelsteuer des Kaufs",
@@ -3543,12 +3546,12 @@ self.__WM_TRANSLATIONS__.de = {
       "subtitle": "Sehen Sie, welche Bedingungen der staatlichen Garantie Ihre Angaben erfüllen, und schätzen Sie Monatsrate, die Steuern beim Kauf und die nötigen Eigenmittel bei der Beurkundung.",
       "description": "Schätzen Sie einen Immobilienkredit für junge Käufer in Portugal: Rate, Steuern und nötige Eigenmittel.",
       "pageTitle": "Immobilienkredit für junge Käufer in Portugal: Garantie",
-      "pageDescription": "Immobilienkredit für junge Käufer in Portugal 2026: Prüfen Sie die Staatsgarantie und schätzen Sie Rate, IMT und Stempelsteuer mit und ohne Befreiung.",
+      "pageDescription": "Immobilienkredit für junge Käufer in Portugal 2027: Prüfen Sie die Staatsgarantie und schätzen Sie Rate, IMT und Stempelsteuer mit und ohne Befreiung.",
       "checkTitle": "1. Staatsgarantie: welche Bedingungen Ihre Angaben erfüllen",
       "checkIntro": "Nur zur Information. Diese Liste zeigt, welche Bedingungen Ihre Angaben erfüllen; sie sagt nicht, ob Sie Anspruch haben. Bank und Staat entscheiden.",
       "checkSummary": "{{met}} von {{total}} Bedingungen durch Ihre Angaben erfüllt.",
       "checkNote": "Bedingungen geprüft am {{date}}. Die Garantie deckt bis zu {{percent}} % des Transaktionswerts, sodass die Finanzierung 100 % erreichen kann. Sie ändert den Zinssatz nicht.",
-      "deadlineNotice": "Die Staatsgarantie für Käufer bis 35 Jahre gilt nur für Kreditverträge, die bis zum 31. Dezember 2026 unterzeichnet werden. Wir aktualisieren diese Seite, sobald die Regeln für 2027 bekannt sind.",
+      "deadlineNotice": "Die Staatsgarantie für Käufer bis 35 Jahre gilt für Kreditverträge, die bis zum 31. Dezember 2027 unterzeichnet werden (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Kredit und nötige Eigenmittel schätzen",
       "years": "Jahre",
       "fields": {
@@ -3559,14 +3562,18 @@ self.__WM_TRANSLATIONS__.de = {
         "price": "Kaufpreis",
         "deposit": "Eigenkapital",
         "annualRate": "Sollzins (TAN)",
-        "termYears": "Kreditlaufzeit"
+        "termYears": "Kreditlaufzeit",
+        "applicationYear": "Jahr des Kreditantrags bei der Bank",
+        "year": "Jahr der Beurkundung"
       },
       "help": {
         "income": "Nur für die Bedingungsliste. Die Grenze ist die Obergrenze der 8. IRS-Stufe.",
         "price": "Der Preis laut Kaufvertrag. Die Bedingungsliste nutzt ebenfalls diesen Wert.",
         "deposit": "Das Geld, das Sie selbst einbringen. Es darf null sein.",
         "annualRate": "Nominaler Jahreszins. Die Garantie senkt ihn nicht.",
-        "termYears": "Bis zu 40 Jahre."
+        "termYears": "Bis zu 40 Jahre.",
+        "applicationYear": "Es zählt die Einkommensgrenze am Tag des Antrags, auch wenn der Kaufvertrag erst im Folgejahr beurkundet wird.",
+        "year": "Bestimmt die IMT-Tabelle."
       },
       "status": {
         "met": "Erfüllt",
@@ -3578,7 +3585,7 @@ self.__WM_TRANSLATIONS__.de = {
         "ownHome": "Die Immobilie dient als eigener dauerhafter Hauptwohnsitz.",
         "otherProperty": "Kein ganzer oder teilweiser Besitz einer anderen Wohnimmobilie.",
         "price": "Die Immobilie kostet höchstens {{maxPrice}}.",
-        "income": "Zu versteuerndes Jahreseinkommen bis zur 8. IRS-Stufe ({{maxIncome}} im Jahr 2026)."
+        "income": "Zu versteuerndes Jahreseinkommen bis zur 8. IRS-Stufe ({{maxIncome}} bei Kreditanträgen aus dem Jahr {{year}})."
       },
       "errors": {
         "required": "Geben Sie eine gültige Zahl ein.",
@@ -3607,7 +3614,7 @@ self.__WM_TRANSLATIONS__.de = {
         "example": "Der Kauf einer Immobilie für {{price}} ohne Eigenkapital, bei {{rate}} Zins und {{years}} Jahren Laufzeit, bedeutet einen Kredit von {{loan}} mit einer Rate von etwa {{monthly}} im Monat. IMT und Stempelsteuer betragen {{taxesWithout}} ohne Befreiung für junge Käufer und {{taxesWith}} mit ihr (nur die Stempelsteuer auf den Kredit bleibt). Mit der Befreiung betragen die nötigen Eigenmittel bei der Beurkundung {{cash}}.",
         "methodTitle": "So funktioniert die Schätzung",
         "methodPayment": "Kredit = Preis minus Eigenkapital. Die Monatsrate ist die einer Annuität mit festem Zins, dieselbe Rechenlogik wie im Hypothekenrechner. Der LTV ist der Kredit geteilt durch den Preis.",
-        "methodTaxes": "IMT und Stempelsteuer stammen aus dem Rechner für die Steuern beim Immobilienkauf, für den eigenen dauerhaften Wohnsitz auf dem Festland: Die Befreiung für junge Käufer streicht beide bis zur Grenze der vollen Befreiung und erhebt 8 % IMT auf den Mehrbetrag bis zur Grenze der Teilbefreiung.",
+        "methodTaxes": "IMT und Stempelsteuer stammen aus dem Rechner für die Steuern beim Immobilienkauf, für den eigenen dauerhaften Wohnsitz auf dem Festland: Die Befreiung für junge Käufer streicht beide bis zur Grenze der vollen Befreiung und erhebt 8 % IMT auf den Mehrbetrag bis zur Grenze der Teilbefreiung. Das Beispiel nutzt die IMT-Tabelle {{year}}.",
         "methodCash": "Die Eigenmittel bei der Beurkundung sind das Eigenkapital plus die Steuern. Wir zeigen sie mit und ohne Befreiung für junge Käufer.",
         "methodGuarantee": "Die Garantie fließt nicht in die Rate ein: Sie hilft der Bank nur, einen höheren LTV bis 100 % zu akzeptieren, den Zins legt die Bank fest.",
         "conditionsTitle": "Geprüfte Bedingungen der Staatsgarantie (Decreto-Lei Nr. 44/2024)",
@@ -3615,11 +3622,13 @@ self.__WM_TRANSLATIONS__.de = {
         "conditionHome": "Die Immobilie wird als eigener dauerhafter Hauptwohnsitz gekauft.",
         "conditionProperty": "Kein ganzer oder teilweiser Besitz einer anderen Wohnimmobilie.",
         "conditionPrice": "Die Immobilie kostet höchstens {{maxPrice}} (die Bankbewertung kann den Transaktionswert senken).",
-        "conditionIncome": "Einkommen bis zur 8. IRS-Stufe: {{maxIncome}} pro Jahr im Jahr 2026 (2025 waren es 83.696 Euro).",
-        "conditionDate": "Nur Kreditverträge, die bis zum 31. Dezember 2026 unterzeichnet werden, kommen infrage (Art. 5 Abs. 4 der Portaria n.º 236-A/2024/1), und die Garantie deckt bis zu {{percent}} % des Transaktionswerts für höchstens 10 Jahre.",
+        "conditionIncome": "Einkommen bis zur 8. IRS-Stufe, die am Tag des Kreditantrags gilt (Art. 4 Abs. 1 der Portaria n.º 236-A/2024/1): {{maxIncome}} pro Jahr bei Anträgen aus 2027 und {{maxIncome2026}} bei Anträgen aus 2026.",
+        "conditionDate": "Nur Kreditverträge, die bis zum 31. Dezember 2027 unterzeichnet werden, kommen infrage (Art. 5 Abs. 4 der Portaria n.º 236-A/2024/1, geändert durch die Portaria n.º 564/2026/1), und die Garantie deckt bis zu {{percent}} % des Transaktionswerts für höchstens 10 Jahre.",
         "sourceGovernment": "Portugiesische Regierung: Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, Art. 5 Abs. 4, konsolidierte Fassung im Diário da República: Verträge, die bis zum 31. Dezember 2026 unterzeichnet werden",
-        "review": "Bedingungen zuletzt geprüft am {{date}}. Die Einkommensgrenze 2026 ist die Obergrenze der 8. IRS-Stufe nach Artikel 68 des IRS-Gesetzbuchs, um 3,51 % angehoben durch das Gesetz 73-A/2025 (Staatshaushalt 2026). Die Banken entscheiden über jeden Antrag.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1: Bedingungen und Ermittlung des Einkommens (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1: Verträge, die bis zum 31. Dezember 2027 unterzeichnet werden",
+        "sourceBrackets": "Gesetz Nr. 71-D/2026, Art. 92: IRS-Stufen 2027",
+        "review": "Bedingungen zuletzt geprüft am {{date}}. Die Einkommensgrenze ist die Obergrenze der 8. IRS-Stufe nach Artikel 68 des IRS-Gesetzbuchs: Die Grenze für 2027 stammt aus dem Gesetz Nr. 71-D/2026 (Staatshaushalt 2027), die für 2026 aus dem Gesetz Nr. 73-A/2025. Die Banken entscheiden über jeden Antrag.",
         "assumptionsTitle": "Annahmen und Grenzen",
         "assumptionBanks": "Banken bewerten Ihr Kreditrisiko und können den Kredit ablehnen oder andere Konditionen bieten, unabhängig von der Liste. Bei einem gemeinsamen Kredit müssen beide Käufer die Bedingungen erfüllen.",
         "assumptionRate": "Der Zins ist der, den Sie eingeben. Die Garantie ändert den Zinssatz nicht.",
@@ -4360,13 +4369,14 @@ self.__WM_TRANSLATIONS__.de = {
       "nextStepCta": "Die Netto-Schätzung in einem Monatsplan nutzen"
     },
     "unemploymentBenefit": {
-      "title": "Arbeitslosengeld-Rechner Portugal 2026",
+      "title": "Arbeitslosengeld-Rechner Portugal 2027",
       "shortName": "Arbeitslosengeld",
-      "subtitle": "Schätzen Sie das monatliche Arbeitslosengeld (subsídio de desemprego), die Bezugsdauer und die Gesamtsumme mit den Grenzen für 2026.",
+      "subtitle": "Schätzen Sie das monatliche Arbeitslosengeld (subsídio de desemprego), die Bezugsdauer und die Gesamtsumme mit den Grenzen für 2026 und 2027.",
       "description": "Schätzen Sie Ihr Arbeitslosengeld in Portugal: Monatsbetrag, Dauer und Gesamtsumme.",
-      "pageTitle": "Arbeitslosengeld Portugal 2026: Betrag und Bezugsdauer",
-      "pageDescription": "Schätzen Sie das Arbeitslosengeld in Portugal: 65 % des Referenzentgelts, die IAS-Grenzen 2026 und die Bezugsdauer nach Alter und Beitragszeit.",
+      "pageTitle": "Arbeitslosengeld Portugal 2027: Betrag und Bezugsdauer",
+      "pageDescription": "Schätzen Sie das Arbeitslosengeld in Portugal: 65 % des Referenzentgelts, die IAS-Grenzen 2026 und 2027 und die Bezugsdauer nach Alter und Beitragszeit.",
       "fields": {
+        "year": "Jahr, in dem die Leistung gezahlt wird",
         "grossMonthly": "Monatliches Bruttogehalt",
         "allowances": "Urlaubs- und Weihnachtsgeld",
         "age": "Alter bei Eintritt der Arbeitslosigkeit",
@@ -4386,6 +4396,7 @@ self.__WM_TRANSLATIONS__.de = {
         "singleParent": "Ich bin der einzige Elternteil im Haushalt"
       },
       "help": {
+        "year": "Die Grenzen richten sich nach dem IAS des Jahres, in dem der Monat gezahlt wird, auch wenn die Leistung im Vorjahr begann.",
         "gross": "Das Grundgehalt der letzten Monate vor Sozialversicherung und IRS. Die 12 gezählten Monate enthalten Urlaubs- und Weihnachtsgeld.",
         "allowances": "Bei 14 Zahlungen zählt der Rechner das 14-Fache des Gehalts, in Zwölfteln das 12-Fache, weil Urlaubs- und Weihnachtsgeld schon enthalten sind.",
         "age": "Ihr Alter an dem Tag, an dem Sie arbeitslos wurden.",
@@ -4415,10 +4426,10 @@ self.__WM_TRANSLATIONS__.de = {
         "estimate": "Eine Schätzung zur Planung, keine Entscheidung. Die Segurança Social berechnet den tatsächlichen Betrag aus Ihrem gemeldeten Entgelt.",
         "limit": {
           "none": "Der Betrag ist 65 % des Referenzentgelts; es wurde keine Grenze angewendet.",
-          "max": "Der Betrag hat das Maximum von 2,5 IAS erreicht ({{max}} pro Monat).",
+          "max": "Der Betrag hat das Maximum von 2,5 IAS erreicht ({{max}} pro Monat im Jahr {{year}}).",
           "netCap": "Der Betrag wurde auf 75 % des geschätzten Netto-Referenzentgelts begrenzt.",
-          "minimum": "Der Betrag wurde auf das Minimum von 1 IAS angehoben ({{ias}} pro Monat).",
-          "minimumWage": "Der Betrag wurde auf das 1,15-Fache des IAS angehoben, das Minimum, wenn das zugrunde liegende Entgelt mindestens dem Mindestlohn entspricht."
+          "minimum": "Der Betrag wurde auf das Minimum von 1 IAS angehoben ({{ias}} pro Monat im Jahr {{year}}).",
+          "minimumWage": "Der Betrag wurde auf das 1,15-Fache des IAS {{year}} angehoben, das Minimum, wenn das zugrunde liegende Entgelt mindestens dem Mindestlohn entspricht."
         }
       },
       "checklist": {
@@ -4432,15 +4443,15 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "guide": {
         "exampleTitle": "Rechenbeispiel",
-        "example": "Eine {{age}}-jährige Person mit {{gross}} im Monat in 14 Zahlungen, mit {{months}} Monaten und {{years}} Jahren gemeldetem Entgelt in den letzten 20 Jahren, die allein lebt. Das Referenzentgelt beträgt {{reference}} pro Tag, 65 % für 30 Tage ergeben also {{monthly}} im Monat ({{daily}} pro Tag). Die Dauer beträgt {{base}} Tage plus {{extra}} zusätzliche Tage, insgesamt {{days}} Tage, also etwa {{total}} über den gesamten Zeitraum. Gegenüber einem geschätzten Nettoentgelt von {{net}} im Monat beträgt der Einkommensrückgang {{drop}} im Monat.",
+        "example": "Eine {{age}}-jährige Person mit {{gross}} im Monat in 14 Zahlungen, mit {{months}} Monaten und {{years}} Jahren gemeldetem Entgelt in den letzten 20 Jahren, die allein lebt. Das Referenzentgelt beträgt {{reference}} pro Tag, 65 % für 30 Tage ergeben also {{calculated}}. Das liegt über der Grenze von 75 % des Netto-Referenzentgelts, daher beträgt die Leistung {{monthly}} im Monat ({{daily}} pro Tag). Die Dauer beträgt {{base}} Tage plus {{extra}} zusätzliche Tage, insgesamt {{days}} Tage, also etwa {{total}} über den gesamten Zeitraum. Gegenüber einem geschätzten Nettoentgelt von {{net}} im Monat beträgt der Einkommensrückgang {{drop}} im Monat.",
         "methodTitle": "So funktioniert die Schätzung",
         "methodReference": "Das Referenzentgelt (RR) ist die Summe des gemeldeten Entgelts der ältesten 12 der 14 Monate vor dem Monat der Arbeitslosigkeit, einschließlich Urlaubs- und Weihnachtsgeld, geteilt durch 360. Der Rechner nimmt das 14- oder 12-Fache Ihres Monatsgehalts.",
         "methodAmount": "Der Tagessatz beträgt 65 % der RR. Der Monatsbetrag entspricht 30 Tagen davon.",
-        "methodLimits": "Das monatliche Arbeitslosengeld darf 2,5 IAS ({{max}} im Jahr 2026) und 75 % der Netto-RR nicht überschreiten und nicht unter 1 IAS ({{ias}}) liegen, außer die Netto-RR liegt unter dem IAS. Das Minimum von 1 IAS hat Vorrang vor der 75-%-Grenze, doch das Arbeitslosengeld übersteigt nie die Netto-RR selbst (Art. 29 des Decreto-Lei n.º 220/2006). Entspricht das zugrunde liegende Entgelt mindestens dem Mindestlohn ({{rmmg}}), liegt das Minimum bei 1,15 IAS.",
-        "methodNet": "Die Netto-RR ist die RR abzüglich 11 % Sozialversicherung und des IRS-Quellensteuersatzes (Art. 29 Abs. 4 des Decreto-Lei n.º 220/2006). Der Satz stammt aus den Quellensteuertabellen für Ihren Haushalt, nach der Netto-RR. Der Rechner sucht in den Tabellen 2026 für das Festland den Wert der RR abzüglich 11 % und wendet diesen Satz auf die gesamte RR an, als Alleinstehender oder als Verheirateter mit zwei Einkommen, wenn Ihr Partner im Haushalt lebt.",
+        "methodLimits": "Das monatliche Arbeitslosengeld darf 2,5 IAS (2027: {{max}}, 2026: {{max2026}}) und 75 % der Netto-RR nicht überschreiten und nicht unter 1 IAS (2027: {{ias}}, 2026: {{ias2026}}) liegen, außer die Netto-RR liegt unter dem IAS. Das Minimum von 1 IAS hat Vorrang vor der 75-%-Grenze, doch das Arbeitslosengeld übersteigt nie die Netto-RR selbst (Art. 29 des Decreto-Lei n.º 220/2006). Entspricht das zugrunde liegende Entgelt mindestens dem Mindestlohn (2027: {{rmmg}}, 2026: {{rmmg2026}}), liegt das Minimum bei 1,15 IAS. Ein neuer IAS zählt ab dem Tag, an dem er wirksam wird (Art. 35). Für eine Leistung, die 2026 begann, gelten daher ab Januar 2027 die Grenzen von 2027. Die Gesamtsumme behält bis zum Ende die Grenzen des gewählten Jahres.",
+        "methodNet": "Die Netto-RR ist die RR abzüglich 11 % Sozialversicherung und des IRS-Quellensteuersatzes (Art. 29 Abs. 4 des Decreto-Lei n.º 220/2006). Der Satz stammt aus den Quellensteuertabellen für Ihren Haushalt, nach der Netto-RR. Der Rechner sucht in den Tabellen 2026 für das Festland den Wert der RR abzüglich 11 % und wendet diesen Satz auf die gesamte RR an, als Alleinstehender oder als Verheirateter mit zwei Einkommen, wenn Ihr Partner im Haushalt lebt. Die Tabellen für 2027 waren am 1. Januar 2027 nicht veröffentlicht, daher gelten die Tabellen 2026 hier für beide Jahre.",
         "methodIncrease": "Das Arbeitslosengeld steigt um 10 %, wenn beide Partner arbeitslos und gemeldet sind oder Sie der einzige Elternteil sind und Kinder oder Unterhaltsberechtigte vorhanden sind. Der Zuschlag muss beantragt werden. Der Rechner wendet ihn auf den bereits begrenzten Betrag an, nie über 2,5 IAS.",
         "methodDuration": "Die Dauer hängt von Ihrem Alter und den Monaten mit gemeldetem Entgelt ab, plus Zusatztage für je 5 volle Jahre mit gemeldetem Entgelt in den letzten 20: 30 Tage bis 39 Jahre, 45 Tage von 40 bis 49 und 60 Tage ab 50.",
-        "methodNoReduction": "Die frühere Kürzung um 10 % nach 180 Bezugstagen wird nicht angewendet: Der Leitfaden der Segurança Social von 2026 nennt sie nicht.",
+        "methodNoReduction": "Die frühere Kürzung um 10 % nach 180 Bezugstagen wird nicht angewendet: Art. 28 des Decreto-Lei n.º 220/2006 enthält sie in der konsolidierten Fassung nicht mehr.",
         "methodTax": "Laut Leitfaden der Segurança Social muss die Leistung nicht in der IRS-Erklärung angegeben werden. Klären Sie Ihren Fall mit der Steuerbehörde.",
         "methodBudget": "Der Monatsbetrag ist das Einkommen, mit dem Sie planen. Vergleichen Sie ihn mit Ihrem Nettogehalt, um den Rückgang zu sehen, und prüfen Sie dann, wie lange Ihre Ersparnisse die Lücke decken.",
         "methodFormulasLabel": "Formeln",
@@ -4459,14 +4470,16 @@ self.__WM_TRANSLATIONS__.de = {
         "methodBudgetTerm": "Budget",
         "unsupportedTitle": "Nicht unterstützt",
         "unsupportedTransitional": "Die Übergangstabelle für Personen, die die Beitragsvoraussetzung schon am 31. März 2012 erfüllten und seitdem nicht arbeitslos waren. Der Rechner nutzt nur die allgemeine Tabelle.",
-        "unsupportedSocial": "Das soziale Arbeitslosengeld (subsídio social de desemprego), das laut Leitfaden nur bis zum 30. Dezember 2026 beantragt werden kann.",
+        "unsupportedSocial": "Das soziale Arbeitslosengeld (subsídio social de desemprego): Das Decreto-Lei n.º 166/2026 hat seine Beträge mit Wirkung zum 31. Dezember 2026 aufgehoben und die prestação social única geschaffen.",
         "unsupportedSelfEmployed": "Selbstständige, Geschäftsführer und Vorstände, Teilarbeitslosengeld, Lehrkräfte mit eigenen Regeln und frühere Invaliditätsrentner.",
         "unsupportedOther": "Stark schwankende Gehälter in den 12 gezählten Monaten, Zeiten ohne gemeldetes Entgelt darin, sonstige Einkünfte und die einmalige Auszahlung für eine Existenzgründung.",
         "sourcesTitle": "Quellen",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16. Oktober 2026), der auch den IAS 2026 von 537,13 Euro (Portaria n.º 480-A/2025/1) und den Mindestlohn von 920 Euro (Decreto-Lei n.º 139/2025) nennt",
-        "sourceLaw": "Decreto-Lei n.º 220/2006 in der geltenden Fassung: Regelung des Schutzes bei Arbeitslosigkeit",
+        "sourceLaw": "Decreto-Lei n.º 220/2006 konsolidierte Fassung: Regelung des Schutzes bei Arbeitslosigkeit",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: Zuschlag von 10 % für Haushalte mit Kindern und Minimum von 1,15 IAS",
-        "reviewed": "Regeln und Werte für 2026 am 19. November 2026 mit dem Leitfaden der Segurança Social (Fassung Oktober 2026), der gov.pt-Seite zur Leistung (aktualisiert am 19. Oktober 2026) und dem Text von Art. 29 des Decreto-Lei n.º 220/2006 abgeglichen (in einer Sekundärkopie gelesen, nicht in der amtlichen konsolidierten Fassung). Die Reihenfolge der Grenzen folgt diesem Artikel; die Reihenfolge des 10-%-Zuschlags zu den Grenzen steht in den gelesenen Quellen nicht, sie ist also unsere Vereinfachung. Die gov.pt-Seite rechnet ein Beispiel mit einem IRS-Satz von 9,4 %, den wir mit den Tabellen 2026 nicht nachvollziehen können; die tatsächliche Grenze kann daher niedriger sein als angezeigt. Das Ende der 10-%-Kürzung nach 180 Tagen stammt aus dem Leitfaden und der Presse, nicht aus dem konsolidierten Gesetz."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS 2027 von 555,39 Euro",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
+        "reviewed": "Regeln und Werte am 1. Januar 2027 mit der konsolidierten Fassung des Decreto-Lei n.º 220/2006 (Art. 28, 28-A, 29, 35 und 37) im Diário da República abgeglichen, am 19. November 2026 mit dem Leitfaden der Segurança Social (Fassung Oktober 2026) und der gov.pt-Seite zur Leistung (aktualisiert am 19. Oktober 2026). Den Leitfaden der Segurança Social für 2027 haben wir nicht eingesehen. Die Reihenfolge der Grenzen folgt Art. 29. Art. 28-A wendet die 10 % auf den Betrag nach Art. 28 an und sagt nicht, wie die Grenzen danach wirken; sie zuletzt anzuwenden ist daher unsere Vereinfachung. Die gov.pt-Seite rechnet ein Beispiel mit einem IRS-Satz von 9,4 %, den wir mit den Tabellen 2026 nicht nachvollziehen können; die tatsächliche Grenze kann daher niedriger sein als angezeigt."
       },
       "nextStepHeadline": "Planen Sie das Polster, bevor das Einkommen sinkt",
       "nextStepDescription": "WonderMoney zeigt Ihr Bargeld, Ihre monatlichen Ausgaben und wie lange Ihre Ersparnisse bei geringerem Einkommen reichen.",
@@ -5097,11 +5110,11 @@ self.__WM_TRANSLATIONS__.de = {
       }
     },
     "dismissalCompensation": {
-      "title": "Abfindungsrechner bei Kündigung in Portugal 2026",
+      "title": "Abfindungsrechner bei Kündigung in Portugal 2027",
       "shortName": "Abfindung bei Kündigung",
       "subtitle": "Schätzen Sie die Abfindung bei Massenentlassung, Wegfall des Arbeitsplatzes oder Nichteignung in einem unbefristeten Vertrag oder beim Auslaufen eines befristeten Vertrags, mit Obergrenzen und Sätzen.",
       "description": "Schätzen Sie Ihre Abfindung bei Kündigung oder beim Auslaufen eines befristeten Vertrags in Portugal: Sätze, Obergrenzen und Auszahlungsplan.",
-      "pageTitle": "Abfindungsrechner Portugal 2026: Schätzung nach Art. 366",
+      "pageTitle": "Abfindungsrechner Portugal 2027: Schätzung nach Art. 366",
       "pageDescription": "Schätzen Sie die Abfindung in Portugal bei Massenentlassung, Stellenwegfall oder Ende eines befristeten Vertrags (12 bis 30 Tage pro Jahr), maximal 12 Monate.",
       "fields": {
         "baseMonthly": "Monatliches Grundgehalt (brutto)",
@@ -5134,7 +5147,7 @@ self.__WM_TRANSLATIONS__.de = {
         "invalidDate": "Geben Sie ein gültiges Datum ein.",
         "endBeforeStart": "Das Beendigungsdatum darf nicht vor dem Vertragsbeginn liegen.",
         "startFuture": "Der Vertrag kann nicht in der Zukunft beginnen.",
-        "endOutsideYear": "Diese Schätzung gilt für Beendigungen im Jahr {{year}}, dessen Mindestlohn für die Grenzen gilt.",
+        "endOutsideYear": "Diese Schätzung gilt für Beendigungen im Jahr {{year}}: Für die Grenzen gilt der Mindestlohn dieses Jahres.",
         "summary": "Prüfen Sie die markierten Felder, um Ihre Schätzung zu sehen.",
         "wholeNumber": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein oder lassen Sie das Feld leer."
       },
@@ -5163,7 +5176,7 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "caps": {
           "none": "Keine Grenze angewandt.",
-          "monthlyBase": "Der Monatsbetrag wurde auf das 20-Fache des Mindestlohns begrenzt ({{limit}}; der Mindestlohn beträgt {{rmmg}}).",
+          "monthlyBase": "Der Monatsbetrag wurde auf das 20-Fache des Mindestlohns begrenzt ({{limit}}; der Mindestlohn {{year}} beträgt {{rmmg}}).",
           "total": "Die Abfindung wurde auf 12 Monatsbeträge begrenzt ({{cap}}).",
           "earlyPart": "Der Teil bis zum 30. September 2013 erreicht bereits die Grenze von {{cap}}, daher wird der spätere Zeitraum nicht addiert."
         },
@@ -5179,7 +5192,7 @@ self.__WM_TRANSLATIONS__.de = {
         "methodBase": "Die Basis ist das monatliche Grundgehalt plus Diuturnidades. Der Tagesbetrag ist dieser Monatsbetrag geteilt durch 30.",
         "methodRates": "Für die Betriebszugehörigkeit ab dem 1. Mai 2023 beträgt die Abfindung 14 Tage Grundgehalt und Diuturnidades pro vollem Jahr (Art. 366 Abs. 1 des Código do Trabalho in der Fassung der Lei n.º 13/2023). Frühere Zugehörigkeit behält den alten Satz: 12 Tage pro Jahr seit dem 1. Oktober 2013.",
         "methodTransitional": "Ältere Verträge behalten die früheren Sätze für die bereits gearbeitete Zeit (Art. 5 der Lei n.º 69/2013). Vor dem 1. November 2011: ein Monat pro Jahr bis 31. Oktober 2012, danach 20 Tage pro Jahr bis 30. September 2013. Vom 1. November 2011 bis 30. September 2013: 20 Tage pro Jahr bis 30. September 2013. Vom 1. Oktober 2013 bis 30. April 2023 zählt jeder Vertrag 12 Tage pro Jahr, außer dass die ersten drei Jahre der Betriebszugehörigkeit 18 Tage zählen, wenn der Vertrag am 1. Oktober 2013 jünger als drei Jahre war. Ab dem 1. Mai 2023 zählt jedes Jahr 14 Tage.",
-        "methodCaps": "Der Monatsbetrag darf das 20-Fache des Mindestlohns nicht übersteigen ({{baseCap}} bei einem Mindestlohn von {{rmmg}} in 2026), und die gesamte Abfindung darf 12 Monatsbeträge nicht übersteigen, höchstens {{totalCapRmmg}} (240-facher Mindestlohn). Erreicht der Teil bis zum 30. September 2013 diese Grenze bereits, werden spätere Zeiträume nicht addiert.",
+        "methodCaps": "Der Monatsbetrag darf das 20-Fache des Mindestlohns nicht übersteigen (es gilt der Mindestlohn am Tag der Beendigung), und die gesamte Abfindung darf 12 Monatsbeträge nicht übersteigen, höchstens das 240-Fache des Mindestlohns. 2027 (Mindestlohn {{rmmg}}) sind das {{baseCap}} im Monat und {{totalCapRmmg}} insgesamt; 2026 ({{rmmg2026}}) {{baseCap2026}} und {{totalCap2026}}. Erreicht der Teil bis zum 30. September 2013 diese Grenze bereits, werden spätere Zeiträume nicht addiert.",
         "methodFraction": "Ein unvollständiges Jahr zählt anteilig: Der Rechner zählt volle Jahrestage ab Vertragsbeginn plus die Tage seit dem letzten, geteilt durch die Tage dieses Jahres. Das Beendigungsdatum zählt als Arbeitstag.",
         "methodTax": "Nur zur Information, nicht im Betrag enthalten: Ein Teil der Abfindung kann nach Art. 2 Abs. 4 des CIRS von der IRS ausgenommen sein, bis zu einer Grenze, die an Ihr reguläres Entgelt der letzten 12 Monate und Ihre Dienstjahre gebunden ist. Der Rest ist steuerpflichtiges Einkommen. Fragen Sie die Steuerbehörde oder einen Steuerberater nach der genauen Grenze in Ihrem Fall.",
         "methodBudget": "Die Abfindung ist ein einmaliger Betrag. Wenn Sie sie zusammen mit einem möglichen Arbeitslosengeld auf die kommenden Monate verteilen, sehen Sie, wie lange sie Ihre Ausgaben deckt.",
@@ -5200,7 +5213,7 @@ self.__WM_TRANSLATIONS__.de = {
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Budget",
         "supportedTitle": "Abgedeckt",
-        "supported": "Massenentlassung, Wegfall des Arbeitsplatzes und Nichteignung des Arbeitnehmers in einem unbefristeten Vertrag sowie das Auslaufen eines befristeten Vertrags mit bestimmter oder unbestimmter Dauer, mit Beendigung im Jahr 2026.",
+        "supported": "Massenentlassung, Wegfall des Arbeitsplatzes und Nichteignung des Arbeitnehmers in einem unbefristeten Vertrag sowie das Auslaufen eines befristeten Vertrags mit bestimmter oder unbestimmter Dauer, mit Beendigung im Jahr 2026 oder 2027.",
         "unsupportedTitle": "Nicht abgedeckt",
         "unsupportedFixedTerm": "Befristete Verträge, die vor dem 1. Mai 2023 ausgelaufen sind (18 Tage pro Jahr im früheren Text), vorzeitige Beendigung eines befristeten Vertrags und ein Auslaufen, das durch die Erklärung des Arbeitnehmers selbst verursacht wird.",
         "unsupportedJustCause": "Kündigung aus wichtigem Grund (disziplinarisch), die anderen Regeln folgt.",
@@ -5211,13 +5224,14 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceLaw69": "Lei n.º 69/2013 vom 30. August (Diário da República): neue Fassung des Art. 366 und Übergangsregelungen der Art. 5 und 6",
         "sourceCode": "Código do Trabalho, konsolidierter Text (Diário da República): Art. 147, 148, 149, 344, 345 und 366",
         "sourceDgert": "DGERT: Abfindung bei Massenentlassung (Art. 366)",
-        "reviewed": "Regeln am 20. November 2026 anhand des Diário da República geprüft: konsolidierter Código do Trabalho (Art. 147, 148, 149, 344, 345 und 366), Lei n.º 93/2019 (Art. 11 und 13), Lei n.º 13/2023 (Art. 35) und Lei n.º 69/2013 (Art. 5 und 6), mit dem Mindestlohn 2026 von 920 Euro (Decreto-Lei n.º 139/2025). Die 14 Tage zählen nur für die Betriebszugehörigkeit ab dem 1. Mai 2023, wie Art. 35 Abs. 2 der Lei n.º 13/2023 vorsieht. Die 24 Tage beim Auslaufen eines befristeten Vertrags zählen für den ganzen Vertrag: So liest die Informationsnote des IGeFE Art. 35 Abs. 1, und ein Gericht könnte das bei vor dem 1. Mai 2023 geschlossenen Verträgen anders sehen. Zu Informationszwecken, keine Rechtsberatung.",
-        "methodFixedTerm": "Auslaufen eines befristeten Vertrags (Art. 344 Abs. 2 und 345 Abs. 4 des Código do Trabalho in der Fassung der Lei n.º 13/2023): 24 Tage Grundgehalt und Diuturnidades pro vollem Dienstjahr, berechnet wie in Art. 366. Es gelten der Tagesbetrag, die Obergrenze von 20 Mindestlöhnen für den Monatsbetrag, die Obergrenze von 12 Monatsbeträgen und der anteilige Bruchteil eines Jahres. Art. 35 Abs. 1 der Lei n.º 13/2023 unterwirft vor dem 1. Mai 2023 geschlossene Verträge dem neuen Text, und Art. 35 Abs. 2 beschränkt nur die 14 Tage von Art. 366 Abs. 1 auf die Zeit ab diesem Datum. Die Informationsnote des IGeFE vom 5. Juli 2023 liest das als 24 Tage für alle Verträge, die ab dem 1. Mai 2023 auslaufen: Ihr Beispiel eines Vertrags vom 1. September 2021 bis 31. August 2023 zählt alle 730 Tage mit 24 Tagen. Die gesamte Dauer zählt also mit 24 Tagen, und die Sätze unbefristeter Verträge (12, 14, 18 und 20 Tage) gelten nicht. Ein befristeter Vertrag dauert höchstens zwei Jahre, bei unbestimmtem Enddatum vier (Art. 148). Ein Vertrag, der diese Grenze einhält und 2026 ausläuft, wurde also nicht vor dem 1. Oktober 2013 geschlossen, und die Übergangsregelung von Art. 6 der Lei n.º 69/2013 gilt nicht.",
+        "reviewed": "Regeln am 20. November 2026 anhand des Diário da República geprüft: konsolidierter Código do Trabalho (Art. 147, 148, 149, 344, 345 und 366), Lei n.º 93/2019 (Art. 11 und 13), Lei n.º 13/2023 (Art. 35) und Lei n.º 69/2013 (Art. 5 und 6), mit dem Mindestlohn 2026 von 920 Euro (Decreto-Lei n.º 139/2025). Am 1. Januar 2027 haben wir Art. 366 erneut geprüft und den Mindestlohn 2027 von 970 Euro ergänzt (Decreto-Lei n.º 236-B/2026). Die 14 Tage zählen nur für die Betriebszugehörigkeit ab dem 1. Mai 2023, wie Art. 35 Abs. 2 der Lei n.º 13/2023 vorsieht. Die 24 Tage beim Auslaufen eines befristeten Vertrags zählen für den ganzen Vertrag: So liest die Informationsnote des IGeFE Art. 35 Abs. 1, und ein Gericht könnte das bei vor dem 1. Mai 2023 geschlossenen Verträgen anders sehen. Zu Informationszwecken, keine Rechtsberatung.",
+        "methodFixedTerm": "Auslaufen eines befristeten Vertrags (Art. 344 Abs. 2 und 345 Abs. 4 des Código do Trabalho in der Fassung der Lei n.º 13/2023): 24 Tage Grundgehalt und Diuturnidades pro vollem Dienstjahr, berechnet wie in Art. 366. Es gelten der Tagesbetrag, die Obergrenze von 20 Mindestlöhnen für den Monatsbetrag, die Obergrenze von 12 Monatsbeträgen und der anteilige Bruchteil eines Jahres. Art. 35 Abs. 1 der Lei n.º 13/2023 unterwirft vor dem 1. Mai 2023 geschlossene Verträge dem neuen Text, und Art. 35 Abs. 2 beschränkt nur die 14 Tage von Art. 366 Abs. 1 auf die Zeit ab diesem Datum. Die Informationsnote des IGeFE vom 5. Juli 2023 liest das als 24 Tage für alle Verträge, die ab dem 1. Mai 2023 auslaufen: Ihr Beispiel eines Vertrags vom 1. September 2021 bis 31. August 2023 zählt alle 730 Tage mit 24 Tagen. Die gesamte Dauer zählt also mit 24 Tagen, und die Sätze unbefristeter Verträge (12, 14, 18 und 20 Tage) gelten nicht. Ein befristeter Vertrag dauert höchstens zwei Jahre, bei unbestimmtem Enddatum vier (Art. 148). Ein Vertrag, der diese Grenze einhält und 2026 oder 2027 ausläuft, wurde also nicht vor dem 1. Oktober 2013 geschlossen, und die Übergangsregelung von Art. 6 der Lei n.º 69/2013 gilt nicht.",
         "sourceLaw13Text": "Lei n.º 13/2023 vom 3. April (Diário da República): neue Fassung von Art. 344 Abs. 2, 345 Abs. 4 und 366 Abs. 1 des Código do Trabalho und Art. 35 zur zeitlichen Anwendung",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5. Juli 2023): 24 Tage für alle befristeten Verträge, die ab dem 1. Mai 2023 auslaufen, unabhängig vom Abschlussdatum",
         "methodDurationLimit": "Höchstdauer (Art. 148 des Código do Trabalho in der Fassung der Lei n.º 93/2019): 2 Jahre bei bestimmter Dauer, Verlängerungen eingeschlossen, und 4 Jahre bei unbestimmter Dauer. Ein Vertrag mit bestimmter Dauer kann bis zu dreimal verlängert werden, und die Verlängerungen zusammen dürfen nicht länger dauern als die erste Laufzeit (Art. 149 Abs. 4). Auf die 2 Jahre werden auch frühere befristete Verträge und Leiharbeit auf demselben Arbeitsplatz sowie Dienstverträge für dieselbe Aufgabe beim selben Arbeitgeber angerechnet (Art. 148 Abs. 6). Für Verträge, die vor dem 1. Oktober 2019 geschlossen wurden, gelten die früheren Grenzen (Art. 11 Abs. 4 der Lei n.º 93/2019): 3 Jahre bei bestimmter Dauer (18 Monate für Personen, die ihre erste Stelle suchen, und 2 Jahre in den übrigen Fällen von Art. 140 Abs. 4) und 6 Jahre bei unbestimmter Dauer; der Rechner nimmt das Anfangsdatum als Datum des Vertragsschlusses. Überschreiten die Daten die Grenze, weist der Rechner darauf hin, dass der Vertrag wahrscheinlich unbefristet wäre (Art. 147 Abs. 2 Buchst. b) und seine Beendigung eine Kündigung wäre, zeigt aber weiter den Betrag für das Auslaufen. Bei einem Vertrag mit bestimmter Dauer können Sie auch die Anzahl der Verlängerungen, die erste Laufzeit und die Monate früherer Verträge auf demselben Arbeitsplatz angeben; dann prüft der Hinweis auch diese Regeln: mehr als drei Verlängerungen, Verlängerungen, die zusammen länger dauern als die erste Laufzeit (Art. 147 Abs. 2 Buchst. a), oder frühere Verträge, die die 2-Jahres-Grenze vorziehen. Verträge, die vor dem 1. Oktober 2019 geschlossen wurden, konnten dreimal verlängert werden, ohne Grenze für die Dauer der Verlängerungen (ursprüngliche Fassung von Art. 148 Abs. 1), und frühere Verträge werden auf ihre 3 Jahre angerechnet (ursprüngliche Fassung von Art. 148 Abs. 5). Auf die Grenze bei unbestimmter Dauer werden frühere Verträge nicht angerechnet.",
         "sourceLaw93": "Lei n.º 93/2019 vom 4. September (Diário da República): Neufassung von Art. 148 und 149 des Código do Trabalho, zeitliche Anwendung (Art. 11 Abs. 4) und Inkrafttreten am 1. Oktober 2019 (Art. 13)",
-        "sourceArt148": "Código do Trabalho, Art. 148 (Diário da República), mit der ursprünglichen Fassung von 2009: die Grenzen für Verträge, die vor dem 1. Oktober 2019 geschlossen wurden"
+        "sourceArt148": "Código do Trabalho, Art. 148 (Diário da República), mit der ursprünglichen Fassung von 2009: die Grenzen für Verträge, die vor dem 1. Oktober 2019 geschlossen wurden",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027"
       },
       "nextStepHeadline": "Planen Sie die Auszahlung, bevor sie kommt",
       "nextStepDescription": "WonderMoney zeigt Ihre Konten und monatlichen Ausgaben zusammen, damit Sie eine Abfindung auf die kommenden Monate verteilen können.",
@@ -5830,7 +5844,7 @@ self.__WM_TRANSLATIONS__.de = {
           "title": "Daten und Quellen",
           "tariffs": "Regulierte Tarife: ERSE (Entidade Reguladora dos Serviços Energéticos), die Übergangstarife für den Verkauf an Endkunden in Niederspannung bis 20,7 kVA auf dem portugiesischen Festland, gültig seit {{from}}, dazu Rundfunkbeitrag, Stromsteuer und Mehrwertsteuerregeln aus ERSE-eigenen Dokumenten. Gelesen am {{checked}}. Die ERSE kann den Energiepreis jedes Quartal ändern.",
           "eurostat": "Preisindex: Eurostat, „Electricity prices for household consumers - bi-annual data“ (nrg_pc_204), Band DC (2.500 bis 4.999 kWh pro Jahr), inklusive aller Steuern und Abgaben, in Euro je kWh, von {{firstPeriod}} bis {{lastPeriod}}. Eurostat hat den Datensatz am {{updated}} aktualisiert, die Datenkopie dieser Seite wurde am {{fetched}} erstellt.",
-          "tariffsLink": "ERSE, Tarife und Preise für 2026 (Richtlinie 4/2026)",
+          "tariffsLink": "ERSE, Tarife und Preise für 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, Handbuch des Preissimulators (Rechnungsposten)",
           "vatLink": "ERSE, Mehrwertsteuer auf der Stromrechnung",
           "eurostatLink": "Eurostat, Tabelle nrg_pc_204",
@@ -6201,6 +6215,7 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "breakdownCaption": "Aufschlüsselung von {{offer}}",
         "socialNotApplied": "Der Sozialtarif gilt nur bis {{kva}} kVA und wird bei dieser Leistung daher nicht berücksichtigt.",
+        "fewerSuppliers": "Die Liste der ERSE vom {{date}} enthält weniger Versorger als üblich. Ihrer fehlt vielleicht.",
         "countPerSupplier": "{{count}} Anbieter · {{kwh}} im Jahr",
         "detailsClose": "Details ausblenden"
       },
@@ -6258,6 +6273,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "source": {
         "asOf": "Angebote: ERSE, Export vom {{date}} ({{offers}} Angebote von {{suppliers}} Versorgern und der regulierte Tarif).",
+        "withheld": "Nicht im Vergleich: {{offers}}. Der Leistungspreis in der Liste der ERSE weicht vom Datenblatt des Versorgers ab.",
         "negotiation": "Die Preise sind die veröffentlichten, vor jeder persönlichen Verhandlung. Bestätigen Sie das Angebot beim Versorger, bevor Sie unterschreiben.",
         "indexed": "Indexierte Preise sind Schätzungen der ERSE für die kommenden Monate, kein Festpreis.",
         "indexedMarket": "Indexierte Angebote mit veröffentlichter Formel: tatsächliche Kosten mit den portugiesischen OMIE-Preisen von {{period}}, gewichtet mit dem Verbrauchsprofil BTN C von E-REDES, mit den Netzverlusten von E-REDES und REN und den heutigen Netzentgelten. So viel hätten sie gekostet, keine Prognose. Die übrigen bleiben bei der Schätzung der ERSE.",
@@ -6756,7 +6772,7 @@ self.__WM_TRANSLATIONS__.de = {
         "scopeBody": "Verschleiß und Wartung, Parken, Fähren, Gebühren für einen Ladevorgang oder eine Ladekarte und Maut, die Sie nicht eingeben: Der Rechner ermittelt keine Maut für eine Strecke. Der Preis bleibt während der ganzen Fahrt gleich.",
         "sourcesTitle": "Quellen",
         "sourceDgeg": "DGEG: täglicher Durchschnittspreis der Kraftstoffe (portugiesisches Festland)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulierte Strompreise seit dem {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulierte Strompreise seit dem {{erseFrom}}",
         "sourceErseCharges": "ERSE: Handbuch des Preissimulators, mit der IEC und den übrigen Posten der Rechnung",
         "sourceErseVat": "ERSE: Anwendung der Mehrwertsteuer auf die Stromrechnung",
         "sourceTolls": {
@@ -6890,7 +6906,7 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "tariffLink": "Stromtarife für Ihren gesamten Verbrauch vergleichen",
         "sourcesTitle": "Quellen",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulierte Strompreise seit dem {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulierte Strompreise seit dem {{erseFrom}}",
         "sourceErseCharges": "ERSE: Handbuch des Preissimulators, mit der IEC",
         "sourceErseVat": "ERSE: Mehrwertsteuer auf der Stromrechnung",
         "sourceLabel": "{{appliance}}:",
@@ -7954,7 +7970,7 @@ self.__WM_TRANSLATIONS__.de = {
       "title": "Rechner für die Mietanpassung",
       "shortName": "Mietanpassung",
       "description": "Wenden Sie den offiziellen Koeffizienten des Jahres auf Ihre Miete an und sehen Sie die neue Miete, die Erhöhung, die Wirkung auf das Jahresbudget und was nach der einbehaltenen Steuer bleibt.",
-      "pageTitle": "Mietanpassung Portugal: Rechner 2026",
+      "pageTitle": "Mietanpassung Portugal: Rechner 2027",
       "pageDescription": "Berechnen Sie die neue Miete mit dem Koeffizienten des Jahres oder den aufgelaufenen Koeffizienten, die Erhöhung, die einbehaltene Steuer und die NRAU-Grenzen.",
       "subtitle": "Geben Sie die Miete, ihre Zahlungsweise und das Jahr der Anpassung ein. Sie sehen den offiziellen Koeffizienten, die neue Miete und die Kosten über das Jahr.",
       "fields": {
@@ -7996,7 +8012,7 @@ self.__WM_TRANSLATIONS__.de = {
       "tenantOptions": {
         "individual": "Privatperson, kein Einbehalt",
         "company": "Gesellschaft mit organisierter Buchführung, 25 % Einbehalt",
-        "companyModerate": "Gesellschaft, moderate Miete, 10 % Einbehalt"
+        "companyModerate": "Gesellschaft, moderate Miete (10 % nur bis 2026)"
       },
       "capsSection": {
         "title": "Miete aus der Zeit vor 1990 (optional)",
@@ -8026,6 +8042,8 @@ self.__WM_TRANSLATIONS__.de = {
         "yearsTitle": "Die Koeffizienten, die Sie anwenden",
         "overThreeYears": "Seit der ersten möglichen Anpassung sind mehr als drei Jahre vergangen. Das Zivilgesetzbuch erlaubt nur die Koeffizienten von drei Jahren (Artikel 1077, Nr. 2, Buchstabe d)), prüfen Sie also, welche noch gelten.",
         "moderateAboveLimit": "Die Monatsmiete liegt über den {{limit}} einer moderaten Miete, daher gilt der Satz von 10 % nicht und es bleibt der allgemeine Satz von {{rate}} (Estatuto dos Benefícios Fiscais, Artikel 45.º-C).",
+        "moderateRevoked": "Auf Mieten, die seit dem 1. Januar 2027 gezahlt werden, beträgt der Einbehalt 25 %: Artikel 106.º Nr. 1 der Lei n.º 71-D/2026 hat den Satz von 10 % für moderate Mieten aufgehoben. Die Seiten der portugiesischen Steuerbehörde können noch den alten Text zeigen.",
+        "moderateUntil2026": "Die 10 % gelten nur für Mieten, die bis zum 31. Dezember 2026 gezahlt wurden. Auf seit dem 1. Januar 2027 gezahlte Mieten beträgt der Einbehalt 25 %, weil Artikel 106.º Nr. 1 der Lei n.º 71-D/2026 diesen Satz aufgehoben hat. Die Seiten der portugiesischen Steuerbehörde können noch den alten Text zeigen.",
         "rounding": "Die Miete wird einmal am Ende der Berechnung auf den nächsten Cent aufgerundet, wie es Artikel 25.º des NRAU verlangt; der Steuereinbehalt wird auf den nächsten Cent gerundet. Alles in Euro.",
         "coverage": "Schätzung für Wohnraummiete zu freien Mieten mit dem Koeffizienten {{year}}. Keine Rechts- oder Steuerberatung.",
         "oldRentReference": "Bei einer Miete aus der Zeit vor 1990 außerhalb des NRAU ergibt 1/15 des VPT {{reference}} pro Monat (Artikel 3.º und 5.º des Decreto-Lei n.º 132/2023).",
@@ -8053,7 +8071,7 @@ self.__WM_TRANSLATIONS__.de = {
           "accumulated": "Ist die Miete jahrelang nicht gestiegen, werden die Koeffizienten dieser Jahre multipliziert und das Produkt einmal angewendet. Das Zivilgesetzbuch erlaubt, die Koeffizienten von drei Jahren nachzuholen, gerechnet ab dem Zeitpunkt der ersten möglichen Anpassung (Artikel 1077, Nr. 2, Buchstabe d)).",
           "rounding": "Die Miete aus der Anpassung wird auf den nächsten ganzen Cent aufgerundet (Artikel 25 des NRAU). Der Rechner macht es genauso und nennt daher nie eine Miete unter dem gesetzlich zulässigen Betrag.",
           "periodicity": "Der Koeffizient gilt für ein Jahr. Bei einer vierteljährlichen, halbjährlichen oder jährlichen Miete wendet der Rechner ihn auf den Betrag jeder Periode an, zeigt den monatlichen Gegenwert und zählt die Zahlungen des Jahres für die Jahreskosten.",
-          "withholding": "Eine Gesellschaft mit organisierter Buchführung behält Steuer von der Miete ein: 25 % in der Regel (Artikel 101.º Nr. 1 Buchstabe e) des Código do IRS) und 10 %, wenn der Vertrag ausschließlich Wohnen betrifft und die Monatsmiete {{limit}} nicht übersteigt (Buchstabe f) und Artikel 45.º-C des Estatuto dos Benefícios Fiscais, bis 31. Dezember 2029). Nichts wird einbehalten, wenn der Einbehalt jeder Zahlung unter {{threshold}} bleibt (Artikel 101.º-B Nr. 1 Buchstabe d)). Im Beispiel mit einer Gesellschaft als Mieter werden {{withheld}} einbehalten und {{net}} erreichen den Vermieter.",
+          "withholding": "Eine Gesellschaft mit organisierter Buchführung behält bei der Zahlung der Miete 25 % Steuer ein (Artikel 101.º Nr. 1 Buchstabe e) des Código do IRS). Bis zum 31. Dezember 2026 betrug der Satz 10 %, wenn der Vertrag ausschließlich Wohnen betraf und die Monatsmiete {{limit}} nicht überstieg (Buchstabe f) und Artikel 45.º-C des Estatuto dos Benefícios Fiscais). Artikel 106.º Nr. 1 der Lei n.º 71-D/2026 hat diesen Satz zum 1. Januar 2027 aufgehoben; die Seiten der portugiesischen Steuerbehörde können noch den alten Text zeigen. Nichts wird einbehalten, wenn der Einbehalt jeder Zahlung unter {{threshold}} bleibt (Artikel 101.º-B Nr. 1 Buchstabe d)). Im Beispiel mit einer Gesellschaft als Mieter werden {{withheld}} einbehalten und {{net}} erreichen den Vermieter.",
           "annual": "Die Wirkung auf das Budget ist die Erhöhung einer Periode mal den Zahlungen des Jahres, die jährlichen Kosten sind die neue Miete mal diesen Zahlungen. Weitere Kosten des Jahres bleiben außen vor."
         },
         "oldRentTitle": "Mieten von vor 1990",
@@ -8070,7 +8088,8 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceNrau": "Lei n.º 6/2006 (NRAU): Koeffizient, Rundung und alte Mieten",
         "sourceCivilCode": "Código Civil, Artikel 1077: die jährliche Anpassung und die fehlenden Koeffizienten",
         "sourceWithholding": "Código do IRS, Artikel 101: der Einbehalt auf Mieten",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, Artikel 45.º-C und Decreto-Lei n.º 97/2026: der Satz von 10 % und die Grenze der moderaten Miete",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, Artikel 45.º-C und Decreto-Lei n.º 97/2026: der Satz von 10 % und die Grenze der moderaten Miete, bis 31. Dezember 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, Artikel 106.º Nr. 1: Ende des Satzes von 10 % am 1. Januar 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: Ausgleich für Vermieter und Grenzen der Miete",
         "nextCoefficient": "Die Koeffizienten dieser Tabelle reichen von {{firstYear}} bis {{lastYear}}. Der für {{lastYear}}, {{lastCoefficient}}, wurde mit dem {{lastAct}} veröffentlicht; der für {{nextYear}} erscheint bis zum 30. Oktober {{lastYear}} (Artikel 24.º Nr. 2 des NRAU).",
         "reviewed": "Koeffizienten und Grenzen geprüft am {{reviewed}}.",
@@ -8818,15 +8837,15 @@ self.__WM_TRANSLATIONS__.de = {
     },
     "cryptoTax": {
       "title": "Steuer auf Kryptogewinne in Portugal",
-      "subtitle": "Schätzen Sie die IRS 2026 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
-      "pageTitle": "Krypto-Gewinnsteuer-Rechner Portugal 2026",
-      "pageDescription": "Schätzen Sie 28 % IRS auf Kryptoverkäufe in Portugal 2026. Mit steuerpflichtigen und ausgenommenen FIFO-Losen, Gebühren und Rechenbeispiel.",
+      "subtitle": "Schätzen Sie die IRS 2026 oder 2027 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
+      "pageTitle": "Krypto-Gewinnsteuer-Rechner Portugal 2026-2027",
+      "pageDescription": "Schätzen Sie 28 % IRS auf Kryptoverkäufe in Portugal 2026 oder 2027. Mit steuerpflichtigen und ausgenommenen FIFO-Losen, Gebühren und Rechenbeispiel.",
       "nextStepHeadline": "Planen Sie die Steuer im Budget ein",
       "nextStepDescription": "Nutzen Sie die Schätzung für eine Steuerrücklage in WonderMoney neben Ihren anderen Haushaltsausgaben.",
       "nextStepCta": "Mein Budget in der App planen",
-      "scope": "Für auf dem portugiesischen Festland steuerlich Ansässige, die privat gehaltene fungible Kryptowerte verkaufen, die keine Wertpapiere sind, direkt in EUR gekauft und gegen EUR verkauft wurden. Separate Schätzung mit 28 % für Einkünfte 2026; keine Steuererklärung.",
+      "scope": "Für auf dem portugiesischen Festland steuerlich Ansässige, die privat gehaltene fungible Kryptowerte verkaufen, die keine Wertpapiere sind, direkt in EUR gekauft und gegen EUR verkauft wurden. Separate Schätzung mit 28 % für Einkünfte 2026 oder 2027; keine Steuererklärung.",
       "sales": "Ihre verkauften FIFO-Lose",
-      "year": "Einkommensjahr: 2026",
+      "year": "Einkommensjahr: {{year}}",
       "lot": "Los {{number}}",
       "add": "FIFO-Los hinzufügen",
       "remove": "Los entfernen",
@@ -8864,12 +8883,12 @@ self.__WM_TRANSLATIONS__.de = {
         "scope": "Bestätigen Sie diese Bedingung; andernfalls kann dieses Tool Ihren Fall nicht schätzen.",
         "date": "Geben Sie ein gültiges Datum ab 2009 ein.",
         "order": "Der Kauf muss spätestens am Verkaufstag liegen.",
-        "year": "Nur Verkäufe im Einkommensjahr 2026 werden unterstützt.",
+        "year": "Dieser Verkauf liegt außerhalb des Einkommensjahrs {{year}}, das der erste Verkauf festlegt. Berechnen Sie jeweils ein Jahr, 2026 oder 2027.",
         "amount": "Geben Sie einen endlichen Betrag von 0 € bis 100.000.000 € ein.",
         "empty": "Fügen Sie mindestens einen Verkauf hinzu."
       },
       "result": {
-        "title": "Jahresschätzung 2026",
+        "title": "Jahresschätzung {{year}}",
         "tax": "Geschätzte IRS mit 28 %",
         "balance": "Steuerlich berücksichtigter Saldo",
         "taxable": "Positiver steuerpflichtiger Saldo",
@@ -8894,19 +8913,20 @@ self.__WM_TRANSLATIONS__.de = {
         "basis": "Anschaffungskosten und Gebühren",
         "basisText": "Nutzen Sie die belegten EUR-Kaufkosten des verkauften FIFO-Loses. Ergebnis: Bruttoerlös minus Kaufkosten minus notwendige Kauf- und Verkaufsgebühren. Bewahren Sie Belege auf; das Tool prüft die Abzugsfähigkeit nicht.",
         "taxYear": "Das Verkaufsjahr",
-        "taxYearText": "Das Verkaufsdatum bestimmt das Einkommensjahr. Nur Verkäufe vom 1. Januar bis 31. Dezember 2026 gehören in diesen Saldo; die Erklärung erfolgt im Folgejahr. Andere Jahre werden gesperrt, statt jahresübergreifend verrechnet.",
+        "taxYearText": "Das Verkaufsdatum bestimmt das Einkommensjahr. Nur Verkäufe desselben Kalenderjahrs gehören in einen Saldo; die Erklärung erfolgt im Folgejahr. Der erste Verkauf legt das Jahr fest, 2026 oder 2027; Verkäufe eines anderen Jahres werden gesperrt, statt jahresübergreifend verrechnet.",
         "limitsTitle": "Unterstützte Fälle und Grenzen",
         "limitsText": "Nur die oben beschriebenen Verkäufe gegen EUR. Ein Tausch kann nach CIRS Artikel 10(23) mit fortgeführten Kosten steuerlich aufgeschoben sein; Tauschketten werden nicht rekonstruiert. Zahlungen, Schenkungen, Transfers, NFT, Wertpapiere, Belohnungen, Gewerbe und Wegzugsbesteuerung brauchen gesonderte Behandlung. Ausnahmen für Ansässigkeit, Gegenparteien und bevorzugte Steuergebiete erfordern eine Einzelprüfung. Die Ausnahme hebt Erklärungspflichten nicht auf.",
         "sourcesTitle": "Amtliche Regeln und Geltungsdaten",
-        "reviewed": "Regeln für Einkünfte 2026, geprüft am {{reviewed}}. Das Regime begann am 1. Januar 2023 (Gesetz 24-D/2022 einschließlich Artikel 220); Gesetzesdekret 97/2026 nummerierte Artikel 10 neu. Absatz 24 behält alte Verweise bei; Gebietsausnahmen sind daher nicht abgedeckt.",
+        "reviewed": "Regeln für Einkünfte 2026 und 2027, geprüft am {{reviewed}}. Der Staatshaushalt 2027 (Gesetz 71-D/2026) behält den Satz von 28 % und die 365-Tage-Ausnahme bei. Das Regime begann am 1. Januar 2023 (Gesetz 24-D/2022 einschließlich Artikel 220); Gesetzesdekret 97/2026 nummerierte Artikel 10 neu. Absatz 24 behält alte Verweise bei; Gebietsausnahmen sind daher nicht abgedeckt.",
         "sourceGains": "CIRS Artikel 10 — Umfang, Zeitpunkt, 365 Tage und Tausch",
         "sourceBalance": "CIRS Artikel 43 — Jahressaldo und FIFO je Anbieter",
         "sourceProceeds": "CIRS Artikel 44 — Veräußerungserlös",
         "sourceFees": "CIRS Artikel 51 — notwendige Kosten",
         "sourceRate": "CIRS Artikel 72 — 28 % und freiwillige Tarifbesteuerung",
-        "sourceCommencement": "Gesetz 24-D/2022 — Beginn und Haltedauer vor 2023"
+        "sourceCommencement": "Gesetz 24-D/2022 — Beginn und Haltedauer vor 2023",
+        "sourceBudget2027": "Gesetz 71-D/2026, Artikel 92 — die vom Haushalt 2027 geänderten CIRS-Artikel"
       },
-      "description": "Schätzen Sie die IRS 2026 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
+      "description": "Schätzen Sie die IRS 2026 oder 2027 auf Verkäufe gegen Euro mit Gebühren und der 365-Tage-Ausnahme.",
       "shortName": "Kryptogewinnsteuer"
     },
     "vatExemption": {
@@ -9326,7 +9346,7 @@ self.__WM_TRANSLATIONS__.de = {
       "title": "Recibos-Verdes-Beitragsrechner",
       "shortName": "Recibos Verdes",
       "subtitle": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage.",
-      "scopeShort": "Portugal · Beitragsmonate 2026 · Quartalsverfahren. Geben Sie die Summen aller drei Einnahmemonate vor IRS-Steuerabzug und ohne Umsatzsteuer ein.",
+      "scopeShort": "Portugal · Beitragsmonate 2026 und 2027 · Quartalsverfahren. Geben Sie die Summen aller drei Einnahmemonate vor IRS-Steuerabzug und ohne Umsatzsteuer ein.",
       "fields": {
         "period": "Monat der Quartalsmeldung",
         "services": "Im Quartal erhaltene Dienstleistungseinnahmen (70 %)",
@@ -9353,7 +9373,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "conditions": {
         "ordinary": "Enthält den monatlichen Mindestbeitrag von 20 €. Geringe Einnahmen allein begründen keine Befreiung.",
-        "employment": "Nur bei Erfüllung in allen drei Monaten: verschiedene Arbeitgeber außerhalb derselben Gruppe, voller Sozialschutz und durchschnittlicher Arbeitslohn von mindestens 537,13 €. Beitragspflichtig ist das relevante Monatseinkommen über 2.148,52 €; Beiträge unter 5 € bleiben unberücksichtigt. Keine freiwillige Anpassung.",
+        "employment": "Nur bei Erfüllung in allen drei Monaten: verschiedene Arbeitgeber außerhalb derselben Gruppe, voller Sozialschutz und durchschnittlicher Arbeitslohn von mindestens {{ias}} (ein IAS {{year}}). Beitragspflichtig ist das relevante Monatseinkommen über {{iasFour}}; Beiträge unter 5 € bleiben unberücksichtigt. Keine freiwillige Anpassung.",
         "initial": "Nur vor Wirksamwerden der ersten Anmeldung, gewöhnlich am ersten Tag des zwölften Monats nach Beginn. Keine vorgezogene Versicherung oder Wiederaufnahme. Bestätigen Sie das Datum bei der Sozialversicherung; alle drei Monate müssen davor liegen.",
         "pension": "Nur bei gesetzlich vereinbarer Alters- oder Invaliditätsrente oder Berufsunfall-/Berufskrankheitsrente mit mindestens 70 % Erwerbsunfähigkeit. Die Befreiung muss alle drei Monate gelten.",
         "lowIncome": "Nur bei anerkannter Befreiung nach einem Vorjahr mit Mindestbeiträgen wegen fehlender oder geringer Einnahmen. Ein einnahmeloses Quartal reicht nicht."
@@ -9379,21 +9399,22 @@ self.__WM_TRANSLATIONS__.de = {
       "nextStepCta": "Rücklage in WonderMoney planen",
       "guide": {
         "exampleTitle": "Beispiel: 6.000 € Dienstleistungen im Quartal",
-        "example": "Sie erhalten {{receipts}} von Januar bis März 2026 und melden im April. Bei 70 % beträgt das relevante Einkommen {{relevant}}; geteilt durch drei ergibt das {{base}} Monatsbasis. Bei 21,4 %, ohne Anpassung oder Befreiung, zahlen Sie für April, Mai und Juni jeweils {{monthly}}. Zahlung im Mai, Juni und Juli: insgesamt {{total}}. Monatliche Rücklage: {{monthly}}.",
+        "example": "Sie erhalten {{receipts}} von Januar bis März 2027 und melden im April. Bei 70 % beträgt das relevante Einkommen {{relevant}}; geteilt durch drei ergibt das {{base}} Monatsbasis. Bei 21,4 %, ohne Anpassung oder Befreiung, zahlen Sie für April, Mai und Juni jeweils {{monthly}}. Zahlung im Mai, Juni und Juli: insgesamt {{total}}. Monatliche Rücklage: {{monthly}}.",
         "methodTitle": "Berechnung",
-        "method": "Relevantes Einkommen = 70 % gewöhnliche Dienstleistungen + 20 % Waren und berechtigte Hotel-/Gastronomieleistungen. Durch drei teilen, zulässige Anpassung anwenden, Monatsbasis auf 12 IAS (6.445,56 €) begrenzen und mit dem Kategoriesatz multiplizieren. Relevantes Einkommen, Monatsbasis und jede Zahlung auf Cent runden.",
-        "limits": "Der reguläre Mindestbeitrag beträgt monatlich 20 €. Bei qualifizierender Anstellung werden 4 IAS (2.148,52 €) vom relevanten Monatseinkommen abgezogen, dann Obergrenze und Satz angewandt; Beiträge unter 5 € entfallen. Mindestbeitrag und freiwillige Anpassung gelten für diesen Überschuss nicht.",
+        "method": "Relevantes Einkommen = 70 % gewöhnliche Dienstleistungen + 20 % Waren und berechtigte Hotel-/Gastronomieleistungen. Durch drei teilen, zulässige Anpassung anwenden, Monatsbasis auf 12 IAS (2027: {{cap}}, 2026: {{cap2026}}) begrenzen und mit dem Kategoriesatz multiplizieren. Relevantes Einkommen, Monatsbasis und jede Zahlung auf Cent runden.",
+        "limits": "Der reguläre Mindestbeitrag beträgt monatlich 20 €. Bei qualifizierender Anstellung werden 4 IAS (2027: {{iasFour}}, 2026: {{iasFour2026}}) vom relevanten Monatseinkommen abgezogen, dann Obergrenze und Satz angewandt; Beiträge unter 5 € entfallen. Mindestbeitrag und freiwillige Anpassung gelten für diesen Überschuss nicht.",
         "scopeTitle": "Umfang und Grenzen",
         "scope": "Quartalsmeldung, Dienstleistungen, Warenproduktion/-verkauf und berechtigte Hotel-, Restaurant- und Getränkeleistungen einschließlich gemischter Einnahmen zu 21,4 % oder 25,2 %. Befreiungen setzen gültige Bedingungen für alle drei Monate voraus und begründen keinen Anspruch.",
         "excluded": "Ausgenommen: organisierte Buchführung mit Jahresgewinn, Ehepartner mit abgeleiteter Basis, CPAS, grenzüberschreitende Regeln, Jahreskorrekturen und Sonderregime. Keine Mieten, lokale Unterkunft in Haus/Wohnung, erneuerbaren Stromerträge, Veräußerungsgewinne, Investitionszuschüsse oder geistigen/gewerblichen Eigentumsrechte eingeben; deren freiwillige Einbeziehung wird nicht berechnet.",
-        "transitions": "Beginn, Wiederaufnahme, Einstellung und Befreiungswechsel im Quartal erfordern eine Prüfung der Sozialversicherung. Einnahmen aus Q4 2026 werden im Januar 2027 gemeldet und fallen nicht unter diese Regeln. Dezemberbeiträge 2026 behalten bei Zahlung im Januar 2027 die Basis 2026. Januar 2026 meldet Q4 2025.",
+        "transitions": "Beginn, Wiederaufnahme, Einstellung und Befreiungswechsel im Quartal erfordern eine Prüfung der Sozialversicherung. Einnahmen aus Q4 2026 werden im Januar 2027 gemeldet und bestimmen die Beiträge für Januar bis März 2027 mit dem IAS 2027. Dezemberbeiträge 2026 behalten bei Zahlung im Januar 2027 die Basis 2026. Januar 2026 meldet Q4 2025.",
         "sourcesTitle": "Offizielle Quellen und Gültigkeit",
         "sourceGuide": "ISS-Leitfaden 1009 v1.09 · 12. Januar 2026 · Seiten 8–10 und 14–19",
         "sourcePortal": "Sozialversicherung · Selbstständige",
-        "reviewed": "Für Beitragsmonate vom 1. Januar bis 31. Dezember 2026; IAS 537,13 € nach Portaria 480-A/2025/1. Offizielle Quellen am 2. Dezember 2026 geprüft. Jeden Januar und nach Gesetzesänderungen erneut prüfen."
+        "sourceCode": "Código dos Regimes Contributivos · konsolidierter Text · Art. 145, 155, 157, 162 bis 164 und 168",
+        "reviewed": "Regeln für die Beitragsmonate 2026 und 2027. Der Beitragsmonat bestimmt den IAS: {{ias}} für 2027 (Portaria 620-E/2026/1) und {{ias2026}} für 2026 (Portaria 480-A/2025/1). Das Gesetzbuch wurde am 1. Januar 2027 geprüft; die Sozialversicherung hatte noch keinen Leitfaden für 2027 veröffentlicht, und wir haben keinen neuen Betrag für das Minimum von 20 € gefunden."
       },
       "description": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage.",
-      "pageTitle": "Recibos-Verdes-Beitragsrechner 2026",
+      "pageTitle": "Recibos-Verdes-Beitragsrechner 2027",
       "pageDescription": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage."
     }
   },

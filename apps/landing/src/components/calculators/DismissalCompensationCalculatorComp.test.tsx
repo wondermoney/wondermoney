@@ -48,11 +48,25 @@ it("shows the example, explains edge cases and tracks one edit with metadata onl
   });
 });
 
+it("accepts an end in 2027 and names the minimum wage of that year when the cap applies", () => {
+  render(<DismissalCompensationCalculatorComp locale="en" />);
+  expect(screen.getByText(/This estimate covers terminations in 2026 or 2027\./)).toBeTruthy();
+  const end = screen.getByLabelText("Termination date");
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly base pay (gross)" }), { target: { value: "30000" } });
+  fireEvent.change(end, { target: { value: "2027-01-01" } });
+  expect(screen.getByText(/20 times the minimum wage \(€19,400\.00; the 2027 minimum wage is €970\.00\)/)).toBeTruthy();
+  fireEvent.change(end, { target: { value: "2026-12-31" } });
+  expect(screen.getByText(/20 times the minimum wage \(€18,400\.00; the 2026 minimum wage is €920\.00\)/)).toBeTruthy();
+  fireEvent.change(end, { target: { value: "2028-01-01" } });
+  expect(screen.getByText(/covers terminations in 2026 or 2027: the caps use the minimum wage of that year/)).toBeTruthy();
+});
+
 it("switches to fixed-term expiry: 24 days a year on the whole duration, with its own scope and start-date help", () => {
   render(<DismissalCompensationCalculatorComp locale="en" />);
   const type = screen.getByLabelText("Type of termination");
   fireEvent.change(type, { target: { value: "fixedTerm" } });
   fireEvent.change(screen.getByLabelText("Contract start date"), { target: { value: "2025-01-01" } });
+  fireEvent.change(screen.getByLabelText("Termination date"), { target: { value: "2026-12-31" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly base pay (gross)" }), { target: { value: "3000" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly seniority supplements (diuturnidades)" }), { target: { value: "0" } });
   const euros = new Intl.NumberFormat("en", { style: "currency", currency: "EUR" }).format(4800);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeCryptoTax, CRYPTO_TAX_EXAMPLE, type CryptoSale, type CryptoTaxInput } from "./cryptoTax";
+import { computeCryptoTax, cryptoIncomeYear, CRYPTO_TAX_EXAMPLE, type CryptoSale, type CryptoTaxInput } from "./cryptoTax";
 
 const sale = (patch: Partial<CryptoSale> = {}): CryptoSale => ({
   kind: "cash", acquired: "2026-01-01", disposed: "2026-12-31",
@@ -69,6 +69,23 @@ describe("Portuguese crypto cash-sale tax for 2026", () => {
   it("rejects other tax years and sales outside the selected year", () => {
     expect(computeCryptoTax(input([sale()], { year: 2025 })).ok).toBe(false);
     expect(computeCryptoTax(input([sale({ disposed: "2027-01-01" })]))).toEqual({ ok: false, errors: { "0.disposed": "year" } });
+    expect(computeCryptoTax(input([sale({ disposed: "2028-01-01" })], { year: 2028 })).ok).toBe(false);
+  });
+
+  it("splits 31 December 2026 and 1 January 2027 into two income years with the same rules", () => {
+    const last = sale({ acquired: "2026-06-01", disposed: "2026-12-31" });
+    const first = sale({ acquired: "2026-06-01", disposed: "2027-01-01" });
+    expect(cryptoIncomeYear([last])).toBe(2026);
+    expect(cryptoIncomeYear([first])).toBe(2027);
+    expect(result(input([last], { year: 2026 })).tax).toBe(135.8);
+    expect(result(input([first], { year: 2027 })).tax).toBe(135.8);
+    expect(computeCryptoTax(input([first, last], { year: 2027 }))).toEqual({ ok: false, errors: { "1.disposed": "year" } });
+    // 2027 still excludes a lot held for 365 days.
+    expect(result(input([sale({ acquired: "2026-01-01", disposed: "2027-01-01" })], { year: 2027 })).sales[0]).toMatchObject({ days: 365, excluded: true });
+  });
+
+  it("falls back to the first supported year when the first sale has no usable date", () => {
+    expect([cryptoIncomeYear([]), cryptoIncomeYear([sale({ disposed: "" })]), cryptoIncomeYear([sale({ disposed: "2025-05-01" })])]).toEqual([2026, 2026, 2026]);
   });
 
   it.each([

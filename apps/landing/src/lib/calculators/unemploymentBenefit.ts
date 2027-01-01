@@ -4,12 +4,22 @@ import {
   type AllowanceSchedule,
   type HolderStatus,
 } from "./payroll";
-import { IAS_2026_CENTS } from "./data/ias";
+import { IAS_CENTS } from "./data/ias";
+import { RMMG_CENTS } from "./data/minimumWage";
 export { IAS_2026_CENTS } from "./data/ias";
 
 /** 2026 reference values, in cents. */
-export const RMMG_2026_CENTS = 92_000; // Decreto-Lei n.º 139/2025
+export { RMMG_2026_CENTS } from "./data/minimumWage";
 export const REFERENCE_DATE = "2026-11-19";
+
+/**
+ * Years whose limits the calculator knows. The year is the one the benefit is paid in, not the one
+ * it started in: when the IAS is updated, art. 35.º of Decreto-Lei n.º 220/2006 makes the new value
+ * count from the day the update takes effect, so a benefit that began in 2026 gets the 2027 limits
+ * from 1 January 2027.
+ */
+export const UNEMPLOYMENT_YEARS = [2026, 2027] as const;
+export type UnemploymentYear = (typeof UNEMPLOYMENT_YEARS)[number];
 
 /** Monthly benefit limits, in multiples of the IAS expressed in hundredths. */
 export const MAX_IAS_HUNDREDTHS = 250;
@@ -30,6 +40,8 @@ export type UnemploymentField = "grossMonthly" | "age" | "contributionMonths" | 
 type FieldError = "required" | "tooSmall" | "tooLarge" | "whole" | "belowTable";
 
 export interface UnemploymentBenefitInput {
+  /** Year the benefit is paid in: it sets the IAS and the minimum wage behind the limits. */
+  year: UnemploymentYear;
   /** Base gross monthly salary in euros. */
   grossMonthly: number;
   /** `fourteen`: holiday and Christmas allowances paid as extra payments. `twelfths`: the salary already includes them. */
@@ -45,7 +57,7 @@ export interface UnemploymentBenefitInput {
 }
 
 export const UNEMPLOYMENT_EXAMPLE: UnemploymentBenefitInput = {
-  grossMonthly: 1500, allowances: "fourteen", age: 38, contributionMonths: 30, years20: 12,
+  year: 2027, grossMonthly: 1500, allowances: "fourteen", age: 38, contributionMonths: 30, years20: 12,
   household: "alone", dependants: 0,
 };
 
@@ -104,11 +116,13 @@ export interface UnemploymentBenefitResult {
 }
 
 const toCents = (euros: number) => Math.round(euros * 100);
-const iasCents = (hundredths: number) => Math.round((IAS_2026_CENTS * hundredths) / 100);
+/** A limit in euro cents, from a multiple of the year's IAS in hundredths. */
+export const iasLimitCents = (year: UnemploymentYear, hundredths: number) => Math.round((IAS_CENTS[year] * hundredths) / 100);
 
 export function computeUnemploymentBenefit(input: UnemploymentBenefitInput) {
   const errors = validateUnemployment(input);
   if (Object.keys(errors).length > 0) return { ok: false as const, errors };
+  const iasCents = (hundredths: number) => iasLimitCents(input.year, hundredths);
 
   // Reference remuneration: the 12 months counted, holiday and Christmas allowances included.
   const referenceTotalCents = toCents(input.grossMonthly) * (input.allowances === "fourteen" ? 14 : 12);
@@ -120,7 +134,8 @@ export function computeUnemploymentBenefit(input: UnemploymentBenefitInput) {
   // withholding rate. gov.pt: the rate is the one "constante das tabelas de retenção de IRS de acordo com o valor
   // líquido da remuneração de referência" for the household, in force when the benefit was requested. A table is
   // looked up at the reference pay minus Social Security (the IRS-free net), and the rate found applies to the
-  // whole reference pay. The 2026 mainland tables for dependent work are used.
+  // whole reference pay. The 2026 mainland tables for dependent work are used for both
+  // years: the 2027 ones were not published on 1 January 2027.
   const afterSocialSecurityCents = Math.max(
     1,
     Math.round((referenceMonthlyCents * (10_000 - EMPLOYEE_SOCIAL_SECURITY_BP)) / 10_000),
@@ -144,7 +159,8 @@ export function computeUnemploymentBenefit(input: UnemploymentBenefitInput) {
 
   // The floor does not apply when the net reference pay is below the IAS.
   if (netReferenceMonthlyCents >= iasCents(MIN_IAS_HUNDREDTHS)) {
-    const atMinimumWage = referenceMonthlyCents >= RMMG_2026_CENTS;
+    // On the pay itself: rounding it to a daily amount first would put 970 euros a month at 969.90.
+    const atMinimumWage = referenceTotalCents / 12 >= RMMG_CENTS[input.year];
     const floor = atMinimumWage
       ? Math.max(iasCents(MIN_IAS_HUNDREDTHS), Math.min(iasCents(MIN_IAS_AT_MINIMUM_WAGE_HUNDREDTHS), upper))
       : iasCents(MIN_IAS_HUNDREDTHS);
