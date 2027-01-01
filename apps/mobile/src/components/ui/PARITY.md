@@ -408,7 +408,9 @@ inside a Modal's dialog window; that height includes the navigation bar, so the 
 the keyboard. A sheet opened from a focused field rests on the bottom edge on both: Android closes
 the keyboard when a Modal opens, and on iOS the sheet first takes the focus from the field and shows
 once the keyboard starts to hide, or after 250ms when none does. Otherwise iOS would give the field
-its focus back, and bring the keyboard up again, when the sheet closes. A floating keyboard lifts
+its focus back, and bring the keyboard up again, when the sheet closes. On iOS the scrolling part sits in
+a view that clips it: content that changes height while the keyboard leaves puts the scroll view at its end
+at once, ahead of the panel. The panel itself doesn't clip, as that would remove its shadow. A floating keyboard lifts
 nothing on either. A `Modal` that isn't a sheet and can open while a field has focus (the person menu,
 a page's help, pairing) waits the same way: `visible={useFieldBlurred(open)}` (`field-focus`). A
 hand-built sheet uses `SheetModal` for the scrim and `useSheetPanelStyle` for its panel, as the
