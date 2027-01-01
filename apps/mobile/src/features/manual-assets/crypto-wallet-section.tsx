@@ -295,7 +295,13 @@ function LabelSheet({ address, pending, onClose, onSave }: { address: CryptoWall
   const [label, setLabel] = useState<string | null>(null)
   const [failure, setFailure, turn] = useRefusal<CryptoWalletWriteFailure>()
   const value = label ?? address?.label ?? ''
-  const close = () => { setLabel(null); setFailure(null); onClose() }
+  const unsent = useChangedSinceSent([value], failure?.kind === 'network-ambiguous' || failure?.kind === 'invalid-response')
+  // Open until the save is answered: closed, its refusal would show in the next address's sheet.
+  const close = useDiscardOnClose({
+    dirty: value !== (address?.label ?? '') && unsent,
+    busy: pending,
+    onClose: () => { setLabel(null); setFailure(null); onClose() },
+  })
   const save = async () => {
     setFailure(null)
     const outcome = await onSave(value.trim() === '' ? null : value.trim())
@@ -306,7 +312,7 @@ function LabelSheet({ address, pending, onClose, onSave }: { address: CryptoWall
     <Sheet
       closeLabel={t('common.close')}
       footer={<Button disabled={pending} label={t('cryptoWallet.detail.saveLabel')} loading={pending} onPress={save} />}
-      onClose={close}
+      onClose={() => void close()}
       title={t('cryptoWallet.detail.editLabel')}
       visible={address !== null}
     >
@@ -377,7 +383,7 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
   return (
     <View style={styles.manage} testID="wallet-manage">
       <View style={styles.actions}>
-        <Button disabled={actions.pending} icon="pencil" label={t('cryptoWallet.manage.edit')} onPress={() => setEditing(true)} variant="outline" />
+        <Button disabled={actions.pending} icon="pencil" label={t('cryptoWallet.manage.edit')} onPress={() => { setFailure(null); setEditing(true) }} variant="outline" />
         <Button disabled={actions.pending} icon="archive" label={asset.archived ? t('manualAssetDetail.manage.unarchive') : t('manualAssetDetail.manage.archive')} loading={archiving} onPress={archive} variant="outline" />
         <Button disabled={actions.pending} icon="trash" label={t('cryptoWallet.manage.remove')} onPress={remove} variant="outline" />
       </View>

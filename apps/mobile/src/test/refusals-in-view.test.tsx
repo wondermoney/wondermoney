@@ -48,6 +48,7 @@ import { RecurringScreen } from '@/features/recurring/recurring-screen'
 import { mapRecurringItems, mapRecurringSummary } from '@/features/recurring/recurring-view-model'
 import { recurringItemFixture, recurringSummaryFixture } from '@/features/recurring/test-fixtures'
 import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
+import { ruleToEditorForm } from '@/features/rules/rules-view-model'
 import { ruleSchema } from '@/features/rules/rules-contract'
 import { TransactionImportColumnsScreen } from '@/features/transactions/transaction-import-columns-screen'
 import type { TransactionImportColumnsPhase } from '@/features/transactions/use-transaction-import'
@@ -138,6 +139,8 @@ const scrollDown = async () => {
   shown = []
 }
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+/** The close button in a sheet's title line. */
+const closeSheet = (title: string) => fireEvent.press(within(screen.getByRole('header', { name: title }).parent!).getByRole('button', { name: 'Close' }))
 const expectShown = (text: RegExp) => {
   expect(shown).toEqual([expect.stringMatching(text)])
   expect(scrollTo.mock.calls).toEqual([[{ y: MESSAGE.y - MARGIN, animated: true }]])
@@ -596,9 +599,9 @@ describe('an asset', () => {
 
 describe('a crypto wallet', () => {
   const refused = (kind: CryptoWalletWriteFailure['kind'], addressIndex: number | null = null) => async (): Promise<CryptoWalletWriteFailure> => ({ kind, addressIndex })
-  const page = (refuse = refused('access')) => {
+  const page = (refuse = refused('access'), pending = false) => {
     const actions: CryptoWalletActions = { chains: ['bitcoin'], pending: false, onToggleToken: refuse, onAddAddress: refuse, onSetLabel: refuse, onRemoveAddress: refuse, onSyncNow: refuse, onUpdateWallet: refuse, onSetArchived: refuse, onDeleteWallet: refuse }
-    return <AssetDetailScreen onBack={noop} onRefresh={noop} state={{ status: 'loaded', data: walletDetailFixture() }} wallet={actions} />
+    return <AssetDetailScreen onBack={noop} onRefresh={noop} state={{ status: 'loaded', data: walletDetailFixture() }} wallet={{ ...actions, pending }} />
   }
   const create = async (refuse: () => Promise<CryptoWalletWriteFailure>) => {
     await open(<CryptoWalletCreateScreen chains={['bitcoin']} onBack={noop} onCreate={refuse} pending={false} />)
@@ -653,6 +656,42 @@ describe('a crypto wallet', () => {
     expect(screen.queryByTestId('wallet-failure')).toBeNull()
   })
 
+  it("keeps a label's sheet open while it saves, so that a refusal shows there and not on another address", async () => {
+    let answer: (failure: CryptoWalletWriteFailure) => void = noop
+    const save = () => new Promise<CryptoWalletWriteFailure>((resolve) => { answer = resolve })
+    const { update } = await open(page(save))
+    await press('Edit label of Hardware')
+    await press('Save label')
+    await update(page(save, true))
+    await closeSheet('Edit label')
+    expect(screen.getByRole('header', { name: 'Edit label' })).toBeOnTheScreen()
+
+    await act(async () => answer({ kind: 'access', addressIndex: null }))
+    await update(page(save))
+    expect(screen.getByText(noAccess)).toBeOnTheScreen()
+    await closeSheet('Edit label')
+    expect(screen.queryByText(noAccess)).toBeNull()
+  })
+
+  it('asks before a changed label is thrown away', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(noop)
+    await open(page())
+    await press('Edit label of Hardware')
+    await fireEvent.changeText(screen.getByLabelText('Label, optional'), 'Savings')
+    await closeSheet('Edit label')
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('header', { name: 'Edit label' })).toBeOnTheScreen()
+  })
+
+  it.each(['Archive', 'Remove wallet'])('leaves a refused %s out of the Edit wallet sheet', async (name) => {
+    confirmQuestions()
+    await open(page())
+    await press(name)
+    expect(screen.getByTestId('wallet-manage-failure')).toBeOnTheScreen()
+    await press('Edit wallet')
+    expect(screen.queryByText(noAccess)).toBeNull()
+  })
+
   it('brings a refused edit into view in its sheet, each time', async () => {
     await open(page())
     await press('Edit wallet')
@@ -671,16 +710,28 @@ describe('a rule', () => {
     await open(<RuleEditorSheet onClose={noop} onSaved={noop} rule={rule} seed={null} visible />)
   }
 
-  it('brings a refused save into view, each time', async () => {
+  it('brings a refused save into view with Save, each time', async () => {
     await edit()
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
-    await expectShownEachTime(() => press('Save rule'), /rule could not be saved/)
+    await expectShownEachTime(() => press('Save rule'), /rule could not be saved.*Save rule/)
   })
 
-  it('brings into view that its fields need a look, each time', async () => {
+  it('brings into view that a new one may have been saved, with Save', async () => {
+    mockWrite.mockImplementation(async ({ path }: { path: string }) => {
+      if (path.endsWith('/preview')) return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw new ApiError('network')
+    })
+    await open(<RuleEditorSheet onClose={noop} onSaved={noop} rule={null} seed={ruleToEditorForm(rule, 'en')} visible />)
+    await scrollDown()
+    await press('Save rule')
+    expect(screen.getByTestId('save-check')).toBeOnTheScreen()
+    expectShown(/Save rule/)
+  })
+
+  it('brings into view that its fields need a look, with Save, each time', async () => {
     await edit()
     await fireEvent.changeText(screen.getByLabelText('Value for condition 1'), '')
-    await expectShownEachTime(() => press('Save rule'), /Something is missing/)
+    await expectShownEachTime(() => press('Save rule'), /Something is missing.*Save rule/)
   })
 })
 

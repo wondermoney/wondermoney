@@ -1,13 +1,13 @@
 import type { TFunction } from 'i18next'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SaveCheckNotice } from '@/components/ui/save-check-notice'
-import { useRefusal } from '@/components/ui/scroll-into-view'
+import { useMessageInView } from '@/components/ui/scroll-into-view'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -124,10 +124,11 @@ function RuleEditorBody({
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
-  /** How often Save found problems: as the `key` of their message, it shows the same one again. */
-  const [problemTurn, setProblemTurn] = useState(0)
+  /** How often Save was refused or not answered: each time its message scrolls into view, with Save, which comes right after it. */
+  const [refusals, setRefusals] = useState(0)
+  const answer = useMessageInView<ViewInstance>(refusals === 0 ? null : 'refused', refusals)
   /** The last save that failed: what to do about it, and whether something it names was not found. */
-  const [saveFailure, setSaveFailure, saveTurn] = useRefusal<Readonly<{ advice: string | null; notFound: boolean }>>()
+  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean }> | null>(null)
   /**
    * What the last preview or save did not find, and in which draft. It stays until its own row
    * changes or a preview answers for another draft.
@@ -191,7 +192,7 @@ function RuleEditorBody({
     const conversion = formToRuleInput(form, locale)
     if (!conversion.ok) {
       setProblems(conversion.problems)
-      setProblemTurn((turn) => turn + 1)
+      setRefusals((count) => count + 1)
       return
     }
     setProblems(EMPTY_PROBLEMS)
@@ -205,6 +206,7 @@ function RuleEditorBody({
       const changes = ruleChanges(rule, conversion.input)
       onSaved(Object.keys(changes).length > 0 ? await update.mutateAsync({ ruleId: rule.ruleKey, changes }) : rule)
     } catch (error) {
+      setRefusals((count) => count + 1)
       if (!rule && mayHaveBeenSaved(error)) return
       const missing = ruleNotFound(error, form)
       if (missing) setNotFound({ ...missing, draftKey })
@@ -356,26 +358,25 @@ function RuleEditorBody({
         notFound={previewNotFound ? problemMessage(t, previewNotFound.problem) : null}
       />
 
-      {problems.duplicateActions ? <Notice key={`duplicate-${problemTurn}`} scrollIntoView message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
-      {hasProblems ? <Notice key={`fields-${problemTurn}`} scrollIntoView message={t('rules.editor.checkFields')} tone="destructive" /> : null}
-      {saveFailure ? (
-        <Notice
-          key={`save-${saveTurn}`}
-          scrollIntoView
-          message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')}
-          tone="destructive"
+      <View ref={answer} style={styles.answer}>
+        {problems.duplicateActions ? <Notice key={`duplicate-${refusals}`} message={t('rules.editor.duplicateActions')} tone="destructive" /> : null}
+        {hasProblems ? <Notice key={`fields-${refusals}`} message={t('rules.editor.checkFields')} tone="destructive" /> : null}
+        {saveFailure ? (
+          <Notice
+            key={`save-${refusals}`}
+            message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')}
+            tone="destructive"
+          />
+        ) : null}
+        <SaveCheckNotice saveCheck={saveCheck} />
+        <Button
+          block
+          disabled={pending || saveCheck.blocksSave}
+          label={pending ? t('rules.editor.saving') : t('rules.editor.save')}
+          onPress={() => void submit()}
+          testID="rule-editor-save"
         />
-      ) : null}
-
-      <SaveCheckNotice saveCheck={saveCheck} />
-
-      <Button
-        block
-        disabled={pending || saveCheck.blocksSave}
-        label={pending ? t('rules.editor.saving') : t('rules.editor.save')}
-        onPress={() => void submit()}
-        testID="rule-editor-save"
-      />
+      </View>
     </View>
   )
 }
@@ -591,6 +592,7 @@ function ActionEditor({ action, index, problem, options, types, canRemove, disab
 
 const styles = StyleSheet.create({
   form: { gap: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[4] },
+  answer: { gap: themeTokens.spacing[4] },
   block: { gap: themeTokens.spacing[2] },
   condition: { gap: themeTokens.spacing[1] },
 })
