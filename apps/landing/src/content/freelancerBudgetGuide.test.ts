@@ -5,8 +5,8 @@ import { parseDocument } from "yaml";
 import { getRelatedLearnGuides } from "@/lib/relatedContentTools";
 import { getGuideNextStepCta } from "@/lib/decisionPaths";
 import { computeFreelancerBudget, FREELANCER_BUDGET_EXAMPLE } from "@/lib/calculators/freelancerBudget";
-import { ANNUAL_IRS_BRACKETS_2026, annualBracketTaxCents, specificDeductionCents } from "@/lib/calculators/payroll";
-import { computeRecibosVerdes, RECIBOS_VERDES_2026, RECIBOS_VERDES_EXAMPLE } from "@/lib/calculators/recibosVerdes";
+import { ANNUAL_IRS_BRACKETS_2027, annualBracketTaxCents, specificDeductionCents } from "@/lib/calculators/payroll";
+import { computeRecibosVerdes, RECIBOS_VERDES_2027, RECIBOS_VERDES_EXAMPLE } from "@/lib/calculators/recibosVerdes";
 import { VAT_EXEMPTION } from "@/lib/calculators/vatExemption";
 import { formatMoney } from "@/lib/numberFormat";
 import { resolveCalculatorRouteIdFromLegacy, SUPPORTED_LANGS, toLocalizedPath, type Lang } from "@/lib/routes";
@@ -51,7 +51,7 @@ if (!quarter.ok) throw new Error("The guide's quarter is not a valid Recibos Ver
 const taxableCents = Math.round(plan.taxableIncome * 100);
 let lower = 0;
 const bracketRows: Array<{ partCents: number; taxCents: number }> = [];
-for (const bracket of ANNUAL_IRS_BRACKETS_2026) {
+for (const bracket of ANNUAL_IRS_BRACKETS_2027) {
   if (taxableCents <= lower) break;
   const partCents = Math.min(taxableCents, bracket.upToCents ?? Infinity) - lower;
   bracketRows.push({ partCents, taxCents: Math.round((partCents * bracket.rateBp) / 10_000) });
@@ -69,8 +69,8 @@ const FIGURE_CASES: ReadonlyArray<{ label: string; cents: number; decimals?: num
   { label: "monthly base", cents: quarter.result.baseCents },
   { label: "monthly contribution", cents: quarter.result.monthlyCents },
   { label: "quarter's contributions", cents: quarter.result.totalCents },
-  { label: "base cap", cents: RECIBOS_VERDES_2026.iasCents * 12 },
-  { label: "minimum contribution", cents: RECIBOS_VERDES_2026.minimumCents },
+  { label: "base cap", cents: RECIBOS_VERDES_2027.iasCents * 12 },
+  { label: "minimum contribution", cents: RECIBOS_VERDES_2027.minimumCents },
   { label: "year's contributions", cents: c(plan.socialSecurity) },
   { label: "baseline", cents: c(FREELANCER_BUDGET_EXAMPLE.expenses) },
   { label: "year's receipts", cents: c(plan.receipts) },
@@ -83,10 +83,10 @@ const FIGURE_CASES: ReadonlyArray<{ label: string; cents: number; decimals?: num
     { label: `bracket ${index + 1} tax`, cents: row.taxCents },
   ]),
   { label: "IRS reserve", cents: c(plan.irs) },
-  { label: "IRS without art. 31(2)", cents: annualBracketTaxCents(c(plan.grossTaxable)) },
-  { label: "art. 31(2) saving", cents: annualBracketTaxCents(c(plan.grossTaxable)) - c(plan.irs) },
+  { label: "IRS without art. 31(2)", cents: annualBracketTaxCents(c(plan.grossTaxable), ANNUAL_IRS_BRACKETS_2027) },
+  { label: "art. 31(2) saving", cents: annualBracketTaxCents(c(plan.grossTaxable), ANNUAL_IRS_BRACKETS_2027) - c(plan.irs) },
   { label: "IRS a month", cents: c(plan.months[0].irs) },
-  { label: "IRS in the short months", cents: Math.min(...plan.months.map((row) => c(row.irs))) },
+  { label: "IRS in the long month", cents: Math.max(...plan.months.map((row) => c(row.irs))) },
   { label: "year's set-aside", cents: c(plan.socialSecurity) + c(plan.irs) },
   { label: "monthly set-aside", cents: c(plan.setAside) },
   { label: "January shortfall", cents: -c(plan.months[0].balance) },
@@ -102,7 +102,7 @@ const FIGURE_CASES: ReadonlyArray<{ label: string; cents: number; decimals?: num
   { label: "23%: a quarter's shortfall", cents: -c(withheld.months[2].cumulative) },
   { label: "23%: deepest point", cents: c(withheld.openingBuffer) },
   { label: "23%: year's shortfall", cents: -c(withheld.balance) },
-  { label: "specific deduction", cents: specificDeductionCents(RECIBOS_VERDES_2026.iasCents, 0) },
+  { label: "specific deduction", cents: specificDeductionCents(RECIBOS_VERDES_2027.iasCents, 0) },
   { label: "15% of receipts", cents: Math.round(c(plan.receipts) * 0.15) },
   { label: "VAT threshold", cents: VAT_EXEMPTION.thresholdCents, decimals: 0 },
 ];
@@ -119,14 +119,14 @@ describe("the freelancer budget guide", () => {
 
   it("tells the planner's story: every quarter at €6,000, January the lowest point", () => {
     expect(plan.months.every((row) => row.socialSecurity === quarter.result.monthlyCents / 100)).toBe(true);
-    // Contributions above 10% of receipts come off (art. 31(2)); the bracket rows add up a cent short.
+    // Contributions above 10% of receipts come off (art. 31(2)); the bracket rows add up.
     expect(c(plan.contributionsDeduction)).toBe(c(plan.socialSecurity) - Math.round(c(plan.receipts) * 0.1));
-    expect(bracketRows.reduce((sum, row) => sum + row.taxCents, 0)).toBe(c(plan.irs) - 1);
-    expect(plan.months.filter((row) => c(row.irs) < c(plan.months[0].irs))).toHaveLength(3);
+    expect(bracketRows.reduce((sum, row) => sum + row.taxCents, 0)).toBe(c(plan.irs));
+    expect(plan.months.filter((row) => c(row.irs) > c(plan.months[0].irs))).toHaveLength(1);
     expect(plan.openingBuffer).toBe(-plan.months[0].balance);
     expect(Math.min(...plan.months.map((row) => row.cumulative))).toBe(plan.months[0].cumulative);
     // The art. 31(13) expenses rule does not bite: the specific deduction covers 15% of receipts.
-    expect(specificDeductionCents(RECIBOS_VERDES_2026.iasCents, 0)).toBeGreaterThan(Math.round(c(plan.receipts) * 0.15));
+    expect(specificDeductionCents(RECIBOS_VERDES_2027.iasCents, 0)).toBeGreaterThan(Math.round(c(plan.receipts) * 0.15));
   });
 
   it("tells the 23% story: no reserve, a refund the year after, a shortfall deepest in November", () => {

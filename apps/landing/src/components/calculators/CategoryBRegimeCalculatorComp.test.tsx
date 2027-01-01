@@ -27,19 +27,30 @@ it("leads with the cheaper regime and the yearly difference, the accountant left
   expect(field("Annual revenue, without VAT").value).toBe("30000");
   expect(field("Accountant's annual fee").value).toBe("");
   expect(text("categoryB-verdict")).toBe("The simplified regime costs less");
-  // 10 963,92 − 7 991,57.
-  expect(text("categoryB-difference")).toBe(eur(2_972.35));
+  // The income of 2027: 10 844,58 − 7 934,94.
+  expect(screen.getByRole("button", { name: "2027" }).getAttribute("aria-pressed")).toBe("true");
+  expect(text("categoryB-difference")).toBe(eur(2_909.64));
   expect(screen.getByText("No accountant's fee entered: organised accounting is shown without one.")).toBeTruthy();
   expect(text("categoryB-simplified-taxable")).toBe(eur(21_006));
   expect(text("categoryB-simplified-addBack")).toBe(eur(0));
   expect(text("categoryB-organised-addBack")).toBe("—");
   expect(text("categoryB-simplified-accountant")).toBe("—");
-  expect(text("categoryB-simplified-total")).toBe(eur(7_991.57));
-  expect(text("categoryB-organised-total")).toBe(eur(10_963.92));
+  expect(text("categoryB-simplified-total")).toBe(eur(7_934.94));
+  expect(text("categoryB-organised-total")).toBe(eur(10_844.58));
   expect(text("categoryB-break-even")).toBe(`Organised accounting costs less from ${eur(8_996.95)} of expenses a year.`);
   // No help text under the fields: what a field means is in the guide.
   expect(document.querySelector('[id$="-help"]')).toBeNull();
   expect(pushGtmEvent).not.toHaveBeenCalled();
+});
+
+it("keeps the 2026 result when the income year is 2026", () => {
+  render(<CategoryBRegimeCalculatorComp locale="en" />);
+  fireEvent.click(screen.getByRole("button", { name: "2026" }));
+  // 10 963,92 − 7 991,57.
+  expect(text("categoryB-difference")).toBe(eur(2_972.35));
+  expect(text("categoryB-simplified-total")).toBe(eur(7_991.57));
+  expect(text("categoryB-organised-total")).toBe(eur(10_963.92));
+  expect(text("categoryB-break-even")).toBe(`Organised accounting costs less from ${eur(8_996.95)} of expenses a year.`);
 });
 
 it("adds the accountant to organised accounting and flips the verdict with high expenses", () => {
@@ -75,8 +86,9 @@ it("shows the 15% rule's add-back for other services", () => {
   fireEvent.click(screen.getByRole("button", { name: "Other services · 0.35" }));
   type("Annual revenue, without VAT", "40000");
   type("Business expenses on e-fatura", "0");
-  expect(text("categoryB-simplified-addBack")).toBe(eur(1_412.91));
-  expect(text("categoryB-simplified-taxable")).toBe(eur(13_420.95));
+  // 6 000 − 4 743,03 = 1 256,97; 14 000 − 1 991,96 + 1 256,97.
+  expect(text("categoryB-simplified-addBack")).toBe(eur(1_256.97));
+  expect(text("categoryB-simplified-taxable")).toBe(eur(13_265.01));
 });
 
 it("notes the simplified regime's ceiling above 200,000 EUR", () => {

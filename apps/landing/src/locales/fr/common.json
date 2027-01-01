@@ -567,14 +567,15 @@
       "shortName": "Allocations familiales",
       "subtitle": "Calculez la tranche de l'allocation familiale portugaise à partir des revenus et de la composition de votre foyer, et voyez ce que chaque enfant apporte par mois et par an.",
       "description": "Estimez l'allocation familiale portugaise à partir des revenus du foyer et de l'âge des enfants : tranche, montant par enfant, majorations et total mensuel et annuel.",
-      "pageTitle": "Calculateur d'allocations familiales 2026",
-      "pageDescription": "Estimez l'abono de família 2026 selon les revenus de votre foyer et l'âge de vos enfants : tranche, montant par enfant et total mensuel et annuel.",
+      "pageTitle": "Calculateur d'allocations familiales 2027",
+      "pageDescription": "Estimez l'abono de família 2027 selon les revenus de votre foyer et l'âge de vos enfants : tranche, montant par enfant et total mensuel et annuel.",
       "fields": {
+        "year": "Année de la première demande",
         "income": "Revenus annuels du foyer ({{year}})",
         "singleParent": "Un seul adulte est responsable des enfants"
       },
       "help": {
-        "income": "La somme des revenus annuels bruts de tous les membres du foyer, avant impôts et cotisations. La Sécurité sociale regarde les revenus de l'année précédant la demande.",
+        "income": "La somme des revenus annuels bruts de tous les membres du foyer, avant impôts et cotisations. Pour une première demande, les revenus de l'année précédente comptent. Si vous receviez déjà l'allocation avant {{year}}, ceux de {{receivingYear}} comptent et la tranche peut être différente.",
         "singleParent": "Cochez si les enfants vivent avec vous seul ou avec un seul adulte responsable. Chaque enfant vaut alors 50 % de plus."
       },
       "household": {
@@ -641,7 +642,7 @@
           "bands": "Le résultat est comparé à 0,5, 1, 1,7 et 2,5 fois l'IAS multiplié par 14. Avec l'IAS de {{incomeYear}}, soit {{ias}}, la tranche 1 va jusqu'à {{firstLimit}} et la tranche 4 jusqu'à {{fourthLimit}} ; au-delà, la tranche 5 ne donne rien.",
           "amounts": "Chaque enfant reçoit le montant de la tranche selon son âge : jusqu'à 36 mois, de 37 à 72 mois ou plus de 72 mois. Dans la tranche 4, il n'y a plus rien à partir de 72 mois.",
           "secondChild": "Le deuxième enfant et les suivants, tant qu'ils ont 36 mois ou moins, ajoutent la majoration du tableau plus bas. Le montant dépend du fait que le foyer a deux enfants ou plus de deux, et l'aîné est le premier titulaire : il ne compte donc pas pour cette majoration.",
-          "singleParent": "Dans une famille monoparentale, chaque enfant vaut 50 % de plus : dans la tranche 1, jusqu'à 36 mois, {{singleBase}} passent à {{singleTotal}}. La majoration s'applique aussi à celle du deuxième enfant.",
+          "singleParent": "Dans une famille monoparentale, chaque enfant vaut 50 % de plus : dans la tranche 1, jusqu'à 36 mois, {{singleBase}} passent à {{singleTotal}}. La majoration s'applique aussi à celle du deuxième enfant. Depuis 2027, un enfant adulte handicapé qui n'a plus droit à l'allocation peut rester dans le foyer sans faire perdre cette majoration, dans les conditions de l'article 8.º-A du Decreto-Lei n.º 176/2003.",
           "annual": "L'allocation est versée chaque mois, {{payments}} fois par an. En septembre, les enfants de 6 à 16 ans de la tranche 1 qui vont à l'école reçoivent le double, ce que cette estimation ne compte pas."
         },
         "labels": {
@@ -662,7 +663,7 @@
         "tableSecond": "Tranche 2",
         "tableThird": "Tranche 3",
         "tableFourth": "Tranche 4",
-        "tableNote": "Portaria n.º 60/2026/1, article 2.º. La tranche 5 ne donne rien à aucun âge, et la tranche 4 s'arrête au-delà de 72 mois.",
+        "tableNote": "Portaria n.º 620-F/2026/1, article 2.º. La tranche 5 ne donne rien à aucun âge, et la tranche 4 s'arrête au-delà de 72 mois.",
         "increaseTitle": "Majoration du deuxième enfant et des suivants",
         "increaseBody": "Uniquement pour les enfants jusqu'à 36 mois, jusqu'à la tranche 4, et selon que le foyer a deux enfants ou plus de deux. Elle s'ajoute au montant du tableau précédent.",
         "increaseBand": "Tranche",
@@ -670,20 +671,22 @@
         "increaseMore": "Avec plus de 2 enfants",
         "scopeTitle": "Ce que l'estimation couvre",
         "scopeSupportedTerm": "Elle couvre",
-        "scopeSupportedBody": "Un foyer avec enfants à charge au Portugal, avec les revenus de l'année précédente et l'IAS de cette année-là, les montants de 2026 par tranche et par âge, la majoration du deuxième enfant et des suivants et celle de famille monoparentale.",
+        "scopeSupportedBody": "Un foyer avec enfants à charge au Portugal, avec les revenus de l'année précédente et l'IAS de cette année-là, les montants de 2026 ou de 2027 par tranche et par âge, la majoration du deuxième enfant et des suivants et celle de famille monoparentale.",
         "scopeUnsupportedTerm": "Elle laisse de côté",
         "scopeUnsupportedBody": "La bonification pour handicap, la garantie pour l'enfance (avec une valeur de référence de {{guarantee}} par an), le double versement de septembre, les arriérés et le lien avec le revenu d'insertion sociale, qui suit d'autres règles.",
         "scopePrenatalTerm": "Allocation prénatale",
-        "scopePrenatalBody": "Elle existe toujours en 2026, avec les mêmes montants que la ligne jusqu'à 36 mois et 35 % de plus dans une famille monoparentale, mais elle est versée à la femme enceinte dès la 13e semaine et non à un enfant : elle n'entre donc pas dans cette estimation.",
+        "scopePrenatalBody": "Elle existe toujours en 2027, avec les mêmes montants que la ligne jusqu'à 36 mois et 35 % de plus dans une famille monoparentale, mais elle est versée à la femme enceinte dès la 13e semaine et non à un enfant : elle n'entre donc pas dans cette estimation.",
         "scopeIncomeTerm": "Revenus qui changent et épargne",
-        "scopeIncomeBody": "Si les revenus changent pendant l'année, la tranche est réévaluée ; un foyer qui reçoit déjà l'allocation est évalué sur les revenus de deux ans plus tôt et l'IAS de cette année-là, ce qui peut donner une autre tranche. Le foyer ne doit pas non plus détenir plus de {{patrimony}} en dépôts, actions et autres actifs financiers.",
+        "scopeIncomeBody": "Si les revenus changent pendant l'année, la tranche est réévaluée ; un foyer qui recevait déjà l'allocation avant {{year}} est évalué sur les revenus de {{receivingYear}} et l'IAS de cette année-là, soit {{receivingIas}}, ce qui peut donner une autre tranche. Le foyer ne doit pas non plus détenir plus de {{patrimony}} en dépôts, actions et autres actifs financiers.",
         "sourcesTitle": "Sources",
-        "sourceAmounts": "Portaria n.º 60/2026/1, du 5 février, qui fixe les montants de 2026 (Diário da República)",
+        "sourceAmounts2027": "Portaria n.º 620-F/2026/1, du 31 décembre, qui fixe les montants de 2027 (Diário da República)",
+        "sourceAmounts2026": "Portaria n.º 60/2026/1, du 5 février, qui fixe les montants de 2026 (Diário da República)",
         "sourceGuide": "Guide pratique de l'allocation familiale pour les enfants et les jeunes, Instituto da Segurança Social",
         "sourceIncreases": "Guide pratique des majorations de l'allocation familiale, de l'allocation prénatale et de la bonification pour handicap",
         "sourceBands": "Guide pratique de l'allocation prénatale : les cinq tranches de revenu de référence",
-        "sourceIas": "Portaria n.º 480-A/2025/1, du 30 décembre, qui actualise l'IAS pour 2026",
-        "sourceLaw": "Decreto-Lei n.º 176/2003, du 2 août, qui crée l'allocation familiale (Diário da República)",
+        "sourceIas2027": "Portaria n.º 620-E/2026/1, du 31 décembre, qui actualise l'IAS pour 2027",
+        "sourceIas2026": "Portaria n.º 480-A/2025/1, du 30 décembre, qui actualise l'IAS pour 2026",
+        "sourceLaw": "Decreto-Lei n.º 176/2003, du 2 août, qui crée l'allocation familiale, dans sa version en vigueur : articles 9.º, 14.º et 40.º (Diário da República)",
         "reviewed": "Vérifié le {{date}}."
       },
       "nextStepHeadline": "Mettez l'allocation dans le budget du foyer",
@@ -1726,18 +1729,18 @@
         "allowanceLink": "Estimer les allocations familiales",
         "childcareLink": "Estimer les frais de crèche",
         "leaveSource": "Congé parental : gov.pt",
-        "allowanceSource": "Montants des allocations de 2026",
+        "allowanceSource": "Montants des allocations de 2027",
         "timingSource": "Début des allocations : Segurança Social",
         "childcareSource": "Crèche : Portaria 198/2022",
         "nextLink": "Créer un budget familial dans WonderMoney",
         "intro": "Planifiez 12 mois à partir de la naissance. Modifiez l’exemple, puis utilisez un mois dans le budget familial ci-dessus. Les données restent dans votre navigateur.",
-        "example": "Exemple : janvier–décembre 2026, un bébé. Le foyer reçoit 2 400 € les mois 1–5 et 2 700 € ensuite ; les dépenses habituelles sont de 2 210 € par mois. Les achats coûtent 1 200 €, les produits essentiels 180 € par mois et la crèche 350 € dès le mois 7. Nous supposons les allocations de la tranche 3 (132,07 €) dès le mois 2, sous réserve d’éligibilité.",
+        "example": "Exemple : janvier–décembre 2027, un bébé. Le foyer reçoit 2 400 € les mois 1–5 et 2 700 € ensuite ; les dépenses habituelles sont de 2 210 € par mois. Les achats coûtent 1 200 €, les produits essentiels 180 € par mois et la crèche 350 € dès le mois 7. Nous supposons les allocations de la tranche 3 ({{amount}}) dès le mois 2, sous réserve d’éligibilité.",
         "incomeHelp": "Le revenu pendant le congé est le revenu net de tout le foyer, incluant l’indemnité parentale et les autres revenus, hors allocations familiales. Il remplace le revenu habituel. Ce sont des montants de planification, sans conversion des jours légaux de congé. Saisissez les allocations attendues ; indiquez 0 si vous n’y avez pas droit.",
         "costHelp": "Les produits essentiels incluent couches, alimentation, vêtements et santé. Saisissez les frais de crèche réellement payés par la famille, suppléments compris ; indiquez 0 pour une place entièrement couverte sans supplément. Les achats avant la naissance peuvent être inclus au mois 1.",
         "bufferHelp": "La réserve initiale couvre le solde cumulé le plus bas, en partant de zéro. Elle suppose les revenus mensuels disponibles pour les factures du mois ; elle ne couvre ni les retards de paiement ni l’ordre des dépenses dans le mois.",
         "useHelp": "« Utiliser ce mois » remplace les lignes du calculateur mensuel par celles de ce mois. Les dépenses sont regroupées dans Autres ; vous pouvez ensuite modifier les lignes.",
         "scope": "Planification par mois entiers, avec produits essentiels et frais de crèche constants. L’exemple suppose une indemnité parentale du régime général et un droit aux allocations familiales ; l’éligibilité n’est pas déduite des revenus actuels. Aucune allocation prénatale, réduction fiscale, prime, inflation ou régularisation rétroactive n’est ajoutée. Actualisez les montants si les règles de l’année changent.",
-        "sources": "Sources officielles consultées le {{date}}. Les montants des allocations s’appliquent depuis le 1er janvier 2026 ; le premier mois suppose une demande dans les six mois suivant la naissance. La gratuité de la crèche s’applique depuis le 1er septembre 2022 et dépend de la place et des services couverts.",
+        "sources": "Sources officielles consultées le {{date}} et, pour les allocations, le {{allowanceDate}}. Les montants des allocations s’appliquent depuis le 1er janvier 2027 ; le premier mois suppose une demande dans les six mois suivant la naissance. La gratuité de la crèche s’applique depuis le 1er septembre 2022 et dépend de la place et des services couverts.",
         "nextBody": "Utilisez ces estimations pour remplacer les hypothèses, puis suivez les dépenses réelles de votre famille dans l’app. Saisissez-y vos montants :"
       },
       "freelancer": {
@@ -1745,6 +1748,7 @@
         "plannersLabel": "Planificateurs annuels",
         "intro": "Douze mois de revenus variables en {{year}} selon les règles portugaises : ce qu'il faut mettre de côté pour la Sécurité sociale et l'IRS, et le coussin pour les mois creux. Les chiffres restent dans votre navigateur.",
         "reset": "Rétablir l'exemple d'indépendant",
+        "year": "Année",
         "quarterly": "Encaissements par trimestre",
         "fill": "Remplir les 12 mois",
         "receiptsLegend": "Encaissements par mois (bruts, hors TVA)",
@@ -1762,6 +1766,7 @@
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "À partir de 2027, la loi ajuste les 23 % à ce que vous recevez dans l'année, mais l'arrêté qui fixe les règles manque encore. En attendant, le planificateur garde les 23 % de 2026.",
         "setAside": "À mettre de côté chaque mois",
         "socialSecurityYear": "Sécurité sociale en {{year}}",
         "irsYear": "IRS estimé pour {{year}}",
@@ -8920,13 +8925,13 @@
       "payrollTitle": "Comparaison de la retenue mensuelle",
       "annualNote": "La retenue réelle reste identique dans les deux scénarios. Une différence négative réduit l’impôt annuel ; le remboursement dépend aussi des retenues. Choisissez IRS Jovem dans la déclaration annuelle.",
       "payrollNote": "Une différence négative signifie moins de retenue et plus de salaire net, avec les mêmes cotisations sociales. Demandez IRS Jovem à votre employeur en précisant l’année de revenus. Il s’agit d’un acompte, pas de l’économie d’impôt annuelle.",
-      "guideTitle": "IRS Jovem en 2026",
-      "eligibility": "Jusqu’à 35 ans au 31 décembre, pendant les dix premières années de revenus comptabilisées : exonération de 100% en année 1, 75% en années 2–4, 50% en années 5–7 et 25% en années 8–10. L’exonération est plafonnée à {{cap}} par personne en 2026 (55 × IAS). Un premier choix ne remet pas le compteur à zéro.",
+      "guideTitle": "IRS Jovem en 2026 et 2027",
+      "eligibility": "Jusqu’à 35 ans au 31 décembre, pendant les dix premières années de revenus comptabilisées : exonération de 100% en année 1, 75% en années 2–4, 50% en années 5–7 et 25% en années 8–10. L’exonération est plafonnée à {{cap}} par personne pour les revenus 2026 et à {{cap2027}} pour les revenus 2027 (55 × IAS). Un premier choix ne remet pas le compteur à zéro.",
       "annualMethod": "Liquidation annuelle : les revenus exonérés déterminent toujours le taux moyen (arts. 12.º-B et 22.º). Déduisez la déduction spécifique de catégorie A de la part non exonérée, dans sa limite. Appliquez le taux des revenus imposables plus exonérés aux seuls revenus imposables, puis les déductions d’impôt. En déclaration commune, incluez les deux titulaires avant le diviseur deux. Périmètre : résidents du Portugal continental, catégorie A uniquement, revenus 2026 déclarés en 2027.",
-      "payrollMethod": "Paie : calculez le taux effectif sur la rémunération totale, arrondi à deux décimales en pourcentage, puis appliquez-le à la part non exonérée. L’exonération par rémunération complète est plafonnée à {{monthlyCap}} (55 × IAS ÷ 14) ; la retenue finale est arrondie à l’euro inférieur. Les primes de vacances et de Noël sont imposées séparément, également au prorata en douzièmes. Périmètre : salaire régulier de catégorie A d’un employeur en 2026, selon les barèmes de la région choisie ; paiements irréguliers, employeurs multiples et ajustement exceptionnel de novembre exclus.",
+      "payrollMethod": "Paie : calculez le taux effectif sur la rémunération totale, arrondi à deux décimales en pourcentage, puis appliquez-le à la part non exonérée. L’exonération par rémunération complète est plafonnée à {{monthlyCap}} en 2026 et à {{monthlyCap2027}} en 2027 (55 × IAS ÷ 14) ; la retenue finale est arrondie à l’euro inférieur. Les primes de vacances et de Noël sont imposées séparément, également au prorata en douzièmes. Périmètre : salaire régulier de catégorie A d’un employeur en 2026, selon les barèmes de la région choisie ; paiements irréguliers, employeurs multiples et ajustement exceptionnel de novembre exclus. Le calculateur reste sur 2026 jusqu’à la publication des barèmes de retenue 2027.",
       "annualExample": "Exemple : 25 ans, année 5 de revenus, {{gross}} bruts et {{ss}} de cotisations sociales, sans personne à charge ni déduction d’impôt. Exonération : {{exempt}} ; déduction spécifique : {{specific}} ; imposable : {{taxable}}. Le taux est déterminé sur {{progression}}. IRS annuel : {{young}}, contre {{standard}} sans IRS Jovem.",
       "payrollExample": "Exemple : 25 ans, année 2 de revenus, célibataire sans personne à charge, Portugal continental, {{gross}} bruts × 14, sans indemnité repas. Retenue normale : {{standard}}. Le taux effectif de {{rate}} s’applique à {{taxable}} après l’exonération de 75% : retenue IRS Jovem de {{young}} après arrondi inférieur ; net : {{net}}. Cotisations sociales inchangées : {{ss}}.",
-      "reviewed": "Règles vérifiées le {{date}}. Sources : CIRS, instructions de retenue et brochure IRS Jovem de l’AT, arrêté IAS 2026.",
+      "reviewed": "Règles vérifiées le {{date}} et plafond 2027 le {{date2027}}. Sources : CIRS, instructions de retenue et brochure IRS Jovem de l’AT, arrêtés IAS 2026 et 2027.",
       "appLink": "Planifier la différence dans WonderMoney"
     },
     "cryptoTax": {
@@ -9257,6 +9262,7 @@
       "nextStepDescription": "Avec les recibos verdes, les revenus changent d'un mois à l'autre. Mettez l'IRS, la Sécurité sociale et le comptable dans un budget WonderMoney et voyez ce qui reste chaque mois.",
       "nextStepCta": "Planifier votre budget d'indépendant",
       "fields": {
+        "incomeYear": "Année des revenus",
         "revenue": "Chiffre d'affaires annuel, hors TVA",
         "activity": "Activité",
         "expenses": "Dépenses de l'activité sur e-fatura",
@@ -9335,6 +9341,8 @@
           "irs": "IRS",
           "socialSecurity": "Sécurité sociale"
         },
+        "incomeYearTerm": "Année des revenus",
+        "incomeYearBody": "Le calculateur applique les règles de l'année choisie. Ce guide montre celles de {{year}}. Pour les revenus 2026, il prend le barème de cette année-là, l'IAS de {{ias2026}}, la contribution de solidarité au-delà de {{surchargeFrom2026}} et une base de Sécurité sociale d'au plus {{maxBase2026}} par mois.",
         "coefficientTerm": "Coefficient",
         "coefficientBody": "Le régime simplifié impose une part fixe du chiffre d'affaires (CIRS, art. 31, n.º 1) : {{coefficient}} pour les professions de la table de l'art. 151, {{services}} pour les autres services et {{sales}} pour les ventes de marchandises et les services de restauration et d'hôtellerie. L'année du début d'activité et la suivante, les coefficients de {{coefficient}} et {{services}} baissent de 50 % et de 25 % (n.º 10), sauf si vous avez aussi des revenus salariés ou des pensions cette année-là. La réduction ne s'applique pas après la cessation d'une activité il y a moins de cinq ans (n.º 11) ; le calculateur suppose que ce n'est pas le cas.",
         "contributionsTerm": "Cotisations au-delà de 10 %",
@@ -9344,7 +9352,7 @@
         "organisedTerm": "Comptabilité organisée",
         "organisedBody": "En comptabilité organisée (CIRS, arts. 28 et 32), le bénéfice imposable est le chiffre d'affaires moins les dépenses justifiées, ici avec un traitement simplifié : sans amortissements ni autres ajustements. Les honoraires du comptable sont aussi une dépense de l'activité et viennent donc en déduction du bénéfice. Vous pouvez la choisir à l'ouverture de l'activité, ou jusqu'à fin mars pour l'année en cours.",
         "socialSecurityTerm": "Sécurité sociale",
-        "socialSecurityBody": "Au régime simplifié, le travailleur indépendant paie {{rate}} sur {{serviceShare}} des services ({{goodsShare}} pour les ventes, la restauration et l'hôtellerie), déclarés chaque trimestre : au moins {{minimum}} par mois, sur une base d'au plus {{maxBase}} par mois (Código Contributivo, arts. 162 et 163). Le calculateur répartit le chiffre d'affaires de l'année à parts égales entre les trimestres. En comptabilité organisée, la base mensuelle est un douzième du bénéfice imposable, au moins {{minBase}} (1,5 × IAS) et au plus {{maxBase}}. La loi retient le bénéfice de l'année précédente ; le calculateur prend celui de la même année comme approximation. Après la notification annuelle, vous pouvez demander à passer à la déclaration trimestrielle (art. 164, n.º 3).",
+        "socialSecurityBody": "Au régime simplifié, le travailleur indépendant paie {{rate}} sur {{serviceShare}} des services ({{goodsShare}} pour les ventes, la restauration et l'hôtellerie), déclarés chaque trimestre : au moins {{minimum}} par mois, sur une base d'au plus {{maxBase}} par mois (Código Contributivo, arts. 162 et 163). Le calculateur répartit le chiffre d'affaires de l'année à parts égales entre les trimestres. En comptabilité organisée, la base mensuelle est un douzième du bénéfice imposable, au moins {{minBase}} et au plus {{maxBase}}. Le minimum est de 1,5 × l'IAS 2026, car la base pour 2027 a été fixée en octobre 2026 (art. 163, n.º 3). La loi retient le bénéfice de l'année précédente ; le calculateur prend celui de la même année comme approximation. Après la notification annuelle, vous pouvez demander à passer à la déclaration trimestrielle (art. 164, n.º 3).",
         "firstYearTerm": "Première année",
         "firstYearBody": "Une première activité ne doit aucune cotisation jusqu'au premier jour du 12e mois après son début (Código Contributivo, art. 145) : le calculateur n'en compte aucune la première année et une année complète la deuxième, comme pour un début en janvier. Les salariés et les retraités peuvent être exonérés ou payer moins ; le calculateur ne le prend pas en compte.",
         "irsTerm": "IRS",
@@ -9358,10 +9366,12 @@
         "sourceArt28": "Portal das Finanças : CIRS, art. 28 (régime simplifié et comptabilité organisée)",
         "sourceArt31": "Portal das Finanças : CIRS, art. 31 (coefficients et règle des 15 %)",
         "sourceArt32": "Portal das Finanças : CIRS, art. 32 (bénéfice en comptabilité organisée)",
+        "sourceBudget2027": "Diário da República : Lei n.º 71-D/2026, art. 92 (barème, contribution de solidarité et minimum d'existence 2027)",
         "sourceArt68": "Portal das Finanças : CIRS, art. 68 (barème de l'IRS)",
         "sourceArt70": "Portal das Finanças : CIRS, art. 70 (minimum d'existence)",
         "sourceContributoryCode": "Diário da República : Código dos Regimes Contributivos (arts. 145, 162 et 163)",
         "sourceSocialSecurityGuide": "Segurança Social : guide pratique des travailleurs indépendants",
+        "sourceIas2027": "Diário da República : Portaria n.º 620-E/2026/1 (IAS 2027)",
         "sourceIas": "Diário da República : Portaria n.º 480-A/2025/1 (IAS 2026)",
         "reviewed": "Règles pour les revenus {{year}}, vérifiées le {{reviewed}}."
       }
@@ -11846,7 +11856,7 @@
     },
     "freelancerBudget": {
       "title": "Budget d'Indépendant aux Revenus Variables : Combien Mettre de Côté Chaque Mois",
-      "description": "Avec des revenus variables, le budget part des dépenses de base, met de côté la Sécurité sociale et l'IRS avant de dépenser et garde un coussin pour les mois creux. Un exemple portugais avec 6 000 € par trimestre, sur les chiffres de 2026."
+      "description": "Avec des revenus variables, le budget part des dépenses de base, met de côté la Sécurité sociale et l'IRS avant de dépenser et garde un coussin pour les mois creux. Un exemple portugais avec 6 000 € par trimestre, sur les chiffres de 2027."
     }
   },
   "learnGuideNextSteps": {

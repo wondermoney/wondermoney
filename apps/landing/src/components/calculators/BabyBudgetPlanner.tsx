@@ -3,10 +3,10 @@ import { useTranslations } from "@/lib/reactTranslations";
 import { formatMoney } from "@/lib/numberFormat";
 import { toLocalizedPath } from "@/lib/routes";
 import { appSignupUrl } from "@/lib/appLinks";
-import { BABY_BUDGET_EXAMPLE, BABY_BUDGET_REVIEWED, computeBabyBudget, type BabyBudgetParams } from "@/lib/calculators/babyBudget";
+import { BABY_BUDGET_ALLOWANCE, BABY_BUDGET_EXAMPLE, BABY_BUDGET_REVIEWED, computeBabyBudget, type BabyBudgetParams } from "@/lib/calculators/babyBudget";
 import { BUDGET_MAX_AMOUNT, type HouseholdBudgetParams } from "@/lib/calculators/householdBudget";
 import { PARENTAL_LEAVE_SOURCES } from "@/lib/calculators/parentalLeave";
-import { FAMILY_ALLOWANCE_TABLE } from "@/lib/calculators/familyAllowance";
+import { FAMILY_ALLOWANCE_SOURCES } from "@/lib/calculators/familyAllowance";
 import { CHILDCARE_2026 } from "@/lib/calculators/childcare";
 import { Field } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/selectField";
@@ -56,7 +56,7 @@ function BabyBudgetPlanner({ onUseMonth, onEdit }: Props) {
       <div className="space-y-2">
         <h2 id="baby-heading" className="text-xl font-semibold text-foreground">{t(k("heading"))}</h2>
         <p className="text-sm text-muted-foreground">{t(k("intro"))}</p>
-        <p className="text-sm text-muted-foreground">{t(k("example"))}</p>
+        <p className="text-sm text-muted-foreground">{t(k("example"), { amount: money(BABY_BUDGET_EXAMPLE.allowance) })}</p>
         <button type="button" className="text-sm font-medium text-primary underline underline-offset-4"
           onClick={() => { onEdit(); setParams({ ...BABY_BUDGET_EXAMPLE }); setLoaded(null); }}>
           {t(k("reset"))}
@@ -122,10 +122,10 @@ function BabyBudgetPlanner({ onUseMonth, onEdit }: Props) {
       <p role="status" className="text-sm text-muted-foreground">{loaded === null ? t(k("useHelp")) : t(k("loaded"), { month: loaded })}</p>
       <div className="space-y-2 text-sm text-muted-foreground">
         <p>{t(k("scope"))}</p>
-        <p>{t(k("sources"), { date: BABY_BUDGET_REVIEWED })}{" "}
+        <p>{t(k("sources"), { date: BABY_BUDGET_REVIEWED, allowanceDate: BABY_BUDGET_ALLOWANCE.reviewed })}{" "}
           <a className="text-primary underline" href={PARENTAL_LEAVE_SOURCES.citizenGuide}>{t(k("leaveSource"))}</a>{" · "}
-          <a className="text-primary underline" href={FAMILY_ALLOWANCE_TABLE.sources.amounts}>{t(k("allowanceSource"))}</a>{" · "}
-          <a className="text-primary underline" href={FAMILY_ALLOWANCE_TABLE.sources.guide}>{t(k("timingSource"))}</a>{" · "}
+          <a className="text-primary underline" href={FAMILY_ALLOWANCE_SOURCES.amounts2027}>{t(k("allowanceSource"))}</a>{" · "}
+          <a className="text-primary underline" href={FAMILY_ALLOWANCE_SOURCES.guide}>{t(k("timingSource"))}</a>{" · "}
           <a className="text-primary underline" href={CHILDCARE_2026.gratuitudeSourceUrl}>{t(k("childcareSource"))}</a>
         </p>
         <nav aria-label={t(k("estimates"))} className="flex flex-wrap gap-x-4 gap-y-2">

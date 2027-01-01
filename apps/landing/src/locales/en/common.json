@@ -567,14 +567,15 @@
       "shortName": "Family allowance",
       "subtitle": "Work out which band your household falls in from its income and children, and see what each child brings a month and a year.",
       "description": "Estimate Portugal's family allowance from the household's income and the children's ages: the band, each child's amount, the increases and the monthly and yearly totals.",
-      "pageTitle": "Portugal family allowance calculator 2026",
-      "pageDescription": "Estimate the 2026 abono de família from your household income and your children's ages: the band, each child's amount and the monthly and yearly totals.",
+      "pageTitle": "Portugal family allowance calculator 2027",
+      "pageDescription": "Estimate the 2027 abono de família from your household income and your children's ages: the band, each child's amount and the monthly and yearly totals.",
       "fields": {
+        "year": "Year of the first request",
         "income": "Household income for {{year}}",
         "singleParent": "One adult is responsible for the children"
       },
       "help": {
-        "income": "Every member's gross annual income, before tax and contributions. Social Security looks at the income of the year before the request.",
+        "income": "Every member's gross annual income, before tax and contributions. A first request counts the income of the year before. If you already received the allowance before {{year}}, {{receivingYear}}'s income counts and the band can be another one.",
         "singleParent": "Tick if the children live with you alone or with a single responsible adult. Each child is then worth 50% more."
       },
       "household": {
@@ -641,7 +642,7 @@
           "bands": "The result is compared with 0,5, 1, 1,7 and 2,5 times the IAS times 14. With the {{incomeYear}} IAS of {{ias}}, band 1 runs to {{firstLimit}} and band 4 to {{fourthLimit}}; above that, band 5 pays nothing.",
           "amounts": "Each child gets the band's amount for their age: up to 36 months, 37 to 72 months, or over 72 months. In band 4 there is nothing from 72 months on.",
           "secondChild": "The second child and the ones after, while they are 36 months or younger, add the increase in the table further down. The amount depends on whether the household has two children or more than two, and the eldest child is the first holder, so does not count towards it.",
-          "singleParent": "In a single-parent household each child is worth 50% more: in band 1, up to 36 months, {{singleBase}} becomes {{singleTotal}}. The increase applies to the second child's increase too.",
+          "singleParent": "In a single-parent household each child is worth 50% more: in band 1, up to 36 months, {{singleBase}} becomes {{singleTotal}}. The increase applies to the second child's increase too. Since 2027, an adult child with a disability who is no longer entitled to the allowance can stay in the household without this increase being lost, under article 8.º-A of Decreto-Lei n.º 176/2003.",
           "annual": "The allowance is paid monthly, {{payments}} times a year. In September, children between 6 and 16 in band 1 who are in school are paid double, which this estimate leaves out."
         },
         "labels": {
@@ -662,7 +663,7 @@
         "tableSecond": "Band 2",
         "tableThird": "Band 3",
         "tableFourth": "Band 4",
-        "tableNote": "Portaria n.º 60/2026/1, article 2.º. Band 5 pays nothing at any age, and band 4 stops paying over 72 months.",
+        "tableNote": "Portaria n.º 620-F/2026/1, article 2.º. Band 5 pays nothing at any age, and band 4 stops paying over 72 months.",
         "increaseTitle": "The second child's increase and the following ones",
         "increaseBody": "Only for children up to 36 months, up to band 4, and depending on whether the household has two children or more than two. It is added to the amount in the table above.",
         "increaseBand": "Band",
@@ -670,20 +671,22 @@
         "increaseMore": "With more than 2 children",
         "scopeTitle": "What the estimate covers",
         "scopeSupportedTerm": "It covers",
-        "scopeSupportedBody": "A household with children in Portugal, on the previous year's income and that year's IAS, with the 2026 amounts by band and age, the second child's increase and the single-parent one.",
+        "scopeSupportedBody": "A household with children in Portugal, on the previous year's income and that year's IAS, with the 2026 or 2027 amounts by band and age, the second child's increase and the single-parent one.",
         "scopeUnsupportedTerm": "It leaves out",
         "scopeUnsupportedBody": "The disability bonus, the child guarantee (with a reference value of {{guarantee}} a year), September's double payment, arrears, and how the allowance interacts with the social insertion income, which follows other rules.",
         "scopePrenatalTerm": "Pre-natal allowance",
-        "scopePrenatalBody": "It still exists in 2026, with the same amounts as the up-to-36-months line and 35% more in a single-parent household, but it is paid to the pregnant woman from the 13th week and not to a child, so it is not part of this estimate.",
+        "scopePrenatalBody": "It still exists in 2027, with the same amounts as the up-to-36-months line and 35% more in a single-parent household, but it is paid to the pregnant woman from the 13th week and not to a child, so it is not part of this estimate.",
         "scopeIncomeTerm": "Income that changes, and savings",
-        "scopeIncomeBody": "If the income changes during the year the band is reassessed; a household already receiving the allowance is assessed on the income of two years before and that year's IAS, which can give another band. The household's savings, shares and other financial assets may also not exceed {{patrimony}}.",
+        "scopeIncomeBody": "If the income changes during the year the band is reassessed; a household that already received the allowance before {{year}} is assessed on the {{receivingYear}} income and that year's IAS of {{receivingIas}}, which can give another band. The household's savings, shares and other financial assets may also not exceed {{patrimony}}.",
         "sourcesTitle": "Sources",
-        "sourceAmounts": "Portaria n.º 60/2026/1, of 5 February, which sets the 2026 amounts (Diário da República)",
+        "sourceAmounts2027": "Portaria n.º 620-F/2026/1, of 31 December, which sets the 2027 amounts (Diário da República)",
+        "sourceAmounts2026": "Portaria n.º 60/2026/1, of 5 February, which sets the 2026 amounts (Diário da República)",
         "sourceGuide": "Practical guide to the family allowance for children and young people, Instituto da Segurança Social",
         "sourceIncreases": "Practical guide to the increases of the family allowance, the pre-natal allowance and the disability bonus",
         "sourceBands": "Practical guide to the pre-natal allowance: the five reference income bands",
-        "sourceIas": "Portaria n.º 480-A/2025/1, of 30 December, which updates the IAS for 2026",
-        "sourceLaw": "Decreto-Lei n.º 176/2003, of 2 August, which created the family allowance (Diário da República)",
+        "sourceIas2027": "Portaria n.º 620-E/2026/1, of 31 December, which updates the IAS for 2027",
+        "sourceIas2026": "Portaria n.º 480-A/2025/1, of 30 December, which updates the IAS for 2026",
+        "sourceLaw": "Decreto-Lei n.º 176/2003, of 2 August, which created the family allowance, as in force: articles 9.º, 14.º and 40.º (Diário da República)",
         "reviewed": "Reviewed on {{date}}."
       },
       "nextStepHeadline": "Take the allowance into the household budget",
@@ -1726,18 +1729,18 @@
         "allowanceLink": "Estimate family allowance",
         "childcareLink": "Estimate childcare costs",
         "leaveSource": "Parental leave: gov.pt",
-        "allowanceSource": "2026 allowance amounts",
+        "allowanceSource": "2027 allowance amounts",
         "timingSource": "Allowance start: Segurança Social",
         "childcareSource": "Childcare: Portaria 198/2022",
         "nextLink": "Create a family budget in WonderMoney",
         "intro": "Plan 12 months from birth. Change the example, then use any month in the household budget above. These figures stay in your browser.",
-        "example": "Worked example: January–December 2026, one baby. Household income is €2,400 for months 1–5 and €2,700 afterwards; existing expenses are €2,210 a month. Purchases cost €1,200, essentials €180 a month, and childcare €350 from month 7. We assume band 3 family allowance (€132.07) from month 2, subject to eligibility.",
+        "example": "Worked example: January–December 2027, one baby. Household income is €2,400 for months 1–5 and €2,700 afterwards; existing expenses are €2,210 a month. Purchases cost €1,200, essentials €180 a month, and childcare €350 from month 7. We assume band 3 family allowance ({{amount}}) from month 2, subject to eligibility.",
         "incomeHelp": "Leave income is the whole household’s net income, including parental subsidy and any other earnings, excluding family allowance. It replaces regular income. These are planning amounts, not a conversion from legal leave days. Enter the allowance you expect to receive; use 0 if ineligible.",
         "costHelp": "Essentials cover nappies, feeding, clothing and health. Enter the childcare amount actually paid by the family, including extras; use 0 for a fully covered place without extras. Purchases made before birth can be included in month 1.",
         "bufferHelp": "The opening buffer covers the lowest cumulative balance, starting from zero. It assumes monthly income is available for that month’s bills; it does not cover payment delays or spending within the month.",
         "useHelp": "“Use month” replaces the monthly calculator’s entries with that month. Costs are grouped under Other; you can edit the rows afterwards.",
         "scope": "Whole-month cash planning with constant essentials and childcare fees. The example assumes general-regime parental subsidy and eligible family allowance; eligibility is not inferred from current income. No prenatal allowance, tax credits, bonuses, inflation or delayed/backdated payments are added. Update inputs if the year’s rules change.",
-        "sources": "Official sources checked {{date}}. Allowance amounts apply from 1 January 2026; the start month assumes a request within six months of birth. Free childcare rules apply from 1 September 2022 and depend on the place and services covered.",
+        "sources": "Official sources checked {{date}} and, for the allowance, {{allowanceDate}}. Allowance amounts apply from 1 January 2027; the start month assumes a request within six months of birth. Free childcare rules apply from 1 September 2022 and depend on the place and services covered.",
         "nextBody": "Use the estimates below to replace the assumptions, then track your actual family spending in the app. Re-enter your amounts there:"
       },
       "freelancer": {
@@ -1745,6 +1748,7 @@
         "plannersLabel": "Year planners",
         "intro": "Twelve months of variable income in {{year}}: what to set aside for Social Security and IRS, and the buffer for lean months. The figures stay in your browser.",
         "reset": "Restore freelancer example",
+        "year": "Year",
         "quarterly": "Receipts per quarter",
         "fill": "Fill the 12 months",
         "receiptsLegend": "Receipts per month (gross, without VAT)",
@@ -1762,6 +1766,7 @@
           "full": "23%",
           "reduced": "11.5%"
         },
+        "withholdingNote": "From 2027 the law adjusts the 23% to what you receive in the year, but the order with the rules is still missing. Until then the planner uses the 23% of 2026.",
         "setAside": "Set aside each month",
         "socialSecurityYear": "Social Security in {{year}}",
         "irsYear": "Estimated IRS for {{year}}",
@@ -8920,13 +8925,13 @@
       "payrollTitle": "Monthly withholding comparison",
       "annualNote": "Same actual withholding in both scenarios. A negative tax difference reduces the annual bill; the refund also depends on what was withheld. Elect IRS Jovem in the annual return.",
       "payrollNote": "A negative difference means less withheld and more take-home pay, with the same Social Security. Ask your employer to apply IRS Jovem and state your income year. This is an advance, not the annual tax saving.",
-      "guideTitle": "IRS Jovem in 2026",
-      "eligibility": "Up to age 35 on 31 December and the first ten counted income years: 100% exempt in year 1, 75% in years 2–4, 50% in years 5–7 and 25% in years 8–10. The exemption itself is capped at {{cap}} per person in 2026 (55 × IAS). Choosing it for the first time does not reset your income year.",
+      "guideTitle": "IRS Jovem in 2026 and 2027",
+      "eligibility": "Up to age 35 on 31 December and the first ten counted income years: 100% exempt in year 1, 75% in years 2–4, 50% in years 5–7 and 25% in years 8–10. The exemption itself is capped at {{cap}} per person for 2026 income and {{cap2027}} for 2027 income (55 × IAS). Choosing it for the first time does not reset your income year.",
       "annualMethod": "Annual settlement: exempt income still determines the average tax rate (arts. 12.º-B and 22.º). Deduct the category A specific deduction from the non-exempt share, capped at that share. Apply the rate on taxable plus exempt income only to taxable income; then apply tax deductions. For a joint return, include both holders before the divisor of two. Supported here: mainland residents with category A income only, 2026 income filed in 2027.",
-      "payrollMethod": "Payroll: determine the effective withholding rate on the full remuneration, rounded to two decimal places in percent, then apply it to the non-exempt share. The exemption per full payment is capped at {{monthlyCap}} (55 × IAS ÷ 14); final withholding rounds down to whole euros. Holiday and Christmas allowances are taxed separately, including proportionally in twelfths. Supported here: regular category A pay from one employer in 2026, with the selected region’s tables; irregular pay, multiple employers and the exceptional November adjustment are excluded.",
+      "payrollMethod": "Payroll: determine the effective withholding rate on the full remuneration, rounded to two decimal places in percent, then apply it to the non-exempt share. The exemption per full payment is capped at {{monthlyCap}} in 2026 and {{monthlyCap2027}} in 2027 (55 × IAS ÷ 14); final withholding rounds down to whole euros. Holiday and Christmas allowances are taxed separately, including proportionally in twelfths. Supported here: regular category A pay from one employer in 2026, with the selected region’s tables; irregular pay, multiple employers and the exceptional November adjustment are excluded. The calculator stays on 2026 until the 2027 withholding tables are published.",
       "annualExample": "Example: age 25, income year 5, {{gross}} gross income and {{ss}} Social Security, without dependants or tax deductions. Exempt: {{exempt}}; specific deduction: {{specific}}; taxable: {{taxable}}. The rate is determined on {{progression}}. Annual IRS is {{young}}, compared with {{standard}} without IRS Jovem.",
       "payrollExample": "Example: age 25, income year 2, single, no dependants, mainland, {{gross}} gross salary × 14 and no meal allowance. Standard monthly withholding is {{standard}}. Its effective rate of {{rate}} applies to {{taxable}} after the 75% exemption: IRS Jovem withholding is {{young}} after rounding down; take-home pay is {{net}}. Social Security stays {{ss}}.",
-      "reviewed": "Rules checked on {{date}}. Sources: CIRS, AT withholding instructions and IRS Jovem leaflet, and the 2026 IAS order.",
+      "reviewed": "Rules checked on {{date}} and the 2027 limit on {{date2027}}. Sources: CIRS, AT withholding instructions and IRS Jovem leaflet, and the 2026 and 2027 IAS orders.",
       "appLink": "Plan the difference in WonderMoney"
     },
     "cryptoTax": {
@@ -9257,6 +9262,7 @@
       "nextStepDescription": "Freelance income moves from month to month. Put IRS, Social Security and the accountant in a WonderMoney budget and see what is left each month.",
       "nextStepCta": "Plan your freelance budget",
       "fields": {
+        "incomeYear": "Income year",
         "revenue": "Annual revenue, without VAT",
         "activity": "Activity",
         "expenses": "Business expenses on e-fatura",
@@ -9335,6 +9341,8 @@
           "irs": "IRS",
           "socialSecurity": "Social Security"
         },
+        "incomeYearTerm": "Income year",
+        "incomeYearBody": "The calculator uses the rules of the year you choose. This guide shows those of {{year}}. For 2026 income it uses that year's brackets, the IAS of {{ias2026}}, the solidarity surcharge above {{surchargeFrom2026}} and a Social Security base of at most {{maxBase2026}} a month.",
         "coefficientTerm": "Coefficient",
         "coefficientBody": "The simplified regime taxes a fixed share of the revenue (CIRS art. 31, n.º 1): {{coefficient}} for the professions in the art. 151 table, {{services}} for other services and {{sales}} for sales of goods and restaurant and hotel services. In the year the activity starts and the next, the {{coefficient}} and {{services}} coefficients are cut by 50% and 25% (n.º 10), unless you also have employment or pension income that year. The cut does not apply after closing an activity less than five years before (n.º 11); the calculator assumes you did not.",
         "contributionsTerm": "Contributions above 10%",
@@ -9344,7 +9352,7 @@
         "organisedTerm": "Organised accounting",
         "organisedBody": "With organised accounting (CIRS arts. 28 and 32) the taxable profit is the revenue less the documented expenses, here with a simplified treatment: no depreciation and no other adjustment. The accountant's fee is a business expense too, so it comes off the profit. You can opt for it when you open the activity, or by the end of March for that year.",
         "socialSecurityTerm": "Social Security",
-        "socialSecurityBody": "In the simplified regime an independent worker pays {{rate}} on {{serviceShare}} of the services ({{goodsShare}} for sales, restaurants and hotels), declared every quarter: at least {{minimum}} a month, on a base of at most {{maxBase}} a month (Código Contributivo arts. 162 and 163). The calculator spreads the year's revenue evenly over the quarters. With organised accounting the monthly base is a twelfth of the taxable profit, at least {{minBase}} (1.5 × IAS) and at most {{maxBase}}. The law takes the previous year's profit; the calculator uses the same year's as a proxy. After the yearly notice you can ask to declare quarterly instead (art. 164, n.º 3).",
+        "socialSecurityBody": "In the simplified regime an independent worker pays {{rate}} on {{serviceShare}} of the services ({{goodsShare}} for sales, restaurants and hotels), declared every quarter: at least {{minimum}} a month, on a base of at most {{maxBase}} a month (Código Contributivo arts. 162 and 163). The calculator spreads the year's revenue evenly over the quarters. With organised accounting the monthly base is a twelfth of the taxable profit, at least {{minBase}} and at most {{maxBase}}. The minimum is 1.5 × the 2026 IAS, because the base for 2027 was set in October 2026 (art. 163, n.º 3). The law takes the previous year's profit; the calculator uses the same year's as a proxy. After the yearly notice you can ask to declare quarterly instead (art. 164, n.º 3).",
         "firstYearTerm": "First year",
         "firstYearBody": "A first activity owes no Social Security until the first day of the 12th month after it starts (Código Contributivo art. 145): the calculator counts none in the first year and a full year in the second, as when you start in January. Employees and pensioners can be exempt or pay less; the calculator leaves that out.",
         "irsTerm": "IRS",
@@ -9358,10 +9366,12 @@
         "sourceArt28": "Portal das Finanças: CIRS art. 28 (simplified regime and organised accounting)",
         "sourceArt31": "Portal das Finanças: CIRS art. 31 (coefficients and the 15% rule)",
         "sourceArt32": "Portal das Finanças: CIRS art. 32 (profit under organised accounting)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92 (brackets, solidarity surcharge and minimum existence for 2027)",
         "sourceArt68": "Portal das Finanças: CIRS art. 68 (IRS brackets)",
         "sourceArt70": "Portal das Finanças: CIRS art. 70 (minimum existence)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (arts. 145, 162 and 163)",
         "sourceSocialSecurityGuide": "Segurança Social: practical guide for independent workers",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS for 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS for 2026)",
         "reviewed": "Rules for {{year}} income, checked on {{reviewed}}."
       }
@@ -11846,7 +11856,7 @@
     },
     "freelancerBudget": {
       "title": "A Freelancer Budget for Variable Income: What to Set Aside Each Month",
-      "description": "On variable income, the budget starts from your baseline spending, reserves Social Security and IRS before you spend, and keeps a buffer for lean months. A worked Portuguese example with €6,000 a quarter, on the 2026 figures."
+      "description": "On variable income, the budget starts from your baseline spending, reserves Social Security and IRS before you spend, and keeps a buffer for lean months. A worked Portuguese example with €6,000 a quarter, on the 2027 figures."
     }
   },
   "learnGuideNextSteps": {

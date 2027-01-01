@@ -4,7 +4,7 @@
  * household income; the allowance is separate. All sums use integer cents.
  */
 import { toBudgetAmount, type HouseholdBudgetParams } from "./householdBudget";
-import { MONTHLY_AMOUNTS_CENTS } from "./familyAllowance";
+import { FAMILY_ALLOWANCE_TABLES } from "./familyAllowance";
 
 export type BabyBudgetParams = {
   regularIncome: number;
@@ -23,15 +23,19 @@ export type BabyBudgetParams = {
   childcareStart: number;
 };
 
-/** Fictional January–December 2026 household; band 3 entitlement is assumed. */
+/** The allowance amounts the example uses: 2027's (Portaria n.º 620-F/2026/1, article 2.º). */
+export const BABY_BUDGET_ALLOWANCE = FAMILY_ALLOWANCE_TABLES[2027];
+
+/** Fictional January–December 2027 household; band 3 entitlement is assumed. */
 export const BABY_BUDGET_EXAMPLE: Readonly<BabyBudgetParams> = {
   regularIncome: 2700, leaveIncome: 2400, leaveMonths: 5,
   householdExpenses: 2210,
-  allowance: MONTHLY_AMOUNTS_CENTS[2].upTo36 / 100, allowanceStart: 2,
+  allowance: BABY_BUDGET_ALLOWANCE.amounts[2].upTo36 / 100, allowanceStart: 2,
   recurring: 180, equipment: 600, sleep: 350, carSeat: 250, purchaseMonth: 1,
   childcare: 350, childcareStart: 7,
 };
 
+/** When the parental leave and childcare sources were read; the allowance has its own date. */
 export const BABY_BUDGET_REVIEWED = "2026-12-03";
 
 const cents = (value: number) => Math.round(toBudgetAmount(value) * 100);

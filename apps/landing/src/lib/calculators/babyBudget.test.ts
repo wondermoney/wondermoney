@@ -7,19 +7,19 @@ describe("first-year baby budget", () => {
     const result = computeBabyBudget(BABY_BUDGET_EXAMPLE);
     expect(result.months).toHaveLength(12);
     expect(result.months.map((row) => row.income)).toEqual([
-      2400, 2532.07, 2532.07, 2532.07, 2532.07, 2832.07,
-      2832.07, 2832.07, 2832.07, 2832.07, 2832.07, 2832.07,
+      2400, 2535.89, 2535.89, 2535.89, 2535.89, 2835.89,
+      2835.89, 2835.89, 2835.89, 2835.89, 2835.89, 2835.89,
     ]);
     expect(result.months.map((row) => row.expenses)).toEqual([
       3590, 2390, 2390, 2390, 2390, 2390, 2740, 2740, 2740, 2740, 2740, 2740,
     ]);
     expect(result.months.map((row) => row.cumulative)).toEqual([
-      -1190, -1047.93, -905.86, -763.79, -621.72, -179.65,
-      -87.58, 4.49, 96.56, 188.63, 280.7, 372.77,
+      -1190, -1044.11, -898.22, -752.33, -606.44, -160.55,
+      -64.66, 31.23, 127.12, 223.01, 318.9, 414.79,
     ]);
     expect(result).toMatchObject({
-      income: 32352.77, expenses: 31980, balance: 372.77,
-      babyCosts: 5460, allowance: 1452.77, openingBuffer: 1190,
+      income: 32394.79, expenses: 31980, balance: 414.79,
+      babyCosts: 5460, allowance: 1494.79, openingBuffer: 1190,
     });
     for (const row of result.months) {
       const monthly = computeHouseholdBudget(row.budget);
@@ -27,7 +27,7 @@ describe("first-year baby budget", () => {
       expect(monthly.totalExpenses).toBe(row.expenses);
       expect(monthly.balance).toBe(row.balance);
     }
-    expect(Math.round(result.months.reduce((sum, row) => sum + row.income, 0) * 100)).toBe(3235277);
+    expect(Math.round(result.months.reduce((sum, row) => sum + row.income, 0) * 100)).toBe(3239479);
     expect(result.months.reduce((sum, row) => sum + row.expenses, 0)).toBe(31980);
   });
 
@@ -40,8 +40,8 @@ describe("first-year baby budget", () => {
   it("replaces regular income during leave instead of adding it twice", () => {
     const noLeave = computeBabyBudget({ ...BABY_BUDGET_EXAMPLE, leaveMonths: 0 });
     const allLeave = computeBabyBudget({ ...BABY_BUDGET_EXAMPLE, leaveMonths: 12 });
-    expect(noLeave.income).toBe(33852.77);
-    expect(allLeave.income).toBe(30252.77);
+    expect(noLeave.income).toBe(33894.79);
+    expect(allLeave.income).toBe(30294.79);
   });
 
   it("moves purchases and allowance to the chosen month and supports no benefit or free childcare", () => {
@@ -50,7 +50,7 @@ describe("first-year baby budget", () => {
     });
     expect(result.months[0].purchases).toBe(0);
     expect(result.months[11].purchases).toBe(1200);
-    expect(result.allowance).toBe(132.07);
+    expect(result.allowance).toBe(135.89);
     expect(result.babyCosts).toBe(3360);
     expect(computeBabyBudget({ ...BABY_BUDGET_EXAMPLE, allowance: 0 }).allowance).toBe(0);
     expect(computeBabyBudget({ ...BABY_BUDGET_EXAMPLE, allowanceStart: 13 }).allowance).toBe(0);

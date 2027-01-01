@@ -569,14 +569,15 @@ self.__WM_TRANSLATIONS__.it = {
       "shortName": "Assegno familiare",
       "subtitle": "Calcola la fascia dell'assegno familiare portoghese dal reddito e dalla composizione del tuo nucleo e vedi quanto porta ogni figlio al mese e all'anno.",
       "description": "Stima l'assegno familiare portoghese dal reddito del nucleo e dall'età dei figli: fascia, importo per figlio, maggiorazioni e totale mensile e annuale.",
-      "pageTitle": "Calcolatore assegno familiare 2026",
-      "pageDescription": "Stima l'abono de família 2026 dal reddito del nucleo e dall'età dei figli: fascia, importo per figlio e totale mensile e annuale.",
+      "pageTitle": "Calcolatore assegno familiare 2027",
+      "pageDescription": "Stima l'abono de família 2027 dal reddito del nucleo e dall'età dei figli: fascia, importo per figlio e totale mensile e annuale.",
       "fields": {
+        "year": "Anno della prima domanda",
         "income": "Reddito annuo del nucleo ({{year}})",
         "singleParent": "Un solo adulto è responsabile dei figli"
       },
       "help": {
-        "income": "La somma dei redditi annui lordi di tutti i membri del nucleo, prima di imposte e contributi. La previdenza sociale guarda ai redditi dell'anno precedente alla domanda.",
+        "income": "La somma dei redditi annui lordi di tutti i membri del nucleo, prima di imposte e contributi. In una prima domanda contano i redditi dell'anno precedente. Se ricevevi già l'assegno prima del {{year}}, contano quelli del {{receivingYear}} e la fascia può essere un'altra.",
         "singleParent": "Spunta se i figli vivono solo con te o con un unico adulto responsabile. Ogni figlio vale allora il 50% in più."
       },
       "household": {
@@ -643,7 +644,7 @@ self.__WM_TRANSLATIONS__.it = {
           "bands": "Il risultato si confronta con 0,5, 1, 1,7 e 2,5 volte l'IAS per 14. Con l'IAS del {{incomeYear}}, {{ias}}, la fascia 1 arriva a {{firstLimit}} e la fascia 4 a {{fourthLimit}}; oltre, la fascia 5 non dà nulla.",
           "amounts": "Ogni figlio riceve l'importo della fascia per la sua età: fino a 36 mesi, da 37 a 72 mesi o oltre 72 mesi. Nella fascia 4 non c'è più nulla dai 72 mesi in su.",
           "secondChild": "Il secondo figlio e i successivi, finché hanno 36 mesi o meno, aggiungono la maggiorazione della tabella più sotto. L'importo dipende dal fatto che il nucleo abbia due figli o più di due, e il figlio più grande è il primo titolare, quindi non conta per questa maggiorazione.",
-          "singleParent": "In una famiglia monoparentale ogni figlio vale il 50% in più: nella fascia 1, fino a 36 mesi, {{singleBase}} diventano {{singleTotal}}. La maggiorazione si applica anche a quella del secondo figlio.",
+          "singleParent": "In una famiglia monoparentale ogni figlio vale il 50% in più: nella fascia 1, fino a 36 mesi, {{singleBase}} diventano {{singleTotal}}. La maggiorazione si applica anche a quella del secondo figlio. Dal 2027 un figlio adulto con disabilità che non ha più diritto all'assegno può restare nel nucleo senza far perdere questo aumento, alle condizioni dell'articolo 8.º-A del Decreto-Lei n.º 176/2003.",
           "annual": "L'assegno è pagato ogni mese, {{payments}} volte all'anno. A settembre i figli tra 6 e 16 anni della fascia 1 che studiano ricevono il doppio, cosa che questa stima non comprende."
         },
         "labels": {
@@ -664,7 +665,7 @@ self.__WM_TRANSLATIONS__.it = {
         "tableSecond": "Fascia 2",
         "tableThird": "Fascia 3",
         "tableFourth": "Fascia 4",
-        "tableNote": "Portaria n.º 60/2026/1, articolo 2.º. Nella fascia 5 non c'è assegno a nessuna età, e nella fascia 4 finisce oltre i 72 mesi.",
+        "tableNote": "Portaria n.º 620-F/2026/1, articolo 2.º. Nella fascia 5 non c'è assegno a nessuna età, e nella fascia 4 finisce oltre i 72 mesi.",
         "increaseTitle": "Maggiorazione del secondo figlio e dei successivi",
         "increaseBody": "Solo per figli fino a 36 mesi, fino alla fascia 4, e secondo che il nucleo abbia due figli o più di due. Si somma all'importo della tabella precedente.",
         "increaseBand": "Fascia",
@@ -672,20 +673,22 @@ self.__WM_TRANSLATIONS__.it = {
         "increaseMore": "Con più di 2 figli",
         "scopeTitle": "Cosa copre la stima",
         "scopeSupportedTerm": "Copre",
-        "scopeSupportedBody": "Un nucleo con figli a carico in Portogallo, con i redditi dell'anno precedente e l'IAS di quell'anno, gli importi del 2026 per fascia ed età, la maggiorazione del secondo figlio e dei successivi e quella per famiglia monoparentale.",
+        "scopeSupportedBody": "Un nucleo con figli a carico in Portogallo, con i redditi dell'anno precedente e l'IAS di quell'anno, gli importi del 2026 o del 2027 per fascia ed età, la maggiorazione del secondo figlio e dei successivi e quella per famiglia monoparentale.",
         "scopeUnsupportedTerm": "Non copre",
         "scopeUnsupportedBody": "La maggiorazione per disabilità, la garanzia per l'infanzia (con un valore di riferimento di {{guarantee}} all'anno), il doppio pagamento di settembre, gli arretrati e il rapporto con il reddito di inserimento sociale, che segue altre regole.",
         "scopePrenatalTerm": "Assegno prenatale",
-        "scopePrenatalBody": "Esiste ancora nel 2026, con gli stessi importi della riga fino a 36 mesi e il 35% in più in una famiglia monoparentale, ma è pagato alla donna in gravidanza dalla 13ª settimana e non a un figlio, quindi non entra in questa stima.",
+        "scopePrenatalBody": "Esiste ancora nel 2027, con gli stessi importi della riga fino a 36 mesi e il 35% in più in una famiglia monoparentale, ma è pagato alla donna in gravidanza dalla 13ª settimana e non a un figlio, quindi non entra in questa stima.",
         "scopeIncomeTerm": "Redditi che cambiano e patrimonio",
-        "scopeIncomeBody": "Se i redditi cambiano durante l'anno la fascia è rivalutata; un nucleo che riceve già l'assegno è valutato con i redditi di due anni prima e l'IAS di quell'anno, il che può dare un'altra fascia. Inoltre il nucleo non può avere più di {{patrimony}} in depositi, azioni e altri strumenti finanziari.",
+        "scopeIncomeBody": "Se i redditi cambiano durante l'anno la fascia è rivalutata; un nucleo che riceveva già l'assegno prima del {{year}} è valutato con i redditi del {{receivingYear}} e l'IAS di quell'anno, {{receivingIas}}, il che può dare un'altra fascia. Inoltre il nucleo non può avere più di {{patrimony}} in depositi, azioni e altri strumenti finanziari.",
         "sourcesTitle": "Fonti",
-        "sourceAmounts": "Portaria n.º 60/2026/1, del 5 febbraio, che fissa gli importi del 2026 (Diário da República)",
+        "sourceAmounts2027": "Portaria n.º 620-F/2026/1, del 31 dicembre, che fissa gli importi del 2027 (Diário da República)",
+        "sourceAmounts2026": "Portaria n.º 60/2026/1, del 5 febbraio, che fissa gli importi del 2026 (Diário da República)",
         "sourceGuide": "Guida pratica dell'assegno familiare per bambini e giovani, Instituto da Segurança Social",
         "sourceIncreases": "Guida pratica delle maggiorazioni dell'assegno familiare, dell'assegno prenatale e della maggiorazione per disabilità",
         "sourceBands": "Guida pratica dell'assegno prenatale: le cinque fasce del reddito di riferimento",
-        "sourceIas": "Portaria n.º 480-A/2025/1, del 30 dicembre, che aggiorna l'IAS per il 2026",
-        "sourceLaw": "Decreto-Lei n.º 176/2003, del 2 agosto, che istituisce l'assegno familiare (Diário da República)",
+        "sourceIas2027": "Portaria n.º 620-E/2026/1, del 31 dicembre, che aggiorna l'IAS per il 2027",
+        "sourceIas2026": "Portaria n.º 480-A/2025/1, del 30 dicembre, che aggiorna l'IAS per il 2026",
+        "sourceLaw": "Decreto-Lei n.º 176/2003, del 2 agosto, che istituisce l'assegno familiare, nella versione in vigore: articoli 9.º, 14.º e 40.º (Diário da República)",
         "reviewed": "Verificato il {{date}}."
       },
       "nextStepHeadline": "Porta l'assegno nel budget del nucleo",
@@ -1728,18 +1731,18 @@ self.__WM_TRANSLATIONS__.it = {
         "allowanceLink": "Stimare l’assegno familiare",
         "childcareLink": "Stimare i costi del nido",
         "leaveSource": "Congedo parentale: gov.pt",
-        "allowanceSource": "Importi dell’assegno 2026",
+        "allowanceSource": "Importi dell’assegno 2027",
         "timingSource": "Inizio dell’assegno: Segurança Social",
         "childcareSource": "Nido: Portaria 198/2022",
         "nextLink": "Creare un budget familiare in WonderMoney",
         "intro": "Pianifica 12 mesi dalla nascita. Modifica l’esempio e usa un mese nel budget familiare qui sopra. I dati restano nel tuo browser.",
-        "example": "Esempio: gennaio–dicembre 2026, un bebè. La famiglia riceve 2400 € nei mesi 1–5 e 2700 € dopo; le spese abituali sono 2210 € al mese. Gli acquisti costano 1200 €, i beni essenziali 180 € al mese e il nido 350 € dal mese 7. Si ipotizza l’assegno della fascia 3 (132,07 €) dal mese 2, subordinato ai requisiti di accesso.",
+        "example": "Esempio: gennaio–dicembre 2027, un bebè. La famiglia riceve 2400 € nei mesi 1–5 e 2700 € dopo; le spese abituali sono 2210 € al mese. Gli acquisti costano 1200 €, i beni essenziali 180 € al mese e il nido 350 € dal mese 7. Si ipotizza l’assegno della fascia 3 ({{amount}}) dal mese 2, subordinato ai requisiti di accesso.",
         "incomeHelp": "Il reddito durante il congedo è il reddito netto dell’intera famiglia, inclusi l’indennità parentale e altri redditi, escluso l’assegno familiare. Sostituisce il reddito abituale. Sono importi di pianificazione, senza conversione dei giorni legali di congedo. Inserisci l’assegno previsto; usa 0 se non ne hai diritto.",
         "costHelp": "I beni essenziali includono pannolini, alimentazione, vestiti e salute. Inserisci il costo del nido effettivamente pagato dalla famiglia, extra inclusi; usa 0 per un posto interamente coperto senza extra. Puoi includere nel mese 1 gli acquisti prima della nascita.",
         "bufferHelp": "La riserva iniziale copre il saldo cumulato più basso, partendo da zero. Presuppone che le entrate mensili siano disponibili per le fatture del mese; non copre ritardi né l’ordine delle spese nel mese.",
         "useHelp": "«Usare mese» sostituisce le voci del calcolatore mensile con quelle di quel mese. Le spese sono raggruppate in Altro; puoi modificare le righe in seguito.",
         "scope": "Pianificazione per mesi interi con beni essenziali e costi del nido costanti. L’esempio presuppone indennità parentale del regime generale e diritto all’assegno familiare; l’idoneità non viene dedotta dal reddito attuale. Non si aggiungono assegno prenatale, detrazioni fiscali, mensilità aggiuntive, inflazione o pagamenti tardivi o retroattivi. Aggiorna gli importi se cambiano le regole dell’anno.",
-        "sources": "Fonti ufficiali verificate il {{date}}. Gli importi dell’assegno si applicano dal 1º gennaio 2026; il mese iniziale presuppone una domanda entro sei mesi dalla nascita. Le regole di gratuità del nido si applicano dal 1º settembre 2022 e dipendono dal posto e dai servizi coperti.",
+        "sources": "Fonti ufficiali verificate il {{date}} e, per l’assegno, il {{allowanceDate}}. Gli importi dell’assegno si applicano dal 1° gennaio 2027; il mese iniziale presuppone una domanda entro sei mesi dalla nascita. Le regole di gratuità del nido si applicano dal 1º settembre 2022 e dipendono dal posto e dai servizi coperti.",
         "nextBody": "Usa queste stime per sostituire le ipotesi e seguire le spese reali della famiglia nell’app. Inserisci nuovamente lì i tuoi importi:"
       },
       "freelancer": {
@@ -1747,6 +1750,7 @@ self.__WM_TRANSLATIONS__.it = {
         "plannersLabel": "Pianificatori annuali",
         "intro": "Dodici mesi di reddito variabile nel {{year}} con le regole portoghesi: quanto mettere da parte per la previdenza sociale e l'IRS, e il cuscinetto per i mesi magri. Le cifre restano nel tuo browser.",
         "reset": "Ripristina l'esempio da libero professionista",
+        "year": "Anno",
         "quarterly": "Incassi per trimestre",
         "fill": "Compila i 12 mesi",
         "receiptsLegend": "Incassi al mese (lordi, IVA esclusa)",
@@ -1764,6 +1768,7 @@ self.__WM_TRANSLATIONS__.it = {
           "full": "23%",
           "reduced": "11,5%"
         },
+        "withholdingNote": "Dal 2027 la legge adegua il 23% a quanto incassi nell'anno, ma manca ancora il decreto con le regole. Fino ad allora il pianificatore usa il 23% del 2026.",
         "setAside": "Da mettere da parte ogni mese",
         "socialSecurityYear": "Previdenza sociale nel {{year}}",
         "irsYear": "IRS stimato per il {{year}}",
@@ -8922,13 +8927,13 @@ self.__WM_TRANSLATIONS__.it = {
       "payrollTitle": "Confronto della ritenuta mensile",
       "annualNote": "La ritenuta effettiva resta uguale nei due scenari. Una differenza negativa riduce l’imposta annua; il rimborso dipende anche dalle ritenute. Scegli IRS Jovem nella dichiarazione annuale.",
       "payrollNote": "Una differenza negativa significa meno ritenute e più netto, con gli stessi contributi sociali. Chiedi al datore di applicare IRS Jovem indicando l’anno dei redditi. È un acconto, non il risparmio fiscale annuo.",
-      "guideTitle": "IRS Jovem nel 2026",
-      "eligibility": "Fino a 35 anni al 31 dicembre e nei primi dieci anni di reddito conteggiati: esenzione del 100% nell’anno 1, 75% negli anni 2–4, 50% negli anni 5–7 e 25% negli anni 8–10. L’esenzione stessa è limitata a {{cap}} per persona nel 2026 (55 × IAS). La prima scelta non azzera il conteggio.",
+      "guideTitle": "IRS Jovem nel 2026 e nel 2027",
+      "eligibility": "Fino a 35 anni al 31 dicembre e nei primi dieci anni di reddito conteggiati: esenzione del 100% nell’anno 1, 75% negli anni 2–4, 50% negli anni 5–7 e 25% negli anni 8–10. L’esenzione stessa è limitata a {{cap}} per persona per i redditi del 2026 e a {{cap2027}} per quelli del 2027 (55 × IAS). La prima scelta non azzera il conteggio.",
       "annualMethod": "Liquidazione annuale: il reddito esente determina comunque l’aliquota media (artt. 12.º-B e 22.º). Sottrai la deduzione specifica di categoria A dalla quota non esente, fino al suo importo. Applica l’aliquota del reddito imponibile più esente solo all’imponibile, poi le detrazioni d’imposta. Nella dichiarazione congiunta includi entrambi prima del divisore due. Ambito: residenti nel Portogallo continentale con sola categoria A, redditi 2026 dichiarati nel 2027.",
-      "payrollMethod": "Busta paga: determina l’aliquota effettiva sulla retribuzione totale, arrotondata a due decimali percentuali, poi applicala alla quota non esente. L’esenzione per retribuzione intera è limitata a {{monthlyCap}} (55 × IAS ÷ 14); la ritenuta finale si arrotonda all’euro inferiore. Le indennità di ferie e Natale sono tassate separatamente, anche proporzionalmente in dodicesimi. Ambito: stipendio regolare di categoria A da un datore nel 2026, con le tabelle della regione scelta; esclusi pagamenti irregolari, più datori e l’adeguamento eccezionale di novembre.",
+      "payrollMethod": "Busta paga: determina l’aliquota effettiva sulla retribuzione totale, arrotondata a due decimali percentuali, poi applicala alla quota non esente. L’esenzione per retribuzione intera è limitata a {{monthlyCap}} nel 2026 e a {{monthlyCap2027}} nel 2027 (55 × IAS ÷ 14); la ritenuta finale si arrotonda all’euro inferiore. Le indennità di ferie e Natale sono tassate separatamente, anche proporzionalmente in dodicesimi. Ambito: stipendio regolare di categoria A da un datore nel 2026, con le tabelle della regione scelta; esclusi pagamenti irregolari, più datori e l’adeguamento eccezionale di novembre. Il calcolatore resta sul 2026 finché non escono le tabelle di ritenuta del 2027.",
       "annualExample": "Esempio: 25 anni, anno 5 di redditi, {{gross}} lordi e {{ss}} di contributi sociali, senza persone a carico né detrazioni d’imposta. Esente: {{exempt}}; deduzione specifica: {{specific}}; imponibile: {{taxable}}. L’aliquota si determina su {{progression}}. IRS annuo: {{young}}, contro {{standard}} senza IRS Jovem.",
       "payrollExample": "Esempio: 25 anni, anno 2 di redditi, single senza persone a carico, Portogallo continentale, {{gross}} lordi × 14 e nessun buono pasto. Ritenuta mensile normale: {{standard}}. L’aliquota effettiva del {{rate}} si applica a {{taxable}} dopo l’esenzione del 75%: ritenuta IRS Jovem di {{young}} dopo arrotondamento per difetto; netto {{net}}. Contributi invariati: {{ss}}.",
-      "reviewed": "Regole verificate il {{date}}. Fonti: CIRS, istruzioni sulle ritenute e opuscolo IRS Jovem dell’AT, e decreto IAS 2026.",
+      "reviewed": "Regole verificate il {{date}} e limite del 2027 il {{date2027}}. Fonti: CIRS, istruzioni sulle ritenute e opuscolo IRS Jovem dell’AT, e decreti IAS 2026 e 2027.",
       "appLink": "Pianificare la differenza in WonderMoney"
     },
     "cryptoTax": {
@@ -9259,6 +9264,7 @@ self.__WM_TRANSLATIONS__.it = {
       "nextStepDescription": "Con i recibos verdes il reddito cambia di mese in mese. Metti IRS, Previdenza sociale e commercialista in un budget WonderMoney e guarda cosa resta ogni mese.",
       "nextStepCta": "Pianificare il budget da autonomo",
       "fields": {
+        "incomeYear": "Anno dei redditi",
         "revenue": "Fatturato annuo, IVA esclusa",
         "activity": "Attività",
         "expenses": "Spese dell'attività su e-fatura",
@@ -9337,6 +9343,8 @@ self.__WM_TRANSLATIONS__.it = {
           "irs": "IRS",
           "socialSecurity": "Previdenza sociale"
         },
+        "incomeYearTerm": "Anno dei redditi",
+        "incomeYearBody": "Il calcolatore usa le regole dell'anno che scegli. Questa guida mostra quelle del {{year}}. Per i redditi del 2026 valgono gli scaglioni di quell'anno, l'IAS di {{ias2026}}, l'addizionale di solidarietà oltre {{surchargeFrom2026}} e una base per la previdenza sociale di al massimo {{maxBase2026}} al mese.",
         "coefficientTerm": "Coefficiente",
         "coefficientBody": "Il regime semplificato tassa una quota fissa del fatturato (CIRS, art. 31, n.º 1): {{coefficient}} per le professioni della tabella dell'art. 151, {{services}} per gli altri servizi e {{sales}} per le vendite di merci e i servizi di ristorazione e alberghieri. Nell'anno di inizio dell'attività e in quello successivo, i coefficienti di {{coefficient}} e {{services}} scendono del 50% e del 25% (n.º 10), salvo che in quell'anno tu abbia anche redditi da lavoro dipendente o pensioni. La riduzione non si applica se hai cessato un'attività da meno di cinque anni (n.º 11); il calcolatore presume di no.",
         "contributionsTerm": "Contributi oltre il 10%",
@@ -9346,7 +9354,7 @@ self.__WM_TRANSLATIONS__.it = {
         "organisedTerm": "Contabilità organizzata",
         "organisedBody": "Con la contabilità organizzata (CIRS, artt. 28 e 32) l'utile imponibile è il fatturato meno le spese documentate, qui con un trattamento semplificato: senza ammortamenti né altre rettifiche. Anche l'onorario del commercialista è una spesa dell'attività, quindi si sottrae dall'utile. Puoi sceglierla all'apertura dell'attività o entro fine marzo per l'anno in corso.",
         "socialSecurityTerm": "Previdenza sociale",
-        "socialSecurityBody": "Nel regime semplificato il lavoratore autonomo paga il {{rate}} sul {{serviceShare}} dei servizi (il {{goodsShare}} per vendite, ristorazione e alberghi), dichiarati ogni trimestre: almeno {{minimum}} al mese, su una base di al massimo {{maxBase}} al mese (Código Contributivo, artt. 162 e 163). Il calcolatore ripartisce il fatturato dell'anno in parti uguali tra i trimestri. Con la contabilità organizzata la base mensile è un dodicesimo dell'utile imponibile, almeno {{minBase}} (1,5 × IAS) e al massimo {{maxBase}}. La legge usa l'utile dell'anno precedente; il calcolatore usa quello dello stesso anno come approssimazione. Dopo la notifica annuale puoi chiedere di passare alla dichiarazione trimestrale (art. 164, n.º 3).",
+        "socialSecurityBody": "Nel regime semplificato il lavoratore autonomo paga il {{rate}} sul {{serviceShare}} dei servizi (il {{goodsShare}} per vendite, ristorazione e alberghi), dichiarati ogni trimestre: almeno {{minimum}} al mese, su una base di al massimo {{maxBase}} al mese (Código Contributivo, artt. 162 e 163). Il calcolatore ripartisce il fatturato dell'anno in parti uguali tra i trimestri. Con la contabilità organizzata la base mensile è un dodicesimo dell'utile imponibile, almeno {{minBase}} e al massimo {{maxBase}}. Il minimo è 1,5 × l'IAS del 2026, perché la base per il 2027 è stata fissata a ottobre 2026 (art. 163, n.º 3). La legge usa l'utile dell'anno precedente; il calcolatore usa quello dello stesso anno come approssimazione. Dopo la notifica annuale puoi chiedere di passare alla dichiarazione trimestrale (art. 164, n.º 3).",
         "firstYearTerm": "Primo anno",
         "firstYearBody": "Una prima attività non deve contributi fino al primo giorno del 12º mese dopo l'inizio (Código Contributivo, art. 145): il calcolatore non ne conta nessuno il primo anno e conta un anno intero il secondo, come se avessi iniziato a gennaio. Dipendenti e pensionati possono essere esenti o pagare meno; il calcolatore non lo considera.",
         "irsTerm": "IRS",
@@ -9360,10 +9368,12 @@ self.__WM_TRANSLATIONS__.it = {
         "sourceArt28": "Portal das Finanças: CIRS, art. 28 (regime semplificato e contabilità organizzata)",
         "sourceArt31": "Portal das Finanças: CIRS, art. 31 (coefficienti e regola del 15%)",
         "sourceArt32": "Portal das Finanças: CIRS, art. 32 (utile nella contabilità organizzata)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92 (scaglioni, addizionale di solidarietà e minimo di esistenza del 2027)",
         "sourceArt68": "Portal das Finanças: CIRS, art. 68 (scaglioni IRS)",
         "sourceArt70": "Portal das Finanças: CIRS, art. 70 (minimo di esistenza)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (artt. 145, 162 e 163)",
         "sourceSocialSecurityGuide": "Segurança Social: guida pratica dei lavoratori autonomi",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS 2026)",
         "reviewed": "Regole per i redditi del {{year}}, verificate il {{reviewed}}."
       }
@@ -11848,7 +11858,7 @@ self.__WM_TRANSLATIONS__.it = {
     },
     "freelancerBudget": {
       "title": "Budget da Libero Professionista con Reddito Variabile: Quanto Mettere da Parte Ogni Mese",
-      "description": "Con un reddito variabile, il budget parte dalle spese di base, mette da parte previdenza sociale e IRS prima di spendere e tiene un cuscinetto per i mesi magri. Un esempio portoghese con 6.000 € a trimestre, con i dati del 2026."
+      "description": "Con un reddito variabile, il budget parte dalle spese di base, mette da parte previdenza sociale e IRS prima di spendere e tiene un cuscinetto per i mesi magri. Un esempio portoghese con 6.000 € a trimestre, con i dati del 2027."
     }
   },
   "learnGuideNextSteps": {

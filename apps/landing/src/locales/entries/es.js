@@ -569,14 +569,15 @@ self.__WM_TRANSLATIONS__.es = {
       "shortName": "Abono de familia",
       "subtitle": "Calcula el tramo del abono de familia a partir de los ingresos y la composición de tu hogar y mira lo que aporta cada hijo al mes y al año.",
       "description": "Estima el abono de familia con los ingresos del hogar y la edad de los hijos: tramo, importe por hijo, majoraciones y total mensual y anual.",
-      "pageTitle": "Calculadora del abono de familia 2026",
-      "pageDescription": "Estima el abono de familia de 2026 con los ingresos del hogar y la edad de los hijos: tramo, importe por hijo y total mensual y anual.",
+      "pageTitle": "Calculadora del abono de familia 2027",
+      "pageDescription": "Estima el abono de familia de 2027 con los ingresos del hogar y la edad de los hijos: tramo, importe por hijo y total mensual y anual.",
       "fields": {
+        "year": "Año de la primera solicitud",
         "income": "Ingresos anuales del hogar ({{year}})",
         "singleParent": "Solo un adulto es responsable de los hijos"
       },
       "help": {
-        "income": "La suma de los ingresos anuales brutos de todos los miembros del hogar, antes de impuestos y cotizaciones. La Seguridad Social mira los ingresos del año anterior a la solicitud.",
+        "income": "La suma de los ingresos anuales brutos de todos los miembros del hogar, antes de impuestos y cotizaciones. En una primera solicitud cuentan los ingresos del año anterior. Si ya recibías el abono antes de {{year}}, cuentan los de {{receivingYear}} y el tramo puede ser otro.",
         "singleParent": "Marca si los hijos viven solo contigo o con un único adulto responsable. Cada hijo vale entonces un 50 % más."
       },
       "household": {
@@ -643,7 +644,7 @@ self.__WM_TRANSLATIONS__.es = {
           "bands": "El resultado se compara con 0,5, 1, 1,7 y 2,5 veces el IAS por 14. Con el IAS de {{incomeYear}}, de {{ias}}, el tramo 1 llega hasta {{firstLimit}} y el tramo 4 hasta {{fourthLimit}}; por encima, el tramo 5 no da abono.",
           "amounts": "Cada hijo recibe el importe del tramo según su edad: hasta 36 meses, de 37 a 72 meses o más de 72 meses. En el tramo 4 ya no hay abono a partir de los 72 meses.",
           "secondChild": "El segundo hijo y los siguientes, mientras tengan 36 meses o menos, suman la majoración del cuadro de más abajo. El importe depende de que el hogar tenga dos hijos o más de dos, y el hijo mayor es el primer titular, así que no cuenta para esta subida.",
-          "singleParent": "En una familia monoparental cada hijo vale un 50 % más: en el tramo 1, hasta los 36 meses, {{singleBase}} pasan a {{singleTotal}}. La subida se aplica también a la majoración del segundo hijo.",
+          "singleParent": "En una familia monoparental cada hijo vale un 50 % más: en el tramo 1, hasta los 36 meses, {{singleBase}} pasan a {{singleTotal}}. La subida se aplica también a la majoración del segundo hijo. Desde 2027, un hijo adulto con discapacidad que ya no tiene derecho al abono puede seguir en el hogar sin que se pierda este aumento, en las condiciones del artículo 8.º-A del Decreto-Lei n.º 176/2003.",
           "annual": "El abono se paga todos los meses, {{payments}} veces al año. En septiembre, los hijos de entre 6 y 16 años del tramo 1 que estudian reciben el abono doble, algo que esta estimación no incluye."
         },
         "labels": {
@@ -664,7 +665,7 @@ self.__WM_TRANSLATIONS__.es = {
         "tableSecond": "Tramo 2",
         "tableThird": "Tramo 3",
         "tableFourth": "Tramo 4",
-        "tableNote": "Portaria n.º 60/2026/1, artículo 2.º. En el tramo 5 no hay abono a ninguna edad, y en el tramo 4 deja de haberlo por encima de los 72 meses.",
+        "tableNote": "Portaria n.º 620-F/2026/1, artículo 2.º. En el tramo 5 no hay abono a ninguna edad, y en el tramo 4 deja de haberlo por encima de los 72 meses.",
         "increaseTitle": "Majoración del segundo hijo y siguientes",
         "increaseBody": "Solo para hijos de hasta 36 meses, hasta el tramo 4, y según el hogar tenga dos hijos o más de dos. Se suma al importe del cuadro anterior.",
         "increaseBand": "Tramo",
@@ -672,20 +673,22 @@ self.__WM_TRANSLATIONS__.es = {
         "increaseMore": "Con más de 2 hijos",
         "scopeTitle": "Qué cubre la estimación",
         "scopeSupportedTerm": "Cubre",
-        "scopeSupportedBody": "Un hogar con hijos a cargo en Portugal, con los ingresos del año anterior y el IAS de ese año, los importes de 2026 por tramo y edad, la majoración del segundo hijo y siguientes y la de familia monoparental.",
+        "scopeSupportedBody": "Un hogar con hijos a cargo en Portugal, con los ingresos del año anterior y el IAS de ese año, los importes de 2026 o de 2027 por tramo y edad, la majoración del segundo hijo y siguientes y la de familia monoparental.",
         "scopeUnsupportedTerm": "No cubre",
         "scopeUnsupportedBody": "La bonificación por discapacidad, la garantía infantil (con un valor de referencia de {{guarantee}} al año), el abono doble de septiembre, los atrasos y la relación con el ingreso social de inserción, que sigue otras reglas.",
         "scopePrenatalTerm": "Abono prenatal",
-        "scopePrenatalBody": "Sigue existiendo en 2026, con los mismos importes de la línea hasta 36 meses y un 35 % más en una familia monoparental, pero se paga a la embarazada desde la semana 13 y no a un hijo, así que no entra en esta estimación.",
+        "scopePrenatalBody": "Sigue existiendo en 2027, con los mismos importes de la línea hasta 36 meses y un 35 % más en una familia monoparental, pero se paga a la embarazada desde la semana 13 y no a un hijo, así que no entra en esta estimación.",
         "scopeIncomeTerm": "Ingresos que cambian y patrimonio",
-        "scopeIncomeBody": "Si los ingresos cambian durante el año, el tramo se reevalúa; un hogar que ya recibe el abono se evalúa con los ingresos de dos años antes y el IAS de ese año, lo que puede dar otro tramo. Además, el hogar no puede tener más de {{patrimony}} en depósitos, acciones y otros activos financieros.",
+        "scopeIncomeBody": "Si los ingresos cambian durante el año, el tramo se reevalúa; un hogar que ya recibía el abono antes de {{year}} se evalúa con los ingresos de {{receivingYear}} y el IAS de ese año, de {{receivingIas}}, lo que puede dar otro tramo. Además, el hogar no puede tener más de {{patrimony}} en depósitos, acciones y otros activos financieros.",
         "sourcesTitle": "Fuentes",
-        "sourceAmounts": "Portaria n.º 60/2026/1, de 5 de febrero, que fija los importes de 2026 (Diário da República)",
+        "sourceAmounts2027": "Portaria n.º 620-F/2026/1, de 31 de diciembre, que fija los importes de 2027 (Diário da República)",
+        "sourceAmounts2026": "Portaria n.º 60/2026/1, de 5 de febrero, que fija los importes de 2026 (Diário da República)",
         "sourceGuide": "Guía práctica del abono de familia para niños y jóvenes, del Instituto da Segurança Social",
         "sourceIncreases": "Guía práctica de las majoraciones del abono de familia, del abono prenatal y de la bonificación por discapacidad",
         "sourceBands": "Guía práctica del abono prenatal: los cinco tramos de renta de referencia",
-        "sourceIas": "Portaria n.º 480-A/2025/1, de 30 de diciembre, que actualiza el IAS para 2026",
-        "sourceLaw": "Decreto-Lei n.º 176/2003, de 2 de agosto, que crea el abono de familia (Diário da República)",
+        "sourceIas2027": "Portaria n.º 620-E/2026/1, de 31 de diciembre, que actualiza el IAS para 2027",
+        "sourceIas2026": "Portaria n.º 480-A/2025/1, de 30 de diciembre, que actualiza el IAS para 2026",
+        "sourceLaw": "Decreto-Lei n.º 176/2003, de 2 de agosto, que crea el abono de familia, en su versión vigente: artículos 9.º, 14.º y 40.º (Diário da República)",
         "reviewed": "Revisado el {{date}}."
       },
       "nextStepHeadline": "Lleva el abono al presupuesto familiar",
@@ -1728,18 +1731,18 @@ self.__WM_TRANSLATIONS__.es = {
         "allowanceLink": "Estimar prestación familiar",
         "childcareLink": "Estimar costes de guardería",
         "leaveSource": "Permiso parental: gov.pt",
-        "allowanceSource": "Importes de la prestación de 2026",
+        "allowanceSource": "Importes de la prestación de 2027",
         "timingSource": "Inicio de la prestación: Segurança Social",
         "childcareSource": "Guardería: Portaria 198/2022",
         "nextLink": "Crear un presupuesto familiar en WonderMoney",
         "intro": "Planifica 12 meses desde el nacimiento. Modifica el ejemplo y usa cualquier mes en el presupuesto familiar de arriba. Los datos se quedan en tu navegador.",
-        "example": "Ejemplo: enero–diciembre de 2026, un bebé. El hogar recibe 2400 € en los meses 1–5 y 2700 € después; los gastos habituales son 2210 € al mes. Las compras cuestan 1200 €, los productos básicos 180 € al mes y la guardería 350 € desde el mes 7. Se supone la prestación del tramo 3 (132,07 €) desde el mes 2, sujeta a los requisitos de acceso.",
+        "example": "Ejemplo: enero–diciembre de 2027, un bebé. El hogar recibe 2400 € en los meses 1–5 y 2700 € después; los gastos habituales son 2210 € al mes. Las compras cuestan 1200 €, los productos básicos 180 € al mes y la guardería 350 € desde el mes 7. Se supone la prestación del tramo 3 ({{amount}}) desde el mes 2, sujeta a los requisitos de acceso.",
         "incomeHelp": "Los ingresos durante el permiso son los ingresos netos de todo el hogar, incluido el subsidio parental y otros ingresos, sin la prestación familiar. Sustituyen los ingresos habituales. Son importes de planificación, sin convertir los días legales de permiso. Introduce la prestación que esperas recibir; usa 0 si no tienes derecho.",
         "costHelp": "Los productos básicos incluyen pañales, alimentación, ropa y salud. Introduce lo que paga la familia por la guardería, incluidos extras; usa 0 para una plaza totalmente cubierta sin extras. Puedes incluir en el mes 1 las compras anteriores al nacimiento.",
         "bufferHelp": "La reserva inicial cubre el saldo acumulado más bajo, partiendo de cero. Supone que los ingresos mensuales están disponibles para las facturas del mes; no cubre retrasos ni el orden de los gastos dentro del mes.",
         "useHelp": "«Usar mes» sustituye las entradas del calculador mensual por las de ese mes. Los gastos se agrupan en Otros; puedes editar las filas después.",
         "scope": "Planificación por meses completos, con gastos básicos y guardería constantes. El ejemplo supone subsidio parental del régimen general y derecho a prestación familiar; no se deduce la elegibilidad de los ingresos actuales. No se añaden prestación prenatal, deducciones fiscales, pagas extras, inflación ni pagos atrasados o retroactivos. Actualiza los importes si cambian las normas del año.",
-        "sources": "Fuentes oficiales consultadas el {{date}}. Los importes de la prestación rigen desde el 1 de enero de 2026; el mes inicial supone una solicitud en los seis meses siguientes al nacimiento. Las normas de gratuidad de la guardería rigen desde el 1 de septiembre de 2022 y dependen de la plaza y los servicios cubiertos.",
+        "sources": "Fuentes oficiales consultadas el {{date}} y, para la prestación, el {{allowanceDate}}. Los importes de la prestación rigen desde el 1 de enero de 2027; el mes inicial supone una solicitud en los seis meses siguientes al nacimiento. Las normas de gratuidad de la guardería rigen desde el 1 de septiembre de 2022 y dependen de la plaza y los servicios cubiertos.",
         "nextBody": "Usa estas estimaciones para sustituir los supuestos y sigue los gastos reales de tu familia en la app. Introduce allí tus importes:"
       },
       "freelancer": {
@@ -1747,6 +1750,7 @@ self.__WM_TRANSLATIONS__.es = {
         "plannersLabel": "Planificadores del año",
         "intro": "Doce meses de ingresos variables en {{year}} con las reglas portuguesas: cuánto apartar para la Seguridad Social y el IRS, y el colchón para los meses flojos. Las cifras se quedan en tu navegador.",
         "reset": "Restablecer ejemplo de recibos verdes",
+        "year": "Año",
         "quarterly": "Cobros por trimestre",
         "fill": "Rellenar los 12 meses",
         "receiptsLegend": "Cobros por mes (brutos, sin IVA)",
@@ -1764,6 +1768,7 @@ self.__WM_TRANSLATIONS__.es = {
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "Desde 2027, la ley ajusta el 23 % a lo que cobras en el año, pero falta la orden con las reglas. Hasta entonces, el planificador usa el 23 % de 2026.",
         "setAside": "Apartar cada mes",
         "socialSecurityYear": "Seguridad Social en {{year}}",
         "irsYear": "IRS estimado de {{year}}",
@@ -8922,13 +8927,13 @@ self.__WM_TRANSLATIONS__.es = {
       "payrollTitle": "Comparación de la retención mensual",
       "annualNote": "La retención real es igual en ambos escenarios. Una diferencia negativa reduce el impuesto anual; la devolución también depende de lo retenido. Elige IRS Jovem en la declaración anual.",
       "payrollNote": "Una diferencia negativa significa menos retención y más sueldo neto, con la misma Seguridad Social. Pide a tu empresa que aplique IRS Jovem e indica tu año de ingresos. Es un anticipo, no el ahorro fiscal anual.",
-      "guideTitle": "IRS Jovem en 2026",
-      "eligibility": "Hasta los 35 años a 31 de diciembre y durante los diez primeros años computables de ingresos: exención del 100% en el año 1, 75% en los años 2–4, 50% en los años 5–7 y 25% en los años 8–10. La propia exención se limita a {{cap}} por persona en 2026 (55 × IAS). Elegirlo por primera vez no reinicia la cuenta.",
+      "guideTitle": "IRS Jovem en 2026 y 2027",
+      "eligibility": "Hasta los 35 años a 31 de diciembre y durante los diez primeros años computables de ingresos: exención del 100% en el año 1, 75% en los años 2–4, 50% en los años 5–7 y 25% en los años 8–10. La propia exención se limita a {{cap}} por persona para los ingresos de 2026 y a {{cap2027}} para los de 2027 (55 × IAS). Elegirlo por primera vez no reinicia la cuenta.",
       "annualMethod": "Liquidación anual: los ingresos exentos siguen determinando el tipo medio (arts. 12.º-B y 22.º). Resta la deducción específica de categoría A a la parte no exenta, hasta su importe. Aplica el tipo de la renta imponible más la exenta solo a la imponible; después se aplican las deducciones de cuota. En conjunta, incluye ambos titulares antes de dividir entre dos. Alcance: residentes en Portugal continental con solo categoría A, ingresos de 2026 declarados en 2027.",
-      "payrollMethod": "Nómina: calcula el tipo efectivo sobre la remuneración completa, redondeado a dos decimales porcentuales, y aplícalo a la parte no exenta. La exención por paga completa se limita a {{monthlyCap}} (55 × IAS ÷ 14); la retención final se redondea al euro inferior. Las pagas de vacaciones y Navidad tributan por separado, también proporcionalmente en doceavas partes. Alcance: salario regular de categoría A de una empresa en 2026, con las tablas de la región elegida; se excluyen pagos irregulares, varias empresas y el ajuste excepcional de noviembre.",
+      "payrollMethod": "Nómina: calcula el tipo efectivo sobre la remuneración completa, redondeado a dos decimales porcentuales, y aplícalo a la parte no exenta. La exención por paga completa se limita a {{monthlyCap}} en 2026 y a {{monthlyCap2027}} en 2027 (55 × IAS ÷ 14); la retención final se redondea al euro inferior. Las pagas de vacaciones y Navidad tributan por separado, también proporcionalmente en doceavas partes. Alcance: salario regular de categoría A de una empresa en 2026, con las tablas de la región elegida; se excluyen pagos irregulares, varias empresas y el ajuste excepcional de noviembre. La calculadora sigue en 2026 hasta que se publiquen las tablas de retención de 2027.",
       "annualExample": "Ejemplo: 25 años, año 5 de ingresos, {{gross}} brutos y {{ss}} de Seguridad Social, sin dependientes ni deducciones de cuota. Exento: {{exempt}}; deducción específica: {{specific}}; imponible: {{taxable}}. El tipo se determina sobre {{progression}}. IRS anual: {{young}}, frente a {{standard}} sin IRS Jovem.",
       "payrollExample": "Ejemplo: 25 años, año 2 de ingresos, soltero sin dependientes, Portugal continental, {{gross}} brutos × 14 y sin ayuda de comida. Retención mensual normal: {{standard}}. Su tipo efectivo del {{rate}} se aplica a {{taxable}} tras la exención del 75%: con IRS Jovem se retienen {{young}} al redondear hacia abajo; neto: {{net}}. Seguridad Social: {{ss}}.",
-      "reviewed": "Reglas verificadas el {{date}}. Fuentes: CIRS, instrucciones de retención y folleto IRS Jovem de la AT, y orden del IAS de 2026.",
+      "reviewed": "Reglas verificadas el {{date}} y límite de 2027 el {{date2027}}. Fuentes: CIRS, instrucciones de retención y folleto IRS Jovem de la AT, y órdenes del IAS de 2026 y 2027.",
       "appLink": "Planificar la diferencia en WonderMoney"
     },
     "cryptoTax": {
@@ -9259,6 +9264,7 @@ self.__WM_TRANSLATIONS__.es = {
       "nextStepDescription": "Con recibos verdes, los ingresos cambian de un mes a otro. Pon el IRS, la Seguridad Social y el gestor en un presupuesto de WonderMoney y mira lo que queda cada mes.",
       "nextStepCta": "Planificar tu presupuesto de autónomo",
       "fields": {
+        "incomeYear": "Año de los ingresos",
         "revenue": "Facturación anual, sin IVA",
         "activity": "Actividad",
         "expenses": "Gastos de la actividad en e-fatura",
@@ -9337,6 +9343,8 @@ self.__WM_TRANSLATIONS__.es = {
           "irs": "IRS",
           "socialSecurity": "Seguridad Social"
         },
+        "incomeYearTerm": "Año de los ingresos",
+        "incomeYearBody": "La calculadora usa las reglas del año que elijas. Esta guía muestra las de {{year}}. Para los ingresos de 2026 cuentan los tramos de ese año, el IAS de {{ias2026}}, la tasa adicional de solidaridad por encima de {{surchargeFrom2026}} y una base para la Seguridad Social de como máximo {{maxBase2026}} al mes.",
         "coefficientTerm": "Coeficiente",
         "coefficientBody": "El régimen simplificado grava una parte fija de la facturación (CIRS, art. 31, n.º 1): {{coefficient}} en las profesiones de la tabla del art. 151, {{services}} en los demás servicios y {{sales}} en las ventas de mercancías y los servicios de restauración y hostelería. En el año de inicio de la actividad y en el siguiente, los coeficientes de {{coefficient}} y {{services}} bajan un 50 % y un 25 % (n.º 10), salvo que ese año también tengas ingresos del trabajo por cuenta ajena o pensiones. La reducción no se aplica si cerraste una actividad hace menos de cinco años (n.º 11); la calculadora supone que no.",
         "contributionsTerm": "Cotizaciones por encima del 10 %",
@@ -9346,7 +9354,7 @@ self.__WM_TRANSLATIONS__.es = {
         "organisedTerm": "Contabilidad organizada",
         "organisedBody": "En la contabilidad organizada (CIRS, arts. 28 y 32) el beneficio imponible es la facturación menos los gastos documentados, aquí con un tratamiento simplificado: sin amortizaciones ni otros ajustes. Los honorarios del gestor también son un gasto de la actividad, así que se restan del beneficio. Puedes optar por ella al iniciar la actividad o hasta finales de marzo, para ese año.",
         "socialSecurityTerm": "Seguridad Social",
-        "socialSecurityBody": "En el régimen simplificado, el trabajador independiente paga el {{rate}} sobre el {{serviceShare}} de los servicios (el {{goodsShare}} en ventas, restauración y hostelería), declarados cada trimestre: como mínimo {{minimum}} al mes, sobre una base de como máximo {{maxBase}} al mes (Código Contributivo, arts. 162 y 163). La calculadora reparte la facturación del año por igual entre los trimestres. En la contabilidad organizada la base mensual es una doceava parte del beneficio imponible, como mínimo {{minBase}} (1,5 × IAS) y como máximo {{maxBase}}. La ley usa el beneficio del año anterior; la calculadora usa el del mismo año como aproximación. Tras la notificación anual puedes pedir pasar a la declaración trimestral (art. 164, n.º 3).",
+        "socialSecurityBody": "En el régimen simplificado, el trabajador independiente paga el {{rate}} sobre el {{serviceShare}} de los servicios (el {{goodsShare}} en ventas, restauración y hostelería), declarados cada trimestre: como mínimo {{minimum}} al mes, sobre una base de como máximo {{maxBase}} al mes (Código Contributivo, arts. 162 y 163). La calculadora reparte la facturación del año por igual entre los trimestres. En la contabilidad organizada la base mensual es una doceava parte del beneficio imponible, como mínimo {{minBase}} y como máximo {{maxBase}}. El mínimo es 1,5 × el IAS de 2026, porque la base para 2027 se fijó en octubre de 2026 (art. 163, n.º 3). La ley usa el beneficio del año anterior; la calculadora usa el del mismo año como aproximación. Tras la notificación anual puedes pedir pasar a la declaración trimestral (art. 164, n.º 3).",
         "firstYearTerm": "Primer año",
         "firstYearBody": "En una primera actividad no hay cotizaciones hasta el primer día del 12.º mes tras el inicio (Código Contributivo, art. 145): la calculadora no cuenta ninguna el primer año y cuenta el segundo año entero, como cuando empiezas en enero. Los trabajadores por cuenta ajena y los pensionistas pueden estar exentos o pagar menos; la calculadora lo deja fuera.",
         "irsTerm": "IRS",
@@ -9360,10 +9368,12 @@ self.__WM_TRANSLATIONS__.es = {
         "sourceArt28": "Portal das Finanças: CIRS, art. 28 (régimen simplificado y contabilidad organizada)",
         "sourceArt31": "Portal das Finanças: CIRS, art. 31 (coeficientes y regla del 15 %)",
         "sourceArt32": "Portal das Finanças: CIRS, art. 32 (beneficio en la contabilidad organizada)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92 (tramos, tasa adicional de solidaridad y mínimo de existencia de 2027)",
         "sourceArt68": "Portal das Finanças: CIRS, art. 68 (tramos del IRS)",
         "sourceArt70": "Portal das Finanças: CIRS, art. 70 (mínimo de existencia)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (arts. 145, 162 y 163)",
         "sourceSocialSecurityGuide": "Segurança Social: guía práctica de los trabajadores independientes",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS de 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS de 2026)",
         "reviewed": "Reglas para los ingresos de {{year}}, comprobadas el {{reviewed}}."
       }
@@ -11848,7 +11858,7 @@ self.__WM_TRANSLATIONS__.es = {
     },
     "freelancerBudget": {
       "title": "Presupuesto con Recibos Verdes: Cuánto Apartar Cada Mes",
-      "description": "Con ingresos variables, el presupuesto parte de los gastos básicos, aparta la Seguridad Social y el IRS antes de gastar y guarda un colchón para los meses flojos. Un ejemplo portugués con 6000 € por trimestre, con las cifras de 2026."
+      "description": "Con ingresos variables, el presupuesto parte de los gastos básicos, aparta la Seguridad Social y el IRS antes de gastar y guarda un colchón para los meses flojos. Un ejemplo portugués con 6000 € por trimestre, con las cifras de 2027."
     }
   },
   "learnGuideNextSteps": {

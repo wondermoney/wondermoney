@@ -569,14 +569,15 @@
       "shortName": "Abono de família",
       "subtitle": "Calcula o escalão do abono de família a partir dos rendimentos e da composição do teu agregado e vê o que cada criança traz por mês e por ano.",
       "description": "Estima o abono de família com o rendimento do agregado e a idade dos filhos: escalão, valor por criança, majorações e total mensal e anual.",
-      "pageTitle": "Simulador do abono de família 2026",
-      "pageDescription": "Estima o abono de família de 2026 com o rendimento do agregado e a idade dos filhos: escalão, valor por criança e total mensal e anual.",
+      "pageTitle": "Simulador do abono de família 2027",
+      "pageDescription": "Estima o abono de família de 2027 com o rendimento do agregado e a idade dos filhos: escalão, valor por criança e total mensal e anual.",
       "fields": {
+        "year": "Ano do primeiro pedido",
         "income": "Rendimentos anuais do agregado ({{year}})",
         "singleParent": "Só um adulto é responsável pelas crianças"
       },
       "help": {
-        "income": "A soma dos rendimentos anuais ilíquidos de todos os elementos do agregado, antes de impostos e contribuições. A Segurança Social olha para os rendimentos do ano anterior ao pedido.",
+        "income": "A soma dos rendimentos anuais ilíquidos de todos os elementos do agregado, antes de impostos e contribuições. Num primeiro pedido contam os rendimentos do ano anterior. Se já recebias abono antes de {{year}}, contam os de {{receivingYear}} e o escalão pode ser outro.",
         "singleParent": "Marca se as crianças vivem só contigo ou com um único adulto responsável. Cada criança vale então 50% a mais."
       },
       "household": {
@@ -643,7 +644,7 @@
           "bands": "O resultado compara-se com 0,5, 1, 1,7 e 2,5 vezes o IAS vezes 14. Com o IAS de {{incomeYear}}, de {{ias}}, o 1.º escalão vai até {{firstLimit}} e o 4.º até {{fourthLimit}}; acima disso, o 5.º escalão não dá abono.",
           "amounts": "Cada criança recebe o valor do escalão para a idade que tem: até 36 meses, de 37 a 72 meses ou mais de 72 meses. No 4.º escalão, a partir dos 72 meses já não há abono.",
           "secondChild": "A segunda criança e as seguintes, enquanto tiverem 36 meses ou menos, somam a majoração do quadro das majorações, mais abaixo. O valor depende de o agregado ter duas crianças ou mais de duas, e a criança mais velha é a primeira titular, por isso não conta para este aumento.",
-          "singleParent": "Numa família monoparental cada criança vale mais 50%: no 1.º escalão, até aos 36 meses, {{singleBase}} passam a {{singleTotal}}. O acréscimo aplica-se também à majoração da segunda criança.",
+          "singleParent": "Numa família monoparental cada criança vale mais 50%: no 1.º escalão, até aos 36 meses, {{singleBase}} passam a {{singleTotal}}. O acréscimo aplica-se também à majoração da segunda criança. Desde 2027, um filho adulto com deficiência que já não tem direito ao abono pode continuar no agregado sem que se perca este aumento, nas condições do artigo 8.º-A do Decreto-Lei n.º 176/2003.",
           "annual": "O abono é pago todos os meses, {{payments}} vezes num ano. Em setembro, as crianças entre os 6 e os 16 anos do 1.º escalão que estejam a estudar recebem o abono a dobrar, o que não entra nesta conta."
         },
         "labels": {
@@ -664,7 +665,7 @@
         "tableSecond": "2.º escalão",
         "tableThird": "3.º escalão",
         "tableFourth": "4.º escalão",
-        "tableNote": "Portaria n.º 60/2026/1, artigo 2.º. No 5.º escalão não há abono em nenhuma idade, e no 4.º deixa de haver acima dos 72 meses.",
+        "tableNote": "Portaria n.º 620-F/2026/1, artigo 2.º. No 5.º escalão não há abono em nenhuma idade, e no 4.º deixa de haver acima dos 72 meses.",
         "increaseTitle": "Majoração da segunda criança e seguintes",
         "increaseBody": "Só para crianças até aos 36 meses, até ao 4.º escalão, e consoante o agregado tenha duas crianças ou mais de duas. Soma-se ao valor da tabela anterior.",
         "increaseBand": "Escalão",
@@ -672,20 +673,22 @@
         "increaseMore": "Com mais de 2 crianças",
         "scopeTitle": "O que a estimativa cobre",
         "scopeSupportedTerm": "Cobre",
-        "scopeSupportedBody": "Um agregado com filhos a cargo em Portugal, com os rendimentos do ano anterior e o IAS desse ano, os valores de 2026 por escalão e idade, a majoração da segunda criança e seguintes e a de família monoparental.",
+        "scopeSupportedBody": "Um agregado com filhos a cargo em Portugal, com os rendimentos do ano anterior e o IAS desse ano, os valores de 2026 ou de 2027 por escalão e idade, a majoração da segunda criança e seguintes e a de família monoparental.",
         "scopeUnsupportedTerm": "Não cobre",
         "scopeUnsupportedBody": "A bonificação por deficiência, a garantia para a infância (com um valor de referência de {{guarantee}} num ano), o abono a dobrar de setembro, os atrasados e a relação com o rendimento social de inserção, que segue outras regras.",
         "scopePrenatalTerm": "Abono pré-natal",
-        "scopePrenatalBody": "Continua a existir em 2026, com os mesmos valores da linha até 36 meses e mais 35% numa família monoparental, mas é pago à grávida a partir da 13.ª semana de gravidez e não a uma criança, por isso não entra nesta conta.",
+        "scopePrenatalBody": "Continua a existir em 2027, com os mesmos valores da linha até 36 meses e mais 35% numa família monoparental, mas é pago à grávida a partir da 13.ª semana de gravidez e não a uma criança, por isso não entra nesta conta.",
         "scopeIncomeTerm": "Rendimentos que mudam e património",
-        "scopeIncomeBody": "Se os rendimentos mudarem durante o ano, o escalão é reavaliado; um agregado que já recebe abono é avaliado com os rendimentos de dois anos antes e o IAS desse ano, o que pode dar outro escalão. Além disso, o agregado não pode ter mais de {{patrimony}} em depósitos, ações e outros ativos financeiros.",
+        "scopeIncomeBody": "Se os rendimentos mudarem durante o ano, o escalão é reavaliado; um agregado que já recebia abono antes de {{year}} é avaliado com os rendimentos de {{receivingYear}} e o IAS desse ano, de {{receivingIas}}, o que pode dar outro escalão. Além disso, o agregado não pode ter mais de {{patrimony}} em depósitos, ações e outros ativos financeiros.",
         "sourcesTitle": "Fontes",
-        "sourceAmounts": "Portaria n.º 60/2026/1, de 5 de fevereiro, que fixa os valores de 2026 (Diário da República)",
+        "sourceAmounts2027": "Portaria n.º 620-F/2026/1, de 31 de dezembro, que fixa os valores de 2027 (Diário da República)",
+        "sourceAmounts2026": "Portaria n.º 60/2026/1, de 5 de fevereiro, que fixa os valores de 2026 (Diário da República)",
         "sourceGuide": "Guia prático do abono de família para crianças e jovens, do Instituto da Segurança Social",
         "sourceIncreases": "Guia prático das majorações do abono de família, do abono pré-natal e da bonificação por deficiência",
         "sourceBands": "Guia prático do abono de família pré-natal: os cinco escalões do rendimento de referência",
-        "sourceIas": "Portaria n.º 480-A/2025/1, de 30 de dezembro, que atualiza o IAS para 2026",
-        "sourceLaw": "Decreto-Lei n.º 176/2003, de 2 de agosto, que institui o abono de família (Diário da República)",
+        "sourceIas2027": "Portaria n.º 620-E/2026/1, de 31 de dezembro, que atualiza o IAS para 2027",
+        "sourceIas2026": "Portaria n.º 480-A/2025/1, de 30 de dezembro, que atualiza o IAS para 2026",
+        "sourceLaw": "Decreto-Lei n.º 176/2003, de 2 de agosto, que institui o abono de família, na versão em vigor: artigos 9.º, 14.º e 40.º (Diário da República)",
         "reviewed": "Revisto a {{date}}."
       },
       "nextStepHeadline": "Leva o abono ao orçamento da família",
@@ -1728,18 +1731,18 @@
         "allowanceLink": "Estimar abono de família",
         "childcareLink": "Estimar custos da creche",
         "leaveSource": "Licença parental: gov.pt",
-        "allowanceSource": "Valores do abono de 2026",
+        "allowanceSource": "Valores do abono de 2027",
         "timingSource": "Início do abono: Segurança Social",
         "childcareSource": "Creche: Portaria 198/2022",
         "nextLink": "Criar orçamento familiar no WonderMoney",
         "intro": "Planear 12 meses a partir do nascimento. Altera o exemplo e usa qualquer mês no orçamento familiar acima. Os valores ficam no teu navegador.",
-        "example": "Exemplo: janeiro–dezembro de 2026, um bebé. A família recebe 2 400 € nos meses 1–5 e 2 700 € depois; as despesas existentes são 2 210 € por mês. As compras custam 1 200 €, os essenciais 180 € por mês e a creche 350 € desde o mês 7. Assume-se abono do 3.º escalão (132,07 €) desde o mês 2, sujeito às condições de acesso.",
+        "example": "Exemplo: janeiro–dezembro de 2027, um bebé. A família recebe 2 400 € nos meses 1–5 e 2 700 € depois; as despesas existentes são 2 210 € por mês. As compras custam 1 200 €, os essenciais 180 € por mês e a creche 350 € desde o mês 7. Assume-se abono do 3.º escalão ({{amount}}) desde o mês 2, sujeito às condições de acesso.",
         "incomeHelp": "O rendimento durante a licença é o rendimento líquido de toda a família, incluindo subsídio parental e outros rendimentos, sem o abono. Substitui o rendimento habitual. São valores de planeamento, sem conversão dos dias legais de licença. Introduz o abono que esperas receber; usa 0 se não tiveres direito.",
         "costHelp": "Os essenciais incluem fraldas, alimentação, roupa e saúde. Introduz o valor da creche pago pela família, incluindo extras; usa 0 para uma vaga totalmente abrangida sem extras. Podes incluir no mês 1 as compras feitas antes do nascimento.",
         "bufferHelp": "A reserva inicial cobre o menor saldo acumulado, partindo de zero. Pressupõe que o rendimento mensal está disponível para pagar as contas desse mês; não cobre atrasos nos pagamentos nem a ordem das despesas dentro do mês.",
         "useHelp": "«Usar mês» substitui as entradas do calculador mensal pelas desse mês. As despesas ficam em Outros; podes editar as linhas depois.",
         "scope": "Planeamento por meses inteiros, com essenciais e creche constantes. O exemplo assume subsídio parental do regime geral e direito ao abono; as condições de acesso não são deduzidas do rendimento atual. Não se somam abono pré-natal, deduções fiscais, subsídios de férias e de Natal, inflação ou pagamentos em atraso ou retroativos. Atualiza os valores se as regras do ano mudarem.",
-        "sources": "Fontes oficiais verificadas em {{date}}. Os valores do abono vigoram desde 1 de janeiro de 2026; o mês inicial pressupõe um pedido nos seis meses após o nascimento. As regras de gratuitidade da creche vigoram desde 1 de setembro de 2022 e dependem da vaga e dos serviços abrangidos.",
+        "sources": "Fontes oficiais verificadas em {{date}} e, no abono, em {{allowanceDate}}. Os valores do abono vigoram desde 1 de janeiro de 2027; o mês inicial pressupõe um pedido nos seis meses após o nascimento. As regras de gratuitidade da creche vigoram desde 1 de setembro de 2022 e dependem da vaga e dos serviços abrangidos.",
         "nextBody": "Usa as estimativas abaixo para substituir os pressupostos e acompanha as despesas reais da família na app. Introduz os teus valores na app:"
       },
       "freelancer": {
@@ -1747,6 +1750,7 @@
         "plannersLabel": "Planeadores do ano",
         "intro": "Doze meses de rendimento variável em {{year}}: quanto pôr de lado para a Segurança Social e o IRS, e o colchão para os meses fracos. Os valores ficam no teu navegador.",
         "reset": "Repor exemplo dos recibos verdes",
+        "year": "Ano",
         "quarterly": "Recebimentos por trimestre",
         "fill": "Preencher os 12 meses",
         "receiptsLegend": "Recebimentos por mês (brutos, sem IVA)",
@@ -1764,6 +1768,7 @@
           "full": "23 %",
           "reduced": "11,5 %"
         },
+        "withholdingNote": "A partir de 2027, a lei ajusta os 23 % ao que recebes no ano, mas falta a portaria com as regras. Até lá, o planeador usa os 23 % de 2026.",
         "setAside": "Pôr de lado por mês",
         "socialSecurityYear": "Segurança Social em {{year}}",
         "irsYear": "IRS estimado de {{year}}",
@@ -8922,13 +8927,13 @@
       "payrollTitle": "Comparação da retenção mensal",
       "annualNote": "A retenção efetivamente paga é igual nos dois cenários. Uma diferença negativa reduz o imposto anual; o reembolso depende também do que foi retido. Opta pelo IRS Jovem na declaração anual.",
       "payrollNote": "Uma diferença negativa significa menos retenção e mais salário líquido, com a mesma Segurança Social. Pede à entidade empregadora a aplicação do IRS Jovem e indica o ano de rendimentos. É um adiantamento, não a poupança no imposto anual.",
-      "guideTitle": "IRS Jovem em 2026",
-      "eligibility": "Até 35 anos a 31 de dezembro e nos primeiros dez anos de rendimentos que contam: isenção de 100% no ano 1, 75% nos anos 2–4, 50% nos anos 5–7 e 25% nos anos 8–10. A própria isenção tem o limite de {{cap}} por titular em 2026 (55 × IAS). A primeira opção não reinicia a contagem dos anos.",
+      "guideTitle": "IRS Jovem em 2026 e 2027",
+      "eligibility": "Até 35 anos a 31 de dezembro e nos primeiros dez anos de rendimentos que contam: isenção de 100% no ano 1, 75% nos anos 2–4, 50% nos anos 5–7 e 25% nos anos 8–10. A própria isenção tem o limite de {{cap}} por titular para os rendimentos de 2026 e de {{cap2027}} para os de 2027 (55 × IAS). A primeira opção não reinicia a contagem dos anos.",
       "annualMethod": "Liquidação anual: o rendimento isento continua a determinar a taxa média (arts. 12.º-B e 22.º). Deduz a dedução específica da categoria A à parte não isenta, até ao valor dessa parte. Aplica a taxa do rendimento coletável mais o isento apenas ao coletável; depois aplicam-se as deduções à coleta. Na tributação conjunta, inclui ambos os titulares antes do divisor dois. Abrangido aqui: residentes no continente com apenas categoria A, rendimentos de 2026 declarados em 2027.",
-      "payrollMethod": "Salário: determina a taxa efetiva de retenção sobre a remuneração total, arredondada a duas casas decimais em percentagem, e aplica-a à parte não isenta. A isenção por remuneração completa tem o limite de {{monthlyCap}} (55 × IAS ÷ 14); a retenção final arredonda para o euro inferior. Os subsídios de férias e de Natal têm retenção autónoma, também proporcionalmente em duodécimos. Abrangido aqui: salário regular da categoria A de uma entidade em 2026, com as tabelas da região escolhida; ficam de fora remunerações irregulares, várias entidades e o ajuste excecional de novembro.",
+      "payrollMethod": "Salário: determina a taxa efetiva de retenção sobre a remuneração total, arredondada a duas casas decimais em percentagem, e aplica-a à parte não isenta. A isenção por remuneração completa tem o limite de {{monthlyCap}} em 2026 e de {{monthlyCap2027}} em 2027 (55 × IAS ÷ 14); a retenção final arredonda para o euro inferior. Os subsídios de férias e de Natal têm retenção autónoma, também proporcionalmente em duodécimos. Abrangido aqui: salário regular da categoria A de uma entidade em 2026, com as tabelas da região escolhida; ficam de fora remunerações irregulares, várias entidades e o ajuste excecional de novembro. A calculadora fica em 2026 até saírem as tabelas de retenção de 2027.",
       "annualExample": "Exemplo: 25 anos, 5.º ano de rendimentos, {{gross}} brutos e {{ss}} de Segurança Social, sem dependentes nem deduções à coleta. Isenção: {{exempt}}; dedução específica: {{specific}}; coletável: {{taxable}}. A taxa determina-se sobre {{progression}}. O IRS anual é {{young}}, face a {{standard}} sem IRS Jovem.",
       "payrollExample": "Exemplo: 25 anos, 2.º ano de rendimentos, solteiro, sem dependentes, continente, salário bruto de {{gross}} × 14 e sem subsídio de alimentação. A retenção mensal normal é {{standard}}. A taxa efetiva de {{rate}} aplica-se a {{taxable}} após a isenção de 75%: a retenção com IRS Jovem é {{young}} após arredondar para baixo; o líquido é {{net}}. A Segurança Social mantém-se em {{ss}}.",
-      "reviewed": "Regras verificadas em {{date}}. Fontes: CIRS, instruções de retenção e folheto IRS Jovem da AT, e portaria do IAS de 2026.",
+      "reviewed": "Regras verificadas em {{date}} e limite de 2027 em {{date2027}}. Fontes: CIRS, instruções de retenção e folheto IRS Jovem da AT, e portarias do IAS de 2026 e 2027.",
       "appLink": "Planear a diferença no WonderMoney"
     },
     "cryptoTax": {
@@ -9259,6 +9264,7 @@
       "nextStepDescription": "Nos recibos verdes, o rendimento muda de mês para mês. Põe o IRS, a Segurança Social e o contabilista num orçamento do WonderMoney e vê o que sobra em cada mês.",
       "nextStepCta": "Planear o orçamento de independente",
       "fields": {
+        "incomeYear": "Ano dos rendimentos",
         "revenue": "Faturação anual, sem IVA",
         "activity": "Atividade",
         "expenses": "Despesas da atividade no e-fatura",
@@ -9337,6 +9343,8 @@
           "irs": "IRS",
           "socialSecurity": "Segurança Social"
         },
+        "incomeYearTerm": "Ano dos rendimentos",
+        "incomeYearBody": "A calculadora usa as regras do ano que escolheres. Este guia mostra as de {{year}}. Para os rendimentos de 2026 contam os escalões desse ano, o IAS de {{ias2026}}, a taxa adicional de solidariedade acima de {{surchargeFrom2026}} e uma base para a Segurança Social de no máximo {{maxBase2026}} por mês.",
         "coefficientTerm": "Coeficiente",
         "coefficientBody": "O regime simplificado tributa uma parte fixa da faturação (CIRS, art. 31.º, n.º 1): {{coefficient}} nas profissões da tabela do art. 151.º, {{services}} nos outros serviços e {{sales}} nas vendas de mercadorias e nos serviços de restauração e hotelaria. No ano de início de atividade e no seguinte, os coeficientes de {{coefficient}} e {{services}} descem 50% e 25% (n.º 10), se nesse ano não tiveres também rendimentos de trabalho dependente ou pensões. A redução não se aplica se tiveres cessado uma atividade há menos de cinco anos (n.º 11); a calculadora assume que não foi o caso.",
         "contributionsTerm": "Contribuições acima de 10%",
@@ -9346,7 +9354,7 @@
         "organisedTerm": "Contabilidade organizada",
         "organisedBody": "Na contabilidade organizada (CIRS, arts. 28.º e 32.º) o lucro tributável é a faturação menos as despesas documentadas, aqui num tratamento simplificado: sem depreciações nem outros ajustamentos. Os honorários do contabilista também são despesa da atividade, por isso saem do lucro. Podes optar por ela na declaração de início de atividade ou até ao fim de março, para esse ano.",
         "socialSecurityTerm": "Segurança Social",
-        "socialSecurityBody": "No regime simplificado, o trabalhador independente paga {{rate}} sobre {{serviceShare}} dos serviços ({{goodsShare}} nas vendas, restauração e hotelaria), declarados em cada trimestre: no mínimo {{minimum}} por mês, sobre uma base de no máximo {{maxBase}} por mês (Código Contributivo, arts. 162.º e 163.º). A calculadora reparte a faturação do ano por igual pelos trimestres. Na contabilidade organizada a base mensal é um duodécimo do lucro tributável, no mínimo {{minBase}} (1,5 × IAS) e no máximo {{maxBase}}. A lei usa o lucro do ano anterior; a calculadora usa o do próprio ano como aproximação. Depois da notificação anual podes pedir para passar à declaração trimestral (art. 164.º, n.º 3).",
+        "socialSecurityBody": "No regime simplificado, o trabalhador independente paga {{rate}} sobre {{serviceShare}} dos serviços ({{goodsShare}} nas vendas, restauração e hotelaria), declarados em cada trimestre: no mínimo {{minimum}} por mês, sobre uma base de no máximo {{maxBase}} por mês (Código Contributivo, arts. 162.º e 163.º). A calculadora reparte a faturação do ano por igual pelos trimestres. Na contabilidade organizada a base mensal é um duodécimo do lucro tributável, no mínimo {{minBase}} e no máximo {{maxBase}}. O mínimo é 1,5 × o IAS de 2026, porque a base para 2027 foi fixada em outubro de 2026 (art. 163.º, n.º 3). A lei usa o lucro do ano anterior; a calculadora usa o do próprio ano como aproximação. Depois da notificação anual podes pedir para passar à declaração trimestral (art. 164.º, n.º 3).",
         "firstYearTerm": "Primeiro ano",
         "firstYearBody": "Numa primeira atividade, não há contribuições até ao primeiro dia do 12.º mês depois do início (Código Contributivo, art. 145.º): a calculadora não conta nenhuma no primeiro ano e conta o segundo ano inteiro, como quando começas em janeiro. Trabalhadores por conta de outrem e pensionistas podem estar isentos ou pagar menos; a calculadora deixa isso de fora.",
         "irsTerm": "IRS",
@@ -9360,10 +9368,12 @@
         "sourceArt28": "Portal das Finanças: CIRS, art. 28.º (regime simplificado e contabilidade organizada)",
         "sourceArt31": "Portal das Finanças: CIRS, art. 31.º (coeficientes e regra dos 15%)",
         "sourceArt32": "Portal das Finanças: CIRS, art. 32.º (lucro na contabilidade organizada)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92.º (escalões, taxa adicional de solidariedade e mínimo de existência de 2027)",
         "sourceArt68": "Portal das Finanças: CIRS, art. 68.º (escalões do IRS)",
         "sourceArt70": "Portal das Finanças: CIRS, art. 70.º (mínimo de existência)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (arts. 145.º, 162.º e 163.º)",
         "sourceSocialSecurityGuide": "Segurança Social: guia prático dos trabalhadores independentes",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS de 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS de 2026)",
         "reviewed": "Regras para os rendimentos de {{year}}, confirmadas a {{reviewed}}."
       }
@@ -11848,7 +11858,7 @@
     },
     "freelancerBudget": {
       "title": "Orçamento com Recibos Verdes: Quanto Pôr de Lado Todos os Meses",
-      "description": "Com rendimento variável, o orçamento começa pelas despesas de base, reserva a Segurança Social e o IRS antes de gastar e guarda um colchão para os meses fracos. Um exemplo com 6 000 € por trimestre, com os valores de 2026."
+      "description": "Com rendimento variável, o orçamento começa pelas despesas de base, reserva a Segurança Social e o IRS antes de gastar e guarda um colchão para os meses fracos. Um exemplo com 6 000 € por trimestre, com os valores de 2027."
     }
   },
   "learnGuideNextSteps": {

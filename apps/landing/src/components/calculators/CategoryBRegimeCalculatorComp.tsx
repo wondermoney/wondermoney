@@ -4,6 +4,7 @@ import { ToggleGroup } from "@/components/ui/toggleGroup";
 import {
   CATEGORY_B_ACTIVITIES,
   CATEGORY_B_COEFFICIENTS_BP,
+  CATEGORY_B_INCOME_YEARS,
   CATEGORY_B_MAX_AMOUNT,
   CATEGORY_B_REGIME_EXAMPLE,
   CATEGORY_B_RULES,
@@ -60,6 +61,15 @@ function CategoryBRegimeCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <div className="space-y-2">
+          <p id="categoryB-incomeYear-label" className="text-sm font-medium text-foreground">{t(k("fields.incomeYear"))}</p>
+          <ToggleGroup
+            ariaLabelledBy="categoryB-incomeYear-label"
+            value={input.incomeYear}
+            onChange={(incomeYear) => update("incomeYear", incomeYear)}
+            options={CATEGORY_B_INCOME_YEARS.map((year) => ({ value: year, label: String(year) }))}
+          />
+        </div>
         <CalculatorInput
           id="categoryB-revenue"
           label={t(k("fields.revenue"))}
@@ -170,7 +180,7 @@ function RegimeResult({ result, input, euro, coefficient }: {
       base: coefficient(CATEGORY_B_COEFFICIENTS_BP[input.activity]),
     })] : []),
     ...(result.contributionsDeferred ? [t(k("result.notes.firstYear"))] : []),
-    ...(result.aboveSimplifiedLimit ? [t(k("result.notes.aboveLimit"), { limit: euro(CATEGORY_B_RULES.simplifiedLimitCents, 0) })] : []),
+    ...(result.aboveSimplifiedLimit ? [t(k("result.notes.aboveLimit"), { limit: euro(CATEGORY_B_RULES[input.incomeYear].simplifiedLimitCents, 0) })] : []),
   ];
 
   return (
