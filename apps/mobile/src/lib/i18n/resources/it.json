@@ -3979,7 +3979,7 @@
       "helper": "Modifica l'assegnazione pianificata dentro WonderMoney. Non avvia mai un bonifico bancario",
       "amount": "Importo",
       "amountHint": "Inserisci un importo positivo in {{currency}}. L'unità minima è {{amount}}",
-      "note": { "add": "Aggiungi una nota", "label": "Nota", "hint": "Tutti i membri della famiglia che vedono questo obiettivo possono leggere la nota" },
+      "note": { "add": "Aggiungi una nota", "label": "Nota", "hint": "Tutti i membri della famiglia che vedono questo obiettivo possono leggere la nota", "tooLong": "Al massimo {{max}} caratteri. Questa nota ne ha {{length}}" },
       "assign": "Assegna all'obiettivo",
       "move-out": "Sposta fuori dall'obiettivo",
       "working": "Aggiornamento della riserva",
