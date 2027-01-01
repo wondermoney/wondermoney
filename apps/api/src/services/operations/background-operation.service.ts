@@ -445,7 +445,7 @@ class BackgroundOperationService {
 
   async resetRetryableQueueing(correlationId: string, transaction?: EntityManager) {
     const em = transaction ?? DI.em;
-    const connection = em.getConnection() as unknown as { execute: (query: string, params: unknown[], method: 'all', context: unknown) => Promise<unknown> };
+    const connection: { execute: (query: string, params: unknown[], method: 'all', context: unknown) => Promise<unknown> } = em.getConnection();
     const rows = await connection.execute(
       `UPDATE background_operation SET status = 'queued', queue_job_id = NULL, stage = 'account.auto-sync.requisition:queueing', error_code = NULL, finished_at = NULL, queued_at = NOW(), updated_at = NOW() WHERE correlation_id = ? AND deleted_at IS NULL AND retryable = TRUE AND queue_job_id IS NULL AND status IN ('queued', 'needs_action') AND (stage IS NULL OR stage NOT LIKE 'recovery:%') RETURNING background_operation_key`,
       [correlationId],
@@ -463,7 +463,7 @@ class BackgroundOperationService {
   }
 
   private async executeIn<Row = Record<string, unknown>>(em: EntityManager, sql: string, params: unknown[]): Promise<Row[]> {
-    const connection = em.getConnection() as unknown as { execute: (query: string, params: unknown[], method: 'all', context: unknown) => Promise<unknown> };
+    const connection: { execute: (query: string, params: unknown[], method: 'all', context: unknown) => Promise<unknown> } = em.getConnection();
     const rows = await connection.execute(sql, params, 'all', em.getTransactionContext());
     return Array.isArray(rows) ? rows as Row[] : [];
   }

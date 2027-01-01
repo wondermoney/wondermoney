@@ -1,5 +1,3 @@
-import type { AxiosError } from "axios";
-
 /** Rank: owner > admin > member > viewer. `lib/household/permissions.ts` holds the rules. */
 export type HouseholdRole = "admin" | "member" | "owner" | "viewer";
 
@@ -67,9 +65,6 @@ export interface UpdateHouseholdMemberRoleResponse {
   member: HouseholdMember;
 }
 
-export interface HouseholdErrorBody {
-  code?: string;
-  message?: string;
+export interface HouseholdDeleteClient {
+  delete(url: string): Promise<unknown>;
 }
-
-export type HouseholdApiError = AxiosError<HouseholdErrorBody>;

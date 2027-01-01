@@ -61,7 +61,7 @@ describe("the build's daily snapshot step", () => {
     };
     const results = await runDailySnapshots({
       env: { LANDING_DAILY_SNAPSHOTS: "1", LANDING_SNAPSHOT_FETCH_FAIL: "1" },
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       jobs: [job],
       log,
     });

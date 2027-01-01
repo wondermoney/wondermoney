@@ -439,9 +439,9 @@ export function NetWorthRoute() {
       onRetryTimeline={() => void daily.refetch()}
       onRetryLoans={() => void loans.refetch()}
       onRetryCreditCards={() => void creditCards.refetch()}
-      onViewHistory={() => router.push('/net-worth/history' as unknown as Href)}
+      onViewHistory={() => router.push('/net-worth/history')}
       layout={dashboardLayout.layout}
-      onCustomize={() => router.push('/home/customize' as Href)}
+      onCustomize={() => router.push('/home/customize')}
       sections={sections}
       state={state}
       today={today}

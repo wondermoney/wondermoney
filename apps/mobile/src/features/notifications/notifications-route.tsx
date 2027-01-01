@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -45,7 +45,7 @@ export function NotificationsRoute() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/more' as unknown as Href)
+    else router.replace('/more')
   }
 
   const applyPatch = async (patch: NotificationPreferencePatch) => {

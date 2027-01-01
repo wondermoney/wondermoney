@@ -6,16 +6,16 @@ import {
 } from "@tanstack/react-query";
 
 import api from "../api";
+import type { ApiError } from "../errors";
 import { householdQueryKeys } from "./queryKeys";
 import type {
   Household,
-  HouseholdApiError,
   HouseholdResponse,
 } from "./types";
 import { normalizeHousehold } from "./useHousehold";
 
-export interface HouseholdTransferClient {
-  post: <T>(url: string, body: unknown) => Promise<{ data: T }>;
+interface HouseholdTransferClient {
+  post: (url: string, body: unknown) => Promise<{ data: HouseholdResponse }>;
 }
 
 /** Makes `appuserKey` the owner; the caller (the owner) becomes an admin. */
@@ -23,19 +23,17 @@ export async function transferHouseholdOwnership(
   appuserKey: number,
   apiClient: HouseholdTransferClient = api,
 ): Promise<Household> {
-  const { data } = await apiClient.post<HouseholdResponse>(
+  const { data } = await apiClient.post(
     "/v1/household/transfer-ownership",
     { appuserKey },
   );
   return normalizeHousehold(data);
 }
 
-type HouseholdCache = Pick<QueryClient, "invalidateQueries" | "setQueryData">;
-
 export function getTransferHouseholdOwnershipMutationOptions(
-  queryClient: HouseholdCache,
+  queryClient: Pick<QueryClient, "invalidateQueries" | "setQueryData">,
   apiClient: HouseholdTransferClient = api,
-): UseMutationOptions<Household, HouseholdApiError, number> {
+): UseMutationOptions<Household, ApiError, number> {
   return {
     mutationFn: (appuserKey) =>
       transferHouseholdOwnership(appuserKey, apiClient),

@@ -19,12 +19,6 @@ const dateFormatOptions = {
   year: "numeric",
 } as const;
 
-interface PortfolioHoldingLotsProps {
-  currency: string;
-  financialAssetKey: number;
-  portfolioId: string;
-}
-
 /**
  * The purchase lots behind a holding. Under FIFO each buy is its own row and a sale closes the
  * oldest ones; under average cost every open unit is one pooled position. The figures are the
@@ -34,7 +28,7 @@ export function PortfolioHoldingLots({
   currency,
   financialAssetKey,
   portfolioId,
-}: PortfolioHoldingLotsProps) {
+}: { currency: string; financialAssetKey: number; portfolioId: string }) {
   const t = useTranslations();
   const locale = useLocale();
   const query = usePortfolioHoldingLots(portfolioId, financialAssetKey);

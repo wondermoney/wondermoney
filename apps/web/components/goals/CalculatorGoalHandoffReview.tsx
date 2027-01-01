@@ -57,13 +57,9 @@ const GOAL_NOTES: Partial<
   investment_goal: "assumedReturnNote",
 };
 
-interface CalculatorGoalHandoffReviewProps {
-  readonly handoff: CalculatorGoalHandoffPayload;
-}
-
 export function CalculatorGoalHandoffReview({
   handoff,
-}: CalculatorGoalHandoffReviewProps) {
+}: { readonly handoff: CalculatorGoalHandoffPayload }) {
   const t = useTranslations();
   const locale = useLocale();
   const { finish, result } = useCalculatorHandoffReview();

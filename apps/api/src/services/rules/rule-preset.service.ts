@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { getRulePreset, matchRulePreset, RULE_PRESETS, type RulePreset, type RulePresetSignals } from '@wondermoney/shared';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection } from '@entity/EnableBankingConnection';
@@ -11,7 +12,6 @@ import { NotFoundError } from '@utils/errors';
 
 import type { ExportedRule } from './rule-export.schema';
 import { importRules, parseImportFile, type RuleImportResult, type RuleImportUnresolved } from './rule-import.service';
-import type { Actor } from './rule.service';
 
 /**
  * Locale rule presets (`@wondermoney/shared`'s `rule-presets`): short lists of well-known
@@ -101,7 +101,7 @@ function summarize(preset: RulePreset, ruleNames: Set<string>): RulePresetSummar
  * of their own bank connections and their currency. The client's locale comes first in the
  * language; its region and the device region count as countries after the bank's.
  */
-async function presetSignals(em: EntityManager, actor: Actor, locale: RulePresetLocale): Promise<RulePresetSignals> {
+async function presetSignals(em: EntityManager, actor: TenantContext, locale: RulePresetLocale): Promise<RulePresetSignals> {
   const [appuser, connections] = await Promise.all([
     em.findOne(Appuser, { appuserKey: actor.appuserKey }, { fields: ['currencyKey', 'language'] }),
     em.find(
@@ -121,7 +121,7 @@ async function presetSignals(em: EntityManager, actor: Actor, locale: RulePreset
 }
 
 /** Every preset with its rule count and how much of it the household has, plus the one to offer. */
-export async function listRulePresets(em: EntityManager, actor: Actor, locale: RulePresetLocale = {}): Promise<RulePresetList> {
+export async function listRulePresets(em: EntityManager, actor: TenantContext, locale: RulePresetLocale = {}): Promise<RulePresetList> {
   const [ruleNames, signals] = await Promise.all([householdRuleNames(em, actor.tenantKey), presetSignals(em, actor, locale)]);
   return {
     presets: RULE_PRESETS.map((preset) => summarize(preset, ruleNames)),
@@ -129,11 +129,11 @@ export async function listRulePresets(em: EntityManager, actor: Actor, locale: R
   };
 }
 
-const dryRun = (em: EntityManager, actor: Actor, preset: RulePreset): Promise<RuleImportResult> =>
+const dryRun = (em: EntityManager, actor: TenantContext, preset: RulePreset): Promise<RuleImportResult> =>
   importRules(em, actor, preset, { confirm: false, createCategories: false, dryRun: true, mode: 'append' });
 
 /** The preset's full contents and, rule by rule, what installing it now would do. Writes nothing. */
-export async function previewRulePreset(em: EntityManager, actor: Actor, code: string): Promise<RulePresetPreview> {
+export async function previewRulePreset(em: EntityManager, actor: TenantContext, code: string): Promise<RulePresetPreview> {
   const preset = findPreset(code);
   const file = parseImportFile(preset);
   const [plan, ruleNames] = await Promise.all([dryRun(em, actor, preset), householdRuleNames(em, actor.tenantKey)]);
@@ -151,7 +151,7 @@ export async function previewRulePreset(em: EntityManager, actor: Actor, code: s
 }
 
 /** Append the preset's rules the household does not have yet. Installing again adds nothing. */
-export async function installRulePreset(em: EntityManager, actor: Actor, code: string): Promise<RulePresetInstallResult> {
+export async function installRulePreset(em: EntityManager, actor: TenantContext, code: string): Promise<RulePresetInstallResult> {
   const preset = findPreset(code);
   const result = await importRules(em, actor, preset, { confirm: false, createCategories: false, dryRun: false, mode: 'append' });
   return {

@@ -759,7 +759,7 @@ describe('GoalDetailScreen', () => {
       expect(view.getAllByRole('button', { name: /^Undo funding/ })).toHaveLength(1)
       await fireEvent.press(view.getByRole('button', { name: 'Undo funding of $20.00' }))
       expect(alert).toHaveBeenCalledWith('Undo this funding?', "The goal gets $20.00 back. The transaction itself doesn't change", expect.any(Array))
-      const confirm = alert.mock.calls[0][2]![1]!
+      const confirm = alert.mock.calls[0][2]![1]
       handlers.pendingCheck.mockReturnValue(true)
       await act(async () => { confirm.onPress?.() })
       expect(handlers.undo).not.toHaveBeenCalled()

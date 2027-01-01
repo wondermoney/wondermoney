@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -10,7 +10,7 @@ import { themeTokens } from '@/theme/tokens'
 import { type ExampleVisitSource, startExampleVisit } from './example-visit'
 import { useHasAccounts } from './use-has-accounts'
 
-export const EXAMPLE_PATH = '/example' as Href
+export const EXAMPLE_PATH = '/example'
 
 /**
  * "Look around with example data" (web's `ExampleDataOption`): the quiet way on for someone not

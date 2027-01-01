@@ -14,7 +14,7 @@ import {
 import { transactionFixture } from './test-fixtures'
 import { mapTransactions } from './transactions-view-model'
 
-const row = (overrides: Partial<typeof transactionFixture> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, ...overrides }] })[0]!
+const row = (overrides: Partial<typeof transactionFixture> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, ...overrides }] })[0]
 const refund = (overrides: Partial<typeof transactionFixture> = {}) => row({ transactionKey: 90, settlementAmount: 20, appuserSettlementAmount: 20, transactionTypeKey: { name: 'credit' }, ...overrides })
 const expense = (overrides: Partial<typeof transactionFixture> = {}) => row({ transactionKey: 41, settlementAmount: -50, appuserSettlementAmount: -50, ...overrides })
 

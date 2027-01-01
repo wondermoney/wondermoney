@@ -47,7 +47,7 @@ export function fuelCostExample(): FuelCostInput {
 
 /** The newest price of a fuel, in euro per litre. */
 export function latestFuelPrice(fuel: FuelType, rows: readonly FuelPriceRow[] = FUEL_PRICES): number {
-  return rows[rows.length - 1][COLUMN[fuel]] as number;
+  return rows[rows.length - 1][COLUMN[fuel]];
 }
 
 export type FuelPriceSummary = {
@@ -69,8 +69,8 @@ export function fuelPriceSummaries(rows: readonly FuelPriceRow[] = FUEL_PRICES):
   const last = rows[rows.length - 1];
   const before = rows[rows.length - 2];
   return FUEL_TYPES.map((fuel) => {
-    const price = last[COLUMN[fuel]] as number;
-    const previous = before[COLUMN[fuel]] as number;
+    const price = last[COLUMN[fuel]];
+    const previous = before[COLUMN[fuel]];
     return {
       fuel,
       date: last[0],

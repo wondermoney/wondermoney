@@ -84,7 +84,7 @@ it("warns, without blocking the figure, when a fixed-term contract passes the ar
   fireEvent.change(screen.getByRole("spinbutton", { name: "Monthly seniority supplements (diuturnidades)" }), { target: { value: "0" } });
   const start = screen.getByLabelText("Contract start date");
   const end = screen.getByLabelText("Termination date");
-  const kind = screen.getByLabelText("Kind of term") as HTMLSelectElement;
+  const kind = screen.getByLabelText<HTMLSelectElement>("Kind of term");
   expect(kind.value).toBe("certain");
   const euros = (amount: number) => new Intl.NumberFormat("en", { style: "currency", currency: "EUR" }).format(amount);
 
@@ -112,7 +112,7 @@ it("warns, without blocking the figure, when a fixed-term contract passes the ar
   expect(screen.getByText(/signed before 1 October 2019 keeps the earlier limits \(art\. 11\(4\) of Lei n\.º 93\/2019\): at most 6 years/)).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Calculate as a dismissal on a permanent contract" }));
-  expect((screen.getByLabelText("Type of termination") as HTMLSelectElement).value).toBe("permanent");
+  expect(screen.getByLabelText<HTMLSelectElement>("Type of termination").value).toBe("permanent");
   expect(screen.queryByText("This contract may count as open-ended")).toBeNull();
   expect(screen.queryByLabelText("Kind of term")).toBeNull();
 });

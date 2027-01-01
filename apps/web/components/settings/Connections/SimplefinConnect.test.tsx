@@ -192,7 +192,7 @@ test("shows the server's own message for a refusal without a known code", async 
   const alert = await screen.findByRole("alert");
   assert.equal(alert.textContent, "This setup token was already used.");
   assert.equal(
-    (screen.getByLabelText(m["token-label"]) as HTMLTextAreaElement).value,
+    screen.getByLabelText<HTMLTextAreaElement>(m["token-label"]).value,
     "",
   );
 });

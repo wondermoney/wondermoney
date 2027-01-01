@@ -70,6 +70,6 @@ export async function rereadForSync(em: Lookup & { refresh(entity: Account, opti
 
 /** Where a sync finds an account. A connection just written on the entity is its key alone. */
 function placeOf({ accountId, bankConnectionKey, deletedAt, enableBankingConnectionKey }: Account): string {
-  const connection = bankConnectionKey as number | undefined | { bankConnectionKey: number };
+  const connection: number | undefined | { bankConnectionKey: number } = bankConnectionKey;
   return JSON.stringify([accountId ?? null, (typeof connection === 'number' ? connection : connection?.bankConnectionKey) ?? null, enableBankingConnectionKey?.enableBankingConnectionKey ?? null, deletedAt != null]);
 }

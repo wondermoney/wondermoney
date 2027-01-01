@@ -50,7 +50,7 @@ export function detectCadence(dates: Date[]): null | { cadence: RecurringCadence
   if (dates.length < 2) return null;
 
   const sortedDates = [...dates].sort((a, b) => a.getTime() - b.getTime());
-  const deltas = [] as number[];
+  const deltas: number[] = [];
   for (let i = 1; i < sortedDates.length; i += 1) {
     const currentDate = sortedDates[i];
     const previousDate = sortedDates[i - 1];

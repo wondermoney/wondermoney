@@ -88,7 +88,7 @@ it('reads a list anew: a read that began earlier neither answers nor counts as a
   await waitFor(() => expect(answers).toHaveLength(2))
   answers.at(-1)!('new')
   expect(await now).toBe('new')
-  answers[0]!('older')
+  answers[0]('older')
   await Promise.resolve()
   expect(client.getQueryData(['list'])).toBe('new')
   client.clear()
@@ -120,7 +120,7 @@ it('reads a list anew once the connection is back, also when the page renders me
 describe('reading a list at once', () => {
   let client: QueryClient
   let answers: ((value: string) => void)[]
-  const answer = (index: number, value: string) => { answers[index]!(value) }
+  const answer = (index: number, value: string) => { answers[index](value) }
   const query = { queryKey: ['list'], queryFn: () => new Promise<string>((resolve) => { answers.push(resolve) }) }
   const asked = (times: number) => waitFor(() => expect(answers).toHaveLength(times))
   const shown = () => client.getQueryData(['list'])
@@ -174,8 +174,8 @@ describe('reading a list at once', () => {
     answer(0, 'older')
     expect(await now).toBe('older')
     await waitFor(() => expect(pageAnswers).toHaveLength(2))
-    pageAnswers[0]!('stopped')
-    pageAnswers[1]!('newest')
+    pageAnswers[0]('stopped')
+    pageAnswers[1]('newest')
     await waitFor(() => expect(shown()).toBe('newest'))
     close()
   })

@@ -1,4 +1,4 @@
-import { type Href, usePathname, useRouter } from 'expo-router'
+import { usePathname, useRouter } from 'expo-router'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -43,7 +43,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
           onDismiss={() => setJoinScope(undefined)}
           onFollow={(path) => {
             setDestination(path)
-            router.replace(path as Href)
+            router.replace(path)
           }}
         />
       ) : null}

@@ -196,7 +196,7 @@ export type TimelineSide = 'moneyIn' | 'moneyOut' | 'due'
 export function peakDay(days: readonly TimelineDay[], side: TimelineSide): number {
   let best = -1
   days.forEach((day, index) => {
-    if (day[side] > (best < 0 ? 0 : days[best]![side])) best = index
+    if (day[side] > (best < 0 ? 0 : days[best][side])) best = index
   })
   return best
 }

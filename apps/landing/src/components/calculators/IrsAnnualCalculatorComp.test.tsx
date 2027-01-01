@@ -140,7 +140,7 @@ it("says plainly when the year has no joint return", async () => {
 
 it("keeps the single-holder form as the default", () => {
   render(<IrsAnnualCalculatorComp locale="en" />);
-  expect((screen.getByRole("radio", { name: /One person/ }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: /One person/ }).checked).toBe(true);
   expect(screen.getByRole("spinbutton", { name: "Gross annual income" })).toBeTruthy();
   expect(screen.queryByText("One joint return")).toBeNull();
   expect(example.ok && screen.getByText(money(example.result.balanceCents), { selector: "#irsAnnual-balance" })).toBeTruthy();

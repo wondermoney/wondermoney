@@ -83,7 +83,7 @@ async function open(url: string) {
     'goals/index': page('Goals'),
     'goals/[goalId]': GoalDetailRoute,
   }, { initialUrl: '/' })
-  await act(async () => router.push(url as '/'))
+  await act(async () => router.push(url))
   expect(view.getPathname()).toBe(url)
   return view
 }

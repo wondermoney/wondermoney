@@ -464,7 +464,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
               {(asset.cell as (info: any) => React.ReactNode)(info)}
             </div>
           ),
-        } as ColumnDef<PortfolioHolding, any>,
+        },
         columnHelper.accessor("allocation", {
           header: () => right(t("weight")),
           cell: (info) =>

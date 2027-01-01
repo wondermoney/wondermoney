@@ -36,7 +36,7 @@ export function findCreatedAccount<Account extends { accountKey: number }>(
   const created = (after ?? []).filter(
     (account) => !known.has(account.accountKey),
   );
-  return created.length === 1 ? created[0]! : null;
+  return created.length === 1 ? created[0] : null;
 }
 
 /** Where a new manual account leads: its own page, which offers its first transactions. */

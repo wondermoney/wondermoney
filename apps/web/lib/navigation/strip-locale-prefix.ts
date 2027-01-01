@@ -25,7 +25,7 @@ export function stripLocalePrefix(path: string): string {
   if (!match) return path;
 
   const [, first, rest] = match;
-  if (!(routing.locales as readonly string[]).includes(first!)) return path;
+  if (!(routing.locales as readonly string[]).includes(first)) return path;
 
   // "/en" -> "/", "/en/settings" -> "/settings", "/en?tab=x" -> "/?tab=x"
   if (!rest) return "/";

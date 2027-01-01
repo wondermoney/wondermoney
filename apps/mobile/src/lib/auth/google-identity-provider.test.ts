@@ -8,7 +8,7 @@ const googlePort = () => ({
     type: 'success',
     data: { idToken: 'google-id-token', user: {}, scopes: [], serverAuthCode: null },
   })),
-}) as unknown as GooglePort & { configure: jest.Mock; checkPlayServices: jest.Mock; presentExplicitSignIn: jest.Mock }
+}) as GooglePort & { configure: jest.Mock; checkPlayServices: jest.Mock; presentExplicitSignIn: jest.Mock }
 
 const nonce = async () => ({ raw: 'raw-nonce', hashed: 'hashed-nonce' })
 

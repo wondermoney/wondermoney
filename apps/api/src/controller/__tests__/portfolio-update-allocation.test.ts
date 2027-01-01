@@ -9,7 +9,7 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock('@app/validators/parser', () => ({
-  zParse: vi.fn(((_schema: ZodType, req: unknown) => Promise.resolve(req)) as Parameters<typeof vi.fn>[0]),
+  zParse: vi.fn(((_schema: ZodType, req: unknown) => Promise.resolve(req))),
 }));
 
 vi.mock('../../app.js', () => ({

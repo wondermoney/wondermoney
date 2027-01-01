@@ -14,7 +14,7 @@ test("incomes are sent to the budget they name, each with the income it replaces
       calls.push({ url, body });
       return { data: { incomes: [] } };
     },
-  } as unknown as BudgetAddIncomesClient;
+  } as BudgetAddIncomesClient;
   const incomes = [
     {
       amount: 1234.56,

@@ -109,13 +109,13 @@ test("signs in with a passkey and goes straight to the app, with no MFA step", a
   fireEvent.click(passkeyButton()!);
 
   await waitFor(() => assert.equal(assign.mock.calls.length, 1));
-  assert.deepEqual(authClient.signIn.passkey.mock.calls[0]![0], {
+  assert.deepEqual(authClient.signIn.passkey.mock.calls[0][0], {
     autoFill: false,
   });
   // Provisioned like any other sign-in, then on to `next`, not to /auth/mfa.
-  assert.equal(apiPost.mock.calls[0]![0], "/v1/auth/callback");
+  assert.equal(apiPost.mock.calls[0][0], "/v1/auth/callback");
   assert.equal(
-    new URL(String(assign.mock.calls[0]![0])).pathname,
+    new URL(String(assign.mock.calls[0][0])).pathname,
     "/en/budgets",
   );
   // A passkey sign-in is not followed by the offer to add a passkey.
@@ -159,7 +159,7 @@ test("a passkey the server rejects says so and stays on the login page", async (
 
   await waitFor(() => assert.equal(toastError.mock.calls.length, 1));
   assert.equal(
-    toastError.mock.calls[0]![0],
+    toastError.mock.calls[0][0],
     enMessages["passkeys-sign-in-error"],
   );
   assert.equal(assign.mock.calls.length, 0);
@@ -177,7 +177,7 @@ test("offers saved passkeys from the email field when the browser supports autof
   assert.match(email.getAttribute("autocomplete") ?? "", /\bwebauthn\b/);
   // Picking a passkey from the suggestions resolves the waiting request and signs in.
   await waitFor(() => assert.equal(assign.mock.calls.length, 1));
-  assert.deepEqual(authClient.signIn.passkey.mock.calls[0]![0], {
+  assert.deepEqual(authClient.signIn.passkey.mock.calls[0][0], {
     autoFill: true,
   });
 });

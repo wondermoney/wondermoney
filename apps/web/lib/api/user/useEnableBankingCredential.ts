@@ -6,9 +6,9 @@ import {
   useQueryClient,
   type UseQueryOptions,
 } from "@tanstack/react-query";
-import type { AxiosError } from "axios";
 
-import api from "../api";
+import api, { type GetClient } from "../api";
+import type { ApiError } from "../errors";
 
 /**
  * BYOK Enable Banking credential — the user's own Enable Banking application
@@ -86,21 +86,10 @@ interface SensitiveRequestConfig {
   headers: { "x-totp-code": string };
 }
 
-export interface EnableBankingCredentialErrorBody {
-  code?: string;
-  message?: string;
-}
-
-export type EnableBankingCredentialApiError =
-  AxiosError<EnableBankingCredentialErrorBody>;
 
 export const enableBankingCredentialQueryKeys = {
   all: ["enable-banking-credential"] as const,
 };
-
-export interface EnableBankingCredentialGetClient {
-  get: <T>(url: string) => Promise<{ data: T }>;
-}
 
 export interface EnableBankingCredentialPostClient {
   post: <T>(
@@ -120,9 +109,9 @@ const sensitiveHeaders = (
   input.totpCode ? { headers: { "x-totp-code": input.totpCode } } : undefined;
 
 export async function getEnableBankingCredential(
-  apiClient: EnableBankingCredentialGetClient = api,
+  apiClient: GetClient<EnableBankingCredentialResponse> = api,
 ): Promise<EnableBankingCredentialResponse> {
-  const { data } = await apiClient.get<EnableBankingCredentialResponse>(
+  const { data } = await apiClient.get(
     "/v1/user/enable-banking-credential",
   );
   return data;
@@ -134,7 +123,7 @@ export default function useEnableBankingCredential<
   options?: Omit<
     UseQueryOptions<
       EnableBankingCredentialResponse,
-      EnableBankingCredentialApiError,
+      ApiError,
       R
     >,
     "queryKey" | "queryFn"
@@ -166,7 +155,7 @@ export function getSaveEnableBankingCredentialMutationOptions(
   apiClient: EnableBankingCredentialPostClient = api,
 ): UseMutationOptions<
   SaveEnableBankingCredentialResponse,
-  EnableBankingCredentialApiError,
+  ApiError,
   SaveEnableBankingCredentialInput & SensitiveRequestInput
 > {
   return {
@@ -206,7 +195,7 @@ export function useCreateEnableBankingCertificate() {
   const queryClient = useQueryClient();
   return useMutation<
     EnableBankingCertificate,
-    EnableBankingCredentialApiError,
+    ApiError,
     SensitiveRequestInput
   >({
     mutationFn: (input) => createEnableBankingCertificate(input),
@@ -263,7 +252,7 @@ export function useActivateEnableBankingCredential() {
   const queryClient = useQueryClient();
   return useMutation<
     EnableBankingCredential,
-    EnableBankingCredentialApiError,
+    ApiError,
     ActivateEnableBankingCredentialInput
   >({
     mutationFn: (input) => activateEnableBankingCredential(input),
@@ -291,7 +280,7 @@ export function getDeleteEnableBankingCredentialMutationOptions(
   apiClient: EnableBankingCredentialDeleteClient = api,
 ): UseMutationOptions<
   unknown,
-  EnableBankingCredentialApiError,
+  ApiError,
   SensitiveRequestInput
 > {
   return {

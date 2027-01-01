@@ -34,7 +34,7 @@ export function classifyCreatePortfolioTransactionFailure(error: unknown): Creat
 }
 
 /** A symbol without its exchange: what was picked may name one ("AAPL.US") that the list leaves out. */
-const listing = (symbol: string) => symbol.trim().split('.')[0]!.toUpperCase()
+const listing = (symbol: string) => symbol.trim().split('.')[0].toUpperCase()
 
 export function useCreatePortfolioTransaction(portfolioId: number) {
   const { runtime, blockAccess } = useProductRuntime()

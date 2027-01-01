@@ -191,13 +191,13 @@ test("each balance is the one before it plus the transaction", () => {
     .filter((text) => /€/.test(text))
     .map((text) => Number(text.replace(/[€,]/g, "").replace("\u2212", "-")));
   const rows = Array.from({ length: money.length / 2 }, (_, i) => ({
-    amount: money[i * 2]!,
-    balance: money[i * 2 + 1]!,
+    amount: money[i * 2],
+    balance: money[i * 2 + 1],
   }));
   assert.equal(rows.length, 5);
   rows.slice(0, -1).forEach((row, i) => {
     assert.equal(
-      Math.round((rows[i + 1]!.balance + row.amount) * 100),
+      Math.round((rows[i + 1].balance + row.amount) * 100),
       Math.round(row.balance * 100),
     );
   });

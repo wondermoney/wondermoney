@@ -83,7 +83,7 @@ describe("tool page structured data", () => {
 			expect(dataset.dateModified).toBe(TOOL_DATASETS[routeId as (typeof DATASET_TOOLS)[number]].dateModified)
 			expect(dataset.isAccessibleForFree).toBe(true)
 			// One creator per source the page names, each a person or an organization.
-			const creators = (Array.isArray(dataset.creator) ? dataset.creator : [dataset.creator]) as Node[]
+			const creators = (Array.isArray(dataset.creator) ? dataset.creator : [dataset.creator])
 			expect(creators.length).toBeGreaterThan(0)
 			for (const creator of creators) {
 				expect(creator.name).toEqual(expect.any(String))
@@ -207,7 +207,7 @@ function landingTitles(locale: (typeof SUPPORTED_LANGS)[number]): Array<[string,
 	const lp = getTranslations(locale)<Record<string, unknown>>("lp", { returnObjects: true })
 	return Object.entries(lp).flatMap(([namespace, node]) => {
 		const title = (node as Record<string, unknown> | null)?.metaTitle
-		return typeof title === "string" ? [[namespace, title] as [string, string]] : []
+		return typeof title === "string" ? [[namespace, title]] : []
 	})
 }
 

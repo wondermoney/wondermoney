@@ -182,7 +182,7 @@ test("overview planned total matches detail child-category total for QA budget v
 
   const expectedDetailPlannedTotal = 1903.31;
   const monthlyIncome = 3600;
-  const overviewTotals = calculatePlannedAndSpentValue(rows as any, "EUR");
+  const overviewTotals = calculatePlannedAndSpentValue(rows, "EUR");
 
   assert.equal(
     Math.round(getBudgetRowMonthlyBudgetedTotal(rows) * 100) / 100,
@@ -229,7 +229,7 @@ test("a parent row plans what its children plan per month, yearly items spread o
     child(5, "FUEL", 120, "MONTHLY"),
   ] as Parameters<typeof convertBudgetTemplatesIntoRows>[0]);
 
-  const parent = rows[0]!;
+  const parent = rows[0];
   assert.equal(Math.round(parent.budgeted * 100) / 100, 283.33);
   assert.equal(
     Math.round(getBudgetRowMonthlyBudgetedTotal(rows) * 100) / 100,
@@ -333,27 +333,27 @@ test("the API's rollover fields reach the rows, and a parent keeps its subcatego
   ]);
 
   const [parent] = rows;
-  assert.equal(parent!.rolledOver, 15);
-  assert.equal(parent!.rolloverEnabled, true);
-  assert.equal(parent!.rolloverIncomplete, true);
+  assert.equal(parent.rolledOver, 15);
+  assert.equal(parent.rolloverEnabled, true);
+  assert.equal(parent.rolloverIncomplete, true);
   assert.deepEqual(
-    parent!.subRows.map((child) => [child.rolledOver, getMonthlyAvailableValue(child)]),
+    parent.subRows.map((child) => [child.rolledOver, getMonthlyAvailableValue(child)]),
     [
       [40, 240],
       [-25, 80],
     ],
   );
-  assert.equal(getMonthlyAvailableValue(parent!), 315);
+  assert.equal(getMonthlyAvailableValue(parent), 315);
 });
 
 test("rows from an endpoint without rollover fields carry nothing", () => {
   const [row] = convertBudgetTemplatesIntoRows([
     apiCategory({ category_budgeted_amount: 50 }),
   ]);
-  assert.equal(row!.rolledOver, 0);
-  assert.equal(row!.adjustment, 0);
-  assert.equal(row!.rolloverEnabled, false);
-  assert.equal(row!.rolloverIncomplete, false);
+  assert.equal(row.rolledOver, 0);
+  assert.equal(row.adjustment, 0);
+  assert.equal(row.rolloverEnabled, false);
+  assert.equal(row.rolloverIncomplete, false);
 });
 
 test("month totals keep the plan as planned and measure remaining against plan plus carry", () => {

@@ -84,7 +84,7 @@ function tokenize(text: string): Token[] {
       flush();
       tokens.push({
         type: 'operator',
-        value: char === UNICODE_MINUS ? '-' : (char as Operator),
+        value: char === UNICODE_MINUS ? '-' : char,
       });
     } else {
       operand += char;

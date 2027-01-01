@@ -56,7 +56,7 @@ export function ManualTransactionRoute() {
     router.replace({
       pathname: '/accounts/[accountId]/transactions',
       params: { accountId: String(frozen.accountId) },
-    } as Href)
+    })
   }
 
   // The account can arrive after the write. A stale list, a closed account or lost
@@ -82,8 +82,8 @@ export function ManualTransactionRoute() {
 
   // Setup was replaced when the account was saved. Android Back and Close both
   // leave the account intact and its first-entry options available.
-  const accountPath = initialAccountId ? `/accounts/${initialAccountId}` : '/accounts'
-  const returnTo = (fromOnboarding ? accountPath : `${accountPath}/transactions`) as Href
+  const accountPath = initialAccountId ? `/accounts/${initialAccountId}` as const : '/accounts'
+  const returnTo: Href = fromOnboarding ? accountPath : `${accountPath}/transactions`
   useEffect(() => {
     if (!fromOnboarding || !focused) return
     const back = BackHandler.addEventListener('hardwareBackPress', () => {

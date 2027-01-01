@@ -190,7 +190,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('tool calls running beside a wr
       .send(calls.map((call, id) => ({ id, jsonrpc: '2.0', method: 'tools/call', params: { arguments: call.input, name: call.name } })));
     expect(response.status).toBe(200);
     // A batch of one is answered with one object.
-    const answers = [response.body].flat() as { id: number; result: { content: { text: string }[]; isError?: boolean; structuredContent: Record<string, unknown> } }[];
+    const answers: { id: number; result: { content: { text: string }[]; isError?: boolean; structuredContent: Record<string, unknown> } }[] = [response.body].flat();
     return calls.map((_, id) => {
       const result = answers.find((answer) => answer.id === id)?.result;
       return !result || result.isError ? { failed: result?.content[0]?.text ?? 'no answer' } : result.structuredContent;

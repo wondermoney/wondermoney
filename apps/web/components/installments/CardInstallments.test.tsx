@@ -282,7 +282,7 @@ describe("CardInstallments", () => {
 
     const dialog = screen.getByRole("dialog");
     assert.equal(
-      (within(dialog).getByLabelText(/Description/) as HTMLInputElement).value,
+      within(dialog).getByLabelText<HTMLInputElement>(/Description/).value,
       "Sofa shop",
     );
     assert.match(

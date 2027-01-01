@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * The decision behind `scripts/assert-local-db.mjs`: may a `package.json` database script run
  * against the target the environment resolves to? The script loads `.env` (`loadDotenv`), calls
@@ -37,7 +39,7 @@ const MIKRO_ORM_TARGET_KEYS = ['MIKRO_ORM_CLIENT_URL', 'MIKRO_ORM_HOST', 'MIKRO_
 export interface LocalDbGuardInput {
   /** The script name, for the messages. */
   readonly command: string;
-  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly env: ConfigurationSource;
   /** A local-only fixture/test command: refuses any remote target, never overridable. */
   readonly localOnly?: boolean;
   /** A writing (not dropping) command: a remote target is allowed with `ALLOW_REMOTE_DB=1`. */
@@ -58,7 +60,7 @@ export interface LocalHttpUrlGuardInput {
 
 export interface LocalPsqlEnvGuardInput {
   readonly command: string;
-  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly env: ConfigurationSource;
 }
 
 export function isLocalDbHost(host: string): boolean {

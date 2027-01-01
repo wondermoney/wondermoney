@@ -383,7 +383,7 @@ describe('createCatalogueCapture', () => {
     const sink = vi.fn();
     const onRejected = vi.fn();
     const capture = createCatalogueCapture(FIXTURE, 'web', sink, onRejected);
-    const untyped = capture as unknown as (
+    const untyped = capture as (
       event: string,
       properties?: Record<string, unknown>,
     ) => void;

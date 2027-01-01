@@ -5,8 +5,6 @@ import { TransactionEnrichmentStatus } from '@entity/TransactionEnrichment';
 
 import { stampTransactionEnrichmentOutcome } from '../transaction-enrichment-outcome.service';
 
-type OutcomeDeps = NonNullable<Parameters<typeof stampTransactionEnrichmentOutcome>[3]>;
-
 function enrichmentRow(overrides: Record<string, unknown> = {}) {
   return {
     categorySuggestionKey: { categoryKey: 12 },
@@ -72,7 +70,7 @@ describe('stampTransactionEnrichmentOutcome', () => {
     const em = { findOne, isInTransaction: () => false } as unknown as EntityManager;
     const logger = { warn: vi.fn() };
 
-    await expect(stampTransactionEnrichmentOutcome(em, 900, 12, { logger: logger as unknown as OutcomeDeps['logger'] })).resolves.toBeUndefined();
+    await expect(stampTransactionEnrichmentOutcome(em, 900, 12, { logger })).resolves.toBeUndefined();
     expect(logger.warn).toHaveBeenCalled();
   });
 

@@ -72,20 +72,20 @@ test("a server render never claims a time zone", () => {
 });
 
 test("a browser render sends the viewer's own calendar", () => {
-  const runtime = globalThis as { window?: unknown };
+  const runtime: { window?: unknown } = globalThis;
   runtime.window = {};
   try {
     const resolved = resolveViewerTimeZone();
     assert.equal(typeof resolved, "string");
     assert.equal(resolved, Intl.DateTimeFormat().resolvedOptions().timeZone);
-    assert.equal(isSupportedTimeZone(resolved as string), true);
+    assert.equal(isSupportedTimeZone(resolved), true);
   } finally {
     delete runtime.window;
   }
 });
 
 test("a browser whose Intl cannot name a zone falls back to omitting", () => {
-  const runtime = globalThis as { window?: unknown };
+  const runtime: { window?: unknown } = globalThis;
   const realIntl = globalThis.Intl;
   runtime.window = {};
   try {

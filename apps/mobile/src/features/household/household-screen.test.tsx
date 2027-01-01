@@ -166,7 +166,7 @@ describe('HouseholdScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: t('household.actions.menuFor', { name: 'Ada' }) }))
     await fireEvent.press(view.getByRole('menuitem', { name: t('household.actions.transferOwnership') }))
     const cancels = view.getAllByRole('button', { name: t('common.cancel') })
-    await fireEvent.press(cancels[cancels.length - 1]!)
+    await fireEvent.press(cancels[cancels.length - 1])
     expect(onTransferOwnership).not.toHaveBeenCalled()
   })
 

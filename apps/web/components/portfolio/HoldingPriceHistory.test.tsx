@@ -132,8 +132,8 @@ test("edits a manual price, keeping its saved note", async () => {
   state.save.mockResolvedValue({});
   mount();
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-  assert.equal((screen.getByLabelText("Note (optional)") as HTMLInputElement).value, "manual note");
-  assert.equal((screen.getByLabelText("Price (USD)") as HTMLInputElement).value, "12");
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Note (optional)").value, "manual note");
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Price (USD)").value, "12");
   fireEvent.change(screen.getByLabelText("Price (USD)"), { target: { value: "14.75" } });
   fireEvent.click(screen.getByRole("button", { name: "Save price" }));
   await waitFor(() => assert.equal(state.save.mock.calls.length, 1));
@@ -145,8 +145,8 @@ test("clears the previous day's price when changing to a date without an overrid
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-01-03" } });
 
-  assert.equal((screen.getByLabelText("Price (USD)") as HTMLInputElement).value, "");
-  assert.equal((screen.getByRole("button", { name: "Save price" }) as HTMLButtonElement).disabled, true);
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Price (USD)").value, "");
+  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Save price" }).disabled, true);
   assert.equal(state.save.mock.calls.length, 0);
 });
 
@@ -169,7 +169,7 @@ test("keeps the form open with the server error; demo read-only blocks another s
   fireEvent.click(screen.getByRole("button", { name: "Save price" }));
   assert.equal((await screen.findByRole("alert")).textContent, "Read only");
   assert.ok(screen.getByText(messages["holding-price-demo-readonly"]));
-  assert.equal((screen.getByRole("button", { name: "Save price" }) as HTMLButtonElement).disabled, true);
+  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Save price" }).disabled, true);
 });
 
 test("offers no price form for a security without a currency", () => {

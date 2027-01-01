@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Category } from '@entity/Category';
 import { Rule } from '@entity/Rule';
@@ -20,7 +21,7 @@ import {
   type RulesExportFile,
 } from './rule-export.schema';
 import { namesAMerchant, type RuleAction, type RuleCondition, UNCATEGORIZED } from './rule-schema';
-import { type Actor, merchantKeysOf } from './rule.service';
+import { merchantKeysOf } from './rule.service';
 
 interface ActionLookups {
   categoryById: Map<number, Category>;
@@ -44,7 +45,7 @@ interface ConditionLookups {
  * A rule that cannot be represented at all (every value resolved away, or a reference to a row
  * that no longer exists) is left out rather than exported broken.
  */
-export async function exportRules(em: EntityManager, actor: Actor): Promise<RulesExportFile> {
+export async function exportRules(em: EntityManager, actor: TenantContext): Promise<RulesExportFile> {
   const tenant = getRef(em, Tenant, actor.tenantKey);
   const [rules, categories, accounts, tags] = await Promise.all([
     em.find(Rule, { deletedAt: null, tenantKey: tenant }, { orderBy: { position: 'asc', ruleKey: 'asc' } }),

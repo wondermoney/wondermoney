@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -101,10 +101,10 @@ export function AccountsRoute() {
       members={members}
       writeAccess={access}
       onConnectBank={() => router.push(connectBankHref('add_account'))}
-      onCreateAccount={() => router.push('/accounts/create' as Href)}
-      onCreateTransaction={() => router.push('/accounts/transactions/create' as Href)}
-      onImportTransactions={importAvailable ? () => router.push((query.data?.accounts.length === 0 ? '/accounts/create?then=import' : '/accounts/transactions/import') as Href) : undefined}
-      onEditAccount={(accountId) => router.push({ pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountId) } } as unknown as Href)}
+      onCreateAccount={() => router.push('/accounts/create')}
+      onCreateTransaction={() => router.push('/accounts/transactions/create')}
+      onImportTransactions={importAvailable ? () => router.push(query.data?.accounts.length === 0 ? '/accounts/create?then=import' : '/accounts/transactions/import') : undefined}
+      onEditAccount={(accountId) => router.push({ pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountId) } })}
       onLogout={signOut}
       onRefresh={async () => {
         void members.refetch()
@@ -115,9 +115,9 @@ export function AccountsRoute() {
       onSelectAccount={(accountId) => router.push({
         pathname: '/accounts/[accountId]',
         params: { accountId: String(accountId) },
-      } as unknown as Href)}
+      })}
       onTimeframeChange={setTimeframe}
-      onViewTransactions={() => router.push('/accounts/transactions' as Href)}
+      onViewTransactions={() => router.push('/accounts/transactions')}
       state={state}
       today={today}
     />

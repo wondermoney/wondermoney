@@ -1,5 +1,7 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { mockReq } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({ csv: vi.fn(), report: vi.fn() }));
 
@@ -14,7 +16,7 @@ vi.mock('@validators/parser', () => ({
 import { getMonthComparisonReport, getMonthComparisonReportCsv } from '../monthComparison';
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
-  ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } }) as unknown as Request;
+  mockReq({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71, currencyKey: { code: 'EUR' } } });
 
 const makeResponse = () => ({ json: vi.fn(), send: vi.fn(), setHeader: vi.fn() });
 

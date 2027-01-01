@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -19,8 +19,7 @@ export function usePortfolioDividendIncome(portfolioId: number | null) {
   const valid = portfolioId !== null && isValidPortfolioId(portfolioId)
   const query = useQuery({
     queryKey: portfolioDividendIncomeKey(runtime.epochId, valid ? portfolioId : 0),
-    queryFn: () => runtime.apiClient.read(createPortfolioDividendIncomeEndpoint(portfolioId!)),
-    enabled: valid,
+    queryFn: valid ? () => runtime.apiClient.read(createPortfolioDividendIncomeEndpoint(portfolioId)) : skipToken,
     ...conservativePortfolioQueryOptions,
   })
   const errors = useMemo(() => [query.error], [query.error])

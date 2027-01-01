@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -145,9 +145,9 @@ test("says the feedback was not sent when the API fails, and keeps the message",
   assert.equal(screen.queryByText(enMessages["feedback-thank-you"]), null);
   assert.equal(
     (
-      screen.getByPlaceholderText(
+      screen.getByPlaceholderText<HTMLTextAreaElement>(
         enMessages["feedback-placeholder"],
-      ) as HTMLTextAreaElement
+      )
     ).value,
     "The chart is wrong",
   );

@@ -170,7 +170,7 @@ export type RuleSuggestionDto = z.infer<typeof ruleSuggestionSchema>
  */
 export function parseRuleSuggestion(body: unknown): RuleSuggestionDto | null {
   if (typeof body !== 'object' || body === null || !('ruleSuggestion' in body)) return null
-  const parsed = ruleSuggestionSchema.safeParse((body as { ruleSuggestion: unknown }).ruleSuggestion)
+  const parsed = ruleSuggestionSchema.safeParse(body.ruleSuggestion)
   return parsed.success ? parsed.data : null
 }
 

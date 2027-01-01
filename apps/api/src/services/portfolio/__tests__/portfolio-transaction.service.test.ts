@@ -144,7 +144,7 @@ describe('portfolio transaction service', () => {
       });
       return Promise.resolve(rows);
     });
-    const persistMock = vi.fn();
+    const persistMock = vi.fn<(entity: unknown) => void>();
     const createMock = vi.fn();
     const populateMock = vi.fn().mockResolvedValue(undefined);
     const executeMock = vi.fn().mockResolvedValue(undefined);
@@ -227,7 +227,7 @@ describe('portfolio transaction service', () => {
       unitPrice: 100,
     });
 
-    const persisted = (persistMock.mock.calls as unknown[][]).map(([entity]) => entity).find((entity) => entity instanceof FinancialTransaction);
+    const persisted = persistMock.mock.calls.map(([entity]) => entity).find((entity) => entity instanceof FinancialTransaction);
     expect(persisted).toMatchObject({ feeAmount: 2.5, feeCurrencyKey: currency });
   });
 
@@ -344,7 +344,7 @@ describe('portfolio transaction service', () => {
     expect(populateMock).toHaveBeenCalledWith(savingsCertificateAsset, ['financialAssetTypeKey']);
     expect(flushMock).toHaveBeenCalled();
     expect(persistMock).toHaveBeenCalledWith(expect.any(FinancialTransaction));
-    const persistedEntities: unknown[] = persistMock.mock.calls.map(([entity]) => entity as unknown);
+    const persistedEntities: unknown[] = persistMock.mock.calls.map(([entity]) => entity);
     const persistedDetail = persistedEntities.find(
       (entity): entity is CertificadoAforroSubscriptionDetail => entity instanceof CertificadoAforroSubscriptionDetail,
     );
@@ -497,7 +497,7 @@ describe('portfolio transaction service', () => {
     const transactional = vi.fn(async (callback: (entityManager: typeof DI.em) => Promise<void>) => callback(explicitEm));
     explicitEm.transactional = transactional as typeof explicitEm.transactional;
     const globalFindOne = vi.fn(() => { throw new Error('global entity manager used'); });
-    DI.em.findOne = globalFindOne as typeof DI.em.findOne;
+    DI.em.findOne = globalFindOne;
 
     await createTransaction(appuser, {
       assetSymbol: 'AAPL',

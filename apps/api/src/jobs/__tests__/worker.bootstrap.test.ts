@@ -152,7 +152,7 @@ describe('worker startup bootstrap', () => {
     const startWorkerHealthServer = vi.fn();
     const stop = vi.fn().mockResolvedValue(undefined);
     const createWorkerMock = vi.fn(() => ({ start: vi.fn(), stop }));
-    const exitMock = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as unknown as typeof process.exit);
+    const exitMock = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as typeof process.exit);
 
     vi.resetModules();
     vi.doMock('@sentry/node', () => ({ captureException, close }));

@@ -369,7 +369,7 @@ export function useInfiniteTransactions(
     queryKey: ["accounts-transactions-infinite", params],
     queryFn: ({ pageParam }: { pageParam?: string }) =>
       getTransactions({ ...params, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: undefined,
     // `?? undefined` and not `?? null`: react-query stops paging on a nullish
     // cursor, and an older API omits the field entirely — both mean "no more".
     getNextPageParam: (lastPage: GetTransactionsResponse) =>

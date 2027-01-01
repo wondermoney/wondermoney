@@ -28,7 +28,6 @@ const password = 'correct horse battery staple';
 const androidFingerprint = Array.from({ length: 32 }, (_, index) => (index * 7 + 16).toString(16).toUpperCase().padStart(2, '0')).join(':');
 const totpSecret = 'passkey-test-totp-secret';
 
-type MemoryDB = Record<string, Row[]>;
 type Row = Record<string, unknown>;
 
 // Documentation addresses (RFC 5737), as the API stamps the client's into `x-wondermoney-client-ip`.
@@ -61,7 +60,7 @@ class Jar {
 }
 
 function fixture({ androidCertFingerprints: fingerprints = [] }: { androidCertFingerprints?: string[] } = {}) {
-  const db: MemoryDB = { account: [], passkey: [], session: [], twoFactor: [], user: [], verification: [] };
+  const db: Record<string, Row[]> = { account: [], passkey: [], session: [], twoFactor: [], user: [], verification: [] };
   const auth = betterAuth({
     // Better Auth turns these off under NODE_ENV=test; keep the production checks on.
     advanced: { disableCSRFCheck: false, disableOriginCheck: false },

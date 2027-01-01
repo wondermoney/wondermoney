@@ -379,7 +379,7 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
                 }
                 throw error;
               }
-            }) as typeof adapter.create;
+            });
             return { context: { context: { adapter: { ...adapter, create } } } };
           }),
           matcher: isAcceptedConsent,

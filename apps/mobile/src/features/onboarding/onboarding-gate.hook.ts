@@ -1,4 +1,4 @@
-import { type Href, usePathname, useRouter } from 'expo-router'
+import { usePathname, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -58,7 +58,7 @@ export function useOnboardingGate(deferForJoin = false): OnboardingGateView {
       // sign-in below still runs.
       if (!isOnboardingBankConnectPath(pathname) && lastAction.current !== 'pushed') {
         lastAction.current = 'pushed'
-        router.replace('/onboarding' as Href)
+        router.replace('/onboarding')
       }
     } else {
       lastAction.current = 'dismissed'
@@ -69,7 +69,7 @@ export function useOnboardingGate(deferForJoin = false): OnboardingGateView {
     returnChecked.current = true
     const returnTo = server === null ? null : takeReturnAfterSignIn(runtime.principalId, server)
     // Already on the picker (opened before the sign-in finished): don't stack it on itself.
-    if (returnTo && !isOnboardingBankConnectPath(pathname)) router.push(returnTo as Href)
+    if (returnTo && !isOnboardingBankConnectPath(pathname)) router.push(returnTo)
   }, [bootstrap.data, bootstrap.isAccessTransition, bootstrap.isLoading, deferForJoin, pathname, router, runtime, server])
 
   const onboarding = bootstrap.data?.onboarding

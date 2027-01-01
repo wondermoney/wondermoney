@@ -131,9 +131,9 @@ test("asks for the password of a protected export and sends it with the check", 
   // The password does not linger in the form.
   assert.equal(
     (
-      screen.getByLabelText(
+      screen.getByLabelText<HTMLInputElement>(
         enCommon["privacy-data-restore-password"],
-      ) as HTMLInputElement
+      )
     ).value,
     "",
   );

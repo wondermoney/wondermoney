@@ -97,7 +97,7 @@ for (const [name, lost] of [
 
     assert.equal(await save(), "saved");
     const [first, second] = keys();
-    assert.match(first!, /^[\w-]{16,100}$/);
+    assert.match(first, /^[\w-]{16,100}$/);
     assert.equal(second, first);
 
     // Confirmed: the same thing again is a save of its own.

@@ -23,7 +23,7 @@ test("the viewer's calendar is sent with the report request", () => {
   const filters = buildReportFilters(PERIOD, "Europe/Madrid");
 
   assert.equal(filters.timezone, "Europe/Madrid");
-  assert.equal(isSupportedTimeZone(filters.timezone as string), true);
+  assert.equal(isSupportedTimeZone(filters.timezone), true);
 });
 
 test("the Madrid August case reaches the API as August", () => {

@@ -310,7 +310,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
                 className="gap-2"
                 disabled={isReconnectingThisRow}
                 onClick={() =>
-                  onReconnectClick(requisition as EnableBankingRequisition)
+                  onReconnectClick(requisition)
                 }
               >
                 {isReconnectingThisRow ? (

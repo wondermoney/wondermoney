@@ -102,7 +102,7 @@ export default function IncomePage() {
   const incomes = useWatch({
     control: methods.control,
     name: "incomes",
-  }) as IncomeData["incomes"];
+  });
   const totalAnnualIncome = calculateAnnualIncome(incomes);
 
   const averageMonthlyIncome = calculateAverageMonthlyIncome(incomes);

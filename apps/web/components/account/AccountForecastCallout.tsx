@@ -8,11 +8,6 @@ import type { ForecastSeries } from "@/lib/api/account/useAccountForecast";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
-interface AccountForecastCalloutProps {
-  days: number;
-  series: ForecastSeries;
-}
-
 /**
  * The lowest projected balance in the window, beside the balance chart.
  *
@@ -22,7 +17,7 @@ interface AccountForecastCalloutProps {
 export default function AccountForecastCallout({
   days,
   series,
-}: AccountForecastCalloutProps) {
+}: { days: number; series: ForecastSeries }) {
   const t = useTranslations();
   const formatShortDate = useFormatShortDate();
 

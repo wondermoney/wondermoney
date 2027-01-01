@@ -5,7 +5,6 @@ import { test } from "vitest";
 import { emailNotificationPreferenceQueryKeys } from "../queryKeys";
 import type { EmailNotificationPreferencesResponse } from "../types";
 import {
-  type EmailNotificationPreferencesGetClient,
   getEmailNotificationPreferences,
 } from "../useEmailNotificationPreferences";
 import {
@@ -48,7 +47,7 @@ test("loads preferences through the injectable GET client", async () => {
       urls.push(url);
       return { data: response };
     },
-  } as EmailNotificationPreferencesGetClient;
+  };
 
   assert.equal(await getEmailNotificationPreferences(client), response);
   assert.deepEqual(urls, ["/v1/user/me/email-notification-preferences"]);

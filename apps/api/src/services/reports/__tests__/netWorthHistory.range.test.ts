@@ -127,7 +127,7 @@ describe('net worth history report months on the viewer\'s calendar', () => {
       [since, since, seeded.account.accountKey],
     );
     const report = async (filters: Record<string, unknown>) =>
-      (await getNetWorthHistoryReport({ filters, tenant: seeded.tenant, user: seeded.appuser } as unknown as ReportServiceInput)).data;
+      (await getNetWorthHistoryReport({ filters, tenant: seeded.tenant, user: seeded.appuser } as ReportServiceInput)).data;
     return {
       add: (date: string, balance: number, { amount = -1, status = 'BOOKED' }: { amount?: number; status?: 'BOOKED' | 'PENDING' } = {}) =>
         addTransaction(em, seeded, { amount, appuserCurrencyBalance: balance, date: new Date(date), status }),

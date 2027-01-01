@@ -412,7 +412,7 @@ describe('analytics outbox worker', () => {
     const nativeDelete = vi.fn().mockResolvedValue(0);
 
     await expect(handleAnalyticsOutboxJob({
-      em: { ...harness.em, nativeDelete } as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      em: { ...harness.em, nativeDelete },
       env: { ANALYTICS_OUTBOX_MODE: 'off' },
       logger: harness.logger,
       posthogClient: harness.posthog,

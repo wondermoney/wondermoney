@@ -119,12 +119,12 @@ test.each([
 });
 
 test("a correction starts from the value as it is stored", () => {
-  const stored = {
+  const stored: ManualAssetValuation = {
     manualAssetValuationKey: 9,
     date: "2026-05-01",
     note: null,
     value: 184_000.1234,
-  } as ManualAssetValuation;
+  };
   renderDrawer(stored, { currency: "JPY" });
   const value = screen.getByLabelText<HTMLInputElement>(new RegExp(m.valuation.value));
   assert.equal(value.value, "184000.1234");

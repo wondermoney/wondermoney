@@ -1,4 +1,4 @@
-type Env = Readonly<Record<string, string | undefined>>;
+import type { ConfigurationSource } from '@config/configuration';
 
 /**
  * The `pg` startup `options` for a connection that starts every transaction at READ COMMITTED,
@@ -24,7 +24,7 @@ type Env = Readonly<Record<string, string | undefined>>;
  * string win over explicit ones, so a `DATABASE_URL` with `?options=` in its query would replace
  * all of this; `config/database-target.ts` refuses such a URL for that reason.
  */
-export function readCommittedStartupOptions(extra?: string, env: Env = process.env): string {
+export function readCommittedStartupOptions(extra?: string, env: ConfigurationSource = process.env): string {
   return [env['PGOPTIONS'], extra, '-c default_transaction_isolation=read\\ committed']
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part))

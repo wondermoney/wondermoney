@@ -112,18 +112,18 @@ describe.each([['own', own], ['built-in', builtIn]] as const)('a category called
 
   it('on a transaction, among the latest ones and on a recurring payment', async () => {
     const [transaction] = mapTransactions({ transactions: [{ ...transactionFixture, appuserTransactionCategories: [category] }] })
-    expect(translateCategoryName(transaction!.category!, t, transaction!.categoryIsSystem)).toBe(shown)
-    const latest = await show(<LatestTransactionRow locale="pt-PT" row={transaction!} />)
+    expect(translateCategoryName(transaction.category!, t, transaction.categoryIsSystem)).toBe(shown)
+    const latest = await show(<LatestTransactionRow locale="pt-PT" row={transaction} />)
     expect(latest.getByText(shown)).toBeOnTheScreen()
     const [recurring] = mapRecurringItems({ items: [{ ...recurringItemFixture, category }] })
-    expect(translateCategoryName(recurring!.categoryName!, t, recurring!.categoryIsSystem)).toBe(shown)
+    expect(translateCategoryName(recurring.categoryName!, t, recurring.categoryIsSystem)).toBe(shown)
   })
 
   it('in the spending list and as Home\'s top category', async () => {
     const [row] = mapCategorySpending([{ ...category, amount: 12, currency: 'EUR', numTransactions: 1, childCategory: [] }] as never, 1)
-    const list = await show(<CategorySpendingList currency="EUR" locale="pt-PT" rows={[row!]} />)
+    const list = await show(<CategorySpendingList currency="EUR" locale="pt-PT" rows={[row]} />)
     expect(list.getByText(shown)).toBeOnTheScreen()
-    const home = await show(<InsightsSection fallbackCurrency="EUR" locale="pt-PT" onNavigate={jest.fn()} state={{ status: 'loaded', data: { fallback: row!, insights: [] } }} />)
+    const home = await show(<InsightsSection fallbackCurrency="EUR" locale="pt-PT" onNavigate={jest.fn()} state={{ status: 'loaded', data: { fallback: row, insights: [] } }} />)
     expect(home.getByText(new RegExp(shown))).toBeOnTheScreen()
   })
 

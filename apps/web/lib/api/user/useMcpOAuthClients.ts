@@ -18,15 +18,10 @@ export interface McpOAuthClient {
   scopes: string[];
 }
 
-interface McpOAuthClientsApiClient {
-  delete: typeof api.delete;
-  get: typeof api.get;
-}
-
 export const MCP_OAUTH_CLIENTS_KEY = ["user", "mcp-clients"] as const;
 
 export async function listMcpOAuthClients(
-  apiClient: McpOAuthClientsApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<McpOAuthClient[]> {
   const { data } = await apiClient.get<{ clients: McpOAuthClient[] }>(
     "/v1/user/mcp-clients",
@@ -36,7 +31,7 @@ export async function listMcpOAuthClients(
 
 export async function revokeMcpOAuthClient(
   clientId: string,
-  apiClient: McpOAuthClientsApiClient = api,
+  apiClient: Pick<typeof api, "delete"> = api,
 ): Promise<void> {
   await apiClient.delete(
     `/v1/user/mcp-clients/${encodeURIComponent(clientId)}`,

@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import type { EntityData } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -79,7 +81,7 @@ describe('an amount edited between the balance and the transactions of a bank sy
         requisition: { getRequisitionById: () => Promise.resolve({ accounts: [at.listed ?? accountId], institution_id: 'BANK', status: 'LN' }) },
       });
       const target = connectionRef(connection.enableBankingConnectionKey, { appuserId: appuserKey, tenantId: tenantKey });
-      const first = await accountService.syncAccountsForRequisition({ connection: { ...target, bankConnectionKey: null as unknown as number } }, { bankBalances, em: shared as unknown as NonNullable<NonNullable<Parameters<typeof accountService.syncAccountsForRequisition>[1]>['em']>, provider });
+      const first = await accountService.syncAccountsForRequisition({ connection: { ...target, bankConnectionKey: null as unknown as number } }, { bankBalances, em: shared, provider });
       expect(first.failedAccountIds).toEqual([]);
       await at.betweenPhases?.();
       const second = await service.syncTransactionsForRequisition({ connection: target, fetchWindowDays: 3650, staleBalanceAccountIds: first.balanceUnavailableAccountIds }, { bankBalances, em: shared, provider });
@@ -136,7 +138,9 @@ describe('an amount edited between the balance and the transactions of a bank sy
     const { account, balances, run, settled, stored } = await setup('EUR');
     await settled();
     await run(980, [OLD, NEW], { whileFetching: async () => {
-      const readLater = new Date((await stored()).refreshedAt!.getTime() + 1);
+      const { refreshedAt } = await stored();
+    assert.ok(refreshedAt);
+    const readLater = new Date(refreshedAt.getTime() + 1);
       await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { appuserCurrencyBalance: 900, balance: 900, refreshedAt: readLater });
     } });
     expect(await balances()).toEqual([[920, 920], [900, 900], [900, 900]]);

@@ -56,7 +56,7 @@ describe("Select", () => {
         <option value="6">6 months</option>
       </Select>,
     );
-    const select = screen.getByLabelText("Tenor") as HTMLSelectElement;
+    const select = screen.getByLabelText<HTMLSelectElement>("Tenor");
 
     // When
     fireEvent.change(select, { target: { value: "6" } });

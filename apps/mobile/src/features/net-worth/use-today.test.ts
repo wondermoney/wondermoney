@@ -14,8 +14,8 @@ describe('useToday', () => {
     listeners = []
     remove.mockClear()
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      listeners.push(listener as (state: AppStateStatus) => void)
-      return { remove } as never
+      listeners.push(listener)
+      return { remove }
     })
     fakeDateOnly()
     jest.setSystemTime(new Date(2026, 10, 30, 22, 0))

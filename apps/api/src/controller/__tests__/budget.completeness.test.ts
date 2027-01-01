@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addCategory, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Account } from '@entity/Account';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
@@ -20,8 +21,8 @@ type Handler = (req: Request, res: Response, next: (error?: unknown) => void) =>
 async function call(handler: Handler, household: Household, params: Record<string, string>) {
   let body: unknown;
   let failure: unknown;
-  const res = { json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) } as unknown as Response;
-  const req = { body: {}, headers: {}, params, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
+  const res = mockRes({ json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) });
+  const req = mockReq({ body: {}, headers: {}, params, query: {}, tenant: household.tenant, user: household.appuser });
   await handler(req, res, (error) => { failure = error; });
   if (failure) throw failure as Error;
   return body as { budget: { categories: { category_amount: number; child_category_name: null | string }[] }; completeness: unknown };
@@ -76,7 +77,7 @@ describe('budget month totals and unconverted rows', () => {
     await addTransaction(em, household, { amount: -40, category: groceries, date: JULY, status: 'BOOKED' });
     await addUnconverted(em, household, { account: usdAccount, amount: -25, category: groceries, date: JULY });
 
-    const body = await call(getBudgetTemplateByYearAndMonth as Handler, household, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+    const body = await call(getBudgetTemplateByYearAndMonth, household, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
     expect(groceriesSpent(body)).toBe(40);
     expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
@@ -89,7 +90,7 @@ describe('budget month totals and unconverted rows', () => {
     await addUnconverted(em, household, { account: usdAccount, amount: -25, category: groceries, date: new Date('2025-08-02T12:00:00Z') });
     await addUnconverted(em, household, { account: usdAccount, amount: -25, category: groceries, date: JULY, hidden: true });
 
-    const body = await call(getBudgetTemplateByYearAndMonth as Handler, household, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+    const body = await call(getBudgetTemplateByYearAndMonth, household, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
     expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 });
   });
@@ -99,7 +100,7 @@ describe('budget month totals and unconverted rows', () => {
     const untracked = await addAccount(em, household, { balance: 0, currency: await currencyFor(em, 'GBP'), name: 'Pounds' });
     await addUnconverted(em, household, { account: untracked, amount: -25, category: groceries, date: JULY });
 
-    const body = await call(getBudgetTemplateByYearAndMonth as Handler, household, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
+    const body = await call(getBudgetTemplateByYearAndMonth, household, { budgetKey: String(budget.budgetKey), month: '7', year: '2025' });
 
     expect(body.completeness).toMatchObject({ isComplete: true, unconvertedTransactions: 0 });
   });
@@ -108,7 +109,7 @@ describe('budget month totals and unconverted rows', () => {
     const { budget, em, groceries, household, usdAccount } = await seedBudget();
     await addUnconverted(em, household, { account: usdAccount, amount: -25, category: groceries, date: JULY });
 
-    const body = await call(getBudgetTemplateByYear as Handler, household, { budgetKey: String(budget.budgetKey), year: '2025' });
+    const body = await call(getBudgetTemplateByYear, household, { budgetKey: String(budget.budgetKey), year: '2025' });
 
     expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
   });

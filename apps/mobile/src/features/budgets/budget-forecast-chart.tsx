@@ -32,7 +32,7 @@ export function BudgetForecastChart({ months, currency, locale, accessibilityLab
   const last = count - 1
   const labelled = count <= NAMES_UP_TO ? months.map((_, index) => index) : [0, Math.round(last / 2), last]
   const nameOf = (index: number) => {
-    const date = new Date(Date.UTC(months[index]!.year, months[index]!.month - 1, 1))
+    const date = new Date(Date.UTC(months[index].year, months[index].month - 1, 1))
     return count <= NAMES_UP_TO ? formatMonthName(date, locale, { short: true, utc: true }) : formatAxisMonth(date.toISOString(), locale)
   }
   return (

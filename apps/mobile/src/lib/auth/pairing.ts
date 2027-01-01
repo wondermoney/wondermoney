@@ -73,8 +73,6 @@ export async function storePairedSession(
   await storage.setItem(pairingCookieStorageKey(server), pairedCookieJar(session))
 }
 
-type PairingFetch = typeof fetch
-
 /**
  * Validate the server, then exchange the code for a session.
  *
@@ -83,7 +81,7 @@ type PairingFetch = typeof fetch
  */
 export async function exchangePairingCode(
   payload: PairingPayload,
-  deps: { appVersion: string; fetchImpl?: PairingFetch; platform?: string },
+  deps: { appVersion: string; fetchImpl?: typeof fetch; platform?: string },
 ): Promise<PairingOutcome> {
   const fetchImpl = deps.fetchImpl ?? fetch
 

@@ -424,7 +424,7 @@ describe('portfolio activity and analytics presentation', () => {
         await saveEdit(view)
         await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { ...amounts, ...price, quantity: '5' }))
         // What the form sends has to pass the request's own check as well.
-        expect(freezePortfolioTransactionEdit(onEditTransaction.mock.calls[0]![1] as PortfolioTransactionEditDraft)).toMatchObject({ ...price, quantity: '5' })
+        expect(freezePortfolioTransactionEdit(onEditTransaction.mock.calls[0][1] as PortfolioTransactionEditDraft)).toMatchObject({ ...price, quantity: '5' })
       })
     })
 

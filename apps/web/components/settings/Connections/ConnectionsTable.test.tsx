@@ -92,7 +92,7 @@ test("lists an account without a name as Unknown, not as an empty bullet", () =>
     </QueryClientProvider>,
   );
 
-  const row = screen.getAllByRole("row")[1]!;
+  const row = screen.getAllByRole("row")[1];
   assert.deepEqual(
     within(row)
       .getAllByRole("listitem")
@@ -125,7 +125,7 @@ test("starts a Reconnect naming the connection whose Reconnect was pressed", asy
   vi.mocked(api.post).mockResolvedValue({ data: { redirectUrl: "https://bank.example/consent" } });
   renderTable([endedConnection(7), endedConnection(8)]);
 
-  const secondRow = screen.getAllByRole("row")[2]!;
+  const secondRow = screen.getAllByRole("row")[2];
   fireEvent.click(within(secondRow).getByRole("button", { name: enCommon.reconnect }));
 
   await waitFor(() => assert.equal(vi.mocked(api.post).mock.calls.length, 1));
@@ -164,7 +164,7 @@ test("a household viewer can read a connection's sync history, not reconnect or 
   );
 
   assert.deepEqual(
-    within(screen.getAllByRole("row")[1]!)
+    within(screen.getAllByRole("row")[1])
       .getAllByRole("button")
       .map((button) => button.textContent),
     [enCommon["bank-sync"].history.action],

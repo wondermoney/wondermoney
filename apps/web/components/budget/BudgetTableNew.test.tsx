@@ -71,7 +71,7 @@ function renderBudget(rows = budget, locale = "en", monthlyIncome = 2000) {
 async function commit(value: string) {
   renderBudget();
   // The mobile list and the desktop table share the same editor; either one will do.
-  const [input] = screen.getAllByDisplayValue("100") as HTMLInputElement[];
+  const [input] = screen.getAllByDisplayValue<HTMLInputElement>("100");
   if (!input) throw new Error("no editable budget cell");
   await userEvent.clear(input);
   if (value) await userEvent.type(input, value);
@@ -110,7 +110,7 @@ test("a comma-decimal amount is saved as the number the user meant", async () =>
 
 test("blurring an unchanged budget amount does not save it to following months", async () => {
   renderBudget();
-  const input = screen.getAllByRole("textbox")[0]!;
+  const input = screen.getAllByRole("textbox")[0];
   await userEvent.click(input);
   await userEvent.click(screen.getByRole("button", { name: "elsewhere" }));
 
@@ -119,7 +119,7 @@ test("blurring an unchanged budget amount does not save it to following months",
 
 test("shows the recorded decimal amount in the budget reader's locale", () => {
   renderBudget(
-    [{ ...budget[0]!, subRows: [{ ...subRow, budgeted: 12.345 }] }],
+    [{ ...budget[0], subRows: [{ ...subRow, budgeted: 12.345 }] }],
     "pt",
   );
   assert.ok(screen.getAllByDisplayValue("12,345").length > 0);
@@ -150,9 +150,9 @@ for (const { label, recurrency, budgeted, field, monthly, share, yearly } of [
 ]) {
   test(`a ${label} row shows its monthly figure, share of income and yearly total, on phone and desktop`, () => {
     // The parent plans something else, so a figure found in the child's row is the child's own.
-    renderBudget([{ ...budget[0]!, budgeted: 777, subRows: [{ ...subRow, budgeted, recurrency }] }]);
+    renderBudget([{ ...budget[0], budgeted: 777, subRows: [{ ...subRow, budgeted, recurrency }] }]);
 
-    const inputs = screen.getAllByRole("textbox", { name: field }) as HTMLInputElement[];
+    const inputs = screen.getAllByRole<HTMLInputElement>("textbox", { name: field });
     const desktop = inputs.find((input) => input.closest("table"))?.closest("tr");
     const phone = inputs.find((input) => !input.closest("table"))?.closest<HTMLElement>("div.rounded-lg");
     assert.equal(inputs.length, 2);
@@ -191,8 +191,8 @@ test("the footer's shares of income are in the reader's number format", () => {
 test("the buttons that open and close categories have names, and say whether they are open", async () => {
   // A category that comes with the app is named as the table shows it, not by its stored name.
   renderBudget([
-    { ...budget[0]!, name: "RENT_AND_MAINTENANCE", isSystemCategory: true },
-    { ...budget[0]!, key: 2, name: "Living" },
+    { ...budget[0], name: "RENT_AND_MAINTENANCE", isSystemCategory: true },
+    { ...budget[0], key: 2, name: "Living" },
   ]);
   const expanded = (name: string) =>
     screen.getByRole("button", { name }).getAttribute("aria-expanded");

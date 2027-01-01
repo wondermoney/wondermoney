@@ -12,7 +12,7 @@ import { instanceFeatures, queryClientWithInstance } from "@/lib/api/instance/in
 import messages from "../../messages/en/common.json";
 import PortfolioCalendar from "./PortfolioCalendar";
 
-const calendar = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const calendar = vi.hoisted(() => ({ current: {} }));
 vi.mock("@/lib/api/portfolio/usePortfolioCalendar", () => ({
   default: () => calendar.current,
 }));

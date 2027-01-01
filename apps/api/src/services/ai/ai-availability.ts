@@ -1,3 +1,4 @@
+import type { ConfigurationSource } from '@config/configuration';
 import { ERROR_CODE } from '@utils/errors';
 import { userPreferencesSchema } from '@validators/preferences';
 
@@ -31,7 +32,7 @@ export function isAiHidden(appuser: PreferencesOwner): boolean {
 export function isAiAllowedFor(
   appuser: PreferencesOwner,
   feature: AiFeature,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
 ): boolean {
   return !isAiHidden(appuser) && aiCapabilities(env)[feature];
 }
@@ -42,7 +43,7 @@ export function isAiAllowedFor(
  */
 export function effectiveAiCapabilities(
   appuser: PreferencesOwner,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
 ): Record<AiFeature, boolean> {
   const capabilities = aiCapabilities(env);
   if (!isAiHidden(appuser)) return capabilities;

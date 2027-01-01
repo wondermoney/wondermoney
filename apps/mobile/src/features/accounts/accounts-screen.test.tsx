@@ -33,8 +33,8 @@ const data: AccountsData = {
 const complete: AccountsData = {
   currencyCode: 'EUR',
   accounts: [
-    { ...data.accounts[0]!, convertedBalance: 1000, originalBalance: 1000 },
-    { ...data.accounts[2]!, convertedBalance: 7.2 },
+    { ...data.accounts[0], convertedBalance: 1000, originalBalance: 1000 },
+    { ...data.accounts[2], convertedBalance: 7.2 },
   ],
 }
 
@@ -110,7 +110,7 @@ describe('AccountsScreen', () => {
   })
 
   it('dates a connection only when it has fallen behind, since the total is dated', async () => {
-    const account = { ...complete.accounts[0]!, syncStaleness: 'fresh' as const }
+    const account = { ...complete.accounts[0], syncStaleness: 'fresh' as const }
     const fresh = await renderScreen({ status: 'loaded', data: { ...complete, accounts: [account] } })
     expect(fresh.view.getByTestId('account-row')).not.toHaveTextContent(/Updated/)
     fresh.view.unmount()
@@ -139,28 +139,28 @@ describe('AccountsScreen', () => {
 
   it('shows a long account name whole', async () => {
     const name = 'Shared household current account for the house in Vila Nova de Gaia'
-    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2]!, accountName: name }] } })
+    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2], accountName: name }] } })
     expect(within(view.getByTestId('account-row')).getByText(name).props.numberOfLines).toBeUndefined()
   })
 
   it('leads an account with no exchange rate with its own balance, marked not converted', async () => {
-    const yen = data.accounts[2]!
+    const yen = data.accounts[2]
     const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...yen, convertedBalance: null, fx: { status: 'missing', amount: 1200, currency: 'JPY' } }] } })
     const [row] = view.getAllByTestId('account-row')
     const original = formatCurrency(1200, { locale: 'en', currency: 'JPY' })
-    expect(row!.props.accessibilityLabel).toBe(`Yen savings, Shared by Ana, Bank Two, ${original}, Not converted. No exchange rate for JPY yet, so this amount is shown in JPY and left out of totals.`)
+    expect(row.props.accessibilityLabel).toBe(`Yen savings, Shared by Ana, Bank Two, ${original}, Not converted. No exchange rate for JPY yet, so this amount is shown in JPY and left out of totals.`)
     expect(view.getByTestId('account-fx-status')).toHaveTextContent('Not converted')
     expect(view.queryByText('Balance unavailable')).not.toBeOnTheScreen()
   })
 
   it('marks an account converted at an old rate as estimated, with the rate date', async () => {
-    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2]!, fx: { status: 'provisional', rateDate: '2026-01-15' } }] } })
+    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2], fx: { status: 'provisional', rateDate: '2026-01-15' } }] } })
     expect(view.getByTestId('account-fx-status')).toHaveTextContent(/Estimated.*Rate of Jan 15, 2026/)
-    expect(view.getAllByTestId('account-row')[0]!.props.accessibilityLabel).toMatch(/Estimated\. Converted at the rate from Jan 15, 2026/)
+    expect(view.getAllByTestId('account-row')[0].props.accessibilityLabel).toMatch(/Estimated\. Converted at the rate from Jan 15, 2026/)
   })
 
   it('marks nothing on an account converted at a current rate', async () => {
-    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2]!, fx: { status: 'exact' } }] } })
+    const { view } = await renderScreen({ status: 'loaded', data: { accounts: [{ ...data.accounts[2], fx: { status: 'exact' } }] } })
     expect(view.queryByTestId('account-fx-status')).not.toBeOnTheScreen()
   })
 
@@ -192,12 +192,12 @@ describe('AccountsScreen', () => {
 
   it('marks an account the caller can only view, which has no menu: a tap opens it', async () => {
     const onEditAccount = jest.fn()
-    const viewOnly: AccountsData = { accounts: [{ ...data.accounts[2]!, myAccess: 'read' }] }
+    const viewOnly: AccountsData = { accounts: [{ ...data.accounts[2], myAccess: 'read' }] }
     const { view, selectAccount } = await renderScreen({ status: 'loaded', data: viewOnly }, { onEditAccount })
     expect(view.getByTestId('account-view-only')).toHaveTextContent('View only')
     expect(view.queryByRole('button', { name: 'Actions for Yen savings' })).toBeNull()
     await fireEvent.press(view.getByRole('button', { name: /^Yen savings,/ }))
-    expect(selectAccount).toHaveBeenCalledWith(viewOnly.accounts[0]!.accountId)
+    expect(selectAccount).toHaveBeenCalledWith(viewOnly.accounts[0].accountId)
   })
 
   it('adds a manual account from the title row, and keeps linking a bank and import behind the overflow menu', async () => {
@@ -314,7 +314,7 @@ describe('AccountsScreen', () => {
   })
 
   it("leads each account row with its institution's logo, else the institution's letters, else a type glyph", async () => {
-    const withLogo = { ...data, accounts: [{ ...data.accounts[0]!, institutionLogoUrl: 'https://cdn.example/bank-one.png' }, data.accounts[1]!, data.accounts[2]!] }
+    const withLogo = { ...data, accounts: [{ ...data.accounts[0], institutionLogoUrl: 'https://cdn.example/bank-one.png' }, data.accounts[1], data.accounts[2]] }
     const { view } = await renderScreen({ status: 'loaded', data: withLogo })
     const marks = view.getAllByTestId('account-mark', { includeHiddenElements: true })
     expect(marks).toHaveLength(3)
@@ -350,7 +350,7 @@ describe('AccountsScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Move Current account down' }))
     expect(onReorderAccounts).toHaveBeenCalledWith([2, 1, 3])
     // The list follows the new order immediately.
-    expect(view.getAllByTestId('account-row')[1]!.props.accessibilityLabel).toMatch(/^Current account/)
+    expect(view.getAllByTestId('account-row')[1].props.accessibilityLabel).toMatch(/^Current account/)
 
     await fireEvent.press(view.getByRole('button', { name: 'Done' }))
     expect(view.queryByRole('button', { name: 'Move Current account up' })).not.toBeOnTheScreen()
@@ -364,7 +364,7 @@ describe('AccountsScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Move Current account down' }))
 
     await waitFor(() => expect(view.getByText('The new order could not be saved.')).toBeOnTheScreen())
-    expect(view.getAllByTestId('account-row')[0]!.props.accessibilityLabel).toMatch(/^Current account/)
+    expect(view.getAllByTestId('account-row')[0].props.accessibilityLabel).toMatch(/^Current account/)
   })
 })
 
@@ -415,8 +415,8 @@ describe('AccountsScreen with values this build does not know', () => {
     // An older API: no currencyCode. The first account is a partner's, in EUR.
     const older: AccountsData = {
       accounts: [
-        { ...data.accounts[0]!, accountId: 1, isOwnedByViewer: false, ownerFirstName: 'Owner', originalBalance: 1000, convertedBalance: 1000 },
-        { ...data.accounts[0]!, accountId: 2, isOwnedByViewer: true, originalBalance: 750, convertedBalance: 750, originalCurrencyCode: 'USD', primaryCurrencyCode: 'USD' },
+        { ...data.accounts[0], accountId: 1, isOwnedByViewer: false, ownerFirstName: 'Owner', originalBalance: 1000, convertedBalance: 1000 },
+        { ...data.accounts[0], accountId: 2, isOwnedByViewer: true, originalBalance: 750, convertedBalance: 750, originalCurrencyCode: 'USD', primaryCurrencyCode: 'USD' },
       ],
       insights: { ...insights, categories: { status: 'loaded', data: [{ id: 4, name: 'Groceries', amount: -75, currency: null, transactionCount: 3 }] } },
     }
@@ -445,8 +445,8 @@ describe('AccountsScreen with values this build does not know', () => {
   it('shows the viewer-currency total balance and currency for a member whose currency differs from the owner', async () => {
     const mixed: AccountsData = {
       accounts: [
-        { ...data.accounts[0]!, accountId: 1, isOwnedByViewer: false, ownerFirstName: 'Owner', originalBalance: 1000, convertedBalance: 1000, originalCurrencyCode: 'EUR', primaryCurrencyCode: 'EUR' },
-        { ...data.accounts[0]!, accountId: 2, isOwnedByViewer: true, originalBalance: 500, convertedBalance: 500, originalCurrencyCode: 'USD', primaryCurrencyCode: 'USD' },
+        { ...data.accounts[0], accountId: 1, isOwnedByViewer: false, ownerFirstName: 'Owner', originalBalance: 1000, convertedBalance: 1000, originalCurrencyCode: 'EUR', primaryCurrencyCode: 'EUR' },
+        { ...data.accounts[0], accountId: 2, isOwnedByViewer: true, originalBalance: 500, convertedBalance: 500, originalCurrencyCode: 'USD', primaryCurrencyCode: 'USD' },
       ],
       currencyCode: 'USD',
       totalBalance: 1750,

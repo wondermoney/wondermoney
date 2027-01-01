@@ -94,7 +94,7 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
   it('lists bookings on the first and last day, not the day before or after, and counts the same rows', async () => {
     const { household } = await seed();
 
-    const body = await call(getTransactions as Handler, household, { query: range });
+    const body = await call(getTransactions, household, { query: range });
 
     expect(listedTotal(body)).toBe(IN_RANGE);
     expect(body['total']).toBe(3);
@@ -103,7 +103,7 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
   it('applies the same days to one account\'s list', async () => {
     const { household } = await seed();
 
-    const body = await call(getAccountTransactions as Handler, household, { params: { accountId: String(household.account.accountKey) }, query: range });
+    const body = await call(getAccountTransactions, household, { params: { accountId: String(household.account.accountKey) }, query: range });
 
     expect(listedTotal(body)).toBe(IN_RANGE);
     expect(body['total']).toBe(3);
@@ -112,7 +112,7 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
   it('applies the same days to category spending', async () => {
     const { household } = await seed();
 
-    const body = await call(getCategorySpending as Handler, household, { query: range });
+    const body = await call(getCategorySpending, household, { query: range });
 
     expect(body['categorySpending']).toEqual([expect.objectContaining({ amount: IN_RANGE, numTransactions: 3 })]);
   });
@@ -120,7 +120,7 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
   it('applies the same days to money in and out', async () => {
     const { household } = await seed();
 
-    const body = await call(getAccountsMetrics as Handler, household, { query: range });
+    const body = await call(getAccountsMetrics, household, { query: range });
 
     expect(body['metrics']).toEqual([expect.objectContaining({ outflowCurrentPeriod: IN_RANGE, transactionCountCurrentPeriod: 3 })]);
   });
@@ -128,7 +128,7 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
   it('starts the monthly cash flow on the first day', async () => {
     const { household } = await seed();
 
-    const body = await call(getAccountsCashflow as Handler, household, { query: { fromDate: viewer.from, timezone: viewer.timeZone } });
+    const body = await call(getAccountsCashflow, household, { query: { fromDate: viewer.from, timezone: viewer.timeZone } });
 
     const fromFirstDay = IN_RANGE + AMOUNTS.after + (viewer.timedOutsideIsBefore ? 0 : AMOUNTS.timedOutside);
     expect(body['cashflow']).toEqual([expect.objectContaining({ amount: -fromFirstDay })]);
@@ -137,7 +137,7 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
   it('puts each row of the daily cash flow on the viewer\'s day', async () => {
     const { household } = await seed();
 
-    const body = await call(getAccountsCashflow as Handler, household, { query: { ...range, groupBy: 'day' } });
+    const body = await call(getAccountsCashflow, household, { query: { ...range, groupBy: 'day' } });
 
     const timedDay = new Intl.DateTimeFormat('en-CA', { timeZone: viewer.timeZone }).format(new Date(viewer.timedInside));
     const spent = new Map<string, number>([['2026-06-10', AMOUNTS.firstDay], ['2026-06-12', AMOUNTS.lastDay]]);
@@ -208,7 +208,7 @@ describe('a date-only bank row\'s month in SQL', () => {
     const household = await seedHousehold(em);
     await addTransaction(em, household, { amount: -25, date: new Date('2026-07-01T00:00:00.000Z'), status: 'BOOKED' });
 
-    const body = await inSessionTimeZone('America/New_York', () => call(getAccountsCashflow as Handler, household));
+    const body = await inSessionTimeZone('America/New_York', () => call(getAccountsCashflow, household));
 
     expect(body['cashflow']).toEqual([{ amount: -25, date: '2026-07-01T00:00:00.000Z', expenses: 25, income: 0, savingsRate: null }]);
   });

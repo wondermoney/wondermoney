@@ -299,7 +299,7 @@ describe('a bottom sheet and the keyboard', () => {
     expect(scrollTo).not.toHaveBeenCalled()
 
     await layout(450)
-    const { y } = scrollTo.mock.calls[0]?.[0] as { y: number }
+    const { y } = scrollTo.mock.calls[0]?.[0]
     expect(y).toBeLessThanOrEqual(field.top)
     expect(y + 450).toBeGreaterThanOrEqual(field.top + field.height)
   })
@@ -327,13 +327,13 @@ describe('a bottom sheet and the keyboard', () => {
       const cursorAt = (line: number, target = 1) => act(async () => {
         const handler = jest.mocked(useFocusedInputHandler).mock.lastCall?.[0]
         const point = (y: number) => ({ x: 0, y, position: line })
-        handler?.onSelectionChange?.({ target, selection: { start: point(line * 24 + 4), end: point(line * 24 + 28) } } as never)
+        handler?.onSelectionChange?.({ target, selection: { start: point(line * 24 + 4), end: point(line * 24 + 28) } })
         jest.runOnlyPendingTimers()
       })
       await fireEvent(scroller, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } })
       await grow(80)
       await cursorAt(0)
-      const offset = () => (scrollTo.mock.lastCall?.[0] as { y: number } | undefined)?.y
+      const offset = () => (scrollTo.mock.lastCall?.[0])?.y
       const scrolled = (y: number) => fireEvent(scroller, 'scroll', { nativeEvent: { contentOffset: { x: 0, y } } })
       return { cursorAt, grow, offset, scrolled, scrollTo }
     }
@@ -453,10 +453,10 @@ describe('a bottom sheet and the keyboard on Android', () => {
     jest.mocked(KeyboardEvents.addListener).mockClear()
     jest.mocked(useAnimatedStyle).mockClear()
     jest.spyOn(KeyboardEvents, 'addListener').mockImplementation((name, listener) => {
-      const set = listeners.get(name as AndroidKeyboardEventName) ?? new Set()
+      const set = listeners.get(name) ?? new Set()
       set.add(listener)
-      listeners.set(name as AndroidKeyboardEventName, set)
-      return { remove: () => set.delete(listener) } as never
+      listeners.set(name, set)
+      return { remove: () => set.delete(listener) }
     })
   })
 

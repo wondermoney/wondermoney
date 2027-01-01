@@ -10,7 +10,7 @@ const sentry = vi.hoisted(() => ({
   startBuffering: vi.fn(),
   stopReplay: vi.fn(async () => {}),
 }));
-const consent = vi.hoisted(() => ({ crashReports: "granted" as "denied" | "granted" }));
+const consent = vi.hoisted(() => ({ crashReports: "granted" }));
 vi.mock("@/lib/analytics/consent", () => ({ getCrashReportsConsent: () => consent.crashReports }));
 vi.mock("@sentry/nextjs", () => ({
   init: sentry.init,

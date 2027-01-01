@@ -530,7 +530,7 @@ describe('after a save without an answer', () => {
     expect(onSaveSharing).toHaveBeenCalledTimes(1)
     expect(onSaveCreditCard).toHaveBeenCalledTimes(2)
     // The card is tried first: the sharing can take away the right to change it.
-    expect(onSaveCreditCard.mock.invocationCallOrder[1]).toBeLessThan(onSaveSharing.mock.invocationCallOrder[0]!)
+    expect(onSaveCreditCard.mock.invocationCallOrder[1]).toBeLessThan(onSaveSharing.mock.invocationCallOrder[0])
     expect(props.onSaved).not.toHaveBeenCalled()
     expect(view.getByRole('alert')).toHaveTextContent(/You can safely save again/)
 

@@ -46,6 +46,6 @@ export function mapNetWorthHistoryReport(response: { currencyCode?: string; data
     dates: points.map((point) => point.date),
     months: points.map(({ date, isComplete }) => ({ date, isComplete })),
     trend: computeTrend(points, response.currencyCode ?? ''),
-    latestBreakdown: points.length > 0 ? breakdownOf(points[points.length - 1]!) : null,
+    latestBreakdown: points.length > 0 ? breakdownOf(points[points.length - 1]) : null,
   }
 }

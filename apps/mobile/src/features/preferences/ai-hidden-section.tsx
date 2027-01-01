@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
 import { FormSwitchRow } from '@/components/ui/form-row'
@@ -61,7 +61,7 @@ function AssistantSwitch() {
           disabled={consent.enabled === undefined || consent.isSaving}
           hint={t('assistant.settings.hint')}
           label={t('assistant.title')}
-          onValueChange={(next) => { if (next) router.push('/more/assistant' as Href); else consent.setEnabled(false) }}
+          onValueChange={(next) => { if (next) router.push('/more/assistant'); else consent.setEnabled(false) }}
           testID="preferences-assistant"
           value={consent.enabled ?? false}
         />

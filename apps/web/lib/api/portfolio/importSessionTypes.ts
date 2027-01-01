@@ -159,13 +159,7 @@ export interface PortfolioImportSessionSuggestColumnMappingResponse {
   warning?: string;
 }
 
-export interface PortfolioImportSessionConfirmColumnMappingResponse {
-  importSessionId: number;
-  status: PortfolioImportSessionStatus;
-  summary: Record<string, unknown>;
-}
-
-export interface PortfolioImportSessionConfirmAssetMappingsResponse {
+export interface PortfolioImportSessionUpdateResponse {
   importSessionId: number;
   status: PortfolioImportSessionStatus;
   summary: Record<string, unknown>;
@@ -315,7 +309,7 @@ export interface PortfolioImportSessionCreateRequest {
   importType?: PortfolioImportType;
 }
 
-export interface PortfolioImportSessionParseRequest {
+export interface PortfolioImportSessionRequest {
   importSessionId: string | number;
 }
 
@@ -352,10 +346,6 @@ export interface PortfolioImportSessionConfirmAssetMappingsRequest {
   decisions: PortfolioImportAssetMappingDecision[];
 }
 
-export interface PortfolioImportSessionConfirmRequest {
-  importSessionId: string | number;
-}
-
 export interface PortfolioImportRowInclusionDecision {
   rowId: number;
   include: boolean;
@@ -371,9 +361,3 @@ export type PortfolioImportSessionRowInclusionRequest = {
   | { rows: PortfolioImportRowInclusionDecision[] }
   | { allExistingTrades: boolean }
 );
-
-export interface PortfolioImportSessionRowInclusionResponse {
-  importSessionId: number;
-  status: PortfolioImportSessionStatus;
-  summary: Record<string, unknown>;
-}

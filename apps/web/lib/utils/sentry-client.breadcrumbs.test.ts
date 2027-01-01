@@ -43,7 +43,7 @@ beforeAll(async () => {
       return new Response("{}", { status: 200 });
     }
     return realFetch(input, init);
-  }) as typeof fetch;
+  });
 
   initClientSentry();
 });

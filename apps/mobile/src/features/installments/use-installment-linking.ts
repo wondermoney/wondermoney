@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -64,8 +64,9 @@ export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): In
   const filters = installment ? linkSearchFilters(installment.scheduledDate, { includePositivePayments }) : null
   const search = useGuardedQuery(useQuery({
     queryKey: [...transactionsRootKey(runtime.epochId), 'installment-candidates', accountId, installment?.scheduledDate ?? null, includePositivePayments],
-    queryFn: () => runtime.apiClient.read(createAccountTransactionsEndpoint(accountId, filters!)),
-    enabled: installment !== null && accountId > 0,
+    queryFn: filters !== null && accountId > 0
+      ? () => runtime.apiClient.read(createAccountTransactionsEndpoint(accountId, filters))
+      : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

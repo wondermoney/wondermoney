@@ -138,11 +138,11 @@ test("puts the institution needing attention first, with a labelled badge, and o
     .getAllByRole("row")
     .slice(1);
   assert.equal(rows.length, 2);
-  within(rows[0]!).getByText("Shaky Bank");
-  within(rows[0]!).getByText(copy["needs-attention"]);
-  within(rows[0]!).getByText("25%");
-  within(rows[1]!).getByText("Steady Bank");
-  assert.equal(within(rows[1]!).queryByText(copy["needs-attention"]), null);
+  within(rows[0]).getByText("Shaky Bank");
+  within(rows[0]).getByText(copy["needs-attention"]);
+  within(rows[0]).getByText("25%");
+  within(rows[1]).getByText("Steady Bank");
+  assert.equal(within(rows[1]).queryByText(copy["needs-attention"]), null);
 });
 
 test("lists error codes for both windows", () => {
@@ -162,10 +162,10 @@ test("lists each failing connection with its institution, code, status and a mis
   );
   const rows = within(failingSection).getAllByRole("row").slice(1);
   assert.equal(rows.length, 1);
-  within(rows[0]!).getByText("Shaky Bank");
-  within(rows[0]!).getByText("consent_expired");
-  within(rows[0]!).getByText(copy["status-expired"]);
-  within(rows[0]!).getByText(copy.never);
+  within(rows[0]).getByText("Shaky Bank");
+  within(rows[0]).getByText("consent_expired");
+  within(rows[0]).getByText(copy["status-expired"]);
+  within(rows[0]).getByText(copy.never);
 });
 
 test("says so when nothing is failing and nothing synced", () => {

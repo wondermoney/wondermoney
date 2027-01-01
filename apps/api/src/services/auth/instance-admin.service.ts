@@ -1,11 +1,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { loadAuthConfiguration } from '@config/configuration';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
 
 export type InstanceAdminChange = 'demo' | 'not_found' | 'unchanged' | 'updated';
-
-type Env = Readonly<Record<string, string | undefined>>;
 
 /** What first sign-ups take turns on (`pg_advisory_xact_lock(hashtext(...))`). */
 const FIRST_ACCOUNT_LOCK = 'wondermoney.first-account';
@@ -56,7 +55,7 @@ export async function claimFirstAccount(em: EntityManager): Promise<boolean> {
  * Whether the first account on this instance becomes its admin (`GET /v1/instance`
  * `firstAccountAdmin`): true unless single sign-on's admin groups decide (`OIDC_ADMIN_GROUPS`).
  */
-export function firstAccountIsAdmin(env: Env = process.env): boolean {
+export function firstAccountIsAdmin(env: ConfigurationSource = process.env): boolean {
   return (loadAuthConfiguration(env).oidc?.adminGroups.length ?? 0) === 0;
 }
 
@@ -68,7 +67,7 @@ export function firstAccountIsAdmin(env: Env = process.env): boolean {
  * first-account rule does not apply: an empty server's first account outside those groups is a
  * regular account.
  */
-export function signupAdminFromGroups(oidcAdmin: boolean | null | undefined, env: Env = process.env): boolean | null {
+export function signupAdminFromGroups(oidcAdmin: boolean | null | undefined, env: ConfigurationSource = process.env): boolean | null {
   return firstAccountIsAdmin(env) ? null : oidcAdmin === true;
 }
 

@@ -32,7 +32,7 @@ const refund = mapTransactions({ transactions: [{
   transactionMerchantKey: { name: 'Corner shop' },
   settlementAmount: 20,
   appuserSettlementAmount: 20,
-}] })[0]!
+}] })[0]
 
 const side = (overrides: Partial<LinkedTransactionDto> = {}): LinkedTransactionDto => ({
   transactionKey: 41,
@@ -253,7 +253,7 @@ describe('Mark as reimbursement', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Unlink Pharmacy' }))
     expect(mockWrite).not.toHaveBeenCalled()
     expect(alert).toHaveBeenCalledWith('Unlink this reimbursement?', '€8.00 linked with Pharmacy counts as spending and income again.', expect.any(Array))
-    const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[]
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]
     await act(async () => { buttons.find((button) => button.text === 'Unlink')?.onPress?.() })
 
     await waitFor(() => expect(mockWrite).toHaveBeenCalledWith(
@@ -304,7 +304,7 @@ it('masks the remaining amount and accessible label of a reimbursement without a
 it('asks before a chosen expense is lost, and not about a search', async () => {
   serve()
   const { view, onClose, client } = await renderScreen()
-  const back = () => fireEvent(view.getAllByTestId('native-window')[0]!, 'requestClose')
+  const back = () => fireEvent(view.getAllByTestId('native-window')[0], 'requestClose')
   const close = () => fireEvent.press(view.getByRole('button', { name: 'Close' }))
   const isOpen = () => onClose.mock.calls.length === 0
   const expense = await view.findByRole('radio', { name: /^Corner shop/ })

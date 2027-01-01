@@ -171,7 +171,7 @@ type Rendered = ReturnType<typeof screen.toJSON> | string
 const labelsOf = (node: Rendered | readonly Rendered[]): string[] => {
   if (node === null) return []
   if (typeof node === 'string') return [node]
-  if ('props' in node) return [...(typeof node.props.accessibilityLabel === 'string' ? [node.props.accessibilityLabel] : []), ...labelsOf(node.children as readonly Rendered[] ?? [])]
+  if ('props' in node) return [...(typeof node.props.accessibilityLabel === 'string' ? [node.props.accessibilityLabel] : []), ...labelsOf(node.children ?? [])]
   return node.flatMap((child) => labelsOf(child))
 }
 /** That these texts and labels come one after the other on the page. */

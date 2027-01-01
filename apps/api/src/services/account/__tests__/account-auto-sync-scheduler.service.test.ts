@@ -7,10 +7,6 @@ vi.mock('@app/jobs/account-auto-sync.queue', () => ({ ACCOUNT_AUTO_SYNC_REQUISIT
 vi.mock('@service/bank-sync/bank-sync-incident.service', () => ({ BankSyncIncidentService: class { allocateIncident = incidentService.allocateIncident; } }));
 import service from '../account-auto-sync-scheduler.service';
 
-type EnqueueBg = NonNullable<EnqueueInput['backgroundOperationService']>;
-type EnqueueBoss = NonNullable<EnqueueInput['boss']>;
-type EnqueueInput = NonNullable<Parameters<typeof service.enqueueDueAccountSyncs>[0]>;
-
 const owner = { appuserKey: 7, externalUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
 /** A `BankConnection` row as the scheduler reads it. */
 const connection = (bankConnectionKey: number, overrides: Record<string, unknown> = {}) => ({
@@ -32,7 +28,7 @@ describe('account auto sync scheduler service', () => {
   it('queries generic connections and enqueues one job per connection', async () => {
     em.find.mockResolvedValueOnce([connection(10), connection(11)]);
     sendMock.mockResolvedValueOnce('job-1').mockResolvedValueOnce('job-2');
-    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService() as unknown as EnqueueBg, boss: { send: vi.fn() } as unknown as EnqueueBoss, now: new Date('2026-01-01T00:00:00Z'), staleHours: 20 });
+    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService(), boss: { send: vi.fn() }, now: new Date('2026-01-01T00:00:00Z'), staleHours: 20 });
     expect(em.find).toHaveBeenCalledTimes(1);
     expect(result.enqueued).toBe(2);
     expect(sendMock).toHaveBeenCalledTimes(2);
@@ -41,7 +37,7 @@ describe('account auto sync scheduler service', () => {
 
   it('asks only for linked connections with a future consent and no pending deferral', async () => {
     const now = new Date('2026-01-01T00:00:00Z');
-    await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService() as unknown as EnqueueBg, now });
+    await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService(), now });
     const where = em.find.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(where).toMatchObject({ accessValidUntil: { $gt: now }, status: 'linked' });
     expect(where['$and']).toContainEqual({ $or: [{ nextEligibleSyncAt: null }, { nextEligibleSyncAt: { $lte: now } }] });
@@ -57,7 +53,7 @@ describe('account auto sync scheduler service', () => {
     em.find.mockResolvedValueOnce([connection(10)]);
     sendMock.mockResolvedValueOnce('job-1');
 
-    await expect(service.enqueueDueAccountSyncs({ backgroundOperationService: bg as unknown as EnqueueBg, now: new Date('2026-01-01T00:00:00Z') })).resolves.toMatchObject({ enqueued: 1, failed: 0 });
+    await expect(service.enqueueDueAccountSyncs({ backgroundOperationService: bg, now: new Date('2026-01-01T00:00:00Z') })).resolves.toMatchObject({ enqueued: 1, failed: 0 });
 
     expect(bg.createQueuedOperation).toHaveBeenCalledWith(expect.objectContaining({ appuserKey: owner, correlationId: 'account.auto-sync.requisition:1767225600000:10', operationType: 'account.auto-sync.requisition', resourceId: 'bank-connection:10', retryable: true }), { transaction: 'tx' });
     expect(bg.attachQueueJob).toHaveBeenCalledWith('account.auto-sync.requisition:1767225600000:10', 'job-1');
@@ -67,7 +63,7 @@ describe('account auto sync scheduler service', () => {
     em.find.mockResolvedValueOnce([connection(10)]);
     sendMock.mockResolvedValueOnce(null);
     const bg = backgroundOperationService();
-    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: bg as unknown as EnqueueBg, boss: { send: vi.fn() } as unknown as EnqueueBoss });
+    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: bg, boss: { send: vi.fn() } });
     expect(result.failed).toBe(1);
     expect(bg.markNeedsAction).not.toHaveBeenCalled();
   });
@@ -91,7 +87,7 @@ describe('account auto sync scheduler service', () => {
     const bg = backgroundOperationService();
     bg.attachQueueJob.mockResolvedValueOnce(false);
     sendMock.mockResolvedValueOnce('original-job');
-    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: bg as unknown as EnqueueBg, scheduleRunId: 'crash-run' });
+    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: bg, scheduleRunId: 'crash-run' });
     expect(result).toMatchObject({ enqueued: 0, failed: 1 });
     expect(bg.markNeedsAction).not.toHaveBeenCalled();
   });
@@ -101,8 +97,8 @@ describe('account auto sync scheduler service', () => {
     const state = { queueJobId: null as null | string, retryable: true, status: 'queued' };
     const bg = { ...backgroundOperationService(), attachQueueJob: vi.fn((_correlationId: string, jobId: string) => { state.queueJobId = jobId; return Promise.resolve(true); }), findByCorrelation: vi.fn().mockImplementation(() => Promise.resolve(state)) };
     sendMock.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
-    await service.enqueueDueAccountSyncs({ backgroundOperationService: bg as unknown as EnqueueBg, scheduleRunId: 'duplicate-run' });
-    const rerun = await service.enqueueDueAccountSyncs({ backgroundOperationService: bg as unknown as EnqueueBg, scheduleRunId: 'duplicate-run' });
+    await service.enqueueDueAccountSyncs({ backgroundOperationService: bg, scheduleRunId: 'duplicate-run' });
+    const rerun = await service.enqueueDueAccountSyncs({ backgroundOperationService: bg, scheduleRunId: 'duplicate-run' });
     expect(rerun).toMatchObject({ enqueued: 0, failed: 1 });
     expect(state).toMatchObject({ queueJobId: null, retryable: true, status: 'queued' });
     expect(bg.markNeedsAction).not.toHaveBeenCalled();
@@ -114,7 +110,7 @@ describe('account auto sync scheduler service', () => {
     em.find.mockResolvedValueOnce([connection(10), connection(11), connection(12)]);
     sendMock.mockResolvedValueOnce('job-1').mockResolvedValueOnce('job-2');
 
-    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService() as unknown as EnqueueBg, maxEnqueued: 2, now: new Date('2026-01-01T00:00:00Z') });
+    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService(), maxEnqueued: 2, now: new Date('2026-01-01T00:00:00Z') });
 
     expect(result).toMatchObject({ enqueued: 2, failed: 0, rateLimited: 1, skipped: 1, total: 3 });
     expect(sendMock).toHaveBeenCalledTimes(2);
@@ -125,7 +121,7 @@ describe('account auto sync scheduler service', () => {
     em.find.mockResolvedValueOnce([connection(10), connection(11)]);
     sendMock.mockResolvedValueOnce('job-1');
 
-    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService() as unknown as EnqueueBg });
+    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService() });
 
     expect(result).toMatchObject({ enqueued: 1, rateLimited: 1, skipped: 1, total: 2 });
     vi.unstubAllEnvs();
@@ -182,7 +178,7 @@ describe('account auto sync scheduler service', () => {
     em.find.mockResolvedValueOnce([connection(20, { appuserKey: { appuserKey: 9, externalUserId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' }, externalId: 'session-20' })]);
     sendMock.mockResolvedValueOnce('job-eb-1');
 
-    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService() as unknown as EnqueueBg, boss: { send: vi.fn() } as unknown as EnqueueBoss, now: new Date('2026-01-01T00:00:00Z') });
+    const result = await service.enqueueDueAccountSyncs({ backgroundOperationService: backgroundOperationService(), boss: { send: vi.fn() }, now: new Date('2026-01-01T00:00:00Z') });
 
     expect(em.find).toHaveBeenCalledTimes(1);
     expect(em.find.mock.calls[0]?.[1]).toMatchObject({ accessValidUntil: { $gt: expect.any(Date) }, status: 'linked' });

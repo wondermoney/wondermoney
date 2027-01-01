@@ -137,8 +137,8 @@ export async function authenticateApiToken(
   );
   if (!apiToken) return null;
 
-  const appuser = apiToken.appuserKey as Appuser;
-  const tenant = apiToken.tenantKey as Tenant;
+  const appuser = apiToken.appuserKey;
+  const tenant = apiToken.tenantKey;
   if (appuser.deletedAt || !appuser.recordActive) return null;
   if (tenant.deletedAt || !tenant.recordActive) return null;
 

@@ -6,13 +6,9 @@ import { serverDataTimestamp } from "@/lib/query/server-seed";
 
 import PortfolioHoldingsClient from "./portfolio-holdings-client";
 
-interface PortfolioHoldingsPageProps {
-  params: Promise<{ locale: string; portfolioId: string }>;
-}
-
 export default async function PortfolioHoldingsPage({
   params,
-}: PortfolioHoldingsPageProps) {
+}: { params: Promise<{ locale: string; portfolioId: string }> }) {
   const { locale, portfolioId } = await params;
 
   if (!portfolioId) {

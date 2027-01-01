@@ -5,6 +5,7 @@ import { currencyDecimals } from '@wondermoney/shared';
 import { type Kysely, sql } from 'kysely';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
@@ -114,11 +115,6 @@ export interface RestoreSummary {
   warnings: RestoreWarning[];
 }
 
-export interface RestoreTarget {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 export interface RestoreWarning {
   code: RestoreWarningCode;
   count: number;
@@ -169,7 +165,7 @@ class DryRunRollback extends Error {
  * `household_not_empty` when the household has data, `unknown_currency` or `unknown_type` when the
  * export names reference data this server does not have.
  */
-export async function restoreHousehold(em: EntityManager, target: RestoreTarget, parsed: ParsedExport, options: { deps?: RestoreDeps; dryRun: boolean }): Promise<RestoreOutcome> {
+export async function restoreHousehold(em: EntityManager, target: TenantContext, parsed: ParsedExport, options: { deps?: RestoreDeps; dryRun: boolean }): Promise<RestoreOutcome> {
   const deps = options.deps ?? {};
   const catalogued = await catalogueAssets(sqlQuery(em), parsed.rows, deps);
   try {
@@ -270,6 +266,12 @@ class Keys {
     return this.map.has(id);
   }
 
+  require(id: number): number {
+    const key = this.map.get(id);
+    if (key === undefined) throw new Error(`Missing restored key for export id ${id}`);
+    return key;
+  }
+
   set(id: number, key: number): void {
     this.map.set(id, key);
   }
@@ -290,13 +292,6 @@ class Warnings {
   }
 }
 
-async function insertRows(db: Db, table: string, rows: Row[]): Promise<void> {
-  for (let index = 0; index < rows.length; index += BATCH) {
-    await db.insertInto(table).values(rows.slice(index, index + BATCH)).execute();
-  }
-}
-
-/** `count` fresh keys from `table`'s sequence, ascending, so restored rows keep the export's order. */
 class HouseholdRestore {
   /** The household budgets written, and the one of them the file says counts goals, for `settleRestoredGoalCounting`. */
   readonly goalCounting: { chosen: null | number; restored: number[] } = { chosen: null, restored: [] };
@@ -328,7 +323,7 @@ class HouseholdRestore {
 
   constructor(
     private readonly db: Db,
-    private readonly target: RestoreTarget,
+    private readonly target: TenantContext,
     private readonly parsed: ParsedExport,
     deps: RestoreDeps,
     private readonly catalogued: Map<string, number>,
@@ -513,7 +508,7 @@ class HouseholdRestore {
     const { linked, reopened } = this.bankAccounts();
     const keys = await allocateKeys(this.db, 'account', 'account_key', list.length);
     const values = list.map((row, index) => {
-      const key = keys[index]!;
+      const key = keyAt(keys, index);
       this.accounts.set(row.id, key);
       if (row.type && !types.has(row.type)) this.warnings.add('unknown_account_types', row.type);
       if (row.institution && !institutions.has(row.institution)) this.warnings.add('unknown_institutions', row.institution);
@@ -695,7 +690,7 @@ class HouseholdRestore {
     }
     const created = this.rows.categories.filter((row) => fresh.has(row.id));
     const keys = await allocateKeys(this.db, 'category', 'category_key', created.length);
-    created.forEach((row, index) => { this.categories.set(row.id, keys[index]!); });
+    created.forEach((row, index) => { this.categories.set(row.id, keyAt(keys, index)); });
     for (const level of levels) {
       await insertRows(this.db, 'category', level.map((row) => ({
         bg_color: row.bgColor ?? '#f3f3f3',
@@ -717,7 +712,7 @@ class HouseholdRestore {
 
   private async categorySettings(): Promise<void> {
     const seen = new Map<number, boolean>();
-    for (const row of this.rows['category-settings']) seen.set(this.categories.get(row.categoryId)!, row.countsAsSpending);
+    for (const row of this.rows['category-settings']) seen.set(this.categories.require(row.categoryId), row.countsAsSpending);
     for (const [categoryKey, countsAsSpending] of seen) {
       await this.db.insertInto('tenant_category_setting')
         .values({ category_key: categoryKey, counts_as_spending: countsAsSpending, tenant_key: this.target.tenantKey, ...this.stamp() })
@@ -762,8 +757,7 @@ class HouseholdRestore {
     const list = this.rows.merchants;
     // Only the household's own: an older export's merchant with no household (`global`) included.
     const own = await lookup(this.db, sql`select transaction_merchant_key as k, normalized_name as name from transaction_merchant where tenant_key = ${this.target.tenantKey} and deleted_at is null and normalized_name is not null order by transaction_merchant_key`);
-    const toCreate: { id: number; logoUrl: null | string; name: string; normalized: string; website: null | string }[] = [];
-    const planned = new Map<string, number[]>();
+    const planned = new Map<string, { ids: number[]; row: DataRows['merchants'][number] }>();
     for (const row of list) {
       const normalized = normalizeMerchantName(row.name);
       const existing = own.get(normalized);
@@ -771,17 +765,15 @@ class HouseholdRestore {
         this.merchants.set(row.id, existing);
         continue;
       }
-      const ids = planned.get(normalized);
-      if (ids) ids.push(row.id);
-      else {
-        planned.set(normalized, [row.id]);
-        toCreate.push({ id: row.id, logoUrl: row.logoUrl ?? null, name: row.name, normalized, website: row.website ?? null });
-      }
+      const entry = planned.get(normalized);
+      if (entry) entry.ids.push(row.id);
+      else planned.set(normalized, { ids: [row.id], row });
     }
-    const keys = await allocateKeys(this.db, 'transaction_merchant', 'transaction_merchant_key', toCreate.length);
-    const values = toCreate.map((row, index) => {
-      for (const id of planned.get(row.normalized)!) this.merchants.set(id, keys[index]!);
-      return { logo_url: row.logoUrl, name: row.name, normalized_name: row.normalized, tenant_key: this.target.tenantKey, transaction_merchant_key: keys[index], website: row.website, ...this.stamp() };
+    const keys = await allocateKeys(this.db, 'transaction_merchant', 'transaction_merchant_key', planned.size);
+    const values = [...planned].map(([normalized, { ids, row }], index) => {
+      const key = keyAt(keys, index);
+      for (const id of ids) this.merchants.set(id, key);
+      return { logo_url: row.logoUrl ?? null, name: row.name, normalized_name: normalized, tenant_key: this.target.tenantKey, transaction_merchant_key: key, website: row.website ?? null, ...this.stamp() };
     });
     await insertRows(this.db, 'transaction_merchant', values);
     this.count('merchants', list.length);
@@ -789,8 +781,7 @@ class HouseholdRestore {
 
   private async tagRows(): Promise<void> {
     const own = await lookup(this.db, sql`select tag_key as k, lower(name) as name from tag where tenant_key = ${this.target.tenantKey} and deleted_at is null`);
-    const toCreate: DataRows['tags'] = [];
-    const planned = new Map<string, number[]>();
+    const planned = new Map<string, { ids: number[]; row: DataRows['tags'][number] }>();
     for (const row of this.rows.tags) {
       const lower = row.name.toLowerCase();
       const existing = own.get(lower);
@@ -798,17 +789,15 @@ class HouseholdRestore {
         this.tags.set(row.id, existing);
         continue;
       }
-      const ids = planned.get(lower);
-      if (ids) ids.push(row.id);
-      else {
-        planned.set(lower, [row.id]);
-        toCreate.push(row);
-      }
+      const entry = planned.get(lower);
+      if (entry) entry.ids.push(row.id);
+      else planned.set(lower, { ids: [row.id], row });
     }
-    const keys = await allocateKeys(this.db, 'tag', 'tag_key', toCreate.length);
-    const values = toCreate.map((row, index) => {
-      for (const id of planned.get(row.name.toLowerCase())!) this.tags.set(id, keys[index]!);
-      return { color: row.color, created_by_appuser_key: this.member(row.createdByMemberId), name: row.name, tag_key: keys[index], tenant_key: this.target.tenantKey, ...this.stamp() };
+    const keys = await allocateKeys(this.db, 'tag', 'tag_key', planned.size);
+    const values = [...planned.values()].map(({ ids, row }, index) => {
+      const key = keyAt(keys, index);
+      for (const id of ids) this.tags.set(id, key);
+      return { color: row.color, created_by_appuser_key: this.member(row.createdByMemberId), name: row.name, tag_key: key, tenant_key: this.target.tenantKey, ...this.stamp() };
     });
     await insertRows(this.db, 'tag', values);
     this.count('tags', this.rows.tags.length);
@@ -820,7 +809,8 @@ class HouseholdRestore {
     const list = this.rows.goals;
     const keys = await allocateKeys(this.db, 'goal', 'goal_key', list.length);
     await insertRows(this.db, 'goal', list.map((row, index) => {
-      this.goals.set(row.id, keys[index]!);
+      const key = keyAt(keys, index);
+      this.goals.set(row.id, key);
       return {
         annual_interest_rate_bps: row.annualInterestRateBps,
         appuser_key: this.target.appuserKey,
@@ -832,7 +822,7 @@ class HouseholdRestore {
         current_balance_includes_until: row.currentBalanceIncludesUntil,
         description: row.description,
         extra_payment: row.extraPayment,
-        goal_key: keys[index],
+        goal_key: key,
         icon: row.icon,
         loan_key: this.loans.get(row.loanId),
         minimum_payment: row.minimumPayment,
@@ -854,14 +844,15 @@ class HouseholdRestore {
     const list = this.rows.loans;
     const keys = await allocateKeys(this.db, 'loan', 'loan_key', list.length);
     await insertRows(this.db, 'loan', list.map((row, index) => {
-      this.loans.set(row.id, keys[index]!);
+      const key = keyAt(keys, index);
+      this.loans.set(row.id, key);
       return {
         amortization_method: row.amortizationMethod,
         annual_interest_rate_bps: row.annualInterestRateBps,
         currency_key: this.currency(row.currency),
         first_payment_date: row.firstPaymentDate,
         include_in_net_worth: row.includeInNetWorth,
-        loan_key: keys[index],
+        loan_key: key,
         maturity_date: row.maturityDate,
         name: row.name,
         notes: row.notes,
@@ -890,7 +881,8 @@ class HouseholdRestore {
     const list = this.rows['manual-assets'];
     const keys = await allocateKeys(this.db, 'manual_asset', 'manual_asset_key', list.length);
     await insertRows(this.db, 'manual_asset', list.map((row, index) => {
-      this.manualAssets.set(row.id, keys[index]!);
+      const key = keyAt(keys, index);
+      this.manualAssets.set(row.id, key);
       return {
         archived_at: row.archivedAt,
         currency_key: this.currency(row.currency),
@@ -898,7 +890,7 @@ class HouseholdRestore {
         growth_start_date: row.growthStartDate,
         is_private: row.isPrivate,
         kind: row.kind,
-        manual_asset_key: keys[index],
+        manual_asset_key: key,
         name: row.name,
         notes: row.notes,
         owner_appuser_key: this.target.appuserKey,
@@ -932,7 +924,8 @@ class HouseholdRestore {
     const list = this.rows.portfolios;
     const keys = await allocateKeys(this.db, 'portfolio', 'portfolio_key', list.length);
     await insertRows(this.db, 'portfolio', list.map((row, index) => {
-      this.portfolios.set(row.id, keys[index]!);
+      const key = keyAt(keys, index);
+      this.portfolios.set(row.id, key);
       const linked = this.accounts.get(row.linkedAccountId);
       return {
         account_balance_mode: linked === null ? null : row.accountBalanceMode,
@@ -945,7 +938,7 @@ class HouseholdRestore {
         favored: row.favored,
         linked_account_key: linked,
         name: row.name,
-        portfolio_key: keys[index],
+        portfolio_key: key,
         portfolio_owner_appuser_key: this.target.appuserKey,
         target_allocation: row.targetAllocation === null ? null : JSON.stringify(row.targetAllocation),
         tenant_key: this.target.tenantKey,
@@ -964,8 +957,9 @@ class HouseholdRestore {
     });
     const keys = await allocateKeys(this.db, 'crypto_wallet_address', 'crypto_wallet_address_key', addresses.length);
     await insertRows(this.db, 'crypto_wallet_address', addresses.map(({ address, asset, row }, index) => {
-      this.walletAddresses.set(row.id, keys[index]!);
-      return { address, address_kind: row.kind, chain: row.chain, crypto_wallet_address_key: keys[index], label: row.label, manual_asset_key: asset, sync_status: 'pending', tenant_key: this.target.tenantKey, ...this.stamp() };
+      const key = keyAt(keys, index);
+      this.walletAddresses.set(row.id, key);
+      return { address, address_kind: row.kind, chain: row.chain, crypto_wallet_address_key: key, label: row.label, manual_asset_key: asset, sync_status: 'pending', tenant_key: this.target.tenantKey, ...this.stamp() };
     }));
     this.count('crypto-wallet-addresses', addresses.length);
 
@@ -1004,14 +998,15 @@ class HouseholdRestore {
     const list = this.rows['installment-plans'];
     const keys = await allocateKeys(this.db, 'installment_plan', 'installment_plan_key', list.length);
     await insertRows(this.db, 'installment_plan', list.map((row, index) => {
-      this.plans.set(row.id, keys[index]!);
+      const key = keyAt(keys, index);
+      this.plans.set(row.id, key);
       return {
         account_key: this.accounts.get(row.accountId),
         category_key: this.categories.get(row.categoryId),
         created_by_appuser_key: this.member(row.createdByMemberId),
         description: row.description,
         installment_count: row.installmentCount,
-        installment_plan_key: keys[index],
+        installment_plan_key: key,
         purchase_date: row.purchaseDate,
         tenant_key: this.target.tenantKey,
         total_amount: row.totalAmount,
@@ -1031,7 +1026,7 @@ class HouseholdRestore {
       const rows = schedule.length === plan.installmentCount
         ? schedule.map((row) => ({ amount: row.amount, due_date: row.dueDate, installment_number: row.installmentNumber, scheduled_date: row.scheduledDate, statement_date: row.statementDate }))
         : buildInstallmentSchedule({ cycle: cycles.get(plan.accountId) ?? null, decimals, installmentCount: plan.installmentCount, purchaseDate: new Date(`${plan.purchaseDate}T00:00:00.000Z`), totalAmount: total })
-          .map((row) => ({ amount: String(row.amount), due_date: calendarDay(row.dueDate), installment_number: row.installmentNumber, scheduled_date: calendarDay(row.scheduledDate)!, statement_date: calendarDay(row.statementDate) }));
+          .map((row) => ({ amount: String(row.amount), due_date: calendarDay(row.dueDate), installment_number: row.installmentNumber, scheduled_date: calendarDay(row.scheduledDate), statement_date: calendarDay(row.statementDate) }));
       return rows.map((row) => ({ ...row, installment_plan_key: this.plans.get(plan.id), tenant_key: this.target.tenantKey, ...this.stamp() }));
     });
     await insertRows(this.db, 'installment', values);
@@ -1062,7 +1057,7 @@ class HouseholdRestore {
     const statuses = await this.typeKeys('transaction_status', list.map((row) => row.status));
     const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const keys = await allocateKeys(this.db, 'transaction', 'transaction_key', list.length);
-    list.forEach((row, index) => { this.transactions.set(row.id, keys[index]!); });
+    list.forEach((row, index) => { this.transactions.set(row.id, keyAt(keys, index)); });
     // Never infer a generated entry from an ordinary or incomplete pair in an older archive.
     const byId = new Map(list.map((row) => [row.id, row]));
     const roles = new Map<number, ManualTransferRole>();
@@ -1120,7 +1115,7 @@ class HouseholdRestore {
         statement_date_override: row.statementDateOverride ?? null,
         tenant_key: this.target.tenantKey,
         transaction_date: row.date,
-        transaction_key: keys[index],
+        transaction_key: keyAt(keys, index),
         transaction_merchant_key: this.merchants.get(row.merchantId),
         transaction_status_key: row.status === null ? null : (statuses.get(row.status) ?? null),
         transaction_type_key: row.type === null ? null : (types.get(row.type) ?? null),
@@ -1135,7 +1130,7 @@ class HouseholdRestore {
     await insertRows(this.db, 'transaction', values);
 
     // Counterparts point both ways, so they are set once every row exists.
-    const pairs = list.filter((row) => row.transferCounterpartId !== null).map((row) => [this.transactions.get(row.id)!, this.transactions.get(row.transferCounterpartId)!] as const);
+    const pairs = list.flatMap((row) => row.transferCounterpartId === null ? [] : [[this.transactions.require(row.id), this.transactions.require(row.transferCounterpartId)] as const]);
     for (let index = 0; index < pairs.length; index += BATCH) {
       const batch = pairs.slice(index, index + BATCH).map(([key, counterpart]) => sql`(${key}::int, ${counterpart}::int)`);
       await sql`update "transaction" t set transfer_counterpart_key = v.counterpart from (values ${sql.join(batch)}) as v(k, counterpart)
@@ -1155,7 +1150,7 @@ class HouseholdRestore {
     const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const keys = this.rows.transactions.flatMap((row) => (Number(row.settlementExchangeRate ?? 0) > 0 && !row.bankSynced && row.bankMerchantName == null && row.editedSettlementAmount === null
       && row.accountId !== null && accountCurrency.get(row.accountId) === row.settlementCurrency && row.originalCurrency !== null && row.originalCurrency !== row.settlementCurrency
-      ? [this.transactions.get(row.id)!] : []));
+      ? [this.transactions.require(row.id)] : []));
     for (let index = 0; index < keys.length; index += BATCH) {
       await sql`
         update "transaction" t set fx_status = ${FxStatus.PROVISIONAL}
@@ -1194,20 +1189,22 @@ class HouseholdRestore {
     const groups = this.rows['expense-groups'];
     const groupKeys = await allocateKeys(this.db, 'expense_group', 'expense_group_key', groups.length);
     await insertRows(this.db, 'expense_group', groups.map((row, index) => {
-      this.groups.set(row.id, groupKeys[index]!);
-      return { archived: row.archived, created_by_appuser_key: this.target.appuserKey, currency_key: this.currency(row.currency), expense_group_key: groupKeys[index], name: row.name, tenant_key: this.target.tenantKey, ...this.stamp(row.createdAt) };
+      const key = keyAt(groupKeys, index);
+      this.groups.set(row.id, key);
+      return { archived: row.archived, created_by_appuser_key: this.target.appuserKey, currency_key: this.currency(row.currency), expense_group_key: key, name: row.name, tenant_key: this.target.tenantKey, ...this.stamp(row.createdAt) };
     }));
     this.count('expense-groups', groups.length);
 
     const members = this.rows['expense-group-members'];
     const memberKeys = await allocateKeys(this.db, 'expense_group_member', 'expense_group_member_key', members.length);
     await insertRows(this.db, 'expense_group_member', members.map((row, index) => {
-      this.groupMembers.set(row.id, memberKeys[index]!);
+      const key = keyAt(memberKeys, index);
+      this.groupMembers.set(row.id, key);
       return {
         appuser_key: row.householdMemberId === null ? null : this.target.appuserKey,
         email: row.email,
         expense_group_key: this.groups.get(row.groupId),
-        expense_group_member_key: memberKeys[index],
+        expense_group_member_key: key,
         name: row.name,
         position: row.position,
         tenant_key: this.target.tenantKey,
@@ -1365,7 +1362,7 @@ class HouseholdRestore {
     const countsGoals = list.find((row) => row.countsGoals && row.ownerMemberId === null);
     // Chosen at the very end: until the commit, a marked row would hold up whoever marks another.
     await insertRows(this.db, 'budget', list.map((row, index) => {
-      const key = keys[index]!;
+      const key = keyAt(keys, index);
       this.budgets.set(row.id, key);
       if (row.ownerMemberId === null) this.goalCounting.restored.push(key);
       if (row === countsGoals) this.goalCounting.chosen = key;
@@ -1381,14 +1378,14 @@ class HouseholdRestore {
       adjustment: row.rolloverEnabled ? row.adjustment : null,
       amount_budgeted: row.amount,
       budget_key: this.budgets.get(row.budgetId),
-      budget_template_category_key: lineKeys[index],
+      budget_template_category_key: keyAt(lineKeys, index),
       category_key: this.categories.get(row.categoryId),
       month: row.month,
       recurrency: row.recurrency,
       rollover_enabled: row.rolloverEnabled,
       year: row.year,
     })));
-    const links = lines.flatMap((row, index) => [...new Set(row.accountIds)].map((accountId) => ({ account_account_key: this.accounts.get(accountId), budget_template_category_budget_template_category_key: lineKeys[index] })));
+    const links = lines.flatMap((row, index) => [...new Set(row.accountIds)].map((accountId) => ({ account_account_key: this.accounts.get(accountId), budget_template_category_budget_template_category_key: keyAt(lineKeys, index) })));
     await insertRows(this.db, 'budget_template_category_accounts', links);
     this.count('budget-categories', lines.length);
 
@@ -1489,7 +1486,7 @@ class HouseholdRestore {
     const list = this.rows['recurring-series'];
     const keys = await allocateKeys(this.db, 'recurring_series', 'recurring_series_key', list.length);
     await insertRows(this.db, 'recurring_series', list.map((row, index) => {
-      this.series.set(row.id, keys[index]!);
+      this.series.set(row.id, keyAt(keys, index));
       return {
         account_key: this.accounts.get(row.accountId),
         amount_type: row.amountType,
@@ -1512,7 +1509,7 @@ class HouseholdRestore {
         next_expected_at: row.nextExpectedAt,
         normalized_merchant_key: row.merchantKey,
         occurrence_count: row.occurrenceCount,
-        recurring_series_key: keys[index],
+        recurring_series_key: keyAt(keys, index),
         source: row.source,
         status: row.status,
         tenant_key: this.target.tenantKey,
@@ -1582,12 +1579,12 @@ class HouseholdRestore {
         settlement_unit_amount: row.settlementUnitAmount,
         tenant_key: this.target.tenantKey,
         transaction_date: row.date,
-        transaction_key: keys[index],
+        transaction_key: keyAt(keys, index),
         ...this.stamp(),
       };
     });
     await insertRows(this.db, 'financial_transaction', values);
-    const details = list.flatMap((row, index) => (row.savingsCertificateTaxExempt === null ? [] : [{ tax_exempt: row.savingsCertificateTaxExempt, transaction_key: keys[index], ...this.stamp() }]));
+    const details = list.flatMap((row, index) => (row.savingsCertificateTaxExempt === null ? [] : [{ tax_exempt: row.savingsCertificateTaxExempt, transaction_key: keyAt(keys, index), ...this.stamp() }]));
     await insertRows(this.db, 'certificado_aforro_subscription_detail', details);
 
     // Trades in another currency, in the member's: at the latest rate on or before each trade, as
@@ -1681,7 +1678,8 @@ class HouseholdRestore {
         .returning(['exchange_rate_override_key', 'from_currency_key', 'to_currency_key', 'date']).execute();
       const byKey = new Map(batch.map((row) => [`${this.currency(row.fromCurrency)}:${this.currency(row.toCurrency)}:${row.date}`, row]));
       const audits = result.map((inserted) => {
-        const row = byKey.get(`${String(inserted.from_currency_key)}:${String(inserted.to_currency_key)}:${new Date(inserted.date as Date | string).toISOString().slice(0, 10)}`)!;
+        const row = byKey.get(`${String(inserted.from_currency_key)}:${String(inserted.to_currency_key)}:${new Date(inserted.date as Date | string).toISOString().slice(0, 10)}`);
+        if (!row) throw new Error('Missing source row for restored exchange rate');
         pairs.set(`${row.fromCurrency}:${row.toCurrency}`, { fromCurrency: row.fromCurrency, toCurrency: row.toCurrency });
         return {
           action: ExchangeRateOverrideAuditAction.CREATED,
@@ -1711,13 +1709,26 @@ class HouseholdRestore {
   }
 }
 
-/** A UTC calendar day as `YYYY-MM-DD`, so a `date` column reads it the same in any time zone. */
+async function insertRows(db: Db, table: string, rows: Row[]): Promise<void> {
+  for (let index = 0; index < rows.length; index += BATCH) {
+    await db.insertInto(table).values(rows.slice(index, index + BATCH)).execute();
+  }
+}
+
+/** `count` fresh keys from `table`'s sequence, ascending, so restored rows keep the export's order. */
 async function allocateKeys(db: Db, table: string, column: string, count: number): Promise<number[]> {
   if (count === 0) return [];
   const { rows } = await sql<{ k: number }>`select nextval(pg_get_serial_sequence(${table}, ${column}))::int as k from generate_series(1, ${count})`.execute(db);
   return rows.map((row) => row.k).sort((a, b) => a - b);
 }
 
+function keyAt(keys: readonly number[], index: number): number {
+  const key = keys[index];
+  if (key === undefined) throw new Error(`Missing allocated key for row ${index}`);
+  return key;
+}
+
+/** A UTC calendar day as `YYYY-MM-DD`, so a `date` column reads it the same in any time zone. */
 function calendarDay(date: Date | null): null | string {
   return date ? date.toISOString().slice(0, 10) : null;
 }

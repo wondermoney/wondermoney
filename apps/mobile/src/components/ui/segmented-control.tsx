@@ -91,7 +91,7 @@ export function SegmentedControl<T extends string>({
           small && styles.segmentSmall,
           fill && styles.segmentFill,
           // As wide as with full-size labels: narrower segments would narrow the track, and that the labels again.
-          reduced && !fill && { width: widths[index]! + padding * 2 },
+          reduced && !fill && { width: widths[index] + padding * 2 },
           selected
             ? [{ backgroundColor: palette.background }, themeTokens.shadow.xs]
             : { backgroundColor: 'transparent' },

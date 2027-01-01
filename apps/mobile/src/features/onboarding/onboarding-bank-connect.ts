@@ -9,7 +9,7 @@ const BANK_CONNECT_PATH = '/more/banking/connect'
 const VERSION_PARAM = 'onboarding'
 
 export function onboardingBankConnectHref(version: number): Href {
-  return `${BANK_CONNECT_PATH}?${VERSION_PARAM}=${version}` as Href
+  return `${BANK_CONNECT_PATH}?${VERSION_PARAM}=${version}`
 }
 
 /** True on the bank picker, the one (app) screen the journey opens before it is completed. */

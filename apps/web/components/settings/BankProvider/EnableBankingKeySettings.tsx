@@ -22,9 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Colon } from "@/components/ui/Marks";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
-import { getApiErrorCode } from "@/lib/api/errors";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/api/errors";
 import useEnableBankingCredential, {
-  type EnableBankingCredentialApiError,
   type EnableBankingCredentialStatus,
   useDeleteEnableBankingCredential,
 } from "@/lib/api/user/useEnableBankingCredential";
@@ -44,9 +43,6 @@ import {
   useSensitiveSession,
   useSignInAgain,
 } from "./sign-in-again";
-
-const apiMessage = (error: unknown): string | undefined =>
-  (error as EnableBankingCredentialApiError)?.response?.data?.message;
 
 function Shell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("bankProvider");
@@ -172,7 +168,7 @@ export default function EnableBankingKeySettings() {
           setRemoveError(t(`generated.${enableBankingErrorKey(err)}`));
           return;
         }
-        toast.error(apiMessage(err) ?? t("toastRemoveError"));
+        toast.error(getApiErrorMessage(err) ?? t("toastRemoveError"));
       },
     });
   };

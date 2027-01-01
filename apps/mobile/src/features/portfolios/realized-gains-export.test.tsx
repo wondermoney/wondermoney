@@ -191,7 +191,7 @@ describe('the CSV of realized gains', () => {
   // As a report's file: hiding amounts is for the screen, and the file is what was asked for.
   it('holds the amounts while they are hidden on the screen', async () => {
     const view = await show(<Sales portfolioId={3} />, { hidden: true })
-    await waitFor(() => expect(view.getAllByTestId('portfolio-sale')[0]!.props.accessibilityLabel).not.toContain('540'))
+    await waitFor(() => expect(view.getAllByTestId('portfolio-sale')[0].props.accessibilityLabel).not.toContain('540'))
     await fireEvent.press(view.getByRole('button', exportLabel))
     await waitFor(() => expect(mockShareSheet).toHaveBeenCalledTimes(1))
     expect(lines()[1]).toContain('540.13')

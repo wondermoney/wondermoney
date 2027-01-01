@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/postgresql';
@@ -5,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { requireRow } from '@app/__tests__/__helpers__/require-row';
 import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, linkToSimplefin, RICH_APP_PREFERENCES, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
@@ -77,10 +79,12 @@ describe('household restore', () => {
     const resolveRule = (items: Record<string, unknown>[]) => items.map((item) => {
       const out = { ...item };
       for (const key of ['categoryId', 'merchantId', 'tagIds'] as const) {
-        if (key in out) out[key] = Array.isArray(out[key]) ? (out[key]).map((id) => shallow(ruleRefs[key]!, id)) : shallow(ruleRefs[key]!, out[key]);
+        const file = ruleRefs[key];
+        if (file && key in out) out[key] = Array.isArray(out[key]) ? out[key].map((id) => shallow(file, id)) : shallow(file, out[key]);
       }
-      const field = out['field'] as string | undefined;
-      if (field && ruleRefs[field] && Array.isArray(out['values'])) out['values'] = (out['values']).map((id) => (typeof id === 'number' ? shallow(ruleRefs[field]!, id) : id));
+      const field = out['field'];
+      const target = typeof field === 'string' ? ruleRefs[field] : undefined;
+      if (target && Array.isArray(out['values'])) out['values'] = out['values'].map((id) => (typeof id === 'number' ? shallow(target, id) : id));
       return out;
     });
     const out: Record<string, string[]> = {};
@@ -105,9 +109,9 @@ describe('household restore', () => {
     it('restores only public addresses, whatever an edited export holds, ready to sync again', async () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
-      const [address] = parsed.rows['crypto-wallet-addresses'];
+      const address = requireRow(parsed.rows['crypto-wallet-addresses']);
       // A private key slipped into the file by hand: it must not reach the database.
-      parsed.rows['crypto-wallet-addresses'].push({ ...address!, address: 'ab'.repeat(32), id: 99 });
+      parsed.rows['crypto-wallet-addresses'].push({ ...address, address: 'ab'.repeat(32), id: 99 });
       parsed.rows['crypto-wallet-tokens'].push({ addressId: 99, balance: '1', contractAddress: null, decimals: 18, name: null, symbol: 'ETH', tracked: true });
       const target = await emptyHousehold(db.em());
 
@@ -241,13 +245,14 @@ describe('household restore', () => {
       const [source, restored] = [await balances(owner.tenant.tenantKey), await balances(target.tenant.tenantKey)];
       expect(restored.map(({ balance, name }) => ({ balance, name }))).toEqual(source.map(({ balance, name }) => ({ balance, name })));
       // In the member's own currency the converted balance is the balance; a dollar account waits for the FX job.
-      expect(restored.find((row) => row.name === 'Savings')!.appuser_currency_balance).toBe(source.find((row) => row.name === 'Savings')!.appuser_currency_balance);
-      expect(restored.find((row) => row.name === 'Dollar account')!.appuser_currency_balance).toBeNull();
+      expect(requireRow(restored, (row) => row.name === 'Savings').appuser_currency_balance).toBe(requireRow(source, (row) => row.name === 'Savings').appuser_currency_balance);
+      expect(requireRow(restored, (row) => row.name === 'Dollar account').appuser_currency_balance).toBeNull();
 
       const holdings = async (scope: Scope) => {
         const appuser = await db.em().findOneOrFail(Appuser, { appuserKey: scope.appuserKey }, { filters: false, populate: ['currencyKey'] });
         const [portfolio] = await db.em().getConnection().execute<{ portfolio_key: number }[]>('select portfolio_key from portfolio where tenant_key = ?', [scope.tenantKey]);
-        return (await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio!.portfolio_key, scope.tenantKey)).map((holding) => ({ quantity: holding.quantity, symbol: holding.financialAssetSymbol }));
+        assert.ok(portfolio);
+        return (await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolio_key, scope.tenantKey)).map((holding) => ({ quantity: holding.quantity, symbol: holding.financialAssetSymbol }));
       };
       expect(await holdings(scopeOf(target))).toEqual(await holdings(scopeOf(owner)));
     });
@@ -284,7 +289,7 @@ describe('household restore', () => {
     it("restores them as the household's own, never linking to another household's merchant of the name", async () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
-      const exported = parsed.rows.merchants.find((row) => row.name === 'Global Mart')!;
+      const exported = requireRow(parsed.rows.merchants, (row) => row.name === 'Global Mart');
       exported.global = true;
       // An edited export naming a payee only another household knows.
       const neighbour = await seedHousehold(db.em());
@@ -310,7 +315,7 @@ describe('household restore', () => {
       await em.flush();
       const { owner } = await richHousehold(em);
       const parsed = await parsedExportOf(scopeOf(owner));
-      parsed.rows.merchants.find((row) => row.name === 'Global Mart')!.global = true;
+      requireRow(parsed.rows.merchants, (row) => row.name === 'Global Mart').global = true;
 
       await restore(scopeOf(household), parsed);
 
@@ -347,7 +352,7 @@ describe('household restore', () => {
          ) members where appuser_key is not null and appuser_key <> ?`,
         [target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.appuser.appuserKey],
       );
-      expect(strangers[0]!.n).toBe(0);
+      expect(requireRow(strangers).n).toBe(0);
       expect(restored['manual_asset']).toBe(3);
       expect(restored['manual_asset_valuation']).toBe(4);
       expect(restored['crypto_wallet_address']).toBe(1);
@@ -365,7 +370,7 @@ describe('household restore', () => {
         'select count(*)::int as n from "transaction" t join account a on a.account_key = t.account_key where t.tenant_key = ? and a.tenant_key <> ?',
         [target.tenant.tenantKey, target.tenant.tenantKey],
       );
-      expect(crossed[0]!.n).toBe(0);
+      expect(requireRow(crossed).n).toBe(0);
     });
 
     it('restores the watchlist of someone whose list in another household holds the same symbol', async () => {
@@ -421,7 +426,7 @@ describe('household restore', () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
       // Two repayments of one loan by one transaction: valid rows, refused by the database late in the restore.
-      parsed.rows['loan-repayments'].push({ ...parsed.rows['loan-repayments'][0]! });
+      parsed.rows['loan-repayments'].push({ ...requireRow(parsed.rows['loan-repayments']) });
       const target = await emptyHousehold(db.em());
       const before = await allRowCounts(db.em());
 
@@ -571,7 +576,7 @@ describe('household restore', () => {
       await restore(scopeOf(target), parsed);
 
       // The same schedule the app draws for the plan on that card.
-      expect((await planRows(target.tenant.tenantKey))[0]!['schedule']).toBe((await planRows(owner.tenant.tenantKey))[0]!['schedule']);
+      expect(requireRow(await planRows(target.tenant.tenantKey))['schedule']).toBe(requireRow(await planRows(owner.tenant.tenantKey))['schedule']);
     });
 
     it.each([
@@ -586,13 +591,14 @@ describe('household restore', () => {
       await currencyFor(db.em(), currency);
       const parsed = await parsedExportOf(scopeOf(owner));
       const [plan] = parsed.rows['installment-plans'];
-      parsed.rows.accounts.find((row) => row.id === plan!.accountId)!.currency = currency;
-      plan!.totalAmount = total;
+      assert.ok(plan);
+      requireRow(parsed.rows.accounts, (row) => row.id === plan.accountId).currency = currency;
+      plan.totalAmount = total;
       const stored = ['33.3300', '33.3300', '33.8500'];
-      const scheduleAmounts = async (tenantKey: number) => String((await planRows(tenantKey))[0]!['schedule']).split(',').map((row) => /=([\d.]+)@/u.exec(row)?.[1]);
+      const scheduleAmounts = async (tenantKey: number) => String(requireRow(await planRows(tenantKey))['schedule']).split(',').map((row) => /=([\d.]+)@/u.exec(row)?.[1]);
 
       const whole = await emptyHousehold(db.em());
-      parsed.rows.installments.forEach((row, index) => { row.amount = stored[index]!; });
+      parsed.rows.installments.forEach((row, index) => { row.amount = requireRow(stored, index); });
       await restore(scopeOf(whole), parsed);
       await expect(scheduleAmounts(whole.tenant.tenantKey)).resolves.toEqual(stored);
 
@@ -633,7 +639,8 @@ describe('household restore', () => {
       const connection = db.em().getConnection();
       const [account] = await connection.execute<{ balance: string; key: number; opening: string }[]>('select account_key as key, balance::text, opening_balance::text as opening from account where tenant_key = ?', [tenantKey]);
       const rows = await connection.execute<{ balance: null | string }[]>('select balance::text from "transaction" where tenant_key = ? and balance is not null order by transaction_date', [tenantKey]);
-      return { ...account!, rows: rows.map((row) => row.balance) };
+      assert.ok(account);
+      return { ...account, rows: rows.map((row) => row.balance) };
     }
 
     /** `parsed` as a server at `formatVersion` (before 1.19) wrote it: a SimpleFIN account not said to be linked. */
@@ -647,7 +654,7 @@ describe('household restore', () => {
     it.each([
       ['says it was linked', (parsed: ParsedExport) => parsed, [reconnect]],
       ['is older, with a row only a sync writes', (parsed: ParsedExport) => {
-        parsed.rows.transactions[0]!.bankMerchantName = 'Corner Shop';
+        requireRow(parsed.rows.transactions).bankMerchantName = 'Corner Shop';
         return asBefore119(parsed, '1.18');
       }, [reconnect]],
       // Nothing in it tells the account from a manual one with imported rows: no reconnect warning.
@@ -675,7 +682,7 @@ describe('household restore', () => {
       await em.flush();
       const parsed = await parsedExportOf(scopeOf(owner));
       // Before 1.19 an imported row was said to be the bank's.
-      if (formatVersion === '1.18') parsed.rows.transactions[0]!.bankSynced = true;
+      if (formatVersion === '1.18') requireRow(parsed.rows.transactions).bankSynced = true;
       const target = await emptyHousehold(db.em());
 
       const { summary } = await restore(scopeOf(target), { ...parsed, manifest: { ...parsed.manifest, formatVersion } });
@@ -702,8 +709,9 @@ describe('household restore', () => {
       expect(await statedAt({}, false)).toEqual(at);
       expect(await statedAt({}, true)).toBeNull();
       expect(await statedAt({ openingBalanceStatedAt: undefined }, false)).toBeNull();
-      const claimed = await statedAt({}, false, (parsed) => { parsed.rows.accounts[0]!.openingBalanceStatedAt = '2999-01-01T00:00:00.000Z'; });
-      expect(claimed!.getTime()).toBeLessThanOrEqual(Date.now());
+      const claimed = await statedAt({}, false, (parsed) => { requireRow(parsed.rows.accounts).openingBalanceStatedAt = '2999-01-01T00:00:00.000Z'; });
+      assert.ok(claimed);
+      expect(claimed.getTime()).toBeLessThanOrEqual(Date.now());
     });
 
     it('keeps the balance of one with no transactions', async () => {
@@ -812,9 +820,9 @@ describe('household restore', () => {
     it('puts each price on the catalogue\'s asset in its currency, and leaves out and lists one it cannot', async () => {
       const { asset, owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
-      const [price] = parsed.rows['price-overrides'];
+      const price = requireRow(parsed.rows['price-overrides']);
       // The same asset priced in another currency, and an asset nobody knows.
-      parsed.rows['price-overrides'].push({ ...price!, currency: 'EUR', date: '2026-03-30' }, { ...price!, asset: { ...price!.asset, isin: null, symbol: 'GONE' } });
+      parsed.rows['price-overrides'].push({ ...price, currency: 'EUR', date: '2026-03-30' }, { ...price, asset: { ...price.asset, isin: null, symbol: 'GONE' } });
       const target = await emptyHousehold(db.em());
 
       const { summary } = await restore(scopeOf(target), parsed, { deps: { resolveAsset: () => Promise.resolve(null) } });
@@ -838,16 +846,16 @@ describe('household restore', () => {
         accounts: ['position'], 'budget-categories': ['adjustment', 'rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
         transactions: ['bankDate', 'installmentNumber', 'installmentPlanId', 'installmentUnlinkedPlanId', 'statementDateOverride', 'transferExchangeRate'],
       };
-      const rows = { ...parsed.rows } as Record<DataFileName, Record<string, unknown>[]>;
+      const rows: Record<DataFileName, Record<string, unknown>[]> = { ...parsed.rows };
       for (const name of newFiles) rows[name] = [];
       for (const [name, fields] of Object.entries(newFields) as [DataFileName, string[]][]) {
-        rows[name] = rows[name].map((row) => DATA_FILES[name].parse(Object.fromEntries(Object.entries(row).filter(([key]) => !fields.includes(key)))) as Record<string, unknown>);
+        rows[name] = rows[name].map((row) => DATA_FILES[name].parse(Object.fromEntries(Object.entries(row).filter(([key]) => !fields.includes(key)))));
       }
       rows.preferences = rows.preferences.map((row) => {
         const { bankSyncAlerts: _bank, creditCardDueReminders: _card, importReminders: _import, ...emailNotifications } = row['emailNotifications'] as Record<string, unknown>;
         return DATA_FILES.preferences.parse({ ...row, emailNotifications });
       });
-      return { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.7' }, rows: rows as unknown as ParsedExport['rows'] };
+      return { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.7' }, rows: rows as ParsedExport['rows'] };
     }
 
     it('restores a split account wholly the restoring member\'s, and an older export with no shares', async () => {
@@ -883,7 +891,7 @@ describe('household restore', () => {
       const target = await emptyHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
       const without = (rows: Record<string, unknown>[], fields: string[]) => rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !fields.includes(key))));
-      const rows = { ...parsed.rows, accounts: without(parsed.rows.accounts, ['isJoint']), transactions: without(parsed.rows.transactions, ['attributedMemberId', 'attributedToShared']) } as unknown as ParsedExport['rows'];
+      const rows = { ...parsed.rows, accounts: without(parsed.rows.accounts, ['isJoint']), transactions: without(parsed.rows.transactions, ['attributedMemberId', 'attributedToShared']) } as ParsedExport['rows'];
 
       await restore(scopeOf(target), { ...parsed, manifest: { ...parsed.manifest, formatVersion: '1.9' }, rows });
 
@@ -962,7 +970,8 @@ describe('household restore', () => {
       const [account] = await db.em().getConnection().execute<{ eb: null | number; nordigen: null | number }[]>('select enable_banking_connection_key as eb, nordigen_requisition_key as nordigen from account where tenant_key = ?', [target.tenant.tenantKey]);
       expect(account).toEqual({ eb: null, nordigen: null });
       const [transaction] = await db.em().getConnection().execute<{ id: null | string }[]>('select enable_banking_transaction_id as id from "transaction" where tenant_key = ?', [target.tenant.tenantKey]);
-      expect(transaction!.id).toBeNull();
+      assert.ok(transaction);
+      expect(transaction.id).toBeNull();
     });
 
     it("folds the other member's rows into the restoring member, keeping their own categories", async () => {
@@ -1108,8 +1117,8 @@ describe('household restore', () => {
         const { owner } = await richHousehold(db.em());
         const partner = await addPartner(db.em(), owner);
         const parsed = await parsedExportOf(scopeOf(owner));
-        const partnerId = parsed.rows.members.find((member) => !member.isExporter && member.firstName === partner.firstName)!.id;
-        const exporterRow = parsed.rows.preferences[0]!;
+        const partnerId = requireRow(parsed.rows.members, (member) => !member.isExporter && member.firstName === partner.firstName).id;
+        const exporterRow = requireRow(parsed.rows.preferences);
         const theirs = { aiHidden: true, dashboardLayout: [{ hidden: true, id: 'theirs' }], onboardingGoals: ['theirs'], previewFeatures: true };
         // Another member's row, first in the file: the exporter's own document is the one restored.
         parsed.rows.preferences = [{ ...exporterRow, appPreferences: theirs, memberId: partnerId }, exporterRow];
@@ -1154,8 +1163,8 @@ describe('household restore', () => {
       const { owner } = await richHousehold(db.em());
       const partner = await addPartner(db.em(), owner);
       const parsed = await parsedExportOf(scopeOf(owner));
-      const partnerId = parsed.rows.members.find((member) => !member.isExporter && member.firstName === partner.firstName)!.id;
-      const exporterRow = parsed.rows.preferences.find((row) => row.memberId === parsed.manifest.exportedBy.memberId)!;
+      const partnerId = requireRow(parsed.rows.members, (member) => !member.isExporter && member.firstName === partner.firstName).id;
+      const exporterRow = requireRow(parsed.rows.preferences, (row) => row.memberId === parsed.manifest.exportedBy.memberId);
       // Only the other member's row is left, in a currency this server does not have: it is never read.
       parsed.rows.preferences = [{ ...exporterRow, currency: 'XQQ', language: 'ES', memberId: partnerId }];
       const target = await emptyHousehold(db.em(), { currency: 'USD' });
@@ -1211,7 +1220,7 @@ describe('household restore', () => {
       const owner = await seedHousehold(em);
       await addAccount(em, owner, { name: 'Unknown money' });
       const parsed = await parsedExportOf(scopeOf(owner));
-      parsed.rows.accounts[1]!.currency = 'XQQ';
+      requireRow(parsed.rows.accounts, 1).currency = 'XQQ';
       const target = await emptyHousehold(db.em());
       const before = await allRowCounts(db.em());
 
@@ -1223,9 +1232,9 @@ describe('household restore', () => {
       const { asset, owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
       // The same asset under a symbol this server does not use: found by its ISIN.
-      parsed.rows['portfolio-transactions'][0]!.asset.symbol = 'AAPL.US';
+      requireRow(parsed.rows['portfolio-transactions']).asset.symbol = 'AAPL.US';
       // An asset nobody has: the catalogue is asked, says no, and its trade is left out.
-      parsed.rows['portfolio-transactions'][1]!.asset = { currency: 'USD', exchange: null, isin: null, name: 'Delisted Co', symbol: 'GONE', type: 'Stock' };
+      requireRow(parsed.rows['portfolio-transactions'], 1).asset = { currency: 'USD', exchange: null, isin: null, name: 'Delisted Co', symbol: 'GONE', type: 'Stock' };
       const asked: string[] = [];
       const target = await emptyHousehold(db.em());
 
@@ -1313,7 +1322,7 @@ describe('household restore', () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
       // A made-up asset, described by the file (as anyone uploading a crafted export could).
-      parsed.rows['portfolio-transactions'][1]!.asset = { currency: 'USD', exchange: null, isin: 'US0000000001', name: 'Planted Inc', symbol: 'PLANTED', type: 'Stock' };
+      requireRow(parsed.rows['portfolio-transactions'], 1).asset = { currency: 'USD', exchange: null, isin: 'US0000000001', name: 'Planted Inc', symbol: 'PLANTED', type: 'Stock' };
       const target = await emptyHousehold(db.em());
       const bystander = await emptyHousehold(db.em());
       const catalogue = () => db.em().getConnection().execute<{ financial_asset_key: number; isin: null | string; name: string; symbol: string }[]>(
@@ -1337,7 +1346,7 @@ describe('household restore', () => {
     it('skips a rule this server cannot read, and says so', async () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
-      parsed.rows.rules[1]!.conditions = [{ field: 'weather', operator: 'is', value: 'sunny' }];
+      requireRow(parsed.rows.rules, 1).conditions = [{ field: 'weather', operator: 'is', value: 'sunny' }];
       const target = await emptyHousehold(db.em());
 
       const { summary } = await restore(scopeOf(target), parsed);
@@ -1350,10 +1359,10 @@ describe('household restore', () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
       const nameless = { merchantName: '\u0301 ', type: 'set_merchant' };
-      const groceries = parsed.rows.rules.find((rule) => rule.name === 'Groceries rule')!;
+      const groceries = requireRow(parsed.rows.rules, (rule) => rule.name === 'Groceries rule');
       const kept = groceries.actions;
       groceries.actions = [...kept, nameless];
-      parsed.rows.rules.find((rule) => rule.name === 'Merchant rule')!.actions = [nameless];
+      requireRow(parsed.rows.rules, (rule) => rule.name === 'Merchant rule').actions = [nameless];
       const target = await emptyHousehold(db.em());
 
       const { summary } = await restore(scopeOf(target), parsed);
@@ -1362,14 +1371,16 @@ describe('household restore', () => {
       expect(summary.counts.rules).toBe(1);
       expect(summary.warnings).toContainEqual({ code: 'rules_skipped', count: 1, values: ['Merchant rule'] });
       const [rule] = await db.em().getConnection().execute<{ actions: { type: string }[] }[]>("select actions from rule where tenant_key = ? and name = 'Groceries rule'", [target.tenant.tenantKey]);
-      expect(rule!.actions.map((action) => action.type)).toEqual(kept.map((action) => action['type']));
+      assert.ok(rule);
+      expect(rule.actions.map((action) => action.type)).toEqual(kept.map((action) => action['type']));
     });
 
     it('keeps the added entry identifiable only for a complete manual transfer', async () => {
       const em = db.em();
       const { owner } = await richHousehold(em);
       const source = await em.findOneOrFail(Transaction, { tenantKey: owner.tenant, transferDestinationAccountKey: { $ne: null } }, { filters: false, populate: ['transferCounterpartKey'] });
-      const incoming = source.transferCounterpartKey!;
+      const incoming = source.transferCounterpartKey;
+      assert.ok(incoming);
       incoming.transactionTypeKey = await em.findOne(TransactionType, { name: 'TRANSFER_IN' })
         ?? em.create(TransactionType, { displayName: 'Transfer in', name: 'TRANSFER_IN' }, { partial: true });
       source.manualTransferRole = ManualTransferRole.OUTGOING;
@@ -1384,7 +1395,7 @@ describe('household restore', () => {
       expect(restored.transferCounterpartKey?.manualTransferRole).toBe(ManualTransferRole.CREATED);
 
       // An older archive or a row whose counterpart was omitted confers no deletion rights.
-      delete archive.rows.transactions.find((row) => row.manualTransferRole === ManualTransferRole.CREATED)!.manualTransferRole;
+      delete requireRow(archive.rows.transactions, (row) => row.manualTransferRole === ManualTransferRole.CREATED).manualTransferRole;
       const older = await emptyHousehold(db.em());
       await restore(scopeOf(older), archive);
       expect(await db.em().count(Transaction, { manualTransferRole: { $ne: null }, tenantKey: older.tenant }, { filters: false })).toBe(0);
@@ -1401,15 +1412,19 @@ describe('household restore', () => {
       const [rule] = await connection.execute<{ actions: { categoryId?: number; tagIds?: number[]; type: string }[]; conditions: { field: string; values?: number[] }[] }[]>("select actions, conditions from rule where tenant_key = ? and name = 'Groceries rule'", [target.tenant.tenantKey]);
       const [organic] = await connection.execute<{ category_key: number }[]>("select category_key from category where tenant_key = ? and name = 'Organic'", [target.tenant.tenantKey]);
       const [current] = await connection.execute<{ account_key: number }[]>("select account_key from account where tenant_key = ? and account_name = 'Current account'", [target.tenant.tenantKey]);
-      expect(rule!.actions[0]).toEqual({ categoryId: organic!.category_key, type: 'set_category' });
-      expect(rule!.conditions[0]).toEqual({ field: 'account', operator: 'in', values: [current!.account_key] });
+      assert.ok(rule);
+      assert.ok(organic);
+      expect(rule.actions[0]).toEqual({ categoryId: organic.category_key, type: 'set_category' });
+      assert.ok(current);
+      expect(rule.conditions[0]).toEqual({ field: 'account', operator: 'in', values: [current.account_key] });
       const pairs = await connection.execute<{ a: number; b: number }[]>(
         'select t.transaction_key as a, c.transfer_counterpart_key as b from "transaction" t join "transaction" c on c.transaction_key = t.transfer_counterpart_key where t.tenant_key = ?', [target.tenant.tenantKey]);
       expect(pairs).toHaveLength(2);
       for (const pair of pairs) expect(pair.b).toBe(pair.a);
       const goal = await em.findOneOrFail(Goal, { tenantKey: target.tenant }, { filters: false });
       const [destination] = await connection.execute<{ n: number }[]>('select count(*)::int as n from "transaction" where tenant_key = ? and transfer_destination_goal_key = ?', [target.tenant.tenantKey, goal.goalKey]);
-      expect(destination!.n).toBe(1);
+      assert.ok(destination);
+      expect(destination.n).toBe(1);
     });
   });
 });

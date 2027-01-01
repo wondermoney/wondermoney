@@ -38,7 +38,7 @@ function sanitizeMetadata(metadata?: Record<string, unknown>) {
     sanitized &&
     typeof sanitized === "object" &&
     !Array.isArray(sanitized) &&
-    Object.keys(sanitized as Record<string, unknown>).length === 0
+    Object.keys(sanitized).length === 0
   ) {
     return null;
   }

@@ -177,7 +177,7 @@ describe("credit card statements tab", () => {
     renderStatements();
     const [newest, older] = screen.getAllByRole("button");
     expect(newest?.getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(older!);
+    await userEvent.click(older);
 
     expect(state.detailRequests.at(-1)).toBe("2026-01-31");
     expect(screen.getByText("Flights")).toBeTruthy();

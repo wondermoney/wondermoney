@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -20,8 +20,7 @@ export function useQuote(symbol: string | null) {
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: quoteKey(runtime.epochId, validSymbol ? symbol : ''),
-    queryFn: () => runtime.apiClient.read(createQuoteEndpoint(symbol!)),
-    enabled: validSymbol,
+    queryFn: validSymbol ? () => runtime.apiClient.read(createQuoteEndpoint(symbol)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

@@ -33,7 +33,7 @@ describe('useRealizedGains', () => {
   })
 
   it('goes back to every year when the chosen one has no sale any more', async () => {
-    const hook = await renderHook(({ member }: { member?: string }) => useRealizedGains(null, { enabled: true, member }), { initialProps: {} as { member?: string } })
+    const hook = await renderHook(({ member }: { member?: string }) => useRealizedGains(null, { enabled: true, member }), { initialProps: {} })
     await act(async () => { hook.result.current.model.onSelectYear(2024) })
     expect(lastYearAsked()).toBe('2024')
     await hook.rerender({ member: '12' })

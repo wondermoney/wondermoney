@@ -71,18 +71,18 @@ describe('a portfolio screen opened again', () => {
   afterEach(() => { client.clear() })
 
   it.each(changes.flatMap(([name, change]) => Object.keys(screens).map((screen) => [screen, name, change] as const)))('%s is read again after %s', async (screen, _name, change) => {
-    const first = await visit(screens[screen]!)
+    const first = await visit(screens[screen])
     expect(first.length).toBeGreaterThan(0)
     const writes = await renderHook(useChanges, { wrapper })
     await act(async () => { await change(writes.result.current) })
     await writes.unmount()
 
-    expect(await visit(screens[screen]!)).toEqual(first)
+    expect(await visit(screens[screen])).toEqual(first)
   })
 
   it.each(Object.keys(screens))('%s is not read again with nothing changed', async (screen) => {
-    await visit(screens[screen]!)
-    expect(await visit(screens[screen]!)).toEqual([])
+    await visit(screens[screen])
+    expect(await visit(screens[screen])).toEqual([])
   })
 
   it('the currency list is not read again after a trade, which cannot change it', async () => {

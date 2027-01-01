@@ -107,7 +107,7 @@ export const getAccountSharedSubject = (props: Pick<AccountSharedEmailProps, "ac
   COPY[props.language].subject(factsOf(props));
 /** The inbox preview is the first paragraph. */
 export const getAccountSharedPreheader = (props: Pick<AccountSharedEmailProps, "accountName" | "brandName" | "language" | "memberName">) =>
-  (COPY[props.language].body[0] as (facts: Facts) => string)(factsOf(props));
+  COPY[props.language].body[0](factsOf(props));
 
 /**
  * Another member of the household now sees one of the person's private accounts: they linked the
@@ -123,7 +123,7 @@ export default function AccountSharedEmail(props: AccountSharedEmailProps) {
   return (
     <LifecycleNudgeLayout
       language={props.language}
-      preview={body[0] as string}
+      preview={body[0]}
       firstName={props.firstName}
       heading={t.heading(facts)}
       body={body}

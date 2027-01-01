@@ -246,15 +246,15 @@ export function draftFromExpense(expense: GroupExpenseDto, locale: string): Shar
   const magnitudes = expense.shares.map((share) => abs(amountToUnits(share.amount)))
   const values: Record<number, string> = {}
   if (method === 'amounts') {
-    expense.shares.forEach((share, index) => { values[share.expenseGroupMemberKey] = formatUnitsForInput(magnitudes[index]!, locale) })
+    expense.shares.forEach((share, index) => { values[share.expenseGroupMemberKey] = formatUnitsForInput(magnitudes[index], locale) })
   } else if (method === 'percentages') {
     const total = magnitudes.reduce((sum, value) => sum + value, 0n)
     if (total > 0n) {
       const percents = magnitudes.map((value) => roundDiv(value * WHOLE_PERCENT, total))
       let largest = 0
-      magnitudes.forEach((value, index) => { if (value > magnitudes[largest]!) largest = index })
+      magnitudes.forEach((value, index) => { if (value > magnitudes[largest]) largest = index })
       percents[largest] = WHOLE_PERCENT - percents.reduce((sum, value, index) => (index === largest ? sum : sum + value), 0n)
-      expense.shares.forEach((share, index) => { values[share.expenseGroupMemberKey] = formatNumberInput(percentToDecimal(percents[index]!), locale) })
+      expense.shares.forEach((share, index) => { values[share.expenseGroupMemberKey] = formatNumberInput(percentToDecimal(percents[index]), locale) })
     }
   }
   return { method, paidByMemberId: expense.paidByMemberKey, memberIds, values }
@@ -439,6 +439,6 @@ export function groupCurrencyOptions(first: readonly (string | null)[], currenci
   const known = new Map(currencies.map((currency) => [currency.code, currency]))
   return [...new Set([...first.filter((code) => code !== null), ...known.keys()])].map((code) => {
     const [option] = currencyOptions([known.get(code) ?? { code, currencyKey: 0 }], locale)
-    return { ...option!, value: code }
+    return { ...option, value: code }
   })
 }

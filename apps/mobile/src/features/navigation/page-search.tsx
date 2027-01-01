@@ -57,7 +57,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
     ...SHELL_SECTIONS.flatMap((section) => section.pages
       .filter((page) => page.href !== section.href)
       .map((page) => ({ href: page.href, label: `${t(section.labelKey)} · ${t(page.labelKey)}` }))),
-    ...MORE_PAGES.map((id) => ({ href: `/${id}`, label: t(`navigation.${id === 'markets' ? 'financialMarkets' : id}`) })),
+    ...MORE_PAGES.map((id) => ({ href: `/${id}` as const, label: t(`navigation.${id === 'markets' ? 'financialMarkets' : id}`) })),
     ...Object.entries(SETTINGS_HREF).map(([id, href]) => ({
       href,
       label: `${t('navigation.settings')} · ${t(`settings.sections.${id}`)}`,
@@ -65,9 +65,9 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   ].filter(({ href }) => marketData || !isWithin(href, MARKETS_HREF)).filter(({ label }) => matchesSearch(query, [label]))
   useIosAnnouncement(matches.length === 0 ? t('navigation.noMatches') : null)
 
-  const visit = (href: string) => {
+  const visit = (href: Href) => {
     onClose()
-    router.navigate(href as Href)
+    router.navigate(href)
   }
 
   return (

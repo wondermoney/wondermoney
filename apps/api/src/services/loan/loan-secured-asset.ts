@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import type { Loan } from '@entity/Loan';
 import type { ManualAsset } from '@entity/ManualAsset';
 import { valueOn } from '@service/manual-asset/manual-asset-valuation';
@@ -15,11 +16,6 @@ import { NotFoundError } from '@utils/errors';
  * loan's owner later (the other member made it private) is left out of the loan, never shown.
  */
 
-export interface LoanViewer {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 export interface SecuredAssetDto {
   /** The asset's currency. */
   currency: string;
@@ -31,14 +27,14 @@ export interface SecuredAssetDto {
 }
 
 /** The asset a loan may be secured against, or a 404 when the viewer cannot see it. */
-export async function findSecurableAsset(em: EntityManager, viewer: LoanViewer, manualAssetKey: number): Promise<ManualAsset> {
+export async function findSecurableAsset(em: EntityManager, viewer: TenantContext, manualAssetKey: number): Promise<ManualAsset> {
   const [loaded] = await loadVisibleManualAssets(em, viewer, { manualAssetKey });
   if (!loaded) throw new NotFoundError('Asset not found');
   return loaded.asset;
 }
 
 /** The visible assets these loans are secured against, keyed by asset key, each with today's value. */
-export async function securedAssetsOf(em: EntityManager, viewer: LoanViewer, loans: readonly Loan[], now: Date): Promise<Map<number, SecuredAssetDto>> {
+export async function securedAssetsOf(em: EntityManager, viewer: TenantContext, loans: readonly Loan[], now: Date): Promise<Map<number, SecuredAssetDto>> {
   const keys = [...new Set(loans.flatMap((loan) => (loan.securedAssetKey ? [loan.securedAssetKey.manualAssetKey] : [])))];
   const result = new Map<number, SecuredAssetDto>();
   if (keys.length === 0) return result;

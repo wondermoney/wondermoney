@@ -202,7 +202,7 @@ test("fetches a range picked after the server's default one", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Pick 2025" }));
 
   await waitFor(() => screen.getByText("1 rows of 1"));
-  const [, config] = transactionRequests()[0]!;
+  const [, config] = transactionRequests()[0];
   assert.equal(new Date(config.params.fromDate).getFullYear(), 2025);
 });
 
@@ -219,7 +219,7 @@ test("loads the next page with the server's cursor", async () => {
   );
 
   await waitFor(() => screen.getByText("3 rows of 3"));
-  assert.equal(transactionRequests()[0]![1].params.cursor, "c1");
+  assert.equal(transactionRequests()[0][1].params.cursor, "c1");
   assert.equal(
     screen.queryByRole("button", { name: commonMessages["load-more"] }),
     null,
@@ -250,7 +250,7 @@ test("fetches types and asset IDs instead of seeding a newly filtered query with
   renderPage();
   await act(async () => h.table?.onTypeFilterChange?.(["OFFER"]));
   await waitFor(() => assert.equal(transactionRequests().length, 1));
-  assert.equal(transactionRequests()[0]![1].params.type, "OFFER");
+  assert.equal(transactionRequests()[0][1].params.type, "OFFER");
   await act(async () => h.table?.onTickerFilterChange?.(["8"]));
   await waitFor(() => assert.equal(transactionRequests().length, 2));
   assert.equal(transactionRequests()[1]![1].params.assetId, "8");
@@ -266,7 +266,7 @@ test("refetches the aggregate server seed for type and portfolio filters and ret
   await waitFor(() => screen.getByText("0 rows of 0"));
   await act(async () => h.table?.onPortfolioFilterChange?.(["9"]));
   await waitFor(() => assert.equal(h.get.mock.calls.length, 2));
-  const [url, config] = h.get.mock.calls[1]!;
+  const [url, config] = h.get.mock.calls[1];
   assert.equal(url, "/v1/portfolio/transactions");
   assert.equal(config.params.type, "DIVIDEND");
   assert.equal(config.params.portfolio, "9");

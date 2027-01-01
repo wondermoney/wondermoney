@@ -16,11 +16,11 @@ const luminance = (hex: string) => {
     const channel = parseInt(hex.slice(at, at + 2), 16) / 255
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
   })
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 const contrast = (a: string, b: string) => {
   const [darker, lighter] = [luminance(a), luminance(b)].sort((x, y) => x - y)
-  return (lighter! + 0.05) / (darker! + 0.05)
+  return (lighter + 0.05) / (darker + 0.05)
 }
 
 describe('Toggle', () => {

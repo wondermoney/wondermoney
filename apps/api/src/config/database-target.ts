@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * Which database a process connects to: the one rule the configuration (and through it MikroORM),
  * the migration lock client, pg-boss, better-auth and the local-database guard share.
@@ -27,8 +29,6 @@
  */
 import { parse } from 'pg-connection-string';
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 export const DB_SETTING_KEYS = ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'] as const;
 
 /** Query parameters `pg` (or libpq, for `hostaddr`) would let replace what the URL itself names. */
@@ -56,7 +56,7 @@ const INVALID_URL = 'DATABASE_URL must be a postgres:// or postgresql:// URL wit
  * Null when `DATABASE_URL` is unset or fine. Whether the `DB_*` set is complete is the reader's own
  * check.
  */
-export function databaseUrlProblem(env: Env): DatabaseUrlProblem | null {
+export function databaseUrlProblem(env: ConfigurationSource): DatabaseUrlProblem | null {
   const url = databaseUrlSetting(env);
   if (url === null) return null;
   const alongside = dbSettingsSet(env);
@@ -76,20 +76,20 @@ export function databaseUrlProblem(env: Env): DatabaseUrlProblem | null {
  * better-auth): null when the database is given as `DB_*`, and an error when `DATABASE_URL` is
  * set beside them or not one we accept.
  */
-export function databaseUrlOrThrow(env: Env): null | string {
+export function databaseUrlOrThrow(env: ConfigurationSource): null | string {
   const problem = databaseUrlProblem(env);
   if (problem) throw new Error(problem.message);
   return databaseUrlSetting(env);
 }
 
 /** `DATABASE_URL`, trimmed, or null when it is unset or empty. */
-export function databaseUrlSetting(env: Env): null | string {
+export function databaseUrlSetting(env: ConfigurationSource): null | string {
   const value = env['DATABASE_URL']?.trim();
   return value ? value : null;
 }
 
 /** The `DB_*` settings that hold a value. */
-export function dbSettingsSet(env: Env): string[] {
+export function dbSettingsSet(env: ConfigurationSource): string[] {
   return DB_SETTING_KEYS.filter((key) => (env[key]?.trim() ?? '') !== '');
 }
 

@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
@@ -27,7 +27,7 @@ export function ProfileEditRoute() {
 
   const goToProfile = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/settings/profile' as unknown as Href)
+    else router.replace('/settings/profile')
   }
 
   if (query.isAccessTransition) return null

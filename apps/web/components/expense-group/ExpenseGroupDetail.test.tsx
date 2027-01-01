@@ -167,7 +167,7 @@ test("a reduced settlement shows the recorded and applied amounts", async () => 
     members: [
       ...trip.members,
       {
-        ...trip.members[0]!,
+        ...trip.members[0],
         expenseGroupMemberKey: 2,
         name: "Sam",
         isYou: false,
@@ -212,7 +212,7 @@ test("a writer renames the group, and the page shows the saved name", async () =
   const dialog = await screen.findByRole("dialog", { name: "Edit group" });
   const name = screen.getByRole("textbox", {
     name: "Name",
-  }) as HTMLInputElement;
+  });
   assert.ok(dialog.contains(name));
   await user.clear(name);
   await user.type(name, "Porto trip");
@@ -253,7 +253,7 @@ test("the reader is asked to leave as themselves, and stays on the group's page"
     assert.deepEqual(toastMock.success.mock.calls, [["You left the group"]]),
   );
   assert.equal(
-    apiMock.delete.mock.calls[0]![0],
+    apiMock.delete.mock.calls[0][0],
     "/v1/expense-groups/4/members/1",
   );
   screen.getByRole("heading", { name: "Lisbon trip" });
@@ -270,7 +270,7 @@ test("a refusal to let the reader leave talks to them", async () => {
 
   await waitFor(() => assert.equal(toastMock.error.mock.calls.length, 1));
   assert.equal(
-    toastMock.error.mock.calls[0]![0],
+    toastMock.error.mock.calls[0][0],
     "You have shared expenses or settlements in the group, so you cannot leave.",
   );
 });
@@ -321,7 +321,7 @@ test("a household member is offered and added by their full name", async () => {
   await user.click(screen.getByRole("button", { name: "Add person" }));
 
   await waitFor(() =>
-    assert.deepEqual(apiMock.post.mock.calls[0]!.slice(0, 2), [
+    assert.deepEqual(apiMock.post.mock.calls[0].slice(0, 2), [
       "/v1/expense-groups/4/members",
       { name: "Rui Costa Lima", householdMemberId: 11 },
     ]),
@@ -391,7 +391,7 @@ test("an expense in a built-in main category shows that category's tile", async 
 
 test("a person's edit sends only what was changed, and a value put back after an unanswered save", async () => {
   const user = userEvent.setup();
-  const sam = { ...trip.members[0]!, appuserKey: null, email: "sam@example.com", expenseGroupMemberKey: 2, isHouseholdMember: false, isYou: false, name: "Sam" };
+  const sam = { ...trip.members[0], appuserKey: null, email: "sam@example.com", expenseGroupMemberKey: 2, isHouseholdMember: false, isYou: false, name: "Sam" };
   group = { ...trip, members: [...trip.members, sam] };
   apiMock.patch.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: { member: sam } });
   renderDetail();

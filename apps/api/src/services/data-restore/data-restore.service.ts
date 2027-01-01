@@ -4,6 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { type DataRestoreMode, enqueueDataRestoreCleanupJob, enqueueDataRestoreJob } from '@app/jobs/data-restore.queue';
 import { enqueueFxReconvertJob } from '@app/jobs/fx-reconvert.queue';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
@@ -15,7 +16,7 @@ import s3Service from '@service/storage/s3';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, ForbiddenError, NotFoundError, TooManyRequestsError } from '@utils/errors';
 import logger from '@utils/logger';
 
-import { isHouseholdEmpty, type RestoreDeps, restoreHousehold, type RestoreSummary, type RestoreTarget } from './household-restore';
+import { isHouseholdEmpty, type RestoreDeps, restoreHousehold, type RestoreSummary } from './household-restore';
 import { RESTORE_LIMITS } from './restore-format';
 import { readRestoreArchive, RestoreError, type RestoreErrorCode, type RestoreErrorDetail } from './restore-reader';
 
@@ -161,7 +162,7 @@ export class DataRestoreService {
   constructor(private readonly em: EntityManager, private readonly deps: DataRestoreDeps = {}) {}
 
   /** Whether `scope` can restore, and the person's restores of the last 24 hours, newest first. */
-  async overview(scope: RestoreTarget): Promise<{ availability: DataRestoreAvailability; restores: DataRestoreView[] }> {
+  async overview(scope: TenantContext): Promise<{ availability: DataRestoreAvailability; restores: DataRestoreView[] }> {
     const availability = await this.availability(scope);
     const operations = await this.em.find(
       BackgroundOperation,
@@ -176,7 +177,7 @@ export class DataRestoreService {
    * Throws when this person cannot restore now (see {@link availability}), while another restore
    * is being checked or run, past the daily limit, or for a file over the size limit.
    */
-  async start(scope: RestoreTarget, input: { size: number }): Promise<DataRestoreView> {
+  async start(scope: TenantContext, input: { size: number }): Promise<DataRestoreView> {
     if (!this.storage.isEnabled()) throw new FeatureDisabledError('File storage');
     if (input.size > RESTORE_LIMITS.maxArchiveBytes) throw new BadRequestError(`The file is larger than ${RESTORE_LIMITS.maxArchiveBytes} bytes`, ERROR_CODE.DATA_RESTORE_TOO_LARGE);
     await this.assertCanRestore(scope);
@@ -198,8 +199,8 @@ export class DataRestoreService {
       if (open.some((row) => row.status === BackgroundOperationStatus.RUNNING || row.phase === 'validate' || row.phase === 'commit')) {
         throw new ConflictError('A restore is in progress', ERROR_CODE.DATA_RESTORE_IN_PROGRESS);
       }
-      if (recent.length >= DAILY_RESTORE_LIMIT) {
-        const retryAfter = Math.max(1, Math.ceil((new Date(recent[0]!.created_at).getTime() + DAY_MS - now.getTime()) / 1000));
+      if (recent.length >= DAILY_RESTORE_LIMIT && recent[0]) {
+        const retryAfter = Math.max(1, Math.ceil((new Date(recent[0].created_at).getTime() + DAY_MS - now.getTime()) / 1000));
         throw new TooManyRequestsError(`At most ${DAILY_RESTORE_LIMIT} restores a day`, retryAfter);
       }
       superseded = open.map((row) => row.correlation_id);
@@ -240,7 +241,7 @@ export class DataRestoreService {
   }
 
   /** Check the uploaded file (a dry run, in the worker). `password` opens a protected export. */
-  async validate(scope: RestoreTarget, id: string, input: { password?: string }): Promise<DataRestoreView> {
+  async validate(scope: TenantContext, id: string, input: { password?: string }): Promise<DataRestoreView> {
     const operation = await this.find(scope.appuserKey, id, scope.tenantKey);
     const view = await this.view(operation);
     if (view.status === 'validating') return view;
@@ -251,7 +252,7 @@ export class DataRestoreService {
     if (size === undefined) throw new ConflictError('The file has not been uploaded', ERROR_CODE.DATA_RESTORE_NOT_UPLOADED);
     if (size > RESTORE_LIMITS.maxArchiveBytes) {
       await this.setPhase(operation.correlationId, { ...progress, error: { code: 'upload_too_large' }, phase: 'invalid' }, ['upload', 'invalid', 'ready']);
-      return this.view((await this.load(operation.correlationId))!);
+      return this.view(await this.find(scope.appuserKey, id, scope.tenantKey));
     }
 
     const { error: _error, summary: _summary, ...rest } = progress;
@@ -273,11 +274,11 @@ export class DataRestoreService {
       });
     }
     await this.enqueue(operation.correlationId, 'validate');
-    return this.view((await this.load(operation.correlationId))!);
+    return this.view(await this.find(scope.appuserKey, id, scope.tenantKey));
   }
 
   /** Run a validated restore for real (in the worker). Asking twice returns the restore in progress. */
-  async commit(scope: RestoreTarget, id: string): Promise<DataRestoreView> {
+  async commit(scope: TenantContext, id: string): Promise<DataRestoreView> {
     const operation = await this.find(scope.appuserKey, id, scope.tenantKey);
     const view = await this.view(operation);
     if (view.status === 'restoring' || view.status === 'restored') return view;
@@ -293,7 +294,7 @@ export class DataRestoreService {
       throw new ConflictError('Validate the file before restoring it', ERROR_CODE.DATA_RESTORE_NOT_READY);
     }
     await this.enqueue(operation.correlationId, 'commit');
-    return this.view((await this.load(operation.correlationId))!);
+    return this.view(await this.find(scope.appuserKey, id, scope.tenantKey));
   }
 
   /**
@@ -377,7 +378,7 @@ export class DataRestoreService {
 
   // --- internals ---
 
-  private async afterRestore(correlationId: string, target: RestoreTarget, outcome: Awaited<ReturnType<typeof restoreHousehold>>): Promise<void> {
+  private async afterRestore(correlationId: string, target: TenantContext, outcome: Awaited<ReturnType<typeof restoreHousehold>>): Promise<void> {
     await this.deleteUpload(correlationId).catch((error: unknown) => { logger.warn({ correlationId, error }, 'Restored file could not be deleted'); });
     const enqueue = this.deps.enqueue;
     if (!enqueue) return;
@@ -400,14 +401,14 @@ export class DataRestoreService {
     }
   }
 
-  private async assertCanRestore(scope: RestoreTarget): Promise<void> {
+  private async assertCanRestore(scope: TenantContext): Promise<void> {
     const { reason } = await this.availability(scope);
     if (reason === 'file_storage_disabled') throw new FeatureDisabledError('File storage');
     if (reason === 'owner_required') throw new ForbiddenError('Only the household owner can restore', ERROR_CODE.HOUSEHOLD_OWNER_REQUIRED);
     if (reason === 'household_not_empty') throw new ConflictError('The household already has data', ERROR_CODE.HOUSEHOLD_NOT_EMPTY);
   }
 
-  private async availability(scope: RestoreTarget): Promise<DataRestoreAvailability> {
+  private async availability(scope: TenantContext): Promise<DataRestoreAvailability> {
     if (!this.storage.isEnabled()) return { eligible: false, reason: 'file_storage_disabled' };
     const [membership] = await this.em.getConnection().execute<{ role: string }[]>(
       'select role from appuser_tenant where appuser_key = ? and tenant_key = ? and record_active and deleted_at is null',
@@ -488,7 +489,7 @@ export class DataRestoreService {
     return rows.length > 0;
   }
 
-  private targetOf(operation: BackgroundOperation): RestoreTarget {
+  private targetOf(operation: BackgroundOperation): TenantContext {
     const appuserKey = keyOf(operation.appuserKey);
     const tenantKey = keyOf(operation.tenantKey);
     if (appuserKey === null || tenantKey === null) throw new Error('Restore operation has no owner');

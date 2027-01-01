@@ -425,7 +425,7 @@ describe('AppProviders', () => {
       <AppProviders locale="en" createSessionLifecycle={factory}>
         <ProductRuntimeProvider
           auth={auth}
-          transport={{ request: jest.fn() } as never}
+          transport={{ request: jest.fn() }}
           createRuntime={createRuntime}
         >
           <AuthenticatedRouteBoundary><RuntimeFinancialObserver /></AuthenticatedRouteBoundary>

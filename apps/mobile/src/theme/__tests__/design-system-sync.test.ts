@@ -127,8 +127,8 @@ describe('design system sync', () => {
     for (const half of HALVES) {
       const near = Object.entries(colorSources[half]).filter(([token, source]) => {
         const [, chroma, hue] = source.split(' ').map(Number)
-        const apart = Math.abs(hue! - frameHue)
-        return !token.startsWith('example') && chroma! > 0.03 && Math.min(apart, 360 - apart) < 20
+        const apart = Math.abs(hue - frameHue)
+        return !token.startsWith('example') && chroma > 0.03 && Math.min(apart, 360 - apart) < 20
       })
       expect(near.map(([token]) => token)).toEqual([])
     }

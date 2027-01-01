@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { Account } from '@entity/Account';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { startAccountRecalculation } from '@service/account/account-recalculation.service';
@@ -28,7 +28,7 @@ describe('account recalculate job', () => {
   it('rebuilds the account and finishes the operation with what changed', async () => {
     const { account, operationId } = await queuedRun();
 
-    await expect(handleAccountRecalculateJob(pgBossJobWithMetadata({ correlationId: operationId }, { id: 'job-1', retryLimit: 2 }))).resolves.toBe(true);
+    await expect(handleAccountRecalculateJob(pgBossJob({ correlationId: operationId }, { id: 'job-1', retryLimit: 2 }))).resolves.toBe(true);
 
     expect(await operation(operationId)).toMatchObject({ progress: { balanceAfter: 125, balanceBefore: 1000, rowsChanged: 1 }, status: BackgroundOperationStatus.SUCCEEDED });
     expect(await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false })).toMatchObject({ balance: 125 });
@@ -39,23 +39,23 @@ describe('account recalculate job', () => {
     const failure = new Error('database went away');
     const run = (): Promise<boolean> => Promise.reject(failure);
 
-    await expect(handleAccountRecalculateJob(pgBossJobWithMetadata({ correlationId: operationId }, { id: 'job-1', retryCount: 0, retryLimit: 2 }), { run })).rejects.toBe(failure);
+    await expect(handleAccountRecalculateJob(pgBossJob({ correlationId: operationId }, { id: 'job-1', retryCount: 0, retryLimit: 2 }), { run })).rejects.toBe(failure);
     expect(await operation(operationId)).toMatchObject({ status: BackgroundOperationStatus.QUEUED });
 
-    await expect(handleAccountRecalculateJob(pgBossJobWithMetadata({ correlationId: operationId }, { id: 'job-1', retryCount: 2, retryLimit: 2 }), { run })).rejects.toBe(failure);
+    await expect(handleAccountRecalculateJob(pgBossJob({ correlationId: operationId }, { id: 'job-1', retryCount: 2, retryLimit: 2 }), { run })).rejects.toBe(failure);
     expect(await operation(operationId)).toMatchObject({ errorCode: 'account.recalculate:failed', status: BackgroundOperationStatus.FAILED });
   });
 
   it('does not run an operation another job owns', async () => {
     const { account, operationId } = await queuedRun();
 
-    await expect(handleAccountRecalculateJob(pgBossJobWithMetadata({ correlationId: operationId }, { id: 'some-other-job', retryLimit: 2 }))).resolves.toBe(false);
+    await expect(handleAccountRecalculateJob(pgBossJob({ correlationId: operationId }, { id: 'some-other-job', retryLimit: 2 }))).resolves.toBe(false);
 
     expect(await operation(operationId)).toMatchObject({ queueJobId: 'job-1', status: BackgroundOperationStatus.QUEUED });
     expect(await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false })).toMatchObject({ balance: 1000 });
   });
 
   it('ignores a job without an operation id', async () => {
-    await expect(handleAccountRecalculateJob(pgBossJobWithMetadata({}, { id: 'job-1' }))).resolves.toBe(false);
+    await expect(handleAccountRecalculateJob(pgBossJob({}, { id: 'job-1' }))).resolves.toBe(false);
   });
 });

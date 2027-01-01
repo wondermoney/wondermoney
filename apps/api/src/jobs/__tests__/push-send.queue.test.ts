@@ -37,10 +37,10 @@ describe('push-send queue names', () => {
         return Promise.resolve();
       },
     });
-    const enqueue = {
+    const enqueue: Enqueue = {
       send: (queue: string, _payload: unknown, options?: Record<string, unknown>) => { record(queue, options); return Promise.resolve('job'); },
       sendAfter: (queue: string, _payload: unknown, options?: Record<string, unknown>) => { record(queue, options); return Promise.resolve('job'); },
-    } as unknown as Enqueue;
+    };
     await enqueuePushSend({ appuserKey: 1, notification: { kind: 'test' }, type: 'send' }, { enqueue });
     await enqueuePushReceiptCheck([{ id: 'receipt-1', pushDeviceKey: 1 }], new Date(), { enqueue });
 

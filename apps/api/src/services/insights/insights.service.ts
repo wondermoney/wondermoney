@@ -120,7 +120,7 @@ export function resolveInsightsPeriod(month: string | undefined, now: Date): Res
   const current = getLisbonBudgetPeriod(now.toISOString());
   const [year, monthNumber] = month
     ? (month.split('-').map(Number) as [number, number])
-    : ([current.year, current.month] as [number, number]);
+    : ([current.year, current.month]);
 
   const period = getLisbonBudgetPeriod(`${String(year).padStart(4, '0')}-${String(monthNumber).padStart(2, '0')}-15T12:00:00Z`);
   const monthEnd = period.monthRange.end;
@@ -136,10 +136,14 @@ export function resolveInsightsPeriod(month: string | undefined, now: Date): Res
  * start day gives it) have passed by `asOf`'s Lisbon day. The budget's spending query measures its rows.
  */
 function budgetPaceInputs(allocations: readonly BudgetAllocationRow[], spending: BudgetPaceInput['spending'], asOf: Date): BudgetPaceInput[] {
-  const byBudget = new Map<number, BudgetAllocationRow[]>();
-  for (const allocation of allocations) byBudget.set(allocation.budgetKey, [...(byBudget.get(allocation.budgetKey) ?? []), allocation]);
+  const byBudget = new Map<number, [BudgetAllocationRow, ...BudgetAllocationRow[]]>();
+  for (const allocation of allocations) {
+    const rows = byBudget.get(allocation.budgetKey);
+    if (rows) rows.push(allocation);
+    else byBudget.set(allocation.budgetKey, [allocation]);
+  }
   return [...byBudget.values()].map((rows) => {
-    const { month, period, year } = rows[0]!;
+    const { month, period, year } = rows[0];
     const daysInMonth = Math.round((period.end.getTime() - period.start.getTime()) / 86_400_000);
     const today = lisbonDay(asOf);
     const daysElapsed = today >= period.end ? daysInMonth : today < period.start ? 0 : Math.floor((today.getTime() - period.start.getTime()) / 86_400_000) + 1;

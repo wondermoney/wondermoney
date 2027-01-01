@@ -110,7 +110,7 @@ describe('budget view model', () => {
   it('keeps a category with only an adjustment among the planned ones', () => {
     const idle = { category_amount: 0, category_budgeted_amount: 0 }
     const [group] = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, ...idle }, { ...rolloverChildRow(0, idle), category_adjustment: 400 }] }, fixtureT).categories
-    expect(isUnplanned(group!)).toBe(false)
+    expect(isUnplanned(group)).toBe(false)
   })
 
   it('reads a budget without rollover exactly as before', () => {
@@ -281,7 +281,7 @@ describe('budget period label', () => {
   it('maps the start day and days from the API, the calendar month when a server sends neither', () => {
     expect(mapBudget({ ...budgetFixture, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 }, fixtureT)).toMatchObject({ period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 })
     const { period: _period, ...older } = budgetFixture
-    expect(mapBudget(budgetsResponseSchema.parse({ budgets: [{ ...older, periodStartDay: undefined }] }).budgets[0]!, fixtureT)).toMatchObject({ period: null, periodStartDay: 1 })
+    expect(mapBudget(budgetsResponseSchema.parse({ budgets: [{ ...older, periodStartDay: undefined }] }).budgets[0], fixtureT)).toMatchObject({ period: null, periodStartDay: 1 })
   })
 })
 
@@ -336,7 +336,7 @@ describe('a budget spent exactly to its plan', () => {
     const budget = spentTo(0.1 + 0.2, 0.3, 'EUR')
     expect(budget.totals.spent > budget.totals.planned).toBe(true)
     expect(budget.totals).toMatchObject({ overspent: false, remaining: 0 })
-    expect(budget.categories[0]!.children[0]).toMatchObject({ overspent: false, remaining: 0 })
+    expect(budget.categories[0].children[0]).toMatchObject({ overspent: false, remaining: 0 })
   })
 
   it('is over it by the smallest amount of its currency', () => {

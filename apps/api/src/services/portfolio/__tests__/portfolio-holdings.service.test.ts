@@ -1,8 +1,9 @@
 import type { CompiledQuery } from 'kysely';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { entityFixture } from '@app/__tests__/__helpers__/entity-fixture';
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
+import { requireRow } from '@app/__tests__/__helpers__/require-row';
 import { DI } from '@app/app';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { Appuser } from '@entity/Appuser';
@@ -201,8 +202,7 @@ describe('portfolio holdings - FIFO aggregation', () => {
     const batches = [makeBatch({ remaining_batch: 100, unit_settlement_amount: 150 })];
     const result = aggregateBatchesIntoAssets(batches);
     expect(result).toHaveLength(1);
-    expect(result[0]!.quantity).toBe(100);
-    expect(result[0]!.averageBuyPrice).toBe(150);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 150, quantity: 100 });
   });
 
   it('handles buy+sell with partial sell (remaining from single lot)', () => {
@@ -212,8 +212,7 @@ describe('portfolio holdings - FIFO aggregation', () => {
     ];
     const result = aggregateBatchesIntoAssets(batches);
     expect(result).toHaveLength(1);
-    expect(result[0]!.quantity).toBe(30);
-    expect(result[0]!.averageBuyPrice).toBe(150);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 150, quantity: 30 });
   });
 
   it('handles multiple lots with FIFO (oldest sold first)', () => {
@@ -225,8 +224,7 @@ describe('portfolio holdings - FIFO aggregation', () => {
     ];
     const result = aggregateBatchesIntoAssets(batches);
     expect(result).toHaveLength(1);
-    expect(result[0]!.quantity).toBe(30);
-    expect(result[0]!.averageBuyPrice).toBe(12);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 12, quantity: 30 });
   });
 
   it('calculates weighted average buy price across remaining lots', () => {
@@ -238,8 +236,7 @@ describe('portfolio holdings - FIFO aggregation', () => {
     ];
     const result = aggregateBatchesIntoAssets(batches);
     expect(result).toHaveLength(1);
-    expect(result[0]!.quantity).toBe(100);
-    expect(result[0]!.averageBuyPrice).toBe(15);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 15, quantity: 100 });
   });
 
   it('handles sell all (zero remaining)', () => {
@@ -257,8 +254,8 @@ describe('portfolio holdings - FIFO aggregation', () => {
     ];
     const result = aggregateBatchesIntoAssets(batches);
     expect(result).toHaveLength(2);
-    expect(result[0]!.financialAssetSymbol).toBe('AAPL');
-    expect(result[1]!.financialAssetSymbol).toBe('GOOGL');
+    expect(result[0]).toMatchObject({ financialAssetSymbol: 'AAPL' });
+    expect(result[1]).toMatchObject({ financialAssetSymbol: 'GOOGL' });
   });
 
   it('filters out null remaining_batch (sell rows)', () => {
@@ -268,7 +265,7 @@ describe('portfolio holdings - FIFO aggregation', () => {
     ];
     const result = aggregateBatchesIntoAssets(batches);
     expect(result).toHaveLength(1);
-    expect(result[0]!.quantity).toBe(50);
+    expect(result[0]).toMatchObject({ quantity: 50 });
   });
 
   it('prefers appuser unit amount for average buy price when available', () => {
@@ -282,7 +279,7 @@ describe('portfolio holdings - FIFO aggregation', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.averageBuyPrice).toBe(120);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 120 });
   });
 });
 
@@ -296,9 +293,10 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(56);
-    expect(result[0]!.averageBuyPrice).toBeCloseTo(131 / 56);
-    expect(result[0]!.averageBuyPrice * result[0]!.quantity).toBeCloseTo(131);
+    assert.isDefined(result[0]);
+    expect(result[0].quantity).toBe(56);
+    expect(result[0].averageBuyPrice).toBeCloseTo(131 / 56);
+    expect(result[0].averageBuyPrice * result[0].quantity).toBeCloseTo(131);
   });
 
   it('consumes adjusted FIFO quantity after a split', () => {
@@ -310,8 +308,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(5);
-    expect(result[0]!.averageBuyPrice).toBe(25);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 25, quantity: 5 });
   });
 
   it('allocates purchase fees proportionally to sold and open FIFO basis', () => {
@@ -319,11 +316,11 @@ describe('buildSplitAdjustedHoldingBatches', () => {
       makeTimelineTransaction({ fee_amount: 2, quantity: 10, transaction_date: new Date('2024-01-01'), transaction_key: 1, unit_settlement_amount: 10 }),
       makeTimelineTransaction({ fee_amount: 1, financial_transaction_type_key: FINANCIAL_TRANSACTION_TYPES.SELL, quantity: -4, transaction_date: new Date('2024-01-02'), transaction_key: 2, unit_settlement_amount: 15 }),
     ]);
-    const holding = aggregateBatchesIntoAssets(replay)[0]!;
+    const holding = requireRow(aggregateBatchesIntoAssets(replay));
 
     expect(holding.quantity).toBe(6);
     expect(holding.averageBuyPrice).toBeCloseTo(10.2, 8);
-    expect(replay[0]!.remaining_fee_amount).toBeCloseTo(1.2, 8);
+    expect(requireRow(replay).remaining_fee_amount).toBeCloseTo(1.2, 8);
   });
 
   it('preserves a lot commission total across a stock split', () => {
@@ -333,8 +330,8 @@ describe('buildSplitAdjustedHoldingBatches', () => {
       makeTimelineTransaction({ fee_amount: 1, financial_transaction_type_key: FINANCIAL_TRANSACTION_TYPES.SELL, quantity: -1, transaction_date: new Date('2024-03-01'), transaction_key: 2, unit_settlement_amount: 60 }),
     ]);
 
-    expect(aggregateBatchesIntoAssets(replay)[0]!.averageBuyPrice).toBeCloseTo(51, 8);
-    expect(replay[0]!.remaining_fee_amount).toBe(3);
+    expect(requireRow(aggregateBatchesIntoAssets(replay)).averageBuyPrice).toBeCloseTo(51, 8);
+    expect(replay[0]).toMatchObject({ remaining_fee_amount: 3 });
   });
 
   it('handles reverse splits', () => {
@@ -345,8 +342,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(10);
-    expect(result[0]!.averageBuyPrice).toBe(20);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 20, quantity: 10 });
   });
 
   it('applies same-day split before sell', () => {
@@ -358,7 +354,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(5);
+    expect(result[0]).toMatchObject({ quantity: 5 });
   });
 
   it('ignores split with zero denominator', () => {
@@ -369,8 +365,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(10);
-    expect(result[0]!.averageBuyPrice).toBe(5);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 5, quantity: 10 });
   });
 
   it('consumes sell timeline items using transaction type key even with positive quantity', () => {
@@ -387,8 +382,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(7);
-    expect(result[0]!.averageBuyPrice).toBe(5);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 5, quantity: 7 });
   });
 
   it('ignores negative numerator and denominator split ratios', () => {
@@ -399,8 +393,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(10);
-    expect(result[0]!.averageBuyPrice).toBe(5);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 5, quantity: 10 });
   });
 
   it('divides unit_appuser_amount by split ratio', () => {
@@ -415,9 +408,8 @@ describe('buildSplitAdjustedHoldingBatches', () => {
       makeSplit({ date: new Date('2024-02-01'), denominator: 1, financial_asset_key: 1, numerator: 2 }),
     ]);
 
-    expect(batches[0]!.unit_appuser_amount).toBe(10);
-    expect(batches[0]!.unit_settlement_amount).toBe(5);
-    expect(batches[0]!.quantity).toBe(8);
+    expect(batches[0]).toMatchObject({ unit_appuser_amount: 10, unit_settlement_amount: 5 });
+    expect(batches[0]).toMatchObject({ quantity: 8 });
   });
 
   it('uses split_ratio fallback when numerator and denominator are missing', () => {
@@ -426,8 +418,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
       { date: new Date('2024-02-01'), denominator: undefined as unknown as number, financial_asset_key: 1, itemType: 'SPLIT' as const, numerator: undefined as unknown as number, split_ratio: 4 },
     ]);
 
-    expect(batches[0]!.quantity).toBe(12);
-    expect(batches[0]!.unit_settlement_amount).toBe(2.5);
+    expect(batches[0]).toMatchObject({ quantity: 12, unit_settlement_amount: 2.5 });
   });
 
   it('ignores malformed SELL quantities', () => {
@@ -444,8 +435,7 @@ describe('buildSplitAdjustedHoldingBatches', () => {
 
     const result = aggregateBatchesIntoAssets(batches);
 
-    expect(result[0]!.quantity).toBe(10);
-    expect(result[0]!.averageBuyPrice).toBe(5);
+    expect(result[0]).toMatchObject({ averageBuyPrice: 5, quantity: 10 });
   });
 
   it('ignores malformed BUY unit prices', () => {
@@ -593,8 +583,7 @@ describe('portfolio holdings service', () => {
 
     const aggregated = aggregateBatchesIntoAssets(batches);
 
-    expect(aggregated[0]!.quantity).toBe(2);
-    expect(aggregated[0]!.averageBuyPrice).toBe(65.5 / 4);
+    expect(aggregated[0]).toMatchObject({ averageBuyPrice: 65.5 / 4, quantity: 2 });
   });
 
   it('orders same-day transactions by timestamp before transaction key', () => {
@@ -618,7 +607,7 @@ describe('portfolio holdings service', () => {
 
     const aggregated = aggregateBatchesIntoAssets(batches);
 
-    expect(aggregated[0]!.quantity).toBe(1);
+    expect(aggregated[0]).toMatchObject({ quantity: 1 });
   });
 
   it('does not mark a split-adjusted full sell as invalid', async () => {
@@ -1008,9 +997,9 @@ describe('investment cash flows', () => {
 
     expect(flows).toHaveLength(2);
     expect(flows[0]).toMatchObject({ date: new Date('2024-01-01T00:00:00Z'), kind: 'BUY' });
-    expect(flows[0]!.amount).toBeCloseTo(-168, 8);
+    expect(requireRow(flows).amount).toBeCloseTo(-168, 8);
     expect(flows[1]).toMatchObject({ date: new Date('2024-02-01T00:00:00Z'), kind: 'SELL' });
-    expect(flows[1]!.amount).toBeCloseTo(133.2, 8);
+    expect(requireRow(flows, 1).amount).toBeCloseTo(133.2, 8);
   });
 
   // Which stored amount a dividend is read at is chosen in SQL: portfolio-dividend-income.test.ts
@@ -1131,24 +1120,25 @@ describe('Savings Certificate holdings integration', () => {
     const stock = result.find((h) => h.financialAssetSymbol === 'AAPL');
     const certificate = result.find((h) => h.financialAssetSymbol === 'CA-SERIE-F');
 
-    expect(stock).toBeDefined();
-    expect(certificate).toBeDefined();
+    assert.isDefined(stock);
+    assert.isDefined(certificate);
 
     // Stock is priced via the price-lookup path: 10 units @ 150.
-    expect(stock!.currentValue).toBe(1500);
+    expect(stock.currentValue).toBe(1500);
     // Certificate is valued via accrual, not price lookup — no currentPrice, principal (1000) plus interest.
-    expect(certificate!.currentPrice).toBeNull();
-    expect(certificate!.currentValue).toBeGreaterThan(1000);
-    expect(certificate!.averageBuyPrice).toBe(1);
-    expect(certificate!.certificadoAforroDetail).toBeDefined();
-    expect(certificate!.certificadoAforroDetail!.lots).toHaveLength(1);
+    expect(certificate.currentPrice).toBeNull();
+    assert.isNotNull(certificate.currentValue);
+    expect(certificate.currentValue).toBeGreaterThan(1000);
+    expect(certificate.averageBuyPrice).toBe(1);
+    assert.isDefined(certificate.certificadoAforroDetail);
+    expect(certificate.certificadoAforroDetail.lots).toHaveLength(1);
 
     // Allocation must be recomputed across BOTH holdings, not just the price-enriched ones —
     // otherwise the stock holding would show 100% (its own-scope total) instead of its true share.
-    const expectedStockAllocation = (1500 / (1500 + certificate!.currentValue!)) * 100;
-    expect(stock!.allocation).toBeCloseTo(expectedStockAllocation, 5);
-    expect((stock!.allocation ?? 0) + (certificate!.allocation ?? 0)).toBeCloseTo(100, 5);
-    expect(stock!.allocation).toBeLessThan(100);
+    const expectedStockAllocation = (1500 / (1500 + certificate.currentValue)) * 100;
+    expect(stock.allocation).toBeCloseTo(expectedStockAllocation, 5);
+    expect((stock.allocation ?? 0) + (certificate.allocation ?? 0)).toBeCloseTo(100, 5);
+    expect(stock.allocation).toBeLessThan(100);
   });
 
   it('leaves a stock-only portfolio completely unaffected (regression guard)', async () => {
@@ -1177,7 +1167,7 @@ describe('Savings Certificate holdings integration', () => {
     const result = await portfolioHoldingsService.getPortfolioHoldings(entityFixture(Appuser, { appuserKey: 1, currencyKey: entityFixture(Currency, { code: 'USD', currencyKey: 1 }) }), 7);
 
     expect(result).toHaveLength(1);
-    expect(result[0]!.certificadoAforroDetail).toBeUndefined();
+    expect(requireRow(result).certificadoAforroDetail).toBeUndefined();
     expect(result[0]).toMatchObject({
       averageBuyPrice: 65.5,
       financialAssetSymbol: 'AAPL',

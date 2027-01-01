@@ -50,7 +50,7 @@ export function CashflowChart({ points, months, currency, locale, accessibilityL
         <View style={styles.labels}>
           {labelled.map((index) => (
             <View key={index} style={[styles.label, { left: `${((index + 0.5) / count) * 100}%` }]}>
-              <Text align="center" maxFontSizeMultiplier={1.3} numberOfLines={1} tone="muted" variant="label">{nameOf(months[index]!)}</Text>
+              <Text align="center" maxFontSizeMultiplier={1.3} numberOfLines={1} tone="muted" variant="label">{nameOf(months[index])}</Text>
             </View>
           ))}
         </View>

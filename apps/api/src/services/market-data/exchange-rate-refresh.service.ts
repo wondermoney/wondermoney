@@ -80,7 +80,7 @@ function publishedCurrencies(series: EcbSeries[]): string[] {
  * budget is generous by the standards of a rate feed and still bounded.
  */
 const ECB_FETCH_TIMEOUT_MS = 30_000;
-async function fetchXml(url: string): Promise<string> { const response = await fetch(url, { signal: AbortSignal.timeout(ECB_FETCH_TIMEOUT_MS) }) as unknown as { ok: boolean; status: number; text: () => Promise<string> }; if (!response.ok) throw new Error(`ECB fetch failed: ${response.status}`); const text: string = await response.text(); return text; }
+async function fetchXml(url: string): Promise<string> { const response: { ok: boolean; status: number; text: () => Promise<string> } = await fetch(url, { signal: AbortSignal.timeout(ECB_FETCH_TIMEOUT_MS) }); if (!response.ok) throw new Error(`ECB fetch failed: ${response.status}`); const text: string = await response.text(); return text; }
 
 /**
  * The oldest and newest day stored from the euro to each currency, by currency key. Every day the

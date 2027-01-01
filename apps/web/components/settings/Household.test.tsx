@@ -181,9 +181,9 @@ test("the owner invites as admin, member or viewer, member by default", async ()
   renderAs(ana);
 
   assert.deepEqual(roleRadios(), ["admin", "member", "viewer"]);
-  const member = screen.getByRole("radio", {
+  const member = screen.getByRole<HTMLInputElement>("radio", {
     name: new RegExp(`^${m.roles.member}`),
-  }) as HTMLInputElement;
+  });
   assert.equal(member.checked, true);
 
   await user.type(screen.getByLabelText(m.invite.emailLabel), "new@x.test");
@@ -200,7 +200,7 @@ test("the owner invites as admin, member or viewer, member by default", async ()
     state.mutations.useCreateHouseholdInvite!.calls[0]!.callbacks!.onSuccess!(),
   );
   assert.equal(
-    (screen.getByLabelText(m.invite.emailLabel) as HTMLInputElement).value,
+    screen.getByLabelText<HTMLInputElement>(m.invite.emailLabel).value,
     "",
   );
 
@@ -344,8 +344,8 @@ test("leaving removes yourself and then signs you out", async () => {
     within(dialog).getByRole("button", { name: m.leaveDialog.confirm }),
   );
   const [call] = state.mutations.useRemoveHouseholdMember!.calls;
-  assert.equal(call!.variables, 4);
-  call!.callbacks!.onSuccess!();
+  assert.equal(call.variables, 4);
+  call.callbacks!.onSuccess!();
   assert.deepEqual(state.signOut, ["/auth/login"]);
 });
 

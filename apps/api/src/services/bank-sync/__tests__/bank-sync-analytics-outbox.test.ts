@@ -9,7 +9,7 @@ import { deliverAnalyticsOutboxBatch } from '@app/jobs/analytics-outbox.worker';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { BankSyncIncidentService, type FinalizeBankSyncAttemptInput } from '@service/bank-sync/bank-sync-incident.service';
 
-const LIVE = { ANALYTICS_OUTBOX_MODE: 'live', POSTHOG_API_KEY: 'test-key' } as NodeJS.ProcessEnv;
+const LIVE: NodeJS.ProcessEnv = { ANALYTICS_OUTBOX_MODE: 'live', POSTHOG_API_KEY: 'test-key' };
 
 type Flow = 'initial-add' | 'scheduled-refresh';
 type Outcome = Pick<FinalizeBankSyncAttemptInput, 'accountCount' | 'errorCode' | 'result'>;

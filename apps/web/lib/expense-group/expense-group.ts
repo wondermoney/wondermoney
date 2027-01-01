@@ -150,7 +150,7 @@ export function previewShares(
     );
     const shares = people.map((person, index) => ({
       memberKey: person.memberKey,
-      units: signOf * amounts[index]!,
+      units: signOf * amounts[index],
       error: null,
     }));
     const zero = shares.some((share) => share.units * signOf <= 0n);
@@ -180,9 +180,9 @@ export function previewShares(
 
     const shares = people.map((person, index) => ({
       memberKey: person.memberKey,
-      units: amounts[index] === null ? null : signOf * amounts[index]!,
-      error: parsed[index]!.error,
-      percentHundredths: parsed[index]!.hundredths,
+      units: amounts[index] === null ? null : signOf * amounts[index],
+      error: parsed[index].error,
+      percentHundredths: parsed[index].hundredths,
     }));
     let problem: ShareProblem | null = null;
     if (!readable) problem = "line-errors";
@@ -199,8 +199,8 @@ export function previewShares(
   const remainingUnits = magnitude - assigned;
   const shares = people.map((person, index) => ({
     memberKey: person.memberKey,
-    units: lines[index]!.units,
-    error: lines[index]!.error,
+    units: lines[index].units,
+    error: lines[index].error,
   }));
   let problem: ShareProblem | null = null;
   if (lines.some((line) => line.units === null || line.error !== null)) {
@@ -258,7 +258,7 @@ export function prefillShares(
     const total = shares.reduce((sum, share) => sum + share.units, 0n);
     let largest = 0;
     shares.forEach((share, index) => {
-      if (share.units > shares[largest]!.units) largest = index;
+      if (share.units > shares[largest].units) largest = index;
     });
     const hundredths = shares.map((share) =>
       total === 0n
@@ -273,7 +273,7 @@ export function prefillShares(
       );
     shares.forEach((share, index) => {
       values[share.memberKey] = formatWireDecimalInput(
-        unitsToDecimal(hundredths[index]! * HUNDREDTH),
+        unitsToDecimal(hundredths[index] * HUNDREDTH),
         locale,
       );
     });

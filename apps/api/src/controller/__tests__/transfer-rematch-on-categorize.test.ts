@@ -23,7 +23,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { addAccount, addCategory, addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
+import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { handleRuleApplyJob } from '@app/jobs/rule-apply.worker';
 import type { Account } from '@entity/Account';
@@ -210,7 +210,7 @@ describe('transfer matching after a category change', () => {
     const operationId = await startRules(owner, failure === 'rule deleted' ? rule.ruleKey : null);
     const crash = new Error('worker stopped after committed batch');
     const delivery = failure === 'last worker attempt'
-      ? handleRuleApplyJob(pgBossJobWithMetadata({ correlationId: operationId }, { id: 'job-1', retryCount: 0, retryLimit: 0 }), {
+      ? handleRuleApplyJob(pgBossJob({ correlationId: operationId }, { id: 'job-1', retryCount: 0, retryLimit: 0 }), {
           run: (em, lease) => runRuleRun(em, lease, { afterBatch: () => Promise.reject(crash), batchSize: 1 }),
         })
       : deliver(operationId, 1, { afterBatch: () => Promise.reject(crash), batchSize: 1 });

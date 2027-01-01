@@ -71,8 +71,8 @@ function gridlines(chart: ReturnType<typeof screen.getByTestId>): number[] {
 /** Where the labels say a value belongs: between its two neighbouring gridlines. */
 function labelledHeight(value: number, ticks: readonly number[], lines: readonly number[]): number {
   const upper = Math.max(1, ticks.findIndex((tick) => tick >= value))
-  const share = (value - ticks[upper - 1]!) / (ticks[upper]! - ticks[upper - 1]!)
-  return lines[upper - 1]! + share * (lines[upper]! - lines[upper - 1]!)
+  const share = (value - ticks[upper - 1]) / (ticks[upper] - ticks[upper - 1])
+  return lines[upper - 1] + share * (lines[upper] - lines[upper - 1])
 }
 
 const frame = { currency: 'EUR', locale: 'en', accessibilityLabel: 'Chart' }
@@ -92,14 +92,14 @@ describe('money charts plot on the scale their labels name', () => {
     expect(lines).toHaveLength(ticks.length)
     expect(lines[0]).toBeCloseTo(PLOT_HEIGHT)
     expect(lines.at(-1)).toBeCloseTo(0)
-    values.forEach((value, index) => expect(drawn.series.value![index]).toBeCloseTo(labelledHeight(value, ticks, lines)))
+    values.forEach((value, index) => expect(drawn.series.value[index]).toBeCloseTo(labelledHeight(value, ticks, lines)))
     // The fill ends on the €0 line, under values above it and over values below it.
-    expect(drawn.areaBase).toBeCloseTo(lines[ticks.indexOf(0)]!)
+    expect(drawn.areaBase).toBeCloseTo(lines[ticks.indexOf(0)])
   })
 
   it('marks a day on the line itself', async () => {
     await render(<NetWorthChart {...frame} markedDates={new Set(['2026-02-28'])} points={[{ date: '2026-01-28', value: 92_000 }, { date: '2026-02-28', value: 103_070 }]} />)
-    expect(drawn.series.marked).toEqual([null, drawn.series.value![1]])
+    expect(drawn.series.marked).toEqual([null, drawn.series.value[1]])
   })
 
   describe('a projection after the last point', () => {
@@ -112,10 +112,10 @@ describe('money charts plot on the scale their labels name', () => {
       const { ticks } = chartScale([40, 35, 25, -15])
       const lines = gridlines(screen.getByTestId('net-worth-chart'))
       expect(drawn.series.value).toEqual([expect.any(Number), expect.any(Number), null])
-      expect(drawn.series.projected![0]).toBeNull()
-      ;[25, -15].forEach((value, index) => expect(drawn.series.projected![index + 1]).toBeCloseTo(labelledHeight(value, ticks, lines)))
+      expect(drawn.series.projected[0]).toBeNull()
+      ;[25, -15].forEach((value, index) => expect(drawn.series.projected[index + 1]).toBeCloseTo(labelledHeight(value, ticks, lines)))
       // The fill stays on the zero line, above the lowest expected balance.
-      expect(drawn.areaBase).toBeCloseTo(lines[ticks.indexOf(0)]!)
+      expect(drawn.areaBase).toBeCloseTo(lines[ticks.indexOf(0)])
     })
 
     it('is dashed, with today marked and named where it starts', async () => {
@@ -158,15 +158,15 @@ describe('money charts plot on the scale their labels name', () => {
     const { ticks } = chartScale(months.flatMap((month) => Object.values(month)))
     const lines = gridlines(screen.getByTestId('cashflow-chart'))
     // Bars start at the library's zero, which has to be the €0 line.
-    expect(drawn.zero).toBeCloseTo(lines[ticks.indexOf(0)]!)
+    expect(drawn.zero).toBeCloseTo(lines[ticks.indexOf(0)])
     for (const key of ['income', 'expenses', 'net'] as const) {
-      months.forEach((month, index) => expect(drawn.series[key]![index]).toBeCloseTo(labelledHeight(month[key], ticks, lines)))
+      months.forEach((month, index) => expect(drawn.series[key][index]).toBeCloseTo(labelledHeight(month[key], ticks, lines)))
     }
   })
 
   it('leaves a month with nothing recorded out', async () => {
     await render(<CashflowChart {...frame} months={['2026-06-01', '2026-07-01']} points={[{ x: 0, income: null, expenses: null, net: null }, { x: 1, income: 900, expenses: 200, net: 700 }]} />)
-    expect(drawn.series.net![0]).toBeNull()
+    expect(drawn.series.net[0]).toBeNull()
   })
 })
 
@@ -203,12 +203,12 @@ describe('money labels beside the plot', () => {
     await render(<NetWorthChart {...frame} locale="de" points={[{ date: '2026-01-28', value: 0 }, { date: '2026-02-28', value: 1_350_000 }]} />)
     const lines = gridlines(screen.getByTestId('net-worth-chart'))
     const labels = ['0 €', '340.000 €', '680.000 €', '1,02 Mio. €', '1,36 Mio. €'].map((text) => screen.getByText(text))
-    const size = labels[0]!.props.maxFontSizeMultiplier
+    const size = labels[0].props.maxFontSizeMultiplier
     expect(size).toBeGreaterThan(1.3)
     labels.forEach((label, index) => {
       expect(label.props.maxFontSizeMultiplier).toBe(size)
       // Half the label's height above its line, on the canvas that starts 8 lower.
-      expect(StyleSheet.flatten(label.props.style).top - 8 + (16 * size) / 2).toBeCloseTo(lines[index]!)
+      expect(StyleSheet.flatten(label.props.style).top - 8 + (16 * size) / 2).toBeCloseTo(lines[index])
     })
   })
 
@@ -216,7 +216,7 @@ describe('money labels beside the plot', () => {
     mockHidden = true
     const widthFor = async (value: number) => {
       const view = await render(<NetWorthChart {...frame} locale="de" points={[{ date: '2026-01-28', value: 0 }, { date: '2026-02-28', value }]} />)
-      const { width } = StyleSheet.flatten(view.getAllByText(/•/)[0]!.parent!.props.style)
+      const { width } = StyleSheet.flatten(view.getAllByText(/•/)[0].parent!.props.style)
       await view.unmount()
       return width
     }

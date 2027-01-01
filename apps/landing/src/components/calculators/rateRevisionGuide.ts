@@ -84,9 +84,7 @@ export function buildRateRevisionGuide(locale: Lang) {
   if (example.monthlyChange <= 0 || !shares.every((share) => share?.status === "ok")) {
     throw new Error("The worked example should raise the payment and show a share of income");
   }
-  const [currentShare, newShare, stressShare] = shares as Array<
-    Extract<NonNullable<(typeof shares)[number]>, { status: "ok" }>
-  >;
+  const [currentShare, newShare, stressShare] = shares;
   const bandName = (band: DebtToIncomeBand) => t(`tools.debtToIncome.band${band[0].toUpperCase()}${band.slice(1)}`);
 
   const exact = (value: number) => formatMoney(locale, value, { decimals: 2 });

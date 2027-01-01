@@ -91,8 +91,6 @@ const getCategoryFormSchema = (
       }
     });
 
-type CategoryFormData = z.infer<ReturnType<typeof getCategoryFormSchema>>;
-
 // Generate a random hex color
 const generateRandomColor = (): string => {
   const letters = "0123456789ABCDEF";
@@ -152,7 +150,7 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
   }>();
 
   const onSubmit = useCallback(
-    async (data: CategoryFormData) => {
+    async (data: z.infer<ReturnType<typeof getCategoryFormSchema>>) => {
       try {
         // First create the category
         const request = {

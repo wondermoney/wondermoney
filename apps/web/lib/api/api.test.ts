@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({
@@ -62,7 +62,7 @@ test("revalidates once and retries a GET 401 while signed in", async () => {
       headers: {},
       status: 200,
       statusText: "OK",
-    } as AxiosResponse);
+    });
   });
 
   const response = await api.get("/v1/account", { adapter });

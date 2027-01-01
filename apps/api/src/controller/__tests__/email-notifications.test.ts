@@ -78,7 +78,7 @@ describe('email notification controllers', () => {
     [{ body: { 'List-Unsubscribe': 'One-Click' }, query: {} }, 'missing query token'],
     [{ body: { 'List-Unsubscribe': 'One-Click', token: 'body-token' }, query: { token: 'signed-token' } }, 'body token'],
   ])('rejects strict POST shape: %s', async (request, _label) => {
-    await expect(applyGlobalEmailOptOut(request as unknown as Request, { set: vi.fn() } as unknown as Response)).rejects.toMatchObject({ status: 400 });
+    await expect(applyGlobalEmailOptOut(request as Request, { set: vi.fn() } as unknown as Response)).rejects.toMatchObject({ status: 400 });
     expect(mocks.applyGlobalOptOut).not.toHaveBeenCalled();
   });
 

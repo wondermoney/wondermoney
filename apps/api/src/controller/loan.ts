@@ -3,6 +3,7 @@ import { LoadStrategy, LockMode, QueryOrder, raw, UniqueConstraintViolationExcep
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { escapeLike } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
@@ -42,7 +43,7 @@ import { isLoanRepayment, isLoanRepaymentSql } from '@service/loan/loan-link';
 import { buildLoanProjection } from '@service/loan/loan-projection.service';
 import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matching.service';
 import { fundingSettlementAmount, repaymentApplies, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
-import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
+import { findSecurableAsset, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
 import { effectiveSettlementAmount, isSplit } from '@service/transaction/transaction-split.service';
@@ -968,7 +969,7 @@ async function loadOwnedLoan(
   );
 }
 
-function loanViewer(appuser: Appuser, tenant: Tenant): LoanViewer {
+function loanViewer(appuser: Appuser, tenant: Tenant): TenantContext {
   return { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey };
 }
 
@@ -1032,7 +1033,7 @@ function serializeWrittenRepayment(repayment: LoanRepaymentLink, transaction: Tr
 }
 
 function summarizeTransaction(transaction: Transaction) {
-  const merchant = transaction.transactionMerchantKey as undefined | { name?: string };
+  const merchant: undefined | { name?: string } = transaction.transactionMerchantKey;
   return {
     description: transaction.description,
     merchantName: merchant?.name,

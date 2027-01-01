@@ -46,7 +46,7 @@ afterEach(() => {
 /** A fake network: the live site's files by URL, and every IndexNow POST recorded. */
 function network(live: Record<string, string | number>, indexNowStatus = 200) {
   const posts: Array<{ host: string; key: string; keyLocation: string; urlList: string[] }> = [];
-  const fetchImpl = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+  const fetchImpl: typeof fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     if (url === ENDPOINT) {
       posts.push(JSON.parse(String(init?.body)));
@@ -56,7 +56,7 @@ function network(live: Record<string, string | number>, indexNowStatus = 200) {
     if (body === undefined) return new Response("Not found", { status: 404 });
     if (typeof body === "number") return new Response("", { status: body });
     return new Response(body);
-  }) as unknown as typeof fetch;
+  });
   return { fetchImpl, posts };
 }
 
@@ -178,9 +178,9 @@ describe("the build's IndexNow step", () => {
       statuses: [422],
     });
 
-    const throwing = vi.fn(async () => {
+    const throwing: typeof fetch = vi.fn(async () => {
       throw new TypeError("fetch failed");
-    }) as unknown as typeof fetch;
+    });
     await expect(runIndexNow({ env: PRODUCTION, fetchImpl: throwing, outDir, log: quiet() })).resolves.toMatchObject({ submitted: 0 });
 
     await expect(runIndexNow({ env: PRODUCTION, fetchImpl: network(liveSite([])).fetchImpl, outDir: "/nonexistent", log: quiet() })).resolves.toMatchObject({

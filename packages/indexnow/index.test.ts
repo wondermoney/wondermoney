@@ -25,7 +25,7 @@ const quiet = () => ({ log: vi.fn(), warn: vi.fn() });
 
 function network(live: Record<string, string | number>) {
   const posts: Array<{ urlList: string[] }> = [];
-  const fetchImpl = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+  const fetchImpl: typeof fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     if (url === ENDPOINT) {
       posts.push(JSON.parse(String(init?.body)));
@@ -35,7 +35,7 @@ function network(live: Record<string, string | number>) {
     if (body === undefined) return new Response("Not found", { status: 404 });
     if (typeof body === "number") return new Response("", { status: body });
     return new Response(body);
-  }) as unknown as typeof fetch;
+  });
   return { fetchImpl, posts };
 }
 

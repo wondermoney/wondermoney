@@ -114,7 +114,7 @@ describe('market-data routes', () => {
   let limits: { maxBytes: number; maxEntries: number };
   beforeAll(async () => {
     server = await listen('@route/financial-markets');
-    ({ MARKET_DATA_CACHE_LIMITS: limits } = (await import('@route/financial-markets')) as unknown as {
+    ({ MARKET_DATA_CACHE_LIMITS: limits } = (await import('@route/financial-markets')) as {
       MARKET_DATA_CACHE_LIMITS: typeof limits;
     });
   });

@@ -105,7 +105,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite: writable, gr
   const allGroups = ownGroup ? [ownGroup] : groups.data?.groups ?? []
   // A shared transaction stays in its group; a new share is offered only groups still in use.
   const choices = shared ? allGroups.filter((group) => group.expenseGroupKey === shared.expenseGroupKey) : allGroups.filter((group) => !group.archived)
-  const groupId = shared?.expenseGroupKey ?? chosenGroupId ?? (choices.length === 1 ? choices[0]!.expenseGroupKey : null)
+  const groupId = shared?.expenseGroupKey ?? chosenGroupId ?? (choices.length === 1 ? choices[0].expenseGroupKey : null)
   const group: ExpenseGroupDto | null = choices.find((item) => item.expenseGroupKey === groupId) ?? null
   const startingDraft = shared
     ? (existing.data ? draftFromExpense(existing.data.expense, locale) : null)

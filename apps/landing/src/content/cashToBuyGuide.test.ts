@@ -6,7 +6,7 @@ import { getRelatedContentTools } from "@/lib/relatedContentTools";
 import { resolveCalculatorRouteIdFromLegacy, toLocalizedPath } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 import { buildGuides } from "@/lib/contentEntries";
-import { guideSchema, type GuideData } from "./schemas";
+import { guideSchema } from "./schemas";
 
 /**
  * The cash-to-buy-a-home guide states, in the reader's words, the bill the purchase taxes
@@ -30,7 +30,7 @@ function read(file: string) {
   if (!match) throw new Error(`${file} does not start with --- frontmatter ---`);
   const document = parseDocument(match[1], { customTags: ["timestamp"], merge: true, schema: "core" });
   if (document.errors.length > 0) throw new Error(`${file}: ${document.errors[0].message}`);
-  return { data: guideSchema.parse(document.toJS()) as GuideData, body: match[2] };
+  return { data: guideSchema.parse(document.toJS()), body: match[2] };
 }
 
 const guides = { pt: read(FILES.pt), en: read(FILES.en) };

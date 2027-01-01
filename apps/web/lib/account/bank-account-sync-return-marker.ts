@@ -65,7 +65,7 @@ export function parseBankConnectionReturnPage(
   if (!match) return null;
 
   const locale = match[1] as AppLocale | undefined;
-  const path = match[2]!;
+  const path = match[2];
   const withLocale = locale ? { locale } : {};
   if (path === "accounts") return { kind: "accounts", ...withLocale };
   if (path === "onboarding/sync") return { kind: "onboarding", ...withLocale };

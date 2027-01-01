@@ -64,7 +64,7 @@ describe('the time limit of a request', () => {
     // It was sent, so it may have been saved.
     expect(isUnsentWrite(seen.outcome)).toBe(false)
     expect(isPostDispatchCancellation(seen.outcome)).toBe(false)
-    expect(transport.request.mock.calls[0]![0].signal.aborted).toBe(true)
+    expect(transport.request.mock.calls[0][0].signal.aborted).toBe(true)
     expect(transport.request).toHaveBeenCalledTimes(1)
     expect(commit).not.toHaveBeenCalled()
   })
@@ -97,7 +97,7 @@ describe('the time limit of a request', () => {
 
   it('counts reading the body, not only the headers', async () => {
     const fetchImpl = jest.fn(async () => ({ status: 200, text: never }) as unknown as Response)
-    const { client } = setup(createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl: fetchImpl as unknown as typeof fetch }).request)
+    const { client } = setup(createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl: fetchImpl }).request)
     const saving = watch(client.write(save, { body: {}, commit: jest.fn() }))
     const reading = watch(client.read(list))
     await jest.advanceTimersByTimeAsync(REQUEST_LIMIT_MS)
@@ -141,7 +141,7 @@ describe('the time limit of a request', () => {
     scope.invalidate()
     await jest.advanceTimersByTimeAsync(0)
     expect(isPostDispatchCancellation(seen.outcome)).toBe(true)
-    expect(transport.request.mock.calls[0]![0].signal.aborted).toBe(true)
+    expect(transport.request.mock.calls[0][0].signal.aborted).toBe(true)
     expect(jest.getTimerCount()).toBe(0)
 
     answer.resolve({ status: 200, body: { saved: true } })
@@ -232,7 +232,7 @@ describe('the time limit of a request', () => {
       write('Your ')
       await jest.advanceTimersByTimeAsync(STREAM_SILENCE_LIMIT_MS)
       expect(seen.outcome).toMatchObject({ code: 'network' })
-      expect(transport.request.mock.calls[0]![0].signal.aborted).toBe(true)
+      expect(transport.request.mock.calls[0][0].signal.aborted).toBe(true)
       write('balance')
       expect(received).toEqual(['Your '])
       expect(jest.getTimerCount()).toBe(0)

@@ -171,7 +171,7 @@ const carried = () => {
  * the FIRE calculator's number or the month's cost of the first electricity offer (without its "/mo").
  */
 const headline = () => {
-  const card = cards()[0]!;
+  const card = cards()[0];
   const above = Array.from(document.querySelectorAll(".calculator-result dd.text-primary, td.text-primary, p.text-primary")).filter(
     (value) => card.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_PRECEDING,
   );
@@ -371,7 +371,7 @@ describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decim
     expect(carried()).toEqual([sent]);
     const amount = formatMoney("pt", answer(payloads()[0]), { decimals });
     expect(shown ? shown() : headline()).toBe(amount);
-    if (shown) expect(cards()[0]!.textContent).toContain(amount);
+    if (shown) expect(cards()[0].textContent).toContain(amount);
     expectOutsideLiveRegion();
   });
 
@@ -379,7 +379,7 @@ describe.each(HANDOFFS)("the %s calculator", (_name, tool, sent, answer, { decim
     const user = userEvent.setup();
     render(tool);
     await prepare?.();
-    for (const field of screen.getAllByRole("spinbutton") as HTMLInputElement[]) {
+    for (const field of screen.getAllByRole<HTMLInputElement>("spinbutton")) {
       if (field.isConnected && !field.disabled) await user.clear(field);
     }
     expect(cards()).toHaveLength(0);
@@ -404,7 +404,7 @@ describe("the annual IRS card follows the settlement", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Two people/ }));
   };
   const withheld = (index: number, value: number) =>
-    fireEvent.change(screen.getAllByRole("spinbutton", { name: "IRS withheld during the year" })[index]!, {
+    fireEvent.change(screen.getAllByRole("spinbutton", { name: "IRS withheld during the year" })[index], {
       target: { value: String(value) },
     });
 
@@ -639,7 +639,7 @@ describe("the electricity budget line", () => {
     expect(screen.getByText("No offer in the list costs less than your tariff.")).toBeTruthy();
     // Its year is the one the page shows for it.
     const year = Number(
-      screen.getByRole("heading", { name: "Your tariff on this consumption" }).nextElementSibling!.textContent!.replace(/[€,]/g, ""),
+      screen.getByRole("heading", { name: "Your tariff on this consumption" }).nextElementSibling!.textContent.replace(/[€,]/g, ""),
     );
     expect(amount).toBeCloseTo(year / 12, 2);
   });
@@ -670,7 +670,7 @@ describe("the Porta 65 budget line", () => {
       "rent_to_pay",
       (rent) => `Put ${rent} a month for rent in a WonderMoney budget: what the estimated grant leaves you to pay.`,
     );
-    const grant = Number(document.querySelector("#porta65-subsidy")!.textContent!.replace(/[€,]/g, ""));
+    const grant = Number(document.querySelector("#porta65-subsidy")!.textContent.replace(/[€,]/g, ""));
     expect(grant).toBeGreaterThan(0);
     expect(amount + grant).toBe(900);
     expect(payloads()[0]).not.toHaveProperty("incomes");
@@ -829,7 +829,7 @@ describe("the card under a result", () => {
     const user = userEvent.setup();
     render(<Tool locale="en" />);
     expect(signupLinks()).toHaveLength(1);
-    for (const field of screen.getAllByRole("spinbutton") as HTMLInputElement[]) await user.clear(field);
+    for (const field of screen.getAllByRole<HTMLInputElement>("spinbutton")) await user.clear(field);
     expect(cards()).toHaveLength(0);
   });
 });

@@ -5,7 +5,7 @@ import type {
   PortfolioImportColumnMappingDerivedValues,
   PortfolioImportColumnMappingFixedValues,
   PortfolioImportSessionConfirmColumnMappingRequest,
-  PortfolioImportSessionConfirmColumnMappingResponse,
+  PortfolioImportSessionUpdateResponse,
 } from "./importSessionTypes";
 
 export const buildConfirmPortfolioImportColumnMappingUrl = (importSessionId: string | number) =>
@@ -41,7 +41,7 @@ export default function useConfirmPortfolioImportColumnMapping() {
       layout,
       transformations,
     }: PortfolioImportSessionConfirmColumnMappingRequest) =>
-      api.patch<PortfolioImportSessionConfirmColumnMappingResponse>(
+      api.patch<PortfolioImportSessionUpdateResponse>(
         buildConfirmPortfolioImportColumnMappingUrl(importSessionId),
         buildConfirmPortfolioImportColumnMappingPayload(
           columnMapping,

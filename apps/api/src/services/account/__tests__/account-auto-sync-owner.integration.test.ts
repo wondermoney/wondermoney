@@ -65,7 +65,7 @@ it('saves why a connection could not be sent without the row the database refuse
   await em.execute('alter table bank_sync_incident add constraint incident_refused_check check (false)');
 
   const job = pgBossJob({ correlationId: 'refused-scan' }, { id: '00000000-0000-4000-8000-000000000001', retryCount: 3, retryLimit: 3 });
-  await expect(handleAccountAutoSyncScheduleJob(job as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { promoteStandbys: () => Promise.resolve() })).resolves.toBe(false);
+  await expect(handleAccountAutoSyncScheduleJob(job, { promoteStandbys: () => Promise.resolve() })).resolves.toBe(false);
 
   // What the admin route answers with.
   const { progress } = await db.em().findOneOrFail(BackgroundOperation, { correlationId: 'refused-scan' });

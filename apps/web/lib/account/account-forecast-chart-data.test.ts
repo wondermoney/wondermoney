@@ -39,9 +39,9 @@ describe("mergeForecastIntoChartData", () => {
     expect(merged[1]).toMatchObject({ balance: 950, projectedBalance: 950 });
     expect(merged[2]).toMatchObject({ balance: null, projectedBalance: 900 });
     expect(merged[3]).toMatchObject({ balance: null, projectedBalance: 850 });
-    expect(merged[2]!.x.getFullYear()).toBe(2026);
-    expect(merged[2]!.x.getMonth()).toBe(2);
-    expect(merged[2]!.x.getDate()).toBe(3);
+    expect(merged[2].x.getFullYear()).toBe(2026);
+    expect(merged[2].x.getMonth()).toBe(2);
+    expect(merged[2].x.getDate()).toBe(3);
   });
 
   it("leaves the chart alone when the forecast is in another currency", () => {

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -24,8 +24,7 @@ export function useGoalDetail(goalId: number | null) {
 
   const detail = useQuery({
     queryKey: goalDetailKey(runtime.epochId, keyId),
-    queryFn: () => runtime.apiClient.read(createGoalDetailEndpoint(goalId!)),
-    enabled: validId,
+    queryFn: validId ? () => runtime.apiClient.read(createGoalDetailEndpoint(goalId)) : skipToken,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
@@ -33,7 +32,7 @@ export function useGoalDetail(goalId: number | null) {
 
   const activity = useInfiniteQuery({
     queryKey: goalActivityKey(runtime.epochId, keyId),
-    queryFn: ({ pageParam }) => runtime.apiClient.read(createGoalActivityEndpoint(goalId!, pageParam)),
+    queryFn: validId ? ({ pageParam }) => runtime.apiClient.read(createGoalActivityEndpoint(goalId, pageParam)) : skipToken,
     initialPageParam: 0,
     enabled: validId && detail.data !== undefined,
     retry: false,
@@ -48,7 +47,7 @@ export function useGoalDetail(goalId: number | null) {
   const currency = detail.data?.goal.currencyCode
   const available = useQuery({
     queryKey: [...availableToAssignKey(runtime.epochId), currency],
-    queryFn: () => runtime.apiClient.read(availableForGoalEndpoint(currency!)),
+    queryFn: currency !== undefined ? () => runtime.apiClient.read(availableForGoalEndpoint(currency)) : skipToken,
     enabled: false,
     retry: false,
   })

@@ -121,7 +121,7 @@ describe('PortfolioImportRoute', () => {
     mockReset.mockImplementation(() => { mockImportState = { ...review, state: { phase: 'idle' } } })
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
     const skips = () => view.queryAllByRole('button', { name: 'Skip this group' })
-    while (skips().length > 0) await fireEvent.press(skips()[0]!)
+    while (skips().length > 0) await fireEvent.press(skips()[0])
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
 
     await fireEvent.press(view.getByRole('button', { name: 'Confirm asset mappings' }))

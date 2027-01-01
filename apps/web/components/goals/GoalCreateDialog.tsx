@@ -7,17 +7,12 @@ import { DrawerDialog } from "@/components/ui/dialog-responsive";
 
 import CreateGoalForm from "./CreateGoalForm";
 
-interface GoalCreateDialogProps {
-  isOpen: boolean;
-  setOpen: (open: boolean) => void;
-}
-
 const FORM_ID = "create-goal-dialog-form";
 
 export default function GoalCreateDialog({
   isOpen,
   setOpen,
-}: GoalCreateDialogProps) {
+}: { isOpen: boolean; setOpen: (open: boolean) => void }) {
   const t = useTranslations();
   const router = useRouter();
   return (

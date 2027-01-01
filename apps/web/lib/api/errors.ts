@@ -1,3 +1,7 @@
+import type { AxiosError } from "axios";
+
+import { isRecord } from "./is-record";
+
 /**
  * Machine-readable API error codes.
  *
@@ -264,15 +268,20 @@ export const API_ERROR_CODE = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 
-export interface ApiErrorResponse {
-  response?: {
-    status?: unknown;
-    data?: {
-      code?: unknown;
-      details?: unknown;
-      message?: unknown;
-    };
-  };
+export type ApiError = AxiosError<{ code?: string; message?: string }>;
+
+function errorResponse(error: unknown) {
+  return isRecord(error) && isRecord(error.response) ? error.response : undefined;
+}
+
+function errorData(error: unknown) {
+  const data = errorResponse(error)?.data;
+  return isRecord(data) ? data : undefined;
+}
+
+export function getApiErrorDetails(error: unknown) {
+  const details = errorData(error)?.details;
+  return isRecord(details) ? details : undefined;
 }
 
 /**
@@ -280,7 +289,7 @@ export interface ApiErrorResponse {
  * on: it may have been saved.
  */
 export function isAnswerLost(error: unknown): boolean {
-  const status = (error as ApiErrorResponse | undefined)?.response?.status;
+  const status = errorResponse(error)?.status;
 
   return (
     typeof status !== "number" ||
@@ -317,8 +326,7 @@ export function isSaveUnconfirmedError(error: unknown): boolean {
 export const SAVE_UNCONFIRMED_TOAST_ID = "save-unconfirmed";
 
 export function getApiErrorMessage(error: unknown): string | undefined {
-  const message = (error as ApiErrorResponse | undefined)?.response?.data
-    ?.message;
+  const message = errorData(error)?.message;
 
   return typeof message === "string" && message.length > 0
     ? message
@@ -333,7 +341,7 @@ export function getApiErrorMessage(error: unknown): string | undefined {
  * than handing back a value the caller does not recognise.
  */
 export function getApiErrorCode(error: unknown): string | undefined {
-  const code = (error as ApiErrorResponse | undefined)?.response?.data?.code;
+  const code = errorData(error)?.code;
 
   return typeof code === "string" && code.length > 0 ? code : undefined;
 }
@@ -342,8 +350,7 @@ export function getApiErrorCode(error: unknown): string | undefined {
 export function getApiAmountLimit(
   error: unknown,
 ): { amount: number; currency: string } | null {
-  const details = (error as ApiErrorResponse | undefined)?.response?.data
-    ?.details as { currency?: unknown; max?: unknown } | undefined;
+  const details = getApiErrorDetails(error);
   const amount = Number(details?.max);
   const currency = details?.currency;
   return Number.isFinite(amount) && typeof currency === "string"
@@ -360,9 +367,7 @@ export function accountAmountRequired(
   error: unknown,
 ): { accountCurrency: string; transactionCurrency: string } | undefined {
   if (!hasCode(error, API_ERROR_CODE.ACCOUNT_AMOUNT_REQUIRED)) return undefined;
-  const details = (error as ApiErrorResponse).response?.data?.details as
-    | { accountCurrency?: unknown; transactionCurrency?: unknown }
-    | undefined;
+  const details = getApiErrorDetails(error);
   const { accountCurrency, transactionCurrency } = details ?? {};
   return typeof accountCurrency === "string" &&
     typeof transactionCurrency === "string"
@@ -371,7 +376,7 @@ export function accountAmountRequired(
 }
 
 export function isDemoReadOnlyError(error: unknown): boolean {
-  const response = (error as ApiErrorResponse | undefined)?.response;
+  const response = errorResponse(error);
 
   return (
     response?.status === 403 && hasCode(error, API_ERROR_CODE.DEMO_READ_ONLY)
@@ -386,8 +391,8 @@ function aiRouteErrorCode(error: unknown): string | undefined {
   const code = getApiErrorCode(error);
   if (code || !(error instanceof Error)) return code;
   try {
-    const body = JSON.parse(error.message) as { code?: unknown };
-    return typeof body.code === "string" ? body.code : undefined;
+    const body: unknown = JSON.parse(error.message);
+    return isRecord(body) && typeof body.code === "string" ? body.code : undefined;
   } catch {
     return undefined;
   }
@@ -435,16 +440,14 @@ export function getPortfolioLinkHolderName(error: unknown): string | undefined {
   if (!hasCode(error, API_ERROR_CODE.PORTFOLIO_LINK_HELD_BY_MEMBER)) {
     return undefined;
   }
-  const details = (error as ApiErrorResponse).response?.data?.details as
-    { linkedBy?: unknown } | undefined;
+  const details = getApiErrorDetails(error);
   const name = details?.linkedBy;
   return typeof name === "string" && name.trim().length > 0 ? name : undefined;
 }
 
 /** What the bank's transaction of a refused match is linked to (`details.links`, comma-separated). */
 export function getTransactionMatchLinks(error: unknown): string[] {
-  const details = (error as ApiErrorResponse | undefined)?.response?.data
-    ?.details as { links?: unknown } | undefined;
+  const details = getApiErrorDetails(error);
   return typeof details?.links === "string" ? details.links.split(",") : [];
 }
 
@@ -455,8 +458,7 @@ export function getTransactionMatchLinks(error: unknown): string[] {
 export function getCryptoWalletAddressIndex(
   error: unknown,
 ): number | undefined {
-  const details = (error as ApiErrorResponse | undefined)?.response?.data
-    ?.details as { addressIndex?: unknown } | undefined;
+  const details = getApiErrorDetails(error);
   // Error details travel as strings ("0"); a number is read the same way.
   const raw = details?.addressIndex;
   const index =
@@ -478,8 +480,7 @@ export function getPositiveErrorDetail(
   error: unknown,
   name: string,
 ): number | undefined {
-  const details = (error as ApiErrorResponse | undefined)?.response?.data
-    ?.details as Record<string, unknown> | undefined;
+  const details = getApiErrorDetails(error);
   const value = Number(details?.[name]);
   return Number.isInteger(value) && value > 0 ? value : undefined;
 }
@@ -493,8 +494,7 @@ export function getReachedRuleLimit(error: unknown): number | undefined {
 
 /** Where in the rule that is (`body.actions[0].merchantId`), when the API says. */
 export function getRuleReferencePath(error: unknown): string | undefined {
-  const details = (error as ApiErrorResponse | undefined)?.response?.data
-    ?.details as { path?: unknown } | undefined;
+  const details = getApiErrorDetails(error);
   return typeof details?.path === "string" ? details.path : undefined;
 }
 

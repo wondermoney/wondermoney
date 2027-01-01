@@ -69,7 +69,7 @@ describe('category controller tenant authorization', () => {
       .mockResolvedValueOnce({ body: { name: 'Child 1', parentCategoryKey: 22 } })
       .mockResolvedValueOnce({ body: { name: 'Child 2', parentCategoryKey: 23 } });
     mocks.findOne.mockResolvedValueOnce(sameTenantParent).mockResolvedValueOnce(globalSystemParent);
-    const status = vi.fn(() => ({ json: vi.fn() }));
+    const status = vi.fn().mockReturnThis();
 
     await createCategory(Object.assign(mockReq({ body: {} }), { user }), mockRes({ status }), vi.fn());
     await createCategory(Object.assign(mockReq({ body: {} }), { user }), mockRes({ status }), vi.fn());

@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * Where this instance's web app and API live: `APP_URL` and `API_URL` (the latter falls back to
  * `BETTER_AUTH_URL`, which is the same address). Links in emails, OAuth and bank-connection
@@ -10,11 +12,9 @@
 
 export type AppEnvironment = 'development' | 'production' | 'staging';
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 const LOCAL_DEV_ORIGINS = ['http://localhost:8080', 'http://localhost:3000', 'http://localhost:3001', 'http://localhost:4321'] as const;
 
-const read = (env: Env, key: string): null | string => env[key]?.trim().replace(/\/+$/u, '') || null;
+const read = (env: ConfigurationSource, key: string): null | string => env[key]?.trim().replace(/\/+$/u, '') || null;
 
 function required(value: null | string, name: string, appEnv: AppEnvironment): string {
   if (value) return value;
@@ -22,17 +22,17 @@ function required(value: null | string, name: string, appEnv: AppEnvironment): s
 }
 
 /** The web app's address (`APP_URL`). */
-export function resolveAppUrl(env: Env, appEnv: AppEnvironment): string {
+export function resolveAppUrl(env: ConfigurationSource, appEnv: AppEnvironment): string {
   const appUrl = read(env, 'APP_URL');
   return appEnv === 'development' ? appUrl ?? 'http://localhost:3000' : required(appUrl, 'APP_URL', appEnv);
 }
 
 /** The API's address (`API_URL`, else `BETTER_AUTH_URL`). */
-export function resolveInstanceUrls(env: Env, appEnv: AppEnvironment): { apiUrl: string; appUrl: string } {
+export function resolveInstanceUrls(env: ConfigurationSource, appEnv: AppEnvironment): { apiUrl: string; appUrl: string } {
   return { apiUrl: resolveApiUrl(env, appEnv), appUrl: resolveAppUrl(env, appEnv) };
 }
 
-function resolveApiUrl(env: Env, appEnv: AppEnvironment): string {
+function resolveApiUrl(env: ConfigurationSource, appEnv: AppEnvironment): string {
   const apiUrl = read(env, 'API_URL') ?? read(env, 'BETTER_AUTH_URL');
   return appEnv === 'development' ? apiUrl ?? 'http://localhost:3001' : required(apiUrl, 'API_URL', appEnv);
 }

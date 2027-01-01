@@ -92,7 +92,7 @@ function renderSecurity({
     <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale={locale}
-        messages={messages as typeof enMessages}
+        messages={messages}
       >
         <Security />
       </NextIntlClientProvider>

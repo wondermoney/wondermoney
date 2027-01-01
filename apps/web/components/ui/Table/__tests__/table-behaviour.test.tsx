@@ -643,7 +643,7 @@ test("selecting rows reports them, and the table ref can clear the selection", (
   act(() => tableRef.current?.resetRowSelection());
   assert.deepEqual(selections.at(-1), []);
   assert.equal(
-    (screen.getByLabelText("select Item 24") as HTMLInputElement).checked,
+    screen.getByLabelText<HTMLInputElement>("select Item 24").checked,
     false,
   );
 });

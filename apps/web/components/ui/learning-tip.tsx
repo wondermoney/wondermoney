@@ -63,7 +63,7 @@ export const LearningTip = React.forwardRef<
               ref={ref as React.Ref<HTMLButtonElement>}
               type="button"
               aria-label={ariaLabel}
-              {...(props as React.ComponentPropsWithoutRef<"button">)}
+              {...props}
               className={cn(
                 "text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-6 items-center gap-2 rounded-sm text-left text-xs leading-snug transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
                 className,
@@ -86,7 +86,7 @@ export const LearningTip = React.forwardRef<
       <button
         ref={ref as React.Ref<HTMLButtonElement>}
         type="button"
-        {...(props as React.ComponentPropsWithoutRef<"button">)}
+        {...props}
         className={cn(
           "text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-2 rounded-sm text-xs leading-snug transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
           className,
@@ -103,7 +103,7 @@ export const LearningTip = React.forwardRef<
   return (
     <div
       ref={ref as React.Ref<HTMLDivElement>}
-      {...(props as React.ComponentPropsWithoutRef<"div">)}
+      {...props}
       className={cn(
         "text-muted-foreground inline-flex min-w-0 items-start gap-1 text-xs leading-snug",
         className,

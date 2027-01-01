@@ -18,7 +18,7 @@ export type AppLang = (typeof APP_LANGS)[number];
 
 /** The app's language for a page of the site: the page's own, or English for one the app doesn't have. */
 export function appLang(locale: Lang): AppLang {
-  return (APP_LANGS as ReadonlyArray<Lang>).includes(locale) ? (locale as AppLang) : "en";
+  return (APP_LANGS as ReadonlyArray<Lang>).includes(locale) ? locale : "en";
 }
 
 const appUrl = (locale: Lang, path: string): string => `${WEB_APP_URL}/${appLang(locale)}${path}`;

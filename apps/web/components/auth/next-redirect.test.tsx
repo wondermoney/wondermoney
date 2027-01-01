@@ -88,7 +88,7 @@ async function logInWithPassword(nextParam: string | null) {
 
 /** The destination of the one full-page navigation, as path + query. */
 function landedOn(): string {
-  const url = new URL(String(assign.mock.calls[0]![0]), APP_ORIGIN);
+  const url = new URL(String(assign.mock.calls[0][0]), APP_ORIGIN);
   assert.equal(url.origin, APP_ORIGIN);
   return `${url.pathname}${url.search}`;
 }
@@ -143,7 +143,7 @@ async function googleCallbackFor(nextParam: string | null): Promise<URL> {
   renderWithProviders(<LoginForm nextParam={nextParam} />);
   fireEvent.click(screen.getByRole("button", { name: enMessages.google }));
   await waitFor(() => assert.equal(authClient.signIn.social.mock.calls.length, 1));
-  return new URL(authClient.signIn.social.mock.calls[0]![0].callbackURL);
+  return new URL(authClient.signIn.social.mock.calls[0][0].callbackURL);
 }
 
 test("Google sign-in comes back through auth-complete with next", async () => {
@@ -171,7 +171,7 @@ test("Google signup shows an error when the request rejects and can be retried",
 
   fireEvent.click(google);
   await waitFor(() => assert.equal(authClient.signIn.social.mock.calls.length, 2));
-  const callback = new URL(authClient.signIn.social.mock.calls[1]![0].callbackURL);
+  const callback = new URL(authClient.signIn.social.mock.calls[1][0].callbackURL);
   assert.equal(callback.pathname, "/en/auth/complete");
   assert.equal(toastError.mock.calls.length, 1);
 });
@@ -202,7 +202,7 @@ async function openMfaPageSignedInWith(search: string): Promise<string> {
   authClient.getSession.mockResolvedValue({ data: { session: {} }, error: null });
   renderWithProviders(<MfaPage />);
   await waitFor(() => assert.equal(router.push.mock.calls.length, 1));
-  return String(router.push.mock.calls[0]![0]);
+  return String(router.push.mock.calls[0][0]);
 }
 
 test("the MFA page with nothing left to verify goes to next through the localised router", async () => {

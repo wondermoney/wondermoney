@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -17,8 +17,7 @@ export function useTickerFinancials(symbol: string | null) {
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: financialsKey(runtime.epochId, validSymbol ? symbol : ''),
-    queryFn: () => runtime.apiClient.read(createFinancialsEndpoint(symbol!)),
-    enabled: validSymbol,
+    queryFn: validSymbol ? () => runtime.apiClient.read(createFinancialsEndpoint(symbol)) : skipToken,
     staleTime: FINANCIALS_STALE_TIME_MS,
     retry: false,
     refetchOnReconnect: false,

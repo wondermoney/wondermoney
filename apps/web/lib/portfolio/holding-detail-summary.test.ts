@@ -21,7 +21,7 @@ test("buildHoldingPositionSummary derives invested amount and preserves values",
     unrealizedGainsPercentage: 0.25,
     isInvalid: true,
     invalidReason: "stale-price",
-  } as any);
+  });
 
   assert.equal(summary.symbol, "EXM");
   assert.equal(summary.name, "Example Corp");
@@ -53,7 +53,7 @@ test("buildHoldingPositionSummary keeps pending values null", () => {
     currency: "USD",
     unrealizedGains: null,
     unrealizedGainsPercentage: null,
-  } as any);
+  });
 
   assert.equal(summary.currentValue, null);
   assert.equal(summary.currentPrice, null);
@@ -83,7 +83,7 @@ test("buildHoldingPositionSummary leaves the cost unknown when a trade has no ex
     completeness,
     unrealizedGains: null,
     unrealizedGainsPercentage: null,
-  } as any);
+  });
 
   assert.equal(summary.averageCost, null);
   assert.equal(summary.investedAmount, null);

@@ -74,7 +74,7 @@ it("lists mainland Portugal's cheapest stations with the snapshot date, then a d
   const map = within(list).getAllByRole("link", { name: /See on the map/ })[0];
   expect(map.getAttribute("href")).toBe(national.stations[0].mapUrl);
   expect(map.getAttribute("rel")).toContain("noopener");
-  expect((screen.getByLabelText("Municipality") as HTMLSelectElement).disabled).toBe(true);
+  expect(screen.getByLabelText<HTMLSelectElement>("Municipality").disabled).toBe(true);
   expect(pushGtmEvent).not.toHaveBeenCalled();
 
   fireEvent.change(screen.getByLabelText("District"), { target: { value: "lisboa" } });
@@ -85,7 +85,7 @@ it("lists mainland Portugal's cheapest stations with the snapshot date, then a d
   expect(pushGtmEvent).toHaveBeenCalledTimes(1);
   expect(pushGtmEvent).toHaveBeenCalledWith({ event: "tool_used", tool: "fuel_stations", page_type: "tools/fuel-prices-portugal" });
 
-  const municipality = screen.getByLabelText("Municipality") as HTMLSelectElement;
+  const municipality = screen.getByLabelText<HTMLSelectElement>("Municipality");
   expect(municipality.disabled).toBe(false);
   fireEvent.change(municipality, { target: { value: "Sintra" } });
   const sintra = cheapestStations(lisboa, "Sintra", "diesel")!;
@@ -114,7 +114,7 @@ it("says so when a municipality has no station for a fuel", async () => {
 
   renderEn();
   fireEvent.change(screen.getByLabelText("District"), { target: { value: empty.slug } });
-  await waitFor(() => expect((screen.getByLabelText("Municipality") as HTMLSelectElement).disabled).toBe(false));
+  await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>("Municipality").disabled).toBe(false));
   await waitFor(() => expect(screen.queryByText(/Loading the stations/)).toBeNull());
   fireEvent.change(screen.getByLabelText("Municipality"), { target: { value: empty.name } });
   fireEvent.click(screen.getByRole("button", { name: "LPG" }));

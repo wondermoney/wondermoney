@@ -17,7 +17,7 @@ test("builds a decreasing balance series that reaches zero for a 0% debt", () =>
   assert.equal(series.at(-1)?.month, 12);
   // strictly decreasing balances
   for (let i = 1; i < series.length; i += 1) {
-    assert.ok(series[i]!.balance < series[i - 1]!.balance);
+    assert.ok(series[i].balance < series[i - 1].balance);
   }
 });
 

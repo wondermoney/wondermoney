@@ -6,36 +6,34 @@ import {
 } from "@tanstack/react-query";
 
 import api from "../api";
+import type { ApiError } from "../errors";
 import { householdQueryKeys } from "./queryKeys";
 import type {
-  HouseholdApiError,
   UpdateHouseholdMemberRoleInput,
   UpdateHouseholdMemberRoleResponse,
 } from "./types";
 
-export interface HouseholdMemberPatchClient {
-  patch: <T>(url: string, body: unknown) => Promise<{ data: T }>;
+interface HouseholdMemberPatchClient {
+  patch: (url: string, body: unknown) => Promise<{ data: UpdateHouseholdMemberRoleResponse }>;
 }
 
 export async function updateHouseholdMemberRole(
   { appuserKey, role }: UpdateHouseholdMemberRoleInput,
   apiClient: HouseholdMemberPatchClient = api,
 ): Promise<UpdateHouseholdMemberRoleResponse> {
-  const { data } = await apiClient.patch<UpdateHouseholdMemberRoleResponse>(
+  const { data } = await apiClient.patch(
     `/v1/household/members/${appuserKey}`,
     { role },
   );
   return data;
 }
 
-type HouseholdCache = Pick<QueryClient, "invalidateQueries">;
-
 export function getUpdateHouseholdMemberRoleMutationOptions(
-  queryClient: HouseholdCache,
+  queryClient: Pick<QueryClient, "invalidateQueries">,
   apiClient: HouseholdMemberPatchClient = api,
 ): UseMutationOptions<
   UpdateHouseholdMemberRoleResponse,
-  HouseholdApiError,
+  ApiError,
   UpdateHouseholdMemberRoleInput
 > {
   return {

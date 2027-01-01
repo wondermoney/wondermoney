@@ -50,7 +50,7 @@ function setup({ initial = 0, store = (value) => value, onBlurSet, presets = [],
   }
 
   render(<Harness />);
-  const input = screen.getByRole("spinbutton", { name: "Rate" }) as HTMLInputElement;
+  const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Rate" });
   return { input, received, user: userEvent.setup() };
 }
 

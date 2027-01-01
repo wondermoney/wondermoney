@@ -181,7 +181,7 @@ describe('AppLockGate over an open page', () => {
       }) as never)
     })
     afterEach(() => {
-      jest.mocked(AppState.addEventListener).mockImplementation(() => ({ remove: () => undefined }) as never)
+      jest.mocked(AppState.addEventListener).mockImplementation(() => ({ remove: () => undefined }))
     })
 
     const closeAlert = () => act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })

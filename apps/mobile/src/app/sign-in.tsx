@@ -1,4 +1,4 @@
-import { type Href, Link, useLocalSearchParams, useRouter } from 'expo-router'
+import { Link, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -36,7 +36,7 @@ export default function SignInRoute() {
   // demo stays here, where the self-hosting docs say it is.
   const ownServer = useServerSwitch()?.usesDefaultServer === false
   useEffect(() => {
-    if (takeSignUpAfterSignOut()) router.replace('/sign-up?from_demo=1' as Href)
+    if (takeSignUpAfterSignOut()) router.replace('/sign-up?from_demo=1')
   }, [router])
 
   // A pairing link opened from the web lands here (+native-intent.tsx); scanning the code from
@@ -74,7 +74,7 @@ export default function SignInRoute() {
         title={t('auth.welcomeBack')}
         lead={(
           <AuthLead
-            link={<Link asChild href={ownServer ? '/sign-up' : '/welcome' as Href}><AuthLink label={t('auth.createAccountLink')} strong /></Link>}
+            link={<Link asChild href={ownServer ? '/sign-up' : '/welcome'}><AuthLink label={t('auth.createAccountLink')} strong /></Link>}
             text={t('auth.notMember')}
           />
         )}
@@ -104,7 +104,7 @@ export default function SignInRoute() {
             <SocialSignIn />
             {ownServer ? <DemoSignIn /> : null}
             <AuthLead
-              link={<Link asChild href={'/connect-server' as Href}><AuthLink label={t('auth.connectServer.link')} strong /></Link>}
+              link={<Link asChild href={'/connect-server'}><AuthLink label={t('auth.connectServer.link')} strong /></Link>}
               text={t('auth.connectServer.lead')}
             />
           </>

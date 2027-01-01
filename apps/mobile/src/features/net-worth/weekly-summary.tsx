@@ -275,7 +275,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
                     <Amount value={row.amount} currency={summary.currency} locale={locale} size="amount" />
                   </View>
                   <View style={[styles.track, { backgroundColor: palette.muted }]}>
-                    <View style={[styles.track, { width: (row.percent + '%') as `${number}%`, backgroundColor: palette.primary }]} />
+                    <View style={[styles.track, { width: (row.percent + '%'), backgroundColor: palette.primary }]} />
                   </View>
                 </View>
               ))}

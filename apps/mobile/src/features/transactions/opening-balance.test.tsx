@@ -90,7 +90,7 @@ describe("an account's opening balance in its ledger", () => {
     ['the person can only view the account', {}, { readOnlyAccountIds: new Set([7]) }],
     ['the API does not say who decides it', { bankSynced: undefined }, {}],
   ])('cannot be changed when %s', async (_, overrides, props) => {
-    const { view } = await renderRow(overrides as Partial<typeof opening>, props)
+    const { view } = await renderRow(overrides, props)
     await openRow(view)
     expect(view.queryByRole('button', { name: 'Save changes' })).not.toBeOnTheScreen()
   })

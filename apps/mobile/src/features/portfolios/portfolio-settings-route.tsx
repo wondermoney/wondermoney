@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
@@ -43,8 +43,8 @@ export function PortfolioSettingsRoute() {
   const guard = useDiscardGuard({ busy: mutation.isPending || deletion.isPending })
 
   const back = () => void guard.leave(() => {
-    if (portfolioId === null) router.replace('/portfolio' as Href)
-    else router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as Href)
+    if (portfolioId === null) router.replace('/portfolio')
+    else router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } })
   })
 
   const reconcile = async () => {
@@ -100,7 +100,7 @@ export function PortfolioSettingsRoute() {
       deleteFailed={deletion.isError}
       onDelete={access !== 'allowed' ? undefined : () => deletion.mutate(portfolio.portfolioKey, { onSuccess: () => {
         guard.release()
-        router.replace('/portfolio' as Href)
+        router.replace('/portfolio')
       } })}
       failure={failure}
       linkHolder={linkHolder}
@@ -128,7 +128,7 @@ export function PortfolioSettingsRoute() {
           const response = await mutation.mutateAsync(value)
           if (response.portfolio.portfolioKey !== portfolio.portfolioKey) throw new Error('Mismatched portfolio detail')
           guard.release()
-          router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolio.portfolioKey) } } as Href)
+          router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolio.portfolioKey) } })
         } catch (error) {
           setFailure(classifyPortfolioSettingsFailure(error, value))
           setLinkHolder(classifyPortfolioLinkFailure(error).holder)

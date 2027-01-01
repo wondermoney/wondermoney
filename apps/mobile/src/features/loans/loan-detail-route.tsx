@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -110,7 +110,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
         onWrite={async (change) => { await loanMutation.mutateAsync({ loanId, ...change }) }}
       /> : null}
       onBack={() => void guard.leave(() => router.replace('/loans'))}
-      onEdit={canWrite ? () => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) } : undefined}
+      onEdit={canWrite ? () => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } }) } : undefined}
       onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory(), refetchAccess()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
       onReopen={canWrite ? async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) } : undefined}

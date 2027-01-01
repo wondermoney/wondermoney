@@ -270,7 +270,7 @@ describe("the opening balance under an account's transactions", () => {
     const drawer = openInspector();
     expect(drawer.queryByRole("textbox")).toBeNull();
     await user.click(drawer.getByRole("button", { name: "Edit" }));
-    expect((drawer.getByRole("textbox") as HTMLInputElement).value).toBe("100");
+    expect(drawer.getByRole<HTMLInputElement>("textbox").value).toBe("100");
   });
 
   test("says so when the balances could not be rebuilt", async () => {
@@ -289,7 +289,7 @@ describe("the opening balance under an account's transactions", () => {
     const user = userEvent.setup();
     renderTable(opening());
     const drawer = openInspector();
-    const field = drawer.getByRole("textbox") as HTMLInputElement;
+    const field = drawer.getByRole<HTMLInputElement>("textbox");
     await user.clear(field);
     await user.type(field, "abc");
     await user.click(drawer.getByRole("button", { name: "Save" }));

@@ -196,7 +196,7 @@ const PortfolioTransactionEditModal = (
         locale,
       ),
       unitPrice: formatWireDecimalInput(data.unitPrice, locale),
-      amountReceived: undefined as string | undefined,
+      amountReceived: undefined,
       settlementCurrencyId: data.settlementCurrencyId.toString(),
       brokerId: data.brokerId?.toString(),
       feeAmount:
@@ -537,7 +537,7 @@ const PortfolioTransactionEditModal = (
                       step="any"
                       placeholder="100"
                       {...field}
-                      value={(field.value as string) ?? ""}
+                      value={field.value ?? ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -565,7 +565,7 @@ const PortfolioTransactionEditModal = (
                         step="any"
                         min="0"
                         {...field}
-                        value={(field.value as string) ?? ""}
+                        value={field.value ?? ""}
                         currencySlot={
                           <ComboBoxForm
                             triggerClassName={CURRENCY_TRIGGER_CLASS}
@@ -625,7 +625,7 @@ const PortfolioTransactionEditModal = (
                         step="any"
                         min="0"
                         {...field}
-                        value={(field.value as string) ?? ""}
+                        value={field.value ?? ""}
                         currencySlot={
                           <ComboBoxForm
                             triggerClassName={CURRENCY_TRIGGER_CLASS}
@@ -685,7 +685,7 @@ const PortfolioTransactionEditModal = (
                         step="any"
                         min="0"
                         {...field}
-                        value={(field.value as string) ?? ""}
+                        value={field.value ?? ""}
                         currencySlot={
                           <ComboBoxForm
                             triggerClassName={CURRENCY_TRIGGER_CLASS}

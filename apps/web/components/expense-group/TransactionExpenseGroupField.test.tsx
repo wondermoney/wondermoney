@@ -237,7 +237,7 @@ test("splits a purchase equally, the remainder on the first person, paid by the 
   );
   await user.keyboard("{Escape}");
   assert.equal(
-    (screen.getByRole("radio", { name: "Equally" }) as HTMLInputElement)
+    screen.getByRole<HTMLInputElement>("radio", { name: "Equally" })
       .checked,
     true,
   );
@@ -302,7 +302,7 @@ test("by amount: what is left to assign is live, and saving waits until it adds 
   await user.click(screen.getByRole("button", { name: "Share" }));
 
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  assert.deepEqual(apiMock.post.mock.calls[0]![1], {
+  assert.deepEqual(apiMock.post.mock.calls[0][1], {
     transactionId: 7,
     paidByMemberId: 1,
     method: "amounts",
@@ -341,7 +341,7 @@ test("by percentage: they must make 100", async () => {
   await user.click(screen.getByRole("button", { name: "Share" }));
 
   await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
-  assert.deepEqual(apiMock.post.mock.calls[0]![1].shares, [
+  assert.deepEqual(apiMock.post.mock.calls[0][1].shares, [
     { memberId: 1, percentage: 50 },
     { memberId: 2, percentage: 30 },
     { memberId: 3, percentage: 20 },

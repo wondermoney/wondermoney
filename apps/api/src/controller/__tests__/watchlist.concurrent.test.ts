@@ -29,7 +29,7 @@ it.runIf(process.env['TEST_POSTGRES_URL'])('accepts concurrent adds of the same 
   const first = vi.fn();
   const second = vi.fn();
 
-  const add = (symbol: string, sendStatus: ReturnType<typeof vi.fn>) => withTenantContext(
+  const add = (symbol: string, sendStatus: typeof first) => withTenantContext(
     db.em(),
     { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey },
     () => addToWatchlist(Object.assign(mockReq({ params: { symbol } }), { user: appuser }), mockRes({ sendStatus })),

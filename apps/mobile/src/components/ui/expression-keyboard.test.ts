@@ -15,7 +15,7 @@ describe('the keyboard of a field that takes a sum', () => {
   it('is the telephone one on Android, which has digits and every operator', () => {
     jest.isolateModules(() => {
       const { Platform: platform } = jest.requireActual<{ Platform: typeof Platform }>('react-native')
-      const select = jest.spyOn(platform, 'select').mockImplementation((options) => (options as Record<string, unknown>).android as never)
+      const select = jest.spyOn(platform, 'select').mockImplementation((options) => options.android as never)
       const { expressionKeyboard: onAndroid, expressionOrPercentKeyboard: withPercent, signedNumberKeyboard: signed } = jest.requireActual<typeof import('./expression-keyboard')>('./expression-keyboard')
       expect(onAndroid).toEqual({ autoComplete: 'off', keyboardType: 'phone-pad' })
       // A split's line also takes "25%", and the telephone keyboard has no percent sign.

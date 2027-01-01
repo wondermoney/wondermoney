@@ -24,7 +24,7 @@ describe('broker parser fixtures', () => {
 
   it('preserves current ikbr parser semantics', () => {
     const [row] = ibkrParser([
-      Array.from({ length: 53 }, () => '') as string[],
+      Array.from({ length: 53 }, () => ''),
     ].map((r) => {
       r[37] = '20240101';
       r[5] = 'AAPL';
@@ -38,7 +38,7 @@ describe('broker parser fixtures', () => {
       r[45] = '1.5';
       r[52] = 'USD';
       return r;
-    }) as string[][]);
+    }));
 
     assert.ok(row, 'IBKR parser returned no rows');
     expect(row.financialTransactionType).toBe(FinancialTransactionType.BUY);

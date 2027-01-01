@@ -259,7 +259,7 @@ describe.each(EXPECTED)("$page.ns", ({ page, ownPages, banks, missingBank, local
 					{ apps: Record<string, { rows: Record<string, string> }>; bankApps: Record<string, Record<string, string>>; leftOut: Record<string, string> }
 				>
 			}
-		).lp[page.ns]!
+		).lp[page.ns]
 
 		it("has every text, and a cell of its own for exactly the rows it prints", () => {
 			for (const key of ["metaTitle", "metaDescription", "heroTitle", "heroSubtitle", "answerBody", "tableTitle", "banksBody", "banksNote"]) {

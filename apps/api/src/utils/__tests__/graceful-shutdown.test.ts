@@ -17,7 +17,7 @@ describe('setupGracefulShutdown', () => {
   });
 
   const harness = (options: { afterClose?: () => Promise<void>; close: () => Promise<void>; timeoutMs?: number }) => {
-    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as unknown as typeof process.exit);
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as typeof process.exit);
     const { shutdown } = setupGracefulShutdown({
       afterCloseTimeoutMs: 50,
       logger: silentLogger,

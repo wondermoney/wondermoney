@@ -60,7 +60,7 @@ describe('exchangePairingCode', () => {
       throw new Error(`unexpected request to ${url}`)
     })
 
-    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl })
 
     expect(outcome).toEqual({ status: 'not-wondermoney' })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
@@ -69,7 +69,7 @@ describe('exchangePairingCode', () => {
   it('reports an unreachable server', async () => {
     const fetchImpl = jest.fn(() => Promise.reject(new Error('offline')))
 
-    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl })
 
     expect(outcome).toEqual({ status: 'unreachable' })
   })
@@ -79,7 +79,7 @@ describe('exchangePairingCode', () => {
       Promise.resolve(jsonResponse({ ...instance, minAppVersion: '9.0.0' })),
     )
 
-    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl })
 
     expect(outcome).toEqual({ minAppVersion: '9.0.0', status: 'update-required' })
   })
@@ -91,7 +91,7 @@ describe('exchangePairingCode', () => {
       return Promise.resolve(jsonResponse({ code: 'pairing_code_invalid' }, 404))
     })
 
-    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl })
 
     expect(outcome).toEqual({ status: 'invalid-code' })
   })
@@ -113,7 +113,7 @@ describe('exchangePairingCode', () => {
 
     const outcome = await exchangePairingCode(payload, {
       appVersion: '1.0.2',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: fetchImpl,
       platform: 'ios',
     })
 
@@ -134,7 +134,7 @@ describe('exchangePairingCode', () => {
       return Promise.resolve(jsonResponse({}, 201))
     })
 
-    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl as unknown as typeof fetch })
+    const outcome = await exchangePairingCode(payload, { appVersion: '1.0.2', fetchImpl: fetchImpl })
 
     expect(outcome).toEqual({ status: 'unavailable' })
   })

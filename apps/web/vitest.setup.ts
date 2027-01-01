@@ -53,7 +53,7 @@ vi.mock("better-auth/react", async (importOriginal) => {
     ...args: Parameters<typeof actual.createAuthClient>
   ) => {
     const client = actual.createAuthClient(...args);
-    const atoms = client.$store.atoms as Record<string, { value: unknown }>;
+    const atoms: Record<string, { value: unknown }> = client.$store.atoms;
     // createAuthClient names each atom's hook `use` + the capitalised key.
     const inertHooks = new Map<string, () => unknown>(
       Object.entries(atoms).map(([key, atom]) => [

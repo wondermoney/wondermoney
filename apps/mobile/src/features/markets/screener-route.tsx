@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 import type { ScreenerEntryDto, ScreenerFilters, ScreenerResponseDto } from './markets-contract'
 import { mapScreenerResults } from './markets-view-model'
@@ -117,7 +117,7 @@ export function ScreenerRoute() {
       onSelectSymbol={(symbol) => router.push({ pathname: '/markets/[symbol]', params: { symbol } })}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/markets' as Href)
+        else router.replace('/markets')
       }}
     />
   )

@@ -144,7 +144,7 @@ describe('HoldingDetailRoute', () => {
     mockActivity = { ...mockActivity, data: { total: trades, transactions: Array.from({ length: trades }, (_, index) => ({ ...first, transactionKey: index + 1 })) } }
     const alert = confirmDelete()
     const view = await renderRoute()
-    await fireEvent.press(view.getAllByRole('button', tradeMenu)[0]!)
+    await fireEvent.press(view.getAllByRole('button', tradeMenu)[0])
     await fireEvent.press(view.getByText('Delete'))
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1 }))
     expect(alert).toHaveBeenCalledWith('Delete this transaction?', expect.stringContaining('AAPL'), expect.anything(), expect.anything())

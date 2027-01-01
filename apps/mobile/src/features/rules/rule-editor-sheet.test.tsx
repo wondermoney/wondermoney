@@ -168,12 +168,12 @@ describe('RuleEditorSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(ways().length)
     // A row added and taken out again leaves the rule as it was.
     await fireEvent.press(view.getByRole('button', { name: 'Add condition' }))
-    await fireEvent.press(ways()[0]!)
+    await fireEvent.press(ways()[0])
     expect(alert).toHaveBeenCalledTimes(1)
     await act(async () => alert.mock.lastCall?.[2]?.[0]?.onPress?.())
     await fireEvent.press(view.getByRole('button', { name: 'Remove condition 2' }))
     onClose.mockClear()
-    await fireEvent.press(ways()[0]!)
+    await fireEvent.press(ways()[0])
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(alert).toHaveBeenCalledTimes(1)
 
@@ -196,7 +196,7 @@ describe('RuleEditorSheet', () => {
     const { view } = await renderSheet({ seed: seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 }), onClose })
     await fireEvent.changeText(view.getByTestId('rule-editor-name'), 'Groceries')
     await fireEvent.press(view.getByTestId('rule-editor-save'))
-    const close = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    const close = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0])
     await waitFor(() => expect(view.getByTestId('rule-editor-save')).toBeDisabled())
     await close()
     await act(async () => fail(new ApiError('network')))

@@ -1,16 +1,12 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 
-import api from "../api";
+import api, { type GetClient } from "../api";
+import type { ApiError } from "../errors";
 import { householdQueryKeys } from "./queryKeys";
 import type {
   Household,
-  HouseholdApiError,
   HouseholdResponse,
 } from "./types";
-
-export interface HouseholdGetClient {
-  get: <T>(url: string) => Promise<{ data: T }>;
-}
 
 /**
  * An API from before roles allowed one partner beside the owner, so a missing cap
@@ -35,15 +31,15 @@ export function normalizeHousehold(raw: HouseholdResponse): Household {
 }
 
 export async function getHousehold(
-  apiClient: HouseholdGetClient = api,
+  apiClient: GetClient<HouseholdResponse> = api,
 ): Promise<Household> {
-  const { data } = await apiClient.get<HouseholdResponse>("/v1/household");
+  const { data } = await apiClient.get("/v1/household");
   return normalizeHousehold(data);
 }
 
 export default function useHousehold<R = Household>(
   options?: Omit<
-    UseQueryOptions<Household, HouseholdApiError, R>,
+    UseQueryOptions<Household, ApiError, R>,
     "queryKey" | "queryFn"
   >,
 ) {

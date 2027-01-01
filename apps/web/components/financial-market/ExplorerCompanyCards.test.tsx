@@ -48,7 +48,7 @@ test("the chart has its own place in the row, so it never sits under the text", 
     </NextIntlClientProvider>,
   );
 
-  const chart = screen.getAllByTestId("chart")[0]!;
+  const chart = screen.getAllByTestId("chart")[0];
   const card = chart.closest("a")!;
   const texts = [...card.querySelectorAll("h3, p")];
   assert.ok(texts.length >= 3);

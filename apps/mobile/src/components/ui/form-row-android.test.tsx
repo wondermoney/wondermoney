@@ -8,8 +8,7 @@ import { initMobileI18n } from '@/lib/i18n'
 import { AmountEntry } from './amount-entry'
 import { FormTextRow } from './form-row'
 
-type RowProps = Partial<React.ComponentProps<typeof FormTextRow>>
-function Row({ value = '', ...props }: RowProps) {
+function Row({ value = '', ...props }: Partial<React.ComponentProps<typeof FormTextRow>>) {
   const [text, setText] = useState(value)
   return <FormTextRow label="Name" onChangeText={setText} testID="field" value={text} {...props} />
 }

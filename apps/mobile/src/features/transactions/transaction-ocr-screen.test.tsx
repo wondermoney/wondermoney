@@ -100,7 +100,7 @@ describe('TransactionOcrScreen', () => {
     await fireEvent.changeText(amount, '1.234,56')
     for (const [field, option] of [[t('transactionOcr.account'), 'Daily account'], [t('transactionOcr.type'), /./], [t('transactionOcr.currency'), 'EUR · Euro']] as const) {
       await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
-      await fireEvent.press(view.getAllByRole('radio', { name: option })[0]!)
+      await fireEvent.press(view.getAllByRole('radio', { name: option })[0])
     }
     await fireEvent.press(view.getByRole('button', { name: t('transactionOcr.confirm') }))
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementAmount: '1234.56' }))

@@ -173,7 +173,7 @@ it("edits an adjustment, reading the amount in the reader's locale", async () =>
     },
     "pt",
   );
-  expect((screen.getByLabelText("Pick a date") as HTMLInputElement).value).toBe(
+  expect(screen.getByLabelText<HTMLInputElement>("Pick a date").value).toBe(
     "2026-01-01",
   );
   fireEvent.change(screen.getByLabelText(/^Amount/), {

@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * Whether the AI features need a verified email (`AI_REQUIRES_VERIFIED_EMAIL`).
  *
@@ -7,9 +9,7 @@
  * mapping. Google and Apple accounts arrive verified; an email/password account verifies on demand
  * from the in-app AI notice (`sendOnSignUp` is off).
  */
-type Env = Readonly<Record<string, string | undefined>>;
-
-export function aiRequiresVerifiedEmail(env: Env = process.env): boolean {
+export function aiRequiresVerifiedEmail(env: ConfigurationSource = process.env): boolean {
   const value = env['AI_REQUIRES_VERIFIED_EMAIL']?.trim().toLowerCase();
   return value !== undefined && ['1', 'on', 'true', 'yes'].includes(value);
 }

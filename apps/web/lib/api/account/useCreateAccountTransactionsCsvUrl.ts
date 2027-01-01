@@ -3,10 +3,6 @@ import { useMutation } from "@tanstack/react-query";
 import api from "../api";
 import type { AccountCsvImportFormat } from "./useAccounts";
 
-interface CreateAccountTransactionsUploadCsvPresignedUrlRequest {
-  accountId: string | number;
-}
-
 export interface CreateAccountTransactionsUploadCsvPresignedUrlResponse {
   key: string;
   presignedUrl: string;
@@ -19,7 +15,7 @@ const useCreateAccountTransactionsCsvUrl = () => {
   return useMutation({
     mutationFn: ({
       accountId,
-    }: CreateAccountTransactionsUploadCsvPresignedUrlRequest) =>
+    }: { accountId: string | number }) =>
       api.post<CreateAccountTransactionsUploadCsvPresignedUrlResponse>(
         `/v1/account/${accountId}/transaction/upload`,
       ),

@@ -237,7 +237,7 @@ describe('the fallback to the intro\'s answer', () => {
   it('the draft prefers the account\'s goals, then the intro\'s', async () => {
     const draft = await renderHook(
       ({ account, intro }: { account?: readonly string[]; intro: readonly OnboardingGoal[] }) => useGoalsDraft(account, intro),
-      { initialProps: { account: [] as readonly string[], intro: ['financial_freedom'] as readonly OnboardingGoal[] } },
+      { initialProps: { account: [], intro: ['financial_freedom'] } },
     )
     expect(draft.result.current[0]).toEqual(['financial_freedom'])
 

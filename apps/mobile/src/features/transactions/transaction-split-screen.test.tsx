@@ -32,7 +32,7 @@ const debitRow = (overrides: Partial<typeof transactionFixture> = {}) => mapTran
   settlementCurrencyKey: { code: 'EUR' },
   appuserCurrencyKey: { code: 'EUR' },
   ...overrides,
-}] })[0]!
+}] })[0]
 
 const savedSplit = [
   { transactionSplitKey: 1, amount: -60, appuserAmount: -60, category: { categoryKey: 3, name: 'Groceries', isSystemCategory: true }, notes: null, position: 0 },
@@ -127,7 +127,7 @@ describe('split editor', () => {
 
     await fireEvent.press(view.getByRole('button', { name: 'Remove split' }))
     expect(alert).toHaveBeenCalledWith('Remove the split?', expect.stringContaining('Groceries'), expect.any(Array))
-    const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[]
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]
     buttons.find((button) => button.text === 'Remove split')?.onPress?.()
     expect(props.onRemove).toHaveBeenCalledTimes(1)
     alert.mockRestore()

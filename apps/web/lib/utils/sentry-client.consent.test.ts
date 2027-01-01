@@ -60,7 +60,7 @@ beforeAll(async () => {
       return new Response("{}", { status: 200 });
     }
     return realFetch(input, init);
-  }) as typeof fetch;
+  });
   // Only the clock moves forward by hand: Sentry sends no replay shorter than five seconds.
   vi.useFakeTimers({ toFake: ["Date"] });
   // The replay starts only in a browser, and jsdom runs in Node: the SDK lets a Node process

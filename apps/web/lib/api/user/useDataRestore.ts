@@ -90,11 +90,6 @@ export interface DataRestoreOverview {
   restores: DataRestore[];
 }
 
-interface DataRestoreApiClient {
-  get: typeof api.get;
-  post: typeof api.post;
-}
-
 /** The largest file the server accepts, as it says when a restore starts. */
 export const DATA_RESTORE_MAX_BYTES = 64 * 1024 * 1024;
 
@@ -102,7 +97,7 @@ const DATA_RESTORES_KEY = ["user", "data-restores"] as const;
 const POLL_INTERVAL_MS = 2000;
 
 export async function getDataRestoreOverview(
-  apiClient: DataRestoreApiClient = api,
+  apiClient: Pick<typeof api, "get"> = api,
 ): Promise<DataRestoreOverview> {
   const { data } = await apiClient.get<DataRestoreOverview>(
     "/v1/user/me/restores",
@@ -116,7 +111,7 @@ export async function getDataRestoreOverview(
  */
 export async function uploadDataRestore(
   file: Blob,
-  apiClient: DataRestoreApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
   put: typeof axios.put = axios.put,
 ): Promise<DataRestore> {
   const { data } = await apiClient.post<{ restore: DataRestore }>(
@@ -137,7 +132,7 @@ export async function uploadDataRestore(
 export async function validateDataRestore(
   id: string,
   options: { password?: string } = {},
-  apiClient: DataRestoreApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
 ): Promise<DataRestore> {
   const { data } = await apiClient.post<{ restore: DataRestore }>(
     `/v1/user/me/restores/${encodeURIComponent(id)}/validate`,
@@ -148,7 +143,7 @@ export async function validateDataRestore(
 
 export async function commitDataRestore(
   id: string,
-  apiClient: DataRestoreApiClient = api,
+  apiClient: Pick<typeof api, "post"> = api,
 ): Promise<DataRestore> {
   const { data } = await apiClient.post<{ restore: DataRestore }>(
     `/v1/user/me/restores/${encodeURIComponent(id)}/commit`,

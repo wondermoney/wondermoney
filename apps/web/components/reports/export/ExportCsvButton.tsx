@@ -66,7 +66,7 @@ export function ExportCsvButton<T extends Record<string, unknown>>(
   };
 
   if (props.format !== "blob") {
-    options.columns = (props as ExportCsvButtonRowsProps<T>).columns;
+    options.columns = props.columns;
   }
 
   const { exportData, isPending } = useReportExport(options);

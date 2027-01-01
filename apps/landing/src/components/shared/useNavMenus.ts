@@ -132,7 +132,7 @@ export function useNavMenus<Id extends string>(idPrefix = "nav-menu") {
 				}, HOVER_CLOSE_DELAY_MS)
 			},
 			onBlur: (event: FocusEvent<HTMLElement>) => {
-				const next = event.relatedTarget as Node | null
+				const next: Node | null = event.relatedTarget
 				// No next target means a click on something unfocusable; the pointerdown check handles that.
 				if (next && openRef.current === id && !event.currentTarget.contains(next)) close()
 			},

@@ -1,10 +1,6 @@
 import { useTranslations } from "@/lib/reactTranslations";
 import { usePreviewFormat, type PreviewFormat } from "@/lib/usePreviewFormat";
 
-interface ReportsPreviewProps {
-	size?: "compact" | "hero";
-}
-
 const spendingCategoriesFor = (fmt: PreviewFormat) => [
 	{ nameKey: "preview.categories.food", amount: fmt.money(520), pct: 80 },
 	{ nameKey: "preview.categories.transport", amount: fmt.money(280), pct: 43 },
@@ -24,7 +20,7 @@ const healthMetrics = [
 	{ labelKey: "preview.reports.debtRatio", statusKey: "preview.reports.statusHigh", color: "bg-destructive" },
 ];
 
-export default function ReportsPreview({ size = "compact" }: ReportsPreviewProps) {
+export default function ReportsPreview({ size = "compact" }: { size?: "compact" | "hero" }) {
 	const { t } = useTranslations();
 	const fmt = usePreviewFormat();
 	const spendingCategories = spendingCategoriesFor(fmt);

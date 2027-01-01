@@ -28,5 +28,5 @@ export function mapCategorySpending(rows: readonly CategorySpendingDto[], topN =
 
 export function safeReportingCurrency(currencies: readonly (string | null)[]): string | null {
   const valid = new Set(currencies.filter((code): code is string => typeof code === 'string' && /^[A-Z]{3}$/.test(code)))
-  return valid.size === 1 ? [...valid][0]! : null
+  return valid.size === 1 ? [...valid][0] : null
 }

@@ -1,3 +1,5 @@
+import type { ConfigurationSource } from '@config/configuration';
+
 /**
  * better-auth identity/token helper for `e2e-household-flow.sh`.
  *
@@ -42,7 +44,7 @@ const DEFAULT_API_URL = 'http://localhost:3001';
 
 /** Verify database, psql env, and API targets are strictly local before any e2e action runs. */
 export function assertE2eHouseholdTargets(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
 ): { apiUrl: string } {
   const dbCheck = checkLocalDbTarget({ command: COMMAND, env, localOnly: true, optIn: false });
   if (!dbCheck.allowed) throw new Error(dbCheck.message.trim());
@@ -60,7 +62,7 @@ export function assertE2eHouseholdTargets(
 /** Prefer `E2E_TEST_PASSWORD` from the environment, falling back to an explicit CLI argument. */
 export function resolveE2eAuthPassword(
   cliArg: string | undefined,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: ConfigurationSource = process.env,
 ): string | undefined {
   const fromEnv = env['E2E_TEST_PASSWORD']?.trim();
   if (fromEnv) return fromEnv;

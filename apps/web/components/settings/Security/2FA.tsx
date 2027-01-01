@@ -27,10 +27,6 @@ import TwoFactorAuthEnableDialog from "./2FAEnableDialog";
 
 const createDisableFormSchema = (t: (key: string) => string) =>
   z.object({ password: z.string().min(1, t("invalid-password")) });
-type DisableFormSchemaType = z.infer<
-  ReturnType<typeof createDisableFormSchema>
->;
-
 // better-auth requires the account password to disable 2FA. This small
 // dialog collects it — everything else (toasts, enabled/disabled UI) is driven by
 // `authClient.useSession()` below, which better-auth refreshes automatically
@@ -51,7 +47,7 @@ function TwoFactorAuthDisableDialog() {
     }
   };
 
-  const onSubmit = async ({ password }: DisableFormSchemaType) => {
+  const onSubmit = form.handleSubmit(async ({ password }) => {
     const { error } = await authClient.twoFactor.disable({ password });
     if (error) {
       form.setError("password", { message: t("invalid-password") });
@@ -63,7 +59,7 @@ function TwoFactorAuthDisableDialog() {
 
     setOpen(false);
     toast.success(t("toast-disable-2fa-success"));
-  };
+  });
 
   return (
     <DrawerDialog
@@ -87,7 +83,7 @@ function TwoFactorAuthDisableDialog() {
       <Form {...form}>
         <form
           method="post"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={onSubmit}
           className="space-y-6"
           id="2fa-disable-form"
         >

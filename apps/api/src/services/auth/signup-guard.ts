@@ -3,7 +3,8 @@ import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { captcha } from 'better-auth/plugins/captcha';
 import { z } from 'zod';
 
-import { loadSignupGuardConfiguration, type SignupGuardConfiguration, type SignupGuardSource, signupGuardWarnings } from '@config/signup-guard';
+import type { ConfigurationSource } from '@config/configuration';
+import { loadSignupGuardConfiguration, type SignupGuardConfiguration, signupGuardWarnings } from '@config/signup-guard';
 import { clientIpFromHeaders } from '@middleware/client-ip';
 import { type AuthFailureLimiter, createAuthFailureLimiter } from '@middleware/rate-limit';
 import { verifyAppAttestation } from '@service/auth/app-attest';
@@ -125,7 +126,7 @@ export function signupAttestationVerifiers(
  * report; this says nothing more about them.
  */
 export function logSignupGuardSettings(
-  source: SignupGuardSource,
+  source: ConfigurationSource,
   log: { info: (context: object, message: string) => void; warn: (context: object, message: string) => void } = logger,
 ): void {
   for (const warning of signupGuardWarnings(source)) log.warn({}, warning);

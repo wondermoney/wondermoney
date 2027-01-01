@@ -125,7 +125,7 @@ describe('a database error as it may be reported', () => {
     const scrubbed = scrubDatabaseError(new AggregateError([wrapper, sibling, other], 'Several failed')) as AggregateError;
 
     expect(scrubbed.message).toBe('Several failed');
-    expect((scrubbed.errors as Error[]).map(({ message }) => message)).toEqual([reason, reason, 'The bank answered 503']);
+    expect(scrubbed.errors.map(({ message }: Error) => message)).toEqual([reason, reason, 'The bank answered 503']);
     expect(scrubbed.errors[2]).toBe(other);
     expect(allOf(scrubbed)).not.toMatch(ROW);
   });

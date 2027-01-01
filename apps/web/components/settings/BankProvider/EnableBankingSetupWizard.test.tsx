@@ -352,7 +352,7 @@ test("an unknown application stays on the application-ID step, keeps the ID, and
 
   heading("Paste the application ID");
   assert.match(screen.getByRole("alert").textContent ?? "", /doesn't recognise this application ID/);
-  assert.equal((screen.getByLabelText("Application ID") as HTMLInputElement).value, APPLICATION_ID);
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Application ID").value, APPLICATION_ID);
   assert.ok(screen.getByText(/copied from the right application/));
   assert.ok(screen.getByText(/the one from this setup\. You can download it again below/));
   assert.ok(screen.getByText(/Production application/));
@@ -402,7 +402,7 @@ test("a certificate in the ID field stays out of the field and the request, then
     .mockImplementationOnce((_input, { onError }) => onError?.(apiError("enable_banking_application_not_found")))
     .mockImplementationOnce((_input, { onSuccess }) => onSuccess?.({}));
   const { user } = await openWizard();
-  const field = screen.getByLabelText("Application ID") as HTMLInputElement;
+  const field = screen.getByLabelText<HTMLInputElement>("Application ID");
   await user.click(field);
   await user.paste(CERTIFICATE.certificatePem);
   assert.match(screen.getByRole("alert").textContent ?? "", /key or certificate/);
@@ -565,7 +565,7 @@ test("a refusal moves to the activate step with its usual causes, and the ID is 
 
   await user.click(screen.getByRole("button", { name: "Review ID" }));
   heading("Paste the application ID");
-  assert.equal((screen.getByLabelText("Application ID") as HTMLInputElement).value, APPLICATION_ID);
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Application ID").value, APPLICATION_ID);
   assert.equal(screen.queryByRole("alert"), null);
 });
 
@@ -666,11 +666,11 @@ describe("a refusal of a key created minutes ago (#1591)", () => {
     const { user } = await openWizard();
 
     await activateTyped(user);
-    const back = screen.getByRole("button", { name: "Back" }) as HTMLButtonElement;
+    const back = screen.getByRole<HTMLButtonElement>("button", { name: "Back" });
     assert.equal(back.disabled, true);
     await wait(30_000);
     assert.equal(h.activate.mock.calls.length, 2);
-    assert.equal((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled, true);
+    assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Back" }).disabled, true);
 
     await act(async () => accept?.());
     await waitFor(() => heading("Bank sync is ready"));
@@ -742,7 +742,7 @@ test("an application ID pasted with the text around it is taken out of it and ch
 
   await waitFor(() => assert.equal(h.activate.mock.calls.length, 1));
   assert.deepEqual(h.activate.mock.calls[0]?.[0], { applicationId: APPLICATION_ID });
-  assert.equal((screen.getByLabelText("Application ID") as HTMLInputElement).value, APPLICATION_ID);
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Application ID").value, APPLICATION_ID);
 });
 
 test("a value with no application ID in it is refused here, without asking the server", async () => {
@@ -948,8 +948,8 @@ test("the authenticator code is cleared after every attempt, failed ones include
   await user.type(screen.getByLabelText("Authenticator code"), "111111");
   await user.click(screen.getByRole("button", { name: "Activate" }));
 
-  assert.equal((screen.getByLabelText("Authenticator code") as HTMLInputElement).value, "");
-  assert.equal((screen.getByLabelText("Application ID") as HTMLInputElement).value, APPLICATION_ID);
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Authenticator code").value, "");
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Application ID").value, APPLICATION_ID);
 });
 
 test("a session too old to set up a key asks to sign in again before step 1, and comes back to the wizard", async () => {

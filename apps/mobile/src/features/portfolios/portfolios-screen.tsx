@@ -151,7 +151,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
   // The member filter changes which balances are shown, never where a transaction can go.
   const targets = data.transactionTargets ?? data.portfolios
   const addTransaction = () => {
-    if (targets.length === 1) onAddTransaction?.(targets[0]!.id)
+    if (targets.length === 1) onAddTransaction?.(targets[0].id)
     else setPicker('add')
   }
   return (

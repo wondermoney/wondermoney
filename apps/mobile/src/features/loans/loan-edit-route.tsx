@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 
@@ -60,7 +60,7 @@ export function LoanEditRoute() {
   else state = { status: 'error' }
 
   const back = () => loanId === null
-    ? router.replace('/loans' as Href)
+    ? router.replace('/loans')
     : router.replace({ pathname: '/loans/[loanId]', params: { loanId: String(loanId) } })
 
   const pending = loanId !== null && mutation.isLoanPending(loanId)

@@ -1,4 +1,4 @@
-import { type Href, useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,7 +25,7 @@ export default function WelcomeRoute() {
   // Signing out of the demo to create an account comes back through here, or through sign-in
   // when the app starts there (sign-up-after-sign-out.ts): carry on to sign-up.
   useEffect(() => {
-    if (takeSignUpAfterSignOut()) router.push('/sign-up?from_demo=1' as Href)
+    if (takeSignUpAfterSignOut()) router.push('/sign-up?from_demo=1')
   }, [router])
 
   const [focused, setFocused] = useState(true)
@@ -56,7 +56,7 @@ export default function WelcomeRoute() {
                 label={t('auth.intro.save.email')}
                 onPress={() => {
                   prepareSignup()
-                  router.push('/sign-up?via=intro' as Href)
+                  router.push('/sign-up?via=intro')
                 }}
                 variant="outline"
               />

@@ -22,7 +22,7 @@ async function renderSwitcher(fetchImpl: jest.Mock, usesDefaultServer = true) {
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <ServerSwitchProvider value={{ apiBaseUrl: 'https://api.wonder.money', switchServer, usesDefaultServer }}>
-        <ServerSwitcher appVersion="1.0.0" fetchImpl={fetchImpl as unknown as typeof fetch} />
+        <ServerSwitcher appVersion="1.0.0" fetchImpl={fetchImpl} />
       </ServerSwitchProvider>
     </I18nextProvider>,
   )

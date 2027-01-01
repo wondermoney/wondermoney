@@ -7,7 +7,7 @@ import { mapTransactions } from './transactions-view-model'
 
 const title = async (fields: Partial<TransactionDto>, language = 'en') => {
   const { t } = await initMobileI18n(language)
-  return transactionTitle(mapTransactions({ transactions: [{ ...transactionFixture, transactionMerchantKey: null, description: null, descriptionDirty: null, ...fields }] })[0]!, t)
+  return transactionTitle(mapTransactions({ transactions: [{ ...transactionFixture, transactionMerchantKey: null, description: null, descriptionDirty: null, ...fields }] })[0], t)
 }
 const TRANSFER_IN = { transactionTypeKey: { name: 'TRANSFER_IN' } }
 const TRANSFER_OUT = { transactionTypeKey: { name: 'TRANSFER_OUT' } }

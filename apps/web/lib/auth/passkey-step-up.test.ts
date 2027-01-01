@@ -8,7 +8,7 @@ const API = "https://api.money.example.test/api/auth";
 
 /** The code the auth client would send to `path`, through the plugin's request hook. */
 async function codeSentTo(path: string): Promise<null | string> {
-  const onRequest = passkeyStepUpClient().fetchPlugins[0]!.hooks.onRequest;
+  const onRequest = passkeyStepUpClient().fetchPlugins[0].hooks.onRequest;
   const context = {
     body: undefined,
     headers: new Headers(),

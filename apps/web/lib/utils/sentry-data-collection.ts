@@ -1,7 +1,5 @@
 import type * as Sentry from "@sentry/nextjs";
 
-type DataCollection = NonNullable<Parameters<typeof Sentry.init>[0]["dataCollection"]>;
-
 /**
  * The query parameters a URL sent to Sentry may keep: paging and ordering only. Links can carry
  * an invite, unsubscribe or reset token, or a bank's callback code, in their query string.
@@ -23,7 +21,7 @@ export const SENTRY_URL_QUERY_PARAMS = ["page", "limit", "offset", "sort", "orde
  * https://docs.sentry.io/platforms/javascript/data-management/data-collected/
  * https://docs.sentry.io/platforms/javascript/migration/v10-to-v11/
  */
-export const SENTRY_DATA_COLLECTION: DataCollection = {
+export const SENTRY_DATA_COLLECTION: NonNullable<Parameters<typeof Sentry.init>[0]["dataCollection"]> = {
   // No email, username or IP. A user id is the most that may be attached, and
   // only by an explicit `Sentry.setUser({ id })`.
   userInfo: false,

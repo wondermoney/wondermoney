@@ -17,10 +17,6 @@ import { PortfolioImportRowDetailList } from "./PortfolioImportRowDetailList";
 import { PortfolioImportStatusBadge } from "./PortfolioImportStatusBadge";
 import { PortfolioImportUnsupportedAssetsAlert } from "./PortfolioImportUnsupportedAssetsAlert";
 
-interface PortfolioImportPreviewStepProps {
-  preview?: PortfolioImportSessionPreviewResponse;
-}
-
 function SummaryMetric({ label, value }: { label: string; value: number }) {
   return (
     <span className="flex items-center gap-2 text-sm">
@@ -43,7 +39,7 @@ const NOT_TRADE_LABELS: Record<PortfolioImportNotTradeKind, string> = {
 
 export function PortfolioImportPreviewStep({
   preview,
-}: PortfolioImportPreviewStepProps) {
+}: { preview?: PortfolioImportSessionPreviewResponse }) {
   const t = useTranslations();
   const summary = preview?.summary;
   const status = preview?.status ?? "waiting_for_upload";

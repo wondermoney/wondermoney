@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 import { useProfile } from '@/features/self/use-self-resource'
 import { ApiError } from '@/lib/api/errors'
@@ -43,7 +43,7 @@ export function HouseholdRoute() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back()
-    else router.replace('/more' as unknown as Href)
+    else router.replace('/more')
   }
 
   const me = state.status === 'loaded' || state.status === 'refresh-error' ? state.data.me : null

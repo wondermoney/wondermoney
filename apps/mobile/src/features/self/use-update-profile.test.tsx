@@ -43,7 +43,7 @@ describe('useUpdateProfile', () => {
   it('rejects an invalid payload before dispatching', async () => {
     const client = new QueryClient()
     const hook = await renderHook(() => useUpdateProfile(), { wrapper: wrap(client) })
-    await act(async () => { await expect(hook.result.current.mutateAsync({} as never)).rejects.toBeInstanceOf(Error) })
+    await act(async () => { await expect(hook.result.current.mutateAsync({})).rejects.toBeInstanceOf(Error) })
     expect(mockWrite).not.toHaveBeenCalled()
     await hook.unmount(); client.clear()
   })

@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -67,10 +67,12 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
     }
     router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } })
   }
-  const applyFilters = (next: { fromDate?: string; toDate?: string }, options?: { all?: boolean }) => router.replace({
-    pathname: aggregate ? '/portfolio/activity' : '/portfolio/[portfolioId]/activity',
-    params: { ...(aggregate ? {} : { portfolioId: String(portfolioId) }), ...(options?.all || (!next.fromDate && !next.toDate) ? { range: 'all' } : next) },
-  } as unknown as Href)
+  const applyFilters = (next: { fromDate?: string; toDate?: string }, options?: { all?: boolean }) => {
+    const params = options?.all || (!next.fromDate && !next.toDate) ? { range: 'all' } : next
+    router.replace(aggregate
+      ? { pathname: '/portfolio/activity', params }
+      : { pathname: '/portfolio/[portfolioId]/activity', params: { portfolioId: String(portfolioId), ...params } })
+  }
   return <PortfolioActivityScreen
     state={state}
     aggregate={aggregate}
@@ -87,7 +89,7 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
     onDeleteTransaction={canWrite ? async (trade) => { await deleteMutation.mutateAsync(trade) } : undefined}
     onEditTransaction={canWrite ? async (trade, draft) => { await editMutation.mutateAsync({ ...trade, draft }) } : undefined}
     onAddTransaction={!canWrite ? undefined : aggregate
-      ? (id) => { if (id !== undefined) router.push(`/portfolio/${id}/transaction-create` as Href) }
+      ? (id) => { if (id !== undefined) router.push(`/portfolio/${id}/transaction-create`) }
       : typeof portfolioId === 'number' ? () => router.push(`/portfolio/${portfolioId}/transaction-create`) : undefined}
     portfolioOptions={portfolioOptions}
   />

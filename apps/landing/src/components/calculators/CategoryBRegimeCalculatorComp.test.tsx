@@ -18,7 +18,7 @@ afterEach(() => {
 const eur = (value: number) =>
   new Intl.NumberFormat("en", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 const text = (id: string) => document.getElementById(id)?.textContent;
-const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 
 it("leads with the cheaper regime and the yearly difference, the accountant left empty", () => {

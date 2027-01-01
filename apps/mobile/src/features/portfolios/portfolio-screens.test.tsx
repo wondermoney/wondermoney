@@ -46,14 +46,14 @@ describe('portfolio screens', () => {
     ] }
     const view = await provider(<PortfoliosScreen state={{ status: 'loaded', data }} onCreatePortfolio={jest.fn()} onAddTransaction={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={select} />)
     const [counted, sidePot] = view.getAllByTestId('portfolio-row')
-    expect(within(sidePot!).getByText('Excluded from totals')).toBeOnTheScreen()
-    expect(within(counted!).queryByText('Excluded from totals')).not.toBeOnTheScreen()
-    await fireEvent.press(sidePot!)
+    expect(within(sidePot).getByText('Excluded from totals')).toBeOnTheScreen()
+    expect(within(counted).queryByText('Excluded from totals')).not.toBeOnTheScreen()
+    await fireEvent.press(sidePot)
     expect(select).toHaveBeenCalledWith(4)
   })
 
   it('leads with the value and what it has made, and drives the period and the add flow from the header', async () => {
-    const two: PortfolioOverviewViewModel = { ...overview, realizedGains: 0, unrealizedGains: 18.5, totalGainLoss: 20, totalGainLossPercent: 21, periodReturn: 17.06, portfolioCount: 2, portfolios: [...overview.portfolios, { ...overview.portfolios[0]!, id: 4, name: 'Tech picks' }] }
+    const two: PortfolioOverviewViewModel = { ...overview, realizedGains: 0, unrealizedGains: 18.5, totalGainLoss: 20, totalGainLossPercent: 21, periodReturn: 17.06, portfolioCount: 2, portfolios: [...overview.portfolios, { ...overview.portfolios[0], id: 4, name: 'Tech picks' }] }
     const period = jest.fn()
     const add = jest.fn()
     const view = await provider(<PortfoliosScreen state={{ status: 'loaded', data: two }} onSelectPeriod={period} onAddTransaction={add} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
@@ -200,7 +200,7 @@ describe('portfolio screens', () => {
   const allocation = { byAssetClass: [], unclassifiedHoldings: [], byAsset: [{ percentage: 60, type: 'AAPL', value: 60 }, { percentage: 40, type: 'VWCE', value: 40 }], bySector: [{ percentage: 60, type: 'Technology', value: 60 }, { percentage: 40, type: 'Other', value: 40 }], byType: [{ percentage: 60, type: 'Stock', value: 60 }, { percentage: 40, type: 'ETF', value: 40 }] }
 
   it('draws what is held as one bar, colours each holding by it, and names the parts by sector', async () => {
-    const held = (id: number, symbol: string, currentValue: number | null) => ({ ...detail.holdings[0]!, id, isInvalid: false, name: `${symbol} plc`, symbol, currentValue, gain: 1, gainPercent: 2 })
+    const held = (id: number, symbol: string, currentValue: number | null) => ({ ...detail.holdings[0], id, isInvalid: false, name: `${symbol} plc`, symbol, currentValue, gain: 1, gainPercent: 2 })
     const view = await provider(<PortfolioPositionsSection allocation={{ status: 'loaded', data: allocation }} holdings={{ status: 'loaded', data: [held(3, 'NEW', null), held(2, 'VWCE', 40), held(1, 'AAPL', 60)] }} locale="en" onOpen={jest.fn()} />)
     expect(view.getByTestId('portfolio-allocation').props.accessibilityLabel).toBe('AAPL, 60.0%; VWCE, 40.0%')
     // Largest first, in step with the bar.

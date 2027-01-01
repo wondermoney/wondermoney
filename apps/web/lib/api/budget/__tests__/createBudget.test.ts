@@ -11,7 +11,7 @@ function recordingClient() {
       calls.push({ url, body });
       return { data: { budgetKey: 7 } };
     },
-  } as unknown as BudgetCreateClient;
+  } as BudgetCreateClient;
   return { calls, client };
 }
 

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -18,8 +18,8 @@ export function useHoldingTotals(portfolioId: number | null, financialAssetKey: 
   const valid = portfolioId !== null && isValidPortfolioId(portfolioId) && financialAssetKey !== null && isValidPortfolioId(financialAssetKey)
   const query = useQuery({
     queryKey: holdingTotalsKey(runtime.epochId, valid ? portfolioId : 0, valid ? financialAssetKey : 0),
-    queryFn: () => runtime.apiClient.read(createHoldingTotalsEndpoint(portfolioId!, financialAssetKey!)),
-    enabled: valid && (options.enabled ?? true),
+    queryFn: valid ? () => runtime.apiClient.read(createHoldingTotalsEndpoint(portfolioId, financialAssetKey)) : skipToken,
+    enabled: options.enabled,
     ...conservativePortfolioQueryOptions,
   })
   const errors = useMemo(() => [query.error], [query.error])

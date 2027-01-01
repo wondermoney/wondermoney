@@ -149,7 +149,7 @@ describe("build-savings-certificates-rate", () => {
         seen.push({ url, agent: new Headers(init?.headers).get("User-Agent") });
         const body = pages[url];
         return new Response(body ?? "not found", { status: body === undefined ? 404 : 200 });
-      }) as unknown as typeof fetch;
+      }) as typeof fetch;
 
     it("fetches the list and the newest notice with the site's User-Agent, then writes the module", async () => {
       const out = tempOut("old");

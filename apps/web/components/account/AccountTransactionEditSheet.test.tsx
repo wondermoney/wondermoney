@@ -136,7 +136,7 @@ test.each([
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "USD", differentCurrency: false });
   state.edit.mockRejectedValueOnce(Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: { code: "transfer_decision_required" } } }));
-  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } } as Transaction);
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } });
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Savings pot" }));
   expect(screen.getByRole("switch", { name: messages.transferEdit.addIncoming })).toHaveProperty("ariaChecked", "true");
@@ -154,7 +154,7 @@ test.each([["desktop", true], ["phone", false]] as const)("cancelling the questi
   state.desktop = desktop;
   state.preview.mockReturnValue({ kind: "manual", amount: 40, currency: "EUR", differentCurrency: true });
   state.edit.mockRejectedValueOnce(Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: { code: "transfer_decision_required" } } }));
-  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } } as Transaction);
+  renderEditor({ ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } });
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Savings pot" }));
   const received = () => screen.getByRole("textbox", { name: "Amount received (EUR)" });
@@ -189,7 +189,7 @@ test("saves nothing when the question about the added entry is cancelled", async
 });
 
 describe("asks what becomes of a transfer's added entry when the payment's amount changes", () => {
-  const sent = { ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } } as Transaction;
+  const sent: Transaction = { ...transaction, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "account", key: 8, name: "Emergency fund" } };
   const question = (details: Record<string, string>) => Object.assign(new Error("409"), {
     response: { status: 409, data: { code: "transfer_decision_required", details: { entryAmount: "41", entryCurrency: "USD", paymentAmount: "-50", paymentCurrency: "USD", question: "q1", ...details } } },
   });
@@ -263,7 +263,7 @@ describe("asks what becomes of a transfer's added entry when the payment's amoun
   test("cancelling saves nothing, also of a date, a split or tags, and keeps what was typed", async () => {
     state.edit.mockRejectedValueOnce(question({ answers: "update,keep", reason: "amount_differs" }));
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-    renderEditor({ ...sent, dateEditable: true } as Transaction);
+    renderEditor({ ...sent, dateEditable: true });
     const user = userEvent.setup();
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-07-10" } });
     await user.click(screen.getByRole("button", { name: "Pick a tag" }));
@@ -788,12 +788,12 @@ test("saves an old purchase's amount and split together, the lines in the curren
   };
   await retype(screen.getByRole("textbox", { name: "Amount" }), "-80");
   const [first, second] = screen.getAllByDisplayValue(/^(60|40)/);
-  await retype(first!, "50");
-  await retype(second!, "30");
+  await retype(first, "50");
+  await retype(second, "30");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(state.split).toHaveBeenCalled());
   expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -80, settlementCurrency: "USD" });
-  expect(state.split.mock.calls[0]![0].lines.map((line: { amount: string }) => line.amount)).toEqual(["-45", "-27"]);
+  expect(state.split.mock.calls[0][0].lines.map((line: { amount: string }) => line.amount)).toEqual(["-45", "-27"]);
 });
 
 describe("what a save sends", () => {
@@ -889,7 +889,7 @@ describe("what a save sends", () => {
 
   test("puts a note and the tags back after an unanswered save of them", async () => {
     state.tags.mockRejectedValueOnce(lost());
-    renderEditor({ ...row, tags: [{ tagKey: 5, name: "Trip", color: "#ef4444" }, { tagKey: 6, name: "Food", color: "#ef4444" }] } as Transaction);
+    renderEditor({ ...row, tags: [{ tagKey: 5, name: "Trip", color: "#ef4444" }, { tagKey: 6, name: "Food", color: "#ef4444" }] });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Pick a tag" }));
     await save(user);
@@ -935,7 +935,7 @@ describe("what a save sends", () => {
   test("saves the split after the amount it was typed for, in the currency that amount was saved in", async () => {
     state.edit.mockResolvedValueOnce({ data: { transaction: { settlementAmount: -90, settlementCurrencyKey: { code: "USD" } } } });
     state.split.mockRejectedValueOnce(lost());
-    renderEditor({ ...transaction, settlementCurrencyKey: { code: "EUR" }, fxStatus: "missing" } as Transaction);
+    renderEditor({ ...transaction, settlementCurrencyKey: { code: "EUR" }, fxStatus: "missing" });
     const user = userEvent.setup();
     await user.type(field("Amount charged in USD"), "90");
     await user.click(screen.getByRole("button", { name: "Split" }));
@@ -968,7 +968,7 @@ describe("what a save sends", () => {
     const payment = { settlementAmount: 0, settlementCurrencyKey: { code: "USD" }, transactionTypeKey: { name: "PAYMENT" } };
     state.edit.mockResolvedValueOnce({ data: { transaction: payment } });
     state.tags.mockRejectedValueOnce(refused()).mockRejectedValueOnce(refused());
-    renderEditor({ ...row, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "goal", key: 8, name: "Trip" } } as Transaction);
+    renderEditor({ ...row, transactionTypeKey: { name: "TRANSFER_OUT" }, transferDestination: { type: "goal", key: 8, name: "Trip" } });
     const user = userEvent.setup();
     await retype(user, "Amount", "0");
     await user.click(screen.getByRole("button", { name: "Pick a tag" }));

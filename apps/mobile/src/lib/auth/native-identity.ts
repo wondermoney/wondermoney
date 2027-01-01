@@ -28,5 +28,5 @@ export const isCancellationError = (error: unknown, codes: readonly string[]): b
   typeof error === 'object'
   && error !== null
   && 'code' in error
-  && typeof (error as { code: unknown }).code === 'string'
+  && typeof error.code === 'string'
   && codes.includes((error as { code: string }).code)

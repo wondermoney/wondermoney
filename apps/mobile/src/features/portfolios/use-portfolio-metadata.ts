@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -13,8 +13,7 @@ export function usePortfolioMetadata(portfolioId: number | null) {
   const valid = portfolioId !== null && isValidPortfolioId(portfolioId)
   const query = useQuery({
     queryKey: portfolioKey(runtime.epochId, valid ? portfolioId : 0),
-    queryFn: () => runtime.apiClient.read(createPortfolioEndpoint(portfolioId!)),
-    enabled: valid,
+    queryFn: valid ? () => runtime.apiClient.read(createPortfolioEndpoint(portfolioId)) : skipToken,
     ...conservativePortfolioQueryOptions,
   })
   const errors = useMemo(() => [query.error], [query.error])

@@ -114,7 +114,7 @@ export async function loadSitemap(load: (url: string) => Promise<string>, url: s
 async function fetchText(fetchImpl: typeof fetch, url: string, userAgent: string, init: RequestInit = {}) {
   const response = await fetchImpl(url, {
     ...init,
-    headers: { "user-agent": userAgent, ...(init.headers as Record<string, string> | undefined) },
+    headers: { "user-agent": userAgent, ...init.headers },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   return { status: response.status, ok: response.ok, text: await response.text() };

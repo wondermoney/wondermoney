@@ -133,7 +133,7 @@ async function reviewReport(date: string, transactionKey = 10) {
   fireEvent.click(within(review).getByRole("checkbox", { name: /I verified/ }));
   return screen.getByRole("button", { name: "Use reviewed rows in the estimate" });
 }
-const yearChecked = (year: string) => (screen.getByRole("radio", { name: year }) as HTMLInputElement).checked;
+const yearChecked = (year: string) => screen.getByRole<HTMLInputElement>("radio", { name: year }).checked;
 
 it.each([
   ["2026-03-10", 433, 2026],

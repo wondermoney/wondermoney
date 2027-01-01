@@ -50,7 +50,7 @@ export const EURIBOR_EXAMPLE: EuriborInput = {
 };
 
 const index = (tenor: EuriborTenor) => (tenor === 3 ? 1 : tenor === 6 ? 2 : 3);
-const rateOf = (row: EuriborRow, tenor: EuriborTenor) => row[index(tenor)] as number;
+const rateOf = (row: EuriborRow, tenor: EuriborTenor) => row[index(tenor)];
 const round = (value: number, decimals: number) => Number(value.toFixed(decimals));
 
 export type EuriborCurrent = {

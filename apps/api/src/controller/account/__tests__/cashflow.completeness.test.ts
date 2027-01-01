@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
@@ -17,8 +18,8 @@ type Handler = (req: Request, res: Response) => Promise<unknown>;
 
 async function cashflowFor(household: Household, viewer: Appuser = household.appuser, query: Record<string, string> = {}) {
   let body: unknown;
-  const res = { json: (payload: unknown) => { body = payload; return res; } } as unknown as Response;
-  const req = { body: {}, headers: {}, params: {}, query, tenant: household.tenant, user: viewer } as unknown as Request;
+  const res = mockRes({ json: (payload: unknown) => { body = payload; return res; } });
+  const req = mockReq({ body: {}, headers: {}, params: {}, query, tenant: household.tenant, user: viewer });
   await (getAccountsCashflow as Handler)(req, res);
   return body as { cashflow: { amount: number }[]; completeness: unknown; groupBy: string };
 }

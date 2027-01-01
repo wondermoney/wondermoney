@@ -58,9 +58,7 @@ export function OpeningBalanceDetails({
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      openingBalance: formatLocaleNumberInput(transaction.balance, locale) as
-        | string
-        | number,
+      openingBalance: formatLocaleNumberInput(transaction.balance, locale),
     },
   });
   const { isDirty, isSubmitting } = form.formState;

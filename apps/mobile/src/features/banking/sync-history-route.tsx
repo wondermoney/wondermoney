@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { isValidBankConnectionId, type BankConnectionProvider } from './connection-status-contract'
 import { SyncHistoryScreen, type SyncHistoryScreenState } from './sync-history-screen'
@@ -41,7 +41,7 @@ export function SyncHistoryRoute() {
       refreshing={query.isFetching && query.data !== undefined}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more/banking' as Href)
+        else router.replace('/more/banking')
       }}
       onRetry={refresh}
       onRefresh={refresh}

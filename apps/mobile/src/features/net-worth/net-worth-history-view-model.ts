@@ -79,7 +79,7 @@ export function incompleteMonths(points: readonly Pick<MonthPoint, 'date' | 'isC
   }
   if (runs.length === 0) return null
   const month = (date: string) => formatMonthName(new Date(`${date.slice(0, 10)}T00:00:00.000Z`), locale, { short: true, utc: true, withYear: true })
-  return runs.map((run) => (run.length === 1 ? month(run[0]!) : `${month(run[0]!)} – ${month(run.at(-1)!)}`)).join(', ')
+  return runs.map((run) => (run.length === 1 ? month(run[0]) : `${month(run[0])} – ${month(run.at(-1)!)}`)).join(', ')
 }
 
 /**
@@ -109,7 +109,7 @@ export function mapNetWorthHistory(summary: NetWorthHistorySummaryDto): NetWorth
     latest: latest?.value ?? null,
     high: whole.length ? Math.max(...whole.map((point) => point.value)) : null,
     low: whole.length ? Math.min(...whole.map((point) => point.value)) : null,
-    netChange: latest && whole.length >= 2 && isComparable ? latest.value - whole[0]!.value : null,
+    netChange: latest && whole.length >= 2 && isComparable ? latest.value - whole[0].value : null,
   }
 
   return { currencyCode: summary.currencyCode, readiness: summary.readiness, points, stats }

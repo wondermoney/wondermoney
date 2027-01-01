@@ -60,7 +60,7 @@ export function markInitials(text: string | null | undefined): string | null {
   if (!text) return null
   const words = text.trim().split(/\s+/).map((word) => word.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean)
   if (words.length === 0) return null
-  const letters = words.length > 1 ? `${[...words[0]!][0]}${[...words[1]!][0]}` : [...words[0]!].slice(0, 2).join('')
+  const letters = words.length > 1 ? `${[...words[0]][0]}${[...words[1]][0]}` : [...words[0]].slice(0, 2).join('')
   return letters.toLocaleUpperCase()
 }
 

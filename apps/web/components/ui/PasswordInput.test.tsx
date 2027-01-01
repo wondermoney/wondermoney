@@ -22,7 +22,7 @@ function renderField(props: Parameters<typeof PasswordInput>[0] = {}) {
 
 test("starts masked and the eye reveals then masks the value again", () => {
   renderField();
-  const input = screen.getByLabelText("Password") as HTMLInputElement;
+  const input = screen.getByLabelText<HTMLInputElement>("Password");
   assert.equal(input.type, "password");
 
   fireEvent.click(screen.getByRole("button", { name: "Show password" }));

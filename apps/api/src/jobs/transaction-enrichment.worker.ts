@@ -270,7 +270,7 @@ function applySuggestion(em: typeof DI.em, transactionEnrichmentKey: number, sug
 }
 
 function buildCandidateText(transaction: Transaction): null | string {
-  const merchant = transaction.transactionMerchantKey as unknown as undefined | { name?: string };
+  const merchant: undefined | { name?: string } = transaction.transactionMerchantKey;
   return merchant?.name ?? transaction.description ?? null;
 }
 
@@ -330,7 +330,7 @@ async function loadPersonalizedCandidateCategories(
 }
 
 function resolveAccountOwner(transaction: Transaction): undefined | { preferences?: Record<string, unknown> } {
-  const account = transaction.accountKey as unknown as undefined | { accountOwnerAppuserKey?: undefined | { preferences?: Record<string, unknown> } };
+  const account: undefined | { accountOwnerAppuserKey?: undefined | { preferences?: Record<string, unknown> } } = transaction.accountKey;
   return account?.accountOwnerAppuserKey ?? undefined;
 }
 

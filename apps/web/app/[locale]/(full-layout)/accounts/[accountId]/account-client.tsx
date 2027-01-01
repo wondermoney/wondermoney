@@ -59,10 +59,10 @@ import type { GetAccountResponse } from "@/lib/api/account/useAccount";
 import useAccount from "@/lib/api/account/useAccount";
 import type { GetAccountForecastResponse } from "@/lib/api/account/useAccountForecast";
 import useAccountForecast from "@/lib/api/account/useAccountForecast";
-import type { GetAccountMetricsResponse } from "@/lib/api/account/useAccountMetrics";
 import useAccountMetrics from "@/lib/api/account/useAccountMetrics";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
+import type { GetAccountsMetricsResponse } from "@/lib/api/account/useAccountsMetrics";
 import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
 import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
 import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
@@ -98,7 +98,7 @@ interface AccountClientProps {
   initialAccountsData: GetAccountsResponse;
   initialTransactionsData: GetAccountTransactionsResponse;
   initialConfigsData: GetConfigsResponse;
-  initialAccountMetricsData: GetAccountMetricsResponse;
+  initialAccountMetricsData: GetAccountsMetricsResponse;
   initialForecastData: GetAccountForecastResponse;
   /** `?tab=statements` opens a credit card's statements tab (the reminder email links there). */
   initialTab?: string;

@@ -51,13 +51,9 @@ import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
-interface AccountsEmptyStateV2Props {
-  recoveryState?: ReactNode;
-}
-
 export default function AccountsEmptyStateV2({
   recoveryState,
-}: AccountsEmptyStateV2Props = {}) {
+}: { recoveryState?: ReactNode } = {}) {
   const locale = useLocale();
   const t = useTranslations();
   const router = useRouter();

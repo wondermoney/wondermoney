@@ -38,7 +38,7 @@ const splitLine = (overrides: Partial<Parameters<typeof draftFromSplits>[0][numb
   ...overrides,
 })
 
-const row = (overrides: Partial<typeof transactionFixture> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, ...overrides }] })[0]!
+const row = (overrides: Partial<typeof transactionFixture> = {}) => mapTransactions({ transactions: [{ ...transactionFixture, ...overrides }] })[0]
 
 describe('split money arithmetic', () => {
   it('counts money in exact units of 0.0001 and writes it back without a float', () => {
@@ -216,7 +216,7 @@ describe('split lines in the currency\'s own decimals', () => {
 
   it('takes whole yen and three-decimal dinars from a percentage', () => {
     const yen = summarizeSplit([line('33%'), line('677')], units('-1010'), 'en', 'JPY')
-    expect(yen.lines[0]!.units).toBe(units('-333'))
+    expect(yen.lines[0].units).toBe(units('-333'))
     expect(yen.problem).toBeNull()
     expect(summarizeSplit([line('33%'), line('6.774')], units('10.11'), 'en', 'KWD').problem).toBeNull()
   })
@@ -227,7 +227,7 @@ describe('split lines in the currency\'s own decimals', () => {
   })
 
   it.each([['EUR', '33.33'], ['JPY', '33'], ['KWD', '33.333']])('reads a line typed as a sum in the decimals of %s', (currency, expected) => {
-    expect(summarizeSplit([line('100/3'), line('1')], units('100'), 'en', currency).lines[0]!.units).toBe(units(expected))
+    expect(summarizeSplit([line('100/3'), line('1')], units('100'), 'en', currency).lines[0].units).toBe(units(expected))
   })
 
   it('never rounds an amount typed or saved earlier', () => {
@@ -255,7 +255,7 @@ describe('percentages that make 100', () => {
     const cuts = new Set<number>([0, 10000])
     while (cuts.size < count + 1) cuts.add(1 + random(9999))
     const sorted = [...cuts].sort((a, b) => a - b)
-    return sorted.slice(1).map((cut, index) => cut - sorted[index]!)
+    return sorted.slice(1).map((cut, index) => cut - sorted[index])
   }
 
   it.each([
@@ -276,7 +276,7 @@ describe('percentages that make 100', () => {
       )
       expect([total, hundredths, summary.problem]).toEqual([total, hundredths, null])
       summary.lines.forEach((entry, index) => {
-        const off = entry.units! * 10000n - total * BigInt(hundredths[index]!)
+        const off = entry.units! * 10000n - total * BigInt(hundredths[index])
         expect(off < step * 10000n && off > -step * 10000n).toBe(true)
         expect(entry.units! % step === 0n).toBe(true)
       })

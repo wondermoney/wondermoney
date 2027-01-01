@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker'
-import { type Href, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 import { canWriteAccount } from '@/features/accounts/account-access'
 import { mapAccounts } from '@/features/accounts/accounts-view-model'
@@ -35,7 +35,7 @@ export function TransactionOcrRoute() {
   else if (resendVerification.data?.status === 'sent') verificationResend = 'sent'
   else if (resendVerification.data || resendVerification.isError) verificationResend = 'failed'
 
-  const back = () => router.replace('/accounts' as Href)
+  const back = () => router.replace('/accounts')
 
   const pickFile = async () => {
     const result = await DocumentPicker.getDocumentAsync({ type: [...OCR_UPLOAD_MIME_TYPES] })

@@ -156,7 +156,7 @@ export const emailFromTemplatesRule: Rule.RuleModule = {
         if (declared.type === 'ObjectExpression') checkObject(declared, at);
         return;
       }
-      context.report({ data: { name: context.sourceCode.getText(value as unknown as Rule.Node) }, messageId: 'spread', node: value as unknown as Rule.Node });
+      context.report({ data: { name: context.sourceCode.getText(value as unknown as Rule.Node) }, messageId: 'spread', node: value });
     }
 
     function checkObject(object: AnyNode, at: AnyNode) {
@@ -167,7 +167,7 @@ export const emailFromTemplatesRule: Rule.RuleModule = {
         if (property.type !== 'Property') continue;
         const field = keyName(property);
         if (!field || !FIELDS.has(field) || isPassedOn(node(property['value']), field)) continue;
-        context.report({ data: { field }, messageId: 'handBuilt', node: property as unknown as Rule.Node });
+        context.report({ data: { field }, messageId: 'handBuilt', node: property });
       }
     }
 

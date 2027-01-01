@@ -4,6 +4,7 @@ import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectComm
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { buildCsvObjectKey, PORTFOLIO_CSV_MAX_UPLOAD_SIZE_BYTES } from '@service/account/csv-upload-boundary.service';
 import { IS_PROD } from '@utils/constants';
 import { FeatureDisabledError } from '@utils/errors';
@@ -21,9 +22,7 @@ export interface StorageConfig {
   secretAccessKey: string;
 }
 
-type Env = Readonly<Record<string, string | undefined>>;
-
-const read = (env: Env, key: string): null | string => env[key]?.trim() || null;
+const read = (env: ConfigurationSource, key: string): null | string => env[key]?.trim() || null;
 
 /**
  * File storage (CSV imports, receipt images), from the environment. Any S3-compatible store
@@ -41,7 +40,7 @@ export class S3Service {
   private internalClient: S3Client | undefined;
   private publicClient: S3Client | undefined;
 
-  constructor(env: Env = process.env) {
+  constructor(env: ConfigurationSource = process.env) {
     this.config = resolveStorageConfig(env);
   }
 
@@ -107,7 +106,7 @@ export class S3Service {
 
   async getObjectBuffer(bucket: string, key: string): Promise<Buffer> {
     const response = await this.client().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    const body = response.Body as undefined | { text?: () => Promise<string>; transformToByteArray?: () => Promise<Uint8Array>; };
+    const body: undefined | { text?: () => Promise<string>; transformToByteArray?: () => Promise<Uint8Array>; } = response.Body;
     if (!body) return Buffer.alloc(0);
     if (typeof body.transformToByteArray === 'function') return Buffer.from(await body.transformToByteArray());
     const chunks: Buffer[] = [];
@@ -150,7 +149,7 @@ export class S3Service {
 
   async getObjectText(bucket: string, key: string): Promise<string> {
     const response = await this.client().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    const body = response.Body as undefined | { text?: () => Promise<string>; transformToString?: () => Promise<string>; };
+    const body: undefined | { text?: () => Promise<string>; transformToString?: () => Promise<string>; } = response.Body;
     if (!body) return '';
     if (typeof body.transformToString === 'function') return body.transformToString();
     if (typeof body.text === 'function') return body.text();
@@ -247,7 +246,7 @@ export class S3Service {
   }
 }
 
-export function resolveStorageConfig(env: Env = process.env): null | StorageConfig {
+export function resolveStorageConfig(env: ConfigurationSource = process.env): null | StorageConfig {
   const accessKeyId = read(env, 'AWS_ACCESS_KEY_ID');
   const secretAccessKey = read(env, 'AWS_SECRET_ACCESS_KEY');
   if (!accessKeyId || !secretAccessKey) return null;

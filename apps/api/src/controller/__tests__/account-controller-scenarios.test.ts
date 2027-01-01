@@ -84,7 +84,7 @@ describe('account controller scenarios', () => {
 
     await startAccountCsvImport(
       Object.assign(mockReq({ body: { bankName: 'Custom Bank', key: 'account-1-bank-file.csv' }, params: { accountId: '1' } }), { enqueue: requestEnqueue, tenant: { tenantKey: 7 }, user: { appuserKey: 1 } }),
-      mockRes({ status: vi.fn(() => ({ json: vi.fn() })) }),
+      mockRes(),
       next,
     );
 

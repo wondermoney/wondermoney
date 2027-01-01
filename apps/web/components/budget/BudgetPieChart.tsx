@@ -20,12 +20,7 @@ import {
 } from "../ui/card";
 import { BudgetRow } from "./BudgetTableNew";
 
-interface BudgetPieChartProps {
-  data: BudgetRow[];
-  currency?: string;
-}
-
-const BudgetPieChart = ({ data, currency = "EUR" }: BudgetPieChartProps) => {
+const BudgetPieChart = ({ data, currency = "EUR" }: { data: BudgetRow[]; currency?: string }) => {
   const t = useTranslations();
   const formatCurrency = useFormatCurrency();
   const formatPercentage = useFormatPercentage();

@@ -89,6 +89,6 @@ test("estimator links follow every app language and carry no financial data", ()
 test("unknown costs cannot reach the estimator as zero or mixed amounts", () => {
   assert.throws(() => portfolioTaxReviewFile({
     ...report,
-    disposals: [{ ...report.disposals[0]!, costBasis: null, realizedGain: null }],
+    disposals: [{ ...report.disposals[0], costBasis: null, realizedGain: null }],
   }));
 });

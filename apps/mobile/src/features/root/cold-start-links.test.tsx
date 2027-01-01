@@ -1,4 +1,4 @@
-import { type Href, router, Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
 // After the testing library, which installs its own stand-in for this module.
 import * as Linking from 'expo-linking'
@@ -73,7 +73,7 @@ jest.mock('expo-crypto', () => ({
 const SIGNED_IN_BEFORE = 'wondermoney.auth.signedInBefore'
 beforeEach(() => mockKeychain.clear())
 
-const person = { user: { id: 'person' }, accessToken: 'token' } as unknown as AuthSession
+const person: AuthSession = { user: { id: 'person' }, accessToken: 'token' }
 
 /** A stored session that is read when the test says so, as the keychain and the server answer after the first render. */
 function createLifecycle() {
@@ -251,7 +251,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     return (
       <ServerSwitchProvider value={{ apiBaseUrl, usesDefaultServer, switchServer: jest.fn() }}>
         <AppProviders key={server} createSessionLifecycle={createSessionLifecycle} locale="en">
-          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() }}>
             <AppLockProvider appState={appState}>{children}</AppLockProvider>
           </ProductRuntimeProvider>
         </AppProviders>
@@ -260,7 +260,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
   }
   const app = await renderRouter({
     // The start link is rewritten above; the router asks again for the address it is given here.
-    '+native-intent': { redirectSystemPath: (link: { path: string; initial: boolean }) => (link.initial ? link.path : redirectSystemPath(link)) } as never,
+    '+native-intent': { redirectSystemPath: (link: { path: string; initial: boolean }) => (link.initial ? link.path : redirectSystemPath(link)) },
     _layout: () => <SessionPreferencesProvider deviceLocale="en"><Providers><RootRouter /></Providers></SessionPreferencesProvider>,
     // Metro discovers sign-in before welcome in the production route map.
     // The real ones carry on to sign-up by themselves after the demo.
@@ -565,7 +565,7 @@ describe('the first signed-out screen', () => {
     await app.sessionRead(null)
     expect(await screen.findByText('sign-in screen')).toBeOnTheScreen()
 
-    await act(async () => { router.push('/welcome' as Href) })
+    await act(async () => { router.push('/welcome') })
     await settle()
 
     expect(screen.getByText('welcome screen')).toBeOnTheScreen()
@@ -610,7 +610,7 @@ describe('the first signed-out screen', () => {
     const app = await startApp('wondermoney://', options)
     await app.sessionRead(null)
     await settle()
-    await act(async () => { router.push('/sign-up' as Href) })
+    await act(async () => { router.push('/sign-up') })
     await fireEvent.changeText(screen.getByLabelText('email'), 'someone')
 
     await app.tap('wondermoney://goals')
@@ -666,8 +666,8 @@ describe('the first signed-out screen', () => {
     const app = await startApp('wondermoney://')
     await app.sessionRead(null)
     expect(await screen.findByText('welcome screen')).toBeOnTheScreen()
-    await act(async () => { router.push('/sign-in' as Href) })
-    await act(async () => { router.push('/connect-server' as Href) })
+    await act(async () => { router.push('/sign-in') })
+    await act(async () => { router.push('/connect-server') })
     screensOpened = []
 
     await app.switchServer({ ownServer: true })

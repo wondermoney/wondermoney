@@ -1,5 +1,7 @@
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { describe, expect, it, vi } from 'vitest';
+
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 
 const mocks = vi.hoisted(() => ({
   deleteWonderMoneyAccount: vi.fn(),
@@ -21,9 +23,9 @@ describe('deleteCurrentUserAccount', () => {
   it('deletes the current user account and returns no content', async () => {
     const { deleteCurrentUserAccount } = await import('../user');
     const sendStatus = vi.fn();
-    const res = { sendStatus } as unknown as Response;
+    const res = mockRes({ sendStatus });
     const user = { appuserKey: 123 } as unknown as Request['user'];
-    const req = { user } as unknown as Request;
+    const req = mockReq({ user });
 
     await deleteCurrentUserAccount(req, res);
 

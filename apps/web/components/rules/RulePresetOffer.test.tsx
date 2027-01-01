@@ -25,7 +25,7 @@ import { RulePresetOffer, RulePresetsButton } from "./RulePresetOffer";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 const household = vi.hoisted(() => ({
-  access: "writer" as "writer" | "viewer" | "loading",
+  access: "writer",
 }));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({
@@ -176,11 +176,11 @@ test("previews every rule with what it sets before anything is added", async () 
   const rules = await screen.findByRole("list", { name: "Rules for Portugal" });
   const items = within(rules).getAllByRole("listitem");
   assert.equal(items.length, 3);
-  assert.ok(within(items[0]!).getByText(t.status.installed));
-  assert.ok(within(items[1]!).getByText("Electricity"));
-  assert.ok(within(items[1]!).getByText("Merchant: EDP"));
+  assert.ok(within(items[0]).getByText(t.status.installed));
+  assert.ok(within(items[1]).getByText("Electricity"));
+  assert.ok(within(items[1]).getByText("Merchant: EDP"));
   assert.ok(
-    within(items[2]!).getByText("Description contains “Tesco” but not “Bank”"),
+    within(items[2]).getByText("Description contains “Tesco” but not “Bank”"),
   );
   assert.equal(api.post.mock.calls.length, 0);
 });

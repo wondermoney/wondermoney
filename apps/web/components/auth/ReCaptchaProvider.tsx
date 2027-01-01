@@ -14,10 +14,6 @@ import { getDocumentNonce } from "@/lib/security/document-nonce";
 import { env } from "@/lib/utils/env";
 import { canBypassRecaptchaForE2E } from "@/lib/utils/recaptcha-e2e-bypass";
 
-interface ReCaptchaProviderProps {
-  children: React.ReactNode;
-}
-
 const RecaptchaReloadContext = createContext<() => void>(() => {});
 
 /**
@@ -41,7 +37,7 @@ interface TrackedScript {
   state: ScriptState;
 }
 
-export function ReCaptchaProvider({ children }: ReCaptchaProviderProps) {
+export function ReCaptchaProvider({ children }: { children: React.ReactNode }) {
   const siteKey = env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
   const bypassRecaptcha = canBypassRecaptchaForE2E({
     appUrl: env.NEXT_PUBLIC_APP_URL,

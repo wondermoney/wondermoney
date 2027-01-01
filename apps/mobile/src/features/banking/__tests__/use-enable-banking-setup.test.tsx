@@ -68,8 +68,8 @@ describe('useSaveEnableBankingCredential', () => {
 
 // The connect screen drops the setup as soon as the credential reads active, before the re-read ends.
 describe.each([
-  ['activating', () => useActivateEnableBankingCredential().mutate as (input: never, options: { onSuccess: () => void }) => void],
-  ['saving a key', () => useSaveEnableBankingCredential().mutate as (input: never, options: { onSuccess: () => void }) => void],
+  ['activating', () => useActivateEnableBankingCredential().mutate],
+  ['saving a key', () => useSaveEnableBankingCredential().mutate],
 ])('%s', (_name, useMutate) => {
   it('tells the caller it worked, though the active key takes the caller off the screen', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })

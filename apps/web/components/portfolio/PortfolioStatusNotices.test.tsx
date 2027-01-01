@@ -68,7 +68,7 @@ test.each([
   ["fr", fr, "1 actif", "3 actifs"],
   ["de", de, "1 Wertpapier", "3 Wertpapiere"],
 ])("counts the assets still being processed in %s", (locale, texts, one, three) => {
-  const t = createTranslator({ locale, messages: texts as typeof messages });
+  const t = createTranslator({ locale, messages: texts });
   for (const key of [
     "portfolio-history-processing-description",
     "portfolio-history-processing-compact",

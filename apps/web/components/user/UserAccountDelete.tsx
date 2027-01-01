@@ -43,15 +43,10 @@ function isSessionFresh(createdAt: Date | string | null | undefined): boolean {
 
 type DeletionErrorKind = "generic" | "totp-required" | "invalid-totp";
 
-interface UserAccountDeleteProps {
-  isOpen: boolean;
-  closeModal: () => void;
-}
-
 export default function UserAccountDelete({
   isOpen,
   closeModal,
-}: UserAccountDeleteProps) {
+}: { isOpen: boolean; closeModal: () => void }) {
   const t = useTranslations();
   const instanceName = useInstanceName();
   const locale = useLocale();

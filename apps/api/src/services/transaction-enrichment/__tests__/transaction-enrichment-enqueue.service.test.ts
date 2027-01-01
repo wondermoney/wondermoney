@@ -138,7 +138,7 @@ describe('enqueueTransactionEnrichmentForTenant', () => {
       config: shadowConfig,
       em,
       enqueue,
-      logger: { info: vi.fn(), warn } as unknown as EnqueueLogger,
+      logger: { info: vi.fn(), warn },
     });
 
     const where = find.mock.calls[0]?.[1] as Record<string, unknown>;
@@ -185,7 +185,7 @@ describe('enqueueTransactionEnrichmentForTenant', () => {
       enqueueTransactionEnrichmentForTenant(7, 'account-initial-sync', {
         config: shadowConfig,
         em: { createQueryBuilder, find, getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }), getReference: (_entity: unknown, tenantKey: number) => Object.assign(new Tenant(), { tenantKey }) } as unknown as EnqueueEm,
-        enqueue: { send: vi.fn(), sendAfter: vi.fn() } as unknown as EnqueuePort,
+        enqueue: { send: vi.fn(), sendAfter: vi.fn() },
         logger: logger as unknown as EnqueueLogger,
       }),
     ).resolves.toBeUndefined();

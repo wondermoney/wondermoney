@@ -10,7 +10,7 @@ export type SettingsSectionId =
   | 'appearance'
   | 'notifications'
 
-export const SETTINGS_HREF: Record<SettingsSectionId, string> = {
+export const SETTINGS_HREF = {
   profile: '/settings/profile',
   security: '/settings/security',
   privacy: '/settings/privacy',
@@ -21,4 +21,4 @@ export const SETTINGS_HREF: Record<SettingsSectionId, string> = {
   rules: '/settings/rules',
   appearance: '/settings/preferences',
   notifications: '/settings/notifications',
-}
+} as const satisfies Record<SettingsSectionId, string>

@@ -1,3 +1,4 @@
+import type { ConfigurationSource } from '@config/configuration';
 import { readSecretFile } from '@utils/read-secret-file';
 
 /**
@@ -69,8 +70,6 @@ export interface SignupGuardConfiguration {
   unattestedAppSignupHourlyLimit: number;
 }
 
-export type SignupGuardSource = Readonly<Record<string, string | undefined>>;
-
 /**
  * App sign-ups without an attestation, across the server, in one hour. The per-address budget
  * (`appSignupUnattested`) is held by each API process in memory, so it is this that bounds them.
@@ -106,17 +105,17 @@ export class SignupGuardConfigurationError extends Error {
   }
 }
 
-function isOn(source: SignupGuardSource, key: string): boolean {
+function isOn(source: ConfigurationSource, key: string): boolean {
   const setting = value(source, key)?.toLowerCase();
   return setting === '1' || setting === 'true' || setting === 'on' || setting === 'yes';
 }
 
-function value(source: SignupGuardSource, key: string): string | undefined {
+function value(source: ConfigurationSource, key: string): string | undefined {
   return source[key]?.trim() || undefined;
 }
 
 /** A whole-number setting of 1 or more, `fallback` when unset; null when it is set to anything else. */
-function positiveWholeNumber(source: SignupGuardSource, key: string, fallback: number): null | number {
+function positiveWholeNumber(source: ConfigurationSource, key: string, fallback: number): null | number {
   const setting = value(source, key);
   if (setting === undefined) return fallback;
   const parsed = Number(setting);
@@ -166,7 +165,7 @@ export function readPlayIntegrityServiceAccount(path: string, readFile: (path: s
  * {@link SignupGuardConfigurationError} listing every problem when a part is configured but
  * unusable.
  */
-export function loadSignupGuardConfiguration(source: SignupGuardSource): SignupGuardConfiguration {
+export function loadSignupGuardConfiguration(source: ConfigurationSource): SignupGuardConfiguration {
   const problems: string[] = [];
 
   const recaptchaOn = isOn(source, 'SIGNUP_RECAPTCHA_ENABLED');
@@ -236,7 +235,7 @@ export function loadSignupGuardConfiguration(source: SignupGuardSource): SignupG
  * Every problem with the sign-up protection settings, for the API's start-up check, including an
  * unreadable Play Integrity key file. Empty when they are fine or off.
  */
-export function signupGuardProblems(source: SignupGuardSource, readFile: (path: string) => string = readSecretFile): string[] {
+export function signupGuardProblems(source: ConfigurationSource, readFile: (path: string) => string = readSecretFile): string[] {
   let config: SignupGuardConfiguration;
   try {
     config = loadSignupGuardConfiguration(source);
@@ -255,7 +254,7 @@ export function signupGuardProblems(source: SignupGuardSource, readFile: (path: 
 }
 
 /** Settings that take no effect as they stand, for a warning at the API's start-up. */
-export function signupGuardWarnings(source: SignupGuardSource): string[] {
+export function signupGuardWarnings(source: ConfigurationSource): string[] {
   const warnings: string[] = [];
   const recaptchaOn = isOn(source, 'SIGNUP_RECAPTCHA_ENABLED');
   const appAttestSet = Boolean(value(source, 'IOS_APP_TEAM_ID') || value(source, 'IOS_APP_BUNDLE_ID'));

@@ -74,7 +74,7 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
     const [mapped] = mapHoldings(response)
     expect(mapped).toMatchObject({ averageBuyPrice: null, costCompleteness: missingGbp, gain: null, realizedGain: null })
 
-    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped!, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/GBP/)
     expect(view.queryByText(/93[.,]33/)).not.toBeOnTheScreen()
   })
@@ -90,7 +90,7 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
     const [mapped] = mapHoldings(response)
     expect(mapped).toMatchObject({ averageBuyPrice: 110, gain: 400, realizedGain: null })
 
-    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped!, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/GBP/)
   })
 
@@ -104,7 +104,7 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
       quantity: 15, realizedGains: null, unrealizedGains: null, unrealizedGainsPercentage: null,
     }] })
     const [mapped] = mapHoldings(response)
-    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped!, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/4/)
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/CAD/)
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/JPY/)

@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { StyleSheet, View } from 'react-native'
+import type { TestInstance } from 'test-renderer'
 
 import { FormBar } from './form-bar'
 import { ObjectHeader, PageHeader } from './page-header'
@@ -17,11 +18,11 @@ const SLOT = 177
 
 beforeEach(() => { mockFontScale = LARGEST })
 
-type Instance = NonNullable<Awaited<ReturnType<typeof render>>['root']>
 /** The view that holds a title, whose width is measured. */
-const measuredAround = (title: Instance) => {
-  let group = title.parent!
-  while (!group.props.onLayout) group = group.parent!
+const measuredAround = (title: TestInstance) => {
+  let group = title.parent
+  while (group && !group.props.onLayout) group = group.parent
+  if (!group) throw new Error('Expected the title to have a measured parent')
   return group
 }
 const line = (text: string, width = 400) => ({ text, width, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
@@ -136,8 +137,8 @@ describe('a header title', () => {
     mockFontScale = 1
     const view = await render(<><View>{bar('Vermögensverwaltungsgesellschaft')}</View><PageHeader title="Kontoeinstellungsübersicht" /><ObjectHeader title="ActivoBank Current Account" /></>)
     const [form, page, object] = view.getAllByRole('header')
-    for (const title of [form!, page!, object!]) expect(sizeOf(title)).toBe(16)
-    expect([form, page, object].map((title) => title!.props.numberOfLines)).toEqual([undefined, undefined, 3])
+    for (const title of [form, page, object]) expect(sizeOf(title)).toBe(16)
+    expect([form, page, object].map((title) => title.props.numberOfLines)).toEqual([undefined, undefined, 3])
   })
 
   it('fits the room a page leaves beside its controls', async () => {

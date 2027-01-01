@@ -13,16 +13,16 @@ export const IMPORT_FIRST_ACCOUNT_HREF = `/accounts/create?then=${THEN_IMPORT}`
  * transactions (a statement to import, or one to add); otherwise `fallback`. A statement goes into
  * an account, so the account comes first.
  */
-export function afterAccountCreated(then: string | string[] | undefined, fallback: string, accountKey: number | null = null): Href {
+export function afterAccountCreated(then: string | string[] | undefined, fallback: Href, accountKey: number | null = null): Href {
   const value = Array.isArray(then) ? then[0] : then
   // The card switch and statement dates belong to the account editor.
   if (value === 'card' && accountKey !== null) {
-    return { pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountKey) } } as Href
+    return { pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountKey) } }
   }
   if (value === THEN_IMPORT) {
-    return (accountKey === null ? '/accounts/transactions/import' : { pathname: '/accounts/transactions/import', params: { accountId: String(accountKey) } }) as Href
+    return accountKey === null ? '/accounts/transactions/import' : { pathname: '/accounts/transactions/import', params: { accountId: String(accountKey) } }
   }
-  return (accountKey === null ? fallback : { pathname: '/accounts/[accountId]', params: { accountId: String(accountKey) } }) as Href
+  return accountKey === null ? fallback : { pathname: '/accounts/[accountId]', params: { accountId: String(accountKey) } }
 }
 
 /**
@@ -35,5 +35,5 @@ export function afterAccountCreated(then: string | string[] | undefined, fallbac
 export function createdAccountKey(before: readonly { accountKey: number }[] | undefined, after: readonly { accountKey: number }[] | undefined): number | null {
   const known = new Set((before ?? []).map((account) => account.accountKey))
   const created = (after ?? []).filter((account) => !known.has(account.accountKey))
-  return created.length === 1 ? created[0]!.accountKey : null
+  return created.length === 1 ? created[0].accountKey : null
 }

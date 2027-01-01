@@ -1,5 +1,6 @@
 import { ENABLE_BANKING_DEFAULT_PRIVACY_URL, ENABLE_BANKING_DEFAULT_TERMS_URL } from '@wondermoney/shared';
 
+import type { ConfigurationSource } from '@config/configuration';
 import { instanceName } from '@config/instance-name';
 import { ENABLE_BANKING_PROVIDER_ID, isBankProviderEnabled } from '@service/bank-providers/registry';
 import { ENABLE_BANKING_CALLBACK_URL } from '@utils/constants';
@@ -19,7 +20,7 @@ export interface EnableBankingApplicationSetup {
   termsUrl: string;
 }
 
-export function enableBankingApplicationSetup(env: Readonly<Record<string, string | undefined>> = process.env): EnableBankingApplicationSetup | null {
+export function enableBankingApplicationSetup(env: ConfigurationSource = process.env): EnableBankingApplicationSetup | null {
   if (!isBankProviderEnabled(ENABLE_BANKING_PROVIDER_ID)) return null;
   const name = instanceName(env);
   return {

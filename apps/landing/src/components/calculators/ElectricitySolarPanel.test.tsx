@@ -135,7 +135,7 @@ describe("solar panels in the electricity tariff comparator", () => {
     fireEvent.click(screen.getByLabelText("Add solar panels"));
     expect(screen.getByText(/It is not sent anywhere/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-    expect((screen.getByLabelText("District") as HTMLSelectElement).value).toBe("porto");
+    expect(screen.getByLabelText<HTMLSelectElement>("District").value).toBe("porto");
     expect(screen.getByText("Nearest district capital: Porto.")).toBeTruthy();
 
     getCurrentPosition.mockImplementation((_success: PositionCallback, failure?: PositionErrorCallback | null) => failure?.({ code: 1 } as GeolocationPositionError));
@@ -218,7 +218,7 @@ describe("solar panels at any tilt, orientation and location", () => {
 
     // A custom azimuth.
     fireEvent.change(screen.getByLabelText("Orientation"), { target: { value: "custom" } });
-    expect((screen.getByLabelText("Azimuth") as HTMLInputElement).value).toBe("-45");
+    expect(screen.getByLabelText<HTMLInputElement>("Azimuth").value).toBe("-45");
     fireEvent.change(screen.getByLabelText("Azimuth"), { target: { value: "30" } });
     expect(await screen.findByText("2.0 kWp in Lisboa, tilted 20° at an azimuth of 30° (0° is south). Figures for a year.", {}, LIVE)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Azimuth"), { target: { value: "200" } });
@@ -256,7 +256,7 @@ describe("solar panels at any tilt, orientation and location", () => {
 
     fireEvent.click(screen.getByLabelText("Exact coordinates"));
     // Starts from the chosen capital's coordinates.
-    expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("38.7223");
+    expect(screen.getByLabelText<HTMLInputElement>("Latitude").value).toBe("38.7223");
     expect(screen.getByText(/these coordinates, rounded to about 5 km in your browser, are sent to the WonderMoney server and from there to PVGIS/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Latitude"), { target: { value: "40.42" } });
@@ -264,7 +264,7 @@ describe("solar panels at any tilt, orientation and location", () => {
     expect(screen.getByText("Enter a point in mainland Portugal, Madeira or the Azores.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Use my exact location" }));
-    expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("41.1812");
+    expect(screen.getByLabelText<HTMLInputElement>("Latitude").value).toBe("41.1812");
     expect(screen.getByText("Coordinates filled in from your location.")).toBeTruthy();
     expect(
       (await screen.findAllByText("PVGIS has no data for that point (it may be over the sea), so the estimate uses the table for Porto: panels facing south at 36°.", {}, LIVE)).length,

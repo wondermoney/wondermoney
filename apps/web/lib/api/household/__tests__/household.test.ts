@@ -10,40 +10,32 @@ import type {
 import {
   acceptHouseholdInvite,
   getAcceptHouseholdInviteMutationOptions,
-  type HouseholdAcceptClient,
 } from "../useAcceptHouseholdInvite";
 import {
   createHouseholdInvite,
   getCreateHouseholdInviteMutationOptions,
-  type HouseholdInvitePostClient,
 } from "../useCreateHouseholdInvite";
 import {
   getHousehold,
-  type HouseholdGetClient,
   normalizeHousehold,
 } from "../useHousehold";
 import {
   getRemoveHouseholdMemberMutationOptions,
-  type HouseholdMemberDeleteClient,
   removeHouseholdMember,
 } from "../useRemoveHouseholdMember";
 import {
-  type HouseholdResendClient,
   resendHouseholdInvite,
 } from "../useResendHouseholdInvite";
 import {
   getRevokeHouseholdInviteMutationOptions,
-  type HouseholdDeleteClient,
   revokeHouseholdInvite,
 } from "../useRevokeHouseholdInvite";
 import {
   getTransferHouseholdOwnershipMutationOptions,
-  type HouseholdTransferClient,
   transferHouseholdOwnership,
 } from "../useTransferHouseholdOwnership";
 import {
   getUpdateHouseholdMemberRoleMutationOptions,
-  type HouseholdMemberPatchClient,
   updateHouseholdMemberRole,
 } from "../useUpdateHouseholdMemberRole";
 import { validateInvite } from "../validateInvite";
@@ -104,7 +96,7 @@ test("getHousehold reads /v1/household through the injectable client", async () 
       urls.push(url);
       return { data: household };
     },
-  } as HouseholdGetClient;
+  };
 
   assert.deepEqual(await getHousehold(client), {
     maxMembers: 6,
@@ -139,7 +131,7 @@ test("normalizeHousehold falls back to the deprecated single invite from an olde
   // The list wins over the deprecated field when both are present.
   const current = normalizeHousehold({
     ...household,
-    pendingInvite: { ...household.pendingInvites![0]! },
+    pendingInvite: { ...household.pendingInvites![0] },
   });
   assert.deepEqual(current.pendingInvites, household.pendingInvites);
   assert.deepEqual(
@@ -155,7 +147,7 @@ test("updateHouseholdMemberRole PATCHes the member with the role; onSuccess inva
       calls.push({ url, body });
       return { data: { member: household.members[1] } };
     },
-  } as HouseholdMemberPatchClient;
+  };
 
   await updateHouseholdMemberRole({ appuserKey: 2, role: "viewer" }, client);
   assert.deepEqual(calls, [
@@ -174,7 +166,7 @@ test("transferHouseholdOwnership POSTs the new owner; onSuccess stores the house
       calls.push({ url, body });
       return { data: household };
     },
-  } as HouseholdTransferClient;
+  };
 
   const result = await transferHouseholdOwnership(2, client);
   assert.deepEqual(calls, [
@@ -212,7 +204,7 @@ test("acceptHouseholdInvite POSTs to the token's accept route with no body; succ
       calls.push(args);
       return { data: undefined };
     },
-  } as HouseholdAcceptClient;
+  };
 
   await acceptHouseholdInvite("a/b c", client);
   assert.deepEqual(calls, [["/v1/household/invites/a%2Fb%20c/accept?guide=1"]]);
@@ -232,7 +224,7 @@ test("createHouseholdInvite POSTs the email and role; onSuccess invalidates the 
       calls.push({ url, input });
       return { data: inviteResponse };
     },
-  } as HouseholdInvitePostClient;
+  };
 
   assert.equal(
     await createHouseholdInvite({ email: "member@x.com", role: "admin" }, client),
@@ -257,7 +249,7 @@ test("revokeHouseholdInvite DELETEs the invite by id", async () => {
       urls.push(url);
       return { data: undefined };
     },
-  } as HouseholdDeleteClient;
+  };
 
   await revokeHouseholdInvite(7, client);
   assert.deepEqual(urls, ["/v1/household/invites/7"]);
@@ -274,7 +266,7 @@ test("resendHouseholdInvite POSTs to the resend sub-route", async () => {
       urls.push(url);
       return { data: inviteResponse };
     },
-  } as HouseholdResendClient;
+  };
 
   await resendHouseholdInvite(7, client);
   assert.deepEqual(urls, ["/v1/household/invites/7/resend"]);
@@ -287,7 +279,7 @@ test("removeHouseholdMember DELETEs the member; onSuccess invalidates all querie
       urls.push(url);
       return { data: undefined };
     },
-  } as HouseholdMemberDeleteClient;
+  };
 
   await removeHouseholdMember(2, client);
   assert.deepEqual(urls, ["/v1/household/members/2"]);

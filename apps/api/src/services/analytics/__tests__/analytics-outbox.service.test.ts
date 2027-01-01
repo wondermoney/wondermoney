@@ -5,7 +5,7 @@ import { recordAnalyticsOutboxEvent } from '@service/analytics/analytics-outbox.
 
 
 const EXTERNAL_USER_ID = '1f8fab82-1cc1-427b-9f51-5b9fe416bd88';
-const LIVE = { ANALYTICS_OUTBOX_MODE: 'live' } as NodeJS.ProcessEnv;
+const LIVE: NodeJS.ProcessEnv = { ANALYTICS_OUTBOX_MODE: 'live' };
 
 describe('analytics outbox producer', () => {
   it('persists an idempotent event and owns the deterministic insert id', async () => {

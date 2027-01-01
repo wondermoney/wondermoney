@@ -15,7 +15,7 @@ import AccountsEmptyStateV2 from "./AccountsEmptyStateV2";
 
 const h = vi.hoisted(() => ({
   importAvailable: true,
-  role: "member" as "member" | "viewer" | "loading",
+  role: "member",
   search: "",
   push: vi.fn(),
 }));

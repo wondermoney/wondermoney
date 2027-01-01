@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { Appuser } from '@entity/Appuser';
 
 import { CURRENT_ONBOARDING_VERSION } from '../../../onboarding-version.js';
@@ -32,7 +33,7 @@ interface OnboardingState {
   version: number;
 }
 
-const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
+const makeResponse = () => mockRes({ json: vi.fn() });
 
 const onboardingRequest = (overrides: { tenant?: unknown; user?: unknown } = {}) =>
   ({
@@ -71,7 +72,7 @@ describe('getOnboardingBootstrap', () => {
     mocks.findOne.mockResolvedValue(makeAppuser());
     const res = makeResponse();
 
-    await getOnboardingBootstrap({ tenant, user } as unknown as Request, res);
+    await getOnboardingBootstrap(mockReq({ tenant, user }), res);
 
     // No populate: the versioned flow decides on `createdAt` alone, so the
     // join table is not loaded on every bootstrap.
@@ -85,7 +86,7 @@ describe('getOnboardingBootstrap', () => {
     const res = makeResponse();
 
     await expect(
-      getOnboardingBootstrap({ tenant: { tenantKey: 113 } } as unknown as Request, res),
+      getOnboardingBootstrap(mockReq({ tenant: { tenantKey: 113 } }), res),
     ).rejects.toThrow('Authenticated user and tenant are required');
     expect(mocks.findOne).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
@@ -95,7 +96,7 @@ describe('getOnboardingBootstrap', () => {
     const res = makeResponse();
 
     await expect(
-      getOnboardingBootstrap({ user: { appuserKey: 71 } } as unknown as Request, res),
+      getOnboardingBootstrap(mockReq({ user: { appuserKey: 71 } }), res),
     ).rejects.toThrow('Authenticated user and tenant are required');
     expect(mocks.findOne).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
@@ -272,7 +273,7 @@ describe('completeOnboarding', () => {
 
     await expect(
       completeOnboarding(
-        { body: { version: 0 }, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } } as unknown as Request,
+        mockReq({ body: { version: 0 }, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } }),
         res,
       ),
     ).rejects.toThrow();
@@ -285,10 +286,10 @@ describe('completeOnboarding', () => {
     const res = makeResponse();
 
     await expect(
-      completeOnboarding({ body: { version: CURRENT_ONBOARDING_VERSION }, tenant: { tenantKey: 113 } } as unknown as Request, res),
+      completeOnboarding(mockReq({ body: { version: CURRENT_ONBOARDING_VERSION }, tenant: { tenantKey: 113 } }), res),
     ).rejects.toThrow('Authenticated user and tenant are required');
     await expect(
-      completeOnboarding({ body: { version: CURRENT_ONBOARDING_VERSION }, user: { appuserKey: 71 } } as unknown as Request, res),
+      completeOnboarding(mockReq({ body: { version: CURRENT_ONBOARDING_VERSION }, user: { appuserKey: 71 } }), res),
     ).rejects.toThrow('Authenticated user and tenant are required');
     expect(mocks.findOne).not.toHaveBeenCalled();
     expect(mocks.persist).not.toHaveBeenCalled();

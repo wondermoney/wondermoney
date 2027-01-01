@@ -227,7 +227,7 @@ describe("a currency's own decimals", () => {
     const total = units("-1010");
     const summary = summarizeSplit([line("33%"), line("677")], total, "en", "JPY");
 
-    assert.equal(summary.lines[0]!.units, units("-333"));
+    assert.equal(summary.lines[0].units, units("-333"));
     assert.equal(summary.remainingUnits, 0n);
     assert.equal(summary.problem, null);
   });
@@ -235,7 +235,7 @@ describe("a currency's own decimals", () => {
   test("a percentage of a dinar amount keeps three decimals", () => {
     const summary = summarizeSplit([line("33%"), line("6.774")], units("10.11"), "en", "KWD");
 
-    assert.equal(summary.lines[0]!.units, units("3.336"));
+    assert.equal(summary.lines[0].units, units("3.336"));
     assert.equal(summary.problem, null);
   });
 
@@ -272,7 +272,7 @@ describe("percentages that make 100", () => {
     const cuts = new Set<number>([0, 10000]);
     while (cuts.size < count + 1) cuts.add(1 + random(9999));
     const sorted = [...cuts].sort((a, b) => a - b);
-    return sorted.slice(1).map((cut, index) => cut - sorted[index]!);
+    return sorted.slice(1).map((cut, index) => cut - sorted[index]);
   };
 
   test.each([
@@ -293,7 +293,7 @@ describe("percentages that make 100", () => {
       );
       assert.equal(summary.problem, null, `${total}: ${hundredths}`);
       summary.lines.forEach((entry, index) => {
-        const off = entry.units! * 10000n - total * BigInt(hundredths[index]!);
+        const off = entry.units! * 10000n - total * BigInt(hundredths[index]);
         assert.ok(off < step * 10000n && off > -step * 10000n);
         assert.equal(entry.units! % step, 0n);
       });

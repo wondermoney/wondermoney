@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/core';
 
+import type { TenantContext } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { Goal, GoalStatus } from '@entity/Goal';
 import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
@@ -10,15 +11,10 @@ import { lockGoals } from '@service/transaction/transaction-lock';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError } from '@utils/errors';
 
-interface Actor {
-  appuserKey: number;
-  tenantKey: number;
-}
-
 export const isGoalMutable = (goal: Goal): boolean => goal.status !== GoalStatus.ARCHIVED && goal.status !== GoalStatus.COMPLETED;
 
 /** Give a funding's money back to its goal, with the entry that says so. The caller holds the goal and flushes. */
-export function reverseFunding(em: EntityManager, actor: Actor, funding: GoalTransactionFunding, now: Date): void {
+export function reverseFunding(em: EntityManager, actor: TenantContext, funding: GoalTransactionFunding, now: Date): void {
   funding.reversedAt = now;
   const activity = new GoalActivity();
   activity.amount = funding.amount;
@@ -50,7 +46,7 @@ export async function lockGoalsPayingFor(em: EntityManager, tenantKey: number, t
  * An archived goal holds no money, so it gets its own back when it is restored
  * ({@link returnMoneyOfPaymentsDeletedSinceArchived}).
  */
-export async function returnMoneyToGoals(em: EntityManager, actor: Actor, transactions: readonly Transaction[], locked: ReadonlySet<number>, now: Date): Promise<void> {
+export async function returnMoneyToGoals(em: EntityManager, actor: TenantContext, transactions: readonly Transaction[], locked: ReadonlySet<number>, now: Date): Promise<void> {
   const fundings = await liveFundings(em, actor.tenantKey, transactions.map((row) => row.transactionKey));
   for (const funding of fundings) {
     if (!locked.has(funding.goalKey.goalKey)) throw new ConflictError('A goal started paying for this transaction meanwhile. Try again.');
@@ -59,7 +55,7 @@ export async function returnMoneyToGoals(em: EntityManager, actor: Actor, transa
 }
 
 /** Return to a goal being restored what it spent on payments deleted while it was archived. The caller holds the goal. */
-export async function returnMoneyOfPaymentsDeletedSinceArchived(em: EntityManager, actor: Actor, goal: Goal, now: Date): Promise<void> {
+export async function returnMoneyOfPaymentsDeletedSinceArchived(em: EntityManager, actor: TenantContext, goal: Goal, now: Date): Promise<void> {
   if (!goal.archivedAt) return;
   const fundings = await em.find(
     GoalTransactionFunding,

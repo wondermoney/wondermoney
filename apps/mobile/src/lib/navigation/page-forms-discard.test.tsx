@@ -163,7 +163,7 @@ describe('feedback over the More page', () => {
   const message = () => screen.queryByLabelText('Your feedback', { includeHiddenElements: true })
 
   // It is a sheet: the page under it can't be swiped back while it is open.
-  const close = () => fireEvent.press(screen.getAllByRole('button', { name: 'Close' })[0]!)
+  const close = () => fireEvent.press(screen.getAllByRole('button', { name: 'Close' })[0])
 
   it.each([
     ['Close', close],
