@@ -348,7 +348,7 @@ function InstitutionSheet({ visible, institutions, query, selected, onQuery, onS
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   input: { ...textStyles.input, minHeight: themeTokens.size.control, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
   sheet: { maxHeight: '80%', borderTopWidth: 1, borderTopLeftRadius: themeTokens.radius.xl, borderTopRightRadius: themeTokens.radius.xl, paddingTop: themeTokens.spacing[4], paddingHorizontal: themeTokens.layout.screenPadding, gap: themeTokens.spacing[3] },

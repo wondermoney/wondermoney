@@ -5,6 +5,7 @@ import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { textWidth } from '@/components/ui/text-width'
 import { Toggle } from './toggle'
 import { useFieldDrag } from './use-field-drag'
 import { useReadingNote } from './use-reading-note'
@@ -14,6 +15,11 @@ import { usePalette } from '@/theme/use-palette'
 
 /** A form row's minimum height: the label and value on one 56pt line. */
 export const FORM_ROW_HEIGHT = 56
+
+/** The caret after the last letter. */
+const CARET = themeTokens.spacing[1]
+/** What a password's eye takes beside its field: the target and the gap, less the overlap of the two. */
+const TOGGLE = themeTokens.touchTarget.minimum + themeTokens.spacing[4] - themeTokens.spacing[3]
 
 /**
  * A run of form rows in one subtle rounded container, hairlines between the
@@ -153,7 +159,8 @@ export function FormSelectRow<T extends string | number>({
 /**
  * A row the person types into: the label on the left, the text right-aligned
  * on the right. `multiline` (a note) puts the label above a growing field.
- * Tapping anywhere on the row focuses the input.
+ * Tapping anywhere on the row focuses the input. With larger text, a field that leaves no room
+ * for what is in it beside the label goes below it, as wide as the row.
  *
  * On Android the field is as wide as its text, at the row's right edge, so a
  * drag that starts on it scrolls the form (`useFieldDrag`).
@@ -183,6 +190,15 @@ export function FormTextRow({
   // check what they typed.
   const [revealed, setRevealed] = useState(false)
   const readingNote = useReadingNote(input)
+  const { fontScale } = useWindowDimensions()
+  const largerText = fontScale > 1 && !multiline
+  const shown = input.value || (input.placeholder ?? '')
+  const withToggle = Boolean(secureTextEntry) && !multiline
+  // What the field needs to show its text, up to the row's width. A row without that much room beside
+  // the label wraps. At the normal size it takes what the label leaves. Both are a `width`, as React Native
+  // keeps the first `flexBasis` (or `flex: 1`) it had, whatever the person types or the text size becomes.
+  const needed = Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0)
+  const room = multiline ? null : [styles.whole, { width: largerText ? needed : 0 }]
   const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
   const field = (
     <TextInput
@@ -203,11 +219,24 @@ export function FormTextRow({
       style={[
         styles.input,
         multiline ? styles.multiline : drag.fitted ? styles.fitted : styles.inline,
+        !drag.android && !withToggle && room,
         drag.fitted && !input.value && !input.placeholder && styles.empty,
         { color: palette.foreground },
       ]}
     />
   )
+  const typed = drag.android ? (
+    <View
+      // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
+      collapsable={false}
+      onLayout={drag.onRoomLayout}
+      pointerEvents={drag.pointerEvents}
+      style={[styles.slot, !withToggle && room]}
+      testID={testID ? `${testID}-slot` : undefined}
+    >
+      {field}
+    </View>
+  ) : field
   return (
     <View>
       <Pressable
@@ -216,6 +245,8 @@ export function FormTextRow({
         onPress={() => ref.current?.focus()}
         style={[
           multiline ? styles.stacked : styles.row,
+          largerText && styles.wrapping,
+          largerText && withToggle && styles.eyeInset,
           focused && rowFocus(palette, Boolean(error)),
           !editable && styles.disabled,
         ]}
@@ -223,26 +254,18 @@ export function FormTextRow({
         <Text style={multiline ? null : styles.label} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        {drag.android ? (
-          <View
-            // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
-            collapsable={false}
-            onLayout={drag.onRoomLayout}
-            pointerEvents={drag.pointerEvents}
-            style={styles.slot}
-            testID={testID ? `${testID}-slot` : undefined}
-          >
-            {field}
+        {withToggle ? (
+          // Together, so that the eye never goes below without its field.
+          <View style={[styles.secure, room, largerText && styles.secureInside]} testID={testID ? `${testID}-secure` : undefined}>
+            {typed}
+            <PasswordVisibilityToggle
+              disabled={!editable}
+              onToggle={() => setRevealed((current) => !current)}
+              style={styles.secureToggle}
+              visible={revealed}
+            />
           </View>
-        ) : field}
-        {secureTextEntry && !multiline ? (
-          <PasswordVisibilityToggle
-            disabled={!editable}
-            onToggle={() => setRevealed((current) => !current)}
-            style={styles.secureToggle}
-            visible={revealed}
-          />
-        ) : null}
+        ) : typed}
       </Pressable>
       {readingNote ? <FormRowNote live>{readingNote}</FormRowNote> : null}
       {error ? <FormRowNote alert tone="destructive">{error}</FormRowNote> : hint ? <FormRowNote>{hint}</FormRowNote> : null}
@@ -337,8 +360,13 @@ const styles = StyleSheet.create({
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   // The 44pt target sits flush with the row's edge: the glyph lines up with
   // the 16pt inset, and the gap before it is the row's 16 less the target's
-  // own 12pt of padding.
-  secureToggle: { marginLeft: -themeTokens.spacing[3], marginRight: -themeTokens.spacing[3] },
+  // own 12pt of padding. The view around both reaches into the inset, as Android
+  // gives a control no touches outside its parent.
+  secure: { alignSelf: 'stretch', flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[4], marginRight: -themeTokens.spacing[3] },
+  // Where the row can wrap, its own inset makes that room instead: the field's limit, the row's width, leaves out a margin.
+  eyeInset: { paddingRight: themeTokens.layout.fieldInset - themeTokens.spacing[3] },
+  secureInside: { marginRight: 0 },
+  secureToggle: { marginLeft: -themeTokens.spacing[3] },
   note: { paddingHorizontal: themeTokens.layout.fieldInset, paddingBottom: themeTokens.spacing[3] },
   disabled: { opacity: 0.5 },
 })

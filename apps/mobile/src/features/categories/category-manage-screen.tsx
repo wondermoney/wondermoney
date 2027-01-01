@@ -229,7 +229,7 @@ function Review({ label, value, leading, data = false, first = false }: { label:
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
+  content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
   form: { gap: themeTokens.spacing[4] },
   block: { gap: themeTokens.spacing[2] },
