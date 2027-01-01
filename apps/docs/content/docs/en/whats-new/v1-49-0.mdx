@@ -1,0 +1,42 @@
+---
+title: WonderMoney 1.49.0
+description: Count planned goal contributions in your budget, add the other side of a transfer and use calculators that follow the 2027 rules.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.49.0)
+
+## Upgrading
+
+Back up your database first. When it starts, the API applies three migrations that only add columns; no existing data changes. No new setting is required. Exports use format version 1.35. If you generate a client from the OpenAPI document, `BudgetTemplate` is replaced by `BudgetMonthResponse`, `BudgetYearResponse` and `BudgetForecast`.
+
+## New
+
+- Planned goal contributions now count in [**Left to plan**](/en/docs/budgets/envelope-method#goals-in-left-to-plan), so it can be lower than before. A goal past its date counts with everything still missing in the current month. With several household budgets, you choose which one counts goals.
+- [Mark a payment as a transfer](/en/docs/accounts-transactions/categorize-transactions#mark-as-transfer) to one of your manual accounts, and WonderMoney adds the incoming entry and updates the balance.
+- [Cover an overspent budget category](/en/docs/budgets/track-monthly-spending#review-a-category-over-plan) with money from another one.
+- Give a category that rolls over a [starting balance or an adjustment](/en/docs/budgets/track-monthly-spending#start-with-what-you-already-have).
+- Add a [note](/en/docs/goals-loans/create-fund-goal#assigning-money) when you assign money to a goal or move it out, and see [what your budget categories already hold](/en/docs/goals-loans/create-fund-goal#what-budget-categories-already-hold).
+- The Portuguese salary and tax [calculators](https://wonder.money/en/tools) follow the rules in force since 1 January 2027. Where a 2027 figure isn't published yet, the page says so and uses the one from 2026.
+- The web app can hand a year's sales to the shares and ETF calculator, with the [tax-review file](/en/docs/portfolio-investments/portfolio-metrics-explained#tax-review-file-for-portugal).
+
+## Mobile
+
+These changes come with version 1.0.31 of the app, not with this update.
+
+- The app gets the [assistant](/en/docs/settings-security-privacy/assistant-settings#in-the-mobile-app), forecasts, [debt pay down goals](/en/docs/goals-loans/create-fund-goal#debt-pay-down-goals), [loan terms and payoff tools](/en/docs/goals-loans/track-repayments#in-the-mobile-app) and a tag manager.
+- It asks before it throws away changes you typed, and the message after a refused save stays in view.
+- Names, amounts and dates stay whole with large text and on small phones.
+- It no longer says that a changed recurring payment couldn't be verified when it was saved.
+
+## Fixes
+
+- Investment imports could save sales as buys. This is fixed for new imports, but the update doesn't correct sales already saved as buys: [delete them, then import the file again](/en/docs/portfolio-investments/troubleshoot-portfolio-imports#sales-saved-as-buys).
+- If a file doesn't show which trades are buys and which are sales, the import now asks. In the mobile app this works from version 1.0.31; until then, finish such a file on the web, even one with only buys.
+- The state pension calculator gave wrong results for early retirement, in 2026 too.
+- The net worth history starts on the day of your first account, so an opening balance no longer looks like a gain.
+- The budget forecast and year page no longer treat money set aside as overspending.
+- A goal in another currency can take money, be emptied and be archived.
+
+## Thanks to
+
+- @nip10

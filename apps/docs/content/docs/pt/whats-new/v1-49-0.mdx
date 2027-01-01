@@ -1,0 +1,42 @@
+---
+title: WonderMoney 1.49.0
+description: Vê as contribuições planeadas para os objetivos no orçamento, adiciona o outro lado de uma transferência e usa simuladores com as regras de 2027.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.49.0)
+
+## Atualizar
+
+Faz primeiro uma cópia de segurança da base de dados. Ao arrancar, a API aplica três migrações que só adicionam colunas; os dados existentes não mudam. Não precisas de novas definições. As exportações usam o formato 1.35. Se geras um cliente a partir do documento OpenAPI, `BudgetTemplate` dá lugar a `BudgetMonthResponse`, `BudgetYearResponse` e `BudgetForecast`.
+
+## Novo
+
+- As contribuições planeadas para os objetivos passam a contar em [**Por planear**](/pt/docs/budgets/envelope-method#objetivos-no-valor-por-planear), por isso o valor pode ser mais baixo do que antes. Um objetivo com a data ultrapassada conta com tudo o que ainda falta no mês atual. Com vários orçamentos do agregado, escolhes qual deles conta os objetivos.
+- [Marca um pagamento como transferência](/pt/docs/accounts-transactions/categorize-transactions#marcar-como-transferência) para uma das tuas contas manuais, e o WonderMoney adiciona a transação de entrada e atualiza o saldo.
+- [Cobre uma categoria do orçamento que passou do plano](/pt/docs/budgets/track-monthly-spending#rever-uma-categoria-acima-do-plano) com dinheiro de outra.
+- Dá a uma categoria com transição um [saldo inicial ou um ajuste](/pt/docs/budgets/track-monthly-spending#começar-com-o-que-já-tens).
+- Adiciona uma [nota](/pt/docs/goals-loans/create-fund-goal#atribuir-dinheiro) quando atribuis dinheiro a um objetivo ou o retiras, e vê [o que as categorias do orçamento já guardam](/pt/docs/goals-loans/create-fund-goal#o-que-as-categorias-do-orçamento-já-guardam).
+- Os [simuladores](https://wonder.money/pt/tools) portugueses de salários e impostos seguem as regras em vigor desde 1 de janeiro de 2027. Quando um valor de 2027 ainda não foi publicado, a página diz isso e usa o de 2026.
+- A aplicação web pode passar as vendas de um ano para o simulador de ações e ETFs, com o [ficheiro para revisão fiscal](/pt/docs/portfolio-investments/portfolio-metrics-explained#ficheiro-para-revisão-fiscal-em-portugal).
+
+## Aplicação móvel
+
+Estas alterações chegam com a versão 1.0.31 da app, não com esta atualização.
+
+- A app passa a ter o [assistente](/pt/docs/settings-security-privacy/assistant-settings#na-aplicação-móvel), previsões, [objetivos de amortização de dívida](/pt/docs/goals-loans/create-fund-goal#objetivos-de-amortização-de-dívida), [condições e ferramentas de amortização de empréstimos](/pt/docs/goals-loans/track-repayments#na-aplicação-móvel) e um gestor de etiquetas.
+- Pergunta antes de descartar alterações que escreveste, e a mensagem depois de uma gravação recusada continua visível.
+- Os nomes, os montantes e as datas aparecem por inteiro com texto grande e em telemóveis pequenos.
+- Deixou de dizer que não foi possível verificar a alteração de um pagamento recorrente quando ela tinha sido guardada.
+
+## Correções
+
+- As importações de investimentos podiam guardar vendas como compras. Está corrigido nas novas importações, mas a atualização não corrige as vendas já guardadas como compras: [elimina-as e depois importa o ficheiro outra vez](/pt/docs/portfolio-investments/troubleshoot-portfolio-imports#vendas-guardadas-como-compras).
+- Se um ficheiro não mostra que transações são compras e quais são vendas, a importação passa a perguntar. Na aplicação móvel, isto funciona a partir da versão 1.0.31; até lá, termina a importação desse ficheiro na web, mesmo que só tenha compras.
+- O simulador da pensão de reforma dava resultados errados para a reforma antecipada, também em 2026.
+- O histórico do património líquido começa no dia da tua primeira conta, por isso um saldo inicial deixou de parecer um ganho.
+- A previsão e a página do ano do orçamento deixaram de tratar o dinheiro posto de parte como gasto acima do plano.
+- Um objetivo noutra moeda pode receber dinheiro, ser esvaziado e ser arquivado.
+
+## Agradecimentos
+
+- @nip10
