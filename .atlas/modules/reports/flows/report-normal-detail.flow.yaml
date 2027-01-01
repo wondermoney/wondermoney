@@ -5,20 +5,22 @@ steps:
     open: /reports
     do:
       - wait: { for: Cash flow }
-      - scroll: { to: "Month, December 2026" }
+      - scroll: { to: { id: spending-vs-normal-month } }
       - wait: { ms: 800 }
     screen: report-normal
     landmarks: [Spending vs normal]
   - on: app
     do:
-      - tap: "Month, December 2026"
+      - tap: { id: spending-vs-normal-month }
       - wait: { ms: 700 }
     screen: report-normal-month
-    landmarks: [December 2026]
+    landmarks: [Month]
+  # The report opens on the current month.
   - on: app
+    open: /reports
     do:
-      - tap: December 2026
-      - wait: { ms: 600 }
+      - wait: { for: Cash flow }
+      - scroll: { to: { id: spending-vs-normal-month } }
       - scroll: down
       - wait: { ms: 800 }
     screen: report-normal-categories
