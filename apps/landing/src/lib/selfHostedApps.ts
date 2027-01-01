@@ -211,14 +211,13 @@ export function selfHostedLabelKey(row: SelfHostedRow): string {
 
 /**
  * The copy key of an app's cell: the comparison pages' own where they have the row, this page's
- * otherwise; null when the app's own pages don't settle it. WonderMoney's bank sync is the
- * comparison pages' European one, which already says what it costs, and so is Ghostfolio's, which
- * has none.
+ * otherwise; null when the app's own pages don't settle it. WonderMoney's bank sync is its
+ * own, as it says how long access lasts, which Sure's does; Ghostfolio's is the comparison pages'
+ * European one, as it has none.
  */
 export function selfHostedCellKey({ key, competitor }: SelfHostedListing, row: SelfHostedRow): string | null {
 	const own = `lp.${SELF_HOSTED_NS}.apps.${key}.rows.${row}`
 	if (!competitor) {
-		if (row === "bankSync") return "lp.comparison.rows.europeanBanks.wonderMoney"
 		return isSharedRow(row) ? `lp.comparison.rows.${row}.wonderMoney` : own
 	}
 	if (competitor.notStated.includes(row)) return null

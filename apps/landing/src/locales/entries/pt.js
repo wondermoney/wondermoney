@@ -11823,7 +11823,8 @@ self.__WM_TRANSLATIONS__.pt = {
             "install": "Com um script de instalação ou Docker Compose; também um Helm chart para Kubernetes e um único contentor para Unraid",
             "update": "Se usaste o script de instalação, corres o script de novo; caso contrário, descarregas as novas imagens e voltas a iniciá-las. Inclui um serviço de cópias de segurança que podes ligar",
             "needs": "Quatro contentores: app web, API, processo em segundo plano e PostgreSQL, com cerca de 2 GB de memória livre. Importar ficheiros também exige armazenamento de ficheiros: o incluído ou o teu próprio S3. Os preços de mercado precisam de uma chave EODHD tua, ou do Stooq e da CoinGecko ligados. Ler extratos em PDF precisa do teu próprio fornecedor de IA, com um modelo que leia imagens",
-            "languages": "Seis: inglês, português (de Portugal), espanhol, francês, alemão e italiano"
+            "languages": "Seis: inglês, português (de Portugal), espanhol, francês, alemão e italiano",
+            "bankSync": "Open Banking só de leitura através da Enable Banking, com uma chave Enable Banking gratuita que registas uma vez; voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias"
           }
         }
       },
@@ -12201,7 +12202,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "leftOut": {
         "ynab": "O YNAB não está na tabela: é uma subscrição paga, e a App Store só o indica em inglês:",
         "finary": "A Finary também não: o orçamento faz parte dos planos pagos, e a App Store indica-a em alemão, espanhol, francês e inglês:",
-        "boonzi": "Nem o Boonzi, que também é português: segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
+        "boonzi": "Nem o Boonzi, que também é português: o site ainda oferece um programa para descarregar, mas, segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
       },
       "banksTitle": "O que a app do teu banco já faz",
       "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As sete dizem que mostram contas que tenhas noutros bancos.",
@@ -12209,7 +12210,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "otherBanks": "Contas noutros bancos",
         "spending": "Gastos e orçamentos"
       },
-      "banksNote": "As páginas do Banco CTT, do Banco Montepio, do Bankinter e do Crédito Agrícola na App Store não falam de contas noutros bancos.",
+      "banksNote": "Do Banco CTT, do Banco Montepio, do Bankinter e do Crédito Agrícola lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos.",
       "missing": {
         "bancoCtt": "Não liga o Banco CTT, que não está na lista da Enable Banking para Portugal. A Navefi indica-o; no WonderMoney importas o extrato.",
         "irs": "Não estima as tuas deduções no IRS, como faz a Navefi.",
@@ -12220,10 +12221,10 @@ self.__WM_TRANSLATIONS__.pt = {
       "apps": {
         "guito": {
           "answer": "Feita em Portugal, com apps para telemóvel, PPR e Certificados de Aforro",
-          "chooseIf": "Queres acompanhar os teus PPR ao lado do orçamento, ou ligar os bancos sem registares nada, e o plano Plus compensa para ti.",
+          "chooseIf": "Queres acompanhar os teus PPR ao lado do orçamento, sincronizar a tua corretora ou ligar os bancos sem registares nada, e o plano Plus compensa para ti.",
           "skipIf": "Queres ligação aos bancos sem subscrição, ou uma app que possas correr no teu próprio servidor.",
           "rows": {
-            "price": "Grátis com contas preenchidas à mão ou com extratos. O Plus, a 7,99 € por mês ou 59,99 € por ano, acrescenta a ligação aos bancos",
+            "price": "Grátis com contas preenchidas à mão ou com extratos. O Plus, a 7,99 € por mês ou 59,99 € por ano e com 14 dias de teste, acrescenta a ligação aos bancos e sincroniza a Trading 212, a Interactive Brokers, a Binance e a Coinbase",
             "banks": "No Plus, só de leitura, até 10 ligações. A lista tem 20 nomes para Portugal, entre eles Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI e Montepio",
             "language": "Português, de uma empresa em Portugal; a app para iPhone também está em inglês, espanhol, francês e italiano",
             "local": "Fundos PPR e Certificados de Aforro, até três de cada no plano gratuito",
@@ -12233,7 +12234,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "navefi": {
           "answer": "Feita em Portugal, no browser, com as deduções do IRS",
-          "chooseIf": "Queres ver quanto te falta para o teto de cada dedução do IRS, orçamentos que começam no dia em que recebes, ou tens conta no Banco CTT.",
+          "chooseIf": "Queres ver quanto te falta para o teto de cada dedução do IRS, ou tens conta no Banco CTT.",
           "skipIf": "Queres uma app da App Store ou do Google Play, ou ligação aos bancos sem subscrição.",
           "rows": {
             "price": "Grátis com lançamentos à mão e extratos em PDF ou CSV. O Automático, a 69 € por ano ou 7,99 € por mês, acrescenta a ligação aos bancos. O Património, a 129 € por ano ou 14,99 € por mês, acrescenta previsões e a Interactive Brokers",
@@ -12241,7 +12242,7 @@ self.__WM_TRANSLATIONS__.pt = {
             "language": "Português europeu, apoio incluído; o site também está em inglês",
             "local": "Nos planos pagos, uma estimativa das tuas deduções no IRS face a cada teto. Também as datas do IRS, do IMI e do IUC, e regras que reconhecem o Multibanco e o MB WAY",
             "platforms": "Uma app web que podes pôr no ecrã principal do telemóvel; as apps para iOS e Android estão em preparação",
-            "budgeting": "Orçamentos mensais por categoria que começam no dia em que recebes, com aviso aos 90% e transporte opcional do que sobra; também no plano gratuito"
+            "budgeting": "Orçamentos mensais por categoria que começam no dia de pagamento que a app deteta, com aviso aos 90% e transporte opcional do que sobra; também no plano gratuito"
           }
         },
         "spendee": {
@@ -12249,7 +12250,7 @@ self.__WM_TRANSLATIONS__.pt = {
           "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou ligar os bancos sem registares nada, e o Premium compensa para ti.",
           "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
           "rows": {
-            "price": "Grátis para uma carteira de dinheiro e um orçamento. O Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 6,99 € por mês, 39,99 € por ano ou 99,99 € de uma só vez",
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para Portugal, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 6,99 € por mês, 39,99 € por ano ou 99,99 € de uma só vez",
             "banks": "No Premium. A lista tem 37 nomes para Portugal, entre eles Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
             "language": "Português; a App Store não diz se é europeu ou do Brasil"
           }
@@ -12279,7 +12280,8 @@ self.__WM_TRANSLATIONS__.pt = {
           "chooseIf": "Queres um orçamento para cada categoria, os teus bancos portugueses e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
           "skipIf": "Preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
           "rows": {
-            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. A lista tem {{count}} nomes para Portugal, a maioria Caixas de Crédito Agrícola locais, e inclui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "budgeting": "Orçamentos por envelope em cada categoria, a começar no dia do mês que escolheres, com transição opcional do saldo para o mês seguinte",
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para Portugal, a maioria Caixas de Crédito Agrícola locais, e inclui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
             "language": "Português europeu, na web e nas apps para telemóvel",
             "local": "Certificados de Aforro, com juros estimados para as séries D a F. Regras para lojas e serviços portugueses. Lê os extratos do Millennium BCP, do ActivoBank, do Bankinter, do BPI e do Montepio no formato de cada banco"
           }
@@ -12310,7 +12312,7 @@ self.__WM_TRANSLATIONS__.pt = {
           "spending": "Movimentos organizados por tipo de despesa ou receita, incluindo os de outros bancos; não refere orçamentos"
         },
         "santander": {
-          "otherBanks": "Contas nas 27 entidades que indica, e transferências a partir delas, no NetBanco. Voltas a autenticar-te no outro banco a cada 180 dias"
+          "otherBanks": "Contas nas 27 entidades que indica, na app e no NetBanco. As transferências a partir delas fazem-se no NetBanco. Voltas a autenticar-te no outro banco a cada 180 dias"
         }
       },
       "disclosure": "Esta página foi escrita pelo WonderMoney, que é uma das apps que nela aparecem. Cada facto sobre as outras apps foi lido no site, na documentação, na loja de apps ou no repositório da própria app; as ligações e as datas estão em Fontes.",

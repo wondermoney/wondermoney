@@ -11821,7 +11821,8 @@ self.__WM_TRANSLATIONS__.de = {
             "install": "Mit einem Installationsskript oder Docker Compose; dazu ein Helm-Chart für Kubernetes und ein einzelner Container für Unraid",
             "update": "Nach einer Installation mit dem Skript führen Sie es noch einmal aus; sonst laden Sie die neuen Images und starten sie neu. Ein Backup-Dienst ist enthalten und lässt sich einschalten",
             "needs": "Vier Container: Web-App, API, Hintergrund-Worker und PostgreSQL, mit rund 2 GB freiem Arbeitsspeicher. Für Dateiimporte braucht es auch einen Dateispeicher: den mitgelieferten oder Ihren eigenen S3-Speicher. Marktpreise brauchen Ihren eigenen EODHD-Schlüssel oder Stooq und CoinGecko, wenn Sie sie einschalten. Um PDF-Kontoauszüge zu lesen, braucht es Ihren eigenen KI-Anbieter mit einem Modell, das Bilder liest",
-            "languages": "Sechs: Englisch, Portugiesisch (Portugal), Spanisch, Französisch, Deutsch und Italienisch"
+            "languages": "Sechs: Englisch, Portugiesisch (Portugal), Spanisch, Französisch, Deutsch und Italienisch",
+            "bankSync": "Open Banking mit reinem Lesezugriff über Enable Banking, mit einem kostenlosen Enable-Banking-Schlüssel, den Sie einmal registrieren; den Zugriff bestätigen Sie bei Ihrer Bank erneut, wenn er endet, mindestens alle 180 Tage"
           }
         }
       },
@@ -12199,7 +12200,7 @@ self.__WM_TRANSLATIONS__.de = {
       "leftOut": {
         "ynab": "YNAB steht nicht in der Tabelle: Es ist ein kostenpflichtiges Abo, und der App Store nennt nur Englisch:",
         "finary": "Finary auch nicht: Das Budget gehört zu den kostenpflichtigen Tarifen, und der App Store nennt Deutsch, Spanisch, Französisch und Englisch:",
-        "boonzi": "Auch Boonzi nicht, ebenfalls aus Portugal: Laut App Store wurde die Mobile-App zuletzt am 30. Dezember 2020 aktualisiert."
+        "boonzi": "Auch Boonzi nicht, ebenfalls aus Portugal: Die Website bietet noch ein Programm zum Herunterladen an, aber laut App Store wurde die Mobile-App zuletzt am 30. Dezember 2020 aktualisiert."
       },
       "banksTitle": "Was die App Ihrer Bank schon kann",
       "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle sieben geben an, Ihre Konten bei anderen Banken anzuzeigen.",
@@ -12207,7 +12208,7 @@ self.__WM_TRANSLATIONS__.de = {
         "otherBanks": "Konten bei anderen Banken",
         "spending": "Ausgaben und Budgets"
       },
-      "banksNote": "Die App-Store-Seiten von Banco CTT, Banco Montepio, Bankinter und Crédito Agrícola sagen nichts über Konten bei anderen Banken.",
+      "banksNote": "Von Banco CTT, Banco Montepio, Bankinter und Crédito Agrícola haben wir nur die App-Store-Seiten gelesen, nicht die Websites der Banken. Diese Seiten sagen nichts über Konten bei anderen Banken.",
       "missing": {
         "bancoCtt": "Es kann Banco CTT nicht anbinden, die auf der Liste von Enable Banking für Portugal fehlt. Navefi nennt sie; in WonderMoney importieren Sie den Kontoauszug.",
         "irs": "Es schätzt Ihre IRS-Abzüge nicht, wie es Navefi tut.",
@@ -12218,10 +12219,10 @@ self.__WM_TRANSLATIONS__.de = {
       "apps": {
         "guito": {
           "answer": "Aus Portugal, mit Mobile-Apps, PPR und Certificados de Aforro",
-          "chooseIf": "Sie Ihre PPR neben dem Budget verfolgen oder Ihre Banken ohne Registrierung anbinden möchten und Ihnen der Tarif Plus das wert ist.",
+          "chooseIf": "Sie Ihre PPR neben dem Budget verfolgen, Ihren Broker synchronisieren oder Ihre Banken ohne Registrierung anbinden möchten und Ihnen der Tarif Plus das wert ist.",
           "skipIf": "Sie eine Bankanbindung ohne Abo oder eine App für Ihren eigenen Server möchten.",
           "rows": {
-            "price": "Kostenlos mit Konten, die Sie von Hand oder mit Kontoauszügen füllen. Plus, für 7,99 € im Monat oder 59,99 € im Jahr, ergänzt die Bankanbindung",
+            "price": "Kostenlos mit Konten, die Sie von Hand oder mit Kontoauszügen füllen. Plus, für 7,99 € im Monat oder 59,99 € im Jahr und mit 14 Tagen Probezeit, ergänzt die Bankanbindung und synchronisiert Trading 212, Interactive Brokers, Binance und Coinbase",
             "banks": "In Plus, nur lesend, bis zu 10 Verbindungen. Die Liste hat 20 Namen für Portugal, darunter Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI und Montepio",
             "language": "Portugiesisch, von einem Unternehmen in Portugal; die iPhone-App auch auf Englisch, Spanisch, Französisch und Italienisch",
             "local": "PPR-Fonds und Certificados de Aforro, im kostenlosen Tarif je bis zu drei",
@@ -12231,7 +12232,7 @@ self.__WM_TRANSLATIONS__.de = {
         },
         "navefi": {
           "answer": "Aus Portugal, im Browser, mit IRS-Abzügen",
-          "chooseIf": "Sie sehen möchten, wie viel bis zur Grenze jedes IRS-Abzugs fehlt, Budgets ab Ihrem Zahltag möchten oder Kunde von Banco CTT sind.",
+          "chooseIf": "Sie sehen möchten, wie viel bis zur Grenze jedes IRS-Abzugs fehlt, oder Kunde von Banco CTT sind.",
           "skipIf": "Sie eine App aus dem App Store oder von Google Play oder eine Bankanbindung ohne Abo möchten.",
           "rows": {
             "price": "Kostenlos mit Einträgen von Hand und Kontoauszügen als PDF oder CSV. Automático, für 69 € im Jahr oder 7,99 € im Monat, ergänzt die Bankanbindung. Património, für 129 € im Jahr oder 14,99 € im Monat, ergänzt Prognosen und Interactive Brokers",
@@ -12239,7 +12240,7 @@ self.__WM_TRANSLATIONS__.de = {
             "language": "Europäisches Portugiesisch, auch beim Support; die Website gibt es auch auf Englisch",
             "local": "In den kostenpflichtigen Tarifen eine Schätzung Ihrer IRS-Abzüge im Vergleich zu jeder Grenze. Außerdem die Termine für Einkommen-, Grund- und Kfz-Steuer (IRS, IMI, IUC) und Regeln, die Multibanco und MB WAY erkennen",
             "platforms": "Eine Web-App, die Sie zum Startbildschirm des Smartphones hinzufügen können; Apps für iOS und Android sind in Vorbereitung",
-            "budgeting": "Monatsbudgets je Kategorie, die an Ihrem Zahltag beginnen, mit Hinweis bei 90 % und optionalem Übertrag; auch im kostenlosen Tarif"
+            "budgeting": "Monatsbudgets je Kategorie, die an dem Zahltag beginnen, den die App erkennt, mit Hinweis bei 90 % und optionalem Übertrag; auch im kostenlosen Tarif"
           }
         },
         "spendee": {
@@ -12247,7 +12248,7 @@ self.__WM_TRANSLATIONS__.de = {
           "chooseIf": "Sie ein einziges einfaches Budget, eine App für die Apple Watch oder eine Bankanbindung ohne Registrierung möchten und Ihnen Premium das wert ist.",
           "skipIf": "Sie mehr als ein Budget oder Wallet oder eine Bankanbindung möchten, ohne zu bezahlen.",
           "rows": {
-            "price": "Kostenlos für ein Bargeld-Wallet und ein Budget. Plus kostet 2,99 € im Monat oder 29,99 € im Jahr. Premium, mit Bankanbindung, kostet 6,99 € im Monat, 39,99 € im Jahr oder einmalig 99,99 €",
+            "price": "Kostenlos für ein Bargeld-Wallet und ein Budget. Laut der Preisseite für Portugal kostet Plus 2,99 € im Monat oder 29,99 € im Jahr. Premium, mit Bankanbindung, kostet 6,99 € im Monat, 39,99 € im Jahr oder einmalig 99,99 €",
             "banks": "In Premium. Die Liste hat 37 Namen für Portugal, darunter Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI und Montepio",
             "language": "Portugiesisch; der App Store sagt nicht, ob europäisches oder brasilianisches"
           }
@@ -12277,7 +12278,8 @@ self.__WM_TRANSLATIONS__.de = {
           "chooseIf": "Sie ein Budget für jede Kategorie, Ihre portugiesischen Banken und Ihre Investments an einem Ort möchten, ohne zu bezahlen, und es Sie nicht stört, einmal einen Schlüssel zu registrieren.",
           "skipIf": "Sie lieber keinen Schlüssel registrieren oder Ihnen eine der Grenzen weiter unten wichtig ist.",
           "rows": {
-            "banks": "Kostenlos, nur lesend, über Enable Banking, mit einem kostenlosen Schlüssel, den Sie einmal registrieren. Die Liste hat {{count}} Namen für Portugal, die meisten davon örtliche Caixas de Crédito Agrícola, und enthält Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI und Montepio",
+            "budgeting": "Umschlag-Budgets je Kategorie, die an dem Tag des Monats beginnen, den Sie wählen, mit optionalem Übertrag in den nächsten Monat",
+            "banks": "Kostenlos, nur lesend, über Enable Banking, mit einem kostenlosen Schlüssel, den Sie einmal registrieren. Den Zugriff bestätigen Sie bei Ihrer Bank erneut, wenn er endet, mindestens alle 180 Tage. Die Liste hat {{count}} Namen für Portugal, die meisten davon örtliche Caixas de Crédito Agrícola, und enthält Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI und Montepio",
             "language": "Europäisches Portugiesisch, im Web und in den Mobile-Apps",
             "local": "Certificados de Aforro, mit geschätzten Zinsen für die Serien D bis F. Regeln für portugiesische Geschäfte und Versorger. Es liest die Kontoauszüge von Millennium BCP, ActivoBank, Bankinter, BPI und Montepio im Format der jeweiligen Bank"
           }
@@ -12308,7 +12310,7 @@ self.__WM_TRANSLATIONS__.de = {
           "spending": "Umsätze nach Art der Ausgabe oder Einnahme, auch die bei anderen Banken; keine Budgets aufgeführt"
         },
         "santander": {
-          "otherBanks": "Konten bei den 27 Instituten, die es nennt, und Überweisungen davon, im NetBanco. Alle 180 Tage melden Sie sich erneut bei der anderen Bank an"
+          "otherBanks": "Konten bei den 27 Instituten, die es nennt, in der App und im NetBanco. Überweisungen davon sind im NetBanco möglich. Alle 180 Tage melden Sie sich erneut bei der anderen Bank an"
         }
       },
       "disclosure": "Diese Seite hat WonderMoney geschrieben, und WonderMoney ist eine der Apps darauf. Jede Angabe zu den anderen Apps haben wir auf der Website, in der Dokumentation, im App-Store-Eintrag oder im Repository der App selbst gelesen; Links und Daten stehen unter Quellen.",

@@ -11819,7 +11819,8 @@
             "install": "Con uno script di installazione o Docker Compose; anche un chart Helm per Kubernetes e un unico container per Unraid",
             "update": "Se hai usato lo script di installazione, lo esegui di nuovo; altrimenti scarichi le nuove immagini e le riavvii. È incluso un servizio di backup che puoi attivare",
             "needs": "Quattro container: app web, API, worker e PostgreSQL, con circa 2 GB di memoria libera. Per importare file serve anche uno spazio di archiviazione: quello incluso o il tuo S3. Per i prezzi di mercato serve una tua chiave EODHD, o Stooq e CoinGecko attivati. Per leggere gli estratti conto PDF serve un tuo fornitore di IA, con un modello che legge le immagini",
-            "languages": "Sei: inglese, portoghese (del Portogallo), spagnolo, francese, tedesco e italiano"
+            "languages": "Sei: inglese, portoghese (del Portogallo), spagnolo, francese, tedesco e italiano",
+            "bankSync": "Open Banking in sola lettura tramite Enable Banking, con una chiave Enable Banking gratuita che registri una volta; approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni"
           }
         }
       },
@@ -12197,7 +12198,7 @@
       "leftOut": {
         "ynab": "YNAB non è nella tabella: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:",
         "finary": "Nemmeno Finary: il budget fa parte dei piani a pagamento, e l'App Store la indica in tedesco, spagnolo, francese e inglese:",
-        "boonzi": "Nemmeno Boonzi, anch'essa portoghese: secondo l'App Store, l'app per telefono è stata aggiornata l'ultima volta il 30 dicembre 2020."
+        "boonzi": "Nemmeno Boonzi, anch'essa portoghese: il sito offre ancora un programma da scaricare, ma, secondo l'App Store, l'app per telefono è stata aggiornata l'ultima volta il 30 dicembre 2020."
       },
       "banksTitle": "Cosa fa già l'app della tua banca",
       "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sette dicono di mostrare i conti che hai presso altre banche.",
@@ -12205,7 +12206,7 @@
         "otherBanks": "Conti presso altre banche",
         "spending": "Spese e budget"
       },
-      "banksNote": "Le pagine di Banco CTT, Banco Montepio, Bankinter e Crédito Agrícola sull'App Store non dicono nulla sui conti presso altre banche.",
+      "banksNote": "Di Banco CTT, Banco Montepio, Bankinter e Crédito Agrícola abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche.",
       "missing": {
         "bancoCtt": "Non collega Banco CTT, che non è nell'elenco di Enable Banking per il Portogallo. Navefi la cita; in WonderMoney importi l'estratto conto.",
         "irs": "Non stima le tue detrazioni IRS, come fa Navefi.",
@@ -12216,10 +12217,10 @@
       "apps": {
         "guito": {
           "answer": "Fatta in Portogallo, con app per telefono, PPR e Certificados de Aforro",
-          "chooseIf": "Vuoi seguire i tuoi PPR accanto al budget, o collegare le banche senza registrare nulla, e il piano Plus per te vale la spesa.",
+          "chooseIf": "Vuoi seguire i tuoi PPR accanto al budget, sincronizzare il tuo broker o collegare le banche senza registrare nulla, e il piano Plus per te vale la spesa.",
           "skipIf": "Vuoi il collegamento bancario senza abbonamento, o un'app da eseguire sul tuo server.",
           "rows": {
-            "price": "Gratis con conti compilati a mano o con estratti conto. Plus, a 7,99 € al mese o 59,99 € all'anno, aggiunge il collegamento bancario",
+            "price": "Gratis con conti compilati a mano o con estratti conto. Plus, a 7,99 € al mese o 59,99 € all'anno e con 14 giorni di prova, aggiunge il collegamento bancario e sincronizza Trading 212, Interactive Brokers, Binance e Coinbase",
             "banks": "Con Plus, in sola lettura, fino a 10 collegamenti. L'elenco ha 20 nomi per il Portogallo, tra cui Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI e Montepio",
             "language": "Portoghese, di un'azienda in Portogallo; l'app per iPhone è anche in inglese, spagnolo, francese e italiano",
             "local": "Fondi PPR e Certificados de Aforro, fino a tre di ciascuno nel piano gratuito",
@@ -12229,7 +12230,7 @@
         },
         "navefi": {
           "answer": "Fatta in Portogallo, nel browser, con le detrazioni IRS",
-          "chooseIf": "Vuoi vedere quanto manca al tetto di ogni detrazione IRS, budget che partono dal giorno di paga, o hai un conto presso Banco CTT.",
+          "chooseIf": "Vuoi vedere quanto manca al tetto di ogni detrazione IRS, o hai un conto presso Banco CTT.",
           "skipIf": "Vuoi un'app dell'App Store o di Google Play, o il collegamento bancario senza abbonamento.",
           "rows": {
             "price": "Gratis con voci a mano ed estratti conto in PDF o CSV. Automático, a 69 € all'anno o 7,99 € al mese, aggiunge il collegamento bancario. Património, a 129 € all'anno o 14,99 € al mese, aggiunge previsioni e Interactive Brokers",
@@ -12237,7 +12238,7 @@
             "language": "Portoghese europeo, assistenza compresa; il sito è anche in inglese",
             "local": "Nei piani a pagamento, una stima delle tue detrazioni IRS rispetto a ogni tetto. Anche le date delle imposte su reddito, casa e auto (IRS, IMI, IUC), e regole che riconoscono Multibanco e MB WAY",
             "platforms": "Un'app web che puoi aggiungere alla schermata Home del telefono; le app per iOS e Android sono in preparazione",
-            "budgeting": "Budget mensili per categoria che partono dal giorno di paga, con avviso al 90% e riporto facoltativo; anche nel piano gratuito"
+            "budgeting": "Budget mensili per categoria che partono dal giorno di paga rilevato dall'app, con avviso al 90% e riporto facoltativo; anche nel piano gratuito"
           }
         },
         "spendee": {
@@ -12245,7 +12246,7 @@
           "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch o collegare le banche senza registrare nulla, e Premium per te vale la spesa.",
           "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
           "rows": {
-            "price": "Gratis per un portafoglio di contanti e un budget. Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 6,99 € al mese, 39,99 € all'anno o 99,99 € una volta sola",
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per il Portogallo, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 6,99 € al mese, 39,99 € all'anno o 99,99 € una volta sola",
             "banks": "Con Premium. L'elenco ha 37 nomi per il Portogallo, tra cui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
             "language": "Portoghese; l'App Store non dice se europeo o brasiliano"
           }
@@ -12275,7 +12276,8 @@
           "chooseIf": "Vuoi un budget per ogni categoria, le tue banche portoghesi e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
           "skipIf": "Preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
           "rows": {
-            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. L'elenco ha {{count}} nomi per il Portogallo, per lo più Caixas de Crédito Agrícola locali, e comprende Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
+            "budgeting": "Budget a buste per categoria, a partire dal giorno del mese che scegli, con riporto facoltativo al mese successivo",
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per il Portogallo, per lo più Caixas de Crédito Agrícola locali, e comprende Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
             "language": "Portoghese europeo, sul web e nelle app per telefono",
             "local": "Certificados de Aforro, con interessi stimati per le serie da D a F. Regole per negozi e servizi portoghesi. Legge gli estratti conto di Millennium BCP, ActivoBank, Bankinter, BPI e Montepio nel formato di ogni banca"
           }
@@ -12306,7 +12308,7 @@
           "spending": "Movimenti divisi per tipo di spesa o entrata, compresi quelli di altre banche; nessun budget indicato"
         },
         "santander": {
-          "otherBanks": "Conti presso i 27 istituti che cita, e bonifici da questi, in NetBanco. Accedi di nuovo all'altra banca ogni 180 giorni"
+          "otherBanks": "Conti presso i 27 istituti che cita, nella sua app e in NetBanco. I bonifici da questi si fanno in NetBanco. Accedi di nuovo all'altra banca ogni 180 giorni"
         }
       },
       "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app è stato letto sul sito, nella documentazione, nella scheda dello store o nel repository dell'app stessa; i link e le date sono in Fonti.",

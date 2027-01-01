@@ -259,7 +259,10 @@ export const PORTUGAL_APPS_LEFT_OUT: ReadonlyArray<PortugalAppLeftOut> = [
 		name: "Boonzi",
 		routeId: null,
 		checked: "2027-01-01",
-		sources: [{ title: "Boonzi on the Portuguese App Store (last update)", url: "https://apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/id808920979" }],
+		sources: [
+			{ title: "Boonzi (in Portuguese)", url: "https://www.boonzi.pt/" },
+			{ title: "Boonzi on the Portuguese App Store (last update)", url: "https://apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/id808920979" },
+		],
 	},
 ]
 
@@ -293,7 +296,8 @@ export function portugalAppsLabelKey(row: PortugalAppsRow): string {
  */
 export function portugalAppsCellKey({ key, competitor }: PortugalAppListing, row: PortugalAppsRow): string | null {
 	const own = `lp.${PORTUGAL_APPS_NS}.apps.${key}.rows.${row}`
-	if (!competitor) return isSharedRow(row) || row === "price" ? `lp.comparison.rows.${row}.wonderMoney` : own
+	// Its budgets say which day they start on, as Navefi's do.
+	if (!competitor) return row === "platforms" || row === "price" ? `lp.comparison.rows.${row}.wonderMoney` : own
 	if (competitor.notStated.includes(row)) return null
 	return competitor.routeId && isSharedRow(row) ? `lp.${getComparison(competitor.routeId).ns}.rows.${row}` : own
 }

@@ -44,7 +44,7 @@ const OWN_PAGES: Record<string, ReadonlyArray<string>> = {
 	"Banco CTT, Banco Montepio, Bankinter, Crédito Agrícola": ["apps.apple.com/pt/app/"],
 	YNAB: ["apps.apple.com/pt/app/ynab-budget-money-planner/"],
 	Finary: ["finary.com/", "apps.apple.com/pt/app/finary-budget-money-tracker/"],
-	Boonzi: ["apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/"],
+	Boonzi: ["www.boonzi.pt/", "apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/"],
 }
 
 describe("the registry", () => {
@@ -86,6 +86,7 @@ describe("the registry", () => {
 		expect(portugalAppsCellKey(app("toshl"), "local")).toBeNull()
 		expect(portugalAppsCellKey(app(PORTUGAL_APPS_WONDERMONEY_KEY), "price")).toBe("lp.comparison.rows.price.wonderMoney")
 		expect(portugalAppsCellKey(app(PORTUGAL_APPS_WONDERMONEY_KEY), "banks")).toBe(k("apps.wonderMoney.rows.banks"))
+		expect(portugalAppsCellKey(app(PORTUGAL_APPS_WONDERMONEY_KEY), "budgeting")).toBe(k("apps.wonderMoney.rows.budgeting"))
 	})
 
 	// WonderMoney's banks cell and its Banco CTT limit are true only while the provider's list says so.
@@ -143,6 +144,12 @@ describe.each(SUPPORTED_LANGS)("the page's copy in %s", (locale) => {
 		expect(t(k("answerBody"))).toMatch(/Enable[ -]Banking/u)
 		expect(t(k("tableSubtitle"), { date: "DATE" })).toContain("DATE")
 		expect(t(k("apps.wonderMoney.rows.banks"), { count: PORTUGAL_BANK_COUNT })).toContain(String(coverage.banks.PT.length))
+	})
+
+	// Navefi's cell says how often to link a bank again, so WonderMoney's does too.
+	it("says how often each app that states it asks for bank access again", () => {
+		expect(t(k("apps.navefi.rows.banks"))).toContain("90")
+		expect(t(k("apps.wonderMoney.rows.banks"), { count: PORTUGAL_BANK_COUNT })).toContain("180")
 	})
 
 	it("names as many apps and banks as the tables have", () => {
