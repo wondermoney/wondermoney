@@ -5,10 +5,11 @@ import {
   type HolderStatus,
 } from "./payroll";
 import { IAS_2026_CENTS } from "./data/ias";
+import { RMMG_2026_CENTS } from "./data/minimumWage";
 export { IAS_2026_CENTS } from "./data/ias";
 
 /** 2026 reference values, in cents. */
-export const RMMG_2026_CENTS = 92_000; // Decreto-Lei n.º 139/2025
+export { RMMG_2026_CENTS } from "./data/minimumWage";
 export const REFERENCE_DATE = "2026-11-19";
 
 /** Monthly benefit limits, in multiples of the IAS expressed in hundredths. */

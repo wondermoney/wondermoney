@@ -47,6 +47,19 @@ it("does not show a stale estimate with missing amounts, the wrong year, or unco
   expect(document.getElementById("cryptoTax-tax")).toBeNull();
 });
 
+it("takes the income year from the first sale and estimates 2027 once every sale is in it", () => {
+  render(<Calculator locale="en" />);
+  expect(screen.getByText("Income year: 2026")).toBeTruthy();
+  const dates = () => screen.getAllByLabelText("Sale date");
+  fireEvent.change(dates()[0], { target: { value: "2027-01-01" } });
+  expect(screen.getByText("Income year: 2027")).toBeTruthy();
+  expect(screen.getAllByText(/outside the income year 2027/)).toHaveLength(2);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove lot" })[2]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove lot" })[1]);
+  expect(screen.getByText("2027 annual estimate")).toBeTruthy();
+  expect(document.getElementById("cryptoTax-tax")!.textContent).toBe(formatMoney("en", 406, { decimals: 2 }));
+});
+
 it("adds and removes FIFO lots without leaving an empty annual estimate", () => {
   render(<Calculator locale="en" />);
   fireEvent.click(screen.getByRole("button", { name: "Add FIFO lot" }));

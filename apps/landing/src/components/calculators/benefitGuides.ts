@@ -8,9 +8,9 @@
 import { CalendarDays, Coins, Landmark, TrendingDown, Wallet } from "lucide-react";
 import {
   DISMISSAL_EXAMPLE,
-  RMMG_2026_CENTS as DISMISSAL_RMMG_CENTS,
   computeDismissalCompensation,
 } from "@/lib/calculators/dismissalCompensation";
+import { RMMG_2026_CENTS, RMMG_2027_CENTS } from "@/lib/calculators/data/minimumWage";
 import {
   MIN_DAILY_CENTS,
   RMMG_2026_CENTS as SICK_RMMG_CENTS,
@@ -265,9 +265,12 @@ export function buildDismissalGuide(locale: Lang): BenefitGuideContent {
     fourteenAmount: money(line("fourteenDays")?.amountCents ?? 0),
     total: money(result.compensationCents),
     cap: money(result.capCents),
-    rmmg: money(DISMISSAL_RMMG_CENTS),
-    baseCap: money(20 * DISMISSAL_RMMG_CENTS),
-    totalCapRmmg: money(240 * DISMISSAL_RMMG_CENTS),
+    rmmg: money(RMMG_2027_CENTS),
+    baseCap: money(20 * RMMG_2027_CENTS),
+    totalCapRmmg: money(240 * RMMG_2027_CENTS),
+    rmmg2026: money(RMMG_2026_CENTS),
+    baseCap2026: money(20 * RMMG_2026_CENTS),
+    totalCap2026: money(240 * RMMG_2026_CENTS),
   };
 
   // Each period's share of the compensation, as the calculator's breakdown lists them.

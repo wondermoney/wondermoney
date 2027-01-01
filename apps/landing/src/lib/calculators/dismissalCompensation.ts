@@ -1,4 +1,5 @@
-import { REFERENCE_DATE, RMMG_2026_CENTS } from "./unemploymentBenefit";
+import { RMMG_2026_CENTS, RMMG_CENTS } from "./data/minimumWage";
+import { REFERENCE_DATE } from "./unemploymentBenefit";
 
 /**
  * Compensation for a collective dismissal, the extinction of a post or the unsuitability of the worker, on a permanent
@@ -22,8 +23,13 @@ const NOV_2012 = "2012-11-01";
 /** Lei n.º 13/2023: 14 days a year for seniority from this date. */
 export const MAY_2023 = "2023-05-01";
 
-/** The only year whose minimum wage (RMMG) the caps use. */
-export const SUPPORTED_END_YEAR = 2026;
+/**
+ * The years a contract can end in: the caps use the minimum wage (RMMG) in force on the termination date. Art. 366 CT,
+ * read again on 2027-01-01, was last amended by Lei n.º 13/2023.
+ */
+export const SUPPORTED_END_YEARS = [2026, 2027] as const;
+export type DismissalEndYear = (typeof SUPPORTED_END_YEARS)[number];
+const isSupportedYear = (year: number): year is DismissalEndYear => (SUPPORTED_END_YEARS as readonly number[]).includes(year);
 
 /**
  * Fixed-term expiry: 24 days of base pay and diuturnidades per full year of seniority (arts. 344(2) and 345(4) CT, Lei
@@ -31,9 +37,9 @@ export const SUPPORTED_END_YEAR = 2026;
  * Lei n.º 13/2023 submits contracts signed before 1 May 2023 to the new text when they expire from that date on (IGeFE
  * nota informativa 10/2023), so the rate depends on the expiry date, not the contract date; art. 35(2) restricts only
  * the 14 days of art. 366(1) to seniority from 1 May 2023, not arts. 344 and 345. Every expiry this calculator accepts
- * is in 2026, so the earlier 18 days a year (expiry up to 30 April 2023) is never used, and a fixed-term contract lasts
+ * is in 2026 or 2027, so the earlier 18 days a year (expiry up to 30 April 2023) is never used, and a fixed-term contract lasts
  * at most 2 years, or 4 with an uncertain term (art. 148(1) and (5) CT), so none signed before 1 October 2013 (art. 6
- * of Lei n.º 69/2013) can lawfully expire in 2026. Dates past those limits get a warning (see `checkFixedTermDuration`)
+ * of Lei n.º 69/2013) can lawfully expire in those years. Dates past those limits get a warning (see `checkFixedTermDuration`)
  * but the same 24-day figure. Texts checked on diariodarepublica.pt on 2026-11-20.
  */
 export const FIXED_TERM_DAYS_PER_YEAR = 24;
@@ -115,7 +121,7 @@ export interface DismissalCompensationInput {
 }
 
 export const DISMISSAL_EXAMPLE: DismissalCompensationInput = {
-  contractType: "permanent", fixedTermKind: "certain", baseMonthly: 1500, seniorityPay: 50, startDate: "2012-03-01", endDate: "2026-12-31",
+  contractType: "permanent", fixedTermKind: "certain", baseMonthly: 1500, seniorityPay: 50, startDate: "2012-03-01", endDate: "2027-01-31",
 };
 
 export type PeriodKey = "oneMonth" | "twentyDays" | "eighteenDays" | "twelveDays" | "fourteenDays" | "twentyFourDays";
@@ -134,6 +140,9 @@ export interface DismissalCompensationResult {
   /** `before2011`, `from2011` (1 Nov 2011 to 30 Sep 2013) or `from2013`, by the contract start date; `fixedTerm` for an expiry. */
   regime: "before2011" | "from2011" | "from2013" | "fixedTerm";
   seniorityYears: number;
+  /** The year of the termination date, and its minimum wage, which the caps use. */
+  endYear: DismissalEndYear;
+  rmmgCents: number;
   /** Base plus supplements the calculation used, after the 20 x minimum wage cap, in cents. */
   usedMonthlyCents: number;
   dailyCents: number;
@@ -304,7 +313,7 @@ export function validateDismissal(
   if (input.endDate === "") errors.endDate = "required";
   else if (end === null) errors.endDate = "invalidDate";
   else if (start !== null && end < start && !errors.startDate) errors.endDate = "endBeforeStart";
-  else if (new Date(end).getUTCFullYear() !== SUPPORTED_END_YEAR) errors.endDate = "endOutsideYear";
+  else if (!isSupportedYear(new Date(end).getUTCFullYear())) errors.endDate = "endOutsideYear";
 
   // The optional counts: empty is fine, otherwise a whole number in range. Hidden fields are not checked.
   const shown = fixedTermFields(input);
@@ -339,7 +348,9 @@ export function computeDismissalCompensation(input: DismissalCompensationInput, 
     : start < parseDate(NOV_2011)! ? "before2011" : start < parseDate(OCT_2013)! ? "from2011" : "from2013";
 
   const baseCents = Math.round((input.baseMonthly + input.seniorityPay) * 100);
-  const baseCapCents = BASE_CAP_RMMG_MULTIPLE * RMMG_2026_CENTS;
+  const endYear = new Date(parseDate(input.endDate)!).getUTCFullYear() as DismissalEndYear;
+  const rmmgCents = RMMG_CENTS[endYear];
+  const baseCapCents = BASE_CAP_RMMG_MULTIPLE * rmmgCents;
   const usedMonthlyCents = Math.min(baseCents, baseCapCents);
   const dailyCents = usedMonthlyCents / 30;
 
@@ -380,7 +391,7 @@ export function computeDismissalCompensation(input: DismissalCompensationInput, 
   const capCents = TOTAL_CAP_MONTHS * usedMonthlyCents;
   // Art. 5(5)-(6) of Lei 69/2013: when the part up to 30 Sep 2013 alone reaches the cap, nothing is added after it.
   const earlyPartExceedsCap = !fixedTerm && regime !== "from2013" && earlyCents >= capCents;
-  // The 3-month minimum for contracts before 1 Nov 2011 (art. 5(2)) cannot bind: the end date is in 2026, so such a
+  // The 3-month minimum for contracts before 1 Nov 2011 (art. 5(2)) cannot bind: the end date is in 2026 or later, so such a
   // contract has at least 14 years of seniority.
   const compensationCents = earlyPartExceedsCap ? earlyCents : Math.min(uncappedCents, capCents);
   const total = !earlyPartExceedsCap && uncappedCents > capCents;
@@ -388,7 +399,7 @@ export function computeDismissalCompensation(input: DismissalCompensationInput, 
   return {
     ok: true as const,
     result: {
-      regime, seniorityYears: seniorityAtEnd, usedMonthlyCents, dailyCents: Math.round(dailyCents), lines, uncappedCents,
+      regime, seniorityYears: seniorityAtEnd, endYear, rmmgCents, usedMonthlyCents, dailyCents: Math.round(dailyCents), lines, uncappedCents,
       capCents, compensationCents,
       caps: { monthlyBase: baseCents > baseCapCents, total, earlyPartExceedsCap },
       durationLimit: fixedTerm
