@@ -8,16 +8,13 @@ import { Banknote, CalendarMinus, HandCoins, Landmark, TrendingDown, Wallet } fr
 import {
   ACCRUAL_BANDS,
   EARLY_PENALTY_PER_MONTH_BP,
-  IAS_2026_CENTS,
-  MINIMUM_PENSIONS_2026,
-  NORMAL_AGE_2026_MONTHS,
-  NORMAL_AGE_2027_MONTHS,
   PENSION_HORIZON_AGE_MONTHS,
   STATE_PENSION_COMPARISON_EXAMPLE,
   STATE_PENSION_EXAMPLE,
-  SUSTAINABILITY_FACTOR_2026_BP,
+  STATE_PENSION_RULES,
   compareStatePension,
   computeStatePension,
+  minimumPensionCents,
 } from "@/lib/calculators/statePension";
 import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
@@ -52,7 +49,7 @@ export function statePensionExampleResult() {
   return example.result;
 }
 
-/** The worked example's two dates: its own and the normal age compared against it. */
+/** The worked example's two dates: its own and its age without penalty compared against it. */
 export function statePensionExampleComparison() {
   const comparison = compareStatePension(STATE_PENSION_EXAMPLE, STATE_PENSION_COMPARISON_EXAMPLE);
   if (!comparison.ok) throw new Error("Invalid state pension worked example comparison");
@@ -91,6 +88,7 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
     statutory: money(result.statutoryCents),
     rate: `${decimal(result.globalRateBp / 100)}%`,
     months: String(result.adjustmentMonths),
+    reference: age(result.referenceAgeMonths),
     penalty: `${decimal(result.penaltyBp / 100)}%`,
     monthly: money(result.monthlyCents),
     replacement: `${decimal(result.replacementBp / 100, 1)}%`,
@@ -109,17 +107,26 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
     breakEvenMonths: String(comparison.breakEvenAgeMonths % 12),
   };
 
-  /** The rule values the method's notes quote. */
+  /** The rule values the method's notes quote: 2027 first, 2026 beside it. */
+  const rules = STATE_PENSION_RULES[2027];
+  const rules2026 = STATE_PENSION_RULES[2026];
   const limitValues = {
-    ias: money(IAS_2026_CENTS),
-    normal2026: age(NORMAL_AGE_2026_MONTHS),
-    normal2027: age(NORMAL_AGE_2027_MONTHS),
-    factor: decimal(SUSTAINABILITY_FACTOR_2026_BP / 10_000, 4),
+    ias: money(rules.iasCents),
+    ias2026: money(rules2026.iasCents),
+    normal2026: age(rules2026.normalAgeMonths),
+    normal2027: age(rules.normalAgeMonths),
+    factor: decimal(rules.sustainabilityFactorBp / 10_000, 4),
+    cut: `${decimal((10_000 - rules.sustainabilityFactorBp) / 100)}%`,
+    factor2026: decimal(rules2026.sustainabilityFactorBp / 10_000, 4),
+    cut2026: `${decimal((10_000 - rules2026.sustainabilityFactorBp) / 100)}%`,
     penalty: `${decimal(EARLY_PENALTY_PER_MONTH_BP / 100, 1)}%`,
     rates: ACCRUAL_BANDS.map((band) => `${decimal(band.rateBp / 100)}%`).join(", "),
-    min15: money(MINIMUM_PENSIONS_2026[2].cents),
-    min21: money(MINIMUM_PENSIONS_2026[1].cents),
-    min31: money(MINIMUM_PENSIONS_2026[0].cents),
+    min15: money(minimumPensionCents(2027, 15)),
+    min21: money(minimumPensionCents(2027, 21)),
+    min31: money(minimumPensionCents(2027, 31)),
+    min15of2026: money(minimumPensionCents(2026, 15)),
+    min21of2026: money(minimumPensionCents(2026, 21)),
+    min31of2026: money(minimumPensionCents(2026, 31)),
   };
 
   const pensionFlow: GuideFigure[] = [
@@ -128,7 +135,7 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
       label: tool("result.monthly"),
       value: values.monthly,
       icon: CalendarMinus,
-      detail: `× (1 − ${values.penalty}) × ${limitValues.factor}`,
+      detail: `× (1 − ${values.penalty})`,
     },
     { label: tool("result.netPension"), value: values.netPension, icon: HandCoins },
   ];
@@ -156,9 +163,11 @@ export function buildStatePensionGuide(locale: Lang): StatePensionGuideContent {
         variable(f("statutoryLower"), ids.minimum),
         operator("×"),
         group([one(), operator("−"), variable(f("monthsEarly"), ids.ages), operator("×"), number(limitValues.penalty)]),
-        operator("×"),
-        variable(f("factor"), ids.early),
       ],
+    },
+    {
+      result: variable(f("formerPension"), ids.early),
+      expression: [variable(f("earlyPensionLower"), ids.early), operator("×"), variable(f("factor"), ids.early)],
     },
     {
       result: variable(f("gap"), ids.gap),
