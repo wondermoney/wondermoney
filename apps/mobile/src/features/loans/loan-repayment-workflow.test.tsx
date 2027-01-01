@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { LoanRepaymentWorkflow } from './loan-repayment-workflow'
 import { mapLoan, mapRepayments } from './loans-view-model'
@@ -114,6 +115,23 @@ describe('LoanRepaymentWorkflow', () => {
     expect(write).not.toHaveBeenCalled()
     await fireEvent.press(view.getByRole('button', { name: 'Confirm change' }))
     expect(write).toHaveBeenCalledWith({ type: 'edit', loanId: 7, repaymentLinkId: 21, allocation: { principalAmount: 650, interestAmount: 295, feeAmount: 5, totalPaymentAmount: 950 } })
+    view.unmount()
+  })
+
+  it('asks before changed amounts are lost, and not about the ones it opened with', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderWorkflow({ onDirtyChange })
+    const cancel = () => fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+    const isOpen = () => view.queryByLabelText('Principal') !== null
+    for (const open of ['Review candidate', 'Edit allocation']) {
+      await fireEvent.press(view.getByRole('button', { name: open }))
+      await expectClosedAtOnce(cancel, isOpen)
+      await fireEvent.press(view.getByRole('button', { name: open }))
+      await fireEvent.changeText(view.getByLabelText('Principal'), '1')
+      expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+      await expectAskedBeforeClosing(cancel, isOpen)
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    }
     view.unmount()
   })
 

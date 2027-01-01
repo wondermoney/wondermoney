@@ -23,7 +23,7 @@ describe('portfolio import session preview service', () => {
     columnMappingJson: {
       confirmed: { columnMapping: { assetName: 'name', extra: 'nope' }, confirmedAt: '2026-06-19T00:00:00.000Z', internalOnly: true, layout: { dataStartRowIndex: 5, extra: 'nope', footerMatchers: ['  footer  ', 123, '', null, { nope: true }], footerRowCount: 2, headerRowIndex: 1, internalOnly: true }, transformations: { dateFormat: 'YYYY-MM-DD', secret: true } },
       internalOnly: true,
-      suggestion: { columnMapping: { assetName: 'name', extra: 'nope' }, confidence: 0.9, detectedBroker: { name: 'Broker', secret: true }, internalOnly: true, layout: { dataStartRowIndex: 3, footerMatchers: [' alpha ', '', undefined, 'beta', { nested: 'nope' }], footerRowCount: 4, headerRowIndex: 2, internalOnly: true, stray: 'remove me' }, transformations: { dateFormat: 'YYYY-MM-DD', secret: true }, warning: 'suggestion warning' },
+      suggestion: { columnMapping: { assetName: 'name', extra: 'nope' }, confidence: 0.9, detectedBroker: 'Example Broker', internalOnly: true, layout: { dataStartRowIndex: 3, footerMatchers: [' alpha ', '', undefined, 'beta', { nested: 'nope' }], footerRowCount: 4, headerRowIndex: 2, internalOnly: true, stray: 'remove me' }, transformations: { dateFormat: 'YYYY-MM-DD', secret: true }, warning: 'suggestion warning' },
       warning: 'check me',
     },
     financialBrokerKey: { financialBrokerKey: 77, name: 'Broker' },
@@ -91,12 +91,11 @@ describe('portfolio import session preview service', () => {
       summary: { duplicateRows: 4, failureReason: 'Import processing failed', readyRows: 0, skippedRows: 0, totalRows: 10 },
     });
     expect(result.summary.assetGroups).toEqual({ ambiguousGroups: 2, matchedGroups: 1, providerErrorGroups: 0, totalGroups: 0, unmatchedGroups: 3 });
-    expect(result.columnMapping).toEqual({ confirmed: { columnMapping: { assetName: 'name' }, confirmedAt: '2026-06-19T00:00:00.000Z', layout: { dataStartRowIndex: 5, footerMatchers: ['footer'], footerRowCount: 2, headerRowIndex: 1 }, transformations: { dateFormat: 'YYYY-MM-DD' } }, suggestion: { columnMapping: { assetName: 'name' }, confidence: 0.9, detectedBroker: { name: 'Broker' }, layout: { dataStartRowIndex: 3, footerMatchers: ['alpha', 'beta'], footerRowCount: 4, headerRowIndex: 2 }, transformations: { dateFormat: 'YYYY-MM-DD' }, warning: 'suggestion warning' }, warning: 'Automatic column mapping suggestion is unavailable' });
+    expect(result.columnMapping).toEqual({ confirmed: { columnMapping: { assetName: 'name' }, confirmedAt: '2026-06-19T00:00:00.000Z', layout: { dataStartRowIndex: 5, footerMatchers: ['footer'], footerRowCount: 2, headerRowIndex: 1 }, transformations: { dateFormat: 'YYYY-MM-DD' } }, suggestion: { columnMapping: { assetName: 'name' }, confidence: 0.9, layout: { dataStartRowIndex: 3, footerMatchers: ['alpha', 'beta'], footerRowCount: 4, headerRowIndex: 2 }, transformations: { dateFormat: 'YYYY-MM-DD' }, warning: 'suggestion warning' }, warning: 'Automatic column mapping suggestion is unavailable' });
     expect(result.columnMapping as Record<string, unknown>).not.toHaveProperty('internalOnly');
     expect((result.columnMapping?.suggestion as Record<string, unknown> | undefined)).not.toHaveProperty('internalOnly');
     expect((result.columnMapping?.suggestion as Record<string, unknown> | undefined)).not.toHaveProperty('secret');
     expect(((result.columnMapping?.suggestion as Record<string, unknown> | undefined)?.['columnMapping'] as Record<string, unknown> | undefined)).not.toHaveProperty('extra');
-    expect(((result.columnMapping?.suggestion as Record<string, unknown> | undefined)?.['detectedBroker'] as Record<string, unknown> | undefined)).not.toHaveProperty('secret');
     expect(((result.columnMapping?.suggestion as Record<string, unknown> | undefined)?.['layout'] as Record<string, unknown> | undefined)).not.toHaveProperty('internalOnly');
     expect(((result.columnMapping?.suggestion as Record<string, unknown> | undefined)?.['layout'] as Record<string, unknown> | undefined)).not.toHaveProperty('stray');
     expect((result.columnMapping?.confirmed as Record<string, unknown> | undefined)).not.toHaveProperty('internalOnly');
@@ -226,6 +225,39 @@ describe('portfolio import session preview service', () => {
     const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
 
     expect(result.summary.failureReason).toBe('Portfolio import upload key is missing');
+  });
+
+  it('sends the fixed and derived values of the suggestion and of the confirmed mapping', async () => {
+    getOwnedSession.mockResolvedValueOnce({
+      ...session,
+      columnMappingJson: {
+        confirmed: { columnMapping: { quantity: 'Units' }, derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'USD' } },
+        suggestion: { columnMapping: { quantity: 'Units' }, derivedValues: {}, fixedValues: { currency: 'EUR', transactionType: 'SELL' } },
+      },
+    });
+    mockEmptyRelatedData();
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.columnMapping).toEqual({
+      confirmed: { columnMapping: { quantity: 'Units' }, derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'USD' } },
+      suggestion: { columnMapping: { quantity: 'Units' }, fixedValues: { currency: 'EUR', transactionType: 'SELL' } },
+    });
+  });
+
+  it.each([
+    ['a currency no import can use, beside a direction it can', { fixedValues: { currency: 'NET', internalOnly: true, transactionType: 'BUY' } }, { fixedValues: { transactionType: 'BUY' } }],
+    ['directions it does not know', { derivedValues: { transactionType: 'bySign' }, fixedValues: { transactionType: 'DIVIDEND' } }, {}],
+    ['values of another shape', { derivedValues: ['quantitySign'], fixedValues: 'EUR' }, {}],
+    ['values that are null', { derivedValues: null, fixedValues: { currency: null } }, {}],
+  ])('leaves out %s', async (_, stored, sent) => {
+    const columnMapping = { quantity: 'Units' };
+    getOwnedSession.mockResolvedValueOnce({ ...session, columnMappingJson: { confirmed: { columnMapping, ...stored }, suggestion: { columnMapping, ...stored } } });
+    mockEmptyRelatedData();
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.columnMapping).toEqual({ confirmed: { columnMapping, ...sent }, suggestion: { columnMapping, ...sent } });
   });
 
   it('never exposes persisted column mapping provider details', async () => {

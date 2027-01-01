@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { type ExpenseGroupMemberDto, freezeUpdatePerson, MEMBER_NAME_MAX, type UpdatePersonPayload } from './expense-groups-contract'
@@ -34,7 +35,7 @@ export function ExpenseGroupPersonSheet({ person, onSave, onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   const nameMissing = name.trim() === ''
 
-  const close = () => { if (!pending) onClose() }
+  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([name, email]), busy: pending, onClose })
   const save = async () => {
     setTouched(true)
     if (nameMissing || pending) return
@@ -67,7 +68,7 @@ export function ExpenseGroupPersonSheet({ person, onSave, onClose }: Props) {
     <Sheet
       closeLabel={t('common.close')}
       footer={<Button disabled={pending} label={t('common.save')} loading={pending} onPress={() => void save()} testID="expense-group-person-save" />}
-      onClose={close}
+      onClose={() => void close()}
       title={t('expenseGroups.detail.editPerson')}
       visible
     >

@@ -82,6 +82,7 @@ native-tags:
     - tag-edit
   sources:
     - apps/mobile/src/features/tags
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/settings/tags.tsx
 native-rules:
   title: Create, find, order and apply rules
@@ -142,6 +143,7 @@ native-personal:
     - apps/api/src/controller/user.ts
     - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/features/categories
     - apps/mobile/src/features/household
     - apps/mobile/src/app/(app)/settings/profile/edit.tsx

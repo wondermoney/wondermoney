@@ -48,7 +48,7 @@ export function BudgetIncomeRoute() {
     <BudgetIncomeScreen
       state={state}
       pending={mutation.isPending || saved}
-      onDirtyChange={adding ? guard.setDirty : undefined}
+      onDirtyChange={guard.setDirty}
       onBack={() => void guard.leave(back)}
       onRetry={async () => { await query.refetch() }}
       isSaved={async ({ name }) => {

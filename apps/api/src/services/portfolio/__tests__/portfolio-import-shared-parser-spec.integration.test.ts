@@ -32,6 +32,7 @@ import PortfolioCsvParsePreviewService from '../portfolio-csv-parse-preview.serv
 import portfolioImportAssetResolutionService from '../portfolio-import-asset-resolution.service';
 import portfolioImportFinalizeService from '../portfolio-import-finalize.service';
 import { buildPortfolioCsvShapeFingerprint, buildPortfolioImportParserSpecPayload, GLOBAL_PROMOTION_MIN_TENANTS, hashPortfolioImportParserSpecPayload, PORTFOLIO_IMPORT_SPEC_ENGINE_VERSION, PORTFOLIO_IMPORT_SPEC_SCHEMA_VERSION } from '../portfolio-import-parser-spec.service';
+import portfolioImportSessionPreviewService from '../portfolio-import-session-preview.service';
 import portfolioImportSessionService from '../portfolio-import-session.service';
 
 /*
@@ -263,6 +264,33 @@ describe('shared broker parser specs', () => {
       expect(suggested.columnMapping).toBeUndefined();
       // What a client sends when it accepts the columns alone, as an older server suggested them.
       await expect(confirm(other, importSessionId, csv, { columnMapping: PRICED_MAPPING, derivedValues: {}, fixedValues: { currency: 'EUR' }, layout: LAYOUT, transformations: {} })).rejects.toMatchObject({ status: 400 });
+    });
+  });
+
+  describe('a household\'s own saved layout whose direction is not in a column', () => {
+    const SIGNED_HEADERS = ['Trade Date', 'Symbol', 'ISIN', 'Quantity', 'Total EUR'];
+    const SIGNED_MAPPING: PortfolioColumnMapping = { isin: 'ISIN', quantity: 'Quantity', ticker: 'Symbol', totalAmount: 'Total EUR', transactionDate: 'Trade Date' };
+    /** What the model read into the file, and the household's own choice replaced. */
+    const transformations: PortfolioColumnMappingTransformations = { quantitySignIndicatesDirection: true };
+    const rowsOf = (importSessionId: number) => DI.em.fork().find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: { portfolioImportSessionKey: importSessionId } }, { orderBy: { rowNumber: 'asc' } });
+
+    it.each([
+      ['that every row is a sale', { derivedValues: {}, fixedValues: { currency: 'EUR', transactionType: 'SELL' } }, ['SELL', 'SELL']],
+      ['the sign of the total', { derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } }, ['BUY', 'SELL']],
+    ] satisfies [string, Pick<PortfolioColumnMappingSuggestion, 'derivedValues' | 'fixedValues'>, string[]][])('imports the next file as the web client accepts its preview: %s', async (_, chosen, directions) => {
+      const importer = await seedImporter();
+      const first = [SIGNED_HEADERS.join(','), '10/02/2026,WRLD,XX0000000011,2,-200', '11/02/2026,WRLD,XX0000000011,3,300'].join('\n');
+      const firstSession = await startSession(importer, first);
+      await confirm(importer, firstSession, first, { columnMapping: SIGNED_MAPPING, ...chosen, layout: LAYOUT, transformations });
+      expect((await rowsOf(firstSession)).map((row) => row.normalizedJson?.['transactionType'])).toEqual(directions);
+
+      const next = first.replaceAll('/02/2026', '/03/2026');
+      const nextSession = await startSession(importer, next);
+      await expect(suggest(importer, nextSession, next)).resolves.toMatchObject({ mappingSource: 'saved_spec' });
+      const preview = await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId: nextSession, limit: 5, tenant: tenantOf(importer.household) });
+      await confirm(importer, nextSession, next, { ...emptySuggestion, fixedValues: { currency: 'EUR' }, ...(preview.columnMapping?.suggestion as Partial<PortfolioColumnMappingSuggestion>) });
+
+      expect((await rowsOf(nextSession)).map((row) => [row.normalizedJson?.['settlementCurrencyCode'], row.normalizedJson?.['transactionType']])).toEqual(directions.map((direction) => ['EUR', direction]));
     });
   });
 

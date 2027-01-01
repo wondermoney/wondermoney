@@ -4,6 +4,7 @@ import { AccessibilityInfo, Alert, type AlertButton } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 import { touchHeight } from '@/test/touch-target'
 
 import { TagsRoute } from './tags-route'
@@ -97,6 +98,21 @@ describe('TagsRoute', () => {
     await fireEvent.changeText(view.getByLabelText('Colour'), '#22C55E')
     await fireEvent.press(view.getByRole('button', { name: 'Save' }))
     expect(mockEdit).toHaveBeenCalledWith({ tagKey: 1, name: undefined, color: '#22c55e' })
+  })
+
+  it.each([
+    ['a new tag', 'tags-add', 'Holiday'],
+    ['a tag being edited', null, 'Journey'],
+  ])('asks before what was typed for %s is lost', async (_form, add, typed) => {
+    const view = await renderRoute()
+    const open = () => fireEvent.press(add ? view.getByTestId(add) : view.getByRole('button', { name: 'Edit Trip' }))
+    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    const isOpen = () => view.queryByTestId('tag-form') !== null
+    await open()
+    await expectClosedAtOnce(leave, isOpen)
+    await open()
+    await fireEvent.changeText(view.getByTestId('tag-form-name'), typed)
+    await expectAskedBeforeClosing(leave, isOpen)
   })
 
   it('refuses an empty name, a bad colour and a name another tag has, before sending', async () => {

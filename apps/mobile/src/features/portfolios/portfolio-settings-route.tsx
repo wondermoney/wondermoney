@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
@@ -30,7 +31,6 @@ export function PortfolioSettingsRoute() {
   const { signOut } = useProductRuntime()
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
-  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
   const autoReconciledPayload = useRef<Readonly<PortfolioSettingsWrite> | null>(null)
   const [fallbackPortfolio, setFallbackPortfolio] = useState<PortfolioResponseDto['portfolio'] | null>(() => detail.data?.portfolio.portfolioKey === portfolioId ? detail.data.portfolio : null)
   const [failure, setFailure] = useState<PortfolioSettingsFailure | null>(null)
@@ -38,14 +38,12 @@ export function PortfolioSettingsRoute() {
   const [reconciling, setReconciling] = useState(false)
   const [reconciliation, setReconciliation] = useState<PortfolioSettingsReconciliation | null>(null)
 
-  const disablePrevention = usePreventRemove((mutation.isPending || deletion.isPending) && !navigationUnlocked)
-  const unlockNavigation = () => { setNavigationUnlocked(true); disablePrevention() }
+  const guard = useDiscardGuard({ busy: mutation.isPending || deletion.isPending })
 
-  const back = () => {
-    unlockNavigation()
+  const back = () => void guard.leave(() => {
     if (portfolioId === null) router.replace('/portfolio' as Href)
     else router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolioId) } } as Href)
-  }
+  })
 
   const reconcile = async () => {
     const retained = mutation.unknownOutcome?.payload
@@ -98,7 +96,7 @@ export function PortfolioSettingsRoute() {
       pending={mutation.isPending || deletion.isPending}
       deleteFailed={deletion.isError}
       onDelete={readOnly ? undefined : () => deletion.mutate(portfolio.portfolioKey, { onSuccess: () => {
-        unlockNavigation()
+        guard.release()
         router.replace('/portfolio' as Href)
       } })}
       failure={failure}
@@ -106,6 +104,7 @@ export function PortfolioSettingsRoute() {
       unknownPayload={mutation.unknownOutcome?.payload ?? null}
       reconciling={reconciling}
       reconciliation={reconciliation}
+      onDirtyChange={guard.setDirty}
       onBack={back}
       onReconcile={reconcile}
       onAcknowledgeReconciliation={() => {
@@ -123,7 +122,7 @@ export function PortfolioSettingsRoute() {
         try {
           const response = await mutation.mutateAsync(value)
           if (response.portfolio.portfolioKey !== portfolio.portfolioKey) throw new Error('Mismatched portfolio detail')
-          unlockNavigation()
+          guard.release()
           router.replace({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: String(portfolio.portfolioKey) } } as Href)
         } catch (error) {
           setFailure(classifyPortfolioSettingsFailure(error, value))

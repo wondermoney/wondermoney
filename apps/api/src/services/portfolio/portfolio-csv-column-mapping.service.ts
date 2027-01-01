@@ -501,8 +501,11 @@ class PortfolioCsvColumnMappingService {
     // A mapped income/cash action must never become a buy or sale merely
     // because its amount is positive or negative.
     if (normalized) return undefined;
-    if (derivedTransactionType === 'quantitySign' || transformations.quantitySignIndicatesDirection) return quantity > 0 ? 'BUY' : 'SELL';
-    if (derivedTransactionType === 'totalAmountSign' || transformations.negativeAmountMeansBuy) return totalAmount !== undefined && parseMappedNumber(totalAmount, transformations) < 0 ? 'BUY' : 'SELL';
+    // The sign the person chose decides; what the model read into the file counts only without a choice.
+    const byQuantity = derivedTransactionType ? derivedTransactionType === 'quantitySign' : transformations.quantitySignIndicatesDirection;
+    const byTotal = derivedTransactionType ? derivedTransactionType === 'totalAmountSign' : transformations.negativeAmountMeansBuy;
+    if (byQuantity) return quantity > 0 ? 'BUY' : 'SELL';
+    if (byTotal) return totalAmount !== undefined && parseMappedNumber(totalAmount, transformations) < 0 ? 'BUY' : 'SELL';
     return undefined;
   }
 

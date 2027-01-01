@@ -6,12 +6,15 @@ import { transactionFixture } from '@/features/transactions/test-fixtures'
 import type { TransactionDto } from '@/features/transactions/transactions-contract'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { AddGroupExpenseScreen } from './add-group-expense-screen'
 import { groupFixture } from './test-fixtures'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
+
+jest.mock('react-native', () => jest.requireActual<typeof import('@/test/native-window')>('@/test/native-window').reactNativeWithWindow())
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
@@ -155,4 +158,19 @@ describe('Add shared expense', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
     expect(await view.findByRole('button', { name: /^Tasca/ })).toBeOnTheScreen()
   })
+})
+
+it('asks before changed shares are lost on the way back to the list', async () => {
+  serve({ transactions: [expense(41, 'Tasca')] })
+  const { view, onClose } = await renderScreen()
+  const back = () => fireEvent(view.getAllByTestId('native-window')[0]!, 'requestClose')
+  const isOpen = () => view.queryByRole('header', { name: 'Split with group' }) !== null
+  const choose = async () => fireEvent.press(await view.findByRole('button', { name: /^Tasca/ }))
+  await choose()
+  await expectClosedAtOnce(back, isOpen)
+  await choose()
+  await fireEvent.press(view.getByRole('tab', { name: 'By amount' }))
+  await expectAskedBeforeClosing(back, isOpen)
+  expect(onClose).not.toHaveBeenCalled()
+  await expectClosedAtOnce(back, () => onClose.mock.calls.length === 0)
 })

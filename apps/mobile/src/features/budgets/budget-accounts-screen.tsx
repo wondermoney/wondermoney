@@ -10,6 +10,7 @@ import { List, ListRow } from '@/components/ui/list-row'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -26,6 +27,8 @@ export type BudgetAccountsScreenProps = Readonly<{
   failure: BudgetAccountsWriteFailure | null
   /** A household budget left the member's private accounts out of `accounts`: say why. */
   privateAccountsHidden?: boolean
+  /** Something differs from what the budget has. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRefresh: () => void | Promise<void>
   onSubmit?: (accountKeys: readonly number[]) => Promise<void>
@@ -59,10 +62,11 @@ export function BudgetAccountsScreen(props: BudgetAccountsScreenProps) {
   return <BudgetAccountsForm key={props.linkedIds.join(',')} {...props} onSubmit={props.onSubmit} palette={palette} />
 }
 
-function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAccountsHidden = false, onBack, onSubmit, palette }: Omit<BudgetAccountsScreenProps, 'status' | 'onRefresh'> & { palette: Palette; onSubmit: NonNullable<BudgetAccountsScreenProps['onSubmit']> }) {
+function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAccountsHidden = false, onDirtyChange, onBack, onSubmit, palette }: Omit<BudgetAccountsScreenProps, 'status' | 'onRefresh'> & { palette: Palette; onSubmit: NonNullable<BudgetAccountsScreenProps['onSubmit']> }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set(linkedIds))
   const dirty = selected.size !== linkedIds.length || linkedIds.some((id) => !selected.has(id))
+  useReportDirty(dirty, onDirtyChange)
 
   const toggle = (id: number) => {
     if (pending) return

@@ -277,7 +277,7 @@ function ValuationForm() {
     pending={record.isPending || correct.isPending}
     outcome={missing ?? outcome}
     onRetryLoad={loadFailed ? () => { void query.refetch() } : undefined}
-    onDirtyChange={correcting ? undefined : guard.setDirty}
+    onDirtyChange={guard.setDirty}
     onBack={() => void guard.leave(back)}
     onSave={async (value) => {
       if (assetId === null) return
@@ -311,6 +311,7 @@ function AssetEditForm() {
   const query = useManualAsset(assetId)
   const router = useRouter()
   const mutation = useUpdateManualAsset()
+  const guard = useDiscardGuard({ busy: mutation.isPending })
   const [outcome, setOutcome] = useState<ManualAssetWriteFailure | null>(null)
   let state: AssetEditViewState
   if (query.isInvalidId) state = { status: 'invalid-id' }
@@ -325,13 +326,15 @@ function AssetEditForm() {
     state={state}
     pending={mutation.isPending}
     outcome={outcome}
-    onBack={back}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(back)}
     onRetry={() => void query.refetch()}
     onSave={async (value) => {
       if (assetId === null) return
       setOutcome(null)
       try {
         await mutation.mutateAsync({ assetId, value })
+        guard.release()
         back()
       } catch (error) {
         setOutcome(classifyManualAssetWriteFailure(error))

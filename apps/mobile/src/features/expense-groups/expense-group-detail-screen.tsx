@@ -23,9 +23,10 @@ import type { AccountCurrencyDto } from '@/features/accounts/offline-account-con
 import type { CategoryDto } from '@/features/categories/categories-contract'
 import { Failure, Loading } from '@/features/loans/loans-screen'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
-import { useSaveCheck } from '@/lib/api/use-save-check'
+import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceSent, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -468,8 +469,15 @@ function AddPersonSheet({ visible, candidates, onAdd, isSaved, onClose }: Readon
   const [error, setError] = useState<string | null>(null)
   const saveCheck = useSaveCheck()
   const blocked = pending || saveCheck.blocksSave
-  const close = () => { if (pending) return; setName(''); setEmail(''); setError(null); onClose() }
-  const add = async (member: () => ReturnType<typeof freezePerson>) => {
+  // A save for someone of the household sends nothing of what is typed here.
+  const [sentTyped, setSentTyped] = useState(false)
+  const unsent = useChangedSinceSent([name, email], sentTyped && maybeSaved(saveCheck))
+  const close = useDiscardOnClose({
+    dirty: (name !== '' || email !== '') && unsent,
+    busy: pending,
+    onClose: () => { setName(''); setEmail(''); setError(null); onClose() },
+  })
+  const add = async (member: () => ReturnType<typeof freezePerson>, typed = false) => {
     let payload: ReturnType<typeof freezePerson>
     try {
       payload = member()
@@ -477,6 +485,7 @@ function AddPersonSheet({ visible, candidates, onAdd, isSaved, onClose }: Readon
       setError(t('expenseGroups.create.emailInvalid'))
       return
     }
+    setSentTyped(typed)
     setPending(true)
     setError(null)
     try {
@@ -493,8 +502,8 @@ function AddPersonSheet({ visible, candidates, onAdd, isSaved, onClose }: Readon
   return (
     <Sheet
       closeLabel={t('common.close')}
-      footer={<Button disabled={blocked || name.trim() === ''} label={t('expenseGroups.addPerson')} loading={pending} onPress={() => void add(() => freezePerson({ name, email }))} />}
-      onClose={close}
+      footer={<Button disabled={blocked || name.trim() === ''} label={t('expenseGroups.addPerson')} loading={pending} onPress={() => void add(() => freezePerson({ name, email }), true)} />}
+      onClose={() => void close()}
       title={t('expenseGroups.addPerson')}
       visible={visible}
     >
