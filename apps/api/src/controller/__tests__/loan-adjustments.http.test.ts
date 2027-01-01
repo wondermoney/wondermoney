@@ -115,11 +115,11 @@ describe('loan adjustments and rate periods HTTP', () => {
     const zeroCorrection = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/adjustments`).send({ amount: 0, effectiveDate: date, type: 'BALANCE_CORRECTION' });
     expect(zeroCorrection.status).toBe(201);
 
-    const future = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 900, effectiveDate: '2027-01-01' });
+    const future = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 900, effectiveDate: '2099-01-01' });
     expect(future.status).toBe(201);
     expect(future.body.annualInterestRateBps).toBe(500);
     expect((await http.as(owner.appuser).get(`/v1/loan/${loan.loanKey}`)).body.loan.annualInterestRateBps).toBe(500);
-    expect((await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 800, effectiveDate: '2027-01-01' })).status).toBe(409);
+    expect((await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 800, effectiveDate: '2099-01-01' })).status).toBe(409);
 
     const current = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 700, effectiveDate: '2026-01-01' });
     expect(current.status).toBe(201);
