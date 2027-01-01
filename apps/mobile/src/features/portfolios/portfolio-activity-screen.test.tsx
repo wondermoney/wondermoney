@@ -295,6 +295,7 @@ describe('portfolio activity and analytics presentation', () => {
       await fireEvent.changeText(view.getByLabelText('Unit price'), '1,234.5')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
       await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 41 }, { quantity: '1000', unitPrice: '1234.5', transactionDate: undefined, notes: undefined }))
+      expect(view.queryByLabelText('Quantity')).toBeNull()
     })
 
     it('can edit notes on a transaction with a small price without resending the price', async () => {

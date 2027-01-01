@@ -221,6 +221,8 @@ describe('after a save', () => {
     await form.change()
     await press(save)
     expect(mockSave).toHaveBeenCalledTimes(1)
+    // The category's editor closes; the invite's field is ready for the next one.
+    expect(screen.queryByLabelText('Amount per occurrence')).toBeNull()
     await expectClosedAtOnce(back(form), isOpenAt(form.url))
   })
 

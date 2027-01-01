@@ -28,6 +28,7 @@ const renderEditor = async (overrides: Partial<React.ComponentProps<typeof Accou
     onRetry: jest.fn(),
     onSaveAccount: jest.fn().mockResolvedValue(undefined),
     onSaveCreditCard: jest.fn().mockResolvedValue(undefined),
+    onSaved: jest.fn(),
     onDeleteAccount: jest.fn().mockResolvedValue(undefined),
     pending: false,
     creditCardPending: false,
@@ -234,6 +235,22 @@ describe('per-member sharing', () => {
     expect(await view.findByRole('alert')).toHaveTextContent(/Only the account's owner or the household owner can change who it's shared with/)
   })
 
+  it('is saved only once its sharing is too, and retries the sharing alone', async () => {
+    const saveSharing = jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(undefined)
+    const { props, view } = await renderEditor({ sharing: loadedSharing(), onSaveSharing: saveSharing })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Hidden' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(await view.findByRole('alert')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Access for Rui, Hidden' })).toBeOnTheScreen()
+    expect(props.onSaved).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(saveSharing).toHaveBeenCalledTimes(2)
+    expect(props.onSaveAccount).toHaveBeenCalledTimes(1)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the rest of the form usable while the sharing loads or fails', async () => {
     const retry = jest.fn()
     const loading = await renderEditor({ sharing: { status: 'loading' } })
@@ -369,17 +386,19 @@ describe('credit card settings in the editor', () => {
   it('retries only the account details after its card settings were saved', async () => {
     const saveCard = jest.fn().mockResolvedValue(undefined)
     const save = jest.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined)
-    const { view } = await renderEditor({ onSaveCreditCard: saveCard, onSaveAccount: save })
+    const { props, view } = await renderEditor({ onSaveCreditCard: saveCard, onSaveAccount: save })
     await fireEvent(view.getByRole('switch', { name: 'Credit card account' }), 'valueChange', true)
     await fireEvent.changeText(view.getByLabelText('Name'), 'Travel card')
     const saveButton = view.getByRole('button', { name: 'Save details' })
     await fireEvent.press(saveButton)
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    expect(props.onSaved).not.toHaveBeenCalled()
 
     await fireEvent.press(saveButton)
 
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
     expect(saveCard).toHaveBeenCalledTimes(1)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
   })
 
   it('locks the card toggle once the account is a card', async () => {

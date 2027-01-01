@@ -61,6 +61,8 @@ type Props = Readonly<{
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveLoan: (value: LoanWrite) => Promise<void>
+  /** The details are saved. `confirming`: the net worth switch still waits for its own answer. */
+  onDetailsSaved: (confirming: boolean) => void
   onRefreshAuthoritative: () => Promise<LoanEditModel | null>
   pending: boolean
   refreshRequired: boolean
@@ -139,7 +141,7 @@ export function LoanEditScreen(props: Props) {
  * then the net worth switch on its own, which saves through its own
  * confirmation rather than the ✓.
  */
-function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefreshAuthoritative, pending, refreshRequired, securedAssets = [] }: Omit<Props, 'state' | 'onRetry'> & { model: LoanEditModel; stale: boolean }) {
+function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onDetailsSaved, onRefreshAuthoritative, pending, refreshRequired, securedAssets = [] }: Omit<Props, 'state' | 'onRetry'> & { model: LoanEditModel; stale: boolean }) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -198,10 +200,12 @@ function LoanEditForm({ model, stale, onDirtyChange, onBack, onSaveLoan, onRefre
     setFailure(null)
     try {
       await onSaveLoan(changes)
-      setSaved((current) => ({ ...current, ...changes }))
     } catch (error) {
       setFailure(classifyLoanWriteFailure(error))
+      return
     }
+    setSaved((current) => ({ ...current, ...changes }))
+    onDetailsSaved(confirmationTarget !== null)
   }
 
   const stageInclusion = (target: boolean) => {

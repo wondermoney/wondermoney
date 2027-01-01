@@ -31,7 +31,7 @@ const currentFromModel = { name: model.name, providerName: model.providerName ??
 
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof LoanEditScreen>> = {}, language = 'en') => {
   const i18n = await initMobileI18n(language)
-  const props: React.ComponentProps<typeof LoanEditScreen> = { state: { status: 'loaded', model }, onBack: jest.fn(), onRetry: jest.fn(), onSaveLoan: jest.fn().mockResolvedValue(undefined), onRefreshAuthoritative: jest.fn().mockResolvedValue(model), pending: false, refreshRequired: false, ...overrides }
+  const props: React.ComponentProps<typeof LoanEditScreen> = { state: { status: 'loaded', model }, onBack: jest.fn(), onRetry: jest.fn(), onSaveLoan: jest.fn().mockResolvedValue(undefined), onDetailsSaved: jest.fn(), onRefreshAuthoritative: jest.fn().mockResolvedValue(model), pending: false, refreshRequired: false, ...overrides }
   return { props, view: await render(<I18nextProvider i18n={i18n}><LoanEditScreen {...props} /></I18nextProvider>) }
 }
 

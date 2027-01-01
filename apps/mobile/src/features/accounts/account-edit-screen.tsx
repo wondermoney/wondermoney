@@ -67,6 +67,8 @@ type Props = Readonly<{
   onSaveAccount: (value: AccountUpdateWrite) => Promise<void>
   /** `cycleChanged`: the closing or due day differs from the saved one. */
   onSaveCreditCard: (value: CreditCardWrite, cycleChanged: boolean) => Promise<void>
+  /** Everything there was to save is saved. */
+  onSaved: () => void
   onDeleteAccount: () => Promise<void>
   pending: boolean
   creditCardPending: boolean
@@ -147,7 +149,7 @@ export function AccountEditScreen(props: Props) {
   return <AccountEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} palette={palette} />
 }
 
-function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveAccount, onSaveCreditCard, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
+function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveAccount, onSaveCreditCard, onSaved, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
   const { i18n, t } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // A member who can only view the account sees its sharing and nothing to change on it.
@@ -237,15 +239,15 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       setFailure(classifyAccountWriteFailure(error))
       return
     }
-    if (!sharingChanges || !onSaveSharing) return
-    try {
-      await onSaveSharing(sharingChanges)
-      // The answer is the new sharing, so the control starts again from it.
-      setShareOverrides({})
-      setPrivateOverride(null)
-    } catch (error) {
-      setSharingFailure(classifyAccountSharingFailure(error))
+    if (sharingChanges && onSaveSharing) {
+      try {
+        await onSaveSharing(sharingChanges)
+      } catch (error) {
+        setSharingFailure(classifyAccountSharingFailure(error))
+        return
+      }
     }
+    onSaved()
   }
 
   const sharingSection = shares ? (
