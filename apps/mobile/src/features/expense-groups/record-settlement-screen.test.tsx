@@ -7,6 +7,7 @@ import { formatIsoDate } from '@/components/ui/date-field'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { serverCurrencies } from '@/test/currency-picker'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
@@ -219,5 +220,32 @@ it('masks settlement suggestions without a currency in text and accessible label
   await view.findByRole('radio', { name: /^Transfer from Sam/ })
   await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
   expect(renderedText(view.toJSON())).not.toMatch(/876[.]54|743[.]21/)
+  client.clear()
+})
+
+it('asks before a settlement that was changed is lost, and not about a suggested one', async () => {
+  serve()
+  const { view, onClose, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })
+  const back = () => fireEvent(view.getByTestId('native-settlement-modal'), 'requestClose')
+  const close = () => fireEvent.press(view.getByRole('button', { name: 'Close' }))
+  const isOpen = () => onClose.mock.calls.length === 0
+  for (const leave of [back, close]) {
+    await expectClosedAtOnce(leave, isOpen)
+    onClose.mockClear()
+    await fireEvent.changeText(view.getByLabelText('Notes'), 'Dinner')
+    await expectAskedBeforeClosing(leave, isOpen)
+    onClose.mockClear()
+    await fireEvent.changeText(view.getByLabelText('Notes'), '')
+  }
+
+  // Without an answer it may be recorded: only what is typed after it can still be lost.
+  mockWrite.mockRejectedValue(new ApiError('network'))
+  await fireEvent.changeText(view.getByLabelText('Notes'), 'Dinner')
+  await fireEvent.press(view.getByTestId('record-settlement-save'))
+  await waitFor(() => expect(view.getByText("We couldn't confirm the save")).toBeOnTheScreen())
+  await expectClosedAtOnce(back, isOpen)
+  onClose.mockClear()
+  await fireEvent.changeText(view.getByLabelText('Notes'), 'Dinner and taxi')
+  await expectAskedBeforeClosing(back, isOpen)
   client.clear()
 })

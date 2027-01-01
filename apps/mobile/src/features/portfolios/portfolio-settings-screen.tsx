@@ -14,6 +14,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -64,6 +65,8 @@ type PortfolioSettingsScreenProps = {
   unknownPayload: Readonly<PortfolioSettingsWrite> | null
   reconciling: boolean
   reconciliation: PortfolioSettingsReconciliation | null
+  /** Something differs from what the form opened with. Changes that may already be saved can't be lost. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onSave: (value: PortfolioSettingsWrite) => Promise<void>
   onDelete?: () => void
@@ -82,6 +85,7 @@ export function PortfolioSettingsScreen({
   unknownPayload,
   reconciling,
   reconciliation,
+  onDirtyChange,
   onBack,
   onSave,
   onDelete,
@@ -149,6 +153,9 @@ export function PortfolioSettingsScreen({
     // Sent only when changed: a link this member cannot see is never touched.
     ...(linkChanged(baseline.accountLink, link) ? { accountLink: linkInputFromDraft(link) } : {}),
   }
+  // A stored value the form reads differently is a difference to save, but nobody typed it.
+  const changed = useChangedSinceOpening([name, description, benchmarkSymbol, excluded, link.accountId, link.mode, ...Object.values(allocationInputs)])
+  useReportDirty(!blocked && changed && Object.keys(candidate).length > 0, onDirtyChange)
   const parsed = portfolioSettingsWriteSchema.safeParse(candidate)
   const invalidAllocation = (key: PortfolioTargetAssetClass) => {
     const raw = allocationInputs[key].trim()

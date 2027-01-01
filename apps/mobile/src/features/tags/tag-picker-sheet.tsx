@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { FormNotice, TextField } from '@/features/transactions/form-field'
+import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -55,6 +56,8 @@ export function TagPickerSheet({ title, tags, initial, pending = false, notice =
   const trimmed = name.trim()
   const existing = loaded.find((tag) => sameTagName(tag.name, trimmed))
   const busy = pending || creating
+  const changed = useChangedSinceOpening([[...selected].sort((a, b) => a - b).join(), trimmed])
+  const close = useDiscardOnClose({ dirty: changed, busy, onClose })
 
   const toggle = (tagKey: number) => {
     setSelected((current) => current.includes(tagKey)
@@ -92,7 +95,7 @@ export function TagPickerSheet({ title, tags, initial, pending = false, notice =
           <Button block disabled={busy || tags.status !== 'loaded'} label={pending ? t('tags.saving') : saveLabel} onPress={() => onSave(selected)} />
         </View>
       )}
-      onClose={onClose}
+      onClose={() => void close()}
       title={title}
       visible
     >

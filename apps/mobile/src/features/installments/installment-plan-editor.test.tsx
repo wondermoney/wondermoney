@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { InstallmentPlanEditor } from './installment-plan-editor'
 import { planDetailFixture } from './test-fixtures'
@@ -59,4 +60,15 @@ it('keeps the draft open after a failed write', async () => {
   expect(view.getByText(/Could not reach the server/)).toBeOnTheScreen()
   expect(view.getByDisplayValue('Desk')).toBeOnTheScreen()
   expect(onClose).not.toHaveBeenCalled()
+})
+
+it('asks before a changed description is lost', async () => {
+  const { view, onClose } = await openEditor()
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const isOpen = () => onClose.mock.calls.length === 0
+  await fireEvent.changeText(view.getByDisplayValue('Laptop'), 'Desk')
+  await expectAskedBeforeClosing(leave, isOpen)
+  onClose.mockClear()
+  await fireEvent.changeText(view.getByDisplayValue('Desk'), 'Laptop')
+  await expectClosedAtOnce(leave, isOpen)
 })

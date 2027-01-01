@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { AssetDetailScreen } from './asset-detail-screen'
 import { AssetsScreen } from './assets-screen'
@@ -207,6 +208,20 @@ describe('Crypto wallet page', () => {
     await fireEvent.changeText(sheet.getByLabelText('Address'), BTC_ADDRESS)
     await fireEvent.press(sheet.getByRole('button', { name: 'Add address' }))
     await waitFor(() => expect(wallet.onAddAddress).toHaveBeenCalledWith({ chain: 'bitcoin', address: BTC_ADDRESS }))
+  })
+
+  it.each([
+    ['a new address', 'Add address', 'wallet-add-address', 'Address', BTC_ADDRESS],
+    ['the wallet being edited', 'Edit wallet', 'wallet-edit', 'Name', 'Ledger'],
+  ])('asks before what was typed for %s is lost', async (_form, open, sheet, field, typed) => {
+    const view = await renderScreen(detail(actions()))
+    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    const isOpen = () => view.queryByTestId(sheet) !== null
+    await fireEvent.press(view.getByRole('button', { name: open }))
+    await expectClosedAtOnce(leave, isOpen)
+    await fireEvent.press(view.getByRole('button', { name: open }))
+    await fireEvent.changeText(within(view.getByTestId(sheet)).getByLabelText(field), typed)
+    await expectAskedBeforeClosing(leave, isOpen)
   })
 
   it('edits an address label', async () => {

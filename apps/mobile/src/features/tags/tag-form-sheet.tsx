@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
 import { FormNotice, TextField } from '@/features/transactions/form-field'
+import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { TagChip } from './tag-chip'
@@ -36,7 +37,7 @@ export function TagFormSheet({ tag, tags, pending, onSave, onClose }: Readonly<{
   const parsedColor = tagColorSchema.safeParse(color)
   const refuse = (field: 'name' | 'color', message: string) => { setInvalid(field); setNotice(message) }
   const change = (set: (value: string) => void) => (value: string) => { set(value); setInvalid(null); setNotice(null) }
-  const close = () => { if (!pending) onClose() }
+  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([name, color]), busy: pending, onClose })
 
   const save = async () => {
     if (pending) return
@@ -63,7 +64,7 @@ export function TagFormSheet({ tag, tags, pending, onSave, onClose }: Readonly<{
           <Button block disabled={pending} label={pending ? t('tags.saving') : t(tag ? 'common.save' : 'tags.manage.add')} onPress={() => void save()} testID="tag-form-save" />
         </View>
       )}
-      onClose={close}
+      onClose={() => void close()}
       testID="tag-form"
       title={tag ? t('tags.manage.editNamed', { name: tag.name }) : t('tags.newTag')}
       visible

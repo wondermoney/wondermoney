@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { Sheet } from '@/components/ui/sheet'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
+import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 
 import { installmentPlanEditSchema, type InstallmentPlanDetailDto } from './installments-contract'
 import { classifyInstallmentWriteFailure, useEditInstallmentPlan } from './use-installment-plan-mutations'
@@ -25,6 +26,7 @@ export function InstallmentPlanEditor({ plan, onClose }: { plan: InstallmentPlan
     ...(description.trim() !== plan.description.trim() ? { description } : {}),
     ...(category !== (plan.categoryKey ?? 0) ? { categoryKey: category || null } : {}),
   })
+  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([description, category]), busy: edit.isPending, onClose })
   const save = async () => {
     if (!changes.success || saving.current) return
     saving.current = true
@@ -44,7 +46,7 @@ export function InstallmentPlanEditor({ plan, onClose }: { plan: InstallmentPlan
       visible
       title={t('installments.editTitle')}
       closeLabel={t('common.close')}
-      onClose={() => { if (!saving.current) onClose() }}
+      onClose={() => void close()}
       footer={<Button label={t('common.save')} onPress={save} disabled={!changes.success || edit.isPending} loading={edit.isPending} />}
     >
       {edit.error ? <Notice tone="destructive" message={t(`installments.failures.${classifyInstallmentWriteFailure(edit.error)}`)} /> : null}

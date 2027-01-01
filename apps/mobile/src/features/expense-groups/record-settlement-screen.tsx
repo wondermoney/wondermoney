@@ -17,8 +17,9 @@ import { formatShortDate } from '@/features/transactions/transactions-date-range
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import { TextField } from '@/features/transactions/form-field'
 import { mayHaveBeenSaved } from '@/lib/api/errors'
-import { useSaveCheck } from '@/lib/api/use-save-check'
+import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceOpening, useChangedSinceSent, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -72,6 +73,11 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
     const timer = setTimeout(() => setSettledSearch(next), SETTLEMENT_SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [search, settledSearch])
+
+  const fields = [fromId, toId, amount, currencyCode, settledOn, notes, linked?.transactionKey ?? null]
+  const changed = useChangedSinceOpening(fields)
+  const unsent = useChangedSinceSent(fields, maybeSaved(saveCheck))
+  const close = useDiscardOnClose({ dirty: changed && unsent, busy: record.isPending, onClose })
 
   const members = useMemo(() => [...group.members].sort((a, b) => a.position - b.position), [group.members])
   const linkable = canLinkSettlement(members, fromId, toId)
@@ -128,12 +134,12 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const list = suggestions.data?.suggestions ?? []
 
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!record.isPending) onClose() }} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => void close()} presentationStyle="fullScreen" visible>
       <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={record.isPending}
           closeLabel={t('expenseGroups.settlement.close')}
-          onClose={onClose}
+          onClose={() => void close()}
           onSave={() => void save()}
           saveDisabled={!canSave}
           saveLabel={t('expenseGroups.settlement.save')}

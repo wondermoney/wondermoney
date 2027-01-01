@@ -29,4 +29,5 @@ native-valuation-edit:
     - valuation-edit
   sources:
     - apps/mobile/src/features/manual-assets
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/assets/[assetId]/value.tsx

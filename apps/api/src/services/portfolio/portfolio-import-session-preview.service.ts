@@ -1,4 +1,5 @@
 import { ANALYTICS_IMPORT_FAILURE_REASONS, type AnalyticsImportFailureReason } from '@wondermoney/shared';
+import { z } from 'zod';
 
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
@@ -8,6 +9,7 @@ import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioI
 import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
+import { portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from './portfolio-csv-column-mapping.schema';
 import { NON_TRADE_ROW_KINDS, type NonTradeRowKind } from './portfolio-csv-column-mapping.utils';
 import { ASSET_FAILURE, MAINTENANCE_FAILURE, portfolioRowFailure, ROW_FAILURE, STORAGE_FAILURE, uploadFailure, WORKER_FAILURE } from './portfolio-import-failures';
 import { type TerminalKind, toTerminalKind } from './portfolio-import-session-state';
@@ -378,21 +380,11 @@ function isVenueMatch(brokerExchange: string, candidate: PortfolioImportAssetCan
 
 function mapColumnMapping(columnMappingJson: Record<string, unknown> | undefined) {
   if (!columnMappingJson) return undefined;
-  const sanitizeDetectedBroker = (value: unknown) => {
-    if (!value || typeof value !== 'object') return undefined;
-    const source = value as Record<string, unknown>;
-    const result: Record<string, unknown> = {};
-    if (sourceHasKey(source, 'id')) result['id'] = sanitizePreviewValue(source['id']);
-    if (sourceHasKey(source, 'name')) result['name'] = sanitizePreviewValue(source['name']);
-    return Object.keys(result).length ? result : undefined;
-  };
   const pickMapping = (mapping: unknown) => {
     if (!mapping || typeof mapping !== 'object') return undefined;
     const source = mapping as Record<string, unknown>;
     const result: Record<string, unknown> = {};
     if ('confidence' in source && typeof source['confidence'] === 'number') result['confidence'] = source['confidence'];
-    const detectedBroker = sanitizeDetectedBroker(source['detectedBroker']);
-    if (detectedBroker) result['detectedBroker'] = detectedBroker;
     const columnMapping = source['columnMapping'];
     if (columnMapping && typeof columnMapping === 'object') {
       const columnResult: Record<string, unknown> = {};
@@ -409,6 +401,10 @@ function mapColumnMapping(columnMappingJson: Record<string, unknown> | undefined
       }
       if (Object.keys(transformationResult).length) result['transformations'] = transformationResult;
     }
+    const derivedValues = pickValidValues(portfolioImportDerivedValuesSchema, source['derivedValues']);
+    if (derivedValues) result['derivedValues'] = derivedValues;
+    const fixedValues = pickValidValues(portfolioImportFixedValuesSchema, source['fixedValues']);
+    if (fixedValues) result['fixedValues'] = fixedValues;
     const layout = sanitizeLayout(source['layout']);
     if (layout) result['layout'] = layout;
     for (const key of COLUMN_MAPPING_SETTING_KEYS) {
@@ -497,6 +493,16 @@ function mapUnsupportedAssets(value: unknown) {
 function normalizeUpper(value?: string): string | undefined {
   const trimmed = value?.trim();
   return trimmed ? trimmed.toUpperCase() : undefined;
+}
+
+/** The values of `schema`'s own keys that it accepts, each on its own: an old or odd one is left out and the rest stay. */
+function pickValidValues(schema: z.ZodObject, value: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(schema.shape).flatMap(([key, field]) => {
+    const parsed = z.safeParse(field, value[key]);
+    return parsed.success && parsed.data !== undefined ? [[key, parsed.data] as const] : [];
+  });
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
 function sanitizeFooterMatcher(value: unknown): string | undefined {

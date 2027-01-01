@@ -14,6 +14,7 @@ import { useIsDemoAccount } from '@/features/navigation/demo-banner'
 import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
+import { useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { themeTokens } from '@/theme/tokens'
@@ -118,6 +119,7 @@ function ReviewSheet({
   const invalid = changes.some((row) => row.amount === null)
 
   const valid = !hidden && changes.length > 0 && !invalid
+  const close = useDiscardOnClose({ dirty: rows.some((row) => row.checked && !saved.has(row.id)), busy: pending, onClose })
   const save = async () => {
     if (flight.current || !valid) return
     flight.current = true
@@ -173,9 +175,7 @@ function ReviewSheet({
       visible
       title={t('budgetSuggestions.title')}
       closeLabel={pending ? undefined : t('common.cancel')}
-      onClose={() => {
-        if (!flight.current) onClose()
-      }}
+      onClose={() => void close()}
       footer={
         <>
           <Text variant="bodyStrong">{t('budgetSuggestions.total')}</Text>

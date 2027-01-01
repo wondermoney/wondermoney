@@ -8,6 +8,7 @@ import type { TransactionDto } from '@/features/transactions/transactions-contra
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import type { ExpenseGroupDto, GroupExpenseDto } from './expense-groups-contract'
@@ -17,6 +18,8 @@ import { expenseFixture, groupFixture } from './test-fixtures'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
+
+jest.mock('react-native', () => jest.requireActual<typeof import('@/test/native-window')>('@/test/native-window').reactNativeWithWindow())
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
@@ -402,4 +405,26 @@ describe('the category of the shares', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(writes()[1]!.body).not.toHaveProperty('categoryId')
   })
+})
+
+it('asks before changed shares are lost, for a new share and for one being edited', async () => {
+  serve()
+  for (const transaction of [dinner, sharedDinner]) {
+    const { view, onClose, client } = await renderScreen(transaction)
+    const back = () => fireEvent(view.getAllByTestId('native-window')[0]!, 'requestClose')
+    const close = () => fireEvent.press(view.getByRole('button', { name: 'Close' }))
+    const isOpen = () => onClose.mock.calls.length === 0
+    const sam = await view.findByTestId('split-with-group-include-2')
+    for (const leave of [back, close]) {
+      await expectClosedAtOnce(leave, isOpen)
+      onClose.mockClear()
+      await fireEvent(sam, 'valueChange', false)
+      await expectAskedBeforeClosing(leave, isOpen)
+      onClose.mockClear()
+      // Put back, the shares say what they said.
+      await fireEvent(sam, 'valueChange', true)
+    }
+    await view.unmount()
+    client.clear()
+  }
 })

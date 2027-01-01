@@ -7,6 +7,7 @@ import { useReadingNote } from '@/components/ui/use-reading-note'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -27,21 +28,23 @@ type Props = Readonly<{
   /** The repayments or candidates shown are being read again: none can be opened until they are. */
   refreshing: boolean
   refreshRequired: boolean
+  /** The amounts of an open repayment differ from the ones it opened with. */
+  onDirtyChange?: (dirty: boolean) => void
   onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>
   onRefreshCandidates: () => Promise<void> | void
   onResolveUnknown: () => Promise<boolean>
 }>
 
 type Editor =
-  | { type: 'link'; candidate: LoanRepaymentCandidateDto; inputs: RepaymentAllocationInputs }
-  | { type: 'edit'; repayment: LoanRepaymentViewModel; inputs: RepaymentAllocationInputs }
+  | { type: 'link'; candidate: LoanRepaymentCandidateDto; opening: RepaymentAllocationInputs; inputs: RepaymentAllocationInputs }
+  | { type: 'edit'; repayment: LoanRepaymentViewModel; opening: RepaymentAllocationInputs; inputs: RepaymentAllocationInputs }
 
 /** Stored amounts written into the inputs in the app's language, so reading them back gives the same numbers. */
 const inputStrings = (locale: string, principal: number, interest: number, fee: number, total: number): RepaymentAllocationInputs => ({
   principal: formatNumberInput(principal, locale), interest: formatNumberInput(interest, locale), fee: formatNumberInput(fee, locale), total: formatNumberInput(total, locale),
 })
 
-export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, refreshing, refreshRequired, onWrite, onRefreshCandidates, onResolveUnknown }: Props) {
+export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, refreshing, refreshRequired, onDirtyChange, onWrite, onRefreshCandidates, onResolveUnknown }: Props) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -63,6 +66,10 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
   const [failureAction, setFailureAction] = useState<FrozenRepaymentWrite['type'] | null>(null)
   const [validation, setValidation] = useState(false)
   const locked = pending || refreshing || refreshRequired
+  // With `refreshRequired` the repayment may already be saved, and the form is gone.
+  const changed = editor !== null && !refreshRequired && (Object.keys(editor.inputs) as (keyof RepaymentAllocationInputs)[]).some((key) => editor.inputs[key] !== editor.opening[key])
+  useReportDirty(changed, onDirtyChange)
+  const closeEditor = useDiscardOnClose({ dirty: changed, busy: pending, onClose: () => setEditor(null) })
 
   const updateInput = (key: keyof RepaymentAllocationInputs, value: string) => {
     setEditor((current) => current ? { ...current, inputs: { ...current.inputs, [key]: value } } : current)
@@ -92,7 +99,7 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
     const inputs = suggestion
       ? inputStrings(locale, suggestion.principalAmount, suggestion.interestAmount, suggestion.feeAmount, suggestion.totalPaymentAmount)
       : { fee: '0', interest: '0', principal: '', total: '' }
-    setEditor({ type: 'link', candidate, inputs })
+    setEditor({ type: 'link', candidate, opening: inputs, inputs })
   }
   const execute = async (write: FrozenRepaymentWrite) => {
     setFailure(null)
@@ -125,14 +132,14 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
 
     {unlink ? <View style={[styles.review, { borderColor: palette.destructiveText }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.unlinkTitle')}</Text><Text style={[styles.body, { color: palette.foreground }]}>{t('loanRepayment.unlinkMessage', { amount: money(unlink.total) })}</Text><View style={styles.actions}><Action label={t('loanRepayment.keepLinked')} onPress={() => setUnlink(null)} palette={palette} disabled={pending} /><Action label={pending ? t('loanRepayment.unlinking') : t('loanRepayment.confirmUnlink')} onPress={() => execute(freezeRepaymentWrite({ type: 'unlink', loanId: loan.id, repaymentLinkId: unlink.id }))} palette={palette} primary disabled={pending} busy={pending} /></View></View> : null}
 
-    {editor && !reviewed ? <View style={[styles.editor, { borderColor: palette.border }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t(editor.type === 'link' ? 'loanRepayment.allocateLink' : 'loanRepayment.allocateEdit')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.readOnlyClassification')}</Text>{editor.type === 'link' && editor.candidate.suggestedAllocation?.needsReview ? <Text style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t('loanRepayment.suggestionNeedsReview')}</Text> : null}{editor.type === 'link' && editor.candidate.suggestedAllocation === null ? <Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.manualAmount', { currency: loan.currencyCode })}</Text> : null}{editor.type === 'edit' && editor.repayment.notes ? <Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.serverNotes', { notes: editor.repayment.notes })}</Text> : null}{editor.type === 'edit' && editor.repayment.needsReview ? <Text style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t('loanRepayment.serverNeedsReview')}</Text> : null}<AmountField label={t('loanDetail.principal')} value={editor.inputs.principal} onChange={(value) => updateInput('principal', value)} palette={palette} /><AmountField label={t('loanDetail.interest')} value={editor.inputs.interest} onChange={(value) => updateInput('interest', value)} palette={palette} /><AmountField label={t('loanDetail.fee')} value={editor.inputs.fee} onChange={(value) => updateInput('fee', value)} palette={palette} /><AmountField label={t('loanRepayment.total')} value={editor.inputs.total} onChange={(value) => updateInput('total', value)} palette={palette} />{validation ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructiveText, borderColor: palette.destructiveText }]}>{t('loanRepayment.validation')}</Text> : null}<View style={styles.actions}><Action label={t('common.cancel')} onPress={() => setEditor(null)} palette={palette} /><Action label={t('loanRepayment.review')} onPress={prepareReview} palette={palette} primary /></View></View> : null}
+    {editor && !reviewed ? <View style={[styles.editor, { borderColor: palette.border }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t(editor.type === 'link' ? 'loanRepayment.allocateLink' : 'loanRepayment.allocateEdit')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.readOnlyClassification')}</Text>{editor.type === 'link' && editor.candidate.suggestedAllocation?.needsReview ? <Text style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t('loanRepayment.suggestionNeedsReview')}</Text> : null}{editor.type === 'link' && editor.candidate.suggestedAllocation === null ? <Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.manualAmount', { currency: loan.currencyCode })}</Text> : null}{editor.type === 'edit' && editor.repayment.notes ? <Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.serverNotes', { notes: editor.repayment.notes })}</Text> : null}{editor.type === 'edit' && editor.repayment.needsReview ? <Text style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t('loanRepayment.serverNeedsReview')}</Text> : null}<AmountField label={t('loanDetail.principal')} value={editor.inputs.principal} onChange={(value) => updateInput('principal', value)} palette={palette} /><AmountField label={t('loanDetail.interest')} value={editor.inputs.interest} onChange={(value) => updateInput('interest', value)} palette={palette} /><AmountField label={t('loanDetail.fee')} value={editor.inputs.fee} onChange={(value) => updateInput('fee', value)} palette={palette} /><AmountField label={t('loanRepayment.total')} value={editor.inputs.total} onChange={(value) => updateInput('total', value)} palette={palette} />{validation ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructiveText, borderColor: palette.destructiveText }]}>{t('loanRepayment.validation')}</Text> : null}<View style={styles.actions}><Action label={t('common.cancel')} onPress={closeEditor} palette={palette} /><Action label={t('loanRepayment.review')} onPress={prepareReview} palette={palette} primary /></View></View> : null}
 
     {!editor && !reviewed && !unlink ? <>
       {closed ? null : <>
         <View style={styles.titleBlock}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.candidates')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.candidatesHelper')}</Text></View>
         {candidates.status === 'loading' ? <Text accessibilityRole="progressbar" style={[styles.state, { color: palette.mutedForeground, borderColor: palette.border }]}>{t('loanRepayment.candidatesLoading')}</Text> : candidates.status === 'error' || candidates.status === 'invalid-response' ? <Text accessibilityRole="alert" style={[styles.state, { color: palette.foreground, borderColor: palette.border }]}>{t(candidates.status === 'invalid-response' ? 'loanRepayment.candidatesInvalid' : 'loanRepayment.candidatesError')}</Text> : <>{candidates.status === 'refresh-error' ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t('loanRepayment.candidatesStale')}</Text> : null}{loadedCandidates.length === 0 ? <View style={[styles.state, { borderColor: palette.border, backgroundColor: palette.muted }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.candidatesEmptyTitle')}</Text><Text style={[styles.small, { color: palette.mutedForeground }]}>{t('loanRepayment.candidatesEmpty')}</Text></View> : loadedCandidates.map((candidate) => <CandidateCard key={candidate.transaction.transactionKey} candidate={candidate} money={money} locale={locale} palette={palette} disabled={locked} onSelect={() => selectCandidate(candidate)} />)}</>}
       </>}
-      {repayments.length > 0 ? <View style={styles.section}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.manageLinked')}</Text>{repayments.map((repayment) => <View key={repayment.id} style={[styles.manageRow, { borderColor: palette.border }]}><View style={styles.grow}><Text style={[styles.data, { color: palette.foreground }]}>{money(repayment.total)}</Text><Text style={[styles.small, { color: palette.mutedForeground }]}>{repayment.transaction.merchantName ?? repayment.transaction.description ?? t('transactions.unnamed')}</Text></View>{closed ? null : <Action label={t('loanRepayment.edit')} onPress={() => { setFailure(null); setEditor({ type: 'edit', repayment, inputs: inputStrings(locale, repayment.principal, repayment.interest, repayment.fee, repayment.total) }) }} palette={palette} disabled={locked} />}<Action label={t('loanRepayment.unlink')} onPress={() => { setFailure(null); setUnlink(repayment) }} palette={palette} disabled={locked} /></View>)}</View> : null}
+      {repayments.length > 0 ? <View style={styles.section}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.manageLinked')}</Text>{repayments.map((repayment) => <View key={repayment.id} style={[styles.manageRow, { borderColor: palette.border }]}><View style={styles.grow}><Text style={[styles.data, { color: palette.foreground }]}>{money(repayment.total)}</Text><Text style={[styles.small, { color: palette.mutedForeground }]}>{repayment.transaction.merchantName ?? repayment.transaction.description ?? t('transactions.unnamed')}</Text></View>{closed ? null : <Action label={t('loanRepayment.edit')} onPress={() => { setFailure(null); const inputs = inputStrings(locale, repayment.principal, repayment.interest, repayment.fee, repayment.total); setEditor({ type: 'edit', repayment, opening: inputs, inputs }) }} palette={palette} disabled={locked} />}<Action label={t('loanRepayment.unlink')} onPress={() => { setFailure(null); setUnlink(repayment) }} palette={palette} disabled={locked} /></View>)}</View> : null}
     </> : null}
   </View>
 }
