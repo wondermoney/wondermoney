@@ -7,6 +7,7 @@ vi.mock('@sentry/node', () => ({
   consoleLoggingIntegration: vi.fn(),
   expressIntegration: vi.fn(),
   init: initMock,
+  onUnhandledRejectionIntegration: vi.fn(),
   pinoIntegration: vi.fn(),
   postgresIntegration: vi.fn(),
   rewriteFramesIntegration: vi.fn(),
@@ -15,6 +16,13 @@ vi.mock('@sentry/node', () => ({
 vi.mock('@utils/constants', () => ({
   GITHUB_SHA: 'test-sha',
 }));
+
+/** The options the app gave Sentry; the SDK always calls `beforeSend` with a hint, here an empty one. */
+function capturedConfig() {
+  const config = initMock.mock.calls[0]?.[0] as undefined | { beforeSend: (event: unknown, hint: object) => null | { request?: unknown }; integrations: unknown[] };
+  if (!config) throw new Error('sentry config was not captured');
+  return { ...config, beforeSend: (event: unknown) => config.beforeSend(event, {}) };
+}
 
 describe('sentry request sanitization', () => {
   beforeEach(() => {
@@ -25,8 +33,7 @@ describe('sentry request sanitization', () => {
   it('sanitizes every request event', async () => {
     await import('@service/sentry');
 
-    const config = initMock.mock.calls[0]?.[0];
-    if (!config) throw new Error('sentry config was not captured');
+    const config = capturedConfig();
     const event = config.beforeSend({
       request: {
         data: { email: 'user@example.com', params: { accountId: '123' } },
@@ -36,7 +43,7 @@ describe('sentry request sanitization', () => {
       },
     });
 
-    expect(event.request).toEqual({
+    expect(event?.request).toEqual({
       cookies: undefined,
       data: { redacted: true, type: 'object' },
       headers: { authorization: '[REDACTED]', cookie: '[REDACTED]', 'x-request-id': 'req-1' },
@@ -48,8 +55,7 @@ describe('sentry request sanitization', () => {
   it('drops scanner NotFoundError noise', async () => {
     await import('@service/sentry');
 
-    const config = initMock.mock.calls[0]?.[0];
-    if (!config) throw new Error('sentry config was not captured');
+    const config = capturedConfig();
 
     expect(config.beforeSend({ exception: { values: [{ type: 'NotFoundError' }] }, request: { url: '/.env' } })).toBeNull();
     expect(config.beforeSend({ exception: { values: [{ type: 'NotFoundError' }] }, request: { url: 'https://api.wonder.money/.env' } })).toBeNull();
@@ -68,8 +74,7 @@ describe('sentry request sanitization', () => {
   it('drops /docs scanner probes and rate-limiter invalid-IP noise', async () => {
     await import('@service/sentry');
 
-    const config = initMock.mock.calls[0]?.[0];
-    if (!config) throw new Error('sentry config was not captured');
+    const config = capturedConfig();
 
     // Scanners hitting the API-key-protected Swagger docs.
     expect(config.beforeSend({ exception: { values: [{ type: 'UnauthorizedError' }] }, request: { url: '/docs' } })).toBeNull();
@@ -110,8 +115,7 @@ describe('sentry request sanitization', () => {
   it('drops admin auth and rate-limit noise only on admin paths', async () => {
     await import('@service/sentry');
 
-    const config = initMock.mock.calls[0]?.[0];
-    if (!config) throw new Error('sentry config was not captured');
+    const config = capturedConfig();
 
     expect(config.beforeSend({ exception: { values: [{ type: 'UnauthorizedError' }] }, request: { url: '/v1/admin/users' } })).toBeNull();
     expect(

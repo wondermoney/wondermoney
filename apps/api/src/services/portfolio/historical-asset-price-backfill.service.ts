@@ -4,6 +4,7 @@ import { DI } from '@app/database/di';
 import { sqlQuery } from '@app/database/sql';
 import { FinancialAssetPrice } from '@entity/FinancialAssetPrice';
 import { isMarketDataEnabled, marketData, type MarketDataRegistry } from '@service/market-data/registry';
+import { errorText } from '@utils/database-error';
 
 import portfolioSnapshotService from './portfolio-snapshot.service';
 
@@ -59,7 +60,7 @@ class HistoricalAssetPriceBackfillService {
         if (rows.length) {
           await sqlQuery(em).insertInto('financial_asset_price').values(rows.map((row) => ({ date: row.date, financial_asset_key: financialAssetKey, price: row.price, source: provider, volume: 0 }))).onConflict((conflict) => conflict.columns(['financial_asset_key', 'date']).doNothing()).execute();
         }
-      } catch (error) { result.failed += 1; result.failures.push({ reason: error instanceof Error ? error.message : 'historical backfill failed', symbol: item.symbol }); }
+      } catch (error) { result.failed += 1; result.failures.push({ reason: errorText(error), symbol: item.symbol }); }
     }
     // From the earliest imported trade, whichever downloads worked, and also when no provider is
     // configured: savings certificates, cash and prices the household set need no download, and an

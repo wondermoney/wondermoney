@@ -1,7 +1,11 @@
+import { inspect } from 'node:util';
+
 import { CheckConstraintViolationException, ConnectionException, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { describe, expect, it } from 'vitest';
 
-import { isDatabaseError, ScrubbedDatabaseError, scrubDatabaseError } from '../database-error';
+import { reportableSyncError } from '@service/bank-sync-run/database-error';
+
+import { errorText, isDatabaseError, ScrubbedDatabaseError, scrubDatabaseError } from '../database-error';
 
 /** What MikroORM throws on a duplicate: its message and the driver's `detail` quote the row. */
 function quotingDuplicate() {
@@ -51,5 +55,34 @@ describe('a database error as it may be reported', () => {
     const refused = new ConnectionException(Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' }));
 
     expect(isDatabaseError(refused)).toBe(true);
+  });
+
+  it('counts an error already scrubbed as a database error, and leaves it as it is', () => {
+    const scrubbed = scrubDatabaseError(quotingDuplicate());
+
+    expect(isDatabaseError(scrubbed)).toBe(true);
+    expect(scrubDatabaseError(scrubbed)).toBe(scrubbed);
+    expect(reportableSyncError(scrubbed)).toBe(scrubbed);
+  });
+
+  it('scrubs the errors an error holds and the text it took from them, and keeps the rest of it', () => {
+    const duplicate = quotingDuplicate();
+    const holder = Object.assign(new RangeError(`Could not save: ${duplicate.message}`, { cause: new AggregateError([duplicate], 'Several failed') }), { status: 503 });
+    duplicate.cause = holder; // Each holds the other.
+    const scrubbed = scrubDatabaseError(holder) as typeof holder;
+
+    expect(scrubbed).toBeInstanceOf(RangeError);
+    expect(scrubbed.status).toBe(503);
+    expect(scrubbed.message).toBe('Could not save: UniqueConstraintViolationException, code 23505, constraint transaction_external_id_unique, column external_id');
+    expect((scrubbed.cause as AggregateError).errors[0]).toBeInstanceOf(ScrubbedDatabaseError);
+    expect(inspect(scrubbed, { depth: 9 })).not.toMatch(/Corner Shop|12\.50/);
+    // What was thrown is left alone.
+    expect(holder.message).toContain('Corner Shop');
+  });
+
+  it('puts any error in words that quote no row', () => {
+    expect(errorText(quotingDuplicate())).not.toMatch(/Corner Shop|12\.50/);
+    expect(errorText(new Error('The bank answered 503'))).toBe('The bank answered 503');
+    expect(errorText('stopped')).toBe('stopped');
   });
 });

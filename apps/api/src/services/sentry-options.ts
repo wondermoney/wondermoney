@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import * as Sentry from '@sentry/node';
 
 import { APP_ENV, SHOULD_ENABLE_SENTRY } from '@config/env';
+import { databaseErrorsIn, errorsIn, scrubDatabaseError } from '@utils/database-error';
 import { normalizeRequestPath, redactSensitiveData, sanitizeErrorRequestBody } from '@utils/error-sanitizer';
 
 import { GITHUB_SHA } from '../utils/constants';
@@ -102,7 +103,7 @@ export function buildSentryOptions(): Sentry.NodeOptions {
     maxValueLength: 8196,
     // What an event may carry. Applied by the SDK before `beforeSend`, which still
     // runs its own scrub over whatever is left.
-    beforeSend(event) {
+    beforeSend(event, hint) {
       const request = event.request;
       const requestUrl = request?.url;
       const errorType = event.exception?.values?.[0]?.type;
@@ -114,6 +115,7 @@ export function buildSentryOptions(): Sentry.NodeOptions {
       ) {
         return null;
       }
+      scrubDatabaseEvent(event, hint.originalException);
       if (request) {
         const sanitizedPath = normalizeRequestPath(requestUrl ?? '');
         event.request = {
@@ -144,6 +146,9 @@ export function buildSentryOptions(): Sentry.NodeOptions {
         root: path.resolve(__dirname, '..'),
       }),
       Sentry.postgresIntegration(),
+      // `setupGracefulShutdown` logs an unhandled rejection; the default mode would also print it as
+      // it is, past `scrubConsole`.
+      Sentry.onUnhandledRejectionIntegration({ mode: 'none' }),
       Sentry.pinoIntegration(),
       Sentry.consoleLoggingIntegration({ levels: ['log', 'warn', 'error'] }),
     ],
@@ -153,4 +158,28 @@ export function buildSentryOptions(): Sentry.NodeOptions {
     },
     tracesSampleRate: 0.3,
   };
+}
+
+/** A frame's place in the code; its file path is rewritten by the time an event is sent. */
+function placeOf({ colno, function: name, lineno }: Sentry.StackFrame): string {
+  return `${name} ${lineno}:${colno}`;
+}
+
+/**
+ * Takes what a database error quotes (see `utils/database-error.ts`) out of an event about one, or
+ * about an error that holds one. `errorHandler`, the jobs, the logger and the console report a
+ * scrubbed error already; this is for one that was captured as it is, or that nothing caught.
+ */
+function scrubDatabaseEvent(event: Sentry.ErrorEvent, error: unknown) {
+  const [databaseError] = databaseErrorsIn(error);
+  if (!databaseError) return;
+  const errors = errorsIn(error);
+  for (const exception of event.exception?.values ?? []) {
+    const named = errors.filter(({ name }) => name === exception.type);
+    const reported = scrubDatabaseError(named.find(({ message }) => message === exception.value) ?? named[0] ?? databaseError) as Error;
+    exception.value = reported.message;
+    // A quoted value with a line break can pass for a frame, also in the stack of an error that repeats it.
+    const places = new Set(Sentry.defaultStackParser(reported.stack ?? '').map(placeOf));
+    if (exception.stacktrace?.frames) exception.stacktrace.frames = exception.stacktrace.frames.filter((frame) => places.has(placeOf(frame)));
+  }
 }

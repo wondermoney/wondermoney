@@ -1,5 +1,6 @@
 import { DI } from '@app/database/di';
 import { FinancialAsset } from '@entity/FinancialAsset';
+import { errorText } from '@utils/database-error';
 
 import assetPriceService from './asset-price.service';
 import { isBackingOffUnknownSymbol } from './unknown-symbol-backoff';
@@ -78,7 +79,7 @@ class AssetPriceRefreshService {
         } catch (error) {
           result.failed += 1;
           if (result.failures.length < failuresCap) {
-            result.failures.push({ assetKey: asset.financialAssetKey, reason: error instanceof Error ? error.message : 'asset price refresh failed', symbol: asset.symbol });
+            result.failures.push({ assetKey: asset.financialAssetKey, reason: errorText(error), symbol: asset.symbol });
           }
         }
       }

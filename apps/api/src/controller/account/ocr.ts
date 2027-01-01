@@ -18,6 +18,7 @@ import { isMerchantListed } from '@service/transaction/merchant-visibility';
 import { linkReceiptAttachment } from '@service/transaction/transaction-attachment.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { STORAGE_OCR_PREFIX } from '@utils/constants';
+import { errorText } from '@utils/database-error';
 import { convertPDFToImage } from '@utils/documents';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, InternalServerError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -169,7 +170,7 @@ export async function confirmTransactionOCRImportAndCreateTransaction(req: Reque
           },
         );
       } catch (releaseError) { // no-excuse-ok: catch -- preserve the primary transaction creation error
-        logger.warn({ error: releaseError instanceof Error ? releaseError.message : String(releaseError), transactionOCRImportId }, 'Could not release OCR import claim after transaction creation failed');
+        logger.warn({ error: errorText(releaseError), transactionOCRImportId }, 'Could not release OCR import claim after transaction creation failed');
       }
     }
     next(err);
@@ -230,7 +231,7 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
       try {
         await s3Service.deleteObject(s3Service.getFilesBucketName(), fileKey);
       } catch (deleteError) { // no-excuse-ok: catch -- the save error is the one the person gets
-        logger.warn({ error: deleteError instanceof Error ? deleteError.message : String(deleteError) }, 'A receipt without a record could not be removed from storage');
+        logger.warn({ error: errorText(deleteError) }, 'A receipt without a record could not be removed from storage');
       }
       next(err);
       return;
