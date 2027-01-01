@@ -1,5 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
+
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
 import type { BudgetIncome } from "./useBudgetTemplateByYearAndMonth";
@@ -40,7 +41,8 @@ export function addBudgetIncomes(
 }
 
 const useAddBudgetIncomes = () => {
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["budget-template-year-month"]],
     mutationFn: (request: BudgetAddIncomesRequest) => addBudgetIncomes(request),
   });
 };

@@ -145,7 +145,7 @@ describe('household export', () => {
     em.create(GoalAccountLink, { accountKey: privateAccount, goalKey: goal, tenantKey: owner.tenant }, { partial: true });
     em.create(GoalTransactionFunding, { amount: 42.5, currencyKey: owner.currency, goalKey: goal, tenantKey: owner.tenant, transactionKey: shared.transaction }, { partial: true });
     em.create(GoalTransactionFunding, { amount: 42.5, currencyKey: owner.currency, goalKey: goal, tenantKey: owner.tenant, transactionKey: secret.transaction }, { partial: true });
-    em.create(GoalActivity, { amount: 10, appuserKey: owner.appuser, goalKey: goal, tenantKey: owner.tenant, transactionKey: secret.transaction, type: GoalActivityType.ASSIGNED }, { partial: true });
+    em.create(GoalActivity, { amount: 10, appuserKey: owner.appuser, goalKey: goal, note: 'Holiday pay', tenantKey: owner.tenant, transactionKey: secret.transaction, type: GoalActivityType.ASSIGNED }, { partial: true });
     const budget = em.create(Budget, { appuserKey: owner.appuser, currencyKey: owner.currency, name: 'Home', numAdults: 2, numDependents: 0, tenantKey: owner.tenant }, { partial: true });
     const line = em.create(BudgetTemplateCategory, { amountBudgeted: 300, budgetKey: budget, categoryKey: shared.category, month: 7, year: 2026 }, { partial: true });
     line.accounts.add([sharedAccount, privateAccount]);
@@ -184,7 +184,8 @@ describe('household export', () => {
     const neighbour = await seedHousehold(em);
     neighbour.account.accountName = 'NEIGHBOUR-ACCOUNT';
     await populate(em, neighbour, neighbour.account, 'NEIGHBOUR');
-    em.create(Goal, { appuserKey: neighbour.appuser, currencyKey: neighbour.currency, name: 'NEIGHBOUR-GOAL', targetAmount: 1, tenantKey: neighbour.tenant }, { partial: true });
+    const neighbourGoal = em.create(Goal, { appuserKey: neighbour.appuser, currencyKey: neighbour.currency, name: 'NEIGHBOUR-GOAL', targetAmount: 1, tenantKey: neighbour.tenant }, { partial: true });
+    em.create(GoalActivity, { amount: 10, appuserKey: neighbour.appuser, goalKey: neighbourGoal, note: 'NEIGHBOUR-NOTE', tenantKey: neighbour.tenant, type: GoalActivityType.ASSIGNED }, { partial: true });
     em.create(Budget, { appuserKey: neighbour.appuser, currencyKey: neighbour.currency, name: 'NEIGHBOUR-BUDGET', numAdults: 1, numDependents: 0, tenantKey: neighbour.tenant }, { partial: true });
     em.create(Portfolio, { currencyKey: neighbour.currency, name: 'NEIGHBOUR-PORTFOLIO', portfolioOwnerAppuserKey: neighbour.appuser, tenantKey: neighbour.tenant }, { partial: true });
     em.create(ExchangeRateOverride, { date: new Date('2026-07-01T00:00:00Z'), fromCurrency: usd, rate: 7.7777, tenantKey: neighbour.tenant, toCurrency: neighbour.currency }, { partial: true });
@@ -226,7 +227,7 @@ describe('household export', () => {
       const [joint] = archive.data['accounts']!;
       expect(archive.data['goals']!.map((row) => row['name'])).toEqual(['Holiday']);
       expect(archive.data['goal-account-links']).toEqual([{ accountId: joint!['id'], goalId: 1 }]);
-      expect(archive.data['goal-activities']!.map((row) => row['transactionId'])).toEqual([null]);
+      expect(archive.data['goal-activities']).toEqual([expect.objectContaining({ note: 'Holiday pay', transactionId: null })]);
       expect(archive.data['budget-categories']!.map((row) => row['accountIds'])).toEqual([[joint!['id']]]);
       expect(archive.data['portfolios']).toEqual([expect.objectContaining({ accountBalanceMode: null, linkedAccountId: null, name: 'Shares' })]);
     });

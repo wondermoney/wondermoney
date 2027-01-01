@@ -13,7 +13,11 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { formatNumber } from '@/lib/formatters/number-format'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -30,14 +34,17 @@ export type AssetCurrencyOption = Readonly<{ currencyKey: number; code: string; 
  * has loaded, and is fixed once the asset exists. The ✓ stays disabled until the required fields
  * are valid; an error shows under a row only for what was entered and is wrong.
  */
-export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, outcome, onBack, onRetryMetadata, onCreate }: Readonly<{
+export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, saveCheck, outcome, onDirtyChange, onBack, onRetryMetadata, onCreate }: Readonly<{
   currencies: readonly AssetCurrencyOption[]
   /** The viewer's currency code, when known: the one a new asset starts in. */
   userCurrency: string | null
   loading: boolean
   metadataError: boolean
   pending: boolean
+  saveCheck?: SaveCheck
   outcome: ManualAssetWriteFailure | null
+  /** Something differs from what the form opened with. An asset that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => void
   onCreate: (value: ManualAssetCreateWrite) => Promise<void>
@@ -57,10 +64,15 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   const [isPrivate, setIsPrivate] = useState(false)
   const [notes, setNotes] = useState('')
   // Keep the viewer's currency as a default until they make an explicit selection.
+  const defaultCurrency = currencies.find((option) => option.code === userCurrency)
   const currency = chosenCurrencyId === null
-    ? currencies.find((option) => option.code === userCurrency)
+    ? defaultCurrency
     : currencies.find((option) => option.currencyKey === chosenCurrencyId)
   const currencyId = currency?.currencyKey ?? null
+  const typed = useChangedSinceOpening([name, kind, value, valuationDate, purchasePrice, purchaseDate, growthRatePercent, growthStartDate, isPrivate, notes])
+  const changed = typed || currencyId !== (defaultCurrency?.currencyKey ?? null)
+  const unsent = useChangedSinceSent([name, kind, value, valuationDate, purchasePrice, purchaseDate, growthRatePercent, growthStartDate, isPrivate, notes, currencyId], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   if (loading) return <StatePage title={t('manualAssetCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage title={t('manualAssetCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />
@@ -83,7 +95,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   const invalid: ReadonlySet<string> = result.success ? new Set() : result.invalidFields
   const errorFor = (field: string, entered: string, key: string) => (entered.trim() !== '' && invalid.has(field) ? t(`manualAssetCreate.fieldErrors.${key}`) : null)
   const amountError = (field: 'value' | 'purchasePrice', entered: string) => Number(decimal(entered)) > MAX_MANUAL_ASSET_VALUE
-    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: formatNumber(MAX_MANUAL_ASSET_VALUE, locale) })
     : errorFor(field, entered, field === 'value' ? 'value' : 'amount')
   const today = localToday()
 
@@ -102,6 +114,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
         saveDisabled={!result.success || pending}
         saveLabel={pending ? t('manualAssetCreate.saving') : t('manualAssetCreate.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t('manualAssetCreate.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>
@@ -119,7 +132,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
           <FormGroup>
             <FormTextRow key="name" editable={!pending} label={t('manualAssetCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('manualAssetCreate.namePlaceholder')} value={name} />
             <FormSelectRow key="kind" disabled={pending} label={t('manualAssetCreate.kind')} onChange={setKind} options={MANUAL_ASSET_KINDS.map((item) => ({ value: item, label: t(`manualAssets.kinds.${item}`) }))} placeholder={t('manualAssetCreate.choose')} value={kind} />
-            <FormSelectRow key="currency" disabled={pending} label={t('manualAssetCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('manualAssetCreate.choose')} value={currencyId} />
+            <FormSelectRow key="currency" disabled={pending} label={t('manualAssetCreate.currency')} onChange={setCurrencyId} options={currencyOptions(currencies, locale)} placeholder={t('manualAssetCreate.choose')} searchable value={currencyId} />
             <DateField key="valued-on" appearance="row" disabled={pending} label={t('manualAssetCreate.valuationDate')} maximumDate={today} onChange={(next) => setValuationDate(next ?? today)} value={valuationDate} />
             <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={amountError('purchasePrice', purchasePrice)} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
             <DateField key="purchase-date" appearance="row" disabled={pending} helperText={t('manualAssetCreate.purchaseHint')} label={t('manualAssetCreate.purchaseDate')} maximumDate={today} onChange={(next) => setPurchaseDate(next ?? '')} optional value={purchaseDate || null} />

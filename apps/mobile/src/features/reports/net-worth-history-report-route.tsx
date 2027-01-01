@@ -12,8 +12,8 @@ import { useReportFilters } from './use-report-filters'
 
 export function NetWorthHistoryReportRoute() {
   const router = useRouter()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
   const query = useNetWorthHistoryReport(filterState.filters)
   const currencyCode = reportCurrencyCode(query.data)
   const { state: exportState, exportCsv } = useReportExport('net-worth-history', filterState.filters)

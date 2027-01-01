@@ -1,5 +1,6 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type ViewInstance } from 'react-native'
 
+import { useMessageInView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -17,6 +18,7 @@ export function Notice({
   message,
   tone = 'default',
   action,
+  scrollIntoView = false,
   testID,
 }: {
   title?: string
@@ -24,14 +26,18 @@ export function Notice({
   tone?: NoticeTone
   /** A retry or a resolve. At most one. */
   action?: React.ReactNode
+  /** For the answer to something the person did, such as a refused save: scrolls into view when it appears. */
+  scrollIntoView?: boolean
   testID?: string
 }) {
   const palette = usePalette()
   const border = tone === 'destructive' ? palette.destructiveText : tone === 'warning' ? palette.warningText : palette.border
+  const label = [title, message].filter(Boolean).join('. ')
+  const ref = useMessageInView<ViewInstance>(scrollIntoView ? label : null)
   const ink = tone === 'default' ? 'default' : tone
   return (
-    <View style={[styles.notice, { borderColor: border }]} testID={testID}>
-      <View accessible accessibilityLabel={[title, message].filter(Boolean).join('. ')} accessibilityRole="alert" style={styles.copy}>
+    <View ref={ref} style={[styles.notice, { borderColor: border }]} testID={testID}>
+      <View accessible accessibilityLabel={label} accessibilityRole="alert" style={styles.copy}>
         {title ? <Text tone={ink} variant="metaStrong">{title}</Text> : null}
         {message ? <Text tone={title ? 'muted' : ink} variant="meta">{message}</Text> : null}
       </View>

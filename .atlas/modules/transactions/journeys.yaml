@@ -28,6 +28,7 @@ record-payment:
   sources:
     - apps/web/components/account/AccountTransactionAddModal.tsx
     - apps/mobile/src/features/transactions/manual-transaction-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 edit-payment:
   title: Inspect the ledger row actions and edit form
   profiles:
@@ -161,6 +162,37 @@ recurring-review:
     - apps/mobile/src/features/budgets/budgets-screen.tsx
     - apps/mobile/src/features/recurring
     - packages/shared/lib/recurring-review
+recurring-correct:
+  title: Correct a recurring payment's details
+  fixture: owner
+  precondition: Recurring payments detected on an account the owner can change, leave without saving
+  screens:
+    - recurring-list
+    - recurring-edit
+  flows:
+    web: recurring-correct-web
+  sources:
+    - apps/web/components/recurring/RecurringEditSheet.tsx
+    - apps/web/components/recurring/RecurringItemActions.tsx
+    - apps/web/components/recurring/RecurringItemsTable.tsx
+    - apps/web/components/recurring/RecurringReviewQueue.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/recurring
+    - apps/mobile/src/features/recurring
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/app/(app)/accounts/recurring.tsx
+merchant-filter:
+  title: Filter transactions by merchant and share the address
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  screens:
+    - merchant-results
+  sources:
+    - apps/web/lib/account/useMerchantFilter.ts
+    - apps/web/components/account/AccountTransactionsTable.tsx
+    - apps/web/app/[locale]/(full-layout)/accounts/transactions
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions
 recurring-change:
   title: Inspect a changed recurring charge
   fixture: changed-charge
@@ -176,3 +208,68 @@ recurring-change:
     - apps/mobile/src/features/recurring
     - packages/shared/lib/recurring-review
     - apps/api/src/services/recurring/recurring-charge-changes.ts
+manual-transfer:
+  title: Offer the incoming side of a transfer to a manual account
+  fixture: owner
+  precondition: Open the mortgage payment and choose Emergency Fund. Stop before saving.
+  screens:
+    - manual-transfer-choice
+  flows:
+    web: manual-transfer-web
+  sources:
+    - apps/api/src/services/transaction/manual-transfer.service.ts
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/components/account/TransactionTransferFields.tsx
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/lib/account/transaction-title.ts
+    - apps/web/lib/account/transaction-transfer.ts
+    - apps/web/lib/api/account/useTransferPreview.ts
+    - apps/mobile/src/features/transactions/transaction-title.ts
+    - apps/mobile/src/features/transactions/transactions-screen.tsx
+    - apps/mobile/src/features/transactions/transfer-entry-sheet.tsx
+    - apps/mobile/src/features/transactions/transfer-refusal.ts
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+manual-transfer-undo:
+  title: Decide about the entry added with a transfer when undoing it
+  fixture: owner
+  precondition: Saves the mortgage payment as a transfer to Emergency Fund and undoes it. Deletes the added entry afterwards.
+  screens:
+    - manual-transfer-decision
+  flows:
+    web: manual-transfer-undo-web
+  sources:
+    - apps/api/src/services/transaction/manual-transfer-unlink.service.ts
+    - apps/api/src/services/transaction/transaction-deletion.service.ts
+    - apps/api/src/services/transaction/paired-entry.service.ts
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/lib/account/added-entry-question.ts
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/components/account/AccountTransactionDeleteModal.tsx
+    - apps/web/components/account/TransactionReviewControl.tsx
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+    - apps/mobile/src/features/transactions/paired-entry-question-sheet.tsx
+    - apps/mobile/src/features/transactions/use-edit-transaction-amount.ts
+    - apps/mobile/src/features/transactions/use-paired-entry-question.tsx
+    - apps/mobile/src/features/transactions/use-delete-transactions.ts
+    - apps/mobile/src/features/transactions/use-edit-transaction-transfer.ts
+transfer-amount-question:
+  title: Decide about the added entry when the amount of its transfer changes
+  fixture: transfer-edited
+  precondition: Start from a fresh stack or a reset. Saves the payment and its incoming entry at 150.
+  screens:
+    - transfer-amount-question
+    - transfer-amount-draft
+    - transfer-amount-updated
+  flows:
+    web: transfer-amount-question-web
+  sources:
+    - apps/api/src/services/transaction/paired-entry.service.ts
+    - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/components/account/AccountTransactionEditSheet.tsx
+    - apps/web/lib/account/added-entry-question.ts
+    - apps/web/lib/api/account/useEditTransaction.ts
+    - apps/mobile/src/features/transactions/paired-entry-choice.ts
+    - apps/mobile/src/features/transactions/transactions-screen.tsx
+    - apps/mobile/src/features/transactions/use-edit-transaction-amount.ts
+    - apps/mobile/src/features/transactions/use-paired-entry-question.tsx
+    - apps/mobile/src/lib/api/paired-entry-question.ts

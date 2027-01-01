@@ -1,4 +1,3 @@
-import { getLocales } from 'expo-localization'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, StyleSheet, View } from 'react-native'
@@ -9,6 +8,7 @@ import { Text } from '@/components/ui/text'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
 import { SettingsNotice } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
+import { phoneRegion } from '@/lib/i18n/phone-language'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -17,28 +17,21 @@ import { usePalette } from '@/theme/use-palette'
 import { presetRuleLine } from './rule-presets-contract'
 import { useInstallRulePreset, useRulePresetPreview, useRulePresets } from './use-rule-presets'
 
-function deviceRegion(): string | null {
-  try {
-    return getLocales()[0]?.regionCode ?? null
-  } catch {
-    return null
-  }
-}
-
 /**
  * Settings › Rules: offers the locale rule preset that matches the app's language and the
- * device's region (web `RulePresetOffer`), with a preview of every rule it adds. It never
+ * phone's region (web `RulePresetOffer`), with a preview of every rule it adds. It never
  * installs on its own: only the sheet's confirm button adds rules. Hidden once any of the preset
  * is in the household's rules, and for the rest of the session after "Not now".
  */
-export function RulePresetOffer({ disabled = false }: { disabled?: boolean }) {
+export function RulePresetOffer({ onInstalled }: { /** Once some rules were added, and the person has read how many. */ onInstalled?: () => void }) {
   const { t, i18n } = useTranslation()
-  const language = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const query = useRulePresets({ language, region: deviceRegion() })
+  // The language alone: the API takes the region of `pt-PT` for a country, ahead of the phone's own.
+  const language = (i18n.resolvedLanguage ?? i18n.language ?? 'en').split('-')[0]
+  const query = useRulePresets({ language, region: phoneRegion() })
   const [dismissed, setDismissed] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const suggested = query.data?.presets.find((preset) => preset.code === query.data?.suggested) ?? null
-  const visible = Boolean(suggested && suggested.installedCount === 0 && !(dismissed && !previewing) && !disabled)
+  const visible = Boolean(suggested && suggested.installedCount === 0 && !(dismissed && !previewing))
   useTrackNudgeShown('ready_made_rules', visible)
 
   if (!visible || !suggested) return null
@@ -72,13 +65,13 @@ export function RulePresetOffer({ disabled = false }: { disabled?: boolean }) {
         message={t('rulePresets.offer.description', { count: suggested.ruleCount })}
         title={t('rulePresets.offer.title', { name })}
       />
-      {previewing ? <RulePresetSheet code={suggested.code} name={name} onClose={() => setPreviewing(false)} /> : null}
+      {previewing ? <RulePresetSheet code={suggested.code} name={name} onClose={() => setPreviewing(false)} onInstalled={onInstalled} /> : null}
     </>
   )
 }
 
 /** Every rule a preset would add, and the one button that adds them. */
-export function RulePresetSheet({ code, name, onClose }: { code: string; name: string; onClose: () => void }) {
+export function RulePresetSheet({ code, name, onClose, onInstalled }: { code: string; name: string; onClose: () => void; onInstalled?: () => void }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const preview = useRulePresetPreview(code)
@@ -92,10 +85,15 @@ export function RulePresetSheet({ code, name, onClose }: { code: string; name: s
     install.mutate(code, {
       onSuccess: ({ created }) => {
         onClose()
-        Alert.alert(t('rulePresets.installed', { count: created.length }))
+        Alert.alert(t('rulePresets.installed', { count: created.length }), undefined, [
+          { text: t('common.done'), onPress: () => { if (created.length > 0) onInstalled?.() } },
+        ])
       },
       onError: (error) => {
-        Alert.alert(error instanceof ApiError && error.code === 'demo-forbidden' ? t('rules.demoWriteBlocked') : error instanceof ApiError && error.code === 'household-read-only' ? t('common.householdReadOnly') : t('rulePresets.installError'))
+        const refusal = error instanceof ApiError ? error : null
+        if (refusal?.code === 'demo-forbidden') Alert.alert(t('rules.demoWriteBlocked'))
+        else if (refusal?.code === 'household-read-only') Alert.alert(t('common.householdReadOnly'))
+        else Alert.alert(t('rulePresets.installError'), refusal?.serverCode === 'rule_limit_reached' && refusal.max ? t('rulePresets.limitReached', { max: refusal.max }) : undefined)
       },
     })
   }

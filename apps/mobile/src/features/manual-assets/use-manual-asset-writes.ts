@@ -2,17 +2,23 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
-import { ApiError } from '@/lib/api/errors'
+import type { ApiClient } from '@/lib/api/client'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import {
   createManualAssetDeleteEndpoint,
   createManualAssetUpdateEndpoint,
+  createManualAssetValuationDeleteEndpoint,
   createManualAssetValuationEndpoint,
+  createManualAssetValuationUpdateEndpoint,
   manualAssetCreateEndpoint,
   manualAssetCreateWriteSchema,
+  manualAssetsEndpoint,
   manualAssetUpdateWriteSchema,
   manualAssetValuationWriteSchema,
   type ManualAssetCreateWrite,
+  type ManualAssetDto,
   type ManualAssetUpdateWrite,
   type ManualAssetValuationWrite,
 } from './manual-assets-contract'
@@ -26,11 +32,25 @@ export function classifyManualAssetWriteFailure(error: unknown): ManualAssetWrit
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && error.status === 400) return 'invalid'
   return 'general'
+}
+
+/** Why correcting or removing a valuation failed: the asset's reasons, and three of its own. */
+export type ValuationWriteFailure = ManualAssetWriteFailure | 'last-valuation' | 'date-taken' | 'valuation-gone'
+
+export function classifyValuationWriteFailure(error: unknown): ValuationWriteFailure {
+  if (error instanceof ApiError && error.code === 'http') {
+    if (error.serverCode === 'manual_asset_last_valuation') return 'last-valuation'
+    // The only plain conflict of these writes: the asset has another valuation on that date.
+    if (error.status === 409 && error.serverCode === 'conflict') return 'date-taken'
+    if (error.status === 404) return 'valuation-gone'
+  }
+  return classifyManualAssetWriteFailure(error)
 }
 
 /**
@@ -46,11 +66,17 @@ export function refreshAfterWrite(queryClient: QueryClient, epochId: number, ass
   ])
 }
 
+/** Whether an asset of this name and kind (a wallet too) is there now, read from the server. */
+export async function isManualAssetSaved(apiClient: ApiClient, { kind, name }: Readonly<{ kind: ManualAssetDto['kind']; name: string }>) {
+  const { assets } = await apiClient.read(onDeviceCalendar(manualAssetsEndpoint))
+  return assets.some((asset) => asset.name.trim() === name.trim() && asset.kind === kind)
+}
+
 export function useCreateManualAsset() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateManualAsset requires an authenticated runtime')
   const queryClient = useQueryClient()
-  return useMutation({
+  const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: ManualAssetCreateWrite) => {
@@ -59,8 +85,17 @@ export function useCreateManualAsset() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      if (mayHaveBeenSaved(error)) refreshAfterWrite(queryClient, runtime.epochId)
     },
   })
+  return {
+    ...mutation,
+    isSaved: async (value: ManualAssetCreateWrite) => {
+      const saved = await isManualAssetSaved(runtime.apiClient, value)
+      if (saved) refreshAfterWrite(queryClient, runtime.epochId)
+      return saved
+    },
+  }
 }
 
 /** "Update value": records a valuation. It never creates a transaction. */
@@ -82,6 +117,51 @@ export function useRecordValuation() {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+}
+
+/** Corrects a past valuation: its value, its date and its note. */
+export function useCorrectValuation() {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useCorrectValuation requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ assetId, valuationId, value }: { assetId: number; valuationId: number; value: ManualAssetValuationWrite }) => {
+      const body = manualAssetValuationWriteSchema.parse(value)
+      return runtime.apiClient.write(createManualAssetValuationUpdateEndpoint(assetId, valuationId), {
+        body,
+        commit: () => refreshAssetAndLoans(queryClient, runtime.epochId, assetId),
+      })
+    },
+    onError: (error, { assetId }) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      refreshAfterConflict(queryClient, runtime.epochId, assetId, error)
+    },
+  })
+}
+
+/** Removes a past valuation. The API keeps an asset's last one. */
+export function useRemoveValuation() {
+  const { runtime, blockAccess } = useProductRuntime()
+  if (!runtime) throw new Error('useRemoveValuation requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: ({ assetId, valuationId }: { assetId: number; valuationId: number }) => runtime.apiClient.write(createManualAssetValuationDeleteEndpoint(assetId, valuationId), {
+      commit: () => refreshAssetAndLoans(queryClient, runtime.epochId, assetId),
+    }),
+    onError: (error, { assetId }) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      refreshAfterConflict(queryClient, runtime.epochId, assetId, error)
+    },
+  })
+}
+
+/** A 404 or 409 means someone else changed the asset's valuations: the page reads them again. */
+function refreshAfterConflict(queryClient: QueryClient, epochId: number, assetId: number, error: unknown) {
+  if (error instanceof ApiError && error.code === 'http' && (error.status === 404 || error.status === 409)) refreshAssetAndLoans(queryClient, epochId, assetId)
 }
 
 /**

@@ -1,4 +1,5 @@
-import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native'
+import type { Ref } from 'react'
+import { Text as RNText, type TextInstance, type TextProps as RNTextProps, type TextStyle } from 'react-native'
 
 import { themeTokens } from '@/theme/tokens'
 import type { TypeRole } from '@/theme/typography'
@@ -19,6 +20,7 @@ export type TextProps = RNTextProps & {
   tone?: Tone
   /** Right-align a figure so decimal points stack down a column. */
   align?: TextStyle['textAlign']
+  ref?: Ref<TextInstance>
 }
 
 /**

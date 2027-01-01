@@ -2,8 +2,11 @@ import { fork } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { fixtures, fixtureEnvironment } from './fixtures/plan.mjs'
+import { dividendEnvironment, verifyDividends } from './fixtures/dividends.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
+import { verifySales } from './fixtures/sales.mjs'
 import { checkSpending } from './fixtures/spending.mjs'
+import { makeTransfer } from './fixtures/transfer.mjs'
 
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
 
@@ -12,6 +15,8 @@ export function checkFixtureWorker(fixture, worker) {
     throw Error('Native household invitations require the worker to stay off')
   if (worker && fixture === 'unavailable')
     throw Error('The synthetic bank fixture requires the worker to stay off')
+  if (worker && fixtures[fixture]?.dividends)
+    throw Error('The market data stand-in has no prices and requires the worker to stay off')
   if (worker && ['offer', 'enrolled'].includes(fixtures[fixture]?.review))
     throw Error('Reminder fixtures require the delivery worker to stay off')
 }
@@ -19,8 +24,8 @@ export function checkFixtureWorker(fixture, worker) {
 export async function prepareAccounts({ fixture, apiOnly, device }, inputs) {
   const member = () => prepareFixture(fixture, inputs)
   const account = await member()
-  // Revealing an answer, finishing a week and disabling reminders change
-  // server-side membership state. A fresh browser alone cannot replay them.
+  // Revealing an answer, finishing a week, disabling reminders and retrying a
+  // lookup change server-side state. A fresh browser alone cannot replay them.
   if (!apiOnly && fixtures[fixture].separatePhone) {
     account.phone = await member()
     if (device) account.native = await member()
@@ -39,6 +44,7 @@ export function fixtureRuntimeEnv(fixture, apiOrigin) {
   if (fixtures[fixture]?.join === 'native') return { EMAIL_DRIVER: 'log' }
   // Only expose the local review UI. No session or bank keys are configured.
   if (fixture === 'unavailable') return { BANK_PROVIDERS: 'enable_banking' }
+  if (fixtures[fixture]?.dividends) return dividendEnvironment()
   const example = fixtures[fixture]?.example
   if (!example && fixture !== 'waiting-key' && fixture !== 'imports') return {}
   if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || Number(apiOrigin.split(':').at(-1)) > 65535)
@@ -89,9 +95,14 @@ export async function prepareFixture(fixture, { env, review, execute = apply }) 
   if (fixture === 'anon') return
   const local = fixtureEnvironment(env)
   if (fixture === 'owner') return review()
-  if (fixture === 'imports') return { ...(await review()), fixture }
+  if (fixture === 'imports' || fixture === 'calculator') return { ...(await review()), fixture }
 
   const plan = fixtures[fixture]
+  if (plan.sales) {
+    const owner = await review()
+    await execute(local, { fixture, ownerEmail: owner.email })
+    return { ...owner, fixture }
+  }
   let ownerEmail
   if (plan.join) {
     ownerEmail = (await prepareFixture('blank', { env, review, execute })).email
@@ -117,7 +128,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
   if (!fixtureNames.includes(fixture)) throw Error('Unsupported QA fixture')
   if (fixture === 'anon') return state
   const plan = fixtures[fixture]
-  if (fixture === 'owner' || fixture === 'imports') {
+  if (fixture === 'owner' || fixture === 'imports' || fixture === 'calculator' || plan.sales) {
     if (fixture === 'imports' && (await read('/v1/instance')).features?.fileStorage !== true)
       throw Error('Expected file storage on the local import fixture')
     const { accounts } = await read('/v1/account')
@@ -128,6 +139,28 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
       current.closed
     )
       throw Error('Expected the seeded owner current account at key ' + plan.accountKey)
+    if (plan.sales) await verifySales(read)
+    if (fixture === 'calculator') {
+      const proposal = {
+        version: 1,
+        locale: 'en',
+        source: 'toolMortgage',
+        target: 'budget',
+        currency: 'EUR',
+        items: [{ id: 'mortgage_payment', amount: 850, suggestedCategory: 'MORTGAGE', recurrency: 'MONTHLY' }],
+        incomes: [{ id: 'salary_allowances', amount: 2200.02, recurrency: 'ANNUALLY' }],
+      }
+      state.cookies.push({
+        name: 'wm_calc_handoff',
+        value: Buffer.from(JSON.stringify(proposal)).toString('base64url'),
+        path: '/',
+        domain: '127.0.0.1',
+        secure: false,
+        httpOnly: true,
+        sameSite: 'Lax',
+        expires: Math.floor(Date.now() / 1000) + 30 * 60,
+      })
+    }
     return state
   }
   if (plan.instanceAdmin) {
@@ -196,7 +229,42 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     const { household } = await read('/v1/example')
     if (!household?.name?.trim()) throw Error('Missing local example household')
   }
-  if (fixture === 'overrun') await verifyOverrun(read)
+  if (plan.dividends) await verifyDividends(read)
+  if (fixture === 'overrun' || fixture === 'budget-move') await verifyOverrun(read, new Date(), fixture === 'budget-move')
+  if (fixture === 'budget-goals') {
+    const { budgets } = await read('/v1/budget/full')
+    const chosen = budgets?.find((row) => row.name === 'Everyday plan')
+    if (budgets?.length !== 2 || chosen?.countsGoals !== true || chosen.countsGoalsAutomatically !== false)
+      throw Error('Expected two household budgets, with the everyday one chosen to count goals')
+    const { budget } = await read(`/v1/budget/${chosen.budgetKey}/${chosen.year}/${chosen.month}`)
+    if (budget.goalContributions?.amount !== 100 || budget.incomes.length !== 1)
+      throw Error('Expected €100 a month for goals against the income')
+  }
+  if (fixture === 'contribution') {
+    const { availableToAssign, heldInBudget } = await read('/v1/goals/available-to-assign')
+    if (availableToAssign !== 1000 || heldInBudget?.amount !== 300 || heldInBudget.isComplete !== true)
+      throw Error('Expected €1,000 to assign, with €300 of it held by a budget category')
+  }
+  if (fixture === 'budget-adjustment' || fixture === 'budget-starting-balance') {
+    const adjustment = fixture === 'budget-adjustment' ? 400 : 0
+    const { budgets } = await read('/v1/budget/full')
+    const [current] = budgets ?? []
+    if (budgets?.length !== 1 || current.name !== 'Rolling plan') throw Error('Expected the one rolling budget')
+    const { budget } = await read(`/v1/budget/${current.budgetKey}/${current.year}/${current.month}`)
+    const row = budget.categories.find((category) => category.child_category_name === 'GROCERIES')
+    if (
+      row?.category_rollover_enabled !== adjustment > 0 ||
+      row.category_adjustment !== adjustment ||
+      row.category_available !== 50 + adjustment
+    )
+      throw Error('Expected a €50 plan with only the adjustment of its fixture')
+  }
+  if (plan.assistant) {
+    const { features } = await read('/v1/instance')
+    const { consent } = await read('/v1/assistant/consent')
+    if (features?.ai?.assistant !== true || consent?.assistantEnabled !== false)
+      throw Error('Expected an assistant that this member has not turned on')
+  }
   if (fixture === 'candidate') {
     const { hasReviewableExpense } = await import('../../packages/shared/lib/recurring-review/index.ts')
     const { budgets } = await read('/v1/budget/full')
@@ -247,6 +315,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
       throw Error('Expected the settled Everyday example')
     await checkSpending(plan, { read, write })
   }
+  if (fixture === 'transfer-edited') await makeTransfer(accounts[0], { read, write })
   if (plan.visitAgeMs) {
     const { profile } = await read('/v1/user/me/profile')
     if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))

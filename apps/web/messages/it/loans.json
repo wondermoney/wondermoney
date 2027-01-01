@@ -13,6 +13,7 @@
       "save": "Salva modifiche"
     },
     "fields": {
+      "maturity": "Data di scadenza",
       "name": "Nome del prestito",
       "currency": "Valuta",
       "includeInNetWorth": "Includi nel patrimonio netto",
@@ -27,6 +28,8 @@
       "balance": "Saldo",
       "interestRate": "Tasso di interesse",
       "installment": "Rata mensile",
+      "paymentDay": "Giorno di pagamento",
+      "paymentDayPlaceholder": "Facoltativo (1–31)",
       "termMonths": "Durata (mesi)",
       "amortizationMethod": "Metodo di ammortamento",
       "amortizationMethodHint": "Alla francese la rata resta costante; all'italiana la quota capitale è la stessa ogni mese, quindi la rata diminuisce.",
@@ -69,6 +72,7 @@
     "validation": {
       "required": "Questo campo è obbligatorio.",
       "positiveAmount": "Inserisci un importo positivo.",
+      "validPaymentDay": "Inserisci un numero intero da 1 a 31.",
       "validTerm": "Inserisci un numero intero di mesi maggiore di 0.",
       "validRate": "Inserisci un tasso di interesse valido.",
       "originalPrincipalTooLow": "L'importo originario del prestito deve essere almeno pari al capitale.",
@@ -78,6 +82,7 @@
       "loadFailed": "Impossibile caricare i prestiti.",
       "loadFailedBody": "Non siamo riusciti a caricare il prestito selezionato. Riprova.",
       "saveFailed": "Impossibile salvare il prestito.",
+      "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Aumenta il capitale o controlla la data di inizio.",
       "deleteFailed": "Impossibile eliminare il prestito."
     },
     "empty": {
@@ -97,7 +102,18 @@
       "progressLabel": "{value}% rimborsato",
       "interestAndFeesThisMonth": "Interessi e commissioni di questo mese",
       "repaidOf": "<repaid></repaid> di <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# prestito resta fuori dal totale} other {# prestiti restano fuori dal totale}}: non c'è ancora un tasso di cambio per la valuta."
+      "unconverted": "{count, plural, one {# prestito resta fuori dal totale} other {# prestiti restano fuori dal totale}}: non c'è ancora un tasso di cambio per la valuta.",
+      "remainingTermEstimated": "Durata residua stimata",
+      "frequency": {
+        "MONTHLY": "al mese"
+      },
+      "rateType": {
+        "FIXED": "Tasso fisso",
+        "UNKNOWN": "Tipo di tasso non disponibile",
+        "VARIABLE": "Tasso variabile"
+      },
+      "paymentBelowInterest": "Questa rata non copre gli interessi, quindi il prestito non si sta estinguendo.",
+      "payoffBeyondContract": "Con la rata e il tasso attuali, il saldo si estingue in {count, plural, one {# mese} other {# mesi}}, più della durata residua di questo prestito. Controlla la rata e il tasso."
     },
     "detail": {
       "actions": {
@@ -109,7 +125,6 @@
       "providerUnavailableShort": "Metadati non disponibili",
       "na": "—",
       "unavailableAccount": "Conto non disponibile",
-      "months": "{count} mesi",
       "description": "Descrizione",
       "loading": "Caricamento dei dettagli del prestito...",
       "errors": {
@@ -238,6 +253,8 @@
         "history": "Rettifiche del saldo",
         "loadError": "Impossibile caricare le rettifiche.",
         "saveError": "Impossibile salvare questa modifica.",
+        "belowZero": "Con questa modifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Controlla l’importo e la data.",
+        "deleteBelowZero": "Senza questa rettifica il saldo scenderebbe sotto zero una volta contati i rimborsi. Modifica prima i rimborsi.",
         "empty": "Nessuna rettifica del saldo",
         "emptyBody": "Se il saldo indicato dal finanziatore è diverso da quello mostrato qui, registra la sua cifra. Sostituisce il saldo calcolato a partire da quella data, e i rimborsi successivi lo riducono da lì.",
         "add": "Aggiungi rettifica",
@@ -275,6 +292,7 @@
         "apr": "Tasso di interesse annuo (TAN)",
         "loadError": "Impossibile caricare lo storico dei tassi.",
         "saveError": "Impossibile salvare questo tasso.",
+        "dateTaken": "Esiste già un tasso per questa data. Scegli un’altra data.",
         "empty": "Ancora nessuna variazione del tasso.",
         "emptyWithRate": "Ancora nessuna variazione del tasso: {rate} vale per tutta la durata.",
         "from": "Dal {date}: <rate></rate>",

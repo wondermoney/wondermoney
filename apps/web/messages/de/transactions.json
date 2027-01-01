@@ -58,6 +58,7 @@
     "add": "Schlagwort hinzufügen",
     "delete": "Schlagwort löschen",
     "delete-title": "„{name}“ löschen?",
+    "delete-count": "{count, plural, =0 {Keine Ihrer Transaktionen hat dieses Schlagwort.} one {# Ihrer Transaktionen hat dieses Schlagwort.} other {# Ihrer Transaktionen haben dieses Schlagwort.}}",
     "delete-description": "Das Schlagwort wird von allen Transaktionen Ihres Haushalts entfernt. Die Transaktionen selbst bleiben, wie sie sind."
   },
   "transactionSplit": {
@@ -177,6 +178,15 @@
       "load": "Die verknüpften Erstattungen konnten nicht geladen werden."
     }
   },
+  "transactionEditRefused": {
+    "above-original": "Der Betrag darf höchstens {amount} sein. Das ist der ursprüngliche Betrag.",
+    "loan-repayment": "Diese Transaktion ist eine Kreditrate, und die Änderung passt nicht dazu. Ändern Sie zuerst die Rate beim Kredit.",
+    "loan-repayment-other": "Diese Transaktion ist eine Kreditrate eines anderen Mitglieds, und die Änderung passt nicht dazu. Dieses Mitglied muss die Rate zuerst beim Kredit ändern.",
+    "loan-repayment-several": "Diese Transaktion zahlt mehrere Kredite ab, und die Änderung passt nicht zu den Raten. Ändern Sie zuerst die Raten bei den Krediten. Gehört ein Kredit einem anderen Mitglied, kann nur dieses Mitglied ihn ändern.",
+    "linked": "Mit dieser Transaktion ist in ihrer eigenen Währung eine Erstattung, eine Kreditrate oder eine geteilte Ausgabe verknüpft. Lösen Sie zuerst die Verknüpfung und geben Sie dann den belasteten Betrag ein.",
+    "changed": "Diese Transaktion wurde geändert oder gelöscht, seit Sie sie geöffnet haben. Schließen Sie sie und öffnen Sie sie erneut.",
+    "open-loan": "{count, plural, one {Kredit öffnen} other {Kredite öffnen}}"
+  },
   "ownDate": {
     "bank-date": "Datum der Bank: {date}",
     "use-bank-date": "Datum der Bank verwenden",
@@ -215,6 +225,7 @@
     "activity": "Mit der Transaktion der Bank abgeglichen",
     "activity-date": "Ihr eingetragenes Datum: {date}",
     "links": {
+      "transfer": "andere Umbuchung",
       "loan_repayment": "Kreditrate",
       "reimbursement": "Erstattung",
       "expense_group": "Ausgabengruppe",
@@ -284,6 +295,7 @@
     "delete-error": "Die Transaktionen konnten nicht gelöscht werden.",
     "select-page": "Alle Zeilen dieser Seite auswählen",
     "select-row": "Diese Transaktion auswählen",
+    "selected": "{count, plural, one {<strong>#</strong> ausgewählt} other {<strong>#</strong> ausgewählt}}",
     "page-selected": "{count, plural, one {Die # Transaktion auf dieser Seite ist ausgewählt.} other {Alle # Transaktionen auf dieser Seite sind ausgewählt.}}",
     "select-all-matching": "{count, plural, one {Die # passende Transaktion auswählen} other {Alle # passenden Transaktionen auswählen}}",
     "all-matching-selected": "{count, plural, one {Die # passende Transaktion ist ausgewählt} other {Alle # passenden Transaktionen sind ausgewählt}}",

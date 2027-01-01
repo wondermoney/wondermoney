@@ -64,12 +64,7 @@ async function renderScreen(state: React.ComponentProps<typeof AccountDetailScre
   return { view, back, retry, logout, edit }
 }
 
-jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: Record<string, unknown>; chartBounds: { bottom: number } }) => React.ReactNode }) =>
-    props.children({ points: { balance: [] }, chartBounds: { bottom: 0 } }),
-  Area: () => null,
-  Line: () => null,
-}))
+jest.mock('victory-native', () => ({ Area: () => null, CartesianChart: () => null, Line: () => null, Scatter: () => null }))
 
 describe('AccountDetailScreen', () => {
   it('shows the expected balance right under the bank\u2019s, in the same currency, and opens its entries', async () => {
@@ -481,6 +476,27 @@ describe('AccountDetailScreen', () => {
     expect(view.getByText('Rent')).toBeOnTheScreen()
     expect(view.getByLabelText(projected)).toBeOnTheScreen()
     expect(view.getByText('Not counted in reports')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['after the line itself failed to refresh', 'USD', { balanceStale: true }, {}, /^Balance growth$/],
+    ['in the chart’s currency', 'USD', {}, {}, /Balance growth, Today: \$950\.00, Projected balance, Mar 6, 2026: \$880\.00/],
+    ['in another currency than the chart', 'EUR', {}, {}, /^Balance growth$/],
+    ['after a failed refresh', 'USD', {}, { stale: true }, /^Balance growth$/],
+  ])('draws the forecast the low point reads: %s', async (_name, balanceCurrencyCode, line, forecast, name) => {
+    const day = (date: string, balance: number) => ({ x: new Date(`${date}T12:00:00`).getTime(), balance })
+    const points = [{ balance: 950, date: '2026-03-02' }, { balance: 880, date: '2026-03-06' }]
+    const { view } = await renderScreen({
+      status: 'loaded',
+      data: {
+        ...openBanking,
+        balance: { status: 'loaded', data: [day('2026-03-01', 1000), day('2026-03-02', 950)] },
+        balanceCurrencyCode,
+        ...line,
+        forecast: { status: 'loaded', series: { accountKey: 42, complete: true, currency: 'USD', lowPoint: points[1], openingBalance: 950, points, projected: [] }, ...forecast },
+      },
+    })
+    expect(within(view.getByTestId('account-balance-chart')).getByRole('image')).toHaveAccessibleName(name)
   })
 
   it('says the account cannot be projected yet instead of showing a zero', async () => {

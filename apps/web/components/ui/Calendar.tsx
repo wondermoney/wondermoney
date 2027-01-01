@@ -67,37 +67,40 @@ function Calendar({
       navLayout="after"
       startMonth={defaultStartMonth}
       endMonth={defaultEndMonth}
-      className={cn("p-3", className)}
+      // Below `lg` a day is 44px high, and 44px wide where seven of them fit; on
+      // the narrowest phones the columns shrink evenly and keep their height.
+      className={cn("min-w-0 p-2 lg:p-3", className)}
       classNames={{
-        months: "relative flex flex-col gap-4 sm:flex-row",
-        month: "flex flex-col gap-4",
-        month_caption: "flex h-8 items-center justify-center px-8",
+        months: "relative flex flex-col gap-4 md:flex-row",
+        month: "flex min-w-0 flex-col gap-4 md:flex-1",
+        month_caption: "flex h-11 items-center justify-center px-11 lg:h-8 lg:px-8",
         nav: "pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-1",
         button_next: cn(
-          "pointer-events-auto size-8 bg-transparent p-0 opacity-50 hover:opacity-100",
+          "pointer-events-auto inline-flex size-11 items-center justify-center bg-transparent p-0 opacity-50 hover:opacity-100 lg:size-8",
         ),
         button_previous: cn(
-          "pointer-events-auto size-8 bg-transparent p-0 opacity-50 hover:opacity-100",
+          "pointer-events-auto inline-flex size-11 items-center justify-center bg-transparent p-0 opacity-50 hover:opacity-100 lg:size-8",
         ),
+        // A narrow caption takes from the month; the year keeps its four digits.
         dropdowns:
-          "flex h-8 w-full items-center justify-center gap-2 text-sm font-medium",
+          "[&>:first-child]:min-w-0 [&>:nth-child(2)]:shrink-0 flex h-11 w-full items-center justify-center gap-1 text-sm font-medium lg:h-8 lg:gap-2",
         chevron: "",
-        months_dropdown: "min-w-[8.25rem]",
-        years_dropdown: "min-w-[6.5rem]",
+        months_dropdown: "w-36 lg:w-[8.25rem]",
+        years_dropdown: "w-18 lg:w-[6.5rem]",
         month_grid: "w-full border-collapse space-y-1",
         weekdays: "flex",
         weekday:
           "text-muted-foreground flex-1 rounded-md font-normal text-[0.8rem]",
-        week: "flex w-full mt-2",
+        week: "mt-1 flex w-full lg:mt-2",
         day: cn(
-          "relative flex-1 p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected].day-range-end)]:rounded-r-md",
+          "relative min-w-0 flex-1 p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected].day-range-end)]:rounded-r-md",
           props.mode === "range"
             ? "[&:has(>.day-range-end)]:rounded-r-md [&:has(>.day-range-start)]:rounded-l-md first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md"
             : "[&:has([aria-selected])]:rounded-md",
         ),
         day_button: cn(
           "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground",
-          "h-8 w-full p-0 font-normal aria-selected:opacity-100",
+          "h-11 w-full p-0 font-normal aria-selected:opacity-100 lg:h-8",
         ),
         range_start: "day-range-start",
         range_end: "day-range-end",
@@ -121,7 +124,7 @@ function Calendar({
           <span className="relative inline-flex items-center">
             <select
               className={cn(
-                "border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 hover:bg-accent h-8 cursor-pointer appearance-none rounded-md border py-0 pr-8 pl-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+                "border-input bg-background text-foreground focus-visible:border-ring focus-visible:ring-ring/50 hover:bg-accent h-11 max-w-full cursor-pointer appearance-none rounded-md border py-0 pr-6 pl-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 lg:h-8 lg:pr-8 lg:pl-3",
                 dropdownClassName,
               )}
               {...selectProps}
@@ -132,7 +135,7 @@ function Calendar({
                 </option>
               ))}
             </select>
-            <ChevronDown className="text-muted-foreground pointer-events-none absolute right-2 icon-control" />
+            <ChevronDown className="text-muted-foreground pointer-events-none absolute right-1 icon-control lg:right-2" />
           </span>
         ),
         Chevron: ({ className: iconClassName, orientation, ...props }) => {

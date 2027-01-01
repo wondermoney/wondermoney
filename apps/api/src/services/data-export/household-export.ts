@@ -590,9 +590,15 @@ class HouseholdExport {
 
   // --- transactions and what hangs off them ---
 
+  /**
+   * `source` says who set the category. The transaction's reason, which stays behind, decides where
+   * it names a person (their edit, or their merchant mapping) or a rule: a person who corrects a
+   * guess moves its row and leaves the guesser as its source.
+   */
   private async* transactionCategories() {
     const rows = paged(this.db, (after) => sql`
-      select atc.appuser_transaction_category_key as k, atc.transaction_key, atc.appuser_key, atc.category_key, atc.source
+      select atc.appuser_transaction_category_key as k, atc.transaction_key, atc.appuser_key, atc.category_key,
+        case when t.categorization_reason in ('user_edit', 'user_mapping') then 'user' when t.categorization_reason like 'rule:%' then 'rule' else atc.source end as source
       from appuser_transaction_category atc join "transaction" t on t.transaction_key = atc.transaction_key
       where atc.deleted_at is null and ${this.visibleTransaction('t')} ${limit(after, 'atc.appuser_transaction_category_key')}`);
     for await (const row of rows) {
@@ -647,6 +653,7 @@ class HouseholdExport {
         statementDateOverride: str(row['statement_date_override']),
         status: str(row['status']),
         // Only references the member can see: a counterpart on a hidden account reads as none.
+        manualTransferRole: this.transactions.has(row['transfer_counterpart_key']) ? str(row['manual_transfer_role']) : null,
         transferCounterpartId: this.transactions.get(row['transfer_counterpart_key']),
         transferDestinationAccountId: this.accounts.get(row['transfer_destination_account_key']),
         transferDestinationGoalId: this.goals.get(row['transfer_destination_goal_key']),
@@ -670,7 +677,7 @@ class HouseholdExport {
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,
         t.appuser_settlement_amount::text as appuser_settlement_amount, ac.code as appuser_currency, t.appuser_currency_exchange_rate::text as appuser_currency_exchange_rate,
         t.fx_status, t.settlement_basis, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
-        t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
+        t.manual_transfer_role, t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
         ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,
         ${sql.raw(tsx('t.created_at'))} as created_at
@@ -981,7 +988,7 @@ class HouseholdExport {
 
   private async* budgetCategories() {
     const rows = paged(this.db, (after) => sql`
-      select btc.budget_template_category_key as k, btc.budget_key, btc.category_key, btc.year, btc.month, btc.amount_budgeted::text as amount_budgeted, btc.recurrency, btc.rollover_enabled,
+      select btc.budget_template_category_key as k, btc.budget_key, btc.category_key, btc.year, btc.month, btc.adjustment::text as adjustment, btc.amount_budgeted::text as amount_budgeted, btc.recurrency, btc.rollover_enabled,
         coalesce((select array_agg(l.account_account_key order by l.account_account_key) from budget_template_category_accounts l
           where l.budget_template_category_budget_template_category_key = btc.budget_template_category_key), '{}') as account_keys
       from budget_template_category btc
@@ -992,6 +999,7 @@ class HouseholdExport {
       yield {
         // Only the member's visible accounts: a line limited to the other member's private account keeps its amount but not the account.
         accountIds: numberList(row['account_keys']).map((key) => this.accounts.get(key)).filter((value) => value !== null),
+        adjustment: dec(row['adjustment']),
         amount: dec(row['amount_budgeted']),
         budgetId: this.budgets.get(row['budget_key']),
         categoryId,
@@ -1012,11 +1020,11 @@ class HouseholdExport {
 
   private async* budgetJson() {
     const rows = await rowsOf(this.db, sql`
-      select b.budget_key, b.name, b.description, b.num_adults, b.num_dependents, b.period_start_day, b.rollover_carries_overspend, b.appuser_key, b.owner_appuser_key, c.code as currency
+      select b.budget_key, b.name, b.description, b.num_adults, b.num_dependents, b.period_start_day, b.rollover_carries_overspend, b.counts_goals, b.appuser_key, b.owner_appuser_key, c.code as currency
       from budget b left join currency c on c.currency_key = b.currency_key
       where b.budget_key = any(${this.budgets.keys()}) order by b.budget_key`);
     for (const row of rows) {
-      yield { currency: str(row['currency']), description: str(row['description']), id: this.budgets.get(row['budget_key']), memberId: this.members.get(row['appuser_key']), name: str(row['name']), numAdults: int(row['num_adults']), numDependents: int(row['num_dependents']), ownerMemberId: this.members.get(row['owner_appuser_key']), periodStartDay: int(row['period_start_day']), rolloverCarriesOverspend: bool(row['rollover_carries_overspend']) };
+      yield { countsGoals: bool(row['counts_goals']), currency: str(row['currency']), description: str(row['description']), id: this.budgets.get(row['budget_key']), memberId: this.members.get(row['appuser_key']), name: str(row['name']), numAdults: int(row['num_adults']), numDependents: int(row['num_dependents']), ownerMemberId: this.members.get(row['owner_appuser_key']), periodStartDay: int(row['period_start_day']), rolloverCarriesOverspend: bool(row['rollover_carries_overspend']) };
     }
   }
 

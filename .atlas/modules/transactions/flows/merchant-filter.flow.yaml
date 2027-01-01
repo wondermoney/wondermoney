@@ -1,0 +1,10 @@
+name: merchant-filter
+title: Filter transactions by merchant and share the address
+steps:
+  - on: app
+    open: /en/accounts/transactions?merchant=contin
+    do:
+      - wait: { for: Continente, timeout: 30000 }
+      - wait: { ms: 1400 }
+    screen: merchant-results
+    landmarks: [Continente, contin]

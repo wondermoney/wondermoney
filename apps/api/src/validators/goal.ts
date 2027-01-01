@@ -125,9 +125,37 @@ export const listGoalsRequestSchema = z.object({
   }),
 });
 
+const currencyCodeSchema = z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes are three capital letters');
+/** Apps released before it send none. */
+const goalAmountCurrencySchema = currencyCodeSchema.optional()
+  .describe('The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in.');
+
+/**
+ * One line: a pasted tab or line break becomes a space, as does a NUL, which Postgres refuses. Marks
+ * that turn the direction of text are dropped: a number copied on a phone has them, and they can make
+ * a note read as something else.
+ */
+const goalMoneyNoteSchema = z.string()
+  .overwrite((note) => note.replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim())
+  .max(200)
+  .nullable()
+  .optional()
+  // One with nothing to see (spaces, zero-width characters) is no note.
+  .transform((note) => (note && /[^\p{Default_Ignorable_Code_Point}\p{Cf}\p{Z}]/u.test(note) ? note : undefined))
+  .describe('What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty, without a visible character or null is no note.');
+
+export const availableToAssignRequestSchema = z.object({
+  query: z.object({
+    currency: currencyCodeSchema.optional()
+      .describe('Answer in this currency instead of the reader’s: money is assigned to a goal in the goal’s own.'),
+  }),
+});
+
 export const assignGoalMoneyRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
+    currency: goalAmountCurrencySchema,
+    note: goalMoneyNoteSchema,
   }).strict(),
   params: z.object({
     goalKey: positiveKeySchema,
@@ -137,6 +165,8 @@ export const assignGoalMoneyRequestSchema = z.object({
 export const moveGoalMoneyOutRequestSchema = z.object({
   body: z.object({
     amount: positiveFiniteFourDecimalMoneySchema,
+    currency: goalAmountCurrencySchema,
+    note: goalMoneyNoteSchema,
   }).strict(),
   params: z.object({
     goalKey: positiveKeySchema,

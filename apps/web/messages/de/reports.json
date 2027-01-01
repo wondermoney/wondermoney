@@ -185,7 +185,7 @@
         "aboveNormal": "mehr als üblich",
         "belowNormal": "weniger als üblich",
         "nearNormal": "etwa wie üblich",
-        "hoverHint": "Zeigen Sie auf eine Kachel oder nutzen Sie die Tabelle, um Ausgaben, üblichen Wert und Abweichung zu sehen.",
+        "hoverHint": "Wählen Sie eine Kachel, um die Transaktionen dahinter zu sehen. Die Tabelle darunter zeigt Ausgaben, üblichen Wert und Abweichung.",
         "tableCaption": "Ausgaben nach Kategorie im {month}, verglichen mit denselben Tagen der drei Monate davor.",
         "subcategoryOf": "Unterkategorie von {parent}",
         "viewTransactions": "Transaktionen hinter diesem Betrag ansehen",
@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Schätzung der portugiesischen Steuer auf Investments",
-  "portfolio-tax-description": "Wählen Sie 2026 und laden Sie diese Verkäufe herunter. Öffnen Sie dann den Steuerrechner und wählen Sie die Datei aus. Prüfen Sie in jeder Zeile Kaufpositionen, Datumsangaben, Gebühren und die damaligen Umrechnungen in Euro. Die Datei enthält private Finanzdaten.",
+  "portfolio-tax-description": "Wählen Sie {years} und laden Sie diese Verkäufe herunter. Öffnen Sie dann den Steuerrechner und wählen Sie die Datei aus. Prüfen Sie in jeder Zeile Kaufpositionen, Datumsangaben, Gebühren und die damaligen Umrechnungen in Euro. Die Datei enthält private Finanzdaten.",
   "portfolio-tax-download": "Verkäufe für die Schätzung herunterladen",
   "portfolio-tax-open": "Steuerrechner öffnen und Datei prüfen",
-  "portfolio-tax-year": "Wählen Sie 2026 mit 1 bis 500 Verkäufen. Andere Jahre deckt der Steuerrechner derzeit nicht ab."
+  "portfolio-tax-year": "Wählen Sie {years} mit 1 bis 500 Verkäufen. Andere Jahre deckt der Steuerrechner derzeit nicht ab."
 }

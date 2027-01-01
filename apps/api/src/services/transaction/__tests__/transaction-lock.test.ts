@@ -456,7 +456,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
       await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { appuserCurrencyBalance: 100, balance: 100 });
       const currencyKey = household.currency.currencyKey;
       const { goalKey } = await new GoalService(db.em()).createGoal({ ...actorOf(household), currencyKey, name: 'Trip', targetAmount: 100 });
-      await new GoalService(db.em()).assignMoneyToGoal({ ...actorOf(household), amount: 2, currencyKey, goalKey });
+      await new GoalService(db.em()).assignMoneyToGoal({ ...actorOf(household), amount: 2, goalKey });
       const fund = (transactionKey: number) => new GoalService(db.em()).fundTransactionFromGoal({ ...actorOf(household), amount: 1, goalKey, transactionKey });
       await fund(paid!);
 
@@ -476,7 +476,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
       await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { appuserCurrencyBalance: 100, balance: 100 });
       const currencyKey = household.currency.currencyKey;
       const { goalKey } = await new GoalService(db.em()).createGoal({ ...actorOf(household), currencyKey, name: 'Trip', targetAmount: 100 });
-      await new GoalService(db.em()).assignMoneyToGoal({ ...actorOf(household), amount: 1, currencyKey, goalKey });
+      await new GoalService(db.em()).assignMoneyToGoal({ ...actorOf(household), amount: 1, goalKey });
       await new GoalService(db.em()).fundTransactionFromGoal({ ...actorOf(household), amount: 1, goalKey, transactionKey: paid! });
 
       const archiving = db.em();

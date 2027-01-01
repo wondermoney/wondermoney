@@ -27,17 +27,17 @@ describe('monthly contribution', () => {
     expect(offer([{ ...high, type: 'debt_paydown' }, goal])?.goalKey).toBe(3);
   });
 
-  it('rounds down at the currency precision without losing a cent to floating point subtraction', () => {
+  it('rounds what is needed up and what there is down, at the currency precision', () => {
     expect(offer([{ ...goal, summary: { ...summary, monthlyShortfall: 1.2 - 1.1 } }])?.amount).toBe(0.1);
-    expect(offer([{ ...goal, currencyCode: 'JPY' }], capacity, 'JPY')?.amount).toBe(39);
+    expect(offer([{ ...goal, currencyCode: 'JPY' }], capacity, 'JPY')?.amount).toBe(40);
     expect(offer([{ ...goal, currencyCode: 'KWD' }], { ...capacity, availableToAssign: 1.2349 }, 'KWD')?.amount).toBe(1.234);
     expect(offer([goal], { ...capacity, availableToAssign: 0.0099 })).toBeNull();
   });
 
   it.each([
-    ['EUR', { available: 3503.16, remaining: 8000.12, monthly: 4000.98 }],
-    ['JPY', { available: 3503, remaining: 8000, monthly: 4000 }],
-    ['KWD', { available: 3503.166, remaining: 8000.123, monthly: 4000.987 }],
+    ['EUR', { available: 3503.16, remaining: 8000.13, monthly: 4000.99 }],
+    ['JPY', { available: 3503, remaining: 8001, monthly: 4001 }],
+    ['KWD', { available: 3503.166, remaining: 8000.124, monthly: 4000.988 }],
   ])('shows no figure past the decimals of %s and offers the lowest one shown', (currency, shown) => {
     const result = offer([{ ...goal, currencyCode: currency, targetAmount: 9000, summary: { ...summary, remainingToTarget: 8000.1234, monthlyShortfall: 4000.9876 } }], { ...capacity, availableToAssign: 3503.1668 }, currency);
     expect(result).toMatchObject({ ...shown, amount: shown.available });
@@ -54,6 +54,8 @@ describe('monthly contribution', () => {
     for (const patch of [{ type: 'debt_paydown' }, { type: undefined }, { priority: undefined }, { currencyCode: 'USD' }, { summary: undefined }]) {
       expect(goalContribution([{ ...goal, ...patch }], capacity, 'EUR')).toBeNull();
     }
+    // A debt its payment never pays off is behind with nothing missing this month.
+    expect(goalContribution([{ ...goal, type: 'debt_paydown', summary: { ...summary, monthlyShortfall: null, requiredMonthlyContribution: null } }], capacity, 'EUR')).toBeNull();
     for (const patch of [{ status: 'funded' }, { monthlyShortfall: null }, { requiredMonthlyContribution: null },
       { assignedThisMonth: NaN }, { progressPercentage: 100 }, { monthlyShortfall: 0 }, { remainingToTarget: 0 }]) {
       expect(goalContribution([{ ...goal, summary: { ...summary, ...patch } }], capacity, 'EUR')).toBeNull();

@@ -32,6 +32,9 @@ const server = vi.hoisted(() => ({
   connectionsFailed: false,
   migrationReview: null as LegacyBankMigrationReview | null,
   search: "",
+  syncOpen: false,
+  viewer: false,
+  householdLoading: false,
   post: vi.fn(),
   toastSuccess: vi.fn(),
   push: vi.fn(),
@@ -76,10 +79,19 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/settings",
   useRouter: () => ({ push: server.push, refresh: () => {}, replace: () => {} }),
 }));
-// The Enable Banking dialog is not part of these flows; the manual-account one is read for where
-// it leads once the account exists.
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: server.viewer,
+    canWrite: !server.viewer && !server.householdLoading,
+  }),
+}));
+// The Enable Banking dialog has its own tests, so only whether it opens is read here; the
+// manual-account one is read for where it leads once the account exists.
 vi.mock("@/components/account/AccountCreateSyncModal", () => ({
-  default: () => null,
+  default: ({ isOpen }: { isOpen: boolean }) => {
+    server.syncOpen = isOpen;
+    return null;
+  },
 }));
 vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
   default: (props: NonNullable<typeof server.offline>) => {
@@ -112,6 +124,9 @@ afterEach(() => {
   server.connectionsFailed = false;
   server.migrationReview = null;
   server.search = "";
+  server.syncOpen = false;
+  server.viewer = false;
+  server.householdLoading = false;
   server.post.mockReset();
   server.toastSuccess.mockReset();
   server.push.mockReset();
@@ -151,9 +166,14 @@ function AccountsProbe() {
   return null;
 }
 
-function renderSettings() {
+function renderSettings(
+  bankSyncProviders: ("enable_banking" | "simplefin")[] = [
+    "enable_banking",
+    "simplefin",
+  ],
+) {
   const client = queryClientWithInstance(
-    instanceFeatures({ bankSyncProviders: ["enable_banking", "simplefin"] }),
+    instanceFeatures({ bankSyncProviders }),
   );
   client.setQueryData(profileQueryKey, { bankSyncCredentials: "instance" });
   render(
@@ -263,6 +283,57 @@ test("connecting SimpleFIN from an empty Settings page finishes, and the account
   await waitFor(() =>
     assert.equal(server.accountsFetches, readsBeforeFirstSync + 1),
   );
+});
+
+const connectBank = () =>
+  screen.queryByRole("button", { name: enCommon["connect-a-bank"] });
+
+test("with a bank connected, another one starts the same bank dialog", async () => {
+  server.connections = [simplefin()];
+  renderSettings();
+  await screen.findByText("Example Credit Union");
+  assert.equal(server.syncOpen, false);
+
+  await userEvent.click(connectBank()!);
+  assert.equal(server.syncOpen, true);
+});
+
+test("a server with only SimpleFIN offers SimpleFIN alone", async () => {
+  server.connections = [simplefin()];
+  renderSettings(["simplefin"]);
+  await screen.findByText("Example Credit Union");
+
+  assert.equal(connectBank(), null);
+  assert.ok(screen.getByRole("button", { name: m.connect }));
+});
+
+test.each([
+  ["with a bank connected", [simplefin()], "Example Credit Union"],
+  ["with nothing connected", [], enCommon["no-connections"]],
+])("a household viewer is offered no new connection, %s", async (_label, connections, shown) => {
+  server.viewer = true;
+  server.connections = connections;
+  renderSettings();
+  await screen.findByText(shown);
+
+  assert.equal(connectBank(), null);
+  assert.equal(screen.queryByRole("button", { name: m.connect }), null);
+  assert.equal(
+    screen.queryByRole("button", { name: enCommon["add-account"] }),
+    null,
+  );
+  assert.equal(screen.queryByRole("button", { name: m.disconnect }), null);
+});
+
+test("while the household loads, its connections show without anything to change", async () => {
+  server.householdLoading = true;
+  server.connections = [simplefin()];
+  renderSettings();
+  await screen.findByText("Example Credit Union");
+
+  assert.equal(connectBank(), null);
+  assert.equal(screen.queryByRole("button", { name: m.connect }), null);
+  assert.equal(screen.queryByRole("button", { name: m.disconnect }), null);
 });
 
 test("an account added by hand from an empty Settings page opens on its own page", async () => {

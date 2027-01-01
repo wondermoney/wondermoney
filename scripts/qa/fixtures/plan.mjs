@@ -6,6 +6,8 @@ import { spendingPlan } from './spending.mjs'
 export const fixtures = {
   owner: { accountKey: 7 },
   imports: { accountKey: 7 },
+  calculator: { accountKey: 7 },
+  sales: { accountKey: 7, sales: true },
   anon: {},
   mfa: {},
   viewer: { role: 'viewer', accountKey: 7 },
@@ -27,6 +29,8 @@ export const fixtures = {
   wizarddesk: { tips: true, accountKey: 11, portfolioKey: 13 },
   wizardphone: { tips: true, accountKey: 12, portfolioKey: 14 },
   spend: { balance: 1000, spendingGoal: true },
+  assistant: { balance: 1000, assistant: true },
+  dividends: { dividends: true, separatePhone: true },
   'spending-checklist': { balance: 1696, everyday: true },
   'spending-answer': { balance: 1696, everyday: true, preview: true, separatePhone: true },
   'spending-week': { balance: 1696, everyday: true, preview: true, separatePhone: true, review: 'ready' },
@@ -43,10 +47,15 @@ export const fixtures = {
   'waiting-key': {},
   monthly: { balance: 1000 },
   overrun: { balance: 1000 },
+  'budget-move': { balance: 1000 },
+  'budget-adjustment': { balance: 1000 },
+  'budget-starting-balance': { balance: 1000 },
   contribution: { balance: 1000 },
+  'budget-goals': { balance: 1000 },
   unavailable: { balance: 1000, accountKey: 42, unavailableSince: '2026-12-01T12:00:00.000Z' },
   shortfall: { balance: 35, accountKey: 42 },
   'changed-charge': { balance: 1000 },
+  'transfer-edited': { balance: 1000, separatePhone: true },
   candidate: { balance: 1000 },
 }
 
@@ -96,7 +105,7 @@ export function fixtureEnvironment(env) {
 // UTC date arithmetic keeps the two full months and the forecast independent
 // of the operator's time zone, the number of days in February and year rollover.
 export function moneyPlan(fixture, now) {
-  if (fixture === 'overrun') return overrunPlan(now)
+  if (fixture === 'overrun' || fixture === 'budget-move') return overrunPlan(now, fixture === 'budget-move')
   const year = now.getUTCFullYear()
   const month = now.getUTCMonth()
   const day = (offset) => new Date(Date.UTC(year, month, now.getUTCDate() + offset))
@@ -116,12 +125,51 @@ export function moneyPlan(fixture, now) {
       lines: [{ year, month: month + 1, amountBudgeted: 100, recurrency: 'MONTHLY' }],
     }
   }
+  if (fixture === 'budget-goals') {
+    // The month budget counts the goal, and the second household budget is what makes it a choice.
+    return {
+      entries,
+      bills,
+      opened: day(0),
+      budget: { name: 'Everyday plan', periodStartDay: 1, countsGoals: true },
+      income: { name: 'Salary', amount: 1800 },
+      lines: [{ year, month: month + 1, amountBudgeted: 300, recurrency: 'MONTHLY' }],
+      otherBudget: { name: 'Holiday plan', periodStartDay: 1 },
+    }
+  }
+  if (fixture === 'budget-adjustment' || fixture === 'budget-starting-balance') {
+    // One category, so its menu is the only one on the page. Rollover is what the starting one turns on.
+    const adjusted = fixture === 'budget-adjustment'
+    const plan = { amountBudgeted: 50, recurrency: 'MONTHLY', rolloverEnabled: adjusted }
+    const next = prior(-1, 1)
+    return {
+      entries,
+      bills,
+      opened: day(0),
+      budget: { name: 'Rolling plan', periodStartDay: 1 },
+      lines: [
+        { ...plan, year, month: month + 1, adjustment: adjusted ? 400 : null },
+        // The month that what is left carries into.
+        { ...plan, year: next.getUTCFullYear(), month: next.getUTCMonth() + 1 },
+      ],
+    }
+  }
+  if (fixture === 'contribution') {
+    // The only budget counts goals, so what its category holds shows beside the money for the goal.
+    return {
+      entries,
+      bills,
+      opened: day(0),
+      budget: { name: 'Rolling plan', periodStartDay: 1 },
+      lines: [{ year, month: month + 1, amountBudgeted: 50, recurrency: 'MONTHLY', adjustment: 300 }],
+    }
+  }
   if (fixture === 'monthly') {
     for (const months of [2, 1]) {
       entries.push(entry(prior(months, 5), 1800, 'Salary'))
       entries.push(entry(prior(months, 12), months === 2 ? -900 : -750, 'Rent'))
     }
-  } else if (fixtures[fixture]?.visitAgeMs || fixture === 'spend') {
+  } else if (fixtures[fixture]?.visitAgeMs || fixtures[fixture]?.assistant || fixture === 'spend') {
     entries.push(entry(day(0), -30, 'Corner shop', fixture === 'spend'))
   } else if (fixture === 'shortfall') {
     for (const [offset, name] of ['Water', 'Power', 'Phone', 'Transit', 'Later bill'].entries())

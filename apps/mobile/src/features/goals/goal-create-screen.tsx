@@ -1,3 +1,4 @@
+import { smallestAmount } from '@wondermoney/shared/budget-recurrence'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, StyleSheet, View } from 'react-native'
@@ -5,23 +6,28 @@ import { BackHandler, StyleSheet, View } from 'react-native'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { DateField, formatIsoDate } from '@/components/ui/date-field'
+import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
-import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { usePalette } from '@/theme/use-palette'
 
-import { goalCreateWriteSchema, invalidGoalCreateFields, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalCreateWrite } from './goals-contract'
+import { goalCreateFitsCurrency, goalCreateWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalCreateWrite } from './goals-contract'
+import { tomorrow } from './goal-date'
+import { GoalPriorityField, priorityLabel } from './goal-priority-field'
 import type { GoalCreateFailure } from './use-create-goal'
 
 
 export type GoalCreateScreenProps = Readonly<{
+  /** The person's own currency, which the goal is kept in; undefined until it is known, and until then no decimals are judged. */
+  currencyCode: string | undefined
   pending: boolean
   failure: GoalCreateFailure | null
   unknownPayload: Readonly<GoalCreateWrite> | null
@@ -29,17 +35,13 @@ export type GoalCreateScreenProps = Readonly<{
   goalsRefreshFailed: boolean
   confirmedGoalId: number | null
   detailState: 'idle' | 'loading' | 'unavailable'
+  /** Something differs from what the form opened with. A goal that is or may be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onSubmit: (payload: GoalCreateWrite) => Promise<void>
   onRefreshGoals: () => Promise<void>
   onRetryDetails: () => Promise<void>
 }>
-
-/** The earliest target date the API accepts: goals are dated in the future. */
-function tomorrow(): string {
-  const now = new Date()
-  return formatIsoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
-}
 
 /**
  * Create goal, as a calm-structure flow: the form bar (close, save), the
@@ -52,13 +54,28 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [name, setName] = useState(props.unknownPayload?.name ?? '')
-  const [target, setTarget] = useState(props.unknownPayload ? formatNumberInput(props.unknownPayload.targetAmount, locale) : '')
+  const previous = props.unknownPayload
+  const previousDebt = previous?.type === 'debt_paydown' ? previous : null
+  const [type, setType] = useState<'save_up' | 'debt_paydown'>(previous?.type ?? 'save_up')
+  const debt = type === 'debt_paydown'
+  const [priority, setPriority] = useState(previous?.priority ?? 0)
+  const [target, setTarget] = useState(previous && previous.type !== 'debt_paydown' ? formatNumberInput(previous.targetAmount, locale) : '')
+  const [balance, setBalance] = useState(previousDebt ? formatNumberInput(previousDebt.currentBalance, locale) : '')
+  const [rate, setRate] = useState(previousDebt ? formatNumberInput(previousDebt.annualInterestRatePercent, locale) : '')
+  const [minimum, setMinimum] = useState(previousDebt ? formatNumberInput(previousDebt.minimumPayment, locale) : '')
+  const [extra, setExtra] = useState(previousDebt?.extraPayment ? formatNumberInput(previousDebt.extraPayment, locale) : '')
   const [description, setDescription] = useState(props.unknownPayload?.description ?? '')
-  const [monthly, setMonthly] = useState(props.unknownPayload?.monthlyContributionTarget ? formatNumberInput(props.unknownPayload.monthlyContributionTarget, locale) : '')
+  const [monthly, setMonthly] = useState(previous?.type !== 'debt_paydown' && previous?.monthlyContributionTarget ? formatNumberInput(previous.monthlyContributionTarget, locale) : '')
   const [targetDate, setTargetDate] = useState(props.unknownPayload?.targetDate?.slice(0, 10) ?? '')
   const [reviewed, setReviewed] = useState<Readonly<GoalCreateWrite> | null>(props.unknownPayload)
+  // Back at the form, the message answers a goal that is being changed: reviewing that one starts at its top.
+  const [edited, setEdited] = useState(false)
   const unknown = props.unknownPayload !== null
-  const effectiveReviewed = props.unknownPayload ?? reviewed
+  const changed = useChangedSinceOpening([name, type, priority, target, balance, rate, minimum, extra, description, monthly, targetDate])
+  useReportDirty(changed && !unknown && props.confirmedGoalId === null, props.onDirtyChange)
+  // The currency can arrive after the review was opened: an amount it has no decimals for goes back to the form.
+  const fits = reviewed === null || props.currencyCode === undefined || goalCreateFitsCurrency(reviewed, props.currencyCode)
+  const effectiveReviewed = props.unknownPayload ?? (fits ? reviewed : null)
 
   useEffect(() => {
     if (!props.pending) return
@@ -66,34 +83,36 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
     return () => subscription.remove()
   }, [props.pending])
 
-  const targetAmountValue = parseLocalizedGoalMoney(target, locale)
-  const monthlyAmount = monthly.trim() ? parseLocalizedGoalMoney(monthly, locale) : undefined
-  const targetDateValue = targetDate.trim() ? parseGoalTargetDate(targetDate) : undefined
-  const candidate = {
+  const currency = props.currencyCode
+  const parsed = goalCreateWriteSchema.safeParse({
     name,
-    targetAmount: targetAmountValue,
     ...(description.length ? { description } : {}),
-    ...(monthlyAmount === undefined ? {} : { monthlyContributionTarget: monthlyAmount }),
-    ...(targetDateValue === undefined ? {} : { targetDate: targetDateValue }),
-  }
-  // Re-derived on every render so an error clears the moment it's fixed. A
-  // field not filled yet only keeps the ✓ disabled; an error shows for what
-  // was entered and is wrong.
-  const invalid = invalidGoalCreateFields({ name, targetAmount: targetAmountValue, monthlyRaw: monthly, monthlyAmount, targetDateRaw: targetDate, targetDate: targetDateValue, candidate })
-  const ready = invalid.size === 0
-  const nameError = invalid.has('name') && name.length > 0 ? t('goalCreate.fieldErrors.name') : null
-  const targetError = invalid.has('target') && target.trim() !== '' ? t('goalCreate.fieldErrors.target') : null
-  const monthlyError = invalid.has('monthly') ? t('goalCreate.fieldErrors.monthly') : null
-  const dateError = invalid.has('date') ? t('goalCreate.fieldErrors.date') : undefined
+    ...(priority ? { priority } : {}),
+    ...(targetDate.trim() ? { targetDate: parseGoalTargetDate(targetDate) } : {}),
+    ...(debt ? {
+      type,
+      currentBalance: parseLocalizedGoalMoney(balance, locale, currency),
+      annualInterestRatePercent: parseDebtInput('annualInterestRatePercent', rate, locale),
+      minimumPayment: parseLocalizedGoalMoney(minimum, locale, currency),
+      ...(extra.trim() ? { extraPayment: parseDebtInput('extraPayment', extra, locale, currency) } : {}),
+    } : {
+      targetAmount: parseLocalizedGoalMoney(target, locale, currency),
+      ...(monthly.trim() ? { monthlyContributionTarget: parseLocalizedGoalMoney(monthly, locale, currency) } : {}),
+    }),
+  })
+  const invalid = (field: string) => parsed.error?.issues.some(issue => issue.path[0] === field)
+  const ready = parsed.success
+  const nameError = invalid('name') && name.length > 0 ? t('goalCreate.fieldErrors.name') : null
+  const smallestUnit = currency === undefined ? null : formatMoneyForDisplay(smallestAmount(currency), { locale, currency }, false)
+  const targetError = smallestUnit && invalid(debt ? 'currentBalance' : 'targetAmount') && (debt ? balance : target).trim() ? t('goalCreate.fieldErrors.target', { amount: smallestUnit }) : null
+  const monthlyError = smallestUnit && invalid(debt ? 'minimumPayment' : 'monthlyContributionTarget') && (!debt || minimum.trim()) ? t('goalCreate.fieldErrors.monthly', { amount: smallestUnit }) : null
+  const dateError = invalid('targetDate') ? t('goalCreate.fieldErrors.date') : undefined
 
   const stageReview = () => {
-    if (!ready) return
-    const result = goalCreateWriteSchema.safeParse(candidate)
-    if (!result.success) return
-    setReviewed(Object.freeze(result.data))
+    if (parsed.success) setReviewed(Object.freeze(parsed.data))
   }
 
-  const amount = (value: number) => formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 4 })
+  const amount = (value: number) => formatMoney(value, currency === undefined ? { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 4 } : { locale, currency })
   const date = effectiveReviewed?.targetDate ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(effectiveReviewed.targetDate)) : null
   const confirming = effectiveReviewed !== null && !unknown && props.confirmedGoalId === null
 
@@ -103,7 +122,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
         closeDisabled={props.pending}
         closeLabel={t('common.close')}
         onClose={props.onBack}
-        onSave={!effectiveReviewed ? stageReview : confirming ? () => void props.onSubmit(effectiveReviewed) : undefined}
+        onSave={!effectiveReviewed ? stageReview : confirming ? () => { setEdited(false); void props.onSubmit(effectiveReviewed) } : undefined}
         saveDisabled={!effectiveReviewed ? !ready : props.pending}
         next={!effectiveReviewed}
         saveLabel={!effectiveReviewed ? t('goalCreate.review') : props.pending ? t('goalCreate.creating') : t('goalCreate.confirm')}
@@ -115,17 +134,21 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
           {!effectiveReviewed ? (
             <View style={styles.form}>
               <AmountEntry
-                accessibilityLabel={t('goalCreate.target')}
-                caption={t('goalCreate.currencyTitle')}
-                currency={null}
+                accessibilityLabel={t(debt ? 'goalCreate.currentBalance' : 'goalCreate.target')}
+                caption={t(debt ? 'goalCreate.currentBalance' : 'goalCreate.target')}
+                currency={currency ?? null}
                 error={targetError}
                 locale={locale}
-                onChangeText={setTarget}
-                value={target}
+                onChangeText={debt ? setBalance : setTarget}
+                value={debt ? balance : target}
               />
               <FormGroup>
+                <FormSelectRow key="type" testID="goal-create-type" placeholder={t('goalCreate.notSet')} label={t('goalCreate.type')} value={type} onChange={setType} options={(['save_up', 'debt_paydown'] as const).map(value => ({ value, label: t(value === 'debt_paydown' ? 'goals.typeDebt' : 'goals.typeSaveUp') }))} />
                 <FormTextRow key="name" autoCapitalize="sentences" error={nameError} label={t('goalCreate.name')} maxLength={100} onChangeText={setName} value={name} />
-                <FormTextRow key="monthly" error={monthlyError} keyboardType="decimal-pad" label={t('goalCreate.monthly')} onChangeText={setMonthly} placeholder={t('goalCreate.optional')} value={monthly} />
+                <GoalPriorityField key="priority" value={priority} onChange={setPriority} />
+                {debt ? <FormTextRow key="rate" label={t('goalCreate.annualInterestRatePercent')} keyboardType="decimal-pad" error={invalid('annualInterestRatePercent') && rate.trim() ? t('goalCreate.rateError') : null} onChangeText={setRate} value={rate} /> : null}
+                {debt ? <FormTextRow key="minimum" label={t('goalCreate.minimumPayment')} keyboardType="decimal-pad" error={monthlyError} onChangeText={setMinimum} value={minimum} /> : <FormTextRow key="monthly" error={monthlyError} keyboardType="decimal-pad" label={t('goalCreate.monthly')} onChangeText={setMonthly} placeholder={t('goalCreate.optional')} value={monthly} />}
+                {debt ? <FormTextRow key="extra" label={t('goalCreate.extraPayment')} keyboardType="decimal-pad" placeholder={t('goalCreate.optional')} error={smallestUnit && invalid('extraPayment') ? t('goalCreate.extraError', { amount: smallestUnit }) : null} onChangeText={setExtra} value={extra} /> : null}
                 <DateField key="date" appearance="row" error={dateError} label={t('goalCreate.date')} minimumDate={tomorrow()} onChange={(value) => setTargetDate(value ?? '')} optional value={targetDate || null} />
                 <FormTextRow key="description" label={t('goalCreate.description')} maxLength={500} multiline onChangeText={setDescription} placeholder={t('goalCreate.optional')} value={description} />
               </FormGroup>
@@ -139,16 +162,25 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
               </View>
               <View style={[styles.reviewList, { borderColor: palette.border }]}>
                 <ReviewRow first label={t('goalCreate.name')} value={effectiveReviewed.name} />
-                <ReviewRow data label={t('goalCreate.target')} value={amount(effectiveReviewed.targetAmount)} />
+                <ReviewRow label={t('goalCreate.type')} value={t(effectiveReviewed.type === 'debt_paydown' ? 'goals.typeDebt' : 'goals.typeSaveUp')} />
+                <ReviewRow label={t('goalCreate.priority')} value={t(priorityLabel(effectiveReviewed.priority ?? 0))} />
+                {effectiveReviewed.type === 'debt_paydown' ? (
+                  <>
+                    <ReviewRow data label={t('goalCreate.currentBalance')} value={amount(effectiveReviewed.currentBalance)} />
+                    <ReviewRow data label={t('goalCreate.annualInterestRatePercent')} value={formatNumberInput(effectiveReviewed.annualInterestRatePercent, locale)} />
+                    <ReviewRow data label={t('goalCreate.minimumPayment')} value={amount(effectiveReviewed.minimumPayment)} />
+                    <ReviewRow data label={t('goalCreate.extraPayment')} value={amount(effectiveReviewed.extraPayment ?? 0)} />
+                  </>
+                ) : <ReviewRow data label={t('goalCreate.target')} value={amount(effectiveReviewed.targetAmount)} />}
                 <ReviewRow label={t('goalCreate.description')} value={effectiveReviewed.description || t('goalCreate.notSet')} />
-                <ReviewRow data={Boolean(effectiveReviewed.monthlyContributionTarget)} label={t('goalCreate.monthly')} value={effectiveReviewed.monthlyContributionTarget ? amount(effectiveReviewed.monthlyContributionTarget) : t('goalCreate.notSet')} />
+                {effectiveReviewed.type !== 'debt_paydown' ? <ReviewRow data={Boolean(effectiveReviewed.monthlyContributionTarget)} label={t('goalCreate.monthly')} value={effectiveReviewed.monthlyContributionTarget ? amount(effectiveReviewed.monthlyContributionTarget) : t('goalCreate.notSet')} /> : null}
                 <ReviewRow label={t('goalCreate.date')} value={date ?? t('goalCreate.notSet')} />
-                <ReviewRow label={t('goalCreate.currency')} value={t('goalCreate.profileCurrency')} />
+                <ReviewRow label={t('goalCreate.currency')} value={currency ?? t('goalCreate.profileCurrency')} />
               </View>
-              {props.failure && !unknown ? <Notice message={t(`goalCreate.failures.${props.failure}`)} tone="destructive" /> : null}
+              {props.failure && !unknown ? <Notice scrollIntoView={!edited} message={t(`goalCreate.failures.${props.failure}`)} tone="destructive" /> : null}
               {unknown ? (
                 <View style={styles.state}>
-                  <Notice message={t('goalCreate.unknownMessage')} title={t('goalCreate.unknownTitle')} tone="destructive" />
+                  <Notice scrollIntoView message={t('goalCreate.unknownMessage')} title={t('goalCreate.unknownTitle')} tone="destructive" />
                   <Text tone="muted" variant="meta">{props.refreshingGoals ? t('goalCreate.reconciling') : props.goalsRefreshFailed ? t('goalCreate.refreshFailed') : t('goalCreate.reviewGoals')}</Text>
                   <Text tone="muted" variant="meta">{t('goalCreate.noInference')}</Text>
                   <View style={styles.actions}>
@@ -175,7 +207,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                 </View>
               ) : (
                 <View style={styles.actions}>
-                  <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => setReviewed(null)} variant="secondary" />
+                  <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
                 </View>
               )}
             </View>

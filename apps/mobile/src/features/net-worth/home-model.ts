@@ -12,6 +12,7 @@ import type { EnableBankingCredential } from '@/features/banking/enable-banking-
 
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import type { NetWorthRowDto } from './net-worth-contract'
 
@@ -382,7 +383,7 @@ export function formatPercentagePoints(points: number, locale: string): string {
   const magnitude = Math.abs(points)
   let formatted: string
   try {
-    formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(magnitude)
+    formatted = formatNumber(magnitude, locale, { maximumFractionDigits: 1 })
   } catch {
     formatted = magnitude.toFixed(1)
   }
@@ -395,7 +396,7 @@ export function formatPercentagePoints(points: number, locale: string): string {
 export function formatSavingsRate(rate: number | null, locale: string): string {
   if (rate === null) return '—'
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(rate)
+    return formatNumber(rate, locale, { style: 'percent' })
   } catch {
     return `${Math.round(rate * 100)}%`
   }
@@ -457,44 +458,6 @@ export function formatAxisMonth(iso: string, locale: string): string {
     return new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(date)
   } catch {
     return iso.slice(0, 7)
-  }
-}
-
-/**
- * Each language's short thousands, millions and billions, largest first, as the web app's
- * `notation: 'compact'` writes them. German writes thousands out ("96.000 €") and Spanish counts
- * thousands of millions ("1400 M €"). The spaces don't break a line.
- */
-const COMPACT_UNITS: Readonly<Record<string, readonly (readonly [size: number, suffix: string])[]>> = {
-  en: [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']],
-  pt: [[1e9, '\u00a0mM'], [1e6, '\u00a0M'], [1e3, '\u00a0mil']],
-  es: [[1e6, '\u00a0M'], [1e3, '\u00a0mil']],
-  fr: [[1e9, '\u00a0Md'], [1e6, '\u00a0M'], [1e3, '\u00a0k']],
-  it: [[1e9, '\u00a0Mld'], [1e6, '\u00a0Mln'], [1e3, 'K']],
-  de: [[1e9, '\u00a0Mrd.'], [1e6, '\u00a0Mio.']],
-}
-
-/**
- * "€140K", "140 mil €": compact axis money. Built by hand rather than with
- * `notation: 'compact'`, which Hermes doesn't implement on every runtime: the
- * scaled number is formatted with its currency and the suffix goes straight
- * after the digits, wherever the locale puts the symbol. Two decimals when
- * needed: `chartScale` steps by two significant digits, so a line at 1.02M
- * would otherwise read 1M, unevenly far from its neighbours.
- */
-export function formatCompactMoney(value: number, currency: string, locale: string): string {
-  const units = COMPACT_UNITS[locale.split('-')[0]!] ?? COMPACT_UNITS.en!
-  const [divisor, suffix] = units.find(([size]) => Math.abs(value) >= size) ?? [1, '']
-  const scaled = Math.round((value / divisor) * 100) / 100
-  try {
-    const digits = [0, 1].find((places) => Number(scaled.toFixed(places)) === scaled) ?? 2
-    const options = { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: Math.abs(scaled) >= 1e4 }
-    const full = new Intl.NumberFormat(locale, { style: 'currency', currency, ...options }).format(scaled)
-    const number = new Intl.NumberFormat(locale, options).format(Math.abs(scaled))
-    const at = full.indexOf(number)
-    return at < 0 ? `${full}${suffix}` : `${full.slice(0, at + number.length)}${suffix}${full.slice(at + number.length)}`
-  } catch {
-    return `${scaled}${suffix}`
   }
 }
 

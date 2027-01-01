@@ -3,6 +3,14 @@ settings:
     - label: Personal information
       any:
         - Personal information
+    - label: First name
+      any:
+        - First name
+      profiles:
+        - desktop
+        - phone
+  notes:
+    - Web edits the name in place. Native opens its own form (profile-edit).
 settings-security:
   checks:
     - label: Change password
@@ -16,8 +24,16 @@ settings-privacy:
     - label: Analytics and crash reports
       any: [Analytics and crash reports]
       profiles: [ios, android]
+    - label: Hide AI features
+      any: [Hide AI features]
+    - label: Export your data
+      any: [Export your data]
+    - label: Delete account
+      any: [Delete account, Delete WonderMoney account]
   notes:
     - Web shows analytics controls only when telemetry is available. Native keeps the section even when no switch is available.
+    - Intended gap. Bank data sharing and Account visibility are links to other settings, on web only. Native reaches both from Bank connections and each account.
+    - Intended gap. Restoring from an export is on web only. Native says so beside the export, to the household's owner.
 settings-appearance:
   checks:
     - label: Language
@@ -29,6 +45,8 @@ settings-notifications:
     - label: Email notifications
       any:
         - Email notifications
+    - label: Pause all optional emails, before the emails it pauses
+      any: [Pause all optional emails]
 settings-household:
   checks:
     - label: Invite someone
@@ -41,17 +59,32 @@ settings-categories:
       any:
         - Add Category
         - Categories
+    - label: Counts as spending
+      any: [Counts as spending]
+  notes:
+    - Web switches every category on its row. On native the row of a category of your own opens its form, which has the switch.
+    - A household viewer sees the list on native without the switches, Create category or the forms.
 settings-rules:
   checks:
     - label: Create rule
       any:
         - Create rule
-        - Rules
+    - label: Search rules
+      any: [Search rules, Search by name]
+      profiles: [desktop, phone]
+  notes:
+    - Intended gap. Exporting and importing rules are on web only. Both work with files, and a phone has the same rules to switch, order and delete.
+    - Intended gap. The filter by category and the list of every country's ready-made rules are on web only. Native searches by name and offers the set that matches the person.
+    - Web orders rules by dragging or with arrows on the row. Native has Move up and Move down in the rule's menu. Neither offers it while a search is active.
+    - Native opens a rule holding something this app version doesn't know on web only, marked Edit on web. Its switch, order and deletion still work.
+    - A household viewer and the demo see the list on native without the switches, the menus, Create rule, applying or the ready-made rules.
 bank-connections:
   checks:
     - label: Bank connections
       any:
         - Bank connections
+  notes:
+    - With a bank connected, Connect a bank starts the existing connection flow. A viewer reads the connections and their history only.
 bank-provider:
   checks:
     - label: I already have a key
@@ -77,6 +110,49 @@ tags:
     - label: Add tag
       any:
         - Add tag
+  notes:
+    - The native screen is settings-tags. Both clients can add, rename, recolour and delete a tag. Before deleting one, both say how many of the person's transactions have it.
+settings-tags:
+  checks:
+    - label: Add tag
+      any: [Add tag]
+    - label: Edit and delete a tag
+      any: ["Edit Holiday"]
+    - label: Delete a tag
+      any: ["Delete Holiday"]
+  notes:
+    - Web adds a tag in a form under the list and edits in the row, with a colour picker. Native opens a sheet for both and takes the colour as text, as its category form does.
+    - Neither client says how many transactions a deletion changes. The API doesn't answer it.
+    - A household viewer sees the list on native without the buttons.
+tag-edit:
+  checks:
+    - label: Name
+      any: [Name]
+    - label: Colour
+      any: [Colour]
+rule-new:
+  checks:
+    - label: Conditions and actions
+      any: [Add condition]
+    - label: Save
+      any: [Save rule]
+  notes:
+    - Both editors have the same conditions and actions. Web suggests merchants while typing. Native takes the name, and the server finds the merchant.
+    - Web's preview lists 50 matches beside the form. Native lists the 5 most recent under it, with the same counts.
+rule-apply:
+  checks:
+    - label: Confirm how many transactions change
+      any: ["Apply to"]
+    - label: Leave them as they are
+      any: [Not now]
+rule-order:
+  checks:
+    - label: Move a rule
+      any: [Move up, Move down]
+rule-search:
+  checks:
+    - label: Why the order can't change
+      any: [Clear the search to change the order.]
 rule-starters:
   checks:
     - label: See the rules
@@ -145,3 +221,29 @@ reminder-off:
       any: [Get weekly reminders, "To turn reminders on, open Settings → Appearance → Preview features on your phone."]
     - label: Email preferences
       any: [Manage email]
+assistant-consent:
+  checks:
+    - label: Turn on assistant
+      any:
+        - Turn on assistant
+assistant-empty:
+  checks:
+    - label: Suggested questions
+      any:
+        - Suggested questions
+    - label: Send
+      any:
+        - Send
+assistant-reply:
+  checks:
+    - label: The scripted reply
+      any:
+        - "Assistant: You spent €30.00 this month, all of it at Corner shop. It is not reviewed yet, so I can propose marking it as reviewed."
+assistant-proposal:
+  checks:
+    - label: Apply
+      any:
+        - "Apply: Mark 1 transaction as reviewed"
+    - label: Dismiss
+      any:
+        - "Dismiss: Mark 1 transaction as reviewed"

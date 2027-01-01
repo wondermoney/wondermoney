@@ -23,7 +23,6 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider } from '@/components/ui/section'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
-import { Toggle } from '@/components/ui/toggle'
 import { FirstTransactionsActions } from '@/features/accounts/first-transactions-actions'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
@@ -39,9 +38,8 @@ import {
   type SpentByValue,
 } from '@/features/household/member-attribution'
 import { MemberBadge } from '@/features/household/member-badge'
-import { MemberFilterField } from '@/features/household/member-filter-control'
 import { MerchantAvatar } from '@/features/merchants/merchant-avatar'
-import { TagChips, TagDot } from '@/features/tags/tag-chip'
+import { TagChips } from '@/features/tags/tag-chip'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import { InstallmentBadge, useInstallmentLabel } from '@/features/installments/installment-badge'
 import { formatTransactionDate, localCalendarDay, localDayRange, rangeBoundDay, transactionDisplayDate } from '@/lib/dates/transaction-date'
@@ -54,27 +52,36 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expense-groups-view-model'
+import { formatNumber } from '@/lib/formatters/number-format'
+import { roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
 
 import { FormNotice, TextField } from './form-field'
 import { OpeningBalanceDetails, type SaveOpeningBalance } from './opening-balance-details'
 import { bankDayOf, dateDraftRefusal, editableDayOf, OWN_DATE_LIMIT_DAYS } from './own-date'
+import { RangeAndFilters } from './range-and-filters'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
 import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
-import { SelectField } from './select-field'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
 import { TransactionDateField } from './transaction-date-field'
+import { countSheetFilters, TransactionFiltersSheet } from './transaction-filters-sheet'
 import { TransactionSplitScreen } from './transaction-split-screen'
-import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
+import { transactionTitle, transferDestinationName } from './transaction-title'
+import { TransferEntrySheet } from './transfer-entry-sheet'
+import { isTransferRefusal, transferRefusalOf, type TransferRefusal } from './transfer-refusal'
+import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
-import { REVIEW_FILTERS, withNeedsReview } from './transactions-link'
+import { REVIEW_FILTERS } from './transactions-link'
 import { ReviewCategoryPicker } from './review-category-picker'
 import { FirstSpendingInsight } from './first-spending-insight'
 import { TransactionsLead } from './transactions-lead'
+import { TransactionsReportPanel, type TransactionsReportSource } from './transactions-report-panel'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'busy' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | TransferRefusal | 'error'
+/** What an edit of a transaction came to; for an amount above the original one, the most it can be. Dismissed: a question was cancelled and nothing was saved. */
+export type EditAmountResult = ReviewResult | 'dismissed' | Readonly<{ max: number; currency: string }>
 export type TransactionCategoryState =
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; categories: readonly CategoryViewModel[] }
@@ -84,9 +91,11 @@ export type TransactionCategoryState =
  */
 export type BulkScope = readonly number[] | 'matching'
 /** What a bulk delete came to: how many rows went, and the bank rows it skipped (to offer hiding them). */
-export type BulkDeleteOutcome = Readonly<{ result: ReviewResult; deletedCount?: number; skippedIds?: readonly number[] }>
+export type BulkDeleteOutcome = Readonly<{ result: ReviewResult | 'dismissed'; deletedCount?: number; skippedIds?: readonly number[] }>
 /** A single delete; `bank-synced` when the bank sent the row, which is never deleted. */
-export type DeleteOneResult = ReviewResult | 'bank-synced'
+export type DeleteOneResult = ReviewResult | 'bank-synced' | 'dismissed'
+/** `dismissed`: asked whether to keep the entry added with a transfer, the person chose neither. */
+export type TransferEditResult = ReviewResult | 'dismissed'
 /** Removing one reimbursement link: done, or why not (`transactions.reimbursement.errors.*`). */
 export type UnlinkReimbursementResult = 'success' | ReimbursementFailure
 type FrozenBulkAction =
@@ -96,6 +105,8 @@ type FrozenBulkAction =
   | Readonly<{ type: 'delete'; transactionIds: BulkScope; count: number; synced: readonly number[] | null }>
   | Readonly<{ type: 'tag'; transactionIds: BulkScope; count: number }>
 const LARGE_BULK_THRESHOLD = 10
+/** The loans a transaction pays, each once. */
+const loansOf = ({ repayment }: TransactionViewModel): readonly number[] => [...new Set(repayment?.loanKeys)]
 /** How long typing pauses before the merchant text is sent as a filter. */
 const MERCHANT_SEARCH_DELAY_MS = 350
 export type TransactionsViewState =
@@ -137,6 +148,8 @@ type Props = Readonly<{
   accountName?: string | null
   /** One account's ledger (`/accounts/[id]/transactions`): a back link, the account under the title, no lead figures. */
   perAccount?: boolean
+  /** Set when a report's figure opened the ledger: the back link names Reports, and the rows' origin is shown. */
+  reportSource?: TransactionsReportSource | null
   /** The figures above the all-accounts ledger. Omitted, the lead is not drawn. */
   lead?: TransactionsLeadData
   freshness?: TransactionsFreshness
@@ -158,14 +171,15 @@ type Props = Readonly<{
   onBulkDelete?: (transactionIds: BulkScope) => Promise<BulkDeleteOutcome>
   /** Delete one row from its menu. Omitted, the action is not offered. */
   onDeleteOne?: (transactionId: number) => Promise<DeleteOneResult>
-  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<ReviewResult>
+  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string) => Promise<EditAmountResult>
   /** The household's tags, for the filter and the picker. Omitted or failed, both stay hidden. */
   tags?: TagsState
   /** Replace a transaction's tags. Omitted, rows show their tags read-only. */
   onSetTags?: (transactionId: number, tagIds: readonly number[]) => Promise<ReviewResult>
   onCreateTag?: (name: string) => Promise<CreateTagOutcome>
   /** Mark a row as a transfer (or not). Omitted, the actions are not offered. */
-  onSetTransfer?: (draft: TransferEditDraft) => Promise<ReviewResult>
+  onPreviewTransfer?: (id: number, key: number) => Promise<TransferPreview>
+  onSetTransfer?: (draft: TransferEditDraft) => Promise<TransferEditResult>
   transferDestinations?: TransferDestinationOptions
   /** Pre-fill a new rule from a row ("always do this"). Omitted, the action is not offered. */
   onCreateRule?: (transaction: TransactionViewModel) => void
@@ -175,6 +189,8 @@ type Props = Readonly<{
   onRemoveSplit?: (transactionId: number) => Promise<ReviewResult>
   /** Open the installment plan a row belongs to. Omitted, the action is not offered. */
   onOpenInstallmentPlan?: (transaction: TransactionViewModel) => void
+  /** Opens the loan a transaction pays, or the list when it pays several. */
+  onOpenLoan?: (loanKeys: readonly number[]) => void
   /** Compare an entry with the bank's transaction, or choose one. Omitted, the action is not offered. */
   onMatchBank?: (transaction: TransactionViewModel) => void
   /** Say whether the bank's balance already has an entry that waits for the bank. Omitted, the action is not offered. */
@@ -216,11 +232,64 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 export function TransactionsScreen(props: Props) {
   const { filters } = props
   // The merchant text is left out: remounting while someone types would drop the keyboard.
-  const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
-  // Held above the keyed content so changing a server filter from inside the
-  // sheet (which remounts the content) does not snap the sheet shut.
+  const serverScope = `${filters.uncategorized ?? false}|${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${(filters.merchantIds ?? []).join(',')}|${filters.memberCurrency ?? ''}|${filters.direction ?? ''}|${(filters.statuses ?? []).join(',')}|${filters.excludeTransfers ?? false}|${filters.excludeNonSpending ?? false}|${filters.limit ?? 100}`
+  // The filters are drawn beside the keyed content, not in it: every choice remounts that content,
+  // and the sheet has to stay as it is, open and scrolled, while someone ticks several.
   const [filtersOpen, setFiltersOpen] = useState(false)
-  return <TransactionsContent key={serverScope} {...props} filtersOpen={filtersOpen} onFiltersOpenChange={setFiltersOpen} />
+  const [scopeLocked, setScopeLocked] = useState(false)
+  const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
+  const merchantFilter = filters.merchantSearch ?? ''
+  const { onFiltersChange } = props
+  // A search this field did not send (a link, "Exit review") replaces what is in it.
+  const [merchant, setMerchant] = useState({ applied: merchantFilter, sent: merchantFilter })
+  if (merchant.applied !== merchantFilter) {
+    setMerchant({ applied: merchantFilter, sent: merchantFilter })
+    if (merchant.sent !== merchantFilter) setMerchantDraft(merchantFilter)
+  }
+  // The merchant text is sent once typing pauses.
+  useEffect(() => {
+    const next = merchantDraft.trim()
+    if (next === merchantFilter) return
+    const timer = setTimeout(() => {
+      setMerchant((current) => ({ ...current, sent: next }))
+      onFiltersChange({ ...filters, merchantSearch: next || undefined })
+    }, MERCHANT_SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
+  const activeCount = countSheetFilters(filters, props)
+  const clearFilters = () => {
+    setMerchantDraft('')
+    if (activeCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
+  }
+  return (
+    <>
+      <TransactionsContent
+        key={serverScope}
+        {...props}
+        advancedFilterCount={activeCount}
+        onClearFilters={clearFilters}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onScopeLockedChange={setScopeLocked}
+      />
+      <TransactionFiltersSheet
+        accountChoices={props.accountChoices}
+        activeCount={activeCount}
+        categories={props.categories}
+        disabled={scopeLocked}
+        filters={filters}
+        members={props.members}
+        merchantDraft={merchantDraft}
+        onClear={clearFilters}
+        onClose={() => setFiltersOpen(false)}
+        onFiltersChange={onFiltersChange}
+        onMerchantDraftChange={setMerchantDraft}
+        perAccount={props.perAccount}
+        tags={props.tags}
+        typeChoices={props.typeChoices}
+        visible={filtersOpen}
+      />
+    </>
+  )
 }
 
 type EditingBundle = Readonly<{
@@ -246,15 +315,15 @@ function TransactionsContent({
   hasMore,
   onLoadMore,
   loadingMore = false,
-  accountChoices = [],
-  typeChoices = [],
   accountCount,
   hasAnyTransactions,
   accountName,
   perAccount = false,
+  reportSource = null,
   lead,
   freshness = null,
   onBack,
+  accountChoices,
   onCreate,
   onImport,
   onScanReceipt,
@@ -274,9 +343,11 @@ function TransactionsContent({
   onSetTags,
   onCreateTag,
   onSetTransfer,
+  onPreviewTransfer,
   transferDestinations = { accounts: [], portfolios: [], goals: [] },
   onCreateRule,
   onOpenInstallmentPlan,
+  onOpenLoan,
   onSaveSplit,
   onRemoveSplit,
   onMatchBank,
@@ -291,9 +362,18 @@ function TransactionsContent({
   accountAttributions,
   onSetSpentBy,
   onSaveOpeningBalance,
-  filtersOpen,
-  onFiltersOpenChange: setFiltersOpen,
-}: Props & Readonly<{ filtersOpen: boolean; onFiltersOpenChange: (open: boolean) => void }>) {
+  advancedFilterCount,
+  onClearFilters,
+  onOpenFilters,
+  onScopeLockedChange,
+}: Props & Readonly<{
+  /** How many filters in the sheet are doing something. The date range has its own control. */
+  advancedFilterCount: number
+  onClearFilters: () => void
+  onOpenFilters: () => void
+  /** Whether a change to the selection is running or waits to be confirmed: the filters hold still. */
+  onScopeLockedChange: (locked: boolean) => void
+}>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -305,34 +385,17 @@ function TransactionsContent({
   const [reviewingId, setReviewingId] = useState<number | null>(null)
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null)
   /** Why the last change to one row was refused. Shown on that row: the top of the list may be far away. */
-  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: ReviewResult }> | null>(null)
+  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: Exclude<EditAmountResult, 'dismissed'> }> | null>(null)
   const [editingAmountId, setEditingAmountId] = useState<number | null>(null)
   const [amountDraft, setAmountDraft] = useState('')
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [dateDraft, setDateDraft] = useState<string | null>(null)
   const [amountSubmitting, setAmountSubmitting] = useState(false)
-  // Account, category, type and merchant are server filters, so they reach every row of the
-  // range and not only the loaded pages. The merchant text is sent once typing pauses.
-  const accountFilter = perAccount ? null : filters.accountIds?.[0] ?? null
-  const categoryFilter = filters.categoryIds?.[0] ?? null
-  const typeFilter = filters.transactionTypes?.[0] ?? null
-  const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
+  // The merchant is a server filter, sent once typing pauses, and does not remount this list.
   const merchantFilter = filters.merchantSearch ?? ''
-  useEffect(() => {
-    const next = merchantDraft.trim()
-    if (next === merchantFilter) return
-    const timer = setTimeout(() => onFiltersChange({ ...filters, merchantSearch: next || undefined }), MERCHANT_SEARCH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
   const period = presetFor(filters)
   const spendingReview = filters.uncategorized === true
   const exitReview = () => onFiltersChange(presetRange(DEFAULT_RANGE_DAYS))
-  /** How many filters in the sheet are doing something. The date range has its own control. */
-  const tagFilter = filters.tagIds ?? []
-  // One member or Shared; only the all-accounts ledger filters by member.
-  const memberFilterAvailable = members.multiMember && !perAccount
-  const memberFilter = memberFilterAvailable ? filters.memberKeys?.[0] ?? null : null
-  const advancedFilterCount = [filters.needsReview === true, filters.includeHidden === true, tagFilter.length > 0, memberFilter !== null, accountFilter !== null, categoryFilter !== null, typeFilter !== null, merchantFilter.trim() !== ''].filter(Boolean).length
   const [rangeOpen, setRangeOpen] = useState(false)
   // A custom range is whole local days, so it reopens on the local days its bounds fall on; a
   // link's own range reopens on the days of the calendar it was counted in.
@@ -352,6 +415,7 @@ function TransactionsContent({
   const [tagSaving, setTagSaving] = useState(false)
   const [tagNotice, setTagNotice] = useState<string | null>(null)
   const [destinationId, setDestinationId] = useState<number | null>(null)
+  const [entry, setEntry] = useState<{ draft: TransferEditDraft; preview: TransferPreview | { kind: 'note' } } | null>(null)
   const [transferPending, setTransferPending] = useState(false)
   const [spentById, setSpentById] = useState<number | null>(null)
   const [spentByPending, setSpentByPending] = useState(false)
@@ -368,6 +432,9 @@ function TransactionsContent({
   const [deleteRowId, setDeleteRowId] = useState<number | null>(null)
   const [deleteRowPending, setDeleteRowPending] = useState(false)
   const [deleteRowError, setDeleteRowError] = useState<string | null>(null)
+  const mutationPending = pending || submittedAction !== null || transferPending || spentByPending
+  const scopeLocked = mutationPending || confirmation !== null
+  useEffect(() => { onScopeLockedChange(scopeLocked) }, [onScopeLockedChange, scopeLocked])
   const loaded = useMemo(() => 'transactions' in state ? state.transactions : [], [state])
   // A new merchant search is a new set of rows: what was selected or shown of the last one goes.
   const [searchedMerchant, setSearchedMerchant] = useState(merchantFilter)
@@ -377,15 +444,6 @@ function TransactionsContent({
     setAllMatching(false)
     setVisibleCount(50)
   }
-  // The choices are every account, category and type, not only those on the loaded rows.
-  const accountOptions = accountChoices
-  const categoryOptions = useMemo(() => categories.status === 'loaded'
-    ? categories.categories.flatMap((category) => [
-      { id: category.id, ids: [category.id, ...category.children.map((child) => child.id)], label: category.name },
-      ...category.children.map((child) => ({ id: child.id, ids: [child.id], label: `${category.name} › ${child.name}` })),
-    ])
-    : [], [categories])
-  const typeOptions = typeChoices
   const categoryChoices = useMemo(() => categories.status === 'loaded'
     ? categories.categories.flatMap((category) => [category, ...category.children])
     : [], [categories])
@@ -456,7 +514,7 @@ function TransactionsContent({
         : changedDate !== undefined
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
         : await onEditAmount(item.id, changedAmount, changedDescription)
-      setRowRefusal(result === 'success' ? null : { transactionId: item.id, result })
+      setRowRefusal(result === 'success' || result === 'dismissed' ? null : { transactionId: item.id, result })
       setAmountSubmitting(false)
       if (result === 'success') {
         setEditingAmountId(null)
@@ -477,8 +535,11 @@ function TransactionsContent({
   const openTagEditor = useCallback((id: number) => { setTagNotice(null); setTagEditId(id) }, [])
   const openSpentBy = useCallback((id: number) => setSpentById(id), [])
 
+  const backLink = perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} />
+    : reportSource ? <BackControl disabled={mutationPending} fallback="/reports" onPress={onBack} /> : null
+
   if (state.status === 'access-transition') return null
-  if (state.status === 'loading') return <Loading palette={palette} label={t('transactions.loading')} onBack={onBack} perAccount={perAccount} accountName={accountName} />
+  if (state.status === 'loading') return <Loading palette={palette} label={t('transactions.loading')} backLink={backLink} />
   if (!('transactions' in state)) {
     const key = state.status === 'invalid-response' ? 'invalid'
       : state.status === 'not-found' ? 'notFound'
@@ -487,7 +548,7 @@ function TransactionsContent({
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <View style={styles.failure}>
           {spendingReview ? <UiButton label={t('transactions.insight.showAll')} variant="link" onPress={exitReview} /> : null}
-          {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : null}
+          {perAccount || state.status === 'not-found' || state.status === 'invalid-account' ? <BackControl fallback="/accounts" onPress={onBack} /> : backLink}
           <Text accessibilityRole="header" variant="section">{t(`transactions.${key}.title`)}</Text>
           <Text tone="muted" variant="meta">{t(`transactions.${key}.message`)}</Text>
           {state.status === 'error' || state.status === 'invalid-response'
@@ -531,13 +592,12 @@ function TransactionsContent({
   const allSelectedVisible = matchingSelected || (selectedRows.length > 0 && selectedRows.every((row) => !row.hidden))
   const allSelectedHidden = matchingSelected ? filters.includeHidden === true : selectedRows.length > 0 && selectedRows.every((row) => row.hidden)
   const selectedSynced = selectedRows.filter((row) => row.bankSynced).map((row) => row.id)
-  const mutationPending = pending || submittedAction !== null || transferPending || spentByPending
-  const scopeLocked = mutationPending || confirmation !== null
-  const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult>) => {
+  const completeAction = async (submitted: FrozenBulkAction, action: () => Promise<ReviewResult | 'dismissed'>) => {
     setReviewResult(null)
     setSubmittedAction(submitted)
     try {
       const result = await action()
+      if (result === 'dismissed') return
       setReviewResult(result)
       if (result === 'success') {
         setSelectedIds(new Set())
@@ -647,14 +707,6 @@ function TransactionsContent({
       setCustomRangeError(error instanceof Error ? error.message : t('transactions.customRangeInvalid'))
     }
   }
-  const clearAllFilters = () => {
-    setMerchantDraft('')
-    setVisibleCount(50)
-    if (advancedFilterCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
-  }
-  const toggleTagFilter = (tagKey: number) => {
-    onFiltersChange({ ...filters, tagIds: tagFilter.includes(tagKey) ? tagFilter.filter((key) => key !== tagKey) : [...tagFilter, tagKey] })
-  }
   const tagEditRow = tagEditId === null ? null : loaded.find((row) => row.id === tagEditId) ?? null
   const saveTags = async (tagIds: readonly number[]) => {
     if (!onSetTags || tagEditRow === null) return
@@ -675,8 +727,14 @@ function TransactionsContent({
     setRowRefusal(null)
     try {
       const result = await onSetTransfer(draft)
+      // The question about the added entry was cancelled: the sheet with the amount stays as it was left.
+      if (result === 'dismissed') return result
       setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
-      if (result === 'success') setDestinationId(null)
+      // The sheet says why the destination was refused, and keeps the amount typed.
+      if (entry && isTransferRefusal(result)) return result
+      setEntry(null)
+      setDestinationId(null)
+      return result
     } finally {
       setTransferPending(false)
     }
@@ -694,11 +752,33 @@ function TransactionsContent({
       options: options.map((option) => ({ value: destinationValue(type, option.key), label: option.name })),
     })),
   ] : []
+  // Saved as soon as it is chosen, which closes the list: cancelling the question brings it back.
+  const saveDestination = async (draft: TransferEditDraft) => {
+    if (await runTransferEdit(draft) === 'dismissed') setDestinationId(draft.transactionId)
+  }
   const chooseDestination = (value: string) => {
     if (!destinationRow) return
     const [type, key] = value.split(':')
     const destination = value === 'none' ? null : { type: type as TransferDestinationType, key: Number(key) }
-    void runTransferEdit({ transactionId: destinationRow.id, direction: 'debit', transfer: true, destination })
+    const draft: TransferEditDraft = { transactionId: destinationRow.id, direction: 'debit', transfer: true, destination }
+    if (!destination || !onPreviewTransfer) {
+      void saveDestination(draft)
+      return
+    }
+    setDestinationId(null)
+    setRowRefusal(null)
+    if (destination.type !== 'account') {
+      setEntry({ draft, preview: { kind: 'note' } })
+      return
+    }
+    setTransferPending(true)
+    void onPreviewTransfer(destinationRow.id, destination.key).then((preview) => {
+      if (preview.kind === 'unavailable') return saveDestination(draft)
+      setEntry({ draft, preview })
+    }).catch((error: unknown) => {
+      const refusal = transferRefusalOf(error)
+      Alert.alert(t(refusal ? `transactions.reviewResult.${refusal}` : 'transactions.transfer.previewError'))
+    }).finally(() => setTransferPending(false))
   }
 
   // "Spent by": a member, Shared, or back to the account's default. Read-only viewers aren't offered it.
@@ -802,6 +882,18 @@ function TransactionsContent({
   }
 
   const canEditAmount = Boolean(onEditAmount)
+  const refusalOf = (item: TransactionViewModel): string | null => {
+    if (rowRefusal?.transactionId !== item.id) return null
+    const { result } = rowRefusal
+    if (typeof result === 'object') return t('transactions.reviewResult.above-original', {
+      // Rounded up, it would be refused again.
+      amount: formatMoneyForDisplay(roundDownToCurrency(result.max, result.currency), { locale, currency: result.currency }, amountsHidden),
+    })
+    if (result === 'loan-repayment' && item.repayment?.loanNameHidden) return t('transactions.reviewResult.loan-repayment-other')
+    // Of several loans one can be another member's, and which one refused is not said.
+    if (result === 'loan-repayment' && loansOf(item).length > 1) return t('transactions.reviewResult.loan-repayment-several')
+    return t(`transactions.reviewResult.${result}`, { days: OWN_DATE_LIMIT_DAYS })
+  }
   const canEditTags = Boolean(onSetTags && onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)))
   const renderRow = ({ item, index }: ListRenderItemInfo<TransactionViewModel>) => (
     <TransactionRow
@@ -838,7 +930,8 @@ function TransactionsContent({
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
       onOpenLinked={openLinked}
       unlinkPending={unlinkingKey !== null}
-      refusal={rowRefusal?.transactionId === item.id ? t(`transactions.reviewResult.${rowRefusal.result}`, { days: OWN_DATE_LIMIT_DAYS }) : null}
+      refusal={refusalOf(item)}
+      onOpenLoan={rowRefusal?.transactionId === item.id && rowRefusal.result === 'loan-repayment' && !item.repayment?.loanNameHidden ? onOpenLoan : undefined}
       unlinkError={unlinkError?.transactionId === item.id ? unlinkError.message : null}
       members={members}
       onSpentBy={canSetSpentBy ? openSpentBy : undefined}
@@ -863,6 +956,7 @@ function TransactionsContent({
     try {
       const result = await onDeleteOne(deleteRow.id)
       if (result === 'success') setDeleteRowId(null)
+      else if (result === 'dismissed') return
       else setDeleteRowError(result === 'bank-synced' ? t('transactions.bulk.deleteOnlySynced', { count: 1 }) : t(`transactions.reviewResult.${result}`))
     } finally {
       setDeleteRowPending(false)
@@ -885,9 +979,6 @@ function TransactionsContent({
   ]
   const runSecondary = (value: 'import' | 'scan') => { if (value === 'import') onImport?.(); else onScanReceipt?.() }
   const showCreate = Boolean(onCreate) && !selecting
-  const allAccountsValue = 0
-  const allCategoriesValue = 0
-  const allValue = ''
 
   const menuRow = rowMenuId === null ? null : loaded.find((row) => row.id === rowMenuId) ?? null
   const reviewRow = spendingReview ? loaded.find((row) => row.id === categoryReviewId && !row.isSplit && isWritable(row)) : undefined
@@ -931,7 +1022,7 @@ function TransactionsContent({
   const header = (
     <View style={styles.headerGroup}>
       <View style={styles.titleBlock}>
-        {perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} /> : null}
+        {backLink}
         <PageHeader
           primaryAction={showCreate && onCreate ? <UiButton icon="plus" label={t('transactionCreate.action')} onPress={onCreate} testID="transactions-create" /> : null}
           action={secondaryActions.length > 0 ? (
@@ -948,6 +1039,21 @@ function TransactionsContent({
         title={t('transactions.importOrScan')}
         visible={actionsOpen}
       />
+
+      {reportSource && filters.excludeNonSpending ? (
+        <TransactionsReportPanel
+          accountChoices={accountChoices}
+          categories={categories}
+          disabled={scopeLocked || selecting}
+          filters={filters}
+          locale={locale}
+          members={members}
+          onFiltersChange={onFiltersChange}
+          onShowAll={exitReview}
+          source={reportSource}
+          tags={tags}
+        />
+      ) : null}
 
       {lead && !perAccount ? (
         <TransactionsLead
@@ -971,28 +1077,15 @@ function TransactionsContent({
             <Text variant="meta" tone="muted">{rangeLabel}</Text>
             <UiButton variant="link" disabled={scopeLocked || selecting} label={t('transactions.insight.showAll')} onPress={exitReview} />
           </View>
-        ) : <View accessibilityLabel={t('transactions.filters')} style={styles.controlRow}>
-          <UiButton
-            accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
-            disabled={scopeLocked}
-            icon="calendar"
-            label={rangeLabel}
-            onPress={() => setRangeOpen(true)}
-            size="sm"
-            style={styles.flex}
-            variant="secondary"
-          />
-          <UiButton
-            accessibilityLabel={filtersLabel}
-            count={advancedFilterCount}
-            countTone="secondary"
-            icon="filter"
-            label={t('transactions.filtersTitle')}
-            onPress={() => setFiltersOpen(true)}
-            size="sm"
-            variant="secondary"
-          />
-        </View>}
+        ) : <RangeAndFilters
+          disabled={scopeLocked}
+          fill
+          filterCount={advancedFilterCount}
+          filtersLabel={filtersLabel}
+          onOpenFilters={onOpenFilters}
+          onOpenRange={() => setRangeOpen(true)}
+          rangeLabel={rangeLabel}
+        />}
         {state.status === 'refresh-error' ? (
           <View accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]}>
             <Text variant="meta">{t('transactions.stale')}</Text>
@@ -1052,80 +1145,23 @@ function TransactionsContent({
         </View>
       </Sheet>
 
-      <Sheet
-        closeLabel={t('transactions.close')}
-        footer={advancedFilterCount > 0 ? <UiButton block disabled={scopeLocked} label={t('transactions.clearAll')} onPress={clearAllFilters} variant="outline" /> : undefined}
-        onClose={() => setFiltersOpen(false)}
-        title={t('transactions.filtersTitle')}
-        visible={filtersOpen}
-      >
-        {memberFilterAvailable ? (
-          <View style={styles.sheetSection}>
-            <MemberFilterField
-              disabled={scopeLocked}
-              model={members}
-              onChange={(value) => onFiltersChange({ ...filters, memberKeys: value === null ? undefined : [value] })}
-              value={memberFilter}
-            />
-          </View>
-        ) : null}
-        <View>
-          <ToggleRow disabled={scopeLocked} label={t('transactions.needsReview')} value={filters.needsReview === true} onChange={(value) => onFiltersChange(withNeedsReview(filters, value))} />
-          <ToggleRow disabled={scopeLocked} label={t('transactions.showHidden')} value={filters.includeHidden === true} onChange={(value) => onFiltersChange({ ...filters, includeHidden: value })} />
-        </View>
-        {tags.status === 'loaded' && (tags.tags.length > 0 || tagFilter.length > 0) ? (
-          <>
-            <Divider />
-            {/* Filtered by the server over the whole range, like the toggles above. */}
-            <View accessibilityLabel={t('tags.filter')} style={styles.sheetSection}>
-              <View style={styles.sectionHead}>
-                <Text accessibilityRole="header" variant="metaStrong">{t('tags.filter')}</Text>
-                <Text tone="muted" variant="label">{t('tags.filterNote')}</Text>
-              </View>
-              <View>
-                {tags.tags.map((tag, index) => {
-                  const checked = tagFilter.includes(tag.tagKey)
-                  return (
-                    <Pressable
-                      accessibilityLabel={t('tags.filterNamed', { name: tag.name })}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked, disabled: scopeLocked }}
-                      disabled={scopeLocked}
-                      key={tag.tagKey}
-                      onPress={() => toggleTagFilter(tag.tagKey)}
-                      style={({ pressed }) => [styles.option, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }, pressed && { backgroundColor: palette.muted }, scopeLocked && styles.dimmed]}
-                    >
-                      <TagDot color={tag.color} />
-                      <Text style={styles.flex} variant="body">{tag.name}</Text>
-                      {checked ? <Icon color={palette.primary} name="check" size={16} /> : null}
-                    </Pressable>
-                  )
-                })}
-              </View>
-            </View>
-          </>
-        ) : null}
-        <Divider />
-        <View style={styles.sheetSection}>
-          <View style={styles.sectionHead}>
-            <Text accessibilityRole="header" variant="metaStrong">{t('transactions.moreFilters')}</Text>
-          </View>
-          <TextField editable={!scopeLocked} label={t('transactions.merchantFilter')} onChangeText={setMerchantDraft} placeholder={t('transactions.merchantPlaceholder')} value={merchantDraft} />
-          {!perAccount && accountOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.accountFilter')} placeholder={t('transactions.allAccounts')} options={[{ value: allAccountsValue, label: t('transactions.allAccounts') }, ...accountOptions.map(({ id, name }) => ({ value: id, label: name ?? t('accounts.unnamed') }))]} value={accountFilter ?? allAccountsValue} onChange={(id) => onFiltersChange({ ...filters, accountIds: id === allAccountsValue ? undefined : [id] })} /> : null}
-          {categoryOptions.length > 0 ? <SelectField disabled={scopeLocked} label={t('transactions.categoryFilter')} placeholder={t('transactions.allCategories')} options={[{ value: allCategoriesValue, label: t('transactions.allCategories') }, ...categoryOptions.map(({ id, label }) => ({ value: id, label }))]} value={categoryFilter ?? allCategoriesValue} onChange={(id) => onFiltersChange({ ...filters, categoryIds: categoryOptions.find((option) => option.id === id)?.ids })} /> : null}
-          {typeOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.typeFilter')} placeholder={t('transactions.allTypes')} options={[{ value: allValue, label: t('transactions.allTypes') }, ...typeOptions.map((type) => ({ value: type, label: type }))]} value={typeFilter ?? allValue} onChange={(type) => onFiltersChange({ ...filters, transactionTypes: type === allValue ? undefined : [type] })} /> : null}
-        </View>
-      </Sheet>
-
       <OptionSheet
         mode="menu"
         onClose={() => setRowMenuId(null)}
         onSelect={runRowAction}
         options={rowActions}
-        title={menuRow ? (menuRow.title ?? t('transactions.unnamed')) : ''}
+        title={menuRow ? (transactionTitle(menuRow, t) ?? t('transactions.unnamed')) : ''}
         visible={menuRow !== null}
       />
 
+      {entry ? <TransferEntrySheet
+        draft={entry.draft}
+        preview={entry.preview}
+        pending={transferPending}
+        refusal={rowRefusal?.transactionId === entry.draft.transactionId && isTransferRefusal(rowRefusal.result) ? t(`transactions.reviewResult.${rowRefusal.result}`) : null}
+        onClose={() => { if (!transferPending) setEntry(null) }}
+        onSubmit={(draft) => void runTransferEdit(draft)}
+      /> : null}
       <OptionSheet
         groups={destinationGroups}
         onClose={() => { if (!transferPending) setDestinationId(null) }}
@@ -1156,7 +1192,7 @@ function TransactionsContent({
           pending={tagSaving}
           saveLabel={t('tags.save')}
           tags={tags}
-          title={t('tags.editFor', { name: tagEditRow.title ?? t('transactions.unnamed') })}
+          title={t('tags.editFor', { name: transactionTitle(tagEditRow, t) ?? t('transactions.unnamed') })}
         />
       ) : null}
     </View>
@@ -1211,7 +1247,7 @@ function TransactionsContent({
             {!spendingReview ? <Text tone="muted" variant="meta">{t(emptyMessage)}</Text> : null}
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
+            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={onClearFilters} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />
@@ -1219,7 +1255,7 @@ function TransactionsContent({
       {reviewRow && onAssignCategory && !members.readOnly ? (
         <ReviewCategoryPicker
           key={reviewRow.id}
-          description={reviewRow.title ?? t('transactions.unnamed')}
+          description={transactionTitle(reviewRow, t) ?? t('transactions.unnamed')}
           categories={categoryChoices}
           status={categories.status}
           onApply={(id) => onAssignCategory([reviewRow.id], id)}
@@ -1320,7 +1356,7 @@ function TransactionsContent({
         visible
       >
         <View style={styles.sheetSection}>
-          <Text variant="meta">{deleteRow.title ?? t('transactions.unnamed')}</Text>
+          <Text variant="meta">{transactionTitle(deleteRow, t) ?? t('transactions.unnamed')}</Text>
           <Text tone="muted" variant="meta">{deleteRow.bankSynced ? t('transactions.bulk.deleteOnlySynced', { count: 1 }) : t('transactions.bulk.deleteMessage')}</Text>
           {deleteRowError ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{deleteRowError}</Text> : null}
         </View>
@@ -1426,6 +1462,8 @@ type TransactionRowProps = Readonly<{
   unlinkPending: boolean
   /** Why the last change to this row was refused. */
   refusal: string | null
+  /** Only on a row refused for the loan it pays, when the reader can open it. */
+  onOpenLoan?: (loanKeys: readonly number[]) => void
   /** Why the last unlink on this row failed. */
   unlinkError: string | null
   /** The household; with more than one member the row says whose it is. */
@@ -1480,6 +1518,7 @@ const TransactionRow = memo(function TransactionRow({
   onOpenLinked,
   unlinkPending,
   refusal,
+  onOpenLoan,
   unlinkError,
   members,
   onSpentBy,
@@ -1507,7 +1546,7 @@ const TransactionRow = memo(function TransactionRow({
         return result === null ? null : `= ${formatNumberInput(result, locale)}`
       })()
     : null
-  const title = item.synthetic ? t('recentTransactions.initialBalance') : item.title ?? t('transactions.unnamed')
+  const title = item.synthetic ? t('recentTransactions.initialBalance') : transactionTitle(item, t) ?? t('transactions.unnamed')
   const account = item.accountName ?? t('transactions.accountUnavailable')
   const stored = isSelectable(item)
   const editable = stored && !readOnly
@@ -1579,6 +1618,7 @@ const TransactionRow = memo(function TransactionRow({
         // With no "…" button, its width stays free so the amounts keep one right edge.
         style={item.synthetic ? styles.withoutMenu : undefined}
         title={title}
+        wholeWords
       >
         {showAccount || memberMark ? (
           <View style={styles.accountLine}>
@@ -1759,6 +1799,7 @@ const TransactionRow = memo(function TransactionRow({
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
                 onChangeText={editing.onAmountChange}
+                testID="transaction-edit-amount"
                 value={editing.amountDraft}
               />
               {editing.amountInvalid ? <FormNotice tone="destructive">{t('transactions.editAmountInvalid')}</FormNotice> : null}
@@ -1772,6 +1813,9 @@ const TransactionRow = memo(function TransactionRow({
                 value={editing.descriptionDraft}
               />
               {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
+              {onOpenLoan && item.repayment ? (
+                <UiButton icon="receipt-text" label={t('transactions.openLoan', { count: loansOf(item).length })} onPress={() => onOpenLoan(loansOf(item))} size="sm" variant="secondary" />
+              ) : null}
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
                 <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (dateEditable && !editing.dateDraft) || dateRefusal !== null} label={editing.amountSubmitting ? t('transactions.updating') : t(dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
@@ -1871,22 +1915,17 @@ function formatAvailableMoney(
   if (value === null && currency === null) return t('transactions.amountAndCurrencyUnavailable')
   if (value === null) return t('transactions.amountUnavailable')
   if (currency === null) {
-    const number = amountsHidden ? PRIVACY_MASK : new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+    const number = amountsHidden ? PRIVACY_MASK : formatNumber(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     return `${number} · ${t('transactions.currencyUnavailable')}`
   }
   return formatMoneyForDisplay(value, { locale, currency }, amountsHidden)
 }
 
-/**
- * "To <name>" for an outgoing transfer with a destination; otherwise that it is left out of totals. An
- * account the API sends with an empty name (stored blank, with no bank to name it after) is "Unnamed
- * account", never an empty label.
- */
+/** "To <name>" for an outgoing transfer with a destination; otherwise that it is left out of totals. */
 function transferDetail(item: TransactionViewModel, t: TFunction): string {
   const destination = item.transferDestination
   if (!destination) return t('transactions.transfer.excluded')
-  const name = destination.name?.trim() ? destination.name : destination.type === 'account' ? t('accounts.unnamed') : t(`transactions.transfer.destinationGroups.${destination.type}`)
-  return t('transactions.transfer.to', { name })
+  return t('transactions.transfer.to', { name: transferDestinationName(destination, t) })
 }
 
 function Detail({ label, value, data = false }: { label: string; value: string; data?: boolean }) {
@@ -1898,21 +1937,11 @@ function Detail({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
-/** A server filter that is on or off, as one row in the filters sheet. */
-function ToggleRow({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return (
-    <View style={[styles.toggleRow, disabled && styles.dimmed]}>
-      <Text style={styles.flex} variant="body">{label}</Text>
-      <Toggle accessibilityLabel={label} disabled={disabled} onValueChange={onChange} value={value} />
-    </View>
-  )
-}
-
-function Loading({ palette, label, onBack, perAccount, accountName }: { palette: Palette; label: string; onBack: () => void; perAccount: boolean; accountName?: string | null }) {
+function Loading({ palette, label, backLink }: { palette: Palette; label: string; backLink: React.ReactNode }) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <View style={styles.loading}>
-        {perAccount ? <BackControl destination={accountName ?? undefined} fallback="/accounts" onPress={onBack} /> : null}
+        {backLink}
         <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.loadingBars}>
           {[160, 358, 240, 320, 320].map((width, index) => <View key={index} style={[styles.skeleton, { width, backgroundColor: palette.muted }, index === 1 && styles.skeletonButton]} />)}
         </View>
@@ -1929,13 +1958,11 @@ const styles = StyleSheet.create({
   titleBlock: { gap: themeTokens.spacing[3] },
   // The glyph's 44pt target overhangs the title row so the drawn glyph sits on the gutter.
   ledgerControls: { gap: themeTokens.spacing[3] },
-  controlRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
   footerGroup: { width: '100%', alignItems: 'flex-start', gap: themeTokens.spacing[3], paddingTop: themeTokens.spacing[3] },
   option: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
   sheetSection: { gap: themeTokens.spacing[3] },
   sectionHead: { gap: themeTokens.spacing[1] },
-  toggleRow: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
   dateCell: { flexGrow: 1, flexBasis: 140 },
   dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },

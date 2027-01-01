@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Pressable,
@@ -15,6 +15,7 @@ import { activeDestination, PRIMARY_DESTINATIONS } from '@/components/shell/navi
 import { BesideScreensProvider } from '@/components/ui/content-column'
 import { Icon } from '@/components/ui/icon'
 import { UnderTopBarProvider } from '@/components/ui/screen-safe-area'
+import { useSharedLabelSize } from '@/components/ui/use-shared-label-size'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -23,11 +24,15 @@ const WIDE_BREAKPOINT = 1024
 const RAIL_WIDTH = 248
 
 /**
- * Floor for `adjustsFontSizeToFit` on narrow bottom-bar labels: keeps long
- * single-word translations (e.g. Spanish "Presupuestos", Portuguese "Orçamentos")
- * on one line without breaking mid-word or shrinking past legibility.
+ * Floor for `adjustsFontSizeToFit` on the bottom labels' first frame, before they are
+ * measured: keeps long single-word translations (e.g. Spanish "Presupuestos", Portuguese
+ * "Orçamentos") on one line without breaking mid-word or shrinking past legibility.
  */
 const BOTTOM_LABEL_MIN_FONT_SCALE = 0.7
+/** Beside each bottom label: 4pt between neighbours, which leaves 68pt per tab on a 360pt phone. */
+const BOTTOM_LABEL_PADDING = themeTokens.spacing[1] / 2
+/** The selected tab's weight, the wider of the two. */
+const MEASURED_LABEL = { ...textStyles.label, fontFamily: themeTokens.typography.roles.interface.fontFamily, fontWeight: '500' } as const
 
 /**
  * Mount the bar outside the stack so detail screens retain the same five
@@ -59,9 +64,17 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
   const palette = usePalette()
   const active = activeDestination(pathname)
   const mainNavigationLabel = t('navigation.mainNavigation')
-  const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }) => {
+  const [barWidth, setBarWidth] = useState(0)
+  const labels = PRIMARY_DESTINATIONS.map(({ id }) => t(`navigation.${id}`))
+  const { measured, size, measure } = useSharedLabelSize({
+    labels,
+    style: MEASURED_LABEL,
+    roomFor: () => barWidth > 0 ? labels.map(() => barWidth / labels.length - BOTTOM_LABEL_PADDING * 2) : null,
+    testID: 'product-bottom-measure',
+  })
+  const targets = PRIMARY_DESTINATIONS.map(({ id, href, icon }, index) => {
     const selected = id === active
-    const label = t(`navigation.${id}`)
+    const label = labels[index]!
 
     return (
       <Pressable
@@ -88,13 +101,13 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
         <Text
           allowFontScaling
           {...(!wide && {
-            adjustsFontSizeToFit: true,
+            adjustsFontSizeToFit: !measured,
             minimumFontScale: BOTTOM_LABEL_MIN_FONT_SCALE,
             numberOfLines: 1,
           })}
           style={[
             styles.label,
-            wide ? styles.railLabel : styles.bottomLabel,
+            wide ? styles.railLabel : [styles.bottomLabel, size],
             {
               color: wide ? (selected ? palette.primary : palette.foreground) : selected ? palette.foreground : palette.mutedForeground,
               fontWeight: selected ? '500' : '400',
@@ -125,7 +138,8 @@ function ProductBar({ pathname, wide }: { pathname: string; wide: boolean }) {
           {targets}
         </ScrollView>
       ) : (
-        <View testID="product-bottom-bar" accessibilityLabel={mainNavigationLabel} accessibilityRole="tablist" style={styles.bottomBar}>
+        <View testID="product-bottom-bar" accessibilityLabel={mainNavigationLabel} accessibilityRole="tablist" onLayout={({ nativeEvent }) => setBarWidth(nativeEvent.layout.width)} style={styles.bottomBar}>
+          {measure}
           {targets}
           <View pointerEvents="none" style={[styles.rule, { backgroundColor: palette.border }]} />
         </View>
@@ -173,9 +187,7 @@ const styles = StyleSheet.create({
   bottomTarget: {
     flex: 1,
     minHeight: themeTokens.size.bottomBar,
-    // 2dp each side = 4dp between adjacent labels, leaving 68dp per tab on a
-    // 360dp phone so long words ("Presupuestos", "Orçamentos") need minimal shrink.
-    paddingHorizontal: themeTokens.spacing[1] / 2,
+    paddingHorizontal: BOTTOM_LABEL_PADDING,
     paddingVertical: themeTokens.spacing[2],
     gap: 2,
     borderRadius: 0,

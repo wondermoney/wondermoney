@@ -15,5 +15,5 @@ export class BankSyncDatabaseError extends ScrubbedDatabaseError {
  * {@link BankSyncDatabaseError}, anything else as it is.
  */
 export function reportableSyncError(error: unknown): unknown {
-  return isDatabaseError(error) ? new BankSyncDatabaseError(error) : error;
+  return isDatabaseError(error) && !(error instanceof ScrubbedDatabaseError) ? new BankSyncDatabaseError(error) : error;
 }

@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, View, type TextInstance } from 'react-native'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { fieldFrame } from '@/components/ui/field-frame'
+import { useMessageInView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { useReadingNote } from '@/components/ui/use-reading-note'
 import { themeTokens } from '@/theme/tokens'
@@ -22,14 +24,14 @@ export function TextField({
   hint,
   style,
   ...props
-}: { label: string; invalid?: boolean; hint?: string | null } & React.ComponentProps<typeof TextInput>) {
+}: { label: string; invalid?: boolean; hint?: string | null } & React.ComponentProps<typeof BoxedInput>) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   const readingNote = useReadingNote(props)
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
-      <TextInput
+      <BoxedInput
         accessibilityLabel={label}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
@@ -60,12 +62,18 @@ export function TextField({
   )
 }
 
-/** A quiet inline notice (DESIGN.md's quiet register): a hairline in the tone's text colour, plain surface. */
-export function FormNotice({ children, tone = 'default', testID }: { children: string; tone?: 'default' | 'destructive'; testID?: string }) {
+/**
+ * A quiet inline notice (DESIGN.md's quiet register): a hairline in the tone's text colour, plain surface.
+ * A destructive one scrolls into view when it appears: the keyboard leaving can have moved the page away from
+ * it. `inPlace` is for one that answers nothing the person did, such as a part of the page that didn't load.
+ */
+export function FormNotice({ children, inPlace = false, tone = 'default', testID }: { children: string; inPlace?: boolean; tone?: 'default' | 'destructive'; testID?: string }) {
   const palette = usePalette()
+  const ref = useMessageInView<TextInstance>(tone === 'destructive' && !inPlace ? children : null)
   return (
     <Text
       accessibilityRole="alert"
+      ref={ref}
       style={[styles.notice, { borderColor: tone === 'destructive' ? palette.destructiveText : palette.border }]}
       testID={testID}
       tone={tone === 'destructive' ? 'destructive' : 'default'}

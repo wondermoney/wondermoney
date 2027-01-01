@@ -11,20 +11,22 @@ import { finiteAmount } from '@validators/shared';
 // every budget-domain money field shares one sanity cap. Generous enough for any real household
 // budget while still rejecting fat-finger/edge-case entries (e.g. 99999999) that would otherwise
 // propagate through Total Budgeted, Budget Remaining, utilization %, and Net Worth History.
-const MAX_BUDGET_CATEGORY_AMOUNT = 999999999;
+export const MAX_BUDGET_CATEGORY_AMOUNT = 999999999;
 const budgetCategoryAmountErrorMessage = `Amount must be ${MAX_BUDGET_CATEGORY_AMOUNT.toLocaleString('en-US')} or less`;
 const budgetMonth = z.coerce.number().int().min(1).max(12);
 const budgetYear = z.coerce.number().int().positive();
 
 export const updateBudgetRequestSchema = z.object({
   body: z.object({
+    countsGoals: z.boolean().optional()
+      .describe('Choose this household budget to count the household\'s goals: their planned monthly contributions come off its Left to plan. The choice moves from any other budget. `false` stops it. A household\'s only household budget counts them whatever this says, and `true` on a personal budget answers 400.'),
     description: z.string().max(500).optional(),
     name: z.string().trim().min(1).max(100).optional(),
     /** The day of the month a budget month starts on: 1 (the calendar month) to 28, a day every month has. */
     periodStartDay: z.number().int().min(BUDGET_PERIOD_START_DAY_MIN).max(BUDGET_PERIOD_START_DAY_MAX).optional(),
     rolloverCarriesOverspend: z.boolean().optional(),
   }).refine(
-    (body) => body.name !== undefined || body.description !== undefined || body.periodStartDay !== undefined || body.rolloverCarriesOverspend !== undefined,
+    (body) => body.countsGoals !== undefined || body.name !== undefined || body.description !== undefined || body.periodStartDay !== undefined || body.rolloverCarriesOverspend !== undefined,
     { error: 'Nothing to update' },
   ),
   params: z.object({
@@ -149,6 +151,26 @@ export const getBudgetTemplateByYearAndMonthRequestSchema = z.object({
   }),
 });
 
+const moveSnapshot = z.object({
+  adjustment: z.number().default(0)
+    .describe('The category\'s adjustment for the month, as `category_adjustment` gives it. Leave out for none.'),
+  categoryKey: z.number().int().positive(),
+  planned: z.number().nonnegative(),
+  rolledOver: z.number(),
+  spent: z.number(),
+});
+
+export const moveBudgetAmountRequestSchema = z.object({
+  body: z.object({
+    amount: z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT),
+    currencyCode: z.string().length(3),
+    periodStartDay: z.number().int().min(BUDGET_PERIOD_START_DAY_MIN).max(BUDGET_PERIOD_START_DAY_MAX),
+    source: moveSnapshot,
+    target: moveSnapshot,
+  }),
+  params: z.object({ budgetKey: z.coerce.number().int().positive(), month: budgetMonth, year: budgetYear }),
+});
+
 export const getBudgetTemplateByYearRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),
@@ -166,12 +188,19 @@ export const getBudgetTemplateByYearUntilMonthRequestSchema = z.object({
 
 export const updateBudgetCategoryAmountRequestSchema = z.object({
   body: z.object({
+    adjustment: z.number().min(-MAX_BUDGET_CATEGORY_AMOUNT).max(MAX_BUDGET_CATEGORY_AMOUNT, { error: budgetCategoryAmountErrorMessage })
+      .multipleOf(0.0001, { error: 'Adjustment must have at most 4 decimals' })
+      .nullable()
+      .optional()
+      .describe('An amount added to what this month may spend, on top of the plan and what rollover carries in, in the budget\'s currency: a starting balance, or a correction. Negative takes out, and cannot take out more than the category has left. `null` or 0 removes it. Needs rollover on. It is set for this month only, whatever `applyToFollowingMonths` says, and what is left of it carries on through rollover.'),
     amount: finiteAmount
       .pipe(z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { message: budgetCategoryAmountErrorMessage }))
       .optional()
       .describe(`A decimal amount greater than zero and at most ${MAX_BUDGET_CATEGORY_AMOUNT}.`),
     applyToFollowingMonths: z.boolean().optional().default(true),
     recurrency: z.enum(Recurrency).optional(),
+    removeAdjustments: z.boolean().optional().default(false)
+      .describe('Send true to turn rollover off for months that have an adjustment, which removes them. Without it, that change answers 409 with the code `budget_adjustment_removal_unconfirmed` and changes nothing.'),
     rolloverEnabled: z.boolean().optional(),
   }),
   params: z.object({

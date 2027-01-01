@@ -32,13 +32,15 @@ describe('buildLoanCreatePayload', () => {
   })
 
   it('omits optional fields entirely when left blank', () => {
-    const result = buildLoanCreatePayload({ ...draft, providerName: '  ', regularPaymentAmount: '', annualInterestRateBps: undefined, termMonths: '  ', notes: '' })
+    const result = buildLoanCreatePayload({ ...draft, providerName: '  ', regularPaymentAmount: '', paymentDayOfMonth: '', annualInterestRateBps: undefined, termMonths: '  ', notes: '' })
     expect(result.success).toBe(true)
     const payload = result.success ? result.payload : null
     expect(payload).not.toHaveProperty('providerName')
     expect(payload).not.toHaveProperty('regularPaymentAmount')
     expect(payload).not.toHaveProperty('annualInterestRateBps')
     expect(payload).not.toHaveProperty('termMonths')
+    expect(payload).not.toHaveProperty('maturityDate')
+    expect(payload).not.toHaveProperty('paymentDayOfMonth')
     expect(payload).not.toHaveProperty('notes')
   })
 
@@ -57,9 +59,25 @@ describe('buildLoanCreatePayload', () => {
         regularPaymentAmount: 1200,
         annualInterestRateBps: 450,
         termMonths: 360,
+        maturityDate: '2056-01-01',
         notes: 'Fixed rate',
       },
     })
+  })
+
+  it.each([
+    ['2027-01-29', '29', '2027-02-28'],
+    ['2028-01-30', '30', '2028-02-29'],
+    ['2028-03-31', '31', '2028-04-30'],
+    ['2028-01-12', '31', '2028-02-12'],
+  ])('adds the term to %s without changing payment day %s', (openingBalanceDate, paymentDayOfMonth, maturityDate) => {
+    expect(buildLoanCreatePayload({ ...draft, openingBalanceDate, termMonths: '1', paymentDayOfMonth }))
+      .toMatchObject({ success: true, payload: { paymentDayOfMonth: Number(paymentDayOfMonth), maturityDate } })
+  })
+
+  it.each(['0', '32', '1.5', '1e1'])('rejects invalid payment day %s', (paymentDayOfMonth) => {
+    expect(buildLoanCreatePayload({ ...draft, paymentDayOfMonth }))
+      .toEqual({ success: false, invalidFields: new Set(['paymentDayOfMonth']) })
   })
 
   it('flags the exact field when the type or currency choice is missing, before schema validation', () => {

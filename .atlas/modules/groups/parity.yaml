@@ -3,12 +3,29 @@ groups:
     - label: New group
       any:
         - New group
+  notes:
+    - A long group name wraps and stays readable in full at phone width.
 group-detail:
   checks:
     - label: Add shared expense
       any:
         - Add shared expense
-        - Porto dinner with friends
+  notes:
+    - Add shared expense is the main action. Record settlement comes second, in the actions menu on web and beside it on native.
+    - An archived group offers no Add shared expense. A viewer has no actions at all, on the group or on its people.
+    - A group with no shared expenses offers Add shared expense in the empty section on native. Web says how to share from a transaction there.
+    - Each person can be renamed. Someone outside the household can also have their email changed. Web has Rename and Remove in the row, native has them behind "…", as Edit person and Remove. On the reader's own row Remove reads Leave group. A household member is offered by their full name.
+    - People can leave a group on both clients, with the same question (Leave this group?), which talks to the reader. The API refuses anyone with shared expenses or settlements, even when the balances are settled. The reason shows over the page, as a toast on web and an alert on native. Afterwards native goes back to the groups, and web stays on the group's page.
+    - Every share under an expense can be read in full, over as many lines as it takes.
+group-expense-choose:
+  checks:
+    - label: Choose a transaction
+      any:
+        - Choose a transaction
+  notes:
+    - Only expenses that can be shared are listed, without transfers, shared ones and view-only accounts. Selecting one opens the share editor for this group. Closing the editor returns to the list.
+    - For a transaction already split by category, the editor says on both clients that the shares replace that split. Native also marks it in the list.
+    - Both editors have a Category field that starts on the transaction's own category and offers the same ones. On native a built-in main category the transaction already has stays in the list.
 group-entry:
   checks:
     - label: New group

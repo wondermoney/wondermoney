@@ -22,6 +22,7 @@ import {
   getCreditCardStatementsRequestSchema,
   getRecentTransactionsRequestSchema,
   getTransactionHistoryRequestSchema,
+  transferPreviewRequestSchema,
   getTransactionMerchantsRequestSchema,
   getTransactionsRequestSchema,
   updateAccountRequestSchema,
@@ -36,6 +37,7 @@ import {
   createBudgetRequestSchema,
   getBudgetForecastRequestSchema,
   getBudgetRequestSchema,
+  getBudgetsFullRequestSchema,
   getBudgetSuggestionsRequestSchema,
   getBudgetTemplateByYearAndMonthRequestSchema,
   getBudgetTemplateByYearRequestSchema,
@@ -61,6 +63,7 @@ import {
 } from '@validators/financial-markets';
 import {
   assignGoalMoneyRequestSchema,
+  availableToAssignRequestSchema,
   createGoalRequestSchema,
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
@@ -123,11 +126,15 @@ import {
   attachmentSchema,
   balanceSeriesSchema,
   budgetCreatedSchema,
+  budgetCurrentMonthSchema,
   budgetAccountSchema,
+  budgetForecastSchema,
   budgetIncomeSchema,
+  budgetListItemSchema,
+  budgetMonthResponseSchema,
   budgetSchema,
   budgetSuggestionListSchema,
-  budgetTemplateSchema,
+  budgetYearResponseSchema,
   cashflowSchema,
   categorySpendingSchema,
   categoryWithChildrenSchema,
@@ -157,9 +164,10 @@ import {
   updatedTransactionSchema,
   assetPriceHistorySchema,
   assetPriceOnDaySchema,
+  holdingLotsSchema,
   holdingSchema,
   importPreviewSchema,
-  importSessionSchema,
+  importSessionResponseSchema,
   installmentCommitmentSchema,
   installmentPlanDetailSchema,
   installmentPlanSchema,
@@ -169,11 +177,12 @@ import {
   loanAdjustmentSchema,
   loanRatePeriodSchema,
   loanRepaymentSchema,
-  loanScheduleEntrySchema,
+  loanScheduleSchema,
   loanSchema,
-  loanSummarySchema,
-  cryptoWalletSchema,
-  manualAssetSchema,
+  loanProjectionSchema as loanProjectionResponseSchema,
+  loanOverviewSchema,
+  manualAssetDetailSchema,
+  manualAssetListSchema,
   marketSchemas,
   accountMetricsSchema,
   metricsSchema,
@@ -184,12 +193,16 @@ import {
   performanceSchema,
   portfolioCalendarSchema,
   portfolioDashboardSchema,
+  portfolioHistoryStatusSchema,
+  portfolioListItemSchema,
   portfolioSchema,
+  portfoliosDashboardSchema,
   portfolioTransactionPageSchema,
   realizedGainsSchema,
   recurringInstallmentSchema,
   recurringOccurrenceSchema,
   recurringSeriesSchema,
+  recurringSummarySchema,
   expenseGroupSchema,
   groupBalancesSchema,
   groupExpenseSchema,
@@ -197,11 +210,18 @@ import {
   reimbursementLinkSchema,
   reimbursementSuggestionSchema,
   reportSchema,
+  cashflowReportSchema,
+  monthComparisonReportSchema,
+  netWorthHistoryReportSchema,
+  portfolioPerformanceReportSchema,
+  sankeyReportSchema,
+  spendingByCategoryReportSchema,
+  spendingVsNormalReportSchema,
+  ruleExportSchema,
+  rulePresetRuleSchema,
   ruleSchema,
   ruleSuggestionSchema,
   settlementSuggestionSchema,
-  spendingVsNormalCompletenessSchema,
-  spendingVsNormalDataSchema,
   tagSchema,
   topMoversSchema,
   transactionHistoryEntrySchema,
@@ -210,6 +230,7 @@ import {
   matchCandidatesSchema,
   transactionReimbursementsSchema,
   transactionReviewSummarySchema,
+  transferPreviewSchema,
   valuationSchema,
 } from './response-schemas';
 
@@ -250,11 +271,8 @@ export interface OperationDefinition {
 }
 
 const transactionTypeSchema = z.object({ name: z.string(), transactionTypeKey: z.number().int() }).openapi('TransactionType');
-const brokerSchema = z.object({ brokerId: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
-const ruleExportSchema = z
-  .object({ rules: z.array(z.record(z.string(), z.unknown())), version: z.string() })
-  .passthrough()
-  .openapi('RuleExport');
+const portfolioTransactionTypeSchema = z.object({ financialTransactionTypeKey: z.number().int(), name: z.string() }).passthrough().openapi('PortfolioTransactionType');
+const brokerSchema = z.object({ displayName: z.string(), financialBrokerKey: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
 const rulePresetSummarySchema = z
   .object({
     code: z.string().describe('The preset code, such as pt-PT.'),
@@ -276,7 +294,7 @@ const rulePresetPreviewSchema = z
   .object({
     preset: rulePresetSummarySchema,
     rules: z
-      .array(z.looseObject({ status: z.enum(['installed', 'new', 'unavailable']) }))
+      .array(rulePresetRuleSchema)
       .describe('Every rule in the preset, in the rules export format, with what installing would do with it.'),
   })
   .openapi('RulePresetPreview');
@@ -486,6 +504,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: getReimbursementSuggestionsRequestSchema,
     response: listResponse('ReimbursementSuggestionList', 'suggestions', reimbursementSuggestionSchema),
   },
+  'GET /v1/account/transaction/:transactionId/transfer-preview': {
+    tag: 'Transactions',
+    summary: 'Check whether an outgoing transfer can add a manual entry and suggest the amount received',
+    description: 'Answers 404 `transfer_destination_not_found` for an account that does not exist or that the caller cannot see.',
+    request: transferPreviewRequestSchema,
+    response: transferPreviewSchema,
+  },
   'GET /v1/account/transaction/:transactionId/history': {
     tag: 'Transactions',
     summary: 'List a transaction’s audit history',
@@ -521,7 +546,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/account/transaction/:transactionId': {
     tag: 'Transactions',
     summary: 'Update a transaction',
-    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency.`,
+    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 \`transaction_amount_above_original\`, with that amount in \`details.max\` and its currency in \`details.currency\`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 \`transaction_currency_mismatch\`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 \`transaction_date_not_editable\`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 \`transaction_linked_in_own_currency\`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 \`transaction_has_loan_repayment\`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (\`transferIncoming\`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send \`asksAboutEntry: true\` and can see the entry's account: the answer is a 409 \`transfer_decision_required\` and nothing is changed. Its \`details\` are texts: \`reason\` (\`amount_differs\`, \`currency\`, \`linked\`, \`account_closed\`, \`account_connected\`, \`read_only\` or \`transfer_ends\`), \`answers\` (separated by commas: \`update\`, \`keep\`, \`delete\`), \`question\`, the signed \`entryAmount\` and \`paymentAmount\` with \`entryCurrency\` and \`paymentCurrency\`, and with \`currency\` a \`suggestedAmount\` when there is a rate for the day. Send the same request again with the answer as \`pairedEntry\` and that \`question\` as \`pairedEntryQuestion\`; \`update\` in another currency also needs the amount received as \`pairedEntryAmount\`. Leave \`pairedEntryAmount\` out in the same currency: it is refused. Once you have answered \`transfer_ends\`, the payment becomes an ordinary payment (\`PAYMENT\`), also when the request names the type or destination it had. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without \`details\`: send it again with \`pairedEntry\` as \`keep\` or \`delete\`. A transfer's destination can be refused, and nothing is changed: an account, portfolio or goal that does not exist or that the caller cannot see (404 \`transfer_destination_not_found\`); or, when \`transferIncoming\` adds the other side, an account that is closed or connected to a bank (400 \`transfer_destination_not_manual\`), or a transfer that already has its other side (409 \`transfer_already_linked\`).`,
     request: updateTransactionRequestSchema,
     response: z.object({ ruleSuggestion: ruleSuggestionSchema.nullable(), transaction: updatedTransactionSchema }).passthrough().openapi('TransactionUpdateResponse'),
   },
@@ -570,12 +595,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/budget': {
     tag: 'Budgets',
     summary: 'List budgets',
-    response: listResponse('BudgetList', 'budgets', budgetSchema),
+    response: listResponse('BudgetList', 'budgets', budgetListItemSchema),
   },
   'GET /v1/budget/full': {
     tag: 'Budgets',
     summary: 'List budgets with their categories and amounts',
-    response: listResponse('BudgetList', 'budgets', budgetSchema),
+    request: getBudgetsFullRequestSchema,
+    response: listResponse('BudgetCurrentMonthList', 'budgets', budgetCurrentMonthSchema),
   },
   'GET /v1/budget/:budgetKey': {
     tag: 'Budgets',
@@ -593,7 +619,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Forecast a budget',
     request: getBudgetForecastRequestSchema,
-    response: z.object({ forecast: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: budgetForecastSchema,
   },
   'GET /v1/budget/:budgetKey/suggestions': {
     tag: 'Budgets',
@@ -605,19 +631,19 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Get a budget template for a month',
     request: getBudgetTemplateByYearAndMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetMonthResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year': {
     tag: 'Budgets',
     summary: 'Get a budget template for a year',
     request: getBudgetTemplateByYearRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'GET /v1/budget/:budgetKey/:year/until/:month': {
     tag: 'Budgets',
     summary: 'Get a budget template from January to a month',
     request: getBudgetTemplateByYearUntilMonthRequestSchema,
-    response: budgetTemplateSchema,
+    response: budgetYearResponseSchema,
   },
   'POST /v1/budget': {
     tag: 'Budgets',
@@ -673,7 +699,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/budget/:budgetKey/:year/:month/:categoryKey': {
     tag: 'Budgets',
     summary: 'Update a category amount for a month',
-    description: 'Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.',
+    description: 'Changes a category\'s plan, recurrence, rollover or adjustment. The plan, recurrence and rollover also change in the following months unless `applyToFollowingMonths` is false; an adjustment is always this month\'s only. One that takes out more than the category has left answers 400 with the code `budget_adjustment_over_left`. Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.',
     request: updateBudgetCategoryAmountRequestSchema,
     noContent: true,
   },
@@ -714,10 +740,18 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/goals/available-to-assign': {
     tag: 'Goals',
     summary: 'Get the amount available to assign to goals',
+    description: 'In the reader’s currency, or in `currency`: ask for a goal’s own before assigning money to it.',
+    request: availableToAssignRequestSchema,
     response: z.object({
-      availableToAssign: z.number().describe('The household\u2019s open account balances less the money its goals hold, in the reader\u2019s currency; never below 0.'),
-      isComplete: z.boolean(),
-      unconvertedAccounts: z.number().int().describe('Accounts left out because no rate converts them into the reader\u2019s currency.'),
+      availableToAssign: z.number().describe('The household\u2019s open account balances less the money its goals hold, in the currency asked for; never below 0.'),
+      currency: z.string().describe('The currency `availableToAssign` is in.'),
+      heldInBudget: z.object({
+        amount: z.number().describe('Above 0, in the currency of `availableToAssign`. It can be more than `availableToAssign`, when goals or an account\u2019s balance took some of the money.'),
+        isComplete: z.boolean().describe('False when some spending behind the amount could not be converted, so it is not exact.'),
+      }).nullable().optional().describe('The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: `availableToAssign` is not lowered by it. Null when no budget counts goals, nothing is held, no exchange rate converts it, or the budget could not be read.'),
+      exchangeRateMissing: z.boolean().optional().describe('Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned.'),
+      isComplete: z.boolean().describe('False when an account or a goal is left out: no rate converts it, or the account has no balance yet.'),
+      unconvertedAccounts: z.number().int().describe('Accounts left out because they have no balance yet, or no rate converts them into the currency asked for.'),
     }).passthrough().openapi('AvailableToAssign'),
   },
   'GET /v1/goals/debt-strategy': {
@@ -742,20 +776,21 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'POST /v1/goals/:goalKey/assign': {
     tag: 'Goals',
     summary: 'Assign money to a goal',
-    description: 'Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
+    description: '`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
     request: assignGoalMoneyRequestSchema,
     response: goalDetailSchema,
   },
   'POST /v1/goals/:goalKey/move-out': {
     tag: 'Goals',
     summary: 'Move money out of a goal',
-    description: 'Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
+    description: '`amount` is in the goal’s currency. Answers the goal and its new summary as `GET /v1/goals/{goalKey}` reads them.',
     request: moveGoalMoneyOutRequestSchema,
     response: goalDetailSchema,
   },
   'POST /v1/goals/:goalKey/fund-transaction': {
     tag: 'Goals',
-    summary: 'Fund a goal from a transaction',
+    summary: 'Pay for a transaction from a goal',
+    description: '`amount` is in the goal’s currency, which has to be the currency of the transaction’s account or the one its amount is converted into (400 `goal_currency_not_payable` otherwise, or while that amount is missing). Several goals, in either currency, can pay for one transaction: each pays a share of it, and together no more than all of it (400 `goal_funding_exceeds_transaction`; `details.max` is the most the goal can pay). The transaction stays an ordinary expense.',
     request: fundGoalTransactionRequestSchema,
     response: itemResponse('GoalFundingResponse', 'funding', goalFundingSchema),
   },
@@ -800,7 +835,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Loans',
     summary: 'Get the loan overview',
     request: loanViewerSchema,
-    response: z.object({ overview: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: itemResponse('LoanOverviewResponse', 'overview', loanOverviewSchema),
   },
   'GET /v1/loan/:loanId': {
     tag: 'Loans',
@@ -812,19 +847,20 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Loans',
     summary: 'Get a loan summary',
     request: loanRequestSchema,
-    response: loanSummarySchema,
+    description: 'The same answer as `GET /v1/loan/{loanId}`.',
+    response: itemResponse('LoanResponse', 'loan', loanSchema),
   },
   'GET /v1/loan/:loanId/projection': {
     tag: 'Loans',
     summary: 'Project a loan’s payoff',
     request: loanProjectionSchema,
-    response: z.object({ projection: z.array(z.record(z.string(), z.unknown())) }).passthrough(),
+    response: itemResponse('LoanProjectionResponse', 'projection', loanProjectionResponseSchema),
   },
   'GET /v1/loan/:loanId/schedule': {
     tag: 'Loans',
     summary: 'Get a loan repayment schedule',
     request: loanRequestSchema,
-    response: listResponse('LoanScheduleList', 'schedule', loanScheduleEntrySchema),
+    response: itemResponse('LoanScheduleResponse', 'schedule', loanScheduleSchema),
   },
   'GET /v1/loan/:loanId/adjustments': {
     tag: 'Loans',
@@ -860,14 +896,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Manual assets',
     summary: 'List manual assets',
     request: manualAssetViewerSchema,
-    response: listResponse('ManualAssetList', 'assets', manualAssetSchema),
+    response: manualAssetListSchema,
   },
   'GET /v1/manual-assets/:manualAssetId': {
     tag: 'Manual assets',
     summary: 'Get one manual asset',
     description: 'A crypto wallet (kind `crypto_wallet`) also carries `wallet`: its public addresses, their sync status and tokens. Null for other kinds.',
     request: manualAssetRequestSchema,
-    response: z.object({ asset: manualAssetSchema, wallet: cryptoWalletSchema.nullable() }).passthrough().openapi('ManualAssetResponse'),
+    response: manualAssetDetailSchema,
   },
   'GET /v1/manual-assets/:manualAssetId/valuations': {
     tag: 'Manual assets',
@@ -889,7 +925,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/net-worth/history': {
     tag: 'Net worth',
     summary: 'Get net worth history',
-    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero, or on a day on which only some of a portfolio\'s holdings had a price, has `isComplete` false on all its points. A point can say `isComplete` true while `portfoliosTotal` is null, when a later day of its month is the incomplete one.',
+    description: 'The points start when the first account, portfolio, manual asset or loan counted existed, so there can be fewer months than asked for. Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known (`totalNetWorth` stays 0 where a portfolio recorded at 0 before it ever had a price is all there is). A month that closes on such a zero, or on a day on which only some of a portfolio\'s holdings had a price, has `isComplete` false on all its points. A point can say `isComplete` true while `portfoliosTotal` is null, when a later day of its month is the incomplete one.',
     request: netWorthHistoryQuerySchema,
     response: netWorthHistorySchema,
   },
@@ -910,13 +946,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio': {
     tag: 'Portfolio',
     summary: 'List portfolios',
-    response: listResponse('PortfolioList', 'portfolios', portfolioSchema),
+    response: listResponse('PortfolioList', 'portfolios', portfolioListItemSchema),
   },
   'GET /v1/portfolio/dashboard': {
     tag: 'Portfolio',
     summary: 'Get the aggregate portfolio dashboard',
     request: getAggregateDashboardRequestSchema,
-    response: portfolioDashboardSchema,
+    response: portfoliosDashboardSchema,
   },
   'GET /v1/portfolio/performance': {
     tag: 'Portfolio',
@@ -957,7 +993,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/transaction-types': {
     tag: 'Portfolio',
     summary: 'List portfolio transaction types',
-    response: listResponse('TransactionTypeList', 'transactionTypes', transactionTypeSchema),
+    response: listResponse('PortfolioTransactionTypeList', 'transactionTypes', portfolioTransactionTypeSchema),
   },
   'GET /v1/portfolio/metrics': {
     tag: 'Portfolio',
@@ -986,12 +1022,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/holding/:symbol/analyst': {
     tag: 'Portfolio',
     summary: 'Get analyst data for a holding',
+    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
     request: getHoldingMarketDataRequestSchema,
     response: z.object({ analyst: z.record(z.string(), z.unknown()) }).passthrough(),
   },
   'GET /v1/portfolio/holding/:symbol/valuation': {
     tag: 'Portfolio',
     summary: 'Get a valuation for a holding',
+    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
     request: getHoldingMarketDataRequestSchema,
     response: z.object({ valuation: z.record(z.string(), z.unknown()) }).passthrough(),
   },
@@ -1024,7 +1062,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Portfolio',
     summary: 'Get a portfolio’s history status',
     request: getPortfolioHistoryStatusRequestSchema,
-    response: z.object({ status: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: portfolioHistoryStatusSchema,
   },
   'GET /v1/portfolio/:portfolioId/dashboard': {
     tag: 'Portfolio',
@@ -1068,7 +1106,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Portfolio',
     summary: 'List a holding’s lots',
     request: getPortfolioHoldingLotsRequestSchema,
-    response: listResponse('HoldingLotList', 'lots', z.record(z.string(), z.unknown())),
+    response: holdingLotsSchema,
   },
   'GET /v1/portfolio/:portfolioId/redemption-estimate': {
     tag: 'Portfolio',
@@ -1097,7 +1135,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Import sessions',
     summary: 'Get a transaction import session',
     request: getTransactionImportSchema,
-    response: importSessionSchema,
+    response: importSessionResponseSchema,
   },
 
   // ---------------------------------------------------------------------------
@@ -1112,7 +1150,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/recurring/summary': {
     tag: 'Recurring',
     summary: 'Get the recurring summary',
-    response: z.object({ summary: z.record(z.string(), z.unknown()) }).passthrough(),
+    description: 'What the items expected to go on take in a month: the confirmed ones and those detected with high confidence. The totals beside `currencyTotals` add up every currency\u2019s figures without converting them, so read `currencyTotals` when more than one is listed.',
+    response: recurringSummarySchema,
   },
   'GET /v1/recurring/occurrences': {
     tag: 'Recurring',
@@ -1156,26 +1195,22 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Reports',
     summary: 'Report spending by category',
     request: reportsQuerySchema,
-    response: reportSchema,
+    response: spendingByCategoryReportSchema,
   },
   'GET /v1/reports/spending-vs-normal': {
     tag: 'Reports',
     summary: 'Compare this month’s spending with its three-month normal',
     description:
       'Returns category spending for one month against the same-days average of the previous three months. ' +
-      'The `accountKeys`, `categoryKeys`, and `timezone` filters apply; pending transactions are included, ' +
+      'The `accountKeys`, `categoryKeys`, `memberKeys`, `tagKeys`, and `timezone` filters apply; pending transactions are included, ' +
       'transfers and non-spending categories are excluded, and amounts use the viewer’s currency.',
     request: spendingVsNormalQuerySchema,
-    response: z.object({
-      completeness: spendingVsNormalCompletenessSchema,
-      data: spendingVsNormalDataSchema,
-      filters: spendingVsNormalQuerySchema.shape.query,
-      generatedAt: z.string(),
-    }),
+    response: spendingVsNormalReportSchema,
   },
   'GET /v1/reports/spending-by-category.csv': {
     tag: 'Reports',
     summary: 'Export spending by category as CSV',
+    description: 'Columns: `categoryKey`, `parentKey`, `name`, `color`, `totalAmount`, `transactionCount`, `percentOfTotal`.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1184,11 +1219,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Reports',
     summary: 'Report cashflow',
     request: reportsQuerySchema,
-    response: reportSchema,
+    response: cashflowReportSchema,
   },
   'GET /v1/reports/cashflow.csv': {
     tag: 'Reports',
     summary: 'Export cashflow as CSV',
+    description: 'Columns: `month`, `income`, `expenses`, `net`.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1197,11 +1233,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Reports',
     summary: 'Compare two months',
     request: monthComparisonQuerySchema,
-    response: reportSchema,
+    response: monthComparisonReportSchema,
   },
   'GET /v1/reports/month-comparison.csv': {
     tag: 'Reports',
     summary: 'Export the month comparison as CSV',
+    description: 'Two tables in one file. After the line `# totals`, columns: `month`, `income`, `expenses`, `net`, `savingsRate`. After the line `# categories`, columns: `categoryKey`, `name`, `color`, `base`, `compare`, `delta`, `deltaPct`.',
     request: monthComparisonQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1210,11 +1247,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Reports',
     summary: 'Report the cashflow Sankey diagram',
     request: reportsQuerySchema,
-    response: reportSchema,
+    response: sankeyReportSchema,
   },
   'GET /v1/reports/sankey.csv': {
     tag: 'Reports',
     summary: 'Export the Sankey report as CSV',
+    description: 'Two tables in one file. After the line `# nodes`, columns: `id`, `label`, `kind`, `color`, `value`. After the line `# links`, columns: `source`, `target`, `value`.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1224,12 +1262,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Report net worth history',
     description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row. `unknownTotals` names the totals of `breakdown` (`assets`, `liabilities`) of which nothing is known: each is sent as 0, which is not its value.',
     request: netWorthHistoryReportQuerySchema,
-    response: reportSchema,
+    response: netWorthHistoryReportSchema,
   },
   'GET /v1/reports/net-worth-history.csv': {
     tag: 'Reports',
     summary: 'Export net worth history as CSV',
-    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.',
+    description: 'Columns: `date`, `netWorth`, `assets`, `liabilities`, `currency`, `isComplete`. One row per month. `isComplete` is `false` on a month that ends with something that could not be valued. The cell of a total of assets or of liabilities of which nothing is known is empty.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1243,6 +1281,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/reports/budget-vs-actual.csv': {
     tag: 'Reports',
     summary: 'Export budget versus actual as CSV',
+    description: 'Columns: `categoryKey`, `name`, `color`, `budgeted`, `actual`, `variance`, `percentUsed`.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1251,11 +1290,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Reports',
     summary: 'Report portfolio performance',
     request: reportsQuerySchema,
-    response: reportSchema,
+    response: portfolioPerformanceReportSchema,
   },
   'GET /v1/reports/portfolio-performance.csv': {
     tag: 'Reports',
     summary: 'Export portfolio performance as CSV',
+    description: 'Columns: `portfolioKey`, `name`, `currency`, `startValue`, `netContributions`, `change`, `changePercent`, `dividends`, `endValue`, `timeWeightedReturn`, `moneyWeightedReturn`, `moneyWeightedReturnAnnualized`, `missingSnapshotDays`, `isComplete`.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',
@@ -1369,42 +1409,49 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/financial-markets/ticker/:ticker/historical-price': {
     tag: 'Financial markets',
     summary: 'Get historical prices',
+    description: 'The daily prices, in the order the provider gives them. `adjClose` is not an adjusted price: it is the dividend per share paid that day, sent only with `includeDividends`, and null otherwise.',
     request: getHistoricalPriceRequestSchema,
     response: marketSchemas.historicalPrice,
   },
   'GET /v1/financial-markets/ticker/:ticker/historical-dividend': {
     tag: 'Financial markets',
     summary: 'Get historical dividends',
+    description: 'Dividends per share. `adjAmount` is the same figure as `amount`.',
     request: getHistoricalDividendRequestSchema,
     response: marketSchemas.historicalDividend,
   },
   'GET /v1/financial-markets/ticker/:ticker/financials': {
     tag: 'Financial markets',
     summary: 'Get financial statements',
+    description: 'Revenue and net income per year. `grossProfit` and `operatingIncome` are null for now: no provider sends them.',
     request: getFinancialsRequestSchema,
     response: marketSchemas.financials,
   },
   'GET /v1/financial-markets/ticker/:ticker/earnings': {
     tag: 'Financial markets',
     summary: 'Get earnings',
+    description: 'Earnings per share by quarter. `revenue` and `revenueEstimated` are null for now: no provider sends them.',
     request: getEarningsRequestSchema,
     response: marketSchemas.earnings,
   },
   'GET /v1/financial-markets/ticker/:ticker/quote': {
     tag: 'Financial markets',
     summary: 'Get a quote',
+    description: 'The latest price, with the currency of the listing, null when that is unknown or ambiguous. `marketState` and `name` are null for now: no provider sends them.',
     request: getQuoteRequestSchema,
     response: marketSchemas.quote,
   },
   'GET /v1/financial-markets/ticker/:ticker/fundamentals': {
     tag: 'Financial markets',
     summary: 'Get fundamentals',
+    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
     request: getFundamentalsRequestSchema,
     response: marketSchemas.fundamentals,
   },
   'GET /v1/financial-markets/ticker/:ticker/news': {
     tag: 'Financial markets',
     summary: 'Get ticker news',
+    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
     request: getNewsRequestSchema,
     response: marketSchemas.news,
   },

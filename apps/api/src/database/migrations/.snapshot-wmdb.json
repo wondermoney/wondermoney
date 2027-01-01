@@ -8202,6 +8202,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "counts_goals": {
+          "name": "counts_goals",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz(6)",
@@ -8419,6 +8436,15 @@
           "unique": true
         },
         {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "budget_tenant_key_counts_goals_live_unique",
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX budget_tenant_key_counts_goals_live_unique ON budget (tenant_key) WHERE counts_goals AND deleted_at IS NULL"
+        },
+        {
           "columnNames": [
             "tenant_key",
             "owner_appuser_key"
@@ -8431,6 +8457,11 @@
         }
       ],
       "checks": [
+        {
+          "name": "budget_counts_goals_household_check",
+          "expression": "not (\"counts_goals\" and \"owner_appuser_key\" is not null)",
+          "definition": "check (not (\"counts_goals\" and \"owner_appuser_key\" is not null))"
+        },
         {
           "name": "budget_period_start_day_check",
           "expression": "\"period_start_day\" between 1 and 28",
@@ -8490,6 +8521,23 @@
       "name": "budget_template_category",
       "schema": "public",
       "columns": {
+        "adjustment": {
+          "name": "adjustment",
+          "type": "numeric(18,4)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 18,
+          "scale": 4,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
+        },
         "amount_budgeted": {
           "name": "amount_budgeted",
           "type": "numeric(18,4)",
@@ -29723,6 +29771,28 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "manual_transfer_role": {
+          "name": "manual_transfer_role",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "created",
+            "matched",
+            "matched_transfer",
+            "outgoing"
+          ],
+          "mappedType": "enum"
+        },
         "merchant_edited_by_user": {
           "name": "merchant_edited_by_user",
           "type": "boolean",
@@ -30378,6 +30448,12 @@
           "expression": "\"fx_status\" in ('exact', 'missing', 'provisional')",
           "definition": "check (\"fx_status\" in ('exact', 'missing', 'provisional'))",
           "columnName": "fx_status"
+        },
+        {
+          "name": "transaction_manual_transfer_role_check",
+          "expression": "\"manual_transfer_role\" in ('created', 'matched', 'matched_transfer', 'outgoing')",
+          "definition": "check (\"manual_transfer_role\" in ('created', 'matched', 'matched_transfer', 'outgoing'))",
+          "columnName": "manual_transfer_role"
         },
         {
           "name": "transaction_settlement_basis_check",

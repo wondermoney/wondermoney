@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { PortfolioCreateScreen } from './portfolio-create-screen'
 import { PortfolioSettingsScreen } from './portfolio-settings-screen'
@@ -15,7 +16,7 @@ const linkAccounts = [
 ]
 const storedLink = { accountKey: 21, accountName: 'Brokerage cash', mode: 'includes_holdings' as const }
 const commonSettings = { model: settingsModel, pending: false, failure: null, unknownPayload: null, reconciling: false, reconciliation: null, onBack: jest.fn(), onReconcile: jest.fn(), onAcknowledgeReconciliation: jest.fn(), onDismissApplied: jest.fn() }
-async function provider(node: React.ReactNode, locale: 'en' | 'pt-PT' | 'es' = 'en') { const i18n = await initMobileI18n(locale); return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>) }
+async function provider(node: React.ReactNode, locale: 'en' | 'de' | 'pt-PT' | 'es' = 'en') { const i18n = await initMobileI18n(locale); return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>) }
 
 describe('portfolio forms', () => {
   it('stages and confirms the trimmed create payload with the validated default currency', async () => {
@@ -27,6 +28,13 @@ describe('portfolio forms', () => {
     await fireEvent.changeText(view.getByLabelText('Portfolio name'), 'Future'); expect(view.getByRole('button', { name: 'Review portfolio' })).toBeDisabled(); expect(view.queryByText(/broker/i)).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: /^Portfolio currency,/ })); await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
     expect(view.getByRole('button', { name: 'Review portfolio' })).toBeEnabled(); await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' })); expect(view.getByLabelText('Portfolio currency: USD · US Dollar')).toBeOnTheScreen(); expect(submit).not.toHaveBeenCalled()
+  })
+  it("names currencies in the reader's language, in the list and in the review", async () => {
+    const view = await provider(<PortfolioCreateScreen {...commonCreate} currencies={serverCurrencies} defaultCurrencyId={null} onSubmit={jest.fn()} />, 'pt-PT')
+    await fireEvent.changeText(view.getByLabelText('Nome do portefólio'), 'Futuro')
+    const name = await chooseSwissFranc(view, /^Moeda do portefólio,/)
+    await fireEvent.press(view.getByRole('button', { name: 'Rever portefólio' }))
+    expect(view.getByLabelText(`Moeda do portefólio: ${name}`)).toBeOnTheScreen()
   })
   it('freezes a sparse settings review and requires explicit confirmation for description clearing', async () => {
     const save = jest.fn().mockResolvedValue(undefined); const view = await provider(<PortfolioSettingsScreen {...commonSettings} onSave={save} />)
@@ -119,6 +127,15 @@ describe('portfolio forms', () => {
     await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioSettings.confirm') }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ targetAllocation: { 'Equities': 87.5, 'Cash & Equivalents': 12.5 } }))
   })
+  it('writes target percentages in the app language, in the total and in the review', async () => {
+    const i18n = await initMobileI18n('de')
+    const view = await provider(<PortfolioSettingsScreen {...commonSettings} onSave={jest.fn()} />, 'de')
+    const equities = i18n.t('portfolioSettings.allocation.classes.equities')
+    await fireEvent.changeText(view.getByLabelText(equities), '12,5')
+    expect(view.getByText('Summe: 12,5\u00a0%')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: i18n.t('portfolioSettings.review') }))
+    expect(view.getByLabelText(`${equities}: 12,5\u00a0%`)).toBeOnTheScreen()
+  })
   it('flags an empty settings name under its row and closes through the form bar', async () => {
     const back = jest.fn(); const view = await provider(<PortfolioSettingsScreen {...commonSettings} onBack={back} onSave={jest.fn()} />)
     await fireEvent.changeText(view.getByLabelText('Portfolio name'), '  ')
@@ -189,5 +206,33 @@ describe('portfolio forms', () => {
       const view = await provider(<PortfolioSettingsScreen {...commonSettings} failure="link-held" linkHolder="Ana" onSave={jest.fn()} />, locale)
       expect(view.getByText(locale === 'es' ? 'Ya vinculada por Ana' : 'Já ligado por Ana')).toBeOnTheScreen()
     })
+  })
+})
+
+describe('what the portfolio form reports as changed', () => {
+  const screen = (props: Partial<React.ComponentProps<typeof PortfolioCreateScreen>>) => <PortfolioCreateScreen {...commonCreate} defaultCurrencyId={null} onSubmit={jest.fn()} {...props} />
+
+  it('is a name or another currency, on the review too, and nothing once the portfolio is or may be saved', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const view = await provider(screen({ onDirtyChange }))
+    const show = (props: Partial<React.ComponentProps<typeof PortfolioCreateScreen>>) => view.rerender(<I18nextProvider i18n={i18n}>{screen({ defaultCurrencyId: 151, onDirtyChange, ...props })}</I18nextProvider>)
+    await show({})
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: /^Portfolio currency/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: /^Portfolio currency/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Portfolio name'), 'Long term')
+    await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await show({ confirmedPortfolioId: 7 })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await show({})
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await show({ unknownPayload: { name: 'Long term', currencyId: 151 } })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
 })

@@ -1,5 +1,8 @@
 import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 
+import { formatCompactMoney } from '@/lib/formatters/compact-money'
+import { formatNumber } from '@/lib/formatters/number-format'
+
 import type { CompanyInformationDto, EarningsEntryDto, FinancialsEntryDto, FundamentalsResponseDto, HistoricalPricePointDto, QuoteResponseDto, ScreenerEntryDto, TickerSearchResultDto } from './markets-contract'
 
 /**
@@ -211,11 +214,11 @@ export function mapScreenerResults(dtos: readonly ScreenerEntryDto[]): readonly 
 /** No currency accompanies screener prices, so this is a plain formatted number, not formatCurrency. */
 export function formatScreenerPrice(price: number | null, locale: string, unavailable: string): string {
   if (price === null) return unavailable
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, ...unitPriceDigits(price, null) }).format(price)
+  return formatNumber(price, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, ...unitPriceDigits(price, null) })
 }
 
-/** Compact notation (e.g. "3T") keeps large market caps readable in a narrow row. */
+/** Short (e.g. "3T"), to keep large market caps readable in a narrow row. No currency accompanies them. */
 export function formatScreenerMarketCap(marketCap: number | null, locale: string, unavailable: string): string {
   if (marketCap === null) return unavailable
-  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(marketCap)
+  return formatCompactMoney(marketCap, null, locale, 1)
 }

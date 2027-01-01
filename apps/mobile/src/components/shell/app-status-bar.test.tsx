@@ -8,9 +8,8 @@ import { statusBarStyleFor, useStatusBarStyle } from './app-status-bar'
 
 function storageWith(theme: ThemePreference | null): PreferenceStorage {
   return {
-    load: async () => ({ theme, language: null, privacyMode: null }),
+    load: async () => ({ theme, privacyMode: null }),
     saveTheme: async () => undefined,
-    saveLanguage: async () => undefined,
     savePrivacyMode: async () => undefined,
   }
 }

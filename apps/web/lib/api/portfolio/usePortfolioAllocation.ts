@@ -32,7 +32,6 @@ export interface AllocationResponse {
   byAssetClass: AllocationItem[];
   unclassifiedHoldings: UnclassifiedHolding[];
   driftRows?: AssetClassDrift[];
-  guidanceText?: string | null;
 }
 
 /**

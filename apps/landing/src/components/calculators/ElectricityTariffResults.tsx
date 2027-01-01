@@ -36,8 +36,10 @@ import {
   comparisonCsv,
   formatIsoDate,
   formatIsoMonth,
+  isShortSupplierList,
   MONTH_DAYS,
   monthlyCost,
+  withheldOffersLabel,
   type ComparatorView,
   type CsvLabels,
   type RankedOffer,
@@ -239,6 +241,11 @@ export default function ElectricityTariffResults({
               </div>
             </div>
             {toolbar}
+            {isShortSupplierList(source.supplierCount) && (
+              <p className="rounded-lg bg-paper-2 px-4 py-3 text-sm text-foreground">
+                {t(k("results.fewerSuppliers"), { date })}
+              </p>
+            )}
             {market && estimatedCount(outcome) > 0 && (
               <p className="rounded-lg bg-paper-2 px-4 py-3 text-sm text-foreground">
                 {estimatedCount(outcome) === 1
@@ -927,6 +934,7 @@ function CompareTable({ selected, view, sortBy }: { selected: RankedOffer[]; vie
 
 function SourceNote({ source, date, market }: { source: OffersSource; date: string; market: MarketView | null }) {
   const { t, locale } = useTranslations();
+  const withheld = withheldOffersLabel(locale, source.withheld);
   return (
     <Disclosure
       variant="muted"
@@ -946,6 +954,7 @@ function SourceNote({ source, date, market }: { source: OffersSource; date: stri
     >
       <ul className="list-disc space-y-1 pl-5 text-ink-2">
           <li>{t(k("source.negotiation"))}</li>
+          {withheld && <li>{t(k("source.withheld"), { offers: withheld })}</li>}
           <li>
             {market
               ? t(k(market.basis.kind === "diagram" ? "source.indexedMarketDiagram" : "source.indexedMarket"), {

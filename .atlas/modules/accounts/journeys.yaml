@@ -26,6 +26,7 @@ account-setup:
     web: account-setup-web
   sources:
     - apps/web/components/account/AccountCreateModal.tsx
+    - apps/web/lib/docs-links.ts
     - apps/web/components/account
     - apps/mobile/src/features/accounts
     - apps/web/components/banking
@@ -45,6 +46,22 @@ account-change:
     - apps/web/components/account/AccountsList.tsx
     - apps/web/components/account/AccountEditSheet.tsx
     - apps/mobile/src/features/accounts/account-edit-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+account-page-change:
+  title: Edit an account or recalculate its balances from its page
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: Owner’s current account 7 with write access, cancel both without saving
+  screens:
+    - account-page-menu
+    - account-recalculate
+  sources:
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx
+    - apps/web/components/account/AccountRecalculateDialog.tsx
+    - apps/web/components/account/AccountEditSheet.tsx
+    - apps/web/lib/account/account-edit-sheet-props.ts
 create-account:
   title: Save a first manual account with no opening balance
   profiles:
@@ -75,6 +92,7 @@ card-plan:
   sources:
     - apps/web/components/installments
     - apps/mobile/src/features/installments
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/web/components/account
     - apps/mobile/src/features/accounts
     - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/page.tsx
@@ -111,6 +129,9 @@ forecast-shortfall:
     - apps/web/components/account/ProjectedTransactions.tsx
     - apps/mobile/src/features/accounts/account-detail-route.tsx
     - apps/mobile/src/features/accounts/forecast-card.tsx
+    - apps/mobile/src/features/account-insights/balance-growth.ts
+    - apps/mobile/src/features/account-insights/balance-growth-chart.tsx
+    - apps/web/lib/account/account-forecast-chart-data.ts
     - packages/shared/lib/account-shortfall
 native-funding:
   title: Inspect bank and wallet entry points
@@ -130,6 +151,7 @@ native-funding:
     - apps/mobile/src/app/(app)/more/banking/history.tsx
     - apps/mobile/src/app/(app)/more/banking/simplefin/connect.tsx
     - apps/mobile/src/app/(app)/assets/crypto-wallet.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-finances:
   title: Review additional account and debt forms
   profiles:
@@ -153,3 +175,4 @@ native-finances:
     - apps/mobile/src/app/(app)/goals/debt-strategy.tsx
     - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
     - apps/mobile/src/app/(app)/assets/[assetId]/edit.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts

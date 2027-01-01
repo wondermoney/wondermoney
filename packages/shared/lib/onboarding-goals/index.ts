@@ -147,17 +147,21 @@ export const planPaths: Record<PlanStep, string> = {
   card: '/accounts?add=true',
 };
 
-/** Keep setup unchanged until data arrives. Only offer a shortcut for a known unfinished choice. */
+/**
+ * Keep setup unchanged until data arrives. Only offer a shortcut for a known unfinished choice.
+ * A step another card on Home already asks for is left out (`hideAccount`, `hideTransactions`).
+ */
 export function setupChecklist(
   goals: readonly string[] | undefined,
   done: Partial<Record<SetupStep, boolean>>,
   hideAccount = false,
+  hideTransactions = false,
 ) {
   const choices = done.transactions ? planSteps(goals) : [];
   const next = choices.find((step) => done[step] !== true);
   const steps = new Set<SetupStep>(choices);
   if (!hideAccount) steps.add('account');
-  steps.add('transactions');
+  if (!hideTransactions) steps.add('transactions');
   steps.add('budget');
   steps.add('portfolio');
   return {

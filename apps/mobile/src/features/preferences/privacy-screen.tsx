@@ -3,26 +3,39 @@ import { useTranslation } from 'react-i18next'
 import { FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
 import { SettingsGroup, SettingsNotice, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
+import { DataExportSection, type DataExportSectionProps } from '@/features/security/data-export-section'
+import { DeleteAccountSection, type DeleteAccountSectionProps } from '@/features/security/delete-account-section'
 import { isAnalyticsInstalled } from '@/lib/telemetry/analytics'
 import { isErrorReportingInstalled } from '@/lib/telemetry/error-reporting'
 
+import { AiHiddenSection } from './ai-hidden-section'
 import { useServiceAnalytics } from './use-service-analytics'
 
 /**
- * Settings › Privacy (web's Settings › Privacy): the person's usage analytics and crash report
- * switches, both on until turned off. Saved on the account, so they follow the person to the web
- * app and every other device, and kept on this device for the next launch and after signing out.
+ * Settings › Privacy, in web's order (`components/settings/Privacy.tsx`): the usage analytics and
+ * crash report switches, Hide AI features, the data export and, last, deleting the account.
  */
-export function PrivacyScreen() {
+export function PrivacyScreen({ dataExport, deletion, onBack }: {
+  dataExport: DataExportSectionProps
+  deletion: DeleteAccountSectionProps
+  onBack?: () => void
+}) {
   const { t } = useTranslation()
   return (
-    <SettingsPage backLabel={t('preferences.back')} section="privacy">
+    <SettingsPage backDisabled={deletion.pending} backLabel={t('preferences.back')} onBack={onBack} section="privacy">
       <TelemetrySection />
+      <AiHiddenSection />
+      <DataExportSection {...dataExport} />
+      <DeleteAccountSection {...deletion} />
     </SettingsPage>
   )
 }
 
 /**
+ * Both switches are on until turned off. They are saved on the account, so they follow the person
+ * to the web app and every other device, and kept on this device for the next launch and after
+ * signing out.
+ *
  * The analytics switch shows wherever something is recorded: the server's service events
  * (`available`) or the app's own usage events, which go only to the build's default server. The
  * crash report switch shows where the app sends crash reports. Anywhere else, one line says so.

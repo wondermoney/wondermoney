@@ -34,8 +34,8 @@ import { monthRange, resolveReportTimeZone } from './report-months';
  * reports': every row the viewer sees in the household, whoever made or categorized it, never a
  * hidden one, each on its day of the viewer's calendar (a bank booking on its own date).
  * The report filters it applies on top are the ones that are expressible on those rows: the
- * account filter, the category filter and the member filter. `includePending`, `includeTransfers`, `merchantKeys`,
- * `tagKeys` and `currencyKey` are not applied: the insight's definition counts a pending row as
+ * account filter, the category filter, the member filter and the tag filter (any of the tags).
+ * `includePending`, `includeTransfers`, `merchantKeys` and `currencyKey` are not applied: the insight's definition counts a pending row as
  * committed, never counts a transfer or a non-spending category, and values every row in the
  * viewer's currency. Applying them here would make the report disagree with the insight it
  * exists to explain.
@@ -133,15 +133,17 @@ export class SpendingVsNormalReportService {
 
     const oldestBaseline = period.baselineMonths[period.baselineMonths.length - 1];
     if (!oldestBaseline) return empty();
+    const tagKeys = numberFilter(filters.tagKeys);
     const rows = await this.repository.loadTransactions(user.appuserKey, tenant.tenantKey, {
       end: period.asOf,
       start: new Date(oldestBaseline.fromDate),
-    }, timeZone);
+    }, timeZone, tagKeys);
     const diagnostics = createDiagnostics();
-    // A member filter keeps those members' rows (`member-attribution.ts`); whether the baseline is
-    // complete is still read from every row, below.
+    // A member filter keeps those members' rows (`member-attribution.ts`), a tag filter the rows with
+    // one of the tags; whether the baseline is complete is still read from every row, below.
     const members = parseMemberFilter(filters.memberKeys);
-    const transactions = classifyTransactions(rows.filter((row) => matchesMemberFilter(row.attribution ?? null, members)), tenant.tenantKey, diagnostics);
+    const kept = rows.filter((row) => matchesMemberFilter(row.attribution ?? null, members) && (tagKeys === undefined || row.hasTag === true));
+    const transactions = classifyTransactions(kept, tenant.tenantKey, diagnostics);
 
     const accountKeys = numberFilter(filters.accountKeys);
     const categoryKeys = numberFilter(filters.categoryKeys);

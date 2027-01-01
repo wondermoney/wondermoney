@@ -5,17 +5,21 @@ import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
 import {
   HOUSEHOLDS,
-  IAS_2026_CENTS,
+  MAX_IAS_HUNDREDTHS,
+  MIN_IAS_HUNDREDTHS,
   UNEMPLOYMENT_EXAMPLE,
   UNEMPLOYMENT_LIMITS,
+  UNEMPLOYMENT_YEARS,
   computeUnemploymentBenefit,
+  iasLimitCents,
   type Household,
   type UnemploymentBenefitInput,
+  type UnemploymentYear,
 } from "@/lib/calculators/unemploymentBenefit";
 import type { AllowanceSchedule } from "@/lib/calculators/payroll";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import { SelectField } from "@/components/ui/selectField";
 
@@ -52,10 +56,26 @@ function UnemploymentBenefitCalculator() {
   const err = (field: keyof typeof errors, params?: Record<string, string>) =>
     errors[field] ? t(k(`errors.${errors[field]}`), params) : undefined;
   const l = UNEMPLOYMENT_LIMITS;
+  const maxCents = iasLimitCents(input.year, MAX_IAS_HUNDREDTHS);
+  const limitValues = {
+    ias: money(iasLimitCents(input.year, MIN_IAS_HUNDREDTHS)),
+    max: money(maxCents),
+    year: String(input.year),
+  };
+  // The increase comes after the limits, and the maximum is the only one that still holds it back.
+  const increaseNote = result && result.monthlyCents >= maxCents ? "result.increaseCapped" : "result.increaseApplied";
 
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <SelectField
+          id="unemployment-year"
+          label={t(k("fields.year"))}
+          value={String(input.year)}
+          options={UNEMPLOYMENT_YEARS.map((year) => ({ value: String(year), label: String(year) }))}
+          onChange={(value) => update("year", Number(value) as UnemploymentYear)}
+          help={t(k("help.year"))}
+        />
         <CalculatorInput
           id="unemployment-gross"
           label={t(k("fields.grossMonthly"))}
@@ -135,7 +155,7 @@ function UnemploymentBenefitCalculator() {
                   label: t(k("result.duration")),
                   value: t(k("result.durationValue"), {
                     days: String(result.duration.totalDays),
-                    months: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(result.duration.totalDays / 30),
+                    months: numberFormatter(locale, { maximumFractionDigits: 1 }).format(result.duration.totalDays / 30),
                   }),
                   text: true,
                 },
@@ -160,11 +180,8 @@ function UnemploymentBenefitCalculator() {
             <ResultSaveCard topic="budget" />
             <div className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               <p>
-                {t(k(`result.limit.${result.limit}`), {
-                  ias: money(IAS_2026_CENTS),
-                  max: money(Math.round(IAS_2026_CENTS * 2.5)),
-                })}
-                {result.childrenIncrease ? ` ${t(k("result.increaseApplied"))}` : ""}
+                {t(k(`result.limit.${result.limit}`), limitValues)}
+                {result.childrenIncrease ? ` ${t(k(increaseNote), limitValues)}` : ""}
               </p>
               <p>{t(k("result.estimate"))}</p>
             </div>

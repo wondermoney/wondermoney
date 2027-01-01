@@ -7,10 +7,12 @@ import {
   computeUnemploymentBenefit,
   type UnemploymentBenefitInput,
 } from "./unemploymentBenefit";
+import { IAS_2027_CENTS } from "./data/ias";
+import { RMMG_2027_CENTS } from "./data/minimumWage";
 import { computeWithholdingCents } from "./payroll";
 
 function run(overrides: Partial<UnemploymentBenefitInput> = {}) {
-  const outcome = computeUnemploymentBenefit({ ...UNEMPLOYMENT_EXAMPLE, ...overrides });
+  const outcome = computeUnemploymentBenefit({ ...UNEMPLOYMENT_EXAMPLE, year: 2026, ...overrides });
   if (!outcome.ok) throw new Error(`expected a valid input: ${JSON.stringify(outcome.errors)}`);
   return outcome.result;
 }
@@ -19,6 +21,44 @@ describe("2026 reference values", () => {
   it("uses the published IAS and minimum wage", () => {
     expect(IAS_2026_CENTS).toBe(53_713);
     expect(RMMG_2026_CENTS).toBe(92_000);
+  });
+});
+
+// Art. 35.º of Decreto-Lei n.º 220/2006: a new IAS counts from the day it takes effect, 1 January 2027
+// (Portaria n.º 620-E/2026/1, art. 4.º), for a benefit already being paid too. So December 2026 and
+// January 2027 of the same benefit have different limits.
+describe("limits of December 2026 and January 2027", () => {
+  it("uses the published 2027 IAS and minimum wage", () => {
+    expect(IAS_2027_CENTS).toBe(55_539);
+    expect(RMMG_2027_CENTS).toBe(97_000);
+  });
+
+  it("moves the maximum from 1,342.83 to 1,388.48 euros", () => {
+    expect(run({ year: 2026, grossMonthly: 6000 })).toMatchObject({ monthlyCents: 134_283, limit: "max" });
+    expect(run({ year: 2027, grossMonthly: 6000 })).toMatchObject({ monthlyCents: 138_848, limit: "max" });
+    expect(run({ year: 2027, grossMonthly: 6000, household: "singleParent", dependants: 1 }).monthlyCents).toBe(138_848);
+  });
+
+  it("moves the minimum from 537.13 to 555.39 euros", () => {
+    const low = { grossMonthly: 800, allowances: "twelfths" } as const;
+    expect(run({ ...low, year: 2026 })).toMatchObject({ monthlyCents: 53_713, limit: "minimum" });
+    expect(run({ ...low, year: 2027 })).toMatchObject({ monthlyCents: 55_539, limit: "minimum" });
+  });
+
+  it("gives 1.15 IAS from the minimum wage of the year: 920 euros in 2026, 970 in 2027", () => {
+    const at = (grossMonthly: number, year: 2026 | 2027) => run({ grossMonthly, allowances: "twelfths", year });
+    expect(at(940, 2026)).toMatchObject({ monthlyCents: 61_770, limit: "minimumWage" });
+    expect(at(940, 2027)).toMatchObject({ monthlyCents: 61_094, limit: "none" });
+    expect(at(919, 2026).limit).not.toBe("minimumWage");
+    expect(at(920, 2026).limit).toBe("minimumWage");
+    expect(at(969, 2027).limit).not.toBe("minimumWage");
+    expect(at(970, 2027).limit).toBe("minimumWage");
+    expect(at(980, 2027)).toMatchObject({ monthlyCents: 63_870, limit: "minimumWage" });
+  });
+
+  it("leaves an amount that no limit touches as it was", () => {
+    const middle = { grossMonthly: 1000, household: "alone", dependants: 1 } as const;
+    expect(run({ ...middle, year: 2027 })).toEqual(run({ ...middle, year: 2026 }));
   });
 });
 

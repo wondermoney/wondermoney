@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import { dir, runtimeEnv, workspace } from './runtime.mjs'
 
 // Keep this smoke test independent of catalog edits that could remove a step
-// or weaken a parity rule. Stop at registration, before filling any field.
+// or weaken a parity rule. Never enter credentials or submit a recovery request.
 const signedOut = {
   'sign-in': [['sign-in', 'Continue']],
   'sign-up': [
@@ -16,7 +16,13 @@ const signedOut = {
     ['sign-up-security', 'Read-only Open Banking', 'Got it'],
     ['sign-up', 'Join now'],
   ],
+  'native-recovery': [
+    ['password-email', 'Send reset email'],
+    ['password-link', 'Set a new password'],
+    ['alternate-server', 'Connect your server'],
+  ],
 }
+export const nativeJourneys = Object.freeze(Object.keys(signedOut))
 
 function check(condition) {
   if (!condition) throw Error('Native QA check failed')
@@ -79,7 +85,7 @@ function failureHint(error) {
   const missing = /Landed on the wrong screen: "([^"]+)" is missing/.exec(output)
   if (missing) {
     for (const [screen, landmark] of Object.values(signedOut).flat()) {
-      if (missing[1] === landmark) return ' (missing ' + screen + ' landmark)'
+      if (missing[1] === landmark) return 'missing ' + screen + ' landmark'
     }
   }
   for (const [pattern, hint] of [
@@ -110,13 +116,13 @@ function failureHint(error) {
     [/timed? out|timeout/i, 'timeout'],
     [/Trazo run failed/, 'Trazo flow'],
   ]) {
-    if (pattern.test(output)) return ' (' + hint + ')'
+    if (pattern.test(output)) return hint
   }
   return ''
 }
 
 export async function nativeCI(
-  [profile, app, ...extras],
+  [profile, app, ...requested],
   { execute = promisify(execFile), lease = readLease, progress = () => {} } = {},
 ) {
   const valid = ['ios', 'android'].includes(profile)
@@ -129,7 +135,10 @@ export async function nativeCI(
   let home
   let shots = 0
   try {
-    check(valid && app && !extras.length)
+    // Keep the reviewed order and reject duplicates, unknown IDs and empty
+    // arguments before creating any resources or printing a journey name.
+    const journeys = requested.length ? nativeJourneys.filter((id) => requested.includes(id)) : nativeJourneys
+    check(valid && app && (!requested.length || journeys.length === requested.length))
     home = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP || tmpdir()), 'wm-native-'))
     const { ANDROID_HOME, ANDROID_SDK_ROOT, JAVA_HOME, WM_QA_ANDROID_IMAGE } = process.env
     const env = {
@@ -146,7 +155,6 @@ export async function nativeCI(
       // Only the standalone driver probe uses these values. The QA CLI
       // constructs its own environment for Atlas's shorter tool calls.
       env.MAESTRO_CLI_NO_ANALYTICS = '1'
-      env.MAESTRO_DRIVER_STARTUP_TIMEOUT = '600000'
       env.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
     }
     // Neither stream is safe to forward, including on failure or cancellation.
@@ -203,15 +211,27 @@ export async function nativeCI(
       if (profile === 'ios') {
         // Start XCTest on the fresh simulator before the first timed Trazo
         // call. Read only the home screen and discard the result in memory.
-        stage = 'iOS driver preflight'
-        progress(stage)
-        const status = await qa('status')
-        check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
         check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(info.device.id))
-        const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], 720000)
-        check(tree.trim().length > 0)
+        for (const [attempt, timeout] of [600000, 120000].entries()) {
+          stage = attempt === 0 ? 'iOS driver preflight' : 'iOS driver retry'
+          progress(stage)
+          const status = await qa('status')
+          check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
+          env.MAESTRO_DRIVER_STARTUP_TIMEOUT = String(timeout)
+          try {
+            const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], timeout + 120000)
+            check(tree.trim().length > 0)
+            break
+          } catch (error) {
+            // A slow XCTest startup can outlive the first client. Reconnect
+            // once to the same leased simulator. Never replay a journey.
+            cancel.signal.throwIfAborted()
+            const transient = ['driver startup timeout', 'driver connection'].includes(failureHint(error))
+            if (attempt > 0 || !transient) throw error
+          }
+        }
       }
-      for (const journey of Object.keys(signedOut)) {
+      for (const journey of journeys) {
         stage = journey + ' lease'
         const status = await qa('status')
         check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
@@ -247,9 +267,9 @@ export async function nativeCI(
     process.off('SIGINT', stop)
     process.off('SIGTERM', stop)
   }
-  const result = stage === 'passed' ? stage : 'failed during ' + stage + hint
-  const message =
-    'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + shots + ' screens.'
+  const result = stage === 'passed' ? stage : 'failed during ' + stage + (hint ? ' (' + hint + ')' : '')
+  const count = shots + (shots === 1 ? ' screen.' : ' screens.')
+  const message = 'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + count
   return { passed: stage === 'passed', message }
 }
 

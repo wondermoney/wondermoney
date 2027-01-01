@@ -7,6 +7,8 @@ import { DateField } from "@/components/ui/dateField";
 import { SelectField } from "@/components/ui/selectField";
 import {
   CHILDCARE_2026,
+  childcareRmmgCents,
+  childcareYear,
   CHILDCARE_COVERAGES,
   CHILDCARE_EXAMPLE,
   CHILDCARE_INPUT_LIMITS,
@@ -55,21 +57,22 @@ function ChildcareCalculator() {
   const err = (field: keyof typeof errors, params?: Record<string, string>) =>
     errors[field] ? t(k(`errors.${errors[field]}`), params) : undefined;
 
+  const year = childcareYear(input.startDate);
   const values = {
-    year: String(CHILDCARE_2026.year),
+    year: String(year),
     limit: formatMoney(locale, CHILDCARE_INPUT_LIMITS.quote, { decimals: 0 }),
     incomeLimit: formatMoney(locale, CHILDCARE_INPUT_LIMITS.income, { decimals: 0 }),
     housingLimit: formatMoney(locale, CHILDCARE_INPUT_LIMITS.housing, { decimals: 0 }),
     people: String(CHILDCARE_INPUT_LIMITS.householdSize),
     stateValue: money(CHILDCARE_2026.stateValueCents),
-    rmmg: formatMoney(locale, CHILDCARE_2026.rmmgCents / 100, { decimals: 0 }),
+    rmmg: formatMoney(locale, childcareRmmgCents(year) / 100, { decimals: 0 }),
     ageLimit: String(CHILDCARE_2026.ageLimitYears),
   };
 
   // The twelve months run from the start month, so the labels name that window, not a calendar year.
   const window = result
     ? { from: monthYear(result.from.year, result.from.month), to: monthYear(result.to.year, result.to.month) }
-    : { from: monthYear(CHILDCARE_2026.year, 1), to: monthYear(CHILDCARE_2026.year, 12) };
+    : { from: monthYear(year, 1), to: monthYear(year, 12) };
   const resultValues = { ...values, ...window };
 
   return (

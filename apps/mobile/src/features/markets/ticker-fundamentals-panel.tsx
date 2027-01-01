@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 
 import { useFormatMoney, useHideMoneyText } from '@/lib/formatters/money-display'
 import { Section } from '@/components/ui/section'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { textStyles } from '@/theme/typography'
 
 import { type Palette, ReadOnlyField } from './markets-screen-parts'
@@ -22,7 +23,7 @@ export type TickerFundamentalsPanelProps = Readonly<{
 }>
 
 function decimalText(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return formatNumber(value, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 /**
@@ -30,7 +31,7 @@ function decimalText(value: number, locale: string): string {
  * signing (meant for changes/deltas, not a plain ratio metric).
  */
 function unsignedPercentText(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value)
+  return formatNumber(value, locale, { style: 'percent', maximumFractionDigits: 2 })
 }
 
 function FundamentalsMetrics({ data, currency, palette }: { data: FundamentalsViewModel; currency: string | null; palette: Palette }) {
@@ -54,7 +55,7 @@ function FundamentalsMetrics({ data, currency, palette }: { data: FundamentalsVi
       <ReadOnlyField label={t('assetDetail.fundamentals.weekRange')} value={weekRangeText} palette={palette} separated />
       <ReadOnlyField
         label={t('assetDetail.fundamentals.avgVolume')}
-        value={data.avgVolume === null ? unavailable : new Intl.NumberFormat(locale).format(data.avgVolume)}
+        value={data.avgVolume === null ? unavailable : formatNumber(data.avgVolume, locale)}
         palette={palette}
         separated
       />

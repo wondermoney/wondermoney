@@ -112,6 +112,21 @@ export const ERROR_CODE = {
   /** Applying a proposal that was dismissed or failed, or dismissing one already applied or failed (409). */
   ASSISTANT_PROPOSAL_NOT_PENDING: 'assistant_proposal_not_pending',
   /**
+   * A budget category's negative adjustment would leave the month below zero: it takes out more
+   * than the category has left (400).
+   */
+  BUDGET_ADJUSTMENT_OVER_LEFT: 'budget_adjustment_over_left',
+  /**
+   * A negative adjustment on a category with spending, or a carried amount, that could not be
+   * converted into the budget's currency, so what it has left is not known (409).
+   */
+  BUDGET_ADJUSTMENT_LEFT_UNKNOWN: 'budget_adjustment_left_unknown',
+  /**
+   * Turning rollover off for months that have an adjustment (409): that removes them. Ask first, then
+   * send the same change with `removeAdjustments: true`.
+   */
+  BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED: 'budget_adjustment_removal_unconfirmed',
+  /**
    * The feature needs an integration this server does not have configured (AI, market data,
    * file storage, ...). Self-hosted installs turn these off by leaving the settings unset; hide
    * the feature rather than reporting an outage. `GET /v1/configs` lists what is available.
@@ -220,6 +235,25 @@ export const ERROR_CODE = {
    * `details` has both currency codes: `accountCurrency` and `transactionCurrency`.
    */
   ACCOUNT_AMOUNT_REQUIRED: 'account_amount_required',
+  /** Assigning more to a goal than is available, in the goal's currency (400). Nothing changed. */
+  GOAL_AMOUNT_NOT_AVAILABLE: 'goal_amount_not_available',
+  /**
+   * Assigning more to a goal than could be counted (400): with an exchange rate from or to the
+   * goal's currency missing, some or all of the household's money is left out. Nothing changed. Money still moves
+   * out of the goal.
+   */
+  GOAL_EXCHANGE_RATE_MISSING: 'goal_exchange_rate_missing',
+  /**
+   * Paying for a transaction from a goal in another currency than the transaction's two (400): its
+   * account's, and the main one its amount is converted into. Also when that amount is still missing for want
+   * of an exchange rate. Nothing changed.
+   */
+  GOAL_CURRENCY_NOT_PAYABLE: 'goal_currency_not_payable',
+  /**
+   * Paying more for a transaction than is left of it (400), after what goals in either of its currencies
+   * already paid. `details.max` is the most the goal can pay, in `details.currency`. Nothing changed.
+   */
+  GOAL_FUNDING_EXCEEDS_TRANSACTION: 'goal_funding_exceeds_transaction',
   /** The transaction is EXPIRED (the bank retracted it): no money moved, so it cannot be funded. */
   TRANSACTION_EXPIRED: 'transaction_expired',
   /**
@@ -228,10 +262,39 @@ export const ERROR_CODE = {
    * when every selected row is one.
    */
   TRANSACTION_BANK_SYNCED: 'transaction_bank_synced',
+  /**
+   * Undoing, redirecting or deleting a transfer whose other side was added with it (409, or 400 when deleting
+   * one transaction). Ask whether to keep or delete that entry, and send the request again with `pairedEntry`.
+   * Also a new amount of the payment that the entry can't take over by itself, for a client that sends
+   * `asksAboutEntry`; then `details` say why and what may be answered (`paired-entry.service.ts`). Nothing changed.
+   */
+  TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
+  /** Adding the other side of a transfer: the account has several transactions, or a hidden one, that could be it (409). Nothing changed. */
+  TRANSFER_MATCH_REVIEW: 'transfer_match_review',
+  /** Adding the other side of a transfer that has one: matching linked it already, or it is on that account (409). Nothing changed. */
+  TRANSFER_ALREADY_LINKED: 'transfer_already_linked',
+  /** Adding the other side of a transfer to an account that is closed or connected to a bank (400). Nothing changed. */
+  TRANSFER_DESTINATION_NOT_MANUAL: 'transfer_destination_not_manual',
+  /**
+   * The account, portfolio or goal named as where a transfer went is not there, or not for the caller to see (404):
+   * the answer never says which. Nothing changed.
+   */
+  TRANSFER_DESTINATION_NOT_FOUND: 'transfer_destination_not_found',
+  /**
+   * Changing a pair a person made while the household's transfers are being matched (409, or 400 when deleting
+   * one transaction). Nothing changed; try again in a moment.
+   */
+  TRANSFER_MATCHING_BUSY: 'transfer_matching_busy',
   /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
   TRANSACTION_DATE_TOO_FAR: 'transaction_date_too_far',
   /** Dating a transaction the bank sent on a day that has not come yet (400). */
   TRANSACTION_DATE_IN_FUTURE: 'transaction_date_in_future',
+  /**
+   * Dating a transaction that keeps its one date, or going back to a bank's date it does not have (400).
+   * It changed since the client read it (`dateEditable` and `ownDateEditable` say what it takes). Read it
+   * again. Nothing changed.
+   */
+  TRANSACTION_DATE_NOT_EDITABLE: 'transaction_date_not_editable',
   /**
    * Matching a typed or imported transaction with the bank's copy (409): the two cannot be one. They
    * are on different accounts, in different currencies or directions, one is not from the bank or the
@@ -307,7 +370,27 @@ export const ERROR_CODE = {
    * are fewer than two, or carry more decimals than amounts are stored with (400).
    */
   SPLIT_INVALID: 'split_invalid',
-  /** Splitting a transaction linked as a loan repayment, which already splits principal from interest (409). */
+  /**
+   * Raising a transaction's amount above the one it had before any edit (400). `details.max` is the most
+   * it can be, without a sign, in `details.currency`. Nothing changed.
+   */
+  TRANSACTION_AMOUNT_ABOVE_ORIGINAL: 'transaction_amount_above_original',
+  /**
+   * Editing a transaction's amount in a currency it does not take (400): one that is neither its own nor
+   * its account's or, on a transaction the bank sent, any but its own, its account's included. It was
+   * converted, or matched with the bank's, since the client read it. Read it again. Nothing changed.
+   */
+  TRANSACTION_CURRENCY_MISMATCH: 'transaction_currency_mismatch',
+  /**
+   * Saying what the account was charged for a transaction in another currency (409), while a refund, a loan
+   * repayment or an expense group counts on its amount in its own. Unlink it first. Nothing changed.
+   */
+  TRANSACTION_LINKED_IN_OWN_CURRENCY: 'transaction_linked_in_own_currency',
+  /**
+   * The transaction pays a loan. Splitting it (409), as the repayment already splits principal from
+   * interest; or giving it an amount or a date the repayment does not fit (409), or that would take the
+   * loan's balance below zero (400). Change the repayment in the loan first. Nothing changed.
+   */
   TRANSACTION_HAS_LOAN_REPAYMENT: 'transaction_has_loan_repayment',
   /**
    * The transaction is shared in an expense group: its split is the group's (change the shares
@@ -360,6 +443,10 @@ export const ERROR_CODE = {
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: 'loan_repayment_exceeds_transaction',
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
   LOAN_REPAYMENT_NOT_OUTFLOW: 'loan_repayment_not_outflow',
+  /** Adding or moving a loan's rate change to a date that already has one (409). */
+  LOAN_RATE_DATE_TAKEN: 'loan_rate_date_taken',
+  /** Changing a loan's starting balance, its date or an adjustment, where the balance would fall below zero on some date (400). */
+  LOAN_BALANCE_BELOW_ZERO: 'loan_balance_below_zero',
   /** A loan schedule needs a principal, an interest rate and a term (422). */
   LOAN_SCHEDULE_UNAVAILABLE: 'loan_schedule_unavailable',
   /** A loan payoff projection needs a principal, an interest rate and a term (422). */
@@ -428,8 +515,12 @@ export type ErrorCode = typeof ERROR_CODE[keyof typeof ERROR_CODE];
 
 class ApplicationError extends Error {
   code: ErrorCode;
-  /** Values a client needs to word the error itself, sent beside `code`. Never anything the caller may not see. */
-  details?: Record<string, string>;
+  /**
+   * Values a client needs to word the error itself, sent beside `code`. Never anything the caller may not
+   * see. Not enumerable: they can hold a person's amount or name, and the logger and Sentry copy every
+   * enumerable property of an error.
+   */
+  declare details?: Record<string, string>;
   status: StatusCodes;
   constructor(message?: string, status?: StatusCodes, code?: ErrorCode) {
     const errorMessage = message || (status ? getReasonPhrase(status) : 'Unknown error');
@@ -438,6 +529,7 @@ class ApplicationError extends Error {
     this.name = this.constructor.name;
     this.status = status || StatusCodes.INTERNAL_SERVER_ERROR;
     this.code = code ?? ERROR_CODE.INTERNAL;
+    Object.defineProperty(this, 'details', { configurable: true, enumerable: false, value: undefined, writable: true });
   }
 }
 

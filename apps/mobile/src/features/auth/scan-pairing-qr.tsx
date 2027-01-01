@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Text } from '@/components/ui/text'
 import { parsePairingUrl, type PairingPayload } from '@/lib/auth/pairing'
 import { themeTokens } from '@/theme/tokens'
@@ -28,6 +29,7 @@ export function ScanPairingQr({ visible, onClose, onScanned }: Props) {
   const [permission, requestPermission] = useCameraPermissions()
   const [invalid, setInvalid] = useState(false)
   const accepted = useRef(false)
+  const shown = useFieldBlurred(visible)
 
   const close = () => {
     accepted.current = false
@@ -36,7 +38,7 @@ export function ScanPairingQr({ visible, onClose, onScanned }: Props) {
   }
 
   return (
-    <Modal animationType="slide" onRequestClose={close} visible={visible}>
+    <Modal animationType="slide" onRequestClose={close} visible={shown}>
       <View style={[styles.container, { backgroundColor: palette.background }]}>
         <Text variant="section">{t('auth.pairing.scanTitle')}</Text>
         <Text tone="muted" variant="meta">{t('auth.pairing.scanHint')}</Text>

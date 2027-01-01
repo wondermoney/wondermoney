@@ -50,7 +50,10 @@ export default function PortfolioClosedPositions({
   if (!data || data.closedPositions.length === 0) return null;
 
   return (
-    <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
+    <section
+      data-testid="closed-positions"
+      className="border-border min-w-0 border-t pt-6 sm:pt-8"
+    >
       <div className="mb-4 flex flex-col gap-1">
         <h2 className="text-foreground text-lg font-semibold tracking-tight">
           {t("closed-positions")}

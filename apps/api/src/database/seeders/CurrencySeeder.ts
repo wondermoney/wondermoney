@@ -51,7 +51,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'NZD', decimalDigits: 2, description: 'New Zealand dollar', num: '554' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'PYG', decimalDigits: 0, description: 'Paraguayan guaranÃ', num: '600' }),
+      em.create(Currency, { code: 'PYG', decimalDigits: 0, description: 'Paraguayan guaraní', num: '600' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'MDL', decimalDigits: 2, description: 'Moldovan leu', num: '498' }),
@@ -87,15 +87,10 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'ALL', decimalDigits: 2, description: 'Albanian lek', num: '8' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, {
-        code: 'COU',
-        decimalDigits: 2,
-        description: 'Unidad de Valor Real (UVR) (funds code)[8]',
-        num: '970',
-      }),
+      em.create(Currency, { code: 'COU', decimalDigits: 2, description: 'Unidad de Valor Real (UVR) (funds code)', num: '970' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'MNT', decimalDigits: 2, description: 'Mongolian tÃ¶grÃ¶g', num: '496' }),
+      em.create(Currency, { code: 'MNT', decimalDigits: 2, description: 'Mongolian tögrög', num: '496' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'DKK', decimalDigits: 2, description: 'Danish krone', isActive: true, num: '208' }),
@@ -196,7 +191,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'LAK', decimalDigits: 2, description: 'Lao kip', num: '418' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'VND', decimalDigits: 0, description: 'Vietnamese Ä`á»“ng', num: '704' }),
+      em.create(Currency, { code: 'VND', decimalDigits: 0, description: 'Vietnamese đồng', num: '704' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'BND', decimalDigits: 2, description: 'Brunei dollar', num: '96' }),
@@ -214,7 +209,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'BYN', decimalDigits: 2, description: 'Belarusian ruble', num: '933' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'SVC', decimalDigits: 2, description: 'Salvadoran colÃ³n', num: '222' }),
+      em.create(Currency, { code: 'SVC', decimalDigits: 2, description: 'Salvadoran colón', num: '222' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'LYD', decimalDigits: 3, description: 'Libyan dinar', num: '434' }),
@@ -311,10 +306,10 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'SCR', decimalDigits: 2, description: 'Seychelles rupee', num: '690' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'ISK', decimalDigits: 0, description: 'Icelandic krÃ³na', num: '352' }),
+      em.create(Currency, { code: 'ISK', decimalDigits: 0, description: 'Icelandic króna', num: '352' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'PHP', decimalDigits: 2, description: 'Philippine peso[12]', num: '608' }),
+      em.create(Currency, { code: 'PHP', decimalDigits: 2, description: 'Philippine peso', num: '608' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'UGX', decimalDigits: 0, description: 'Ugandan shilling', num: '800' }),
@@ -345,7 +340,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'COP', decimalDigits: 2, description: 'Colombian peso', num: '170' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'CNY', decimalDigits: 2, description: 'Chinese yuan[7]', num: '156' }),
+      em.create(Currency, { code: 'CNY', decimalDigits: 2, description: 'Chinese yuan', num: '156' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'PEN', decimalDigits: 2, description: 'Peruvian sol', num: '604' }),
@@ -413,7 +408,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'BHD', decimalDigits: 3, description: 'Bahraini dinar', num: '48' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'UYW', decimalDigits: 4, description: 'Unidad previsional[14]', num: '927' }),
+      em.create(Currency, { code: 'UYW', decimalDigits: 4, description: 'Unidad previsional', num: '927' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'KPW', decimalDigits: 2, description: 'North Korean won', num: '408' }),
@@ -562,7 +557,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'DZD', decimalDigits: 2, description: 'Algerian dinar', num: '12' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'PLN', decimalDigits: 2, description: 'Polish zÅ,oty', num: '985' }),
+      em.create(Currency, { code: 'PLN', decimalDigits: 2, description: 'Polish złoty', num: '985' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'GBP', decimalDigits: 2, description: 'Pound sterling', isActive: true, num: '826' }),
@@ -597,7 +592,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'XXX', decimalDigits: 2, description: 'No currency', num: '999' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'NIO', decimalDigits: 2, description: 'Nicaraguan cÃ³rdoba', num: '558' }),
+      em.create(Currency, { code: 'NIO', decimalDigits: 2, description: 'Nicaraguan córdoba', num: '558' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'JOD', decimalDigits: 3, description: 'Jordanian dinar', num: '400' }),
@@ -609,7 +604,7 @@ export class CurrencySeeder extends Seeder {
       em.create(Currency, { code: 'MUR', decimalDigits: 2, description: 'Mauritian rupee', num: '480' }),
     );
     ctxCurrencyEntities.push(
-      em.create(Currency, { code: 'TOP', decimalDigits: 2, description: 'Tongan paÊ»anga', num: '776' }),
+      em.create(Currency, { code: 'TOP', decimalDigits: 2, description: 'Tongan paʻanga', num: '776' }),
     );
     ctxCurrencyEntities.push(
       em.create(Currency, { code: 'CUP', decimalDigits: 2, description: 'Cuban peso', num: '192' }),

@@ -1,11 +1,12 @@
 import { Children, isValidElement, useRef, useState } from 'react'
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
 import { rowFocus } from '@/components/ui/field-frame'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { Toggle } from './toggle'
+import { useFieldDrag } from './use-field-drag'
 import { useReadingNote } from './use-reading-note'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -65,12 +66,17 @@ export type FormRowProps = {
 /**
  * One form field as a row: the label on the left, the value on the right,
  * 56pt tall. Tapping it opens the sheet or picker that changes it. The
- * accessible name is "Label, value" so the row reads as one control.
+ * accessible name is "Label, value" so the row reads as one control. A value that
+ * would break inside a word beside the label goes below it.
  */
 export function FormRow({ label, value, placeholder, onPress, accessibilityLabel, disabled = false, error, hint, expanded, valueLeading, testID }: FormRowProps) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
+  const { fontScale } = useWindowDimensions()
   const shown = value ? value : placeholder ?? ''
+  // One word can't wrap, and larger text leaves less than a word beside a long label. At the normal size
+  // a value of several words takes a second line there.
+  const goesBelow = fontScale > 1 || !/\s/.test(shown)
   return (
     <View>
       <Pressable
@@ -83,6 +89,7 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
         onPress={onPress}
         style={({ pressed }) => [
           styles.row,
+          goesBelow && styles.wrapping,
           focused && rowFocus(palette, Boolean(error)),
           pressed && { backgroundColor: palette.muted },
           disabled && styles.disabled,
@@ -93,14 +100,14 @@ export function FormRow({ label, value, placeholder, onPress, accessibilityLabel
           {label}
         </Text>
         {value && valueLeading ? (
-          <View style={styles.valueGroup}>
+          <View style={[styles.valueGroup, goesBelow && styles.whole]}>
             {valueLeading}
-            <Text numberOfLines={1} style={styles.valueBeside} tone="default" variant="input">
+            <Text numberOfLines={2} style={styles.valueBeside} tone="default" variant="input">
               {shown}
             </Text>
           </View>
         ) : (
-          <Text numberOfLines={1} style={styles.value} tone={value ? 'default' : 'muted'} variant="input">
+          <Text numberOfLines={2} style={[styles.value, goesBelow && styles.whole]} tone={value ? 'default' : 'muted'} variant="input">
             {shown}
           </Text>
         )}
@@ -121,6 +128,7 @@ export function FormSelectRow<T extends string | number>({
   onChange,
   placeholder,
   sheetTitle,
+  searchable,
   ...row
 }: Omit<FormRowProps, 'value' | 'onPress' | 'expanded'> & {
   options: readonly SheetOption<T>[]
@@ -129,13 +137,15 @@ export function FormSelectRow<T extends string | number>({
   placeholder: string
   /** The sheet's title; defaults to the label. */
   sheetTitle?: string
+  /** A long list gets a search field. */
+  searchable?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const current = options.find((option) => option.value === value) ?? null
   return (
     <>
       <FormRow {...row} expanded={open} label={label} onPress={() => setOpen(true)} placeholder={placeholder} value={current?.label ?? null} valueLeading={current?.leading} />
-      <OptionSheet onClose={() => setOpen(false)} onSelect={onChange} options={options} title={sheetTitle ?? label} value={value} visible={open} />
+      <OptionSheet onClose={() => setOpen(false)} onSelect={onChange} options={options} searchable={searchable} title={sheetTitle ?? label} value={value} visible={open} />
     </>
   )
 }
@@ -144,6 +154,9 @@ export function FormSelectRow<T extends string | number>({
  * A row the person types into: the label on the left, the text right-aligned
  * on the right. `multiline` (a note) puts the label above a growing field.
  * Tapping anywhere on the row focuses the input.
+ *
+ * On Android the field is as wide as its text, at the row's right edge, so a
+ * drag that starts on it scrolls the form (`useFieldDrag`).
  */
 export function FormTextRow({
   label,
@@ -170,6 +183,31 @@ export function FormTextRow({
   // check what they typed.
   const [revealed, setRevealed] = useState(false)
   const readingNote = useReadingNote(input)
+  const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
+  const field = (
+    <TextInput
+      ref={ref}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !editable }}
+      editable={editable}
+      // Without it iOS drops the words that do not fit, with no sign of them. Android's field can't show dots.
+      lineBreakModeIOS={multiline ? undefined : 'tail'}
+      multiline={multiline}
+      placeholderTextColor={palette.mutedForeground}
+      secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
+      testID={testID}
+      {...input}
+      onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
+      onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
+      onLayout={(event) => { drag.onTakenLayout(event); input.onLayout?.(event) }}
+      style={[
+        styles.input,
+        multiline ? styles.multiline : drag.fitted ? styles.fitted : styles.inline,
+        drag.fitted && !input.value && !input.placeholder && styles.empty,
+        { color: palette.foreground },
+      ]}
+    />
+  )
   return (
     <View>
       <Pressable
@@ -185,20 +223,18 @@ export function FormTextRow({
         <Text style={multiline ? null : styles.label} tone={error ? 'destructive' : 'default'} variant="body">
           {label}
         </Text>
-        <TextInput
-          ref={ref}
-          accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityState={{ disabled: !editable }}
-          editable={editable}
-          multiline={multiline}
-          placeholderTextColor={palette.mutedForeground}
-          secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
-          testID={testID}
-          {...input}
-          onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
-          onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
-          style={[styles.input, multiline ? styles.multiline : styles.inline, { color: palette.foreground }]}
-        />
+        {drag.android ? (
+          <View
+            // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
+            collapsable={false}
+            onLayout={drag.onRoomLayout}
+            pointerEvents={drag.pointerEvents}
+            style={styles.slot}
+            testID={testID ? `${testID}-slot` : undefined}
+          >
+            {field}
+          </View>
+        ) : field}
         {secureTextEntry && !multiline ? (
           <PasswordVisibilityToggle
             disabled={!editable}
@@ -279,13 +315,24 @@ const styles = StyleSheet.create({
   },
   stacked: { minHeight: FORM_ROW_HEIGHT, gap: themeTokens.spacing[1], paddingHorizontal: themeTokens.layout.fieldInset, paddingVertical: themeTokens.spacing[3] },
   // The label never truncates: it keeps its natural width (wrapping only past
-  // two thirds of the row) and the value or input beside it shrinks instead.
+  // two thirds of the row). The value beside it wraps to a second line; an
+  // input shrinks.
   label: { flexShrink: 0, maxWidth: '66%' },
   value: { flex: 1, minWidth: 0, textAlign: 'right' },
+  wrapping: { flexWrap: 'wrap', alignContent: 'center', rowGap: themeTokens.spacing[1] },
+  // As wide as its text, up to the row. It must not shrink: on Android a text that can stays beside the label.
+  whole: { flex: 0, flexGrow: 1, flexShrink: 0, flexBasis: 'auto', maxWidth: '100%' },
   valueGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: themeTokens.spacing[2] },
   valueBeside: { flexShrink: 1, textAlign: 'right' },
   input: { ...textStyles.input, padding: 0 },
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
+  slot: { flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'flex-end' },
+  // Never without a width: when the last letter goes, the phone fits the field to nothing before `empty` applies,
+  // and Android takes the focus from a view that has no width.
+  fitted: { flexShrink: 1, minWidth: 1, minHeight: themeTokens.touchTarget.minimum, textAlign: 'left' },
+  // Room to hold a finger on to paste. The caret waits at its left: with padding there Android does not offer to
+  // paste, and right-aligned on focus it takes the offer away again.
+  empty: { minWidth: themeTokens.touchTarget.minimum },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   // The 44pt target sits flush with the row's edge: the glyph lines up with

@@ -118,8 +118,8 @@ L'utile o la perdita che si fissa quando vendi o chiudi in altro modo una posizi
 ### Dove compare [#where-it-appears-5]
 - Il riepilogo del portafoglio, come totale del portafoglio o di tutti i portafogli.
 - **Plusvalenza realizzata** nei dettagli di una posizione, nell'app mobile: tutto ciò che quella posizione ha realizzato finora.
-- La sezione **Plusvalenze realizzate**, sul web, che elenca ogni vendita con data, quantità, ricavo, prezzo di carico, plusvalenza realizzata e la data dell'acquisto più vecchio da cui ha venduto (detenuto dal). Puoi filtrarla per anno e scaricare l'elenco mostrato come file CSV.
-- **Posizioni chiuse**, sul web: i titoli che hai venduto del tutto, con il loro risultato complessivo, così restano visibili anche dopo essere usciti dalle posizioni.
+- La sezione **Plusvalenze realizzate**, sul web e, dalla versione 1.0.31, nell'app mobile, che elenca ogni vendita con data, quantità, ricavo, prezzo di carico, plusvalenza realizzata e la data dell'acquisto più vecchio da cui ha venduto (detenuto dal). Puoi filtrarla per anno. Seleziona l'icona di esportazione per scaricare l'elenco mostrato come file CSV, o per condividerlo dall'app mobile.
+- **Posizioni chiuse**, sul web e, dalla versione 1.0.31, nell'app mobile: i titoli che hai venduto del tutto, con il loro risultato complessivo, così restano visibili anche dopo essere usciti dalle posizioni.
 
 ### Come leggerla [#how-to-read-it-5]
 Usala per vedere che cosa hanno già portato le operazioni concluse. Le vendite di un anno sommate danno il totale di quell'anno, e tutti gli anni insieme danno le plusvalenze realizzate del portafoglio. Una vendita conta nell'anno solare mostrato nell'elenco delle tue operazioni. Un'operazione con un orario usa il tuo fuso orario. Un'operazione con la sola data mantiene quella data ovunque.
@@ -132,6 +132,11 @@ Vendite, vendite parziali, commissioni, frazionamenti azionari, correzioni delle
 
 ### Valuta [#currency-1]
 Gli importi sono nella tua valuta. Il ricavo di una vendita viene convertito al tasso di cambio del giorno della vendita, e il costo che ha scaricato al tasso del giorno di ogni acquisto, quindi la plusvalenza comprende il movimento del cambio nel periodo in cui hai tenuto il titolo. Lo fanno allo stesso modo la sezione delle plusvalenze realizzate, i dettagli di una posizione e il riepilogo del portafoglio. Una vendita senza un tasso per il suo giorno, o che ha venduto da un acquisto che non ne ha uno, è elencata nella propria valuta e resta fuori dai totali, con una nota che lo dice.
+
+### File per la verifica fiscale in Portogallo [#tax-review-file-for-portugal]
+Se paghi le tasse in Portogallo, l'app web può passare le vendite di un anno al [calcolatore dell'imposta su azioni ed ETF](https://wonder.money/it/tools/calcolatore-plusvalenze-azioni-etf-portogallo). In **Plusvalenze realizzate**, seleziona il 2026 o il 2027 e poi **Scarica vendite per verifica fiscale**, sotto l'elenco. Il file contiene un solo anno e da 1 a 500 vendite, tutte con un costo noto. Apri il calcolatore e scegli lì il file. L'app mobile non lo offre.
+
+Gli importi sono quelli della contabilità del tuo portafoglio, non valori fiscali. Controlla in ogni vendita il lotto di acquisto, le date, le commissioni e la conversione in euro prima di usarla. Il file contiene dati finanziari privati, quindi non condividerlo.
 
 ### Equivoco comune [#common-misunderstanding-5]
 La plusvalenza o minusvalenza realizzata è separata da quella non realizzata. WonderMoney indica quanto ha reso ogni vendita con il metodo del prezzo di carico del tuo portafoglio; non applica regole fiscali di un singolo paese, come quelle sulle vendite fittizie (wash sale), e non è un documento fiscale.
@@ -330,9 +335,9 @@ La sezione **Dividendi** si trova nella pagina Portafogli, per tutti i portafogl
 La sezione conta solo le transazioni di dividendo, con gli importi registrati. Non va a cercare i dividendi pagati da un titolo, e non stima i proventi futuri.
 
 ### Prossimi dividendi [#upcoming-dividends]
-La sezione **In arrivo** si trova nella pagina Portafogli sul web. Elenca il ticker e la data di stacco dei dividendi annunciati per i titoli che possiedi, per i prossimi 120 giorni, dal più vicino, fino a dieci voci. Segue il filtro per membro.
+La sezione **In arrivo** si trova nella pagina Portafogli, sul web e, dalla versione 1.0.31, nell'app mobile. Elenca il ticker e la data di stacco dei dividendi annunciati per i titoli che possiedi, per i prossimi 120 giorni, dal più vicino, fino a dieci voci. Segue il filtro per membro.
 
-Le date arrivano dal fornitore di dati di mercato del server. Un dividendo non ancora annunciato non è in elenco, non viene mostrato nessun importo, e quando arriva la data non viene aggiunto nulla alle tue transazioni.
+Le date arrivano dal fornitore di dati di mercato del server. Un dividendo non ancora annunciato non è in elenco, non viene mostrato nessun importo, e quando arriva la data non viene aggiunto nulla alle tue transazioni. Su un server il cui fornitore non ha i dividendi, la sezione dice che i dati di mercato non sono disponibili, invece di dire che non ce ne sono. Quando il fornitore non risponde, la sezione dice che non è stato possibile caricare le date, o controllare alcune posizioni, e permette di riprovare.
 
 ### Equivoco comune [#common-misunderstanding-13]
 I proventi non sono l'utile dovuto al movimento dei prezzi.

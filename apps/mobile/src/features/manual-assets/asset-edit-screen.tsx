@@ -13,6 +13,8 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { formatNumber } from '@/lib/formatters/number-format'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -33,10 +35,12 @@ export type AssetEditViewState =
  * value, which keeps the history. Privacy is the owner's alone, and the form says so to anyone
  * else. Only what changed is sent, so the ✓ waits until something has changed and is valid.
  */
-export function AssetEditScreen({ state, pending, outcome, onBack, onRetry, onSave }: Readonly<{
+export function AssetEditScreen({ state, pending, outcome, onDirtyChange, onBack, onRetry, onSave }: Readonly<{
   state: AssetEditViewState
   pending: boolean
   outcome: ManualAssetWriteFailure | null
+  /** Something differs from what the form opened with. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void
   onSave: (value: ManualAssetUpdateWrite) => Promise<void>
@@ -50,13 +54,14 @@ export function AssetEditScreen({ state, pending, outcome, onBack, onRetry, onSa
     return <StatePage title={t(`manualAssetEdit.${key}`)} onBack={onBack} onRetry={retry} />
   }
   // Keyed by the asset, so the form starts again from whatever asset it is given.
-  return <AssetEditForm key={state.asset.manualAssetKey} asset={state.asset} pending={pending} outcome={outcome} onBack={onBack} onSave={onSave} />
+  return <AssetEditForm key={state.asset.manualAssetKey} asset={state.asset} pending={pending} outcome={outcome} onDirtyChange={onDirtyChange} onBack={onBack} onSave={onSave} />
 }
 
-function AssetEditForm({ asset, pending, outcome, onBack, onSave }: Readonly<{
+function AssetEditForm({ asset, pending, outcome, onDirtyChange, onBack, onSave }: Readonly<{
   asset: ManualAssetDto
   pending: boolean
   outcome: ManualAssetWriteFailure | null
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onSave: (value: ManualAssetUpdateWrite) => Promise<void>
 }>) {
@@ -66,6 +71,7 @@ function AssetEditForm({ asset, pending, outcome, onBack, onSave }: Readonly<{
   const [original] = useState(asset)
   const [draft, setDraft] = useState<ManualAssetEditDraft>(() => manualAssetEditDraftOf(original, (value) => formatNumberInput(value, locale)))
   const set = (patch: Partial<ManualAssetEditDraft>) => setDraft((current) => ({ ...current, ...patch }))
+  useReportDirty(useChangedSinceOpening(Object.values(draft)), onDirtyChange)
   const wallet = isCryptoWallet(asset)
   const purchasePrice = toWireDecimalInput(draft.purchasePrice, locale)
   // Read in the app's language ("1.234,56" in pt and es), then handed on as dot decimals.
@@ -77,7 +83,7 @@ function AssetEditForm({ asset, pending, outcome, onBack, onSave }: Readonly<{
   const invalid: ReadonlySet<string> = result.success ? new Set() : result.invalidFields
   const errorFor = (field: string, key: string) => (invalid.has(field) ? t(key) : null)
   const purchasePriceError = invalid.has('purchasePrice') && Number(purchasePrice) > MAX_MANUAL_ASSET_VALUE
-    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: formatNumber(MAX_MANUAL_ASSET_VALUE, locale) })
     : errorFor('purchasePrice', 'manualAssetCreate.fieldErrors.amount')
   const canSave = result.success && result.payload !== null && !pending
   const today = localToday()

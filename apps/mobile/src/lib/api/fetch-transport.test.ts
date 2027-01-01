@@ -247,4 +247,27 @@ describe('isPrivateHttpHostname', () => {
       expect(isPrivateHttpHostname(hostname)).toBe(false)
     },
   )
+
+  it('passes a streamed answer on as it arrives, keeping a character split between two chunks whole', async () => {
+    const bytes = new TextEncoder().encode('12 € left')
+    const chunks = [bytes.slice(0, 4), bytes.slice(4)]
+    const reader = { read: jest.fn(async () => (chunks.length > 0 ? { done: false, value: chunks.shift() } : { done: true, value: undefined })) }
+    const fetchImpl = jest.fn(async () => ({ body: { getReader: () => reader }, status: 200 } as unknown as Response))
+    const received: string[] = []
+
+    await expect(createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl }).request(request({
+      body: {}, method: 'POST', onChunk: (text) => received.push(text),
+    }))).resolves.toEqual({ status: 200, body: undefined })
+    expect(received).toEqual(['12 ', '€ left'])
+    // Android's Brotli reader would hold the whole answer back.
+    expect(requestInit(fetchImpl).headers).toMatchObject({ 'Accept-Encoding': 'identity' })
+  })
+
+  it('reads the error of a refused stream as JSON, not as part of the answer', async () => {
+    const onChunk = jest.fn()
+    const fetchImpl = jest.fn(async () => response('{"code":"ai_allowance_exhausted"}', 403))
+    await expect(createFetchTransport({ baseUrl: 'https://api.example.test', fetchImpl }).request(request({ body: {}, method: 'POST', onChunk })))
+      .resolves.toEqual({ status: 403, body: { code: 'ai_allowance_exhausted' } })
+    expect(onChunk).not.toHaveBeenCalled()
+  })
 })

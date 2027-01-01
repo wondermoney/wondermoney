@@ -23,6 +23,7 @@ import { enableBankingConsentOf } from '@service/enable-banking/enable-banking-c
 import { householdCan } from '@service/household/household-permissions';
 import { accountNameOrNull } from '@utils/account-name';
 import { ERROR } from '@utils/constants';
+import { errorText } from '@utils/database-error';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '@utils/errors';
 
@@ -116,14 +117,18 @@ export async function updateData(req: Request, res: Response, next: NextFunction
     next(new BadRequestError(ERROR.AUTH.INVALID_USER));
     return;
   }
+  if (lastName === null && !firstName && !user.firstName?.trim()) {
+    next(new BadRequestError('First name is required'));
+    return;
+  }
   if (firstName) {
     user.firstName = firstName;
   }
   if (language) {
     user.language = language;
   }
-  if (lastName) {
-    user.lastName = lastName;
+  if (lastName === null || lastName) {
+    user.lastName = lastName ?? undefined;
   }
   if (mobileNumber) {
     user.mobileNumber = mobileNumber;
@@ -281,7 +286,7 @@ export async function completeOnboardingStep(req: Request, res: Response, next: 
 
     return res.sendStatus(200);
   } catch (error) {
-    next(new InternalServerError(`Failed to complete onboarding step: ${error}`));
+    next(new InternalServerError(`Failed to complete onboarding step: ${errorText(error)}`));
     return;
   }
 }

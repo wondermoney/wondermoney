@@ -1,6 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from 'pino';
 
+import { errorText } from '@utils/database-error';
+
 import { retentionCutoff } from './retention-period';
 import type { RetentionStorage } from './retention-storage';
 import { eraseRows, ErasureRefused, type ErasureSchema, loadErasureSchema, type StoredFile, TENANT_TABLE } from './row-erasure';
@@ -118,7 +120,7 @@ export async function eraseDeletedAccounts(input: DeletedAccountErasureInput): P
       attempted += 1;
       result.failed += 1;
       input.logger?.warn(
-        { appuserKey, error: error instanceof Error ? error.message : String(error), refused: error instanceof ErasureRefused },
+        { appuserKey, error: errorText(error), refused: error instanceof ErasureRefused },
         'Erasing a deleted account failed',
       );
     }

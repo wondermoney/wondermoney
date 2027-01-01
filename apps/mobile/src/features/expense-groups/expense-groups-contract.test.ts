@@ -13,11 +13,13 @@ import {
   createShareExpenseEndpoint,
   createUnshareExpenseEndpoint,
   createUpdateExpenseGroupEndpoint,
+  createUpdateGroupMemberEndpoint,
   expenseGroupsEndpoint,
   freezeCreateGroup,
   freezeRecordSettlement,
   freezeShareExpense,
   freezeUpdateGroup,
+  freezeUpdatePerson,
   groupBalancesSchema,
   groupExpenseSchema,
   groupSettlementSchema,
@@ -32,6 +34,7 @@ describe('expense group endpoints', () => {
     expect(createDeleteExpenseGroupEndpoint(4)).toMatchObject({ method: 'DELETE', path: '/v1/expense-groups/4' })
     expect(createGroupBalancesEndpoint(4)).toMatchObject({ method: 'GET', path: '/v1/expense-groups/4/balances' })
     expect(createAddGroupMemberEndpoint(4)).toMatchObject({ method: 'POST', path: '/v1/expense-groups/4/members' })
+    expect(createUpdateGroupMemberEndpoint(4, 9)).toMatchObject({ method: 'PATCH', path: '/v1/expense-groups/4/members/9' })
     expect(createRemoveGroupMemberEndpoint(4, 9)).toMatchObject({ method: 'DELETE', path: '/v1/expense-groups/4/members/9' })
     expect(createGroupExpensesEndpoint(4)).toMatchObject({ method: 'GET', path: '/v1/expense-groups/4/shares' })
     expect(createGroupExpenseEndpoint(4, 41)).toMatchObject({ method: 'GET', path: '/v1/expense-groups/4/shares/41' })
@@ -114,6 +117,22 @@ describe('expense group request bodies', () => {
     expect(() => freezeCreateGroup({ name: 'Trip', currencyCode: 'EUR', people: [{ name: 'Sam', email: 'not-an-email' }], householdMemberIds: [] })).toThrow()
   })
 
+  it('freezes a person edit: only what changed, an emptied email removed', () => {
+    const sam = { name: 'Sam', email: 'sam@example.com', isHouseholdMember: false }
+    expect(freezeUpdatePerson(sam, { name: ' Samuel ', email: 'sam@example.com' })).toEqual({ name: 'Samuel' })
+    expect(freezeUpdatePerson(sam, { name: 'Sam', email: ' samuel@example.com ' })).toEqual({ email: 'samuel@example.com' })
+    expect(freezeUpdatePerson(sam, { name: 'Sam', email: ' ' })).toEqual({ email: null })
+    expect(freezeUpdatePerson({ ...sam, email: null }, { name: 'Sam', email: '' })).toBeNull()
+    expect(freezeUpdatePerson(sam, { name: ' Sam ', email: ' sam@example.com ' })).toBeNull()
+    expect(() => freezeUpdatePerson(sam, { name: ' ', email: '' })).toThrow()
+    expect(() => freezeUpdatePerson(sam, { name: 'x'.repeat(101), email: '' })).toThrow()
+    expect(() => freezeUpdatePerson(sam, { name: 'Sam', email: 'not-an-email' })).toThrow()
+  })
+
+  it('never sends an email for someone of the household', () => {
+    expect(freezeUpdatePerson({ name: 'Rui', email: null, isHouseholdMember: true }, { name: 'Rui M.', email: 'rui@example.com' })).toEqual({ name: 'Rui M.' })
+  })
+
   it('freezes a group edit: only what changed, the name trimmed and the currency upper-cased', () => {
     const group = { name: 'Lisbon trip', currencyCode: 'EUR' }
     expect(freezeUpdateGroup(group, { name: '  Porto trip ', currencyCode: 'EUR' })).toEqual({ name: 'Porto trip' })
@@ -132,6 +151,11 @@ describe('expense group request bodies', () => {
       .toEqual([{ memberId: 1, amount: 12.5 }, { memberId: 3, amount: 7.5 }])
     expect(freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'percentages', shares: [{ memberId: 1, percentage: 60 }, { memberId: 3, percentage: 40 }] }).shares)
       .toEqual([{ memberId: 1, percentage: 60 }, { memberId: 3, percentage: 40 }])
+    const equal = { transactionId: 41, paidByMemberId: 1, method: 'equal' as const, shares: [{ memberId: 1 }] }
+    expect(freezeShareExpense({ ...equal, categoryId: 12 })).toMatchObject({ categoryId: 12 })
+    // Left out, the API keeps the transaction's category.
+    expect(freezeShareExpense(equal)).not.toHaveProperty('categoryId')
+    expect(() => freezeShareExpense({ ...equal, categoryId: 0 })).toThrow()
     expect(() => freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'amounts', shares: [{ memberId: 1, amount: -5 }] })).toThrow()
     expect(() => freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'percentages', shares: [{ memberId: 1 }] })).toThrow()
     expect(() => freezeShareExpense({ transactionId: 41, paidByMemberId: 1, method: 'equal', shares: [{ memberId: 1 }, { memberId: 1 }] })).toThrow()

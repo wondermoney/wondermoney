@@ -3,7 +3,7 @@ import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import {
   createAddGroupMemberEndpoint,
@@ -21,6 +21,7 @@ import {
   createShareExpenseEndpoint,
   createUnshareExpenseEndpoint,
   createUpdateExpenseGroupEndpoint,
+  createUpdateGroupMemberEndpoint,
   expenseGroupsEndpoint,
   freezeCreateGroup,
   freezeRecordSettlement,
@@ -30,6 +31,7 @@ import {
   type RecordSettlementDraft,
   type ShareExpensePayload,
   type UpdateGroupPayload,
+  type UpdatePersonPayload,
 } from './expense-groups-contract'
 import {
   expenseGroupBalancesKey,
@@ -53,11 +55,12 @@ function useRuntime(name: string) {
 }
 
 /** The household's groups, newest first, with the reader's balance in each. */
-export function useExpenseGroups() {
+export function useExpenseGroups({ enabled = true }: Readonly<{ enabled?: boolean }> = {}) {
   const { runtime } = useRuntime('useExpenseGroups')
   return useQuery({
     queryKey: expenseGroupsListKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(expenseGroupsEndpoint),
+    enabled,
     ...readOptions,
   })
 }
@@ -133,24 +136,30 @@ export function useSettlementSuggestions(groupId: number, query: Readonly<{ from
 
 /**
  * One mutation shape for every group write, one at a time. A `share` write (an expense shared, a
- * settlement, or either removed) also changes what the household spent or earned; a `group` write
- * (the group itself or its members) only changes the groups, since the API refuses to remove a
- * group or a member with money in it.
+ * settlement, or either removed) also changes what the household spent or earned. A `person` write
+ * (a new name or email) changes no money, but the transactions carry the name of each person who
+ * shares them. A `group` write (the group itself, someone added or removed) only changes the
+ * groups, since the API refuses to remove a group or a member with money in it.
  */
-function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
+function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
   const { runtime, blockAccess } = useRuntime(name)
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
+  const refresh = (epochId: number) => {
+    if (changes === 'share') return refreshAfterTransactionChange(queryClient, epochId, 'group-share')
+    void queryClient.invalidateQueries({ queryKey: expenseGroupsRootKey(epochId) })
+    if (changes === 'person') refreshAfterTransactionChange(queryClient, epochId, 'labels')
+  }
   return useMutation({
     retry: 0,
     mutationFn: async (input: Input) => {
       if (inFlight.current) throw new Error('A group change is already pending.')
       inFlight.current = true
       try {
-        return await run(runtime, input, () => {
-          if (changes === 'share') refreshAfterTransactionChange(queryClient, runtime.epochId, 'group-share')
-          else void queryClient.invalidateQueries({ queryKey: expenseGroupsRootKey(runtime.epochId) })
-        })
+        return await run(runtime, input, () => refresh(runtime.epochId))
+      } catch (error) {
+        if (mayHaveBeenSaved(error)) refresh(runtime.epochId)
+        throw error
       } finally {
         inFlight.current = false
       }
@@ -159,6 +168,37 @@ function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'share', r
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+}
+
+/**
+ * What the server has now, for a write that adds something and was never answered: sent again, it
+ * would add another. Each says whether what was sent is there.
+ */
+export function useSavedInGroups() {
+  const { runtime } = useRuntime('useSavedInGroups')
+  const queryClient = useQueryClient()
+  const found = (saved: boolean) => {
+    if (saved) refreshAfterTransactionChange(queryClient, runtime.epochId, 'group-share')
+    return saved
+  }
+  return {
+    group: async ({ name }: CreateGroupDraft) => {
+      const { groups } = await runtime.apiClient.read(expenseGroupsEndpoint)
+      return found(groups.some((group) => group.name.trim() === name.trim()))
+    },
+    member: async (groupId: number, member: MemberPayload) => {
+      const { group } = await runtime.apiClient.read(createExpenseGroupDetailEndpoint(groupId))
+      return found(group.members.some((item) => (
+        member.householdMemberId === undefined ? item.name.trim() === member.name.trim() : item.appuserKey === member.householdMemberId
+      )))
+    },
+    settlement: async (groupId: number, draft: RecordSettlementDraft) => {
+      const sent = freezeRecordSettlement(draft)
+      const { settlements } = await runtime.apiClient.read(createGroupSettlementsEndpoint(groupId))
+      return found(settlements.some((item) => item.fromMemberKey === sent.fromMemberId && item.toMemberKey === sent.toMemberId
+        && item.amount === sent.amount && item.currencyCode === sent.currencyCode && item.settledOn === sent.settledOn))
+    },
+  }
 }
 
 export function useCreateExpenseGroup() {
@@ -183,6 +223,12 @@ export function useDeleteExpenseGroup() {
 export function useAddGroupMember() {
   return useGroupWrite('useAddGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; member: MemberPayload }>, commit) => (
     runtime.apiClient.write(createAddGroupMemberEndpoint(input.groupId), { body: input.member, commit })
+  ))
+}
+
+export function useUpdateGroupMember() {
+  return useGroupWrite('useUpdateGroupMember', 'person', (runtime, input: Readonly<{ groupId: number; memberId: number; person: UpdatePersonPayload }>, commit) => (
+    runtime.apiClient.write(createUpdateGroupMemberEndpoint(input.groupId, input.memberId), { body: input.person, commit })
   ))
 }
 

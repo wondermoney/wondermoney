@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { usePreventRemove, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useAccounts } from '@/features/accounts/use-accounts'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalCreateScreen } from './goal-create-screen'
-import { createGoalDetailEndpoint, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
+import { createGoalDetailEndpoint, goalCreateFitsCurrency, goalsEndpoint, type GoalCreateWrite } from './goals-contract'
 import { goalDetailKey, goalsKey } from './query-keys'
 import { classifyGoalCreateFailure, useCreateGoal, type GoalCreateFailure } from './use-create-goal'
 
@@ -13,11 +15,11 @@ export function GoalCreateRoute() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('GoalCreateRoute requires an authenticated runtime')
   const mutation = useCreateGoal()
+  const accounts = useAccounts()
   const queryClient = useQueryClient()
   const router = useRouter()
   const submissionGate = useRef(false)
   const [navigationLocked, setNavigationLocked] = useState(false)
-  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
   const detailFlight = useRef(false)
   const didNavigate = useRef(false)
   const unknownRefreshAttempted = useRef(false)
@@ -27,8 +29,7 @@ export function GoalCreateRoute() {
   const [confirmedGoalId, setConfirmedGoalId] = useState<number | null>(null)
   const [detailState, setDetailState] = useState<'idle' | 'loading' | 'unavailable'>('idle')
 
-  const disablePrevention = usePreventRemove((navigationLocked || mutation.isPending) && !navigationUnlocked)
-  const unlockNavigation = () => { setNavigationUnlocked(true); disablePrevention() }
+  const guard = useDiscardGuard({ busy: navigationLocked || mutation.isPending })
 
   const refreshGoals = async () => {
     if (refreshingGoals) return
@@ -67,7 +68,7 @@ export function GoalCreateRoute() {
       })
       if (didNavigate.current) return
       didNavigate.current = true
-      unlockNavigation()
+      guard.release()
       router.replace({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })
     } catch {
       setNavigationLocked(false)
@@ -82,6 +83,14 @@ export function GoalCreateRoute() {
     submissionGate.current = true
     setNavigationLocked(true)
     setFailure(null)
+    // Its decimals have to be right before anything is sent, so it is asked for again if it never arrived.
+    const currency = accounts.data?.currencyCode ?? (await accounts.refetch()).data?.currencyCode
+    if (currency === undefined || !goalCreateFitsCurrency(payload, currency)) {
+      setNavigationLocked(false)
+      submissionGate.current = false
+      setFailure(currency === undefined ? 'general' : null)
+      return
+    }
     try {
       const created = await mutation.mutateAsync(payload)
       setConfirmedGoalId(created.goalId)
@@ -95,20 +104,17 @@ export function GoalCreateRoute() {
     }
   }
 
-  const returnToGoals = () => {
-    unlockNavigation()
-    router.replace('/goals')
-  }
-
   return <GoalCreateScreen
-    pending={mutation.isPending || detailState === 'loading'}
+    currencyCode={accounts.data?.currencyCode}
+    pending={mutation.isPending || navigationLocked || detailState === 'loading'}
     failure={failure}
     unknownPayload={mutation.unknownGate?.payload ?? null}
     refreshingGoals={refreshingGoals}
     goalsRefreshFailed={goalsRefreshFailed}
     confirmedGoalId={confirmedGoalId}
     detailState={detailState}
-    onBack={returnToGoals}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/goals'))}
     onSubmit={submit}
     onRefreshGoals={refreshGoals}
     onRetryDetails={async () => { if (confirmedGoalId !== null) await loadCreatedDetail(confirmedGoalId) }}

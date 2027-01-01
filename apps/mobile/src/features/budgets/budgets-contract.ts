@@ -90,19 +90,26 @@ export const budgetMetadataWriteSchema = z.object({
   description: z.string().max(500).optional(),
   periodStartDay: budgetPeriodStartDaySchema.optional(),
   rolloverCarriesOverspend: z.boolean().optional(),
+  /** Makes it the one household budget that counts goals, or stops it. */
+  countsGoals: z.boolean().optional(),
 }).strict().refine(
-  (value) => value.name !== undefined || value.description !== undefined || value.periodStartDay !== undefined || value.rolloverCarriesOverspend !== undefined,
+  (value) => value.name !== undefined || value.description !== undefined || value.periodStartDay !== undefined || value.rolloverCarriesOverspend !== undefined || value.countsGoals !== undefined,
   { path: ['name'] },
 )
 
 export type BudgetMetadataWrite = z.input<typeof budgetMetadataWriteSchema>
 
 export const budgetCategoryWriteSchema = z.object({
-  amount: z.number().finite().positive(),
-  recurrency: z.enum(['MONTHLY_14', 'MONTHLY', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']),
+  /** For one month, sent only when it changed. The following months get both, or neither to keep their own plans. */
+  amount: z.number().finite().positive().optional(),
+  recurrency: z.enum(['MONTHLY_14', 'MONTHLY', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']).optional(),
   applyToFollowingMonths: z.boolean(),
   /** Sent only when the switch changed, so a forward amount edit never rewrites later months' rollover. */
   rolloverEnabled: z.boolean().optional(),
+  /** This month's only, whatever `applyToFollowingMonths` says: negative takes out, null removes it. Sent only when it changed. */
+  adjustment: z.number().finite().nullable().optional(),
+  /** Agreed to lose the adjustments of the months rollover is turned off for. */
+  removeAdjustments: z.boolean().optional(),
 }).strict()
 
 export type BudgetCategoryWrite = z.input<typeof budgetCategoryWriteSchema>
@@ -136,6 +143,10 @@ const budgetDetailSchema = z.object({
   periodStartDay: budgetPeriodStartDaySchema.optional(),
   /** Absent from servers without rollover: the setting is then not offered. */
   rolloverCarriesOverspend: z.boolean().optional(),
+  /** Its Left to plan takes off the household's goals. Absent from servers that don't count them: not offered. */
+  countsGoals: z.boolean().optional(),
+  /** It is the only household budget, so there is nothing to choose. */
+  countsGoalsAutomatically: z.boolean().optional(),
   visibility: budgetVisibilityResponseSchema,
 })
 
@@ -172,17 +183,18 @@ const budgetCategoryRowFields = {
 // Rollover fields (budget rollover). Optional so a server without rollover still parses: nothing
 // rolled over, available equals budgeted, rollover off, nothing incomplete.
 const budgetCategoryRolloverFields = {
+  category_adjustment: moneySchema.default(0),
   category_available: moneySchema.optional(),
   category_rolled_over: moneySchema.default(0),
   category_rollover_enabled: z.boolean().default(false),
   category_rollover_incomplete: z.boolean().default(false),
 }
 
-const withAvailableDefault = <Row extends { category_available?: number; category_budgeted_amount: number; category_rolled_over: number }>(
+const withAvailableDefault = <Row extends { category_adjustment: number; category_available?: number; category_budgeted_amount: number; category_rolled_over: number }>(
   { category_available, ...row }: Row,
 ): Omit<Row, 'category_available'> & { category_available: number } => ({
   ...row,
-  category_available: category_available ?? row.category_budgeted_amount + row.category_rolled_over,
+  category_available: category_available ?? row.category_budgeted_amount + row.category_rolled_over + row.category_adjustment,
 })
 
 export const budgetCategoryRowSchema = z.union([
@@ -214,12 +226,23 @@ const budgetIncomeSchema = z.object({
   recurrency: budgetRecurrenceResponseSchema,
 }).passthrough()
 
+/** What a month takes off Left to plan for goals, in the budget's currency. */
+const goalContributionsSchema = z.object({
+  amount: moneySchema,
+  unconvertedCurrencies: z.array(z.string()),
+  unconvertedGoals: z.number().int().nonnegative(),
+})
+
+export type GoalContributionsDto = z.infer<typeof goalContributionsSchema>
+
 export const budgetSchema = z.object({
   accounts: z.array(budgetAccountSchema),
   budgetKey: positiveSafeIdSchema,
   categories: z.array(budgetCategoryRowSchema),
   currencyCode: currencyCodeSchema,
   description: z.string().nullable().optional(),
+  /** Month endpoint only. Null in a past month and in a budget that doesn't count goals. */
+  goalContributions: goalContributionsSchema.nullable().optional(),
   incomes: z.array(budgetIncomeSchema),
   month: monthSchema,
   name: z.string(),
@@ -265,6 +288,8 @@ export const budgetYearSchema = z.object({
 
 export const budgetYearResponseSchema = z.object({
   budget: budgetYearSchema,
+  /** False when what the year before carried in rests on spending that could not be converted. */
+  rolloverComplete: z.boolean().default(true),
   completeness: amountsCompletenessSchema.optional().catch(undefined),
 })
 
@@ -423,6 +448,11 @@ export function createBudgetMetadataEndpoint(budgetId: number) {
     path: `/v1/budget/${budgetId}`,
     schema: emptyWriteResponseSchema,
   })
+}
+
+export function createBudgetMoveEndpoint(budgetId: number, year: number, month: number) {
+  if (!isValidBudgetId(budgetId) || !isValidBudgetPeriod(year, month)) throw new Error('Invalid budget month.')
+  return writeEndpoint({ method: 'POST', path: `/v1/budget/${budgetId}/${year}/${month}/move`, schema: emptyWriteResponseSchema })
 }
 
 export function createBudgetCategoryEndpoint(budgetId: number, year: number, month: number, categoryId: number) {

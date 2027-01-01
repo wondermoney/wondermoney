@@ -44,11 +44,12 @@ export function buildYouthMortgageGuide(locale: Lang) {
   const example = computeYouthMortgage(YOUTH_MORTGAGE_EXAMPLE);
   if (!example.ok) throw new Error("Invalid youth mortgage worked example");
   const money = (value: number, decimals = 0) => formatMoney(locale, value, { decimals });
-  const { price, annualRate, termYears } = YOUTH_MORTGAGE_EXAMPLE;
+  const { price, annualRate, termYears, year } = YOUTH_MORTGAGE_EXAMPLE;
   const values = {
     price: money(price),
     rate: formatPercent(locale, annualRate, { decimals: 2 }),
     years: String(termYears),
+    year: String(year),
     loan: money(example.result.loan),
     monthly: money(example.result.monthlyPayment, 2),
     taxesWithout: money(example.result.taxesWithout, 2),
@@ -58,7 +59,8 @@ export function buildYouthMortgageGuide(locale: Lang) {
     maxAge: String(YOUTH_GUARANTEE.maxAge),
     minAge: String(YOUTH_GUARANTEE.minAge),
     maxPrice: money(YOUTH_GUARANTEE.maxPrice),
-    maxIncome: money(YOUTH_GUARANTEE.maxIncome),
+    maxIncome: money(YOUTH_GUARANTEE.maxIncome[2027]),
+    maxIncome2026: money(YOUTH_GUARANTEE.maxIncome[2026]),
     percent: String(YOUTH_GUARANTEE.guaranteePercent),
   };
 

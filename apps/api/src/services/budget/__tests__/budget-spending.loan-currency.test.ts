@@ -213,6 +213,7 @@ describe('budget rollover: loan repayments in another currency', () => {
       periodStartDay: 1,
       rows: rows.map((row) => ({
         accountKeys: [household.account.accountKey, partnerAccount.accountKey],
+        adjustment: 0,
         amountBudgeted: 500,
         budgetTemplateCategoryKey: row.budgetTemplateCategoryKey,
         categoryKey: carLoan.categoryKey,

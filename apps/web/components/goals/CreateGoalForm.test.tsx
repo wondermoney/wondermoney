@@ -218,3 +218,23 @@ test("a hidden invalid savings contribution cannot block a debt goal", async () 
   assert.equal(body.minimumPayment, 220);
   assert.equal(body.monthlyContributionTarget, undefined);
 });
+
+test("refuses more decimals than the viewer's currency has", async () => {
+  mocks.accounts = { accounts: [], currencyCode: "JPY" };
+  renderForm();
+  fireEvent.change(input("name"), { target: { value: "Bike" } });
+  fireEvent.change(input("targetAmount"), { target: { value: "500.5" } });
+  const create = () =>
+    userEvent.click(
+      screen.getByRole("button", { name: commonMessages.goals.create }),
+    );
+  await create();
+  assert.ok(await screen.findByText(commonMessages["invalid-amount"]));
+  assert.equal(mocks.create.mock.calls.length, 0);
+
+  fireEvent.change(input("targetAmount"), { target: { value: "500" } });
+  await create();
+  await vi.waitFor(() =>
+    assert.equal(mocks.create.mock.calls[0]?.[0].targetAmount, 500),
+  );
+});

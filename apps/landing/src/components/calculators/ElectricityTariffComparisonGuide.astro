@@ -14,9 +14,11 @@ import {
   DEFAULT_OFFER_FILTERS,
   MONTH_DAYS,
   formatIsoDate,
+  isShortSupplierList,
   regulatedMonthlyBill,
   runComparator,
   splitTotal,
+  withheldOffersLabel,
 } from "@/lib/calculators/electricityTariffComparator";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
 import { toLocalizedPath, type Lang } from "@/lib/routes";
@@ -90,6 +92,9 @@ const values = {
   pvgisDate: formatIsoDate(locale, SOLAR_PRODUCTION_SOURCE.downloadedOn),
 };
 
+const note = (key: string) => `tools.electricityTariffComparison.${key}`;
+const withheld = withheldOffersLabel(locale, ELECTRICITY_OFFERS_SOURCE.withheld);
+
 const list = (key: string) => Object.values(t<Record<string, string>>(k(key), { returnObjects: true }));
 const limits = list("limits.items");
 const guide = buildTariffComparisonGuide(locale, {
@@ -131,6 +136,8 @@ const { charges, simulator } = ERSE_TARIFFS.sources;
   <section>
     <h2>{t(k("data.title"))}</h2>
     <p>{t(k("data.erse"), values)}</p>
+    {isShortSupplierList(ELECTRICITY_OFFERS_SOURCE.supplierCount) && <p>{t(note("results.fewerSuppliers"), values)}</p>}
+    {withheld && <p>{t(note("source.withheld"), { offers: withheld })}</p>}
     <p>{t(k("data.refresh"))}</p>
     <p>{t(k("data.names"))}</p>
     <p>{t(k("data.solar"), values)}</p>

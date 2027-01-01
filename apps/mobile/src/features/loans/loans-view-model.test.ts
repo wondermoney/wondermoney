@@ -1,4 +1,4 @@
-import { loansProgress, mapLoan, mapLoanProjection, mapLoans, mapRepayments, monthsUntil } from './loans-view-model'
+import { loansProgress, mapLoan, mapLoanProjection, mapLoans, mapRepayments } from './loans-view-model'
 import { loanFixture, repaymentFixture } from './test-fixtures'
 
 describe('loan view models', () => {
@@ -23,34 +23,21 @@ describe('loan view models', () => {
     expect(value).toMatchObject({ principal: 645, interest: 300, fee: 5, total: 950, transaction: { id: 81, merchantName: 'Example lender', settlementAmount: -950 } })
   })
 
-  it('compares the payoff projection with the contract and never reports negative savings', () => {
+  it("reports the API's savings, which compare the extra payment with the regular one, not with the contract", () => {
+    // 10,000 at 0% over 100 months, paid 125 a month (80 months): 125 more clears it in 40.
     expect(mapLoanProjection({
-      aheadOrBehindMonths: 4,
+      aheadOrBehindMonths: 60,
       contractInterest: 100,
-      contractMonths: 12,
-      interestSaved: 0,
-      months: 8,
-      monthsSaved: 0,
-      payoffDate: '2027-05-15',
+      contractMonths: 100,
+      interestSaved: 15.5,
+      months: 40,
+      monthsSaved: 40,
+      payoffDate: '2030-04-15',
       paysOff: true,
       reason: null,
       series: [],
       totalInterest: 60,
-    })).toEqual({ paysOff: true, payoffDate: '2027-05-15', monthsSaved: 4, interestSaved: 40 })
-
-    expect(mapLoanProjection({
-      aheadOrBehindMonths: -2,
-      contractInterest: 100,
-      contractMonths: 12,
-      interestSaved: 0,
-      months: 14,
-      monthsSaved: 0,
-      payoffDate: '2027-11-15',
-      paysOff: true,
-      reason: null,
-      series: [],
-      totalInterest: 120,
-    })).toEqual({ paysOff: true, payoffDate: '2027-11-15', monthsSaved: 0, interestSaved: 0 })
+    })).toEqual({ paysOff: true, payoffDate: '2030-04-15', monthsSaved: 40, interestSaved: 15.5 })
   })
 
   it('does not report interest savings for a loan that never pays off', () => {
@@ -75,32 +62,16 @@ describe('loan view models', () => {
     // EUR 168,382.33, but the contract matures on 2052-01-01, 302 months away.
     const seeded = { ...loanFixture, annualInterestRateBps: 360, maturityDate: '2052-01-01T00:00:00.000Z', outstandingPrincipal: 168_382.33, regularPaymentAmount: 742.18, remainingTermMonthsEstimated: 382, termMonths: 360 }
 
-    it('counts the months left to maturity', () => {
-      expect(monthsUntil('2052-01-01T00:00:00.000Z', now)).toBe(302)
-      expect(monthsUntil('2026-12-05', now)).toBe(1)
-      expect(monthsUntil('2026-12-06', now)).toBe(2)
-      expect(monthsUntil('2020-01-01', now)).toBe(0)
-    })
-
     it('shows the contract term and flags a payoff estimate that runs past it', () => {
-      expect(mapLoan(seeded, now)).toMatchObject({ remainingTerm: { months: 302, basis: 'contract' }, payoffBeyondContractMonths: 382 })
+      expect(mapLoan(seeded, 'unavailable', now)).toMatchObject({ remainingTerm: { months: 302, basis: 'contract' }, payoffBeyondContractMonths: 382 })
     })
 
-    it('does not flag an estimate that clears the loan by maturity', () => {
-      expect(mapLoan({ ...seeded, remainingTermMonthsEstimated: 290 }, now)).toMatchObject({ remainingTerm: { months: 302, basis: 'contract' }, payoffBeyondContractMonths: null })
-    })
-
-    it('uses the estimate without a maturity date, unless it exceeds the original term', () => {
-      expect(mapLoan({ ...seeded, maturityDate: null, remainingTermMonthsEstimated: 300 }, now)).toMatchObject({ remainingTerm: { months: 300, basis: 'estimate' }, payoffBeyondContractMonths: null })
-      expect(mapLoan({ ...seeded, maturityDate: null }, now)).toMatchObject({ remainingTerm: null, payoffBeyondContractMonths: 382 })
-    })
-
-    it('has no remaining term without a maturity date or an estimate', () => {
-      expect(mapLoan({ ...seeded, maturityDate: null, remainingTermMonthsEstimated: null }, now)).toMatchObject({ remainingTerm: null, payoffBeyondContractMonths: null })
+    it('says nothing about the payment without the projection, as in the list of loans', () => {
+      expect(mapLoans({ loans: [seeded] })[0]).toMatchObject({ payoffBeyondContractMonths: null, paymentBelowInterest: false })
     })
 
     it('shows zero months left after a loan is paid off early', () => {
-      expect(mapLoan({ ...seeded, outstandingPrincipal: 0, remainingTermMonthsEstimated: 0, status: 'PAID_OFF' }, now)).toMatchObject({
+      expect(mapLoan({ ...seeded, outstandingPrincipal: 0, remainingTermMonthsEstimated: 0, status: 'PAID_OFF' }, 'unavailable', now)).toMatchObject({
         remainingTerm: { months: 0, basis: 'estimate' },
         payoffBeyondContractMonths: null,
       })

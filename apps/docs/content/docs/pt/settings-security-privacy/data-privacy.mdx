@@ -41,6 +41,8 @@ O site não mostra nenhuma faixa. O PostHog é carregado na tua primeira visita 
 
 Uma ligação de uma ferramenta ou de uma lista para criar conta indica a página. A não ser que tenhas desligado as estatísticas na aplicação web, esta regista essa página com o registo da tua conta, e os eventos do teu primeiro orçamento e do teu primeiro objetivo podem ser contados por ela. É assim que vemos que ferramentas gratuitas levam as pessoas a usar o WonderMoney. Nada é registado quando a análise está desligada num dos lados, e o nome da página fica guardado no serviço de análise, não na tua conta nem na sua exportação.
 
+A partir da versão 1.0.31, a aplicação Android no serviço alojado também pode registar a página, para uma conta nova criada por email, com o Google ou com início de sessão único. Depois de o servidor confirmar que a conta é nova, a aplicação pergunta ao Google Play que ligação levou à instalação e envia, com o registo da tua conta, só o nome de uma página que reconheça. Não pergunta quando as **Estatísticas de utilização** estão desligadas nesse telemóvel.
+
 As visualizações de página do PostHog no site também registam, como sempre, a página que te trouxe e os parâmetros de campanha na ligação. O próprio site deduz apenas de qual de cinco tipos gerais de origem se trata: um assistente de IA, um motor de pesquisa, uma rede social, nenhum outro site (uma visita direta) ou qualquer outro site. Além do armazenamento do próprio PostHog e das tuas escolhas, esse tipo é a única coisa que o site guarda no teu navegador, até ao fim da visita nesse separador. A ligação para criar conta passa-o à aplicação web, que o junta ao registo da tua conta nas mesmas condições que o nome da página. É assim que vemos quantas pessoas vêm de assistentes de IA. A ligação inclui também o identificador aleatório que o PostHog atribuiu ao teu navegador no site: a não ser que as estatísticas estejam desligadas na aplicação web ou na tua conta, o servidor indica ao PostHog, quando a tua conta é criada, que esse identificador e a tua conta são a mesma pessoa, para que as visitas ao site que levaram ao teu registo sejam contadas com os eventos da tua conta. A partir daí, as visitas ao site feitas nesse navegador, antes e depois do registo, ficam ligadas à tua conta. O navegador guarda o identificador até um ano, por isso, num computador que partilhas, as visitas de outra pessoa também contam com a tua conta. Para o impedir, desliga a **Análise** em **Definições de análise** no site, o que apaga o identificador, ou apaga os dados do site no teu navegador, que passa a ter um novo identificador.
 
 ### Eventos do serviço
@@ -49,12 +51,12 @@ No serviço alojado, a API envia também uma lista curta e fixa de **eventos do 
 
 ## Funcionalidades de IA
 
-Todas as funcionalidades de IA são opcionais e podes desativá-las todas na tua conta, independentemente do que este servidor tem configurado. Ativa **Definições > Privacidade > Ocultar funcionalidades de IA** (na aplicação móvel, **Mais > Definições > Aparência**, na secção **Funcionalidades de IA**) para:
+Todas as funcionalidades de IA são opcionais e podes desativá-las todas na tua conta, independentemente do que este servidor tem configurado. Ativa **Definições > Privacidade > Ocultar funcionalidades de IA** (na aplicação móvel, **Mais > Definições > Privacidade**, ou **Mais > Definições > Aparência** na versão 1.0.30 e anteriores) para:
 
-- ocultar o lançador do assistente e o respetivo painel;
+- ocultar o lançador do assistente e o respetivo painel, e **Assistente** na aplicação móvel;
 - ocultar a leitura de recibos e a importação de extratos em PDF;
 - ocultar o mapeamento de colunas com IA: a importação continua a sugerir colunas a partir de um mapeamento que guardaste ou dos nomes das colunas, e pede-te para escolher as restantes;
-- evitar que o email do resumo mensal seja reescrito por um modelo — continua a chegar, com os mesmos factos em frases simples;
+- evitar que o email da história financeira mensal seja reescrito por um modelo — continua a chegar, com os mesmos factos em frases simples;
 - manter as tuas transações fora da categorização por IA.
 
 Enquanto a opção estiver ativa, o servidor recusa o assistente, a leitura de recibos, a importação de extratos em PDF e o mapeamento de colunas com IA na tua conta, não apenas os botões na aplicação. Desativá-la repõe tudo, incluindo um consentimento do assistente que já tenhas dado. A escolha é só tua: as outras pessoas do teu agregado familiar mantêm a delas.
@@ -69,7 +71,7 @@ Enquanto a opção estiver ativa, o servidor recusa o assistente, a leitura de r
 
 ## Exportar os teus dados
 
-**Definições > Privacidade > Exportar todos os dados** (ou **Definições > Segurança** na aplicação móvel) descarrega tudo o que vês no teu agregado familiar, num ficheiro zip chamado `wondermoney-export-AAAA-MM-DD.zip`:
+**Definições > Privacidade > Exportar todos os dados**, na web e na aplicação móvel (**Mais > Definições > Segurança** na versão 1.0.30 e anteriores), descarrega tudo o que vês no teu agregado familiar, num ficheiro zip chamado `wondermoney-export-AAAA-MM-DD.zip`:
 
 - `data/`: um ficheiro JSON por tipo de dados: os membros do agregado (os outros membros apenas pelo primeiro nome e pela função), contas (com a sua partilha: partilhadas com o agregado, ou privadas e quem as pode ver ou editar), transações, categorias e definições de categorias, comerciantes, etiquetas, divisões de transações, reembolsos ligados às despesas que compensam, grupos de despesas partilhadas com os seus membros, despesas e acertos, regras, pagamentos recorrentes, orçamentos, objetivos, empréstimos, ativos avaliados manualmente e as respetivas avaliações, os endereços públicos e os saldos das carteiras de criptomoedas, portefólios e as suas transações, definições de extrato dos cartões de crédito, compras em prestações e os seus planos, as taxas de câmbio e os preços manuais do agregado, a tua lista de interesse e as tuas preferências (moeda, idioma, notificações por email, a organização do painel, os objetivos que escolheste na configuração, o teu progresso nas revisões semanais e se as funcionalidades de IA e em pré-visualização estão ativas). As linhas referem-se umas às outras por identificadores que só têm significado dentro da exportação.
 - `csv/`: transações, contas, transações de portefólio e posições atuais, para folhas de cálculo. Os valores usam o ponto como separador decimal e as datas estão no formato `AAAA-MM-DD`. O preço atual de uma posição mantém as casas decimais da cotação de mercado, por isso pode ter mais de duas.
@@ -99,7 +101,7 @@ O formato deriva a chave da palavra-passe com uma função rápida, por isso é 
 
 Uma exportação pode ser carregada de volta no WonderMoney, no mesmo servidor ou noutro, por exemplo quando mudas entre o serviço alojado e o teu próprio servidor. O restauro só preenche um agregado vazio: funciona enquanto o teu agregado não tem contas, portefólios, orçamentos, objetivos, empréstimos ou ativos avaliados manualmente, e nunca junta uma exportação a dados existentes. Só o titular do agregado pode restaurar, e o servidor precisa de armazenamento de ficheiros.
 
-1. Abre **Definições > Privacidade > Restaurar a partir de uma exportação**, ou escolhe **Restaurar a partir de uma exportação** no primeiro ecrã depois de te registares.
+1. Na aplicação web, abre **Definições > Privacidade > Restaurar a partir de uma exportação**, ou escolhe **Restaurar a partir de uma exportação** no primeiro ecrã depois de te registares.
 2. Escolhe o ficheiro `wondermoney-export-AAAA-MM-DD.zip` (até 64 MB) e seleciona **Verificar ficheiro**. Numa exportação protegida por palavra-passe, introduz a palavra-passe quando for pedida.
 3. O WonderMoney verifica o ficheiro inteiro antes de escrever o que quer que seja: que é uma exportação do WonderMoney, que nenhum ficheiro foi alterado, acrescentado ou removido desde a exportação (com as somas de verificação do `manifest.json`) e que todas as linhas podem ser lidas. Depois mostra o que a exportação contém e o que deves saber antes de restaurares. Uma transação ou um preço manual com data anterior a 1 de janeiro de 1900 não pode ser restaurado: corrige a data onde fizeste a exportação, ou remove-o, e exporta de novo.
 4. Seleciona **Restaurar agora**. Tudo é escrito de uma vez: se alguma coisa falhar, nada fica guardado e o agregado continua vazio.

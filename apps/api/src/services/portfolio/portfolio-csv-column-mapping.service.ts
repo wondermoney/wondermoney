@@ -27,6 +27,7 @@ import { buildPositionsHeuristicSuggestion, isPositionsSession, OPENING_POSITION
 import { identifyImportRows, type ImportedTradeRow } from './portfolio-import-row-identity';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
+import { contradictsDerivedDirection, labelledTransactionType, withoutChosenDirection, withoutUnsupportedSignRules } from './portfolio-import-sign-rules';
 
 export interface ConfirmPortfolioColumnMappingDeps {
   getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>;
@@ -104,6 +105,13 @@ class PortfolioCsvColumnMappingService {
       throw new BadRequestError('Invalid CSV layout');
     }
     const { rawRows, rows } = parsed;
+    if (!positions) {
+      confirmed = { ...confirmed, transformations: withoutUnsupportedSignRules(rows, confirmed) };
+      if (!isCompletePortfolioColumnMapping(confirmed) || repeatsRememberedDirection(session.columnMappingJson, rows, confirmed)) {
+        await this.withdrawSuggestedDirection(session);
+        throw new BadRequestError('Missing required mapping fields: transactionTypeOrDirectionRule');
+      }
+    }
     const suggestionSource = session.columnMappingJson?.['source'] === 'llm' || session.columnMappingJson?.['source'] === 'spec' ? session.columnMappingJson['source'] : 'user';
     const effectiveTransformations = this.resolveDateFormatForRows(rows, confirmed.columnMapping, confirmed.transformations);
 
@@ -228,12 +236,17 @@ class PortfolioCsvColumnMappingService {
       // otherwise freeze it, keeping later fixes to the layout from the household.
       const activeSpec = await portfolioImportParserSpecService.findActiveSpecForShape({ appuser: input.appuser, broker: session.financialBrokerKey, headers: candidate.headers, layout: candidate.layout, ownOnly: Boolean(knownLayout), tenant: input.tenant });
       const specSuggestion = await this.buildValidatedSpecSuggestion({ activeSpec, headers: candidate.headers });
-      const offeredSpec = specSuggestion && knownLayout ? correctionOfKnownLayout(specSuggestion.suggestion, knownLayout) : specSuggestion?.suggestion;
+      // "All buys" or "all sales" describes the file it was chosen for, not its layout. It is left out here
+      // and not when the layout is saved, so that it also is for the layouts that already have it.
+      const savedLayout = specSuggestion?.suggestion.fixedValues.transactionType ? withoutChosenDirection(specSuggestion.suggestion) : specSuggestion?.suggestion;
+      const offeredSpec = savedLayout && knownLayout ? correctionOfKnownLayout(savedLayout, knownLayout) : savedLayout;
       if (specSuggestion && offeredSpec) {
-        const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(offeredSpec, candidate.headers);
+        const normalizedSuggestion = withReadableDirection(normalizePortfolioColumnMappingSuggestion(offeredSpec, candidate.headers), rawRows, rows);
+        // A layout without a direction for this file is offered with the columns, so the app asks for it too.
+        const columns = isCompletePortfolioColumnMapping(normalizedSuggestion) ? undefined : candidate.headers;
         session.columnMappingJson = { parserSpecContentHash: activeSpec?.contentHash, parserSpecKey: specSuggestion.parserSpecKey, source: 'spec', suggestion: normalizedSuggestion, version: 1 };
         await DI.em.persist(session).flush();
-        return { columnMapping: normalizedSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'saved_spec', status: session.status };
+        return { columnMapping: normalizedSuggestion, columns, importSessionId: session.portfolioImportSessionKey, mappingSource: 'saved_spec', status: session.status };
       }
       if (knownLayout) {
         session.columnMappingJson = { source: 'spec', suggestion: knownLayout, version: 1 };
@@ -260,7 +273,7 @@ class PortfolioCsvColumnMappingService {
     try {
       const promptInput = sanitizePortfolioColumnMappingPromptInput(buildPortfolioColumnMappingPromptInput({ rawRows, rows }));
       const { suggestion } = await requestPortfolioColumnMappingSuggestion(promptInput);
-      const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(suggestion, headers);
+      const normalizedSuggestion = withReadableDirection(normalizePortfolioColumnMappingSuggestion(suggestion, headers), rawRows, rows);
       session.columnMappingJson = { source: 'llm', suggestion: normalizedSuggestion, version: 1 };
       await DI.em.persist(session).flush();
       return { columnMapping: normalizedSuggestion, columns: headers, importSessionId: session.portfolioImportSessionKey, mappingSource: 'llm', status: session.status };
@@ -334,7 +347,7 @@ class PortfolioCsvColumnMappingService {
   }
 
   private isDividendLabel(transactionTypeRaw: string | undefined) {
-    return this.normalizeTransactionType(transactionTypeRaw, {}, undefined, 0) === 'DIVIDEND';
+    return labelledTransactionType(transactionTypeRaw) === 'DIVIDEND';
   }
 
   private nonTradeSkip(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping) {
@@ -492,17 +505,16 @@ class PortfolioCsvColumnMappingService {
 
   private normalizeTransactionType(transactionTypeRaw: string | undefined, transformations: PortfolioColumnMappingTransformations, totalAmount: PortfolioImportCell | undefined, quantity: number, fixedTransactionType?: 'BUY' | 'SELL', derivedTransactionType?: 'quantitySign' | 'totalAmountSign') {
     if (fixedTransactionType) return fixedTransactionType;
-    const label = transactionTypeRaw?.trim().toUpperCase();
-    // Revolut names a trade by its side and then its order type: `BUY - MARKET`, `SELL - LIMIT`.
-    const normalized = label?.replace(/^(BUY|SELL) - (?:MARKET|LIMIT|STOP|STOP[ -]LIMIT|TRAILING STOP)$/, '$1');
-    if (normalized === 'BUY' || normalized === 'B' || normalized === 'PURCHASE' || normalized === 'MARKET BUY' || normalized === 'LIMIT BUY') return 'BUY';
-    if (normalized === 'SELL' || normalized === 'S' || normalized === 'SALE' || normalized === 'MARKET SELL' || normalized === 'LIMIT SELL') return 'SELL';
-    if (normalized === 'DIVIDEND' || normalized === 'DIV' || normalized === 'CASH DIVIDEND' || normalized === 'DIVIDEND (ORDINARY)' || normalized === 'DIVIDEND (RETURN OF CAPITAL)') return 'DIVIDEND';
+    const labelled = labelledTransactionType(transactionTypeRaw);
+    if (labelled) return labelled;
     // A mapped income/cash action must never become a buy or sale merely
     // because its amount is positive or negative.
-    if (normalized) return undefined;
-    if (derivedTransactionType === 'quantitySign' || transformations.quantitySignIndicatesDirection) return quantity > 0 ? 'BUY' : 'SELL';
-    if (derivedTransactionType === 'totalAmountSign' || transformations.negativeAmountMeansBuy) return totalAmount !== undefined && parseMappedNumber(totalAmount, transformations) < 0 ? 'BUY' : 'SELL';
+    if (transactionTypeRaw?.trim()) return undefined;
+    // The sign the person chose decides; what the model read into the file counts only without a choice.
+    const byQuantity = derivedTransactionType ? derivedTransactionType === 'quantitySign' : transformations.quantitySignIndicatesDirection;
+    const byTotal = derivedTransactionType ? derivedTransactionType === 'totalAmountSign' : transformations.negativeAmountMeansBuy;
+    if (byQuantity) return quantity > 0 ? 'BUY' : 'SELL';
+    if (byTotal) return totalAmount !== undefined && parseMappedNumber(totalAmount, transformations) < 0 ? 'BUY' : 'SELL';
     return undefined;
   }
 
@@ -627,6 +639,14 @@ class PortfolioCsvColumnMappingService {
   }
 
   private trimCell(value: PortfolioImportCell | undefined) { const trimmed = value?.toString().trim(); return trimmed ? trimmed : undefined; }
+
+  /** Takes the direction out of the stored suggestion, so the preview shows it as still to be chosen. */
+  private async withdrawSuggestedDirection(session: Awaited<ReturnType<typeof portfolioImportSessionService.getOwnedSession>>) {
+    const suggestion = session.columnMappingJson?.['suggestion'] as Partial<PortfolioColumnMappingSuggestion> | undefined;
+    if (!suggestion) return;
+    session.columnMappingJson = { ...session.columnMappingJson, suggestion: withoutChosenDirection(suggestion) };
+    await DI.em.persist(session).flush();
+  }
 }
 
 /**
@@ -705,7 +725,7 @@ async function defaultResolveImportSessionAssets(input: { importSessionId: numbe
   return service.resolveImportSessionAssets(input);
 }
 
-function isCompletePortfolioColumnMapping(suggestion: PortfolioColumnMappingSuggestion) {
+function isCompletePortfolioColumnMapping(suggestion: Pick<PortfolioColumnMappingSuggestion, 'columnMapping' | 'derivedValues' | 'fixedValues' | 'transformations'>) {
   try {
     validateConfirmedPortfolioColumnMapping({ columnMapping: suggestion.columnMapping, derivedValues: suggestion.derivedValues, fixedValues: suggestion.fixedValues, transformations: suggestion.transformations });
     return true;
@@ -793,6 +813,19 @@ async function parseSpreadsheetObjectRows(input: { bucket: string; key: string }
   }
 }
 
+/**
+ * Whether the mapping only sends back a direction remembered from an earlier file, as an import
+ * opened before such a direction was left out of the suggestion can: every row the same, or a sign
+ * this file contradicts. Once it is out of the stored suggestion, the same value is the person's choice.
+ */
+function repeatsRememberedDirection(stored: Record<string, unknown> | undefined, rows: PortfolioImportRecord[], confirmed: ReturnType<typeof validateConfirmedPortfolioColumnMapping>) {
+  if (stored?.['source'] !== 'spec' || typeof stored['parserSpecKey'] !== 'number') return false;
+  const suggestion = stored['suggestion'] as Partial<PortfolioColumnMappingSuggestion> | undefined;
+  const { derivedValues, fixedValues } = confirmed;
+  if (fixedValues.transactionType) return fixedValues.transactionType === suggestion?.fixedValues?.transactionType;
+  return derivedValues.transactionType === suggestion?.derivedValues?.transactionType && contradictsDerivedDirection(rows, confirmed);
+}
+
 function resolveConfirmColumnMappingResult(session: { portfolioImportSessionKey: number; status: PortfolioImportSessionStatus; summaryJson?: Record<string, unknown> }, fallback: { blockingRows: number; canConfirm: boolean; duplicateRows: number; invalidRows: number; readyRows: number; skippedRows: number; totalRows: number }) {
   const summary = session.summaryJson ?? {};
   const count = (key: string, fallbackValue: number) => {
@@ -831,6 +864,17 @@ function summarizeInvalidRows(rows: { failureReason: string; rowNumber: number }
     firstInvalidRowNumbers: rows.slice(0, 10).map((row) => row.rowNumber),
     invalidRowReasons: [...counts.entries()].sort(([, a], [, b]) => b - a).slice(0, 5).map(([reason, count]) => `${reason} (${count} rows)`),
   };
+}
+
+/** A suggestion with only the signs its own rows support. Rows its layout cannot read are checked when the mapping is confirmed. */
+function withReadableDirection(suggestion: PortfolioColumnMappingSuggestion, rawRows: string[][], rows: Record<string, string>[]): PortfolioColumnMappingSuggestion {
+  try {
+    const laidOut = isPlainDefaultLayout(suggestion.layout) ? rows : applyPortfolioCsvLayout(rawRows, suggestion.layout);
+    if (contradictsDerivedDirection(laidOut, suggestion)) return withoutChosenDirection(suggestion);
+    return { ...suggestion, transformations: withoutUnsupportedSignRules(laidOut, suggestion) };
+  } catch {
+    return suggestion;
+  }
 }
 
 export default new PortfolioCsvColumnMappingService();

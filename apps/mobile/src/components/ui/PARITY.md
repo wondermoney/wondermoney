@@ -170,7 +170,8 @@ origin (the logo proxy) carries the bearer token; any other URL loads without cr
 
 ### `SegmentedControl fill`
 Stretches the track and shares it equally: the flow's Expense | Income | Transfer, the chart's
-range switch. Every label stays on one line and shrinks its font to fit rather than break a word; keep
+range switch. Every label stays on one line; when one doesn't fit, all of them take the size it fits in
+(`useSharedLabelSize`, which the bottom tabs share) rather than break a word. Keep
 segments to two or three short words and put any further choices behind a `FormSelectRow`
 (a portfolio trade: Buy | Sell, then a Type row for deposit, withdrawal and the rest).
 
@@ -347,6 +348,8 @@ title line; use `<Amount size="amount">`), `figureMeta?`, `badge?`, `leading?`, 
 `actions?`, `onPress?`, `onMorePress?` + `moreAccessibilityLabel` (the trailing "…"), `separated?`.
 Use `children` for information that belongs in the summary and `actions` for controls below it.
 VoiceOver reaches each action, the leading checkbox and the trailing menu independently.
+Set `wholeWords` on a list whose titles come from a bank, such as merchants, so the figure goes
+under a title with a word too long to share its line. Lists people name themselves leave it out.
 `testID` and `accessibilityLabel` sit on the row's press target or summary.
 `List({ divided?, ruled? })`. `ListGroupHeading({ title, separated? })` is the month line
 ("October 2025").
@@ -366,6 +369,11 @@ bordered box inside one.
 #### `Badge` (`badge`): web Badge
 `tone?`: `outline` (plain "Active" chip) | `neutral`/`muted` | `secondary` | `primary` |
 `success` | `warning` | `destructive` | `info`. 12/600, 4pt radius.
+
+#### `FilterChip`, `FilterChipBar` (`filter-chip`): web FilterChip
+An applied filter, named above the figures it changes: `label?` (the kind, muted) and `value`
+(12/600), 32pt pill with a 44pt target. The whole chip removes that filter, since web's own ✕ button is
+too small to tap; `removeLabel` names it for a screen reader ("Remove Groceries filter").
 
 #### `Amount` (`amount`)
 `size?`: `display` | `figure` | `stat` | `amount` | `amountSmall`. `delta` colours the amount
@@ -393,15 +401,20 @@ is no wider than the content column and sits under it, right of the tab rail on 
 (`useSheetPanelStyle`); the scrim still covers the whole window, and a tap anywhere outside the
 panel closes it. The panel rests on the bottom edge and rises onto a docked keyboard only while a
 text field has focus; `Sheet` scrolls the focused field back into view when that shortens it. On
-iOS the lift is whatever docked frame iOS reports, a hardware keyboard's shortcut bar included, and
-a sheet opened from a focused field rises with its keyboard. On Android, which draws edge-to-edge so
-no window resizes for the keyboard, the panel follows keyboard-controller's animated keyboard height
-frame by frame, which `KeyboardProvider` also reports inside a Modal's dialog window; that height
-includes the navigation bar, so the panel rests flush on the keyboard. Android closes the keyboard
-when a Modal opens, so there a sheet opened from a focused field rests on the bottom edge. A
-floating keyboard lifts nothing on either. A hand-built sheet uses `SheetModal` for
-the scrim and `useSheetPanelStyle` for its panel, as the scrim's direct child: a wrapper sized to
-the panel turns its `maxHeight` percentage into a gap under it.
+iOS the lift is whatever docked frame iOS reports, a hardware keyboard's shortcut bar included. On
+Android, which draws edge-to-edge so no window resizes for the keyboard, the panel follows
+keyboard-controller's animated keyboard height frame by frame, which `KeyboardProvider` also reports
+inside a Modal's dialog window; that height includes the navigation bar, so the panel rests flush on
+the keyboard. A sheet opened from a focused field rests on the bottom edge on both: Android closes
+the keyboard when a Modal opens, and on iOS the sheet first takes the focus from the field and shows
+once the keyboard starts to hide, or after 250ms when none does. Otherwise iOS would give the field
+its focus back, and bring the keyboard up again, when the sheet closes. On iOS the scrolling part sits in
+a view that clips it: content that changes height while the keyboard leaves puts the scroll view at its end
+at once, ahead of the panel. The panel itself doesn't clip, as that would remove its shadow. A floating keyboard lifts
+nothing on either. A `Modal` that isn't a sheet and can open while a field has focus (the person menu,
+a page's help, pairing) waits the same way: `visible={useFieldBlurred(open)}` (`field-focus`). A
+hand-built sheet uses `SheetModal` for the scrim and `useSheetPanelStyle` for its panel, as the
+scrim's direct child: a wrapper sized to the panel turns its `maxHeight` percentage into a gap under it.
 
 #### `pageColumn`, `paddedPageColumn`, `useSheetPanelStyle` (`content-column`): web's capped content column
 The one content width, `layout.contentMaxWidth` (760pt inside the 16pt screen padding;
@@ -414,8 +427,11 @@ The one content width, `layout.contentMaxWidth` (760pt inside the 16pt screen pa
 Never write a page width as a number; a centred state message (480–520pt) may be narrower.
 
 #### `Notice` (`notice`): web's quiet Alert
-`Notice({ title?, message?, tone?: default | destructive | warning, action? })`: hairline in the
+`Notice({ title?, message?, tone?: default | destructive | warning, action?, scrollIntoView? })`: hairline in the
 status ink, no tint, one accessible alert. `Banner` stays for the info/success register.
+`scrollIntoView` is for the answer to something the person did, such as a refused save: it scrolls into view as a
+destructive `FormNotice` does (see `DateField`), inside a `FormScrollView` or `Sheet`. Keep the refusal with
+`useRefusal` and pass its turn as the `key`, so that the same one twice in a row is shown twice.
 
 #### `ProgressBar` (`progress-bar`): web GoalProgressBar and the meters
 `ProgressBar({ value: 0–100, color? (default chart1), track?: muted | border, height?: 8 | 6 })`.
@@ -423,6 +439,13 @@ Decorative; print the figure beside it. `testID` lands on the fill.
 
 #### `DateField` (`date-field`)
 14/500 label and a 44pt control, like the other fields (`features/transactions/form-field.tsx`).
+Opening the calendar closes the keyboard, which would cover it on iOS; a focused field keeps what was typed.
+On iOS the calendar then scrolls into view, once the keyboard has left (keyboard-controller's event, which
+comes after the form has settled) and the calendar has its height; one already in view stays, and with
+reduced motion the page jumps. `FormScrollView` and `Sheet` offer that to
+anything inside them (`ScrollIntoViewContext`), with the measuring `Sheet` uses for its focused field.
+A destructive `FormNotice` (`features/transactions/form-field`) uses it when it appears, above a keyboard that
+stays and again once one has left; `inPlace` leaves the page where it is, for a part that didn't load.
 
 #### `Icon` (`icon`)
 Use web's Lucide paths on iOS and Android. Import each glyph directly from

@@ -1,0 +1,39 @@
+import { render } from '@testing-library/react-native'
+
+import AddCategory from '@/app/(app)/budgets/[budgetId]/categories/add'
+import EditBudget from '@/app/(app)/budgets/[budgetId]/edit'
+import Income from '@/app/(app)/budgets/[budgetId]/income'
+import CreateBudget from '@/app/(app)/budgets/create'
+
+const mockEditor = jest.fn(() => null)
+const mockHousehold = jest.fn()
+const mockRedirect = jest.fn((_props: unknown) => null)
+jest.mock('expo-router', () => ({ Redirect: (props: unknown) => mockRedirect(props) }))
+jest.mock('@/features/household/use-household', () => ({ useHousehold: () => mockHousehold() }))
+jest.mock('./budget-add-category-route', () => ({ BudgetAddCategoryRoute: () => mockEditor() }))
+jest.mock('./budget-edit-route', () => ({ BudgetEditRoute: () => mockEditor() }))
+jest.mock('./budget-create-route', () => ({ BudgetCreateRoute: () => mockEditor() }))
+jest.mock('./budget-income-route', () => ({ BudgetIncomeRoute: () => mockEditor() }))
+
+it.each([AddCategory, EditBudget, Income, CreateBudget])('guards direct navigation to %p until write access is confirmed', async Route => {
+  mockEditor.mockClear()
+  mockRedirect.mockClear()
+  mockHousehold.mockReturnValue({ isPending: true })
+  const view = await render(<Route />)
+  expect(mockEditor).not.toHaveBeenCalled()
+  expect(mockRedirect).not.toHaveBeenCalled()
+
+  const household = (role: string) => ({ data: { viewerAppuserKey: 7, members: [{ appuserKey: 7, role }] } })
+  mockHousehold.mockReturnValue(household('viewer'))
+  await view.rerender(<Route />)
+  expect(mockRedirect).toHaveBeenCalledWith({ href: '/budgets' })
+  expect(mockEditor).not.toHaveBeenCalled()
+
+  mockHousehold.mockReturnValue({ ...household('member'), isError: true })
+  await view.rerender(<Route />)
+  expect(mockEditor).not.toHaveBeenCalled()
+
+  mockHousehold.mockReturnValue(household('member'))
+  await view.rerender(<Route />)
+  expect(mockEditor).toHaveBeenCalled()
+})

@@ -13,6 +13,7 @@
       "save": "Guardar alterações"
     },
     "fields": {
+      "maturity": "Data de vencimento",
       "name": "Nome do empréstimo",
       "currency": "Moeda",
       "includeInNetWorth": "Incluir no património líquido",
@@ -27,6 +28,8 @@
       "balance": "Saldo",
       "interestRate": "Taxa de juro",
       "installment": "Prestação mensal",
+      "paymentDay": "Dia de pagamento",
+      "paymentDayPlaceholder": "Opcional (1–31)",
       "termMonths": "Prazo (meses)",
       "amortizationMethod": "Método de amortização",
       "amortizationMethodHint": "O francês mantém a prestação constante; o de capital constante paga o mesmo capital todos os meses, por isso a prestação desce.",
@@ -69,6 +72,7 @@
     "validation": {
       "required": "Este campo é obrigatório.",
       "positiveAmount": "Introduz um valor positivo.",
+      "validPaymentDay": "Introduz um número inteiro de 1 a 31.",
       "validTerm": "Introduz um número inteiro de meses superior a 0.",
       "validRate": "Introduz uma taxa de juro válida.",
       "originalPrincipalTooLow": "O valor original do empréstimo deve ser, no mínimo, igual ao capital.",
@@ -78,6 +82,7 @@
       "loadFailed": "Não foi possível carregar os empréstimos.",
       "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente.",
       "saveFailed": "Não foi possível guardar o empréstimo.",
+      "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Aumenta o capital ou verifica a data de início.",
       "deleteFailed": "Não foi possível eliminar o empréstimo."
     },
     "empty": {
@@ -97,7 +102,18 @@
       "progressLabel": "{value}% pago",
       "interestAndFeesThisMonth": "Juros e taxas este mês",
       "repaidOf": "<repaid></repaid> de <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# empréstimo fica fora do total} other {# empréstimos ficam fora do total}}: ainda não há taxa de câmbio para a moeda."
+      "unconverted": "{count, plural, one {# empréstimo fica fora do total} other {# empréstimos ficam fora do total}}: ainda não há taxa de câmbio para a moeda.",
+      "remainingTermEstimated": "Prazo restante estimado",
+      "frequency": {
+        "MONTHLY": "por mês"
+      },
+      "rateType": {
+        "FIXED": "Taxa fixa",
+        "UNKNOWN": "Tipo de taxa indisponível",
+        "VARIABLE": "Taxa variável"
+      },
+      "paymentBelowInterest": "Esta prestação não cobre os juros, por isso o empréstimo não está a ser amortizado.",
+      "payoffBeyondContract": "Com a prestação e a taxa atuais, o capital leva {count, plural, one {# mês} other {# meses}} a liquidar, mais do que o prazo que resta a este empréstimo. Confirma a prestação e a taxa."
     },
     "detail": {
       "actions": {
@@ -109,7 +125,6 @@
       "providerUnavailableShort": "Metadados indisponíveis",
       "na": "—",
       "unavailableAccount": "Conta indisponível",
-      "months": "{count} meses",
       "description": "Descrição",
       "loading": "A carregar detalhes do empréstimo...",
       "errors": {
@@ -238,6 +253,8 @@
         "history": "Ajustes de saldo",
         "loadError": "Não foi possível carregar os ajustes.",
         "saveError": "Não foi possível guardar esta alteração.",
+        "belowZero": "Com esta alteração, o saldo ficaria abaixo de zero depois de contados os pagamentos. Verifica o valor e a data.",
+        "deleteBelowZero": "Sem este ajuste, o saldo ficaria abaixo de zero depois de contados os pagamentos. Altera primeiro os pagamentos.",
         "empty": "Sem ajustes de saldo",
         "emptyBody": "Quando o saldo do credor for diferente do apresentado aqui, regista o valor dele. Substitui o saldo calculado a partir da sua data, e os pagamentos seguintes reduzem-no a partir daí.",
         "add": "Adicionar ajuste",
@@ -275,6 +292,7 @@
         "apr": "Taxa de juro anual (TAN)",
         "loadError": "Não foi possível carregar o histórico de taxas.",
         "saveError": "Não foi possível guardar esta taxa.",
+        "dateTaken": "Já existe uma taxa para esta data. Escolhe outra data.",
         "empty": "Ainda não há alterações de taxa.",
         "emptyWithRate": "Ainda não há alterações de taxa: aplica-se {rate} durante todo o prazo.",
         "from": "Desde {date}: <rate></rate>",

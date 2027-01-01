@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark, portfolioMark, type EntityMarkSource } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { Icon } from '@/components/ui/icon'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
@@ -17,6 +18,7 @@ import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract
 import type { InsightDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -99,11 +101,11 @@ const createPaths = {
   budget: '/budgets/create', portfolio: '/portfolio/create', goal: '/goals/create', card: '/accounts/create?then=card',
 }
 
-export function SetupChecklist({ steps, onDismiss, onNavigate, hideAccount = false }: { steps: SetupSteps; onDismiss: () => void; onNavigate: Navigate; /** Left out while Home's no-accounts card asks for it. */ hideAccount?: boolean }) {
+export function SetupChecklist({ steps, onDismiss, onNavigate, hideStart = false }: { steps: SetupSteps; onDismiss: () => void; onNavigate: Navigate; /** Leaves out the account and transactions steps while the spending card shows them. */ hideStart?: boolean }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [expanded, setExpanded] = useState(false)
-  const { steps: keys, choices, next } = setupChecklist(steps.onboardingGoals, steps, hideAccount)
+  const { steps: keys, choices, next } = setupChecklist(steps.onboardingGoals, steps, hideStart, hideStart)
   const visibleSteps = keys.map((key) => ({
     key,
     href: key !== 'account' && key !== 'transactions' && choices.includes(key) && steps[key] === false ? createPaths[key] : destinations[key],
@@ -250,7 +252,7 @@ function BudgetMonthItem({ row, daysLeft, first, locale, onNavigate }: { row: Bu
   const palette = usePalette()
   const name = (
     <Pressable accessibilityRole="link" hitSlop={8} onPress={() => onNavigate(row.href)} style={styles.budgetName}>
-      <Text numberOfLines={1} variant="bodyStrong">{row.name}</Text>
+      <Text numberOfLines={2} variant="bodyStrong">{row.name}</Text>
     </Pressable>
   )
   const itemStyle = [styles.budgetItem, first && styles.firstItem, { borderBottomColor: palette.border }]
@@ -387,7 +389,7 @@ function SheetSide({ title, groups, total, currency, locale, liability = false, 
             // Already inside the account's balance: shown, never added to a total.
             const countedIn = row.countedInAccountId === undefined ? null : t('home.sheet.countedIn', { account: accountNames?.get(row.countedInAccountId) ?? '' })
             // One member's figure: their part of an account split between members (read-only here; set on the web).
-            const share = row.sharePercent === undefined ? null : t('home.sheet.shareOfAccount', { percent: new Intl.NumberFormat(locale, { maximumFractionDigits: 2, style: 'percent' }).format(row.sharePercent / 100) })
+            const share = row.sharePercent === undefined ? null : t('home.sheet.shareOfAccount', { percent: formatNumber(row.sharePercent / 100, locale, { style: 'percent', maximumFractionDigits: 2 }) })
             return (
               <View
                 key={row.key}
@@ -444,7 +446,7 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
   }
   const percent = (bps: number) => {
     try {
-      return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(bps / 10_000)
+      return formatNumber(bps / 10_000, locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 })
     } catch {
       return `${(bps / 100).toFixed(2)}%`
     }
@@ -463,7 +465,7 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
             <DateBlock date={calendarDay(loan.nextPaymentDate ?? '')} />
             <View style={styles.loanMain}>
               <View style={styles.loanTitle}>
-                <Text numberOfLines={1} style={styles.flex} variant="bodyStrong">{loan.name}</Text>
+                <Text numberOfLines={2} style={styles.flex} variant="bodyStrong">{loan.name}</Text>
                 <Amount currency={loan.currency.code} locale={locale} value={loan.regularPaymentAmount ?? null} />
               </View>
               <View style={styles.inlineFigures}>
@@ -536,7 +538,7 @@ export function CreditCardsSection({ state, locale, accountMarks, onNavigate, on
               <EntityMark {...mark} size="sm" />
               <View style={styles.loanMain}>
                 <View style={styles.loanTitle}>
-                  <Text numberOfLines={1} style={styles.flex} variant="bodyStrong">{name}</Text>
+                  <Text numberOfLines={2} style={styles.flex} variant="bodyStrong">{name}</Text>
                   <Amount currency={card.currency} locale={locale} value={openStatement.balance} />
                 </View>
                 <Text tone="muted" variant="meta">{open}</Text>
@@ -605,6 +607,16 @@ export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }:
   )
 }
 
+function InsightHead({ title, severity, tone }: { title: string; severity: string; tone: 'destructive' | 'warning' | 'success' }) {
+  const line = useFigureRow(title, 'bodyStrong')
+  return (
+    <View style={[styles.insightHead, line.row]}>
+      <Text style={line.name} variant="bodyStrong">{title}</Text>
+      <Text style={line.figure} tone={tone} variant="label">{severity}</Text>
+    </View>
+  )
+}
+
 function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; locale: string; onNavigate: Navigate }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
@@ -619,12 +631,7 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
     const money = (value: string) => formatMoney(Number(value), { locale, currency: facts.currency })
     return (
       <View style={rowStyle} testID={`home-insight-${insight.id}`}>
-        <View style={styles.insightHead}>
-          <Text style={styles.flex} variant="bodyStrong">
-            {t(`netWorth.insights.spending.${facts.direction}`, { category: insightCategoryName(facts, t), percent })}
-          </Text>
-          <Text tone={tone} variant="label">{severity}</Text>
-        </View>
+        <InsightHead severity={severity} title={t(`netWorth.insights.spending.${facts.direction}`, { category: insightCategoryName(facts, t), percent })} tone={tone} />
         <Text tone="muted" variant="meta">
           {t('netWorth.insights.spending.figures', { baseline: money(facts.baselineAmount), current: money(facts.currentAmount) })}
         </Text>
@@ -648,10 +655,7 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
   const money = (value: string) => formatMoney(Number(value), { locale, currency: facts.currencyCode })
   return (
     <View style={rowStyle} testID={`home-insight-${insight.id}`}>
-      <View style={styles.insightHead}>
-        <Text style={styles.flex} variant="bodyStrong">{t('netWorth.insights.budget.pace', { category: insightCategoryName(facts, t) })}</Text>
-        <Text tone={tone} variant="label">{severity}</Text>
-      </View>
+      <InsightHead severity={severity} title={t('netWorth.insights.budget.pace', { category: insightCategoryName(facts, t) })} tone={tone} />
       <Text tone="muted" variant="meta">
         {t('netWorth.insights.budget.figures', { budgeted: money(facts.amountBudgeted), projected: money(facts.projectedAmount) })}
       </Text>

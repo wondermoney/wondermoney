@@ -23,7 +23,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import { useIsDemoProfile } from "@/lib/api/user/useProfile";
+import useProfile from "@/lib/api/user/useProfile";
 import { useUser } from "@/lib/auth/user-context";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { docsHomeUrl } from "@/lib/docs-links";
@@ -63,6 +63,23 @@ function ThemeSwitch() {
 }
 
 /**
+ * The name to call the person by. The profile's is the one Settings edits, but sign-up stores only the
+ * first two words of the name it was given there, so a profile that still holds just those has not been
+ * edited and the whole name stands.
+ */
+function personName(
+  profile: { firstName?: null | string; lastName?: null | string } | undefined,
+  sessionName: null | string | undefined,
+): string | undefined {
+  const whole = sessionName?.trim();
+  const [firstWord, secondWord = ""] = whole?.split(" ") ?? [];
+  const first = profile?.firstName?.trim() ?? "";
+  const last = profile?.lastName?.trim() ?? "";
+  if (first === firstWord && last === secondWord) return whole;
+  return [first, last].filter(Boolean).join(" ") || whole;
+}
+
+/**
  * The person's menu: what's new, feedback, the theme, log out and the version.
  * At the foot of the sidebar (`placement="sidebar"`) it opens upwards and
  * leaves out Settings and Help, which sit just above it there; in the mobile
@@ -77,14 +94,14 @@ export default function AccountMenu({
   const locale = useLocale();
   const signOut = useSignOut();
   const user = useUser();
-  const isDemoProfile = useIsDemoProfile({ fetch: false });
+  const { data: profile } = useProfile({ fetch: false });
   const [open, setOpen] = useState(false);
   const handle = user?.email?.split("@")[0];
-  const displayName = user?.name?.trim() || handle;
+  const name = personName(profile, user?.name);
+  const displayName = name || handle;
   const initials = (
-    user?.name?.trim()
-      ? user.name
-          .trim()
+    name
+      ? name
           .split(/\s+/)
           .map((part) => part[0])
           .slice(0, 2)
@@ -92,7 +109,7 @@ export default function AccountMenu({
       : handle?.slice(0, 2)
   )?.toUpperCase();
   const isDemo =
-    isDemoProfile ||
+    profile?.demo === true ||
     (instanceConfig.demoEmail !== null &&
       user?.email === instanceConfig.demoEmail);
   const inSidebar = placement === "sidebar";

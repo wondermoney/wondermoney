@@ -30,7 +30,11 @@ const mockPendingCount = { available: true, count: 2 }
 jest.mock('@/features/assistant-proposals/use-assistant-proposals', () => ({
   usePendingProposalCount: () => mockPendingCount,
 }))
+let mockMarketData = true
+let mockHasAssistant = true
+jest.mock('@/features/assistant/use-assistant-consent', () => ({ useAssistantAvailable: () => mockHasAssistant }))
 jest.mock('@/lib/server/use-instance', () => ({
+  useFeature: (select: (features: { marketData: boolean }) => boolean) => select({ marketData: mockMarketData }),
   useServerBuildInfo: () => ({ commit: 'abc1234', version: '1.1.0' }),
 }))
 
@@ -42,12 +46,40 @@ describe('MoreRoute', () => {
     captured.mockClear()
   })
 
+  it('opens the assistant only where there is one', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByTestId('more-assistant'))
+    expect(mockPush).toHaveBeenLastCalledWith('/more/assistant')
+
+    mockHasAssistant = false
+    await view.rerender(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    expect(view.queryByTestId('more-assistant')).toBeNull()
+    mockHasAssistant = true
+  })
+
   it('signs out through the account menu, matching where the web app puts it', async () => {
     const i18n = await initMobileI18n('en')
     const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
     expect(view.getByText('person@wonder.money')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Sign out, opens in the app' }))
     expect(mockSignOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens Help in the app language even when the browser uses another language', async () => {
+    const i18n = await initMobileI18n('it')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: /^Aiuto,/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith('https://docs.wonder.money/it')
+  })
+
+  it('flags the English privacy policy and terms in Italian', async () => {
+    const i18n = await initMobileI18n('it')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: /^Informativa sulla privacy \(in inglese\),/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith(externalDestinations.privacy)
+    await fireEvent.press(view.getByRole('button', { name: /^Termini di servizio \(in inglese\),/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith(externalDestinations.terms)
   })
 
   it('does not open a destination on render and uses exact policy destinations on action', async () => {
@@ -83,7 +115,7 @@ describe('MoreRoute', () => {
   it.each([
     ['Privacy policy', externalDestinations.privacy],
     ['Terms of service', externalDestinations.terms],
-    ['Help', externalDestinations.help],
+    ['Help', 'https://docs.wonder.money/en'],
     ["What's new", externalDestinations.whatsNew],
   ])('opens %s in the in-app browser when iOS refuses the link (#830)', async (name, url) => {
     mockOpenURL.mockRejectedValue(new Error(`Unable to open URL: ${url}`))
@@ -144,6 +176,17 @@ describe('MoreRoute', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Reports, opens in the app' }))
 
     expect(captured).not.toHaveBeenCalled()
+  })
+  it('leaves Financial Markets out on a server without market data', async () => {
+    mockMarketData = false
+    try {
+      const i18n = await initMobileI18n('en')
+      const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+      expect(view.getByText('Goals')).toBeOnTheScreen()
+      expect(view.queryByText('Financial Markets')).toBeNull()
+    } finally {
+      mockMarketData = true
+    }
   })
   it('opens Pending changes from its row, and leaves the row out when proposals are unavailable', async () => {
     const i18n = await initMobileI18n('en')

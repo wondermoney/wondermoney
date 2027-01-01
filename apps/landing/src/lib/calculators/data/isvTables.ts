@@ -1,8 +1,8 @@
 /**
  * The ISV (imposto sobre veículos) tables for light passenger cars, as the Código do ISV sets
- * them in 2026: one dated module that the ISV calculator (`isv.ts`) and its guide read.
+ * them in 2027: one dated module that the ISV calculator (`isv.ts`) and its guide read.
  *
- * Every value below was read on 2026-12-03 in the consolidated Código do ISV that the AT
+ * Every value below was read on 2027-01-01 in the consolidated Código do ISV that the AT
  * publishes on its customs portal (`ISV_SOURCES.code`, "Direção de Serviços dos Impostos
  * Especiais de Consumo e do Imposto sobre Veículos", Anexo I to Lei n.º 22-A/2007), which carries
  * the State Budget for 2026 (Lei n.º 73-A/2025, art. 82.º, the new wording of art. 8.º, n.º 1,
@@ -22,22 +22,26 @@
  * - art. 2.º, n.º 2, a): fully electric cars are outside the tax (p. 8).
  *
  * The AT's Ofício Circulado n.º 25099/2026 (`ISV_SOURCES.circular2026`) explains the 2026 change
- * to art. 8.º (the Euro 6e-bis PHEV rule). Re-check every table when the State Budget for 2027 is
- * published (late December 2026): read the new consolidated code, update the values and their
- * comments, bump `ISV_TABLES_REVIEWED`, and run `isv.test.ts` and `isvGuide.test.ts`. The
- * calculator, its guide and its copy read every figure from here.
+ * to art. 8.º (the Euro 6e-bis PHEV rule). The State Budget for 2027 (Lei n.º 71-D/2026, art. 101.º)
+ * amends only art. 54.º of the code, the CO2 limits of the exemption for people with disabilities, which
+ * the calculator leaves out; on that day the AT's consolidated PDF was still the one of January 2026.
+ * Re-check every table when the State Budget for 2028 is published (late December 2027): read the new
+ * consolidated code, update the values and their comments, bump `ISV_TABLES_REVIEWED`, and run
+ * `isv.test.ts` and `isvGuide.test.ts`. The calculator, its guide and its copy read every figure from here.
  */
 
 /** Date every value and link below was read in its source. */
-export const ISV_TABLES_REVIEWED = "2026-12-03";
+export const ISV_TABLES_REVIEWED = "2027-01-01";
 /** The year the tables are in force for. */
-export const ISV_TAX_YEAR = 2026;
+export const ISV_TAX_YEAR = 2027;
 
 export const ISV_SOURCES = {
   /** The consolidated Código do ISV on the AT's customs portal (PDF). */
   code: "https://info-aduaneiro.portaldasfinancas.gov.pt/pt/legislacao_aduaneira/codigos_aduaneiros/Documents/CISV.pdf",
   /** Lei n.º 73-A/2025 (State Budget for 2026) in the Diário da República: art. 82.º amends art. 8.º. */
   budget2026: "https://diariodarepublica.pt/dr/detalhe/lei/73-a-2025-993270096",
+  /** Lei n.º 71-D/2026 (State Budget for 2027) in the Diário da República: art. 101.º amends only art. 54.º. */
+  budget2027: "https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855",
   /** AT's Ofício Circulado n.º 25099/2026: the 2026 changes to arts. 8.º and 52.º (PDF). */
   circular2026:
     "https://info-aduaneiro.portaldasfinancas.gov.pt/pt/legislacao_aduaneira/oficios_circulados_doclib/Documents/Oficio-Circulado-25099-2026.pdf",

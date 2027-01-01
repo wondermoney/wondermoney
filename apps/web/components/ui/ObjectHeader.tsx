@@ -8,6 +8,12 @@ import { Link } from "@/components/ui/Link";
 import { LeadFigure, PageLead } from "@/components/ui/PageLead";
 import { cn } from "@/lib/utils";
 
+const STATUS_DOT = {
+  muted: "bg-muted-foreground",
+  success: "bg-success-text",
+  warning: "bg-warning-text",
+};
+
 /**
  * The header for a single object — an account, a goal, a budget, a payout.
  *
@@ -43,6 +49,8 @@ export interface ObjectHeaderProps {
   currency?: string;
   /** Names the figure, under it, e.g. "Account balance". */
   valueLabel?: string;
+  /** How the object is doing, or what comes next, beside the figure's label; the dot takes the tone. */
+  status?: { label: string; tone?: keyof typeof STATUS_DOT };
   /** A second figure in another currency, muted beside the first. */
   secondaryValue?: number | null;
   secondaryCurrency?: string;
@@ -92,6 +100,7 @@ export function ObjectHeader({
   value,
   currency,
   valueLabel,
+  status,
   secondaryValue,
   secondaryCurrency,
   actions,
@@ -154,8 +163,22 @@ export function ObjectHeader({
           statsNote={statsNote}
           aside={aside}
         >
-          {valueLabel ? (
-            <p className="text-muted-foreground text-sm">{valueLabel}</p>
+          {valueLabel || status ? (
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
+              {valueLabel ? <p>{valueLabel}</p> : null}
+              {status ? (
+                <p className="flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      STATUS_DOT[status.tone ?? "muted"],
+                    )}
+                  />
+                  {status.label}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {provenance}
           {note}

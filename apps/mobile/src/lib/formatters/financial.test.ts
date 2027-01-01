@@ -5,6 +5,13 @@ import {
   formatSignedNumber,
 } from './financial'
 
+/** Formatters are kept once made, so a stand-in for `Intl.NumberFormat` needs its own copy of the module. */
+function freshFormatters() {
+  let fresh!: typeof import('./financial')
+  jest.isolateModules(() => { fresh = jest.requireActual('./financial') })
+  return fresh
+}
+
 class IosHermesNumberFormat {
   locale: string
 
@@ -32,6 +39,14 @@ class IosHermesNumberFormat {
   }
 }
 
+it('writes Portuguese numbers as in Portugal: four digits without a separator', () => {
+  const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
+  expect(plain(formatSignedNumber(1234.5, 'pt-PT'))).toBe('+1234,5')
+  expect(plain(formatCurrency(1234.5, { currency: 'EUR', locale: 'pt-PT' }))).toBe('1234,50 €')
+  expect(plain(formatCurrency(12345.67, { currency: 'EUR', locale: 'pt-PT' }))).toBe('12 345,67 €')
+  expect(plain(formatPercent(12.345, 'pt-PT', { maximumFractionDigits: 1 }))).toBe('+1234,5%')
+})
+
 describe('financial formatters', () => {
   const originalNumberFormat = Intl.NumberFormat
 
@@ -41,6 +56,7 @@ describe('financial formatters', () => {
 
   it('formats with format() only on iOS-limited Hermes', () => {
     Intl.NumberFormat = IosHermesNumberFormat as never
+    const { formatCurrency, formatPercentagePoints, formatPercent, formatSignedNumber } = freshFormatters()
 
     expect(formatCurrency(1234.5, { locale: 'pt-PT', currency: 'EUR' })).toBe(
       'currency:pt-PT:EUR:1234.5',
@@ -49,11 +65,11 @@ describe('financial formatters', () => {
     expect(formatSignedNumber(-12.5, 'en-US')).toBe('number:en-US:-12.5')
     expect(formatSignedNumber(0, 'en-US')).toBe('number:en-US:0')
     expect(formatSignedNumber(-0, 'en-US')).toBe('number:en-US:0')
-    expect(formatPercent(0.125, 'en-US')).toBe('+percent:en-US:0.125')
-    expect(formatPercent(-0.125, 'en-US')).toBe('percent:en-US:-0.125')
+    expect(formatPercent(0.12, 'en-US')).toBe('+percent:en-US:0.12')
+    expect(formatPercent(-0.12, 'en-US')).toBe('percent:en-US:-0.12')
     expect(formatPercent(0, 'en-US')).toBe('percent:en-US:0')
     expect(formatPercent(-0, 'en-US')).toBe('percent:en-US:0')
-    expect(formatPercentagePoints(12.5, 'en-US')).toBe('+percent:en-US:0.125')
+    expect(formatPercentagePoints(12, 'en-US')).toBe('+percent:en-US:0.12')
   })
 
   it('normalizes negative zero before formatting', () => {
@@ -72,6 +88,7 @@ describe('financial formatters', () => {
     }
 
     Intl.NumberFormat = NegativeZeroAwareNumberFormat as never
+    const { formatPercent, formatSignedNumber } = freshFormatters()
 
     expect(formatSignedNumber(-0, 'en-US')).toBe('number:en-US:0')
     expect(formatPercent(-0, 'en-US')).toBe('percent:en-US:0')

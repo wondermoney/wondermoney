@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path'
 const SRC = resolve(__dirname, '../..')
 
 /** Components that hold a text field themselves. */
-const FIELD = /<(TextInput|TextField|FormTextRow|AmountEntry|SearchField|PasswordField|ReportMultiSelectPicker)\b/
+const FIELD = /<(TextInput|BoxedInput|TextField|FormTextRow|AmountEntry|SearchField|PasswordField|ReportMultiSelectPicker)\b/
 /** Scrolling that knows nothing of the keyboard. */
 const PLAIN_SCROLL = /<ScrollView\b/g
 const PLAIN_LIST = /<(FlatList|SectionList)\b/
@@ -13,9 +13,11 @@ const PLAIN_LIST = /<(FlatList|SectionList)\b/
 const AROUND_NO_FIELD: Readonly<Record<string, number>> = {
   'features/accounts/account-edit-screen.tsx': 1,
   'features/accounts/offline-account-create-screen.tsx': 1,
+  // The consent page, and the chat above a field that moves up with the keyboard.
+  'features/assistant/assistant-screen.tsx': 2,
   'features/budgets/budget-create-screen.tsx': 1,
   'features/expense-groups/expense-group-detail-screen.tsx': 1,
-  'features/goals/goal-detail-screen.tsx': 2,
+  'features/goals/goal-detail-screen.tsx': 1,
   'features/recurring/recurring-screen.tsx': 2,
   'features/reports/report-multi-select-picker.tsx': 1,
   'features/transactions/transactions-screen.tsx': 1,

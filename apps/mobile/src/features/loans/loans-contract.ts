@@ -35,7 +35,13 @@ export const loanSecuredAssetSchema = z.object({
   value: finiteMoney.nullable(),
 })
 
+const amortizationSchema = z.enum(['FRENCH', 'CONSTANT_PRINCIPAL'])
+const rateTypeSchema = z.enum(['FIXED', 'VARIABLE', 'UNKNOWN'])
+export type AmortizationMethod = z.infer<typeof amortizationSchema>
+export type LoanRateType = z.infer<typeof rateTypeSchema>
+
 export const loanSchema = z.object({
+  amortizationMethod: amortizationSchema.optional().catch(undefined),
   annualInterestRateBps: z.number().int().min(0).max(10_000).nullable().optional(),
   initialAnnualInterestRateBps: z.number().int().min(0).max(10_000).nullable().optional(),
   loanKey: positiveSafeId,
@@ -72,20 +78,22 @@ export const loanResponseSchema = z.object({ loan: loanSchema })
 // The API's amortization schedule supports at most 100 years.
 export const MAX_LOAN_TERM_MONTHS = 1200
 
-// Fields the API's PATCH /v1/loan/:id also accepts (baseLoanSchema.partial()) but that
-// mobile deliberately does not expose for editing an existing loan: currencyKey (changing
-// the currency of a loan with recorded history is not a safe relabel), maturityDate,
-// paymentDayOfMonth, originalPrincipal, rateType, paymentFrequency — web's own edit
-// form doesn't render inputs for these either, so this isn't a mobile-specific gap.
+// Keep currency out of PATCH. Changing the currency of a loan with recorded
+// history is not a safe relabel. Maturity is derived from the opening date and term.
 const loanEditableFieldsSchema = z.object({
+  amortizationMethod: amortizationSchema.optional(),
+  originalPrincipal: finiteMoney.positive().optional(),
+  rateType: rateTypeSchema.optional(),
   // Basis points, matching `loanSchema` above — the previous 0..100 bound
   // silently described a percentage and disagreed with what the API returns.
   annualInterestRateBps: z.number().int().min(0).max(10_000).optional(),
   includeInNetWorth: z.boolean().optional(),
+  maturityDate: z.iso.date().optional(),
   name: z.string().min(1).max(255).optional(),
   notes: z.string().max(10_000).optional(),
   openingBalanceDate: date.optional(),
   openingPrincipalBalance: finiteMoney.refine((value) => value > 0).optional(),
+  paymentDayOfMonth: z.number().int().min(1).max(31).optional(),
   providerName: z.string().max(255).optional(),
   regularPaymentAmount: finiteMoney.refine((value) => value > 0).optional(),
   // The manual asset the loan is secured against; on PATCH, null unlinks it and leaving it out
@@ -95,10 +103,14 @@ const loanEditableFieldsSchema = z.object({
   type: loanTypeSchema.optional(),
 })
 
+const validOriginal = ({ originalPrincipal, openingPrincipalBalance }: { originalPrincipal?: number; openingPrincipalBalance?: number }) =>
+  originalPrincipal == null || openingPrincipalBalance == null || originalPrincipal >= openingPrincipalBalance
+
 export const loanWriteSchema = loanEditableFieldsSchema
   // Reopening a closed or paid-off loan is the one status change either app offers.
   .extend({ status: z.literal('ACTIVE').optional() })
   .strict()
+  .refine(validOriginal, { path: ['originalPrincipal'] })
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one writable loan field is required.' })
 
 export type LoanWrite = z.input<typeof loanWriteSchema>
@@ -113,6 +125,7 @@ export const loanCreateWriteSchema = loanEditableFieldsSchema
     type: loanTypeSchema,
   })
   .strict()
+  .refine(validOriginal, { path: ['originalPrincipal'] })
 
 export type LoanCreateWrite = z.input<typeof loanCreateWriteSchema>
 

@@ -1,13 +1,17 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
+import { loanKeys } from "./keys";
 import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type { CreateLoanRequest } from "./types";
 
 const useCreateLoan = () => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [loanKeys.all],
     mutationFn: (payload: CreateLoanRequest) => api.post(`/v1/loan`, payload),
     onSuccess: () => {
       void invalidateAfterLoanChange(queryClient);

@@ -48,9 +48,14 @@ function needsRenewal(requisition: Requisition): boolean {
 
 interface ConnectionsTableProps {
   data: Requisition[];
+  /** A household viewer: sync history only, no reconnecting or removing. */
+  readOnly?: boolean;
 }
 
-const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
+const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
+  data,
+  readOnly = false,
+}) => {
   const t = useTranslations();
   const locale = useLocale();
   const [isUnsyncAccountModalOpen, setIsUnsyncAccountModalOpen] =
@@ -265,6 +270,7 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
       cell: ({ row }) => {
         const requisition = row.original;
         const showReconnect =
+          !readOnly &&
           isEnableBankingRequisition(requisition) &&
           needsRenewal(requisition);
         const isReconnectingThisRow =
@@ -311,18 +317,20 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
                 {t("reconnect")}
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              aria-label={t("unsync-account")}
-              onClick={() =>
-                openUnsyncAccountModal(getRequisitionKey(requisition))
-              }
-            >
-              <RefreshCwOff className="size-4" aria-hidden="true" />
-            </Button>
+            {readOnly ? null : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                aria-label={t("unsync-account")}
+                onClick={() =>
+                  openUnsyncAccountModal(getRequisitionKey(requisition))
+                }
+              >
+                <RefreshCwOff className="size-4" aria-hidden="true" />
+              </Button>
+            )}
           </div>
         );
       },

@@ -1,4 +1,8 @@
+import nativeText from './native/de.json'
 import de from './resources/de.json'
+
+/** The app's copy, and the texts iOS shows for it. */
+const copy = { ...de, native: nativeText }
 
 /*
  * German copy addresses the reader as "Sie" ("Geben Sie Ihre E-Mail-Adresse ein"), never as "du",
@@ -59,7 +63,7 @@ const breaks = (message: string) => Object.entries(RULES)
 
 describe('German form of address and typography', () => {
   it('follows the German copy rules', () => {
-    const found = leaves(de)
+    const found = leaves(copy)
       .filter(([key]) => !(key in EXCEPTIONS))
       .flatMap(([key, message]) => breaks(message).map((rule) => `${key}: ${rule}: ${message}`))
 
@@ -96,7 +100,7 @@ describe('German form of address and typography', () => {
   })
 
   it('lists only exceptions that still exist and still break a rule', () => {
-    const all = new Map(leaves(de))
+    const all = new Map(leaves(copy))
     const stale = Object.keys(EXCEPTIONS).filter((key) => breaks(all.get(key) ?? '').length === 0)
 
     expect(stale).toEqual([])

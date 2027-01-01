@@ -1,5 +1,11 @@
 import { MAX_LOAN_TERM_MONTHS } from './loans-contract'
 
+export function validPaymentDay(value: string) {
+  return /^(0?[1-9]|[12]\d|3[01])$/.test(value.trim())
+}
+
+export { loanMaturityDate } from '@wondermoney/shared/loan-term'
+
 const positiveNumber = (raw: string) => { const value = Number(raw); return raw !== '' && Number.isFinite(value) && value > 0 }
 
 /**

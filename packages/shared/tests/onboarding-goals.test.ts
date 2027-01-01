@@ -87,6 +87,10 @@ describe('first plan', () => {
   it('waits for data, then promotes the next unfinished choice once its status is known', () => {
     const goals = ['credit_card', 'financial_freedom'];
     expect(setupChecklist(goals, { transactions: false }, true).steps).toEqual(['transactions', 'budget', 'portfolio']);
+    // The spending card on Home already asks for an account and a payment.
+    expect(setupChecklist(['budget'], { account: true, transactions: true, budget: false }, true, true)).toEqual({
+      choices: ['budget'], next: 'budget', steps: ['budget', 'portfolio'],
+    });
     const done = { transactions: true, account: true, card: true };
     expect(setupChecklist(goals, done).next).toBeUndefined();
     expect(setupChecklist(goals, { ...done, goal: false })).toEqual({

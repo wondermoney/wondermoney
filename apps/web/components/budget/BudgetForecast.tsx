@@ -7,7 +7,11 @@ import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
-import { BarChartBase, niceTicks } from "@/components/ui/charts";
+import {
+  BarChartBase,
+  niceTicks,
+  useChartFormatters,
+} from "@/components/ui/charts";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import {
@@ -80,8 +84,10 @@ export function BudgetForecastView({
   forecast: GetBudgetForecastResponse;
 }) {
   const t = useTranslations("budgetForecast");
+  const tGoals = useTranslations("budgetGoals");
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
+  const { formatCompactCurrency } = useChartFormatters();
   const currency = forecast.currencyCode;
   const monthName = (month: BudgetForecastMonth, style: "long" | "short") =>
     new Intl.DateTimeFormat(locale, {
@@ -94,7 +100,11 @@ export function BudgetForecastView({
     timeZone: "UTC",
   }).format(new Date(`${forecast.asOf}T00:00:00Z`));
   const recurringCount = forecast.basis.recurringItems.length;
+  // Only the budget that counts goals has them.
+  const countsGoals = forecast.months.some((month) => (month.goals ?? 0) > 0);
   const incomplete = forecast.months.some((month) => !month.complete);
+  // Few budgets have one: the table only makes room for the column when a month does.
+  const adjusted = forecast.months.some((month) => month.adjustment);
 
   const chartData = forecast.months.map((month) => ({
     label: monthName(month, "short"),
@@ -145,7 +155,7 @@ export function BudgetForecastView({
           className="h-[260px] md:h-[320px]"
           yTicks={yTicks}
           tooltipFormatter={money}
-          yFormatter={money}
+          yFormatter={(value) => formatCompactCurrency(value, currency)}
         />
         <figcaption className="text-muted-foreground text-xs">
           {t("chart-caption")}
@@ -153,7 +163,7 @@ export function BudgetForecastView({
       </figure>
 
       <div className="overflow-x-auto">
-        {/* Eight columns: narrower gutters, or the last is cut off on a laptop. */}
+        {/* Eight columns, or nine with goals: narrower gutters, or the last is cut off on a laptop. */}
         <SimpleTable
           mobileCards
           className={cn(REPORT_TABLE_CLASS, "lg:[&_td]:px-3 lg:[&_th]:px-3")}
@@ -163,6 +173,9 @@ export function BudgetForecastView({
               <TableHead>{t("month")}</TableHead>
               <TableHead className="text-right">{t("planned")}</TableHead>
               <TableHead className="text-right">{t("carried")}</TableHead>
+              {adjusted ? (
+                <TableHead className="text-right">{t("adjustments")}</TableHead>
+              ) : null}
               <TableHead className="text-right">{t("spent-so-far")}</TableHead>
               <TableHead className="text-right">
                 {t("recurring-projected")}
@@ -173,6 +186,9 @@ export function BudgetForecastView({
               <TableHead className="text-right">
                 {t("planned-income")}
               </TableHead>
+              {countsGoals ? (
+                <TableHead className="text-right">{tGoals("line")}</TableHead>
+              ) : null}
               <TableHead className="text-right">{t("net")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -210,6 +226,18 @@ export function BudgetForecastView({
                     tone="threshold"
                   />
                 </TableCell>
+                {adjusted ? (
+                  <TableCell
+                    variant="numeric"
+                    className="text-right"
+                    mobileLabel={t("adjustments")}
+                  >
+                    <Amount
+                      value={month.adjustment || null}
+                      currency={currency}
+                    />
+                  </TableCell>
+                ) : null}
                 <TableCell
                   variant="numeric"
                   className="text-right"
@@ -239,6 +267,15 @@ export function BudgetForecastView({
                 >
                   <Amount value={month.income} currency={currency} />
                 </TableCell>
+                {countsGoals ? (
+                  <TableCell
+                    variant="numeric"
+                    className="text-right"
+                    mobileLabel={tGoals("line")}
+                  >
+                    <Amount value={month.goals ?? 0} currency={currency} />
+                  </TableCell>
+                ) : null}
                 <TableCell
                   variant="numeric"
                   mobileLabel={t("net")}

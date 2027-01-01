@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { roundToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -75,11 +76,14 @@ export default function ValuationDrawer({
 
   const defaultValues = useMemo<FormInput>(
     () => ({
-      value: valuation?.value ?? asset.value ?? "",
+      // An estimate has more decimals than its currency; a stored value is kept as it is.
+      value:
+        valuation?.value ??
+        (asset.value === null ? "" : roundToCurrency(asset.value, asset.currency)),
       date: valuation?.date ?? "",
       note: valuation?.note ?? "",
     }),
-    [asset.value, valuation],
+    [asset.currency, asset.value, valuation],
   );
   const schema = useMemo(
     () => buildSchema(t, locale, tCommon),
@@ -158,7 +162,6 @@ export default function ValuationDrawer({
                 <FormLabel required>{t("valuation.date")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   disabled={{ after: new Date() }}
                   value={field.value ? calendarDay(field.value) : undefined}
                   onSelect={(date) => field.onChange(dayString(date))}

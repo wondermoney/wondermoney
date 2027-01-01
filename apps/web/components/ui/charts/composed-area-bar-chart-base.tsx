@@ -36,7 +36,7 @@ type Props = {
   xFormatter?: (value: unknown) => string;
   xTicks?: (string | number)[];
   yFormatter?: (value: number) => string;
-  /** Recharts' 60px default clips a long label; "auto" measures them. */
+  /** Recharts' own 60px clips a long label; "auto", the default, measures them. */
   yAxisWidth?: number | "auto";
   tooltipFormatter?: React.ComponentProps<
     typeof ChartTooltipContent
@@ -130,7 +130,7 @@ export function ComposedAreaBarChartBase({
   xFormatter,
   xTicks,
   yFormatter: yFormatterProp,
-  yAxisWidth,
+  yAxisWidth = "auto",
   tooltipFormatter,
   tooltipValueFormatter,
   tooltipLabelFormatter,

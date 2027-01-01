@@ -13,7 +13,10 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
-import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import type {
+  BudgetIncome,
+  GoalContributions,
+} from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 
 import budgetMessages from "../../messages/en/budget.json";
 import commonMessages from "../../messages/en/common.json";
@@ -24,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
   delete: vi.fn(),
   refresh: vi.fn(),
-  viewer: false,
+  canWrite: true,
 }));
 vi.mock("@/lib/api/api", () => ({
   default: { post: mocks.post, patch: mocks.patch, delete: mocks.delete },
@@ -32,8 +35,8 @@ vi.mock("@/lib/api/api", () => ({
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => mocks.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ canWrite: mocks.canWrite }),
 }));
 
 beforeAll(() => {
@@ -53,7 +56,7 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 beforeEach(() => {
-  mocks.viewer = false;
+  mocks.canWrite = true;
   for (const mock of [mocks.post, mocks.patch, mocks.delete, mocks.refresh])
     mock.mockReset().mockResolvedValue({ data: {} });
 });
@@ -73,7 +76,11 @@ const allowance: BudgetIncome = {
   recurrency: "ANNUALLY",
 };
 
-function renderIncome(incomes: BudgetIncome[], planned = 1500) {
+function renderIncome(
+  incomes: BudgetIncome[],
+  planned = 1500,
+  goals?: GoalContributions | null,
+) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider
@@ -83,12 +90,14 @@ function renderIncome(incomes: BudgetIncome[], planned = 1500) {
         <OverIncomeWarning
           incomes={incomes}
           planned={planned}
+          goals={goals}
           currency="EUR"
         />
         <BudgetIncomeSection
           budgetKey={9}
           incomes={incomes}
           planned={planned}
+          goals={goals}
           currency="EUR"
         />
       </NextIntlClientProvider>
@@ -115,6 +124,46 @@ test("warns by how much a plan passes the income", () => {
     screen.getByRole("note").textContent ?? "",
     /€150\.00 a month more than your income/,
   );
+});
+
+const goalsOf = (amount: number, unconvertedCurrencies: string[] = []) => ({
+  amount,
+  unconvertedCurrencies,
+  unconvertedGoals: unconvertedCurrencies.length,
+});
+
+test("takes what the budget counts for goals off what is left to plan, on its own line", () => {
+  renderIncome([salary], 1500, goalsOf(300));
+
+  assert.match(
+    screen.getByRole("region", { name: "Income" }).textContent ?? "",
+    /Planned€1,500\.00Goals€300\.00Left to plan€200\.00/,
+  );
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("warns when categories and goals together pass the income", () => {
+  renderIncome([salary], 1800, goalsOf(350));
+
+  assert.match(screen.getByRole("note").textContent ?? "", /goals.*€150\.00/);
+});
+
+test("says which goals no exchange rate reaches", () => {
+  renderIncome([salary], 1500, goalsOf(0, ["CHF"]));
+
+  assert.match(screen.getByRole("note").textContent ?? "", /1 goal in CHF/);
+  assert.match(
+    screen.getByRole("region", { name: "Income" }).textContent ?? "",
+    /Goals€0\.00Left to plan€500\.00/,
+  );
+});
+
+test("has no goals line in a budget that counts none", () => {
+  for (const goals of [null, goalsOf(0)]) {
+    renderIncome([salary], 1500, goals);
+    assert.equal(screen.queryByText("Goals"), null);
+    cleanup();
+  }
 });
 
 test("does not warn when there is no income to compare with", () => {
@@ -160,6 +209,24 @@ test("keeps the dialog and what was typed when saving fails", async () => {
   assert.equal(mocks.refresh.mock.calls.length, 0);
 });
 
+test("reads the page again when the answer to an added income is lost, and keeps the dialog", async () => {
+  mocks.post.mockRejectedValue(new Error("connection lost"));
+  const user = renderIncome([salary]);
+  await user.click(screen.getByRole("button", { name: "Add income" }));
+  await user.type(
+    within(screen.getByRole("dialog")).getByLabelText(/^Name/),
+    "Rent",
+  );
+  await user.type(amountField(), "300");
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^Add/ }),
+  );
+
+  await waitFor(() => assert.equal(mocks.refresh.mock.calls.length, 1));
+  assert.equal(mocks.post.mock.calls.length, 1);
+  assert.match((amountField() as HTMLInputElement).value, /300/);
+});
+
 test("deletes an income only once confirmed", async () => {
   const user = renderIncome([salary]);
   await user.click(screen.getByRole("button", { name: "Delete Salary" }));
@@ -176,7 +243,7 @@ test("deletes an income only once confirmed", async () => {
 });
 
 test("leaves the actions out for a viewer", () => {
-  mocks.viewer = true;
+  mocks.canWrite = false;
   renderIncome([salary]);
 
   assert.equal(screen.queryByRole("button"), null);

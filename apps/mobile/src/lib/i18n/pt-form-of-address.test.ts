@@ -1,4 +1,8 @@
+import nativeText from './native/pt-PT.json'
 import ptPT from './resources/pt-PT.json'
+
+/** The app's copy, and the texts iOS shows for it. */
+const copy = { ...ptPT, native: nativeText }
 
 /*
  * European Portuguese copy addresses the reader as "tu" ("Toca para
@@ -35,7 +39,7 @@ const isFormal = (message: string) => FORMAL_ADDRESS.some((pattern) => pattern.t
 
 describe('pt-PT form of address', () => {
   it('addresses the reader as tu', () => {
-    const found = leaves(ptPT)
+    const found = leaves(copy)
       .filter(([key, message]) => !(key in EXCEPTIONS) && isFormal(message))
       .map(([key, message]) => `${key}: ${message}`)
 
@@ -44,7 +48,7 @@ describe('pt-PT form of address', () => {
   })
 
   it('calls the product o WonderMoney', () => {
-    const found = leaves(ptPT)
+    const found = leaves(copy)
       .filter(([, message]) => FEMININE_PRODUCT.test(message))
       .map(([key, message]) => `${key}: ${message}`)
 
@@ -63,7 +67,7 @@ describe('pt-PT form of address', () => {
   )
 
   it('lists only exceptions that still exist and still match', () => {
-    const all = new Map(leaves(ptPT))
+    const all = new Map(leaves(copy))
     const stale = Object.keys(EXCEPTIONS).filter((key) => {
       const message = all.get(key)
       return message === undefined || !isFormal(message)

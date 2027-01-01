@@ -1,4 +1,5 @@
 import { formatContractDrift, type ContractDrift } from './contract-drift'
+import type { PairedEntryQuestion } from './paired-entry-question'
 
 export type ApiErrorCode =
   | 'demo-forbidden'
@@ -18,7 +19,7 @@ export type ApiErrorCode =
 export type WriteDispatchState = 'pre-dispatch' | 'post-dispatch'
 
 /** What can keep the bank's transaction from being matched (`transaction_match_linked`). */
-export const MATCH_LINKS = ['loan_repayment', 'reimbursement', 'expense_group', 'installment', 'goal'] as const
+export const MATCH_LINKS = ['loan_repayment', 'reimbursement', 'expense_group', 'installment', 'goal', 'transfer'] as const
 export type MatchLink = (typeof MATCH_LINKS)[number]
 
 export type ApiErrorOptions = Readonly<{
@@ -31,12 +32,16 @@ export type ApiErrorOptions = Readonly<{
   serverCode?: string
   /** `http` only: `details.links`, what the bank's transaction of a refused match is linked to. */
   matchLinks?: readonly MatchLink[]
+  /** `http` only: `details` of `transfer_decision_required`, when a new amount is what is asked about. */
+  pairedEntryQuestion?: PairedEntryQuestion
   /** `http` only: `details.addressIndex`, which address of a crypto wallet write the error is about. */
   addressIndex?: number
   /** `http` 4xx only: `details.path`, where in the request what was refused is (`body.actions[0].merchantId`). */
   requestPath?: string
   /** `http` 4xx only: `details.max`, the limit a refused write went past (`rule_limit_reached`). */
   max?: number
+  /** `http` 4xx only: `details.currency`, the currency `max` is in when it is an amount (`transaction_amount_above_original`). */
+  currency?: string
   /** `invalid-response` only: the route template and schema paths of the response that failed (`contract-drift.ts`). */
   contractDrift?: ContractDrift
 }>
@@ -83,12 +88,16 @@ export class ApiError extends Error {
   readonly serverCode?: string
   /** `http` only: what the bank's transaction of a refused match is linked to (`details.links`), from a fixed list of kinds. */
   readonly matchLinks?: readonly MatchLink[]
+  /** `http` only: what is asked about the entry added with a transfer. Its amounts are the person's, so it is non-enumerable and never in `message`. */
+  readonly pairedEntryQuestion?: PairedEntryQuestion
   /** `http` only: the index of the crypto wallet address a 400 is about (`details.addressIndex`). */
   readonly addressIndex?: number
   /** `http` 4xx only: where in the request what was refused is (`details.path`); field names and positions, never a value. */
   readonly requestPath?: string
   /** `http` 4xx only: the limit a refused write went past (`details.max`). */
   readonly max?: number
+  /** `http` 4xx only: the currency `max` is in when it is an amount (`details.currency`). */
+  readonly currency?: string
   /**
    * `invalid-response` only: which endpoint's response failed its schema, and where. Built from the
    * route template and the schema's own field names, never from the response (`contract-drift.ts`),
@@ -107,9 +116,11 @@ export class ApiError extends Error {
     if (options?.serverMessage !== undefined) Object.defineProperty(this, 'serverMessage', { value: options.serverMessage, enumerable: false, configurable: true })
     if (options?.serverCode !== undefined) Object.defineProperty(this, 'serverCode', { value: options.serverCode, enumerable: false, configurable: true })
     if (options?.matchLinks !== undefined) Object.defineProperty(this, 'matchLinks', { value: options.matchLinks, enumerable: false, configurable: true })
+    if (options?.pairedEntryQuestion !== undefined) Object.defineProperty(this, 'pairedEntryQuestion', { value: options.pairedEntryQuestion, enumerable: false, configurable: true })
     if (options?.addressIndex !== undefined) Object.defineProperty(this, 'addressIndex', { value: options.addressIndex, enumerable: false, configurable: true })
     if (options?.requestPath !== undefined) Object.defineProperty(this, 'requestPath', { value: options.requestPath, enumerable: false, configurable: true })
     if (options?.max !== undefined) Object.defineProperty(this, 'max', { value: options.max, enumerable: false, configurable: true })
+    if (options?.currency !== undefined) Object.defineProperty(this, 'currency', { value: options.currency, enumerable: false, configurable: true })
     if (drift !== undefined) Object.defineProperty(this, 'contractDrift', { value: drift, enumerable: false, configurable: true })
   }
 }
@@ -118,6 +129,24 @@ export const isPostDispatchCancellation = (error: unknown): error is ApiError & 
   error instanceof ApiError
   && error.code === 'cancelled'
   && error.writeDispatchState === 'post-dispatch'
+)
+
+/**
+ * A save whose time ran out before it left the phone, while the session was being checked. Its
+ * code is `network` like any other save without an answer, but nothing can have been saved.
+ */
+export const isUnsentWrite = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'network' && error.writeDispatchState === 'pre-dispatch'
+)
+
+/**
+ * A save that was sent and got no usable answer: it may have been made, or still be on its way.
+ * Repeating it is only safe when it sets something rather than adding it. A 501 is an answer: the
+ * server has the feature off and tried nothing.
+ */
+export const mayHaveBeenSaved = (error: unknown): boolean => error instanceof ApiError && !isUnsentWrite(error) && (
+  error.code === 'network' || error.code === 'invalid-response' || isPostDispatchCancellation(error)
+  || (error.code === 'http' && (error.status ?? 0) >= 500 && error.status !== 501)
 )
 
 /**

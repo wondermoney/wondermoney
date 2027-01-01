@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import type { IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -51,13 +52,14 @@ export function currencyList(currencies: readonly string[], locale: string): str
  * currency (with what it leaves out for want of a rate), how many assets it counts and what each
  * kind is worth; the assets that count today, then the archived ones. Adding an asset is the
  * labelled title action; "Add crypto wallet" is the title row's glyph, only on a server that reads wallets
- * (`onCreateWallet` given).
+ * (`onCreateWallet` given). Adding from a file stays on the web, and the page says so.
  */
 export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet, onRefresh }: {
   state: AssetsViewState
   onOpenAsset: (assetId: number) => void
-  onCreateAsset: () => void
-  /** Absent when the server has no crypto wallet chain enabled: the entry is hidden then. */
+  /** Absent for someone who cannot add one: a household viewer, or the demo. */
+  onCreateAsset?: () => void
+  /** Absent for the same people, and when the server has no crypto wallet chain enabled. */
   onCreateWallet?: () => void
   onRefresh: () => void | Promise<void>
 }) {
@@ -83,14 +85,15 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
               <View style={styles.empty}>
                 <Text accessibilityRole="header" variant="section">{t('manualAssets.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('manualAssets.emptyMessage')}</Text>
-                <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} style={styles.hug} />
+                {onCreateAsset ? <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} style={styles.hug} /> : null}
                 {onCreateWallet ? <Button icon="coins" label={t('cryptoWallet.add')} onPress={onCreateWallet} style={styles.hug} testID="assets-add-wallet" variant="outline" /> : null}
+                {onCreateAsset ? <Text tone="muted" variant="meta">{t('manualAssets.importOnWeb')}</Text> : null}
               </View>
             ) : (
               <>
                 <View style={styles.lead}>
                   <PageHeader
-                    primaryAction={<Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" />}
+                    primaryAction={onCreateAsset ? <Button icon="plus" label={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" /> : undefined}
                     action={onCreateWallet ? <IconButton accessibilityLabel={t('cryptoWallet.add')} icon="coins" onPress={onCreateWallet} testID="assets-add-wallet" /> : undefined}
                     title={t('manualAssets.title')}
                   />
@@ -123,6 +126,7 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
                     </List>
                   </Section>
                 ) : null}
+                {onCreateAsset ? <Text tone="muted" variant="meta">{t('manualAssets.importOnWeb')}</Text> : null}
               </>
             )}
           </View>
@@ -143,13 +147,20 @@ function AssetKinds({ assets, currency, locale }: { assets: readonly ManualAsset
     <View style={styles.kinds} testID="asset-kinds">
       {kinds.map(({ kind, value }) => (
         <View key={kind} style={styles.kind}>
-          <View style={styles.kindHead}>
-            <Text style={styles.shrink} variant="meta">{t(`manualAssets.kinds.${kind}`)}</Text>
-            <Amount currency={currency} locale={locale} size="amount" value={value} />
-          </View>
+          <KindHead currency={currency} locale={locale} name={t(`manualAssets.kinds.${kind}`)} value={value} />
           <ProgressBar track="border" value={most > 0 ? (value / most) * 100 : 0} />
         </View>
       ))}
+    </View>
+  )
+}
+
+function KindHead({ name, value, currency, locale }: { name: string; value: number; currency: string; locale: string }) {
+  const line = useFigureRow(name, 'meta')
+  return (
+    <View style={[styles.kindHead, line.row]}>
+      <Text style={line.name} variant="meta">{name}</Text>
+      <View style={line.figure}><Amount currency={currency} locale={locale} size="amount" value={value} /></View>
     </View>
   )
 }
@@ -205,7 +216,6 @@ const styles = StyleSheet.create({
   kinds: { gap: themeTokens.spacing[4] },
   kind: { gap: themeTokens.spacing[2] },
   kindHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  shrink: { flexShrink: 1 },
   empty: { gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
 })

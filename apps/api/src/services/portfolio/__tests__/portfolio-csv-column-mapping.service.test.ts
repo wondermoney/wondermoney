@@ -237,6 +237,24 @@ describe('portfolio csv column mapping service', () => {
     expect(mocked.requestPortfolioColumnMappingSuggestion).toHaveBeenCalledWith(expect.objectContaining({ headers: ['Date', 'Foo'], rowShapes: expect.any(Array), sampleRows: expect.any(Array) }));
   });
 
+  it.each([
+    ['drops a sign rule the model suggested when only the other column has both signs', { quantitySignIndicatesDirection: true }, {}],
+    ['keeps the sign rule the file supports', { negativeAmountMeansBuy: true }, { negativeAmountMeansBuy: true }],
+  ])('%s', async (_, suggested, kept) => {
+    mocked.getOwnedSession.mockResolvedValue(buildSession());
+    const text = 'Date,Product,Quantity,Value EUR\n2026-02-10,ACME,10,-1000\n2026-02-11,ACME,4,480';
+    mocked.getLimitedCsvObjectText.mockResolvedValue(text);
+    mocked.parseCsvRows.mockReturnValue([{ Date: '2026-02-10', Product: 'ACME', Quantity: '10', 'Value EUR': '-1000' }, { Date: '2026-02-11', Product: 'ACME', Quantity: '4', 'Value EUR': '480' }]);
+    mocked.findActiveSpecForShape.mockResolvedValue(undefined);
+    mocked.requestPortfolioColumnMappingSuggestion.mockResolvedValue({ suggestion: { columnMapping: { assetName: 'Product', quantity: 'Quantity', totalAmount: 'Value EUR', transactionDate: 'Date' }, confidence: 0.95, detectedBroker: null, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, transformations: suggested, warnings: [] }, tokens: { completionTokens: 1, promptTokens: 2, totalTokens: 3 } });
+
+    const { default: service } = await import('../portfolio-csv-column-mapping.service');
+    const result = await service.suggestColumnMapping({ appuser: entityFixture(Appuser, { appuserKey: 1 }), importSessionId: 11, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve(text), parseCsvRows: mocked.parseCsvRows });
+
+    expect(result.columnMapping?.transformations).toEqual(kept);
+    expect(mocked.persist).toHaveBeenCalledWith(expect.objectContaining({ columnMappingJson: expect.objectContaining({ suggestion: expect.objectContaining({ transformations: kept }) }) }));
+  });
+
   it('normalizes llm headers and converts embedded currency headers to fixed values', async () => {
     mocked.getOwnedSession.mockResolvedValue(buildSession());
     mocked.getLimitedCsvObjectText.mockResolvedValue('Date,Quantity,Price,Value EUR,Product\n2024-01-01,2,10,20,ACME');

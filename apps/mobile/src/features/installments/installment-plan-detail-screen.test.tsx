@@ -51,6 +51,18 @@ describe('InstallmentPlanDetailScreen', () => {
     expect(view.getByText('1 installment to come, 1 past installment not matched')).toBeOnTheScreen()
   })
 
+  it('names the next installment with its amount and day, or that there is none left', async () => {
+    const { view } = await renderScreen()
+    const next = within(view.getByTestId('installment-plan-next'))
+    expect(next.getByText('Next installment')).toBeOnTheScreen()
+    expect(next.getByLabelText(euro(25))).toBeOnTheScreen()
+    expect(next.getByText('Dec 5, 2026, 4/4')).toBeOnTheScreen()
+    await view.unmount()
+
+    const done = await renderScreen({ state: { status: 'loaded', plan: { ...planDetailFixture, nextInstallment: null }, stale: false } })
+    expect(within(done.view.getByTestId('installment-plan-next')).getByText('All installments charged')).toBeOnTheScreen()
+  })
+
   it('can refresh a stale plan while keeping the schedule visible', async () => {
     const onRetry = jest.fn()
     const { view } = await renderScreen({ state: { status: 'loaded', plan: planDetailFixture, stale: true }, onRetry })

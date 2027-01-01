@@ -15,6 +15,9 @@ const config = {
   // Stop `next dev` writing its managed agent-rules block into AGENTS.md (Next 16.3+); the file
   // is hand-maintained and points at the bundled docs itself. See next-config-js/agentRules.
   agentRules: false,
+  // Its upgrade reminders write a second block there, and stop a `next dev` or `next build` that a
+  // coding agent runs. Dependabot reports security updates.
+  experimental: { agentUpgrade: false },
   // packages/indexnow (the IndexNow key route) is published as TypeScript source.
   transpilePackages: ['@wondermoney/indexnow'],
   async redirects() {

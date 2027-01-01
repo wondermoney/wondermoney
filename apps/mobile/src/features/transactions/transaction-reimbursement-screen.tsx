@@ -12,7 +12,9 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceSent, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -29,6 +31,7 @@ import {
   reimbursementLinkAmount,
   unlinkDescriptionKey,
 } from './reimbursements-view-model'
+import { transactionTitle } from './transaction-title'
 import { formatShortDate } from './transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
@@ -91,6 +94,9 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   const read = useMemo(() => readLinkAmount(amount, capUnits, locale, currency), [amount, capUnits, currency, locale])
 
   const pending = link.isPending || unlink.isPending
+  // A search alone is nothing to lose; the chosen expense and its amount are.
+  const unsent = useChangedSinceSent([chosenKey, amount], mayHaveBeenSaved(link.error))
+  const close = useDiscardOnClose({ dirty: chosenKey !== null && unsent, busy: pending, onClose })
   const canSave = linksReady && suggestionsReady && chosen !== undefined && read.units !== null && read.error === null && !pending && !fullyLinked
 
   const money = (value: number) => formatTransactionMoney(value, locale, currency, amountsHidden)
@@ -144,12 +150,12 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
     : read.error ? t(`transactions.reimbursement.amountErrors.${read.error}`) : null
 
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => void close()} presentationStyle="fullScreen" visible>
       <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
           closeLabel={t('transactions.reimbursement.close')}
-          onClose={onClose}
+          onClose={() => void close()}
           onSave={() => void save()}
           saveDisabled={!canSave}
           saveLabel={t('transactions.reimbursement.save')}
@@ -159,7 +165,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
         />
         <FormScrollView contentContainerStyle={styles.content}>
           <View style={styles.summary}>
-            <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
+            <Text numberOfLines={2} variant="bodyStrong">{transactionTitle(transaction, t) ?? t('transactions.unnamed')}</Text>
             <View style={styles.figureRow}>
               <Text tone="muted" variant="meta">{t('transactions.reimbursement.amountIn')}</Text>
               <Amount currency={currency} locale={locale} size="amountLarge" value={transaction.settlementAmount} />

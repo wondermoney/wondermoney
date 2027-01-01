@@ -43,6 +43,7 @@ const WORDMARK = path.join(MOBILE_ROOT, "assets/images/wondermoney-logo.png")
 const FRAMES = [
   { id: "01", file: "01-home" },
   { id: "02", file: "02-bank-sync" },
+  { id: "02b", file: "02b-investments" },
   { id: "03", file: "03-budgets" },
   { id: "04", file: "04-spending" },
   { id: "05", file: "05-goals" },
@@ -55,7 +56,7 @@ const FRAMES = [
 /**
  * One entry per store image set. Sizes: App Store 6.9" iPhone accepts 1320×2868 (also 1290×2796,
  * 1260×2736) and 13" iPad 2064×2752 (or 2048×2732), up to 10 each. Google Play phone: 9:16, each
- * side 320–3840 px, 2 to 8 images, so goals (05) is left out there.
+ * side 320–3840 px, 2 to 8 images, so goals (05) and privacy (08) are left out there.
  *
  * Fractions are of the output width (W) or height (H). `screen.radius` and `screen.bezel` are of
  * the drawn screen's width. `screen.crop` trims the raw capture (iPadOS 26 draws a window-resize
@@ -89,7 +90,7 @@ const TARGETS = [
     source: "android-phone",
     width: 1440,
     height: 2560,
-    frames: FRAMES.map((frame) => frame.id).filter((id) => id !== "05"),
+    frames: FRAMES.map((frame) => frame.id).filter((id) => id !== "05" && id !== "08"),
     caption: { size: 116, minSize: 80, width: 0.9, top: 0.04 },
     device: { top: 0.25, bottom: 0.035, maxWidth: 0.82 },
     screen: { radius: 0.09, bezel: 0.035, statusBar: 100, camera: true },

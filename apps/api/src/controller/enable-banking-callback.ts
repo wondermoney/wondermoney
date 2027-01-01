@@ -12,7 +12,7 @@ import { recordServiceEvent } from '@service/analytics/service-events.service';
 import { BankProviderError } from '@service/bank-providers/errors';
 import { ENABLE_BANKING_PROVIDER_ID, requireBankProvider } from '@service/bank-providers/registry';
 import { ENABLE_BANKING_CALLBACK_REDIRECT_URL, FRONTEND_URL } from '@utils/constants';
-import { scrubDatabaseError } from '@utils/database-error';
+import { errorText, scrubDatabaseError } from '@utils/database-error';
 import { sanitizeProviderResponse } from '@utils/error-sanitizer';
 import logger from '@utils/logger';
 import { enableBankingCallbackRequestSchema } from '@validators/enable-banking-callback';
@@ -118,7 +118,7 @@ export async function enableBankingCallback(req: Request, res: Response) {
       logger.warn(
         {
           bankConnectionKey: completed.bankConnectionKey,
-          errorMessage: completed.postLinkError instanceof Error ? completed.postLinkError.message : undefined,
+          errorMessage: errorText(completed.postLinkError),
           providerResponse,
         },
         'Enable Banking callback linked the connection but account creation or initial-sync enqueue failed',
@@ -137,7 +137,7 @@ export async function enableBankingCallback(req: Request, res: Response) {
     logger.warn(
       {
         bankConnectionKey: completed.bankConnectionKey,
-        errorMessage: postLinkError instanceof Error ? postLinkError.message : undefined,
+        errorMessage: errorText(postLinkError),
         providerResponse,
         queueAccepted: postLinkError instanceof AccountInitialSyncQueueError ? postLinkError.queueAccepted : undefined,
       },

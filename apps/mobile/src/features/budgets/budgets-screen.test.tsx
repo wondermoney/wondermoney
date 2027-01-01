@@ -158,7 +158,7 @@ describe('budget screens', () => {
 
   it('leads the month with what is left (or over), then spent, planned and over-plan lines', async () => {
     const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ budgeted: 1200, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ planned: 1200, budgeted: 1200, rolledOver: 0, adjustment: 0, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByLabelText(/^€20\.00 over plan in July/)).toBeOnTheScreen()
     expect(view.getByTestId('budget-over-plan')).toHaveTextContent('Over plan1 line')
     expect(view.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true)
@@ -166,6 +166,20 @@ describe('budget screens', () => {
     const year = within(view.getByTestId('budget-year-summary'))
     expect(year.getByRole('header', { name: 'All of 2026' })).toBeOnTheScreen()
     expect(year.getByText('50% left')).toBeOnTheScreen()
+    expect(year.queryByText(/Carried in|Adjustments/)).toBeNull()
+  })
+
+  it('measures the year beside the month with what it carried in and its adjustments', async () => {
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearRolloverIncomplete yearTotals={{ planned: 700, budgeted: 600, rolledOver: 400, adjustment: -300, spent: 560 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const year = within(view.getByTestId('budget-year-summary'))
+    expect(year.getByText('20% left')).toBeOnTheScreen()
+    expect(year.getByText('€600.00')).toBeOnTheScreen()
+    expect(year.getByText('Carried in')).toBeOnTheScreen()
+    expect(year.getByText('€400.00')).toBeOnTheScreen()
+    expect(year.getByText('Adjustments')).toBeOnTheScreen()
+    expect(year.getByText('€140.00')).toBeOnTheScreen()
+    expect(year.getByText("Some earlier spending couldn't be converted, so a carried amount may be too high.")).toBeOnTheScreen()
   })
 
   it('shows every subcategory directly with its figures, recurrence and measure', async () => {
@@ -282,6 +296,13 @@ describe('budget screens', () => {
     expect(add).toHaveBeenCalledTimes(1)
   })
 
+  it('offers a viewer the current linked accounts without a prompt to link on an empty month', async () => {
+    const value = mapBudget({ ...budgetFixture, accounts: [] }, fixtureT, { year: 2028, month: 4 })
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} accountsReadOnly onManageAccounts={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    expect(view.getByRole('button', { name: 'Linked accounts' })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Link account' })).toBeNull()
+  })
+
   it('says "Link account" when no account feeds the budget', async () => {
     const value = mapBudget({ ...budgetFixture, accounts: [] }, fixtureT, { year: 2028, month: 4 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onManageAccounts={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
@@ -333,6 +354,14 @@ describe('budget screens', () => {
     const shared = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture, fixtureT), { ...second, accounts: [{ id: 4, name: null }] }] }} {...props} goals={[]} />)
     expect(shared.queryByTestId('budget-lead')).toBeNull()
     expect(shared.queryByTestId('budget-goals')).toBeNull()
+  })
+
+  it('says the payment of a debt that never ends is too low, and an amount only when one is missing', async () => {
+    const goal = { goalId: 3, name: 'Card', currencyCode: 'EUR', effectiveStatus: 'behind', isDebt: true, payoff: { paysOff: false, payoffDate: null }, monthlyShortfall: null, availableAmount: 0, targetAmount: 1000, meterPercentage: 0 } as unknown as GoalListItemViewModel
+    const props = { state: { status: 'loaded' as const, budgets: [mapBudget(budgetFixture, fixtureT)] }, onOpenBudget: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn(), onOpenGoal: jest.fn(), onOpenGoals: jest.fn() }
+    const view = await renderWithI18n(<BudgetsScreen {...props} goals={[goal, { ...goal, goalId: 4, name: 'Loan', monthlyShortfall: 50 }]} />)
+    expect(view.getByRole('button', { name: 'Card, Payment too low, €0.00 of €1,000.00' })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Loan, Payment too low, €50.00 short this month, €0.00 of €1,000.00' })).toBeOnTheScreen()
   })
 
   it('does not show a dead retry for an invalid route', async () => {

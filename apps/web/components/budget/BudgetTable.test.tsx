@@ -49,6 +49,7 @@ function renderTable(
       spent: subRows.reduce((sum, row) => sum + row.spent, 0),
       recurrency: undefined,
       rolledOver,
+      adjustment: subRows.reduce((sum, row) => sum + (row.adjustment ?? 0), 0),
       subRows,
     },
   ];
@@ -77,7 +78,7 @@ test("a category with a surplus carried in says so under its plan, and measures 
   assert.equal(screen.queryAllByText(commonMessages["over-budget"]).length, 0);
   assert.ok(
     screen.getAllByRole("img", {
-      name: "Groceries: €120.00 spent of €140.00 planned",
+      name: "Groceries: €120.00 spent of €140.00 available",
     }).length > 0,
   );
 });
@@ -100,10 +101,29 @@ test("a carry resting on unconverted spending carries an accessible warning", ()
   );
 });
 
+test("an adjustment has a line of its own beside the carry, and counts in what is left but not in the plan", () => {
+  renderTable([child({ adjustment: 30, rolledOver: 40, rolloverEnabled: true, spent: 150 })]);
+
+  assert.match(pageText(), /\+€40\.00 from last month/);
+  assert.match(pageText(), /\+€30\.00 adjustment/);
+  assert.ok(
+    screen.getAllByRole("img", {
+      name: "Groceries: €150.00 spent of €170.00 available",
+    }).length > 0,
+  );
+});
+
+test("an adjustment that takes out reads as a minus", () => {
+  renderTable([child({ adjustment: -30, rolloverEnabled: true, spent: 80 })]);
+
+  assert.match(pageText(), /−€30\.00 adjustment/);
+  assert.ok(screen.getAllByText(commonMessages["over-budget"]).length > 0);
+});
+
 test("a category without a carry shows no carry line", () => {
   renderTable([child({ spent: 50 })]);
 
-  assert.doesNotMatch(pageText(), /last month/);
+  assert.doesNotMatch(pageText(), /last month|adjustment/);
 });
 
 /** Every percentage on the page, each the whole text of its element. */

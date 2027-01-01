@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import {
   Keyboard,
   LayoutAnimation,
@@ -13,33 +13,36 @@ import {
   type AccessibilityRole,
   type KeyboardEvent,
   type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type ScrollViewInstance,
+  type ScrollViewProps,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { KeyboardEvents, useKeyboardContext } from 'react-native-keyboard-controller'
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 
 import { Button } from '@/components/ui/button'
 import { useSheetPanelStyle } from '@/components/ui/content-column'
+import { fieldFrame } from '@/components/ui/field-frame'
+import { hasFocusedField, useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
+import { ScrollIntoViewContext, useScrollIntoView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
+import { useIosAnnouncement } from '@/components/ui/use-ios-announcement'
+import { matchesSearch } from '@/lib/formatters/search-text'
 import { themeTokens } from '@/theme/tokens'
+import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
-
-/** The rule on both platforms: the keyboard counts only while a text field, anywhere in the app, has focus. */
-const hasFocusedField = () => TextInput.State.currentlyFocusedInput() != null
 
 /**
  * How far a bottom sheet rises on iOS: the part of the window the docked
- * keyboard covers while a text field has focus, anywhere in the app (an
- * option sheet opened from a focused field rises with it). That includes the
- * frame iPadOS reports for a hardware keyboard's shortcut bar, about 70pt.
- * It is 0 with nothing focused, once iOS says the keyboard is hiding, and for
- * a floating keyboard, which doesn't reach the bottom edge. Android's lift is
- * `useAndroidKeyboardLift`.
+ * keyboard covers while a text field has focus, anywhere in the app. That
+ * includes the frame iPadOS reports for a hardware keyboard's shortcut bar,
+ * about 70pt. A sheet opened from a focused field starts on the bottom edge:
+ * the field has been blurred by then (`useFieldBlurred`). It is 0 with nothing
+ * focused, once iOS says the keyboard is hiding, and for a floating keyboard,
+ * which doesn't reach the bottom edge. Android's lift is `useAndroidKeyboardLift`.
  */
 function useIosKeyboardInset(enabled: boolean): number {
   const { height } = useWindowDimensions()
@@ -78,9 +81,6 @@ function useIosKeyboardInset(enabled: boolean): number {
       }, 0)
       timers.add(timer)
     }
-    // Opened over a keyboard that is already up: start from its frame rather than wait for the next event.
-    const metrics = Keyboard.metrics()
-    if (shown && metrics) move({ duration: 0, easing: 'keyboard', endCoordinates: metrics, startCoordinates: metrics })
     const subscriptions = [
       Keyboard.addListener('keyboardWillShow', (event) => {
         shown = true
@@ -207,8 +207,9 @@ export function SheetModal({
   children: ReactNode
 }) {
   useReportOverlay(visible)
+  const shown = useFieldBlurred(visible)
   return (
-    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="slide" onShow={onShow} onRequestClose={onClose} transparent visible={shown}>
       <SheetScrim dismissLabel={dismissLabel} dismissRole={dismissRole} onClose={onClose}>
         {children}
       </SheetScrim>
@@ -248,26 +249,32 @@ function SheetScrim({
  * long form would otherwise be scrolled out of the shorter view.
  */
 function useFocusedFieldInView(ref: RefObject<ScrollViewInstance | null>) {
-  const offset = useRef(0)
-  const viewport = useRef(0)
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    offset.current = event.nativeEvent.contentOffset.y
+  const { onScroll, onLayout, scrollIntoView, viewport } = useScrollIntoView(ref)
+  return {
+    onScroll,
+    onLayout: (event: LayoutChangeEvent) => {
+      const shrank = event.nativeEvent.layout.height < viewport.current
+      onLayout(event)
+      if (shrank) scrollIntoView(TextInput.State.currentlyFocusedInput())
+    },
+    scrollIntoView,
   }
-  const onLayout = (event: LayoutChangeEvent) => {
-    const height = event.nativeEvent.layout.height
-    const shrank = height < viewport.current
-    viewport.current = height
-    const field = TextInput.State.currentlyFocusedInput()
-    const content = ref.current?.getInnerViewRef()
-    if (!shrank || !field || !content) return
-    // Fails, and nothing scrolls, when the focused field isn't in this sheet.
-    field.measureLayout(content, (_x, y, _width, fieldHeight) => {
-      const margin = themeTokens.spacing[4]
-      if (y + fieldHeight + margin > offset.current + height) ref.current?.scrollTo({ y: y + fieldHeight + margin - height })
-      else if (y - margin < offset.current) ref.current?.scrollTo({ y: Math.max(0, y - margin) })
-    }, () => {})
-  }
-  return { onScroll, onLayout }
+}
+
+/**
+ * A sheet's scrolling part. On iOS the view around it clips it to its place in the panel. React Native's
+ * layout animation, which moves the panel with the keyboard, skips to the end for any view that changes on
+ * the way, and a scroll view changes with the height of its content. A calendar opening as the keyboard
+ * leaves gave the scroll view its full height at once, drawn past a panel still growing. The view around it
+ * keeps the panel's pace. The panel itself can't clip: its shadow is on the same layer.
+ * Android's panel has no layout animation.
+ */
+function SheetScrollView({ ref, ...props }: Omit<ScrollViewProps, 'style'> & { ref?: Ref<ScrollViewInstance> }) {
+  return (
+    <View style={[styles.scrollArea, Platform.OS === 'ios' && styles.clipped]}>
+      <ScrollView {...props} ref={ref} style={styles.scroll} />
+    </View>
+  )
 }
 
 /**
@@ -298,7 +305,7 @@ export function Sheet({
   const palette = usePalette()
   const panel = useSheetPanelStyle()
   const scroll = useRef<ScrollViewInstance>(null)
-  const { onScroll, onLayout } = useFocusedFieldInView(scroll)
+  const { onScroll, onLayout, scrollIntoView } = useFocusedFieldInView(scroll)
   return (
     <SheetModal onShow={onShow} dismissLabel={closeLabel ?? title} dismissRole="button" onClose={onClose} visible={visible}>
       <FullScreenSafeAreaView
@@ -310,25 +317,31 @@ export function Sheet({
           <Text accessibilityRole="header" style={styles.title} variant="section">{title}</Text>
           {closeLabel ? <Button icon="x" label={closeLabel} onPress={onClose} size="icon" variant="ghost" /> : null}
         </View>
-        <ScrollView
+        <SheetScrollView
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
           onLayout={onLayout}
           onScroll={onScroll}
           ref={scroll}
           scrollEventThrottle={16}
-          style={styles.scroll}
         >
-          {children}
-        </ScrollView>
+          <ScrollIntoViewContext value={scrollIntoView}>{children}</ScrollIntoViewContext>
+        </SheetScrollView>
         {footer ? <View style={[styles.footer, { borderTopColor: palette.border }]}>{footer}</View> : null}
       </FullScreenSafeAreaView>
     </SheetModal>
   )
 }
 
-/** `leading` is a decorative mark before the label (an account's `EntityMark size="sm"`); the label stays the accessible name. */
-export type SheetOption<T extends string | number> = Readonly<{ value: T; label: string; meta?: string; destructive?: boolean; leading?: React.ReactNode }>
+/**
+ * `leading` is a decorative mark before the label (an account's `EntityMark size="sm"`); the label
+ * stays the accessible name. `keywords` are other words a `searchable` sheet finds the option by.
+ */
+export type SheetOption<T extends string | number> = Readonly<{ value: T; label: string; meta?: string; destructive?: boolean; leading?: React.ReactNode; keywords?: readonly string[] }>
+
+/** A list from this length on gets a search field. */
+export const SEARCH_FROM = 9
+
 export type OptionGroup<T extends string | number> = Readonly<{ label?: string; options: readonly SheetOption<T>[] }>
 
 /**
@@ -339,84 +352,129 @@ export type OptionGroup<T extends string | number> = Readonly<{ label?: string; 
  * - `menu` is a list of actions (an overflow menu): menu items, nothing selected.
  *
  * Pass `options`, or `groups` for labelled runs (web `SelectGroup` + `SelectLabel`).
+ * With `searchable`, a list too long to read through gets a search field on top.
  * Choosing closes the sheet, then calls `onSelect`.
  */
 export function OptionSheet<T extends string | number>({
   visible,
   title,
-  options,
-  groups,
-  value,
-  mode = 'choice',
-  dismissLabel,
-  onSelect,
   onClose,
-  testID,
-}: {
+  dismissLabel,
+  ...panel
+}: OptionPanelProps<T> & {
   visible: boolean
+  /** The scrim's accessible name; defaults to the title. */
+  dismissLabel?: string
+}) {
+  return (
+    <SheetModal dismissLabel={dismissLabel ?? title} onClose={onClose} visible={visible}>
+      <OptionPanel {...panel} onClose={onClose} title={title} />
+    </SheetModal>
+  )
+}
+
+type OptionPanelProps<T extends string | number> = {
   title: string
   options?: readonly SheetOption<T>[]
   groups?: readonly OptionGroup<T>[]
   value?: T | null
   mode?: 'choice' | 'menu'
-  /** The scrim's accessible name; defaults to the title. */
-  dismissLabel?: string
+  searchable?: boolean
   onSelect: (value: T) => void
   onClose: () => void
   testID?: string
-}) {
+}
+
+/** Rendered only while the Modal shows, so a sheet that opens again starts with an empty search. */
+function OptionPanel<T extends string | number>({
+  title,
+  options,
+  groups,
+  value,
+  mode = 'choice',
+  searchable = false,
+  onSelect,
+  onClose,
+  testID,
+}: OptionPanelProps<T>) {
+  const { t } = useTranslation()
   const palette = usePalette()
-  const runs: readonly OptionGroup<T>[] = groups ?? [{ options: options ?? [] }]
-  const choice = mode === 'choice'
   const panel = useSheetPanelStyle()
+  const [query, setQuery] = useState('')
+  const [focused, setFocused] = useState(false)
+  const all: readonly OptionGroup<T>[] = groups ?? [{ options: options ?? [] }]
+  const search = searchable && all.reduce((count, group) => count + group.options.length, 0) >= SEARCH_FROM
+  const runs = search
+    ? all
+        .map((group) => ({ ...group, options: group.options.filter((option) => matchesSearch(query, [option.label, ...(option.keywords ?? [])])) }))
+        .filter((group) => group.options.length > 0)
+    : all
+  const choice = mode === 'choice'
+  const noMatches = search && runs.length === 0
+  useIosAnnouncement(noMatches ? t('reports.filters.noResults') : null)
+  const searchLabel = t('reports.filters.searchPlaceholder', { label: title })
   return (
-    <SheetModal dismissLabel={dismissLabel ?? title} onClose={onClose} visible={visible}>
-      <FullScreenSafeAreaView
-        edges={['bottom']}
-        style={[styles.sheet, panel, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}
-        testID={testID}
-      >
-        <Text accessibilityRole="header" style={styles.optionTitle} variant="section">{title}</Text>
-        <ScrollView accessibilityLabel={title} accessibilityRole={choice ? 'radiogroup' : 'menu'} style={styles.scroll}>
-          {runs.map((group, groupIndex) => (
-            <Fragment key={group.label ?? groupIndex}>
-              {group.label ? (
-                <Text style={[styles.groupLabel, groupIndex > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]} tone="muted" variant="label">
-                  {group.label}
-                </Text>
-              ) : null}
-              {group.options.map((option, index) => {
-                const selected = choice && value === option.value
-                const ruled = index > 0 || (groupIndex > 0 && !group.label)
-                return (
-                  <Pressable
-                    accessibilityLabel={option.label}
-                    accessibilityRole={choice ? 'radio' : 'menuitem'}
-                    accessibilityState={choice ? { checked: selected, selected } : undefined}
-                    key={String(option.value)}
-                    onPress={() => { onClose(); onSelect(option.value) }}
-                    style={({ pressed }) => [
-                      styles.option,
-                      ruled && { borderTopWidth: 1, borderTopColor: palette.border },
-                      pressed && { backgroundColor: palette.muted },
-                    ]}
-                  >
-                    {option.leading}
-                    <View style={styles.optionText}>
-                      <Text numberOfLines={1} tone={option.destructive ? 'destructive' : selected ? 'primary' : 'default'} variant={selected ? 'bodyStrong' : 'body'}>
-                        {option.label}
-                      </Text>
-                      {option.meta ? <Text tone="muted" variant="meta">{option.meta}</Text> : null}
-                    </View>
-                    {selected ? <Icon color={palette.primary} name="check" /> : null}
-                  </Pressable>
-                )
-              })}
-            </Fragment>
-          ))}
-        </ScrollView>
-      </FullScreenSafeAreaView>
-    </SheetModal>
+    <FullScreenSafeAreaView
+      edges={['bottom']}
+      style={[styles.sheet, search && styles.searchSheet, panel, { backgroundColor: palette.popover, borderColor: palette.border }, themeTokens.shadow.overlay]}
+      testID={testID}
+    >
+      <Text accessibilityRole="header" style={styles.optionTitle} variant="section">{title}</Text>
+      {search ? (
+        <TextInput
+          accessibilityLabel={searchLabel}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onBlur={() => setFocused(false)}
+          onChangeText={setQuery}
+          onFocus={() => setFocused(true)}
+          placeholder={searchLabel}
+          placeholderTextColor={palette.mutedForeground}
+          returnKeyType="search"
+          style={[styles.search, fieldFrame(palette, focused, false), { color: palette.foreground }]}
+          value={query}
+        />
+      ) : null}
+      {noMatches ? <Text accessibilityLiveRegion="polite" style={styles.noMatches} tone="muted" variant="meta">{t('reports.filters.noResults')}</Text> : null}
+      <SheetScrollView accessibilityLabel={title} accessibilityRole={choice ? 'radiogroup' : 'menu'} keyboardShouldPersistTaps="handled">
+        {runs.map((group, groupIndex) => (
+          <Fragment key={group.label ?? groupIndex}>
+            {group.label ? (
+              <Text style={[styles.groupLabel, groupIndex > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]} tone="muted" variant="label">
+                {group.label}
+              </Text>
+            ) : null}
+            {group.options.map((option, index) => {
+              const selected = choice && value === option.value
+              const ruled = index > 0 || (groupIndex > 0 && !group.label)
+              return (
+                <Pressable
+                  accessibilityLabel={option.label}
+                  accessibilityRole={choice ? 'radio' : 'menuitem'}
+                  accessibilityState={choice ? { checked: selected, selected } : undefined}
+                  key={String(option.value)}
+                  onPress={() => { onClose(); onSelect(option.value) }}
+                  style={({ pressed }) => [
+                    styles.option,
+                    ruled && { borderTopWidth: 1, borderTopColor: palette.border },
+                    pressed && { backgroundColor: palette.muted },
+                  ]}
+                >
+                  {option.leading}
+                  <View style={styles.optionText}>
+                    <Text numberOfLines={1} tone={option.destructive ? 'destructive' : selected ? 'primary' : 'default'} variant={selected ? 'bodyStrong' : 'body'}>
+                      {option.label}
+                    </Text>
+                    {option.meta ? <Text tone="muted" variant="meta">{option.meta}</Text> : null}
+                  </View>
+                  {selected ? <Icon color={palette.primary} name="check" /> : null}
+                </Pressable>
+              )
+            })}
+          </Fragment>
+        ))}
+      </SheetScrollView>
+    </FullScreenSafeAreaView>
   )
 }
 
@@ -434,7 +492,20 @@ const styles = StyleSheet.create({
   sheetTall: { maxHeight: '85%', paddingTop: themeTokens.spacing[3] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   title: { flexShrink: 1 },
+  // Searched, the sheet keeps its height, so the field stays put while the list gets shorter.
+  searchSheet: { height: '75%' },
+  search: {
+    ...textStyles.input,
+    minHeight: themeTokens.touchTarget.minimum,
+    borderRadius: themeTokens.radius.md,
+    paddingHorizontal: themeTokens.layout.fieldInset,
+    paddingVertical: themeTokens.spacing[2],
+    marginBottom: themeTokens.spacing[2],
+  },
+  noMatches: { paddingVertical: themeTokens.spacing[3] },
   optionTitle: { paddingBottom: themeTokens.spacing[2] },
+  scrollArea: { flexShrink: 1 },
+  clipped: { overflow: 'hidden' },
   scroll: { flexGrow: 0 },
   body: { gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
   footer: { borderTopWidth: 1, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2] },

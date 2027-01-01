@@ -18,7 +18,7 @@ let mockScreenProps: Record<string, unknown>
 const mockTrack = jest.fn()
 let mockReview: string | undefined
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: (...args: unknown[]) => mockTrack(...args) }))
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ review: mockReview }), useRouter: () => ({ replace: jest.fn(), push: mockPush }) }))
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ review: mockReview }), useRouter: () => ({ replace: jest.fn(), push: mockPush }), usePreventRemove: () => jest.fn() }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ blockAccess: mockBlockAccess }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockAccounts() }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => mockCategories() }))

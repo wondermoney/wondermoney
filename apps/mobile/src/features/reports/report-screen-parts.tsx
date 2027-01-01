@@ -14,7 +14,9 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { Icon, IconIllustration, type IconName } from '@/components/ui/icon'
+import { formatNumber } from '@/lib/formatters/number-format'
 
+import { LinkedFigure, ReportFigureLink } from './report-figure-link'
 import type { ReportCategoryMarks } from './report-filter-options'
 
 export type Palette = (typeof themeTokens.colors)[keyof typeof themeTokens.colors]
@@ -46,14 +48,21 @@ export function ReportSection({
   return (
     <View style={[styles.section, { borderTopColor: palette.border }]} testID={testID}>
       <View style={styles.sectionHead}>
-        <View style={styles.sectionTitle}>
-          <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
-          {action}
-        </View>
+        <ReportSectionTitle action={action} title={title} />
         {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
         {summary ? <View style={styles.sectionSummary}>{summary}</View> : null}
       </View>
       {children}
+    </View>
+  )
+}
+
+/** A section's heading with its export button at the end, whose failure takes a line of its own under both. */
+export function ReportSectionTitle({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <View style={styles.sectionTitle}>
+      <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
+      {action}
     </View>
   )
 }
@@ -141,8 +150,11 @@ export function ReportIconButton({ icon, label, onPress, loading = false, testID
   )
 }
 
-/** Web's `ExportCsvButton`: icon-only (`FileDown`), "Export CSV" as its accessible name. */
-export function ReportExportButton({ status, onExport }: { status: 'idle' | 'exporting' | 'error'; onExport: () => void | Promise<void>; palette?: Palette }) {
+/**
+ * Web's `ExportCsvButton`: icon-only (`FileDown`), "Export CSV" as its accessible name.
+ * `errorMessage` is for a list that is not a report.
+ */
+export function ReportExportButton({ status, onExport, errorMessage }: { status: 'idle' | 'exporting' | 'error'; onExport: () => void | Promise<void>; errorMessage?: string; palette?: Palette }) {
   const { t } = useTranslation()
   return (
     <>
@@ -154,7 +166,7 @@ export function ReportExportButton({ status, onExport }: { status: 'idle' | 'exp
       />
       {status === 'error' ? (
         <Text accessible accessibilityRole="alert" tone="destructive" variant="label" style={styles.exportError}>
-          {t('reports.exportError')}
+          {errorMessage ?? t('reports.exportError')}
         </Text>
       ) : null}
     </>
@@ -178,17 +190,19 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
   // U+2212, the real minus, so signed figures align in Geist Mono.
   const signed = percentage === undefined || percentage === null
     ? undefined
-    : `${flat ? '' : rising ? '+' : '−'}${new Intl.NumberFormat(locale, { maximumFractionDigits: 2, style: 'percent' }).format(Math.abs(percentage) / 100)}`
+    : `${flat ? '' : rising ? '+' : '−'}${formatNumber(Math.abs(percentage) / 100, locale, { style: 'percent', maximumFractionDigits: 2 })}`
   return (
     <View accessible accessibilityLabel={`${text} ${signed ?? ''}`.trim()} style={styles.trend}>
-      <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />
-      <Text variant="metaStrong" style={{ color }}>{text}</Text>
+      <View style={styles.trendWords}>
+        <Icon color={color} name={flat ? 'minus' : rising ? 'chevron-up' : 'chevron-down'} />
+        <Text variant="metaStrong" style={[styles.shrink, { color }]}>{text}</Text>
+      </View>
       {signed !== undefined ? <Text variant="amount" style={{ color }}>{signed}</Text> : null}
     </View>
   )
 }
 
-export type ReportTableColumn = Readonly<{ key: string; label: string; align?: 'left' | 'right' }>
+export type ReportTableColumn = Readonly<{ key: string; label: string; align?: 'left' | 'right'; /** The column's share of the width, 1 unless set. */ weight?: number }>
 export type ReportTableRow = Readonly<{
   key: string
   accessibilityLabel: string
@@ -201,22 +215,26 @@ export type ReportTableRow = Readonly<{
  */
 export function ReportTable({ columns, rows, testID }: { columns: readonly ReportTableColumn[]; rows: readonly ReportTableRow[]; testID?: string }) {
   const palette = usePalette()
-  const cellStyle = (column: ReportTableColumn) => [styles.cell, styles.flexCell, column.align === 'right' && styles.right]
+  const cellStyle = (column: ReportTableColumn, index: number) => [
+    styles.cell, styles.flexCell,
+    index === 0 && styles.firstCell, index === columns.length - 1 && styles.lastCell,
+    column.weight ? { flexGrow: column.weight } : null, column.align === 'right' && styles.right,
+  ]
   return (
     <View style={styles.fill} testID={testID}>
       <View style={[styles.row, { backgroundColor: palette.muted }]}>
-        {columns.map((column) => (
-          <View key={column.key} style={cellStyle(column)}>
+        {columns.map((column, index) => (
+          <View key={column.key} style={cellStyle(column, index)}>
             <Text align={column.align ?? 'left'} tone="muted" variant="metaStrong">{column.label}</Text>
           </View>
         ))}
       </View>
       {rows.map((row) => (
         <View key={row.key} accessible accessibilityLabel={row.accessibilityLabel} style={[styles.row, { borderTopWidth: 1, borderTopColor: palette.border }]}>
-          {columns.map((column) => {
+          {columns.map((column, index) => {
             const cell = row.cells[column.key]
             return (
-              <View key={column.key} style={cellStyle(column)}>
+              <View key={column.key} style={cellStyle(column, index)}>
                 {typeof cell === 'string' ? <Text align={column.align ?? 'left'} variant="meta">{cell}</Text> : cell}
               </View>
             )
@@ -227,7 +245,7 @@ export function ReportTable({ columns, rows, testID }: { columns: readonly Repor
   )
 }
 
-export type ReportCardField = Readonly<{ key: string; label: string; value: React.ReactNode; /** Takes the whole width, above the pairs. */ wide?: boolean }>
+export type ReportCardField = Readonly<{ key: string; label: string; value: React.ReactNode; /** Takes the whole width, above the pairs. */ wide?: boolean; /** Opens the transactions behind the figure, which `linkLabel` then names. */ onPress?: (() => void) | null; linkLabel?: string }>
 export type ReportCardRow = Readonly<{
   key: string
   accessibilityLabel: string
@@ -239,39 +257,54 @@ export type ReportCardRow = Readonly<{
   /** Muted lines under the title. */
   caveats?: readonly string[]
   fields: readonly ReportCardField[]
+  /** A part of the row above it: a subcategory. */
+  nested?: boolean
 }>
 
 /**
  * A table too wide for a phone, web's `mobileCards`: each row is its name, then its figures under
  * their own labels, two to a line. Nothing scrolls sideways out of sight.
+ *
+ * A row reads as one element, unless a figure of it opens something: each part is then its own.
  */
 export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[]; testID?: string }) {
   const palette = usePalette()
   return (
     <View testID={testID}>
-      {rows.map((row, index) => (
-        <View
-          key={row.key}
-          accessible
-          accessibilityLabel={row.accessibilityLabel}
-          style={[styles.card, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
-        >
-          <View style={styles.cardTitle}>
-            {row.mark}
-            <Text style={styles.shrink} variant="metaStrong">{row.title}</Text>
-            {row.note}
+      {rows.map((row, index) => {
+        const whole = !row.fields.some((field) => field.onPress)
+        return (
+          <View
+            key={row.key}
+            accessible={whole}
+            accessibilityLabel={whole ? row.accessibilityLabel : undefined}
+            style={[styles.card, row.nested && styles.nestedCard, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
+          >
+            <View style={styles.cardTitle}>
+              {row.mark}
+              <Text style={styles.shrink} variant="metaStrong">{row.title}</Text>
+              {row.note}
+            </View>
+            {(row.caveats ?? []).map((caveat) => <Text key={caveat} tone="muted" variant="label">{caveat}</Text>)}
+            <View style={styles.cardFields}>
+              {row.fields.map((field) => {
+                const cell = field.wide ? styles.wideField : styles.halfField
+                return field.onPress ? (
+                  <ReportFigureLink key={field.key} label={field.linkLabel ?? field.label} onPress={field.onPress} style={[cell, styles.linkedField]} testID={`report-figure-${row.key}-${field.key}`}>
+                    <Text tone="muted" variant="label">{field.label}</Text>
+                    <LinkedFigure>{field.value}</LinkedFigure>
+                  </ReportFigureLink>
+                ) : (
+                  <View key={field.key} accessible={!whole} style={cell}>
+                    <Text tone="muted" variant="label">{field.label}</Text>
+                    {field.value}
+                  </View>
+                )
+              })}
+            </View>
           </View>
-          {(row.caveats ?? []).map((caveat) => <Text key={caveat} tone="muted" variant="label">{caveat}</Text>)}
-          <View style={styles.cardFields}>
-            {row.fields.map((field) => (
-              <View key={field.key} style={field.wide ? styles.wideField : styles.halfField}>
-                <Text tone="muted" variant="label">{field.label}</Text>
-                {field.value}
-              </View>
-            ))}
-          </View>
-        </View>
-      ))}
+        )
+      })}
     </View>
   )
 }
@@ -339,15 +372,23 @@ export const styles = StyleSheet.create({
   iconButton: { width: 32, height: 32, borderRadius: themeTokens.radius.md, alignItems: 'center', justifyContent: 'center' },
   inert: { opacity: 0.5 },
   exportError: { flexBasis: '100%' },
-  trend: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  // With large text the percentage goes under its words instead of off the screen.
+  trend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[1], maxWidth: '100%' },
+  trendWords: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], flexShrink: 1 },
   fill: { width: '100%' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  cell: { paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
+  // 8 between two columns and at the edges.
+  cell: { paddingHorizontal: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[2] },
+  firstCell: { paddingLeft: themeTokens.spacing[2] },
+  lastCell: { paddingRight: themeTokens.spacing[2] },
   flexCell: { flex: 1 },
   shrink: { flexShrink: 1 },
   card: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[4] },
   firstCard: { paddingTop: 0 },
+  nestedCard: { marginLeft: themeTokens.spacing[4] },
   cardTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
+  // Its label stays level with the label of a figure beside it that opens nothing.
+  linkedField: { justifyContent: 'flex-start' },
   cardFields: { flexDirection: 'row', flexWrap: 'wrap', rowGap: themeTokens.spacing[3] },
   wideField: { width: '100%', gap: 2 },
   halfField: { width: '50%', gap: 2, paddingRight: themeTokens.spacing[2] },

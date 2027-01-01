@@ -1,3 +1,5 @@
+import { type LoanProjectionState, loanTerm, type LoanTerm } from '@wondermoney/shared/loan-term'
+
 import type { LoanDto, LoanProjectionDto, LoanRepaymentDto } from './loans-contract'
 
 export type LoanViewModel = Readonly<{
@@ -15,18 +17,10 @@ export type LoanViewModel = Readonly<{
   annualRatePercent: number | null
   rateType: LoanDto['rateType']
   termMonths: number | null
-  /**
-   * The remaining term shown on the detail screen. `contract` counts the months left to the
-   * maturity date; `estimate` is the API's payoff estimate at the stored payment and rate,
-   * used only when the loan has no maturity date.
-   */
-  remainingTerm: Readonly<{ months: number; basis: 'contract' | 'estimate' }> | null
-  /**
-   * The API's estimate when it runs past the contract — the stored payment is below what
-   * clears the balance by maturity (or within the original term). The screen says so rather
-   * than showing a remaining term longer than the loan itself.
-   */
-  payoffBeyondContractMonths: number | null
+  /** What is left to run, and what is wrong with a payment that doesn't clear the loan in that time (`loanTerm`). */
+  remainingTerm: LoanTerm['remainingTerm']
+  payoffBeyondContractMonths: LoanTerm['payoffBeyondContractMonths']
+  paymentBelowInterest: LoanTerm['paymentBelowInterest']
   progressPercentage: number
   meterPercentage: number
   progressBasis: LoanDto['progressBasis']
@@ -42,9 +36,9 @@ export type LoanViewModel = Readonly<{
 export type LoanProjectionViewModel = Readonly<{
   paysOff: boolean
   payoffDate: string | null
-  /** Whole months sooner than the contract maturity; 0 when on schedule or behind. */
+  /** Months the extra payment saves over the regular payment alone; 0 without an extra payment. */
   monthsSaved: number
-  /** Interest the contract would still charge minus the projected interest; 0 when not lower. */
+  /** Interest the extra payment saves over the regular payment alone; 0 without an extra payment. */
   interestSaved: number
 }>
 
@@ -68,28 +62,8 @@ export type LoanRepaymentViewModel = Readonly<{
   }>
 }>
 
-/** Whole monthly payments left between `now` and the maturity date; never negative. */
-export function monthsUntil(maturityDate: string, now: Date): number {
-  const maturity = new Date(maturityDate)
-  if (Number.isNaN(maturity.getTime())) return 0
-  const months = (maturity.getUTCFullYear() - now.getUTCFullYear()) * 12 + (maturity.getUTCMonth() - now.getUTCMonth()) + (maturity.getUTCDate() > now.getUTCDate() ? 1 : 0)
-  return Math.max(0, months)
-}
-
-function remainingTerm(dto: LoanDto, now: Date): Pick<LoanViewModel, 'remainingTerm' | 'payoffBeyondContractMonths'> {
-  if (dto.status === 'PAID_OFF') return { remainingTerm: { months: 0, basis: 'estimate' }, payoffBeyondContractMonths: null }
-  const estimate = dto.remainingTermMonthsEstimated
-  const contractMonths = dto.maturityDate ? monthsUntil(dto.maturityDate, now) : null
-  // Without a maturity date the original term is the only contract there is: no balance
-  // can honestly have more left to run than the whole loan had.
-  const limit = contractMonths ?? dto.termMonths ?? null
-  const beyond = estimate !== null && limit !== null && estimate > limit ? estimate : null
-  if (contractMonths !== null) return { remainingTerm: { months: contractMonths, basis: 'contract' }, payoffBeyondContractMonths: beyond }
-  if (estimate !== null && beyond === null) return { remainingTerm: { months: estimate, basis: 'estimate' }, payoffBeyondContractMonths: null }
-  return { remainingTerm: null, payoffBeyondContractMonths: beyond }
-}
-
-export const mapLoan = (dto: LoanDto, now: Date = new Date()): LoanViewModel => ({
+/** Without its projection, as in the list, a loan says nothing about its payment. */
+export const mapLoan = (dto: LoanDto, projection: LoanProjectionState = 'loading', now: Date = new Date()): LoanViewModel => ({
   id: dto.loanKey,
   name: dto.name,
   type: dto.type,
@@ -104,7 +78,7 @@ export const mapLoan = (dto: LoanDto, now: Date = new Date()): LoanViewModel => 
   annualRatePercent: dto.annualInterestRateBps == null ? null : dto.annualInterestRateBps / 100,
   rateType: dto.rateType,
   termMonths: dto.termMonths ?? null,
-  ...remainingTerm(dto, now),
+  ...loanTerm(dto, projection, now),
   progressPercentage: dto.progressPercentage,
   meterPercentage: Math.min(100, Math.max(0, dto.progressPercentage)),
   progressBasis: dto.progressBasis,
@@ -119,15 +93,14 @@ export const mapLoan = (dto: LoanDto, now: Date = new Date()): LoanViewModel => 
 export const mapLoans = (response: { loans: LoanDto[] }): LoanViewModel[] => response.loans.map((dto) => mapLoan(dto))
 
 /**
- * Mobile has no extra-payment input, so the two savings figures compare the projection
- * with the contract: months sooner than maturity, and interest the contract would still
- * charge minus the projected interest. Both are 0 when the loan is on schedule or behind.
+ * The savings are the API's, as on web: the payoff with the extra payment against the payoff with
+ * the regular payment alone. How the loan stands against its contract is `loanTerm`'s to say.
  */
 export const mapLoanProjection = (dto: LoanProjectionDto): LoanProjectionViewModel => ({
   paysOff: dto.paysOff,
   payoffDate: dto.payoffDate,
-  monthsSaved: dto.paysOff ? Math.max(0, dto.aheadOrBehindMonths ?? 0) : 0,
-  interestSaved: dto.paysOff ? Math.max(0, +(dto.contractInterest - dto.totalInterest).toFixed(2)) : 0,
+  monthsSaved: dto.monthsSaved,
+  interestSaved: dto.interestSaved,
 })
 
 export const mapRepayments = (response: { repayments: LoanRepaymentDto[] }): LoanRepaymentViewModel[] => (

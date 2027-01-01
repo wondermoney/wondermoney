@@ -225,6 +225,7 @@ async function main() {
       .split('\n')
       .slice(1)
       .map((row) => row.split('\t'))
+      .filter((row) => row[1] !== '—') // the row that opens each module
     const manual = [...new Set(rows.map((row) => row[3]))].filter((name) => !fixtureNames.includes(name))
     const targets = values.journey
       ? rows

@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DataProvenance } from '@/components/ui/data-provenance'
 import { assetMark, EntityMark, portfolioMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
@@ -15,6 +17,7 @@ import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -35,7 +38,7 @@ import type { PortfolioResourceState } from './use-portfolio-resource'
 /** Percentage points → "20.6%" (unsigned). */
 export function points(value: number, locale: string, digits = 1): string {
   try {
-    return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value / 100)
+    return formatNumber(value / 100, locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
   } catch {
     return `${value.toFixed(digits)}%`
   }
@@ -46,7 +49,7 @@ export function signedPoints(value: number, locale: string, digits = 1): string 
   // The sign is added by hand: Hermes ignores `signDisplay` without throwing, so it would drop the "+".
   const sign = value > 0 ? '+' : value < 0 ? '-' : ''
   try {
-    return sign + new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Math.abs(value) / 100)
+    return sign + formatNumber(Math.abs(value) / 100, locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
   } catch {
     return `${sign}${Math.abs(value).toFixed(digits)}%`
   }
@@ -162,13 +165,20 @@ export function SignedMoney({ value, currency, locale, signed = false, size = 's
 
 // ─── Section states ─────────────────────────────────────────────────────────
 
-export function SectionStatus({ state, children }: { state: PortfolioResourceState<unknown>; children: () => React.ReactNode }) {
+export function SectionStatus({ state, onRetry, children }: { state: PortfolioResourceState<unknown>; /** Reads the section again after it failed. */ onRetry?: () => void; children: () => React.ReactNode }) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'loading') {
     return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('portfolioSections.loading')} style={styles.placeholder}><View style={[styles.skeleton, { backgroundColor: palette.muted }]} /></View>
   }
-  if (state.status === 'error') return <Text accessibilityRole="alert" tone="muted" variant="meta">{t('portfolioSections.sectionError')}</Text>
+  if (state.status === 'error') {
+    return (
+      <View style={styles.failed}>
+        <Text accessibilityRole="alert" tone="muted" variant="meta">{t('portfolioSections.sectionError')}</Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : null}
+      </View>
+    )
+  }
   return <>{children()}</>
 }
 
@@ -176,13 +186,14 @@ export function SectionStatus({ state, children }: { state: PortfolioResourceSta
 
 /** One figure: what it says in plain words, its definition under it, and the value. */
 function ReturnRow({ label, hint, testID, children }: { label: string; hint?: string; testID?: string; children: React.ReactNode }) {
+  const line = useFigureRow(`${label} ${hint ?? ''}`, 'body')
   return (
-    <View accessible style={styles.returnRow} testID={testID}>
-      <View style={styles.returnLabel}>
+    <View accessible style={[styles.returnRow, line.row]} testID={testID}>
+      <View style={[styles.returnLabel, line.row && line.name]}>
         <Text variant="body">{label}</Text>
         {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
       </View>
-      <View style={styles.returnValue}>{children}</View>
+      <View style={[styles.returnValue, line.row && line.figure]}>{children}</View>
     </View>
   )
 }
@@ -226,7 +237,7 @@ export function PortfolioReturnsSection({ figures, metrics, periodLabel, locale 
         ) : null}
         {risk && risk.sharpeRatio !== null ? (
           <ReturnRow hint={t('portfolioSections.sharpeBasis')} label={t('portfolioSections.sharpeRatio')}>
-            {figure(new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(risk.sharpeRatio))}
+            {figure(formatNumber(risk.sharpeRatio, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
           </ReturnRow>
         ) : null}
         {risk ? (
@@ -450,6 +461,7 @@ const styles = StyleSheet.create({
   inlineValue: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing[2] },
   signed: { flexDirection: 'row', alignItems: 'baseline' },
   placeholder: { paddingVertical: spacing[2] },
+  failed: { alignItems: 'flex-start', gap: spacing[2] },
   skeleton: { height: 96, borderRadius: radius.md },
   stack: { gap: spacing[3] },
   allocationBar: { height: 16, flexDirection: 'row', overflow: 'hidden', borderRadius: radius.sm, gap: 2 },

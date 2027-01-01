@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import {
   type LanguagePreference,
-  resolveLocale,
   type ThemePreference,
   useSessionPreferences,
 } from '@/components/providers/session-preferences-provider'
@@ -14,8 +13,6 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { SettingsField, SettingsGroup, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
 
-import { useAccountLanguageSync } from './account-language'
-import { AiHiddenSection } from './ai-hidden-section'
 import { PreviewFeaturesSection } from './preview-features-section'
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark']
@@ -32,12 +29,6 @@ export function PreferencesScreen() {
   const preferences = useSessionPreferences()
   const themeLabel = (value: ThemePreference) => t(`preferences.theme.${value}`)
   const languageLabel = (value: LanguagePreference) => t(`preferences.locale.${value}`)
-  const syncAccountLanguage = useAccountLanguageSync()
-  // The account language follows the pick ("Device language" counts as the language it resolves to), so emails switch with the app.
-  const chooseLanguage = (value: LanguagePreference) => {
-    preferences.setLanguagePreference(value)
-    syncAccountLanguage(resolveLocale(value, preferences.deviceLocale))
-  }
 
   return (
     <SettingsPage backLabel={t('preferences.back')} section="appearance">
@@ -54,7 +45,7 @@ export function PreferencesScreen() {
           <SettingsGroup>
             <FormSelectRow
               label={t('settings.appearance.language')}
-              onChange={chooseLanguage}
+              onChange={preferences.setLanguagePreference}
               options={LANGUAGES.map((value) => ({ value, label: languageLabel(value) }))}
               placeholder={languageLabel('device')}
               testID="preferences-language"
@@ -62,6 +53,7 @@ export function PreferencesScreen() {
             />
           </SettingsGroup>
           <Text tone="muted" variant="meta">{t('preferences.languageScope')}</Text>
+          {Platform.OS === 'ios' ? <Text tone="muted" variant="meta">{t('preferences.languageRestart')}</Text> : null}
         </View>
         <SettingsGroup>
           <FormSwitchRow
@@ -75,8 +67,6 @@ export function PreferencesScreen() {
       </SettingsSection>
 
       <PreviewFeaturesSection />
-
-      <AiHiddenSection />
     </SettingsPage>
   )
 }

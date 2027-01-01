@@ -43,6 +43,7 @@ import {
   getApiErrorCode,
   getReachedRuleLimit,
   isDemoReadOnlyError,
+  isSaveUnconfirmedError,
 } from "@/lib/api/errors";
 import {
   invalidateRules,
@@ -669,6 +670,7 @@ export function RuleEditorDialog({
       onOpenChange(false);
       onSaved?.(saved);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(tRoot("demo-read-only-title"), {
           description: tRoot("demo-read-only-description"),

@@ -95,7 +95,7 @@ export function ChooseGroupExpenseDialog({
                       >
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate text-sm font-medium">
-                            {getTransactionDisplayName(row)}
+                            {getTransactionDisplayName(row, tRoot)}
                           </span>
                           <span className="text-muted-foreground text-xs">
                             {row.accountKey.accountName ?? tRoot("unknown")} ·{" "}

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckboxField } from "@/components/ui/checkbox";
+import { RadioGroup } from "@/components/ui/radioGroup";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
 import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
+import { PURCHASE_TAX_YEAR, PURCHASE_TAX_YEARS, type PurchaseTaxYear } from "@/lib/calculators/purchaseTaxes";
 import {
   YOUTH_GUARANTEE,
   YOUTH_MORTGAGE_EXAMPLE,
@@ -20,6 +22,9 @@ import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslati
 import { cn } from "@/lib/utils";
 
 const k = (key: string) => `tools.youthMortgage.${key}`;
+const YEAR_OPTIONS = PURCHASE_TAX_YEARS.map((year) => ({ value: String(year), label: String(year) }));
+const yearOf = (value: string): PurchaseTaxYear =>
+  PURCHASE_TAX_YEARS.find((year) => String(year) === value) ?? PURCHASE_TAX_YEAR;
 
 export default function YouthMortgageCalculatorComp({ locale }: { locale: Lang }) {
   return (
@@ -32,6 +37,8 @@ export default function YouthMortgageCalculatorComp({ locale }: { locale: Lang }
 function YouthMortgageCalculator() {
   const { t, locale } = useTranslations();
   const [input, setInput] = useState(YOUTH_MORTGAGE_EXAMPLE);
+  /** The bank is asked before the deed, so the application year never comes after the deed's. */
+  const [applicationYear, setApplicationYear] = useState<PurchaseTaxYear>(PURCHASE_TAX_YEAR);
   const [age, setAge] = useState(NaN);
   const [income, setIncome] = useState(NaN);
   const [ownPermanentHome, setOwnPermanentHome] = useState(true);
@@ -67,14 +74,24 @@ function YouthMortgageCalculator() {
     );
   };
 
+  const chooseApplicationYear = (year: PurchaseTaxYear) => {
+    setApplicationYear(year);
+    setInput((current) => (current.year < year ? { ...current, year } : current));
+  };
+  const chooseDeedYear = (year: PurchaseTaxYear) => {
+    setInput((current) => ({ ...current, year }));
+    setApplicationYear((current) => (current > year ? year : current));
+  };
+
   const check = checkGuaranteeConditions({
-    age, income, ownPermanentHome, ownsOtherProperty, price: input.price,
+    applicationYear, age, income, ownPermanentHome, ownsOtherProperty, price: input.price,
   });
   const values = {
     minAge: String(YOUTH_GUARANTEE.minAge),
     maxAge: String(YOUTH_GUARANTEE.maxAge),
     maxPrice: money(YOUTH_GUARANTEE.maxPrice, 0),
-    maxIncome: money(YOUTH_GUARANTEE.maxIncome, 0),
+    maxIncome: money(YOUTH_GUARANTEE.maxIncome[applicationYear], 0),
+    year: String(applicationYear),
     percent: String(YOUTH_GUARANTEE.guaranteePercent),
   };
 
@@ -92,6 +109,14 @@ function YouthMortgageCalculator() {
         </p>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
+            <RadioGroup
+              name="youthMortgage-applicationYear"
+              legend={t(k("fields.applicationYear"))}
+              help={t(k("help.applicationYear"))}
+              value={String(applicationYear)}
+              options={YEAR_OPTIONS}
+              onChange={(value) => chooseApplicationYear(yearOf(value))}
+            />
             <CalculatorInput
               id="youthMortgage-age"
               label={t(k("fields.age"))}
@@ -147,6 +172,14 @@ function YouthMortgageCalculator() {
       <CalculatorLayout>
         <div className="space-y-4 rounded-card border border-border bg-background p-6">
           <h2 className="text-lg font-semibold">{t(k("estimateTitle"))}</h2>
+          <RadioGroup
+            name="youthMortgage-year"
+            legend={t(k("fields.year"))}
+            help={t(k("help.year"))}
+            value={String(input.year)}
+            options={YEAR_OPTIONS}
+            onChange={(value) => chooseDeedYear(yearOf(value))}
+          />
           {field("price", { prefix: "€", max: YOUTH_MORTGAGE_LIMITS.price })}
           {field("deposit", { prefix: "€", max: YOUTH_MORTGAGE_LIMITS.deposit })}
           {field("annualRate", { suffix: "%", max: YOUTH_MORTGAGE_LIMITS.annualRate, step: 0.05 })}

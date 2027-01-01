@@ -20,7 +20,7 @@ export function usePortfolioResource<T>(
   queryKey: (epochId: number) => readonly unknown[],
   endpoint: () => ReadEndpoint<T>,
   enabled = true,
-): { state: PortfolioResourceState<T>; isAccessTransition: boolean; refetch: () => Promise<unknown> } {
+): { state: PortfolioResourceState<T>; /** The last read failed, also when an earlier one's data still shows. */ isError: boolean; isAccessTransition: boolean; refetch: () => Promise<unknown> } {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('usePortfolioResource requires an authenticated runtime')
   const query = useQuery<T, Error, T, readonly unknown[]>({
@@ -35,5 +35,5 @@ export function usePortfolioResource<T>(
   const state: PortfolioResourceState<T> = query.data !== undefined && !suppress
     ? { status: 'loaded', data: query.data }
     : query.error ? { status: 'error' } : { status: 'loading' }
-  return { state, isAccessTransition: isAccessError(query.error), refetch: query.refetch }
+  return { state, isError: query.isError, isAccessTransition: isAccessError(query.error), refetch: query.refetch }
 }

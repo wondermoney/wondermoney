@@ -35,7 +35,7 @@ type Props = {
   >["valueFormatter"];
   tooltipContent?: React.ComponentProps<typeof ChartTooltip>["content"];
   showLegend?: boolean;
-  yDomain?: [number | string, number | string];
+  yTicks?: number[];
   /** "category" for string x-values (e.g. "Q1 24"); "number" for a true numeric
    * scatter plot. Recharts defaults XAxis to "number", which silently fails to
    * plot string categories — every point renders nowhere. */
@@ -59,7 +59,7 @@ export function ScatterChartBase({
   tooltipValueFormatter,
   tooltipContent,
   showLegend = series.length > 1,
-  yDomain,
+  yTicks,
   xType = "category",
   yAxisWidth = 76,
 }: Props) {
@@ -98,7 +98,10 @@ export function ScatterChartBase({
         <YAxis
           {...chartAxisProps}
           width={yAxisWidth}
-          domain={yDomain}
+          ticks={yTicks}
+          domain={
+            yTicks?.length ? [yTicks[0], yTicks[yTicks.length - 1]] : undefined
+          }
           tickFormatter={(value) =>
             yFormatter?.(Number(value)) ?? String(value)
           }

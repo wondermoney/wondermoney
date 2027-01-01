@@ -57,8 +57,22 @@ overrides:
   # jest-environment-jsdom asks for jsdom 27 or later.
   'jsdom@26>parse5': ^8.1.1
   '@types/jsdom>parse5': ^8.1.1
+  # Jest 30 and test-exclude 7 ask for glob 13 and 10, @sentry/react-native's bundler plugins (10.x)
+  # for glob 13, and test-exclude and Expo's fingerprint for minimatch 10. None of those majors has
+  # a fixed release. They only call glob(), glob.sync(), minimatch() and the Minimatch class, which
+  # work the same in glob 15 and minimatch 11.
+  # Not for @sentry/bundler-plugins 11 (web, API): its source map upload filter calls glob 14's
+  # Ignore class in a way glob 15 throws on, so a web build with source maps would fail. Wait for
+  # getsentry/sentry-javascript#28048.
+  '@jest/reporters>glob': ^15.0.14
+  'jest-config>glob': ^15.0.14
+  'jest-runtime>glob': ^15.0.14
+  '@sentry/bundler-plugins@10>glob': ^15.0.14
+  'test-exclude@7>glob': ^15.0.14
+  'test-exclude@7>minimatch': ^11.0.8
+  '@expo/fingerprint>minimatch': ^11.0.8
 
-  react-native-worklets: 0.13.0
+  react-native-worklets: 0.13.3
   react-native-reanimated: 4.7.1
   # better-auth's and @better-auth/expo's optional next/expo peers are dropped by .pnpmfile.cjs,
   # so they no longer resolve into the API's closure.
@@ -72,7 +86,7 @@ overrides:
   # Popover private copies each. A Dialog could not see a Popover inside it, so its focus
   # trap pulled focus out of every combobox search box, and a DropdownMenu that
   # opened a Dialog left `pointer-events: none` on <body> after both closed.
-  # Bump these together with the @radix-ui packages in apps/web and fumadocs-ui.
+  # Bump these together with the @radix-ui packages in apps/web.
   '@radix-ui/react-dismissable-layer': 1.2.5
   '@radix-ui/react-focus-guards': 1.2.2
   '@radix-ui/react-focus-scope': 1.3.5

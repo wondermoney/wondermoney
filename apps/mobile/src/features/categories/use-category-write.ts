@@ -3,8 +3,9 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
+import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import {
   categoryCreateWriteSchema,
@@ -36,7 +37,7 @@ class CategoryWriteBlockedError extends Error {
 
 /**
  * What a category's "counts as spending" switch moves: the spending totals of account insights
- * (home's cash flow and top category), budgets, reports and home's insights, and the transaction
+ * (home's cash flow and top category), budgets with what their categories hold, reports and home's insights, and the transaction
  * rows that mark a non-spending category.
  */
 export const isCountsAsSpendingAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
@@ -45,6 +46,7 @@ export const isCountsAsSpendingAffectedQuery = (queryKey: readonly unknown[], ep
   || (queryKey[0] === 'reports' && queryKey[1] === epochId)
   || isBudgetQueryForEpoch(queryKey, epochId)
   || isInsightsQueryForEpoch(queryKey, epochId)
+  || isAvailableToAssignQueryForEpoch(queryKey, epochId)
 )
 
 export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailure {
@@ -54,7 +56,7 @@ export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailu
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (isPostDispatchCancellation(error)) return 'unknown'
-  if (error.code === 'cancelled') return 'cancelled'
+  if (error.code === 'cancelled' || isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && (error.status ?? 0) >= 400 && (error.status ?? 0) < 500) return 'request'

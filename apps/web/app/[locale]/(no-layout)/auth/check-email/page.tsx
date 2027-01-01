@@ -4,6 +4,20 @@ import ReconnectVerificationForm from "@/components/auth/ReconnectVerificationFo
 import Logo from "@/components/layout/Logo";
 import { Link } from "@/components/ui/Link";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
+import { createMetadata } from "@/lib/utils/metadata";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "emailVerification" });
+  return createMetadata({
+    description: t("reconnectTitle"),
+    title: t("reconnectTitle"),
+  });
+}
 
 export default async function CheckEmailPage({ searchParams }: {
   searchParams: Promise<{ next?: string | string[] }>;

@@ -42,4 +42,40 @@ describe('POST /v1/auth/callback contract', () => {
     expect(requests[0].headers.Authorization).toMatch(/^Bearer /)
     expect(requests[0].body).toEqual({ locale: 'en' })
   })
+
+  it.each([
+    ['the same session', 'token-a', true, 2],
+    ['another session, stored in between', 'token-b', true, 1],
+    ['the same session, once the check was given up during the Play lookup', 'token-a', false, 1],
+  ])('creates a new account only with %s', async (_case, secondToken, wantedAfterRead, sent) => {
+    const requests: HttpRequest[] = []
+    const transport: HttpTransport = {
+      request: async (request) => {
+        requests.push(request)
+        return { status: 200, body: { outcome: requests.length === 1 ? 'new' : 'signup' } }
+      },
+    }
+    let accessToken = 'token-a'
+    let wanted = true
+    const install = {
+      claim: jest.fn(() => wanted),
+      close: jest.fn(),
+      isWanted: () => wanted,
+      read: async () => {
+        accessToken = secondToken
+        wanted = wantedAfterRead
+        return 'pageHome'
+      },
+    }
+    const apiClient = createApiClient({
+      transport,
+      authRecovery: { ...stubAuthRecovery, getTokenSnapshot: async () => ({ status: 'available', snapshot: { accessToken, tokenGeneration: 0 } }) },
+      operationScope: createSessionOperationScope(),
+    })
+
+    // Never `failed`, which would sign out whoever is signed in by now.
+    await expect(provisionAppUser(apiClient, 'en', undefined, undefined, install)).resolves.toBe(sent === 2 ? 'provisioned' : 'unavailable')
+    expect(requests).toHaveLength(sent)
+    expect(install.close).toHaveBeenCalledTimes(sent - 1)
+  })
 })

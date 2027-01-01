@@ -1,6 +1,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { BudgetEditScreen, type BudgetEditViewState } from './budget-edit-screen'
 import { parseBudgetId } from './budgets-contract'
@@ -15,6 +16,7 @@ export function BudgetEditRoute() {
   const mutation = useBudgetMetadataMutation()
   const deleteMutation = useBudgetDeleteMutation()
   const router = useRouter()
+  const guard = useDiscardGuard({ busy: mutation.isPending || deleteMutation.isPending, copy: 'budgetEdit' })
   let state: BudgetEditViewState
 
   if (detail.isInvalidRoute) state = { status: 'invalid-route' }
@@ -29,6 +31,7 @@ export function BudgetEditRoute() {
         description: detail.data.budget.description ?? null,
         rolloverCarriesOverspend: detail.data.budget.rolloverCarriesOverspend ?? null,
         periodStartDay: detail.data.budget.periodStartDay ?? null,
+        countsGoals: detail.data.budget.visibility === 'personal' || detail.data.budget.countsGoalsAutomatically ? null : detail.data.budget.countsGoals ?? null,
       },
       refreshing: detail.isRefreshing,
     }
@@ -38,11 +41,12 @@ export function BudgetEditRoute() {
 
   return <BudgetEditScreen
     state={state}
-    onBack={() => router.replace('/budgets' as Href)}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/budgets' as Href))}
     onRetry={async () => { await detail.refetch() }}
     pending={mutation.isPending}
     onSaveMetadata={async (value) => { if (budgetId === null) return; await mutation.mutateAsync({ budgetId, value }) }}
     deletePending={deleteMutation.isPending}
-    onDeleteBudget={async () => { if (budgetId === null) return; await deleteMutation.mutateAsync(budgetId); router.replace('/budgets' as Href) }}
+    onDeleteBudget={async () => { if (budgetId === null) return; await deleteMutation.mutateAsync(budgetId); guard.release(); router.replace('/budgets' as Href) }}
   />
 }

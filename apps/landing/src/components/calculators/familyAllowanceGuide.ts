@@ -2,18 +2,16 @@
  * The family allowance guide's content for one locale (FamilyAllowanceGuide.astro): the worked
  * example's figures, the method's formulas with the notes they link to, the two amount tables,
  * the scope and the sources. Every figure comes from `computeFamilyAllowance` on the example
- * the calculator starts from, and the tables from the same module, so a new Portaria updates
- * the page with the calculator.
+ * the calculator starts from, and the tables from the same module and year, so the page follows
+ * the calculator when a new year is added.
  */
 import { Baby, CalendarClock, Coins, HandCoins, Percent, Users } from "lucide-react";
 import {
 	AGE_GROUPS,
 	FAMILY_ALLOWANCE_EXAMPLE,
-	FAMILY_ALLOWANCE_TABLE,
-	GUARANTEE_REFERENCE_CENTS,
-	MONTHLY_AMOUNTS_CENTS,
+	FAMILY_ALLOWANCE_TABLES,
 	PATRIMONY_IAS_MULTIPLE,
-	SECOND_CHILD_INCREASE_CENTS,
+	PAYMENTS_PER_YEAR,
 	bandLimitsCents,
 	computeFamilyAllowance,
 	type AgeGroup,
@@ -34,6 +32,7 @@ import {
 /** Stable ids of the notes the formulas link to: the same in every locale. */
 export const FAMILY_ALLOWANCE_GUIDE_IDS = {
 	reference: "family-allowance-note-reference",
+	incomes: "family-allowance-note-incomes",
 	bands: "family-allowance-note-bands",
 	amounts: "family-allowance-note-amounts",
 	secondChild: "family-allowance-note-second-child",
@@ -52,17 +51,20 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 	const calculation = computeFamilyAllowance(FAMILY_ALLOWANCE_EXAMPLE);
 	if (!calculation.ok) throw new Error("Invalid family allowance worked example");
 	const result = calculation.result;
-	const limits = bandLimitsCents();
+	const table = FAMILY_ALLOWANCE_TABLES[result.year];
+	const { amounts, secondChildIncrease } = table;
+	const limits = result.bandLimitsCents;
+	const receivingLimits = bandLimitsCents(table.receivingIasCents);
 
 	// One child in the first band, with one adult responsible: the single-parent increase's figures.
-	const single = computeFamilyAllowance({ income: 2_000, childrenMonths: [24], singleParent: true });
+	const single = computeFamilyAllowance({ ...FAMILY_ALLOWANCE_EXAMPLE, income: 2_000, childrenMonths: [24], singleParent: true });
 	if (!single.ok) throw new Error("Invalid single-parent worked example");
 	const singleResult = single.result;
 
 	const money = (cents: number, decimals = 2) => formatMoney(locale, cents / 100, { decimals });
 	const values = {
-		year: String(FAMILY_ALLOWANCE_TABLE.year),
-		incomeYear: String(FAMILY_ALLOWANCE_TABLE.incomeYear),
+		year: String(table.year),
+		incomeYear: String(table.incomeYear),
 		income: money(result.incomeCents, 0),
 		divisor: formatNumber(locale, result.childrenCount + 1),
 		reference: money(result.referenceIncomeCents, 0),
@@ -70,18 +72,21 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 		monthly: money(result.monthlyTotalCents),
 		annual: money(result.annualTotalCents),
 		count: formatNumber(locale, result.childrenCount),
-		ias: money(FAMILY_ALLOWANCE_TABLE.iasCents),
-		iasOfYear: money(FAMILY_ALLOWANCE_TABLE.iasOfYearCents),
-		firstLimit: money(limits[0], 0),
-		fourthLimit: money(limits[3], 0),
-		secondChild: money(SECOND_CHILD_INCREASE_CENTS.twoChildren[result.band - 1] ?? 0),
+		ias: money(table.iasCents),
+		receivingYear: String(table.receivingIncomeYear),
+		receivingIas: money(table.receivingIasCents),
+		firstLimit: money(limits[0]),
+		fourthLimit: money(limits[3]),
+		receivingFirstLimit: money(receivingLimits[0]),
+		receivingFourthLimit: money(receivingLimits[3]),
+		secondChild: money(secondChildIncrease.twoChildren[result.band - 1] ?? 0),
 		singleBase: money(singleResult.children[0].baseCents),
 		singleTotal: money(singleResult.children[0].monthlyCents),
-		guarantee: money(GUARANTEE_REFERENCE_CENTS, 0),
-		patrimony: money(PATRIMONY_IAS_MULTIPLE * FAMILY_ALLOWANCE_TABLE.iasOfYearCents, 2),
-		payments: formatNumber(locale, FAMILY_ALLOWANCE_TABLE.paymentsPerYear),
-		reviewed: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-			new Date(FAMILY_ALLOWANCE_TABLE.reviewed),
+		guarantee: money(table.guaranteeReferenceCents),
+		patrimony: money(PATRIMONY_IAS_MULTIPLE * table.iasOfYearCents),
+		payments: formatNumber(locale, PAYMENTS_PER_YEAR),
+		date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
+			new Date(table.reviewed),
 		),
 	};
 
@@ -117,7 +122,7 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 			result: variable(tool("result.referenceIncome"), ids.reference),
 			expression: [
 				fraction(
-					[variable(guide("labels.income"))],
+					[variable(guide("labels.income"), ids.incomes)],
 					[number(values.count), operator("+"), number("1")],
 				),
 			],
@@ -127,7 +132,7 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 			expression: [
 				variable(guide("labels.ratio")),
 				operator("×"),
-				variable(guide("labels.ias"), ids.bands),
+				variable(guide("labels.ias", values), ids.bands),
 				operator("×"),
 				number("14"),
 			],
@@ -152,6 +157,7 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 
 	const notes: GuideTerm[] = [
 		{ term: guide("terms.reference"), body: guide("method.reference", values), id: ids.reference },
+		{ term: guide("terms.incomes"), body: guide("method.incomes", values), id: ids.incomes },
 		{ term: guide("terms.bands"), body: guide("method.bands", values), id: ids.bands },
 		{ term: guide("terms.amounts"), body: guide("method.amounts", values), id: ids.amounts },
 		{ term: guide("terms.secondChild"), body: guide("method.secondChild", values), id: ids.secondChild },
@@ -165,20 +171,20 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 		{ term: guide("scopeIncomeTerm"), body: guide("scopeIncomeBody", values) },
 	];
 
-	// The 2026 amount of a child, by the law's age groups and band.
+	// The year's amount of a child, by the law's age groups and band.
 	const amountRows = AGE_GROUPS.map((group: AgeGroup) => ({
 		age: tool(`groups.${group}`),
-		first: money(MONTHLY_AMOUNTS_CENTS[0][group]),
-		second: money(MONTHLY_AMOUNTS_CENTS[1][group]),
-		third: money(MONTHLY_AMOUNTS_CENTS[2][group]),
-		fourth: MONTHLY_AMOUNTS_CENTS[3][group] === 0 ? guide("none") : money(MONTHLY_AMOUNTS_CENTS[3][group]),
+		first: money(amounts[0][group]),
+		second: money(amounts[1][group]),
+		third: money(amounts[2][group]),
+		fourth: amounts[3][group] === 0 ? guide("none") : money(amounts[3][group]),
 	}));
 
 	// The increase of the second child and the following ones, while they are 36 months or younger.
 	const increaseRows = [0, 1, 2, 3].map((index) => ({
 		band: tool("bands.value", { band: String(index + 1) }),
-		twoChildren: money(SECOND_CHILD_INCREASE_CENTS.twoChildren[index]),
-		moreThanTwo: money(SECOND_CHILD_INCREASE_CENTS.moreThanTwo[index]),
+		twoChildren: money(secondChildIncrease.twoChildren[index]),
+		moreThanTwo: money(secondChildIncrease.moreThanTwo[index]),
 	}));
 
 	return { values, flow, flowOperators, breakdown, formulas, notes, scope, amountRows, increaseRows, ids };

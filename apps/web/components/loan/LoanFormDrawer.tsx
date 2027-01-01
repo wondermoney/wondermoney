@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { addMonths } from "date-fns";
+import { loanMaturityDate } from "@wondermoney/shared/loan-term";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -32,7 +32,12 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import useCurrencies from "@/lib/api/account/useCurrencies";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isLoanBalanceBelowZeroError,
+  isSaveUnconfirmedError,
+} from "@/lib/api/errors";
 import type {
   CreateLoanRequest,
   LoanAmortizationMethod,
@@ -57,6 +62,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 /** The loan's own rate (before any rate change); older payloads only carry today's. */
 function initialRateBps(
@@ -89,23 +95,6 @@ function securedAssetOptions(
 }
 
 /**
- * Derive a `yyyy-mm-dd` maturity date by adding `termMonths` whole months to
- * `openingBalanceDate`. The backend has no server-side derivation of its own
- * (maturityDate is purely optional there) and rejects an empty string, so
- * when we can compute a sensible value from the term we send it; otherwise
- * we omit the field entirely rather than send `""`.
- */
-function computeMaturityDate(
-  openingBalanceDate: string,
-  termMonths: number | undefined,
-): string | undefined {
-  if (!termMonths) return undefined;
-  const start = parseDateInputValue(openingBalanceDate);
-  if (!start) return undefined;
-  return formatDateInputValue(addMonths(start, termMonths));
-}
-
-/**
  * Amounts and the rate are typed in the reader's locale ("1.234,56" for pt and
  * es); unreadable input is `invalidAmount`, never another number.
  */
@@ -113,6 +102,7 @@ function buildBaseSchema(
   t: (key: string) => string,
   locale: string,
   invalidAmount: string,
+  hasPaymentDay: boolean,
 ) {
   const invalidTerm = t("validation.validTerm");
   const amount = () => zLocaleNumber(locale, invalidAmount);
@@ -127,7 +117,7 @@ function buildBaseSchema(
       "OTHER",
     ]),
     amortizationMethod: z.enum(["FRENCH", "CONSTANT_PRINCIPAL"]),
-    providerName: z.string().optional(),
+    providerName: z.string().max(255).optional(),
     currencyKey: z.coerce
       .number<number | "">({ error: t("validation.currencyRequired") })
       .int(t("validation.currencyRequired"))
@@ -141,6 +131,11 @@ function buildBaseSchema(
     // balance as of openingBalanceDate). See the cross-field check below.
     originalPrincipal: optionalAmount().pipe(
       z.number().min(0, invalidAmount).optional(),
+    ),
+    paymentDayOfMonth: z.string().trim().refine(
+      // PATCH cannot clear a saved day. An empty field is valid until a day is set.
+      (day) => day === "" ? !hasPaymentDay : /^(0?[1-9]|[12]\d|3[01])$/.test(day),
+      t("validation.validPaymentDay"),
     ),
     regularPaymentAmount: optionalAmount().pipe(
       z.number().positive(t("validation.positiveAmount")).optional(),
@@ -181,6 +176,7 @@ export default function LoanFormDrawer({
   const t = useTranslations("loans");
   const tCommon = useTranslations();
   const locale = useLocale();
+  const formatShortDate = useFormatShortDate();
   const createMutation = useCreateLoan();
   const updateMutation = useUpdateLoan();
   const { data: currenciesData } = useCurrencies({ enabled: open });
@@ -213,6 +209,7 @@ export default function LoanFormDrawer({
       // optional (see the schema comment above).
       originalPrincipal: loan?.originalPrincipal ?? undefined,
       regularPaymentAmount: loan?.regularPaymentAmount ?? undefined,
+      paymentDayOfMonth: String(loan?.paymentDayOfMonth ?? ""),
       // annualInterestRateBps is stored server-side as basis points; the
       // form field is a percentage, so convert on the way in (divide by
       // 100) and back on the way out (multiply by 100, see `submit()`).
@@ -229,9 +226,10 @@ export default function LoanFormDrawer({
       notes: loan?.notes ?? "",
     };
   }, [loan]);
+  const hasPaymentDay = loan?.paymentDayOfMonth != null;
   const schema = useMemo(
     () =>
-      buildBaseSchema(t, locale, tCommon("invalid-amount")).superRefine(
+      buildBaseSchema(t, locale, tCommon("invalid-amount"), hasPaymentDay).superRefine(
         (data, ctx) => {
           if (
             data.originalPrincipal != null &&
@@ -245,7 +243,7 @@ export default function LoanFormDrawer({
           }
         },
       ),
-    [t, tCommon, locale],
+    [t, tCommon, locale, hasPaymentDay],
   );
   const form = useForm<FormInput, undefined, FormValues>({
     resolver: zodResolver(schema),
@@ -266,6 +264,12 @@ export default function LoanFormDrawer({
     }
   }, [open, loan, baseCurrencyKey, form]);
   const currencyKey = useWatch({ control: form.control, name: "currencyKey" });
+  const openingDate = useWatch({ control: form.control, name: "openingBalanceDate" });
+  const term = Number(useWatch({ control: form.control, name: "termMonths" }));
+  const maturity = loan?.maturityDate && !dirtyFields.openingBalanceDate && !dirtyFields.termMonths
+    ? loan.maturityDate.slice(0, 10)
+    : loanMaturityDate(openingDate, term);
+  const maturityDay = parseDateInputValue(maturity);
   const currencyCode = currencies.find(
     (currency) => currency.currencyKey === Number(currencyKey),
   )?.code;
@@ -276,6 +280,7 @@ export default function LoanFormDrawer({
   const optionalNumber = (value: string) => (value === "" ? undefined : value);
   const submit = async (values: FormValues) => {
     const scheduleChanged = !loan || dirtyFields.openingBalanceDate || dirtyFields.termMonths;
+    const paymentDay = values.paymentDayOfMonth ? Number(values.paymentDayOfMonth) : undefined;
     const securedAssetKey =
       values.securedAssetKey === NO_SECURED_ASSET
         ? null
@@ -284,12 +289,15 @@ export default function LoanFormDrawer({
       name: values.name,
       type: values.type,
       amortizationMethod: values.amortizationMethod,
-      providerName: values.providerName || undefined,
+      providerName: values.providerName?.trim() || (loan ? "" : undefined),
       currencyKey: values.currencyKey,
       openingPrincipalBalance: values.openingPrincipalBalance,
       openingBalanceDate: values.openingBalanceDate,
       originalPrincipal: values.originalPrincipal ?? undefined,
       regularPaymentAmount: values.regularPaymentAmount ?? undefined,
+      ...(paymentDay !== undefined && paymentDay !== loan?.paymentDayOfMonth
+        ? { paymentDayOfMonth: paymentDay }
+        : {}),
       // Percent -> basis points; the API stores an integer number of bps.
       annualInterestRateBps:
         values.interestRatePercent != null
@@ -297,17 +305,9 @@ export default function LoanFormDrawer({
           : undefined,
       rateType: values.rateType,
       termMonths: values.termMonths ?? undefined,
-      // No maturityDate input exists in this form yet; derive it from the
-      // term when possible instead of ever sending "" (see
-      // `computeMaturityDate`'s comment for why the empty string breaks
-      // the backend's date parser).
+      // Preserve a previously recorded maturity until its inputs change.
       ...(scheduleChanged
-        ? {
-            maturityDate: computeMaturityDate(
-              values.openingBalanceDate,
-              values.termMonths,
-            ),
-          }
+        ? { maturityDate: loanMaturityDate(values.openingBalanceDate, values.termMonths) }
         : {}),
       includeInNetWorth: values.includeInNetWorth,
       notes: loan ? values.notes : values.notes || undefined,
@@ -335,6 +335,7 @@ export default function LoanFormDrawer({
       } else await createMutation.mutateAsync(payload);
       onOpenChange(false);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(tCommon("demo-read-only-title"), {
           description: tCommon("demo-read-only-description"),
@@ -343,7 +344,11 @@ export default function LoanFormDrawer({
         return;
       }
 
-      toast.error(getApiErrorMessage(error) ?? tCommon("server-error"));
+      toast.error(
+        isLoanBalanceBelowZeroError(error)
+          ? t("errors.belowZero")
+          : (getApiErrorMessage(error) ?? tCommon("server-error")),
+      );
     }
   };
   return (
@@ -372,6 +377,19 @@ export default function LoanFormDrawer({
                 <FormLabel>{t("fields.name")}</FormLabel>
                 <FormControl>
                   <Input {...field} placeholder={t("fields.namePlaceholder")} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="providerName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("fields.lender")}</FormLabel>
+                <FormControl>
+                  <Input {...field} maxLength={255} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -516,6 +534,24 @@ export default function LoanFormDrawer({
           />
           <FormField
             control={form.control}
+            name="paymentDayOfMonth"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("fields.paymentDay")}</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    inputMode="numeric"
+                    placeholder={hasPaymentDay ? undefined : t("fields.paymentDayPlaceholder")}
+                    className="font-mono"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
             name="interestRatePercent"
             render={({ field }) => (
               <FormItem>
@@ -586,6 +622,12 @@ export default function LoanFormDrawer({
                     }
                   />
                 </FormControl>
+                {maturityDay && (
+                  <FormDescription>
+                    {t("fields.maturity")}{" "}
+                    {formatShortDate(maturityDay, { alwaysShowYear: true })}
+                  </FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -598,7 +640,6 @@ export default function LoanFormDrawer({
                 <FormLabel required>{t("fields.startDate")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   value={parseDateInputValue(field.value)}
                   onSelect={(date) =>
                     field.onChange(formatDateInputValue(date))

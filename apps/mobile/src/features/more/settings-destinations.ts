@@ -5,6 +5,7 @@ export type SettingsSectionId =
   | 'household'
   | 'connections'
   | 'categories'
+  | 'tags'
   | 'rules'
   | 'appearance'
   | 'notifications'
@@ -16,6 +17,7 @@ export const SETTINGS_HREF: Record<SettingsSectionId, string> = {
   household: '/settings/household',
   connections: '/more/banking',
   categories: '/settings/categories',
+  tags: '/settings/tags',
   rules: '/settings/rules',
   appearance: '/settings/preferences',
   notifications: '/settings/notifications',

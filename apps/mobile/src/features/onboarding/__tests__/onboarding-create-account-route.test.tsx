@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { touchHeight } from '@/test/touch-target'
@@ -182,6 +183,25 @@ describe('onboarding create-account route', () => {
     expect(mockCreateMutate).toHaveBeenCalledTimes(1)
     expect(mockReconcile).toHaveBeenCalledTimes(1)
     expect(mockReplace).toHaveBeenCalledWith('/')
+  })
+
+  it('leaves the filled-in form at once, and asks once something was typed in it', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const untouched = await renderRoute()
+    await fireEvent.press(untouched.getByRole('button', { name: 'Close' }))
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding')
+    expect(alert).not.toHaveBeenCalled()
+    await untouched.unmount()
+    mockReplace.mockReset()
+
+    const view = await renderRoute()
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '250')
+    await fireEvent.press(view.getByRole('button', { name: 'Close' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding')
+    alert.mockRestore()
   })
 
   it('registers a pending navigation removal lock while either mutation is in flight', async () => {

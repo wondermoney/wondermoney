@@ -10,6 +10,7 @@ import {
   defaultPayer,
   describePayment,
   draftFromExpense,
+  groupExpenseChoices,
   groupShareOf,
   householdCandidates,
   isHouseholdViewer,
@@ -138,6 +139,17 @@ describe('transactions and groups', () => {
     })
     expect(groupShareOf(row())).toBeNull()
   })
+
+  it('offers a group only expenses not shared yet, on accounts the reader can change', () => {
+    const own = row({ transactionKey: 1 })
+    const viewOnly = row({ transactionKey: 2, accountKey: { ...transactionFixture.accountKey, accountKey: 8 } })
+    const transfer = row({ transactionKey: 3, transactionTypeKey: { name: 'TRANSFER_OUT' } })
+    const shared = row({ transactionKey: 4, splits: [{
+      transactionSplitKey: 5, amount: -60, appuserAmount: -60, category: null, notes: null, position: 0,
+      expenseGroupMember: { expenseGroupKey: 9, expenseGroupMemberKey: 1, isHouseholdMember: true, name: 'Ana' },
+    }] })
+    expect(groupExpenseChoices([own, viewOnly, transfer, shared], new Set([8])).map((choice) => choice.id)).toEqual([1])
+  })
 })
 
 describe('balances in words', () => {
@@ -200,7 +212,7 @@ describe('the household', () => {
     members: [
       { appuserKey: 10, emailAddress: 'ana@example.com', firstName: 'Ana', role: 'owner' as const },
       { appuserKey: 11, emailAddress: 'rui@example.com', firstName: null, role: 'viewer' as const },
-      { appuserKey: 12, emailAddress: 'eva@example.com', firstName: 'Eva', role: 'member' as const },
+      { appuserKey: 12, emailAddress: 'eva@example.com', firstName: ' Eva ', lastName: 'Costa Lima', role: 'member' as const },
     ],
     maxMembers: 5,
     pendingInvites: [],
@@ -214,12 +226,14 @@ describe('the household', () => {
     expect(isHouseholdViewer(undefined)).toBe(false)
   })
 
-  it('offers the other household members not yet in the group', () => {
+  it('offers the other household members not yet in the group, by their full name', () => {
     expect(householdCandidates({ ...household, viewerAppuserKey: 10 })).toEqual([
       { appuserKey: 11, name: 'rui@example.com' },
-      { appuserKey: 12, name: 'Eva' },
+      { appuserKey: 12, name: 'Eva Costa Lima' },
     ])
-    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, groupFixture)).toEqual([{ appuserKey: 12, name: 'Eva' }])
+    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, groupFixture)).toEqual([{ appuserKey: 12, name: 'Eva Costa Lima' }])
+    // Someone who left can add themselves back; a new group has its creator already.
+    expect(householdCandidates({ ...household, viewerAppuserKey: 10 }, { members: groupMembers.slice(1) })).toEqual([{ appuserKey: 10, name: 'Ana' }, { appuserKey: 12, name: 'Eva Costa Lima' }])
   })
 })
 

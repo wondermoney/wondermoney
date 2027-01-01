@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { AssetDetailScreen } from './asset-detail-screen'
 import { AssetsScreen } from './assets-screen'
@@ -209,6 +210,20 @@ describe('Crypto wallet page', () => {
     await waitFor(() => expect(wallet.onAddAddress).toHaveBeenCalledWith({ chain: 'bitcoin', address: BTC_ADDRESS }))
   })
 
+  it.each([
+    ['a new address', 'Add address', 'wallet-add-address', 'Address', BTC_ADDRESS],
+    ['the wallet being edited', 'Edit wallet', 'wallet-edit', 'Name', 'Ledger'],
+  ])('asks before what was typed for %s is lost', async (_form, open, sheet, field, typed) => {
+    const view = await renderScreen(detail(actions()))
+    const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    const isOpen = () => view.queryByTestId(sheet) !== null
+    await fireEvent.press(view.getByRole('button', { name: open }))
+    await expectClosedAtOnce(leave, isOpen)
+    await fireEvent.press(view.getByRole('button', { name: open }))
+    await fireEvent.changeText(within(view.getByTestId(sheet)).getByLabelText(field), typed)
+    await expectAskedBeforeClosing(leave, isOpen)
+  })
+
   it('edits an address label', async () => {
     const wallet = actions()
     const view = await renderScreen(detail(wallet))
@@ -324,4 +339,25 @@ describe('Crypto wallet page', () => {
     expect(view.getByRole('button', { name: 'Repor' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Editar carteira' })).toBeOnTheScreen()
   })
+})
+
+it('reports a wallet form as changed once something is typed, and not while the wallet may already be saved', async () => {
+  const i18n = await initMobileI18n('en')
+  const onDirtyChange = jest.fn()
+  const screen = (props: Partial<React.ComponentProps<typeof CryptoWalletCreateScreen>>) => <I18nextProvider i18n={i18n}><CryptoWalletCreateScreen chains={['bitcoin', 'ethereum']} pending={false} onBack={jest.fn()} onCreate={jest.fn()} onDirtyChange={onDirtyChange} {...props} /></I18nextProvider>
+  const view = await render(screen({}))
+  expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+  await fireEvent.press(view.getByRole('button', { name: 'Add another address' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await fireEvent.press(view.getByRole('button', { name: 'Remove address 2' }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Address, address 1'), 'bc1')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await view.rerender(screen({ saveCheck: { status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() } }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  // The check found it: only what is typed from here on can still be lost.
+  await view.rerender(screen({ saveCheck: { status: 'found', blocksSave: false, check: jest.fn(), watch: jest.fn() } }))
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Address, address 1'), 'bc1q')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
 })

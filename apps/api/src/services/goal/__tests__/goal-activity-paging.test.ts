@@ -21,7 +21,7 @@ describe('goal activity paging', () => {
     const context = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
     const goal = await new GoalService(db.em()).createGoal({ ...context, currencyKey: household.currency.currencyKey, name: 'Holiday', targetAmount: 1000 });
     for (let index = 0; index < 29; index += 1) {
-      await new GoalService(db.em()).assignMoneyToGoal({ ...context, amount: 10 + index, currencyKey: household.currency.currencyKey, goalKey: goal.goalKey });
+      await new GoalService(db.em()).assignMoneyToGoal({ ...context, amount: 10 + index, goalKey: goal.goalKey });
     }
     await db.em().nativeUpdate(GoalActivity, { goalKey: { goalKey: goal.goalKey } }, { occurredAt: new Date('2026-10-01T12:00:00Z') });
 

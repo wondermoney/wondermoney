@@ -1,0 +1,9 @@
+name: native-markets-off
+title: Follow a Financial Markets link on a server without market data
+steps:
+- on: app
+  open: /markets/watchlist
+  screen: markets-off
+  landmarks:
+  - More
+  - id: more-pending-changes

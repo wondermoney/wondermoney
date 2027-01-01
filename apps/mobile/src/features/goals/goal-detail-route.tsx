@@ -2,8 +2,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { GoalDetailScreen, type GoalDetailViewState } from './goal-detail-screen'
 import { mapGoalActivities, mapGoalDetail } from './goal-detail-view-model'
@@ -15,7 +16,7 @@ export function GoalDetailRoute() {
   const params = useLocalSearchParams<{ goalId?: string | string[] }>()
   const goalId = parseGoalId(params.goalId)
   const query = useGoalDetail(goalId)
-  const { roleConfirmed, readOnly } = useHouseholdMembers()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const accounts = useAccounts()
   const mutation = useGoalMutations()
   const router = useRouter()
@@ -31,7 +32,7 @@ export function GoalDetailRoute() {
     const goal = mapGoalDetail(query.data.detail)
     const loaded = {
       data: {
-        goal: { ...goal, editable: goal.editable && roleConfirmed && !readOnly },
+        goal: { ...goal, editable: goal.editable && access === 'allowed' },
         activities: mapGoalActivities(query.data.activities, goal.currencyCode),
         totalActivities: query.data.totalActivities,
       },
@@ -57,8 +58,10 @@ export function GoalDetailRoute() {
     accounts: [],
   }
   const goalWritePending = goalId !== null && mutation.isGoalPending(goalId)
+  const guard = useDiscardGuard({ busy: goalWritePending, copy: 'goalDetail.editor' })
   const goalWriteUnknown = goalId !== null && mutation.isGoalUnknown(goalId)
   const refresh = async () => {
+    void refetchAccess()
     const successful = await query.refresh()
     if (successful && goalId !== null) mutation.clearGoalUnknown(goalId)
   }
@@ -66,7 +69,10 @@ export function GoalDetailRoute() {
   return (
     <GoalDetailScreen
       state={state}
-      onBack={() => router.replace('/goals')}
+      assignable={query.assignable}
+      onCheckAvailable={() => { void query.checkAvailable() }}
+      onDirtyChange={guard.setDirty}
+      onBack={() => void guard.leave(() => router.replace('/goals'))}
       onRefresh={refresh}
       onRetryActivity={async () => { await query.retryActivity() }}
       onLoadMore={query.loadMore}
@@ -79,11 +85,13 @@ export function GoalDetailRoute() {
       onSaveMetadata={async (value) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'metadata', goalId, value }) }}
       onLinkAccount={async (accountId) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'link', goalId, accountId }) }}
       onUnlinkAccount={async (accountId) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'unlink', goalId, accountId }) }}
-      onAssign={async (amount) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'assign', goalId, amount }) }}
-      onMoveOut={async (amount) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'move-out', goalId, amount }) }}
+      takesNote={mutation.takesNote}
+      onAssign={async (amount, note) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'assign', goalId, amount, currency: query.data?.detail.goal.currencyCode, note }) }}
+      onMoveOut={async (amount, note) => { if (goalId !== null) await mutation.mutateAsync({ kind: 'move-out', goalId, amount, currency: query.data?.detail.goal.currencyCode, note }) }}
       onArchive={async () => {
         if (goalId === null) return
         await mutation.mutateAsync({ kind: 'archive', goalId })
+        guard.release()
         router.replace('/goals')
       }}
     />

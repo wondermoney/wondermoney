@@ -1,3 +1,7 @@
+import {
+  roundDownToCurrency,
+  roundUpToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LeadStat } from "@/components/ui/PageLead";
@@ -29,13 +33,17 @@ export default function GoalFundingPanel({
     <Section id="goal-funding-heading" title={t("goals.monthly-contribution")}>
       <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-4">
         <LeadStat label={t("goals.assigned-this-month")}>
-          {formatGoalCurrency(summary.assignedThisMonth, c, locale)}
+          {formatGoalCurrency(
+            roundDownToCurrency(summary.assignedThisMonth, c ?? ""),
+            c,
+            locale,
+          )}
         </LeadStat>
         <LeadStat label={t("goals.needed-this-month")}>
           {summary.requiredMonthlyContribution === null
             ? "—"
             : formatGoalCurrency(
-                summary.requiredMonthlyContribution,
+                roundUpToCurrency(summary.requiredMonthlyContribution, c ?? ""),
                 c,
                 locale,
               )}

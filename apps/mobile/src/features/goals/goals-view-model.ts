@@ -1,3 +1,5 @@
+import { roundDownToCurrency, roundUpToCurrency } from '@wondermoney/shared/budget-recurrence'
+
 import type { GoalListItemDto } from './goals-contract'
 
 export type GoalEffectiveStatus =
@@ -15,6 +17,7 @@ export type GoalListItemViewModel = Readonly<{
   name: string
   currencyCode: string
   effectiveStatus: GoalEffectiveStatus
+  /** Rounded down to the currency's decimals: never more than can be moved out. */
   availableAmount: number
   targetAmount: number
   remainingToTarget: number
@@ -69,11 +72,11 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
     name: dto.name,
     currencyCode: dto.currencyCode,
     effectiveStatus,
-    availableAmount: dto.summary.availableAmount,
+    availableAmount: roundDownToCurrency(dto.summary.availableAmount, dto.currencyCode),
     targetAmount: dto.targetAmount,
     remainingToTarget: Math.max(dto.targetAmount - dto.summary.availableAmount, 0),
-    assignedThisMonth: dto.summary.assignedThisMonth,
-    neededThisMonth: dto.summary.requiredMonthlyContribution,
+    assignedThisMonth: roundDownToCurrency(dto.summary.assignedThisMonth, dto.currencyCode),
+    neededThisMonth: dto.summary.requiredMonthlyContribution === null ? null : roundUpToCurrency(dto.summary.requiredMonthlyContribution, dto.currencyCode),
     spentAmount: dto.summary.spentAmount,
     linkedAccounts: dto.accountLinks.map((link) => ({
       accountId: link.accountKey.accountKey,
@@ -97,6 +100,14 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
       ? { paysOff: dto.summary.debtProjection.paysOff, payoffDate: dto.summary.debtProjection.payoffDate }
       : null,
   }
+}
+
+/**
+ * The words for how a goal is doing. "Behind" also covers a debt its payment never pays off; that
+ * one says the payment is too low, as several languages use their word for behind for an overdue bill.
+ */
+export function goalProgressLabelKey(status: GoalEffectiveStatus, payoff: Readonly<{ paysOff: boolean }> | null | undefined): string {
+  return status === 'behind' && payoff?.paysOff === false ? 'goals.payoffTooLow' : `goals.status.${status}`
 }
 
 export const mapGoals = (response: { goals: GoalListItemDto[] }): GoalListItemViewModel[] => (

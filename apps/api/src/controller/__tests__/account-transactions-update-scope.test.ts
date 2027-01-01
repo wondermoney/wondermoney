@@ -18,6 +18,9 @@ const mocked = vi.hoisted(() => {
     find: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
     findOne: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
     flush: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+    // No entry was added for the edited transaction as the other side of a transfer.
+    getConnection: () => ({ execute: () => Promise.resolve([]) }),
+    getTransactionContext: () => undefined,
     persist: vi.fn<(...args: unknown[]) => unknown>(),
     populate: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
     transactional: vi.fn<(cb: (em: unknown) => Promise<unknown>) => Promise<unknown>>(),

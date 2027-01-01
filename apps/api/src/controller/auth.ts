@@ -16,6 +16,7 @@ import { sendWelcomeEmailOnce } from '@service/email/welcome-email.service';
 import { consumeInvite, validateInviteForEmail } from '@service/household/household-invite.service';
 import { joinScope } from '@service/household/join-scope';
 import { ERROR } from '@utils/constants';
+import { errorText } from '@utils/database-error';
 import { BadRequestError, ERROR_CODE, InternalServerError } from '@utils/errors';
 import { fireAndForget } from '@utils/fire-and-forget';
 import logger from '@utils/logger';
@@ -104,6 +105,9 @@ export async function authCallback(req: Request, res: Response) {
     // token or an email mismatch aborts the signup cleanly.
     const validatedInvite = body.inviteToken ? await validateInviteForEmail(DI.em, body.inviteToken, email) : null;
 
+    // The app sends the same request again, without asking, to create the account.
+    if (body.askBeforeCreating) return res.status(200).json({ method, outcome: 'new' });
+
     const [firstName, lastName] = fullName ? fullName.split(' ') : [undefined, undefined];
     const { appuser: appUser, created: signupCreated, visitorAliases } = await recordSignup({
       // From the address the session was created from, never stored itself.
@@ -179,7 +183,7 @@ export async function authCallback(req: Request, res: Response) {
         'Error creating user during auth callback',
       );
       throw new InternalServerError(
-        error instanceof Error ? error.message : 'Unknown error occurred during user creation',
+        errorText(error),
       );
     }
   }

@@ -6,6 +6,11 @@ describe('profileNamePayloadSchema', () => {
     expect(profileNamePayloadSchema.parse({ lastName: 'Lovelace' })).toEqual({ lastName: 'Lovelace' })
   })
 
+  it('allows only the last name to be explicitly removed', () => {
+    expect(profileNamePayloadSchema.parse({ lastName: null })).toEqual({ lastName: null })
+    expect(profileNamePayloadSchema.safeParse({ firstName: null }).success).toBe(false)
+  })
+
   it('rejects an empty patch and blank/oversized names', () => {
     expect(profileNamePayloadSchema.safeParse({}).success).toBe(false)
     expect(profileNamePayloadSchema.safeParse({ firstName: '   ' }).success).toBe(false)

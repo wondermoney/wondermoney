@@ -25,7 +25,7 @@ describe('goal funding and transaction status', () => {
     const service = new GoalService(db.em());
     const context = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
     const goal = await service.createGoal({ ...context, currencyKey: household.currency.currencyKey, name: 'Holiday', targetAmount: 1000 });
-    await new GoalService(db.em()).assignMoneyToGoal({ ...context, amount: assigned, currencyKey: household.currency.currencyKey, goalKey: goal.goalKey });
+    await new GoalService(db.em()).assignMoneyToGoal({ ...context, amount: assigned, goalKey: goal.goalKey });
     return { context, goalKey: goal.goalKey };
   }
 
@@ -163,7 +163,7 @@ describe('goal funding and transaction status', () => {
 
       await new GoalService(db.em()).restoreGoal({ ...context, goalKey });
       await expect(available(household, goalKey)).resolves.toBe(30);
-      await new GoalService(db.em()).moveMoneyOutOfGoal({ ...context, amount: 30, currencyKey: household.currency.currencyKey, goalKey });
+      await new GoalService(db.em()).moveMoneyOutOfGoal({ ...context, amount: 30, goalKey });
       await new GoalService(db.em()).archiveGoal({ ...context, goalKey });
       await new GoalService(db.em()).restoreGoal({ ...context, goalKey });
       await expect(available(household, goalKey)).resolves.toBe(0);

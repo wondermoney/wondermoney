@@ -4,6 +4,8 @@ accounts:
       any:
         - Add account
         - accounts-add
+  notes:
+    - Reordering accounts is in the mobile app only. The web reordering was removed on purpose (34c65cd01), so its absence is intended.
 account-detail:
   checks:
     - label: Add transaction
@@ -54,6 +56,23 @@ account-edit:
         - ios
   notes:
     - Save can be disabled until a field changes. Leave without saving.
+account-page-menu:
+  checks:
+    - label: Edit
+      any:
+        - Edit
+    - label: Recalculate balances
+      any:
+        - Recalculate balances
+  notes:
+    - Native keeps both on the account page. A household viewer and a view-only account get no menu.
+account-recalculate:
+  checks:
+    - label: Recalculate
+      any:
+        - Recalculate
+  notes:
+    - Cancel without recalculating. A second recalculation within a minute is refused with a message.
 manual-entry:
   checks:
     - label: Add an account by hand
@@ -85,6 +104,9 @@ installment-plan:
     - label: Edit
       any:
         - Edit
+    - label: Next installment
+      any:
+        - Next installment
 installment-options:
   checks:
     - label: Save
@@ -107,6 +129,8 @@ forecast-shortfall:
     - label: Dismiss
       any:
         - Dismiss
+  notes:
+    - The balance chart goes on as a dashed line to the same last day on every client. Native also marks today, and lists the next three payments and Transit, which takes the balance below zero, and shows all five on request.
 forecast-payments:
   checks:
     - label: Crossing payment

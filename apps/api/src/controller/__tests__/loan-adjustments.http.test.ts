@@ -115,11 +115,11 @@ describe('loan adjustments and rate periods HTTP', () => {
     const zeroCorrection = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/adjustments`).send({ amount: 0, effectiveDate: date, type: 'BALANCE_CORRECTION' });
     expect(zeroCorrection.status).toBe(201);
 
-    const future = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 900, effectiveDate: '2027-01-01' });
+    const future = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 900, effectiveDate: '2099-01-01' });
     expect(future.status).toBe(201);
     expect(future.body.annualInterestRateBps).toBe(500);
     expect((await http.as(owner.appuser).get(`/v1/loan/${loan.loanKey}`)).body.loan.annualInterestRateBps).toBe(500);
-    expect((await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 800, effectiveDate: '2027-01-01' })).status).toBe(409);
+    expect((await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 800, effectiveDate: '2099-01-01' })).status).toBe(409);
 
     const current = await http.as(owner.appuser).post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 700, effectiveDate: '2026-01-01' });
     expect(current.status).toBe(201);
@@ -238,6 +238,61 @@ describe('loan adjustments and rate periods HTTP', () => {
       http.as(owner.appuser).post(periods).send({ annualInterestRateBps: 1000, effectiveDate: '2026-07-01' }),
     ]);
     expect(concurrent.map(({ status }) => status).sort()).toEqual([201, 409]);
+  });
+
+  it('says with a code that a date already has a rate, when one is added, edited or written at the same time', async () => {
+    const owner = await seedHousehold(db.em());
+    const other = await seedHousehold(db.em());
+    const loan = await addLoan(owner);
+    const foreignLoan = await addLoan(other);
+    const api = http.as(owner.appuser);
+    const periods = `/v1/loan/${loan.loanKey}/rate-periods`;
+    const taken = { code: 'loan_rate_date_taken', message: 'A rate period already exists for this effective date' };
+    const add = (effectiveDate: string) => api.post(periods).send({ annualInterestRateBps: 600, effectiveDate });
+
+    // Another household's rate on that date takes nothing.
+    await http.as(other.appuser).post(`/v1/loan/${foreignLoan.loanKey}/rate-periods`).send({ annualInterestRateBps: 600, effectiveDate: '2026-05-01' }).expect(201);
+    await add('2026-05-01').expect(201);
+    expect((await add('2026-05-01').expect(409)).body).toEqual(taken);
+
+    const keys = await Promise.all(['2026-06-01', '2026-07-01'].map(async (date) => (await add(date).expect(201)).body.ratePeriod.loanRatePeriodKey as number));
+    expect((await api.patch(`${periods}/${keys[0]}`).send({ effectiveDate: '2026-05-01' }).expect(409)).body).toEqual(taken);
+    await api.patch(`${periods}/${keys[0]}`).send({ annualInterestRateBps: 650, effectiveDate: '2026-06-01' }).expect(200);
+
+    const moved = await Promise.all(keys.map((key) => api.patch(`${periods}/${key}`).send({ effectiveDate: '2026-08-01' })));
+    expect(moved.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(moved.find(({ status }) => status === 409)?.body).toEqual(taken);
+  });
+
+  it('says with a code that an added, edited or deleted adjustment or another starting balance would take the balance below zero', async () => {
+    const owner = await seedHousehold(db.em());
+    const loan = await addLoan(owner);
+    const api = http.as(owner.appuser);
+    const loanPath = `/v1/loan/${loan.loanKey}`;
+    const adjustments = `${loanPath}/adjustments`;
+    const belowZero = { code: 'loan_balance_below_zero', message: 'principalAmount exceeds outstanding principal' };
+    const added = await api.post(adjustments).send({ amount: 200, effectiveDate: '2026-02-01', type: 'PRINCIPAL_INCREASE' }).expect(201);
+    const adjustment = `${adjustments}/${added.body.adjustment.loanAdjustmentKey as number}`;
+    const payment = await addTransaction(db.em(), owner, { amount: -1100, date: new Date('2026-03-10T00:00:00Z'), status: 'BOOKED' });
+    const repayment = { feeAmount: 0, interestAmount: 0, principalAmount: 1100, totalPaymentAmount: 1100 };
+    await api.post(`${loanPath}/repayments/link?transactionKey=${payment.transactionKey}`).send(repayment).expect(201);
+
+    // On its own date the balance covers it; the later repayment is what no longer fits.
+    expect((await api.post(adjustments).send({ amount: 150, effectiveDate: '2026-02-15', type: 'WRITE_OFF' }).expect(400)).body).toEqual(belowZero);
+    expect((await api.patch(adjustment).send({ amount: 50 }).expect(400)).body).toEqual(belowZero);
+    expect((await api.patch(adjustment).send({ effectiveDate: '2026-04-01' }).expect(400)).body).toEqual(belowZero);
+    expect((await api.delete(adjustment).expect(400)).body).toEqual(belowZero);
+
+    // So does a lower starting balance, or a start after the increase, which then no longer counts.
+    expect((await api.patch(loanPath).send({ openingPrincipalBalance: 899 }).expect(400)).body).toEqual(belowZero);
+    expect((await api.patch(loanPath).send({ openingBalanceDate: '2026-02-20' }).expect(400)).body).toEqual(belowZero);
+
+    // A wrong value keeps the generic code, and so does a repayment the balance doesn't cover.
+    expect((await api.patch(adjustment).send({ amount: 0 }).expect(400)).body).toEqual({ code: 'bad_request', message: 'Invalid adjustment amount' });
+    expect((await api.patch(loanPath).send({ openingPrincipalBalance: 0 }).expect(400)).body.code).toBe('bad_request');
+    const late = await addTransaction(db.em(), owner, { amount: -1100, date: new Date('2026-04-10T00:00:00Z'), status: 'BOOKED' });
+    expect((await api.post(`${loanPath}/repayments/link?transactionKey=${late.transactionKey}`).send(repayment).expect(400)).body.code).toBe('bad_request');
+    expect((await api.get(loanPath).expect(200)).body.loan.outstandingPrincipal).toBe(100);
   });
 
   it('preserves an unknown rate with no history and with future-only history, while retaining explicit zero', async () => {

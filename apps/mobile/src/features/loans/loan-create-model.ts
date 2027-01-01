@@ -1,4 +1,5 @@
 import { percentToBasisPoints } from '@/lib/formatters/interest-rate'
+import { loanMaturityDate, validPaymentDay } from './loan-form-rows'
 import { loanCreateWriteSchema, type LoanCreateWrite, type LoanType } from './loans-contract'
 
 export type LoanCreateDraft = Readonly<{
@@ -7,8 +8,12 @@ export type LoanCreateDraft = Readonly<{
   currencyId: number | null
   openingPrincipalBalance: string
   openingBalanceDate: string
+  amortizationMethod?: LoanCreateWrite['amortizationMethod']
+  rateType?: LoanCreateWrite['rateType']
+  originalPrincipal?: string
   providerName?: string
   regularPaymentAmount?: string
+  paymentDayOfMonth?: string
   annualInterestRateBps?: string
   termMonths?: string
   includeInNetWorth: boolean
@@ -19,7 +24,7 @@ export type LoanCreateDraft = Readonly<{
 
 /** UI field names, used to key per-field error state — not the same set as
  * the zod schema's keys (`type`/`currencyId` here vs. `currencyKey` there). */
-export type LoanCreateField = 'name' | 'type' | 'currencyId' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'annualInterestRateBps'
+export type LoanCreateField = 'name' | 'type' | 'currencyId' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'annualInterestRateBps' | 'paymentDayOfMonth' | 'originalPrincipal'
 
 export type LoanCreateResult =
   | { success: true; payload: LoanCreateWrite }
@@ -31,6 +36,7 @@ const ZOD_FIELD_TO_UI_FIELD: Record<string, LoanCreateField> = {
   name: 'name',
   openingBalanceDate: 'openingBalanceDate',
   openingPrincipalBalance: 'openingPrincipalBalance',
+  originalPrincipal: 'originalPrincipal',
   type: 'type',
 }
 
@@ -54,6 +60,9 @@ export function buildLoanCreatePayload(draft: LoanCreateDraft): LoanCreateResult
     includeInNetWorth: draft.includeInNetWorth,
   }
 
+  if (draft.originalPrincipal?.trim()) payload.originalPrincipal = Number(draft.originalPrincipal)
+  if (draft.amortizationMethod) payload.amortizationMethod = draft.amortizationMethod
+  if (draft.rateType) payload.rateType = draft.rateType
   const providerName = draft.providerName?.trim()
   if (providerName) payload.providerName = providerName
   const regularPaymentAmount = draft.regularPaymentAmount?.trim()
@@ -64,8 +73,17 @@ export function buildLoanCreatePayload(draft: LoanCreateDraft): LoanCreateResult
     if (percent >= 0 && percent <= 100) payload.annualInterestRateBps = percentToBasisPoints(percent)
     else invalidFields.add('annualInterestRateBps')
   }
+  const day = draft.paymentDayOfMonth?.trim()
+  if (day) {
+    if (validPaymentDay(day)) payload.paymentDayOfMonth = Number(day)
+    else invalidFields.add('paymentDayOfMonth')
+  }
   const termMonths = draft.termMonths?.trim()
-  if (termMonths) payload.termMonths = Number(termMonths)
+  if (termMonths) {
+    payload.termMonths = Number(termMonths)
+    const maturity = loanMaturityDate(payload.openingBalanceDate, payload.termMonths)
+    if (maturity) payload.maturityDate = maturity
+  }
   const notes = draft.notes?.trim()
   if (notes) payload.notes = notes
   if (draft.securedAssetKey != null) payload.securedAssetKey = draft.securedAssetKey

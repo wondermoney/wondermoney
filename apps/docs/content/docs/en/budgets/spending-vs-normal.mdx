@@ -7,7 +7,7 @@ The **Spending vs normal** report shows what you spent in one month, category by
 
 It is the full picture behind the [Spending vs normal insight](/en/docs/budgets/insights#spending-vs-normal) on your home. Both use the same calculation, so a category's change here matches its insight card for the same month. The insight shows at most three categories that deviate by 25% or more; the report shows every category you spent in.
 
-The report is on the **Reports** page, on the web and, from version 1.0.29, in the mobile app. The app lists the same categories and figures, without the chart, the colours or the links to the transactions.
+The report is on the **Reports** page, on the web and, from version 1.0.29, in the mobile app. The app lists the same categories and figures, without the chart. From version 1.0.31 it also shows the colours and opens the transactions behind an amount.
 
 ## Pick the month
 
@@ -23,7 +23,7 @@ The chart has one tile for each top-level category with spending in the month. A
 - **Red:** more than 50% above normal.
 - **Neutral with a dashed outline:** there is nothing to compare with (see [When there is no comparison](#when-there-is-no-comparison)).
 
-A tile with enough room shows the category and its change as a percentage, or a dash when there is no comparison. Point at a tile to see its **Spent**, **Normal** and **Change vs normal** under the chart. Select a tile to open the transactions behind it.
+A tile with enough room shows the category and its change as a percentage, or a dash when there is no comparison. Select a tile to open the transactions behind it. With a mouse, point at one to see its **Spent**, **Normal** and **Change vs normal** under the chart; the table has the same figures on any screen.
 
 ## Read the table
 
@@ -31,7 +31,7 @@ The table lists the same top-level categories, largest spending first, each foll
 
 - **Spent** is the spending in the month so far. Select the amount to open the transactions behind it.
 - **Normal** is the three-month average for the same days.
-- **Change vs normal** is how far **Spent** is from **Normal**, as a percentage. It is red from more than 15% above normal and green from 15% below.
+- **Change vs normal** is how far **Spent** is from **Normal**, as a percentage. It is red from more than 15% above normal and green from 15% below. From version 1.0.31, the mobile app also writes **Above normal** under a category more than 15% above it.
 
 A subcategory is compared with its own normal, not its parent's. A category with no spending in the month is not listed, even if it usually has some.
 
@@ -66,9 +66,9 @@ In the mobile app, **Change vs normal** says **No baseline** or, when the normal
 
 ## Filters
 
-On the **Reports** page, the **Accounts** and **Categories** filters and the [member filter](/en/docs/household/filter-by-member) narrow this report. The member filter keeps the spending attributed to that member, or to **Shared**, among the transactions you can see.
+On the **Reports** page, the **Accounts**, **Categories** and **Tags** filters and the [member filter](/en/docs/household/filter-by-member) narrow this report: the month's spending and the normal it is compared with. With several tags, a transaction counts when it has any of them; the mobile app has the tag filter from version 1.0.31. The member filter keeps the spending attributed to that member, or to **Shared**, among the transactions you can see.
 
-**Date range**, **Merchants**, **Tags**, **Currency**, **Include pending transactions** and **Include transfers** do not change it. The report keeps to the insight's definition so that the two always agree.
+**Date range**, **Merchants**, **Currency**, **Include pending transactions** and **Include transfers** do not change it. The report keeps to the insight's definition so that without filters the two always agree.
 
 This report has no CSV export.
 

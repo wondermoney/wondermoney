@@ -12,7 +12,7 @@ import { IRS_JOVEM_SOURCES } from "@/lib/calculators/irsJovem";
 import {
   HOME_PURCHASE_COSTS,
   HOME_PURCHASE_EXAMPLE,
-  PURCHASE_TAXES_TABLE,
+  PURCHASE_TAXES_TABLES,
   computeHomePurchaseCash,
 } from "@/lib/calculators/purchaseTaxes";
 import { SAVINGS_CERTIFICATES_BASE_RATE } from "@/lib/calculators/data/savingsCertificatesRate";
@@ -190,7 +190,7 @@ describe("cash at closing print summary", () => {
     if (!calculation.ok) throw new Error("example");
     const money = (value: number) => formatMoney(locale, value, { decimals: 2 });
 
-    expectFrame(node, locale, "toolPurchaseTaxes", [PURCHASE_TAXES_TABLE.reviewedOn, HOME_PURCHASE_COSTS.reviewedOn]);
+    expectFrame(node, locale, "toolPurchaseTaxes", [PURCHASE_TAXES_TABLES[HOME_PURCHASE_EXAMPLE.year].reviewedOn, HOME_PURCHASE_COSTS.reviewedOn]);
     expect(node.textContent).toContain(k("title"));
     expectRow(node, k("fields.price"), money(HOME_PURCHASE_EXAMPLE.price));
     expectRow(node, k("fields.downPayment"), money(HOME_PURCHASE_EXAMPLE.downPayment));
@@ -200,7 +200,8 @@ describe("cash at closing print summary", () => {
     expectRow(node, k("result.total"), money(calculation.result.totalFinanced));
     expectRow(node, k("result.imt"), money(calculation.result.imt));
     expectRow(node, k("result.cashTotal"), money(calculation.result.totalCash));
-    expect(sourceRows(node)).toEqual(purchaseTaxesSources(t).map(({ label, url }) => [label, url]));
+    // The summary prints the sources of the year of the deed it was worked out for.
+    expect(sourceRows(node)).toEqual(purchaseTaxesSources(t, [HOME_PURCHASE_EXAMPLE.year]).map(({ label, url }) => [label, url]));
   });
 
   it("drops the mortgage and the bank from a cash purchase", () => {
@@ -310,19 +311,19 @@ describe("rent update print summary", () => {
     if (!calculation.ok) throw new Error("example");
     const { result } = calculation;
     const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
-    const values = { period: k("periodUnits.monthly"), year: "2026" };
+    const values = { period: k("periodUnits.monthly"), year: "2027" };
 
     expectFrame(node, locale, "toolRentUpdate", [RENT_UPDATE_LIMITS_2026.reviewed]);
     expect(node.textContent).toContain(k("title"));
     expectRow(node, k("fields.rent"), formatMoney(locale, RENT_UPDATE_EXAMPLE.rent, { decimals: 2 }));
     expectRow(node, k("fields.periodicity"), k("periodicities.monthly"));
     expectRow(node, k("fields.mode"), k("modeOptions.single"));
-    expectRow(node, k("fields.year"), "2026");
+    expectRow(node, k("fields.year"), "2027");
     expectRow(node, k("fields.tenant"), k("tenantOptions.individual"));
     expectRow(node, k("fields.pre1990"), t("tools.printSummary.yes"));
     expectRow(node, k("fields.vpt"), formatMoney(locale, RENT_UPDATE_EXAMPLE.vpt, { decimals: 2 }));
     expectRow(node, t("tools.rentUpdate.result.newRent", values), money(result.newRentCents));
-    expectRow(node, t("tools.rentUpdate.result.coefficient", values), formatNumber(locale, 1.0224, 4));
+    expectRow(node, t("tools.rentUpdate.result.coefficient", values), formatNumber(locale, 1.0256, 4));
     expectRow(node, k("result.annualCost"), money(result.annualCostCents));
     expectRow(node, k("result.act"), result.applied[0].act);
     expect(node.textContent).toContain(k("result.rounding"));
@@ -332,6 +333,7 @@ describe("rent update print summary", () => {
 
   it("lists each coefficient applied when catching up on years without an update", () => {
     render(<RentUpdateCalculatorComp locale="en" />);
+    fireEvent.change(screen.getByLabelText("Year of the update"), { target: { value: "2026" } });
     fireEvent.change(screen.getByLabelText("Update"), { target: { value: "accumulated" } });
     fireEvent.change(screen.getByLabelText("Year of the last update"), { target: { value: "2023" } });
     const node = summary("toolRentUpdate");

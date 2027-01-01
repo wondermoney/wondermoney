@@ -4,7 +4,9 @@ import { CartesianChart, Line } from 'victory-native'
 
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
+import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
+import { roundHalfUp } from '@/lib/formatters/number-format'
 import { themeTokens, type Palette } from '@/theme/tokens'
 
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
@@ -27,7 +29,8 @@ export function PortfolioBenchmarkChart({ state, palette }: Pick<PortfolioPerfor
   const { t, i18n } = useTranslation()
   const comparison = state.status === 'loaded' ? state.data.benchmark : undefined
   const last = comparison?.points.filter((point) => point.portfolio !== null && point.benchmark !== null).at(-1)
-  const percent = (value: number) => new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1 }).format(value / 100)
+  // Rounded first, so a return too small to show has no sign.
+  const percent = (value: number) => formatPercentagePoints(roundHalfUp(value, 1), i18n.resolvedLanguage ?? i18n.language, { maximumFractionDigits: 1 })
   return (
     <Section title={t('portfolioDetail.benchmark.title')} variant="open">
       {comparison?.status === 'ready' && last ? (

@@ -22,7 +22,8 @@ export function classifyDeletePortfolioTransactionFailure(error: unknown): Delet
   return 'general'
 }
 
-export function useDeletePortfolioTransaction(portfolioId: number) {
+/** Deletes a trade of the portfolio it is in, which each call names: the household's list mixes several. */
+export function useDeletePortfolioTransaction() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useDeletePortfolioTransaction requires an authenticated runtime')
   const queryClient = useQueryClient()
@@ -30,7 +31,7 @@ export function useDeletePortfolioTransaction(portfolioId: number) {
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: (transactionId: number) => {
+    mutationFn: ({ portfolioId, transactionId }: { portfolioId: number; transactionId: number }) => {
       if (!isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
       return runtime.apiClient.write(createDeletePortfolioTransactionEndpoint(portfolioId, transactionId), {
         commit: () => {

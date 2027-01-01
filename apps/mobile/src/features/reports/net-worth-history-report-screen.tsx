@@ -5,6 +5,7 @@ import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { IncompleteMonthsNote } from '@/features/net-worth/incomplete-months-note'
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
 import { themeTokens } from '@/theme/tokens'
 
 import type { NetWorthHistoryReportViewModel } from './net-worth-history-report-view-model'
@@ -57,7 +58,7 @@ export function NetWorthHistoryReportBody({ state, currencyCode, exportState, on
   const money = (value: number) => formatMoney(value, { locale, currency: currencyCode })
   // The sign is added by hand: Hermes ignores `signDisplay` without throwing.
   const percent = (value: number) =>
-    (value > 0 ? '+' : value < 0 ? '-' : '') + new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(Math.abs(value) / 100)
+    (value > 0 ? '+' : value < 0 ? '-' : '') + formatNumber(Math.abs(value) / 100, locale, { style: 'percent', maximumFractionDigits: 1 })
   const title = t('reports.netWorthHistory.title')
 
   if (state.status === 'access-transition') return null

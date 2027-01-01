@@ -121,13 +121,48 @@ describe('loan screens', () => {
     expect(stale.getByRole('alert', { name: /previously loaded repayment history/ })).toBeOnTheScreen()
   })
 
-  it('shows the contract term and says when the payment no longer clears the loan by maturity', async () => {
-    const loan = mapLoan({ ...loanFixture, maturityDate: '2052-01-01T00:00:00.000Z', remainingTermMonthsEstimated: 382, termMonths: 360 }, new Date('2026-11-05T10:00:00.000Z'))
-    const view = await renderScreen(<LoanDetailScreen state={{ status: 'loaded', loan, history: { status: 'loaded', repayments: [] } }} onBack={jest.fn()} onRefresh={jest.fn()} />)
-    expect(view.getByText('Remaining term')).toBeOnTheScreen()
-    expect(view.getByText('302 months')).toBeOnTheScreen()
-    expect(view.queryByText('382 months')).not.toBeOnTheScreen()
-    expect(view.getByTestId('loan-payoff-beyond-contract')).toHaveTextContent(/382 months/)
+  describe('what the loan says about its payment', () => {
+    const now = new Date('2026-12-31T10:00:00.000Z')
+    const mortgage = { ...loanFixture, annualInterestRateBps: 392, maturityDate: '2052-01-01T00:00:00.000Z', outstandingPrincipal: 142_030, regularPaymentAmount: 600, remainingTermMonthsEstimated: 446, termMonths: 360 }
+    const show = async (loan: Partial<typeof loanFixture>) => {
+      const state = { status: 'loaded' as const, loan: mapLoan({ ...mortgage, ...loan }, 'unavailable', now), history: { status: 'loaded' as const, repayments: [] } }
+      const view = await renderScreen(<LoanDetailScreen state={state} onBack={jest.fn()} onRefresh={jest.fn()} />)
+      return { ...view, beyond: view.queryByTestId('loan-payoff-beyond-contract'), belowInterest: view.queryByTestId('loan-payment-below-interest') }
+    }
+
+    it('shows the contract term and says when the payment no longer clears the loan by maturity', async () => {
+      const view = await show({})
+      expect(view.getByText('Remaining term')).toBeOnTheScreen()
+      expect(view.getByText('301 months')).toBeOnTheScreen()
+      expect(view.queryByText('446 months')).not.toBeOnTheScreen()
+      expect(view.beyond).toHaveTextContent(/446 months/)
+      expect(view.belowInterest).toBeNull()
+    })
+
+    it('is quiet about a healthy loan, whose rounded payment can take two months longer', async () => {
+      const view = await show({ remainingTermMonthsEstimated: 303 })
+      expect(view.getByText('301 months')).toBeOnTheScreen()
+      expect(view.beyond).toBeNull()
+      expect(view.belowInterest).toBeNull()
+    })
+
+    it('counts a loan created here, without a maturity date, from its opening', async () => {
+      const view = await show({ maturityDate: null, openingBalanceDate: '2021-12-10T00:00:00.000Z', regularPaymentAmount: 650, remainingTermMonthsEstimated: 326 })
+      expect(view.getByText('Remaining term')).toBeOnTheScreen()
+      expect(view.getByText('300 months')).toBeOnTheScreen()
+      expect(view.beyond).toHaveTextContent(/326 months/)
+    })
+
+    it('does not warn about a closed loan', async () => {
+      const view = await show({ status: 'CLOSED' })
+      expect(view.beyond).toBeNull()
+    })
+
+    it('says that a payment below the interest does not pay the loan off', async () => {
+      const view = await show({ regularPaymentAmount: 463.96, remainingTermMonthsEstimated: null })
+      expect(view.belowInterest).toHaveTextContent("This payment doesn't cover the interest, so the loan isn't being paid off.")
+      expect(view.beyond).toBeNull()
+    })
   })
 
   it('names the asset the loan is secured against among its assumptions, and nothing when there is none', async () => {
@@ -137,6 +172,15 @@ describe('loan screens', () => {
     await view.unmount()
     const unlinked = await renderScreen(<LoanDetailScreen state={{ status: 'loaded', loan: mapLoan(loanFixture), history: { status: 'loaded', repayments: [] } }} onBack={jest.fn()} onRefresh={jest.fn()} />)
     expect(unlinked.queryByLabelText(/^Secured against,/)).not.toBeOnTheScreen()
+  })
+
+  it('omits empty savings on the ordinary payoff projection', async () => {
+    const view = await renderScreen(<LoanDetailScreen
+      state={{ status: 'loaded', loan: mapLoan(loanFixture), history: { status: 'loaded', repayments: [] },
+        projection: { status: 'loaded', projection: { paysOff: true, payoffDate: '2027-09-15', monthsSaved: 0, interestSaved: 0 } } }}
+      onBack={jest.fn()} onRefresh={jest.fn()} />)
+    expect(view.queryByText('Months saved')).not.toBeOnTheScreen()
+    expect(view.queryByText('Interest saved')).not.toBeOnTheScreen()
   })
 
   it('shows the projected payoff, months saved and interest saved', async () => {

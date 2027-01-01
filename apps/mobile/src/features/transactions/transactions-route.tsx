@@ -1,18 +1,19 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { effectiveMemberFilter, type AccountAttributionDto, type SpentByValue } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { RuleApplyOffer } from '@/features/rules/rule-apply-offer'
 import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
 import { RuleSuggestionPrompt } from '@/features/rules/rule-suggestion-prompt'
 import type { RuleDto, RuleSuggestionDto } from '@/features/rules/rules-contract'
 import { seedRuleFromSuggestion, seedRuleFromTransaction, type RuleEditorForm } from '@/features/rules/rules-view-model'
-import { toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
+import { effectiveTagFilter, toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
@@ -23,14 +24,17 @@ import { SplitWithGroupScreen } from '@/features/expense-groups/split-with-group
 import { useGroupAccess } from '@/features/expense-groups/use-group-access'
 import { useTranslation } from 'react-i18next'
 
+import { PairedEntryUndecided } from './paired-entry-choice'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionMatchScreen } from './transaction-match-screen'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
-import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft } from './transactions-contract'
-import { firstParam, focusParam, initialFilters, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
-import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
+import { transactionFilterParams, transferPreviewEndpoint, type TransactionFilters, type TransactionSplitLineRequest, type TransferEditDraft } from './transactions-contract'
+import { firstParam, focusParam, initialFilters, reportSource, REVIEW_FILTERS, transactionHref, type TransactionsRouteParams } from './transactions-link'
+import type { TransactionsReportSource } from './transactions-report-panel'
+import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, type EditAmountResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type TransferEditResult, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
+import { transferRefusalOf } from './transfer-refusal'
 import { useAnswerBankWait } from './use-answer-bank-wait'
 import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
@@ -38,6 +42,7 @@ import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transactions'
 import { useReturnVisit } from '@/features/net-worth/return-visit-provider'
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
+import { usePairedEntryQuestion } from './use-paired-entry-question'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
 import { useRemoveTransactionSplits, useSetTransactionSplits } from './use-transaction-splits'
 import { useTransactionTypeNames } from './use-transaction-types'
@@ -48,6 +53,11 @@ import { useTransferDestinations } from './use-transfer-destinations'
 /** One row, hidden ones included, with no date or filter: whether there is any transaction at all. */
 const ANY_TRANSACTION: TransactionFilters = { includeHidden: true, limit: 1 }
 
+/** Whether two filters ask the server for the same rows. */
+const sameFilters = (left: TransactionFilters, right: TransactionFilters) => (
+  JSON.stringify(transactionFilterParams(left)) === JSON.stringify(transactionFilterParams(right))
+)
+
 function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => void): ReviewResult {
   if (!(error instanceof ApiError)) return 'error'
   if (error.code === 'demo-forbidden') return 'demo'
@@ -56,14 +66,43 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'cancelled') return 'cancelled'
   if (error.code === 'network') return 'network'
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
+  // Nothing was changed: transfers are being matched.
+  if (error.code === 'http' && error.serverCode === 'transfer_matching_busy') return 'busy'
   // The transaction is shared in an expense group, whose shares are its split.
+  if (error.code === 'http' && error.serverCode === 'transfer_match_review') return 'ambiguous'
   if (error.code === 'http' && error.serverCode === 'transaction_in_expense_group') return 'in-group'
   // The bank changed its date since the row was loaded, or it is still yesterday for the server.
   if (error.code === 'http' && error.serverCode === 'transaction_date_too_far') return 'date-too-far'
   if (error.code === 'http' && error.serverCode === 'transaction_date_in_future') return 'date-in-future'
   // It was matched, or its account lost its bank, since the row was loaded.
   if (error.code === 'http' && error.serverCode === 'transaction_not_waiting') return 'not-waiting'
-  return 'error'
+  return transferRefusalOf(error) ?? 'error'
+}
+
+/** Why an edit of one transaction was refused, where trying again cannot help. */
+function classifyEdit(error: unknown, blockAccess: (state: 'mfa-required') => void): EditAmountResult {
+  if (error instanceof ApiError && error.code === 'http') {
+    switch (error.serverCode) {
+      case 'transaction_amount_above_original':
+        if (error.max !== undefined && error.currency !== undefined) return { max: error.max, currency: error.currency }
+        break
+      case 'transaction_has_loan_repayment': return 'loan-repayment'
+      case 'transaction_linked_in_own_currency': return 'linked'
+      // Converted to its account's currency, matched with the bank's, or deleted since the row was loaded.
+      case 'transaction_currency_mismatch':
+      case 'transaction_date_not_editable':
+      case 'not_found': return 'changed'
+    }
+  }
+  return classifyResult(error, blockAccess)
+}
+
+/** Why a split was not saved: the row was given another amount, or linked to a loan, since it was loaded. */
+function classifySplit(error: unknown, blockAccess: (state: 'mfa-required') => void): ReviewResult {
+  const code = error instanceof ApiError && error.code === 'http' ? error.serverCode : undefined
+  if (code === 'split_invalid') return 'split-invalid'
+  if (code === 'transaction_has_loan_repayment') return 'split-loan-repayment'
+  return classifyResult(error, blockAccess)
 }
 
 export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean }) {
@@ -73,11 +112,20 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   // range: an unreviewed row from last year must not be hidden by the list's 60-day default.
   const reviewOnly = !perAccount && firstParam(params.filter) === 'unreviewed'
   // Web opens both ledgers on the last 60 days (`subDays(new Date(), 60)`).
-  const [filters, setFilters] = useState<TransactionFilters>(() => initialFilters(params, reviewOnly))
+  // A report's figure opens the ledger on exactly the rows it counted.
+  const [openedFrom] = useState(() => perAccount || reviewOnly ? null : reportSource(params))
+  const [filters, setFilters] = useState<TransactionFilters>(() => openedFrom?.filters ?? initialFilters(params, reviewOnly))
   const members = useHouseholdMembers()
   // The member filter applies to the all-accounts ledger only, and never names someone who left.
   const memberFilter = perAccount ? null : effectiveMemberFilter(filters.memberKeys?.[0] ?? null, members)
-  const requestFilters = useMemo<TransactionFilters>(() => ({ ...filters, memberKeys: memberFilter === null ? undefined : [memberFilter] }), [filters, memberFilter])
+  const tagsQuery = useTags()
+  // Nor a tag that was deleted: it would match nothing, with no row to untick.
+  const knownTags = tagsQuery.isSuccess ? tagsQuery.data?.tags : undefined
+  const requestFilters = useMemo<TransactionFilters>(() => ({
+    ...filters,
+    memberKeys: memberFilter === null ? undefined : [memberFilter],
+    tagIds: effectiveTagFilter(filters.tagIds, knownTags),
+  }), [filters, knownTags, memberFilter])
   const query = useTransactions(requestFilters, perAccount ? accountId : null)
   // Whether the ledger holds any transaction at all, whatever its filters and dates: an empty list
   // is then a filter matching nothing, not a ledger with nothing recorded (web's first-run check).
@@ -94,7 +142,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const categoriesQuery = useCategories()
   const mutation = useTransactionBulkActions()
   const deletion = useDeleteTransactions()
-  const amountMutation = useEditTransactionAmount()
+  const pairedEntryQuestion = usePairedEntryQuestion()
+  const amountMutation = useEditTransactionAmount(pairedEntryQuestion.ask)
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
   const transferMutation = useEditTransactionTransfer()
@@ -107,19 +156,24 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
   const groupAccess = useGroupAccess()
+  const { access } = useHouseholdWriteAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
-  const tagsQuery = useTags()
   const tagsMutation = useSetTransactionTags()
   const createTag = useCreateTagForPicker()
-  const { blockAccess } = useProductRuntime()
+  const { blockAccess, runtime } = useProductRuntime()
   const aiHidden = useAiHiddenPreference()
   // A statement upload needs the server's file storage; without it no import is offered.
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
+  // Reading a receipt needs a vision model on the server.
+  const scanAvailable = useConfirmedFeature((features) => features.ai.ocr)
   const { t, i18n } = useTranslation()
   const router = useRouter()
   // "Create rule" from a row: the pre-filled form, then the saved rule's apply offer.
-  const [ruleSeed, setRuleSeed] = useState<RuleEditorForm | null>(null)
+  const [ruleSeed, setRuleSeedState] = useState<RuleEditorForm | null>(null)
+  /** The open editor as it is now, for a save that ends after its own editor was closed. */
+  const openRuleSeed = useRef<RuleEditorForm | null>(null)
+  const setRuleSeed = (seed: RuleEditorForm | null) => { openRuleSeed.current = seed; setRuleSeedState(seed) }
   const [savedRule, setSavedRule] = useState<RuleDto | null>(null)
   // A recategorization that repeats a pattern offers a rule; "Create rule" opens the editor seeded with it.
   const [ruleSuggestion, setRuleSuggestion] = useState<RuleSuggestionDto | null>(null)
@@ -181,6 +235,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       const outcome = await deletion.bulk.mutateAsync(selectionOf(scope))
       return { result: 'success', deletedCount: outcome.deletedTransactionIds.length, skippedIds: skippedBankSyncedIds(outcome) }
     } catch (error) {
+      if (error instanceof PairedEntryUndecided) return { result: 'dismissed' }
       return { result: classifyResult(error, blockAccess) }
     }
   }
@@ -190,26 +245,29 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       await deletion.single.mutateAsync(transactionId)
       return 'success'
     } catch (error) {
-      // 409: the bank sent the row, so it can be hidden but not deleted.
-      if (error instanceof ApiError && error.code === 'http' && error.status === 409) return 'bank-synced'
+      if (error instanceof PairedEntryUndecided) return 'dismissed'
+      // 409: the bank sent the row, so it can be hidden but not deleted. Any other reason names itself.
+      if (error instanceof ApiError && error.code === 'http' && error.status === 409 && error.serverCode !== 'transfer_matching_busy') return 'bank-synced'
       return classifyResult(error, blockAccess)
     }
   }
 
-  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string): Promise<ReviewResult> => {
+  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string | null, settlementCurrency?: string): Promise<EditAmountResult> => {
     try {
       await amountMutation.mutateAsync({ transactionId, updatedAmount, description, ...(transactionDate === undefined ? {} : { transactionDate }), ...(settlementCurrency === undefined ? {} : { settlementCurrency }) })
       return 'success'
     } catch (error) {
-      return classifyResult(error, blockAccess)
+      if (error instanceof PairedEntryUndecided) return 'dismissed'
+      return classifyEdit(error, blockAccess)
     }
   }
 
-  const runSetTransfer = async (draft: TransferEditDraft): Promise<ReviewResult> => {
+  const runSetTransfer = async (draft: TransferEditDraft): Promise<TransferEditResult> => {
     try {
       await transferMutation.mutateAsync(draft)
       return 'success'
     } catch (error) {
+      if (error instanceof PairedEntryUndecided) return 'dismissed'
       return classifyResult(error, blockAccess)
     }
   }
@@ -237,7 +295,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       await setSplits.mutateAsync({ transactionId, lines })
       return 'success'
     } catch (error) {
-      return classifyResult(error, blockAccess)
+      return classifySplit(error, blockAccess)
     }
   }
 
@@ -282,6 +340,25 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     ? categoryState.categories.flatMap((category) => [category, ...category.children]).map((category) => ({ id: category.id, name: category.name }))
     : []
 
+  const merchants = (requestFilters.merchantIds ?? []).flatMap((id) => {
+    const merchant = query.data?.transactions.find((row) => row.transactionMerchantKey?.transactionMerchantKey === id)?.transactionMerchantKey
+    return merchant ? [{ id, name: merchant.name }] : []
+  })
+  const source: TransactionsReportSource | null = openedFrom && {
+    report: openedFrom.report,
+    asCounted: sameFilters(requestFilters, openedFrom.filters),
+    totalAmount: query.data?.totalAmount ?? null,
+    completeness: query.data?.completeness ?? null,
+    merchants,
+  }
+  const goBack = () => {
+    if (openedFrom) {
+      // The report is still there underneath, as it was left; a link opened on its own has none.
+      if (router.canGoBack()) router.back()
+      else router.replace('/reports' as Href)
+    } else router.replace(perAccount && accountId ? `/accounts/${accountId}` : '/accounts')
+  }
+
   return <>
   <TransactionsScreen
     state={state}
@@ -300,10 +377,11 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     perAccount={perAccount}
     lead={perAccount ? undefined : lead}
     freshness={perAccount ? null : freshness}
-    onBack={() => perAccount && accountId ? router.replace(`/accounts/${accountId}`) : router.replace('/accounts')}
+    reportSource={source}
+    onBack={goBack}
     onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
-    onScanReceipt={aiHidden || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
+    onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
     onFiltersChange={setFilters}
     onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}
@@ -318,12 +396,14 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onSetTags={runSetTags}
     onCreateTag={createTag}
     onSetTransfer={runSetTransfer}
+    onPreviewTransfer={runtime ? (id, key) => runtime.apiClient.read(transferPreviewEndpoint(id, key)) : undefined}
     transferDestinations={transferDestinations}
     onOpenInstallmentPlan={(row) => {
       if (!row.installment) return
       router.push({ pathname: '/accounts/[accountId]/installments/[planId]', params: { accountId: String(row.accountId), planId: String(row.installment.installmentPlanKey) } })
     }}
-    onCreateRule={(row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
+    onOpenLoan={(loanKeys) => router.push(loanKeys.length === 1 ? { pathname: '/loans/[loanId]', params: { loanId: String(loanKeys[0]) } } : '/loans')}
+    onCreateRule={access !== 'allowed' ? undefined : (row) => setRuleSeed(seedRuleFromTransaction({ merchant: row.merchant, description: row.description, categoryId: row.categoryId }))}
     onSaveSplit={runSaveSplit}
     onRemoveSplit={runRemoveSplit}
     onMatchBank={setMatchRow}
@@ -361,10 +441,15 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       transaction={groupShareRow}
     />
   ) : null}
+  {pairedEntryQuestion.sheet}
   <RuleEditorSheet
-    categories={ruleCategories}
     onClose={() => setRuleSeed(null)}
-    onSaved={(rule) => { setRuleSeed(null); setSavedRule(rule) }}
+    onSaved={(rule) => {
+      // `ruleSeed` is the editor that sent the save: another one opened since stays as it is.
+      if (openRuleSeed.current !== null && openRuleSeed.current !== ruleSeed) return
+      setRuleSeed(null)
+      if (rule.active) setSavedRule(rule)
+    }}
     rule={null}
     seed={ruleSeed}
     visible={ruleSeed !== null}

@@ -77,13 +77,15 @@ export function SankeyReportBody({ state, currencyCode, exportState, onExport, o
         <Text tone="muted" variant="meta">{t('reports.sankey.mobileNotice')}</Text>
         <ReportTable
           columns={[
-            { key: 'source', label: t('reports.sankey.source') },
-            { key: 'target', label: t('reports.sankey.target') },
+            // At 360 dp there is just room for the longest word of each side ("Uncategorized", "Immobilienkredit")
+            // and an amount in five figures. With less, a word breaks in two.
+            { key: 'source', label: t('reports.sankey.source'), weight: 1.1 },
+            { key: 'target', label: t('reports.sankey.target'), weight: 1.26 },
             { key: 'value', label: t('reports.sankey.value'), align: 'right' },
           ]}
           rows={report.links.map((link) => {
-            const source = categoryName(link.sourceLabel, link.sourceIsSystem)
-            const target = categoryName(link.targetLabel, link.targetIsSystem)
+            const source = link.sourceIsOther ? t('reports.other') : categoryName(link.sourceLabel, link.sourceIsSystem)
+            const target = link.targetIsOther ? t('reports.other') : categoryName(link.targetLabel, link.targetIsSystem)
             return {
               key: link.key,
               accessibilityLabel: `${source} → ${target}, ${money(link.value)}`,

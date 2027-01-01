@@ -164,6 +164,10 @@ export function createAddGroupMemberEndpoint(groupId: number) {
   return writeEndpoint({ method: 'POST', path: `${base(groupId)}/members`, schema: z.object({ member: expenseGroupMemberSchema }) })
 }
 
+export function createUpdateGroupMemberEndpoint(groupId: number, memberId: number) {
+  return writeEndpoint({ method: 'PATCH', path: `${base(groupId)}/members/${pathId(memberId)}`, schema: z.object({ member: expenseGroupMemberSchema }) })
+}
+
 export function createRemoveGroupMemberEndpoint(groupId: number, memberId: number) {
   return writeEndpoint({ method: 'DELETE', path: `${base(groupId)}/members/${pathId(memberId)}`, schema: z.object({ expenseGroupMemberKey: positiveId }) })
 }
@@ -250,6 +254,24 @@ export function freezePerson(person: PersonDraft): MemberPayload {
   return Object.freeze(email ? { name, email: emailSchema.parse(email) } : { name })
 }
 
+export type UpdatePersonPayload = Readonly<{ name?: string; email?: string | null }>
+
+/**
+ * An "Edit person" draft as the `PATCH .../members/:id` body: only what changed, null when nothing
+ * did. An emptied email is removed. Someone of the household has their own sign-in, so only their
+ * name in the group can change.
+ */
+export function freezeUpdatePerson(person: Readonly<{ name: string; email: string | null; isHouseholdMember: boolean }>, draft: PersonDraft): UpdatePersonPayload | null {
+  const name = z.string().trim().min(1).max(MEMBER_NAME_MAX).parse(draft.name)
+  const typed = draft.email?.trim() ?? ''
+  const email = person.isHouseholdMember ? person.email : typed === '' ? null : typed === person.email ? typed : emailSchema.parse(typed)
+  const payload = {
+    ...(name !== person.name ? { name } : {}),
+    ...(email !== person.email ? { email } : {}),
+  }
+  return Object.keys(payload).length > 0 ? Object.freeze(payload) : null
+}
+
 /** Someone of the household, by their user key; the API uses their own name. */
 export function freezeHouseholdPerson(appuserKey: number): MemberPayload {
   return Object.freeze({ name: '', householdMemberId: positiveId.parse(appuserKey) })
@@ -301,6 +323,8 @@ export type ShareExpensePayload = Readonly<{
   paidByMemberId: number
   method: SplitMethod
   shares: readonly ShareLinePayload[]
+  /** The category every share goes in; left out, the API keeps the transaction's. */
+  categoryId?: number
 }>
 
 /** `POST .../shares`: the payer and each person's line, by method (amounts positive, as decimals). */
@@ -325,6 +349,7 @@ export function freezeShareExpense(draft: ShareExpensePayload): ShareExpensePayl
     paidByMemberId: pathId(draft.paidByMemberId),
     method: draft.method,
     shares: Object.freeze(shares),
+    ...(draft.categoryId === undefined ? {} : { categoryId: pathId(draft.categoryId) }),
   })
 }
 

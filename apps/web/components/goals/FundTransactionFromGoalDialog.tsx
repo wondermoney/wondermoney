@@ -29,9 +29,17 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  API_ERROR_CODE,
+  getApiAmountLimit,
+  getApiErrorCode,
+  isDemoReadOnlyError,
+  isSaveUnconfirmedError,
+} from "@/lib/api/errors";
+import type { Goal } from "@/lib/api/goals/types";
 import useFundGoalTransaction from "@/lib/api/goals/useFundGoalTransaction";
 import useGoals from "@/lib/api/goals/useGoals";
+import type { FundableAmount } from "@/lib/goals/fundable-amounts";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { parseLocaleNumber } from "@/lib/utils/number";
 
@@ -40,16 +48,29 @@ type FormValues = {
   amount: string;
 };
 
+/** The amount a goal can pay toward, in its own currency; undefined when the transaction has none in it. */
+function payableBy(
+  goal: Goal,
+  amounts: FundableAmount[],
+): FundableAmount | undefined {
+  const currency =
+    goal.currencyCode ??
+    (typeof goal.currencyKey === "object" ? goal.currencyKey.code : undefined);
+  return amounts.find(
+    ({ currencyCode }) =>
+      !currency || !currencyCode || currency === currencyCode,
+  );
+}
+
 export default function FundTransactionFromGoalDialog({
-  currencyCode,
+  amounts,
   isOpen,
-  maxAmount,
   onOpenChange,
   transactionKey,
 }: {
-  currencyCode?: string;
+  /** What the transaction can be paid with, by currency: a goal pays in its own. */
+  amounts: FundableAmount[];
   isOpen: boolean;
-  maxAmount: number;
   onOpenChange: (open: boolean) => void;
   transactionKey: number;
 }) {
@@ -59,20 +80,16 @@ export default function FundTransactionFromGoalDialog({
   const { data, error, isError, isPending, refetch } = useGoals(undefined, {
     enabled: isOpen,
   });
-  const goals = useMemo(
+  const openGoals = useMemo(
     () =>
-      (data?.goals ?? []).filter((goal) => {
-        const goalCurrency =
-          goal.currencyCode ??
-          (typeof goal.currencyKey === "object"
-            ? goal.currencyKey?.code
-            : undefined);
-        return (
-          (goal.status === "active" || goal.status === "paused") &&
-          (!goalCurrency || !currencyCode || goalCurrency === currencyCode)
-        );
-      }),
-    [currencyCode, data?.goals],
+      (data?.goals ?? []).filter(
+        (goal) => goal.status === "active" || goal.status === "paused",
+      ),
+    [data?.goals],
+  );
+  const goals = useMemo(
+    () => openGoals.filter((goal) => payableBy(goal, amounts)),
+    [amounts, openGoals],
   );
   const defaultGoalKey = useMemo(
     () =>
@@ -82,15 +99,18 @@ export default function FundTransactionFromGoalDialog({
   );
   const findGoal = (key: string) =>
     goals.find((goal) => String(goal.goalKey) === key);
-  const fundingLimit = (goalKey: string) =>
-    Math.max(
+  const payableOf = (goalKey: string) => {
+    const goal = findGoal(goalKey);
+    return (goal && payableBy(goal, amounts)) ?? amounts[0];
+  };
+  const fundingLimit = (goalKey: string) => {
+    const payable = payableOf(goalKey)?.maxAmount ?? 0;
+    return Math.max(
       0,
-      Math.min(
-        maxAmount,
-        findGoal(goalKey)?.summary?.availableAmount ?? maxAmount,
-      ),
+      Math.min(payable, findGoal(goalKey)?.summary?.availableAmount ?? payable),
     );
-  const formatLimit = (value: number) =>
+  };
+  const formatLimit = (value: number, currencyCode: string | undefined) =>
     formatGoalCurrency(
       roundDownToCurrency(value, currencyCode ?? ""),
       currencyCode,
@@ -110,6 +130,7 @@ export default function FundTransactionFromGoalDialog({
           }
           const amount = parseLocaleNumber(values.amount, locale);
           const limit = fundingLimit(values.goalKey);
+          const currencyCode = payableOf(values.goalKey)?.currencyCode;
           if (amount === null || amount <= 0) {
             ctx.addIssue({
               code: "custom",
@@ -121,7 +142,7 @@ export default function FundTransactionFromGoalDialog({
               code: "custom",
               path: ["amount"],
               message: t("goals.fund-transaction-amount-max", {
-                amount: formatLimit(limit),
+                amount: formatLimit(limit, currencyCode),
               }),
             });
           } else if (
@@ -145,7 +166,12 @@ export default function FundTransactionFromGoalDialog({
   const selectedGoalKey = findGoal(watchedGoalKey)?.goalKey;
   const mutation = useFundGoalTransaction(selectedGoalKey ?? 0);
   const limit = fundingLimit(watchedGoalKey);
-  const formattedMax = formatLimit(limit);
+  const currencyCode = payableOf(watchedGoalKey)?.currencyCode;
+  const formattedMax = formatLimit(limit, currencyCode);
+  const isLeftOut = goals.length < openGoals.length;
+  const currencies = new Intl.ListFormat(locale, { type: "disjunction" }).format(
+    amounts.flatMap((amount) => amount.currencyCode ?? []),
+  );
 
   useEffect(() => {
     if (!isOpen) form.reset();
@@ -172,10 +198,32 @@ export default function FundTransactionFromGoalDialog({
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),
           duration: 9000,
+        });
+        return;
+      }
+      const code = getApiErrorCode(error);
+      if (code === API_ERROR_CODE.GOAL_CURRENCY_NOT_PAYABLE) {
+        form.setError("goalKey", {
+          message: t("goals.fund-transaction-wrong-currency", {
+            currency: currencyCode ?? "",
+          }),
+        });
+        return;
+      }
+      const most = getApiAmountLimit(error);
+      if (code === API_ERROR_CODE.GOAL_FUNDING_EXCEEDS_TRANSACTION && most) {
+        form.setError("amount", {
+          message:
+            most.amount > 0
+              ? t("goals.fund-transaction-exceeds", {
+                  amount: formatLimit(most.amount, most.currency),
+                })
+              : t("goals.fund-transaction-nothing-left"),
         });
         return;
       }
@@ -204,7 +252,7 @@ export default function FundTransactionFromGoalDialog({
               error={error}
               onRetry={() => void refetch()}
             />
-          ) : goals.length === 0 ? (
+          ) : openGoals.length === 0 ? (
             <div className="bg-muted/30 text-muted-foreground rounded-md border p-4 text-sm">
               <p>{t("goals.fund-transaction-no-goals")}</p>
               <Link
@@ -238,10 +286,18 @@ export default function FundTransactionFromGoalDialog({
                         value={String(goal.goalKey)}
                       >
                         {goal.name}
+                        {amounts.length > 1 && goal.currencyCode
+                          ? ` · ${goal.currencyCode}`
+                          : null}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {isLeftOut ? (
+                  <p className="text-muted-foreground text-xs">
+                    {t("goals.fund-transaction-currencies", { currencies })}
+                  </p>
+                ) : null}
                 <FormMessage />
               </FormItem>
             )}
@@ -251,7 +307,12 @@ export default function FundTransactionFromGoalDialog({
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t("amount")}</FormLabel>
+                <FormLabel required>
+                  {t("amount")}
+                  {amounts.length > 1 && currencyCode
+                    ? ` (${currencyCode})`
+                    : null}
+                </FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -274,7 +335,7 @@ export default function FundTransactionFromGoalDialog({
                 form.formState.isSubmitting ||
                 mutation.isPending ||
                 isError ||
-                limit <= 0 ||
+                roundDownToCurrency(limit, currencyCode ?? "") <= 0 ||
                 !selectedGoalKey
               }
             >

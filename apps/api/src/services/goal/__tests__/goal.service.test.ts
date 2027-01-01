@@ -28,6 +28,7 @@ const em = {
   getTransactionContext: vi.fn(),
   isInTransaction: () => true,
   persist: vi.fn().mockReturnThis(),
+  populate: vi.fn(),
   transactional: vi.fn((cb) => Promise.resolve(cb(emManager))),
 };
 
@@ -279,7 +280,7 @@ describe('GoalService', () => {
   it('returns a goal summary from activities', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 500, occurredAt: new Date('2024-01-05T00:00:00.000Z'), type: GoalActivityType.ASSIGNED },
@@ -288,11 +289,12 @@ describe('GoalService', () => {
 
     const result = await service.getGoal({ appuserKey: 11, goalKey: 1, now: new Date('2024-01-31T00:00:00.000Z'), tenantKey: 22 });
 
-    expect(result.goal).toMatchObject({ currencyCode: undefined, goalKey: 1, name: 'Trip' });
+    expect(result.goal).toMatchObject({ currencyCode: 'EUR', goalKey: 1, name: 'Trip' });
     expect(result.summary).toEqual(buildGoalSummary({
       assignedThisMonth: 500,
       availableAmount: 400,
       contributedThisMonth: 500,
+      currency: 'EUR',
       monthlyContributionTarget: null,
       now: new Date('2024-01-31T00:00:00.000Z'),
       paused: false,
@@ -308,6 +310,7 @@ describe('GoalService', () => {
       assignedThisMonth: 10,
       availableAmount: 200,
       contributedThisMonth: 10,
+      currency: 'EUR',
       monthlyContributionTarget: 75,
       now: new Date('2024-01-31T00:00:00.000Z'),
       paused: false,
@@ -387,7 +390,7 @@ describe('GoalService', () => {
   it('counts spentAmount historically across months and fundedHistorically reflects all-time spend', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 25, occurredAt: new Date('2023-12-31T23:59:59.000Z'), type: GoalActivityType.SPENT_FROM_GOAL },
@@ -404,7 +407,7 @@ describe('GoalService', () => {
   it('needs nothing more once a month\'s assignments add up to the monthly target', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    em.findOne.mockResolvedValue(Object.assign(new Goal(), { goalKey: 1, monthlyContributionTarget: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 }));
+    em.findOne.mockResolvedValue(Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, monthlyContributionTarget: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 }));
     // Added as floats these make 0.9999999999999999.
     em.find.mockResolvedValue([0.7, 0.2, 0.1].map((amount) => ({ amount, occurredAt: new Date('2024-01-10T00:00:00.000Z'), type: GoalActivityType.ASSIGNED })));
 
@@ -416,7 +419,7 @@ describe('GoalService', () => {
   it('derives balance from all goal money activity types', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 100, occurredAt: new Date('2024-01-05T00:00:00.000Z'), type: GoalActivityType.MOVED_IN },
@@ -456,7 +459,7 @@ describe('GoalService', () => {
     em.flush.mockResolvedValue(undefined);
     em.flush.mockResolvedValue(undefined);
 
-    const result = await service.assignMoneyToGoal({ amount: 125.5, appuserKey: 11, currencyKey: 33, goalKey: 1, note: 'auto save', tenantKey: 22 });
+    const result = await service.assignMoneyToGoal({ amount: 125.5, appuserKey: 11, goalKey: 1, note: 'auto save', tenantKey: 22 });
 
     expect(result.summary.availableAmount).toBe(125.5);
     expect(em.persist.mock.calls[0]?.[0][1].type).toBe(GoalActivityType.ASSIGNED);
@@ -519,9 +522,9 @@ describe('GoalService', () => {
     const context = { appuserKey: 11, tenantKey: 22 };
 
     await expect(service.getAvailableToAssignSummary(context)).resolves.toMatchObject({ availableToAssign: 3503.16 });
-    await expect(service.assignMoneyToGoal({ ...context, amount: 3503.17, currencyKey: 33, goalKey: 1 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.assignMoneyToGoal({ ...context, amount: 3503.17, goalKey: 1 })).rejects.toBeInstanceOf(BadRequestError);
     // The pool itself stays the limit, so none of it is out of reach.
-    await expect(service.assignMoneyToGoal({ ...context, amount: 3503.1668, currencyKey: 33, goalKey: 1 })).resolves.toBeDefined();
+    await expect(service.assignMoneyToGoal({ ...context, amount: 3503.1668, goalKey: 1 })).resolves.toBeDefined();
   });
 
   it('rejects assigning more than the available-to-assign ceiling', async () => {
@@ -534,7 +537,7 @@ describe('GoalService', () => {
       return [];
     });
 
-    await expect(service.assignMoneyToGoal({ amount: 100, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.assignMoneyToGoal({ amount: 100, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
     expect(em.persist).not.toHaveBeenCalled();
   });
 
@@ -546,7 +549,7 @@ describe('GoalService', () => {
     em.find.mockImplementation((Entity) => (Entity === Account ? [eurAccount({ appuserCurrencyBalance: 100 })] : []));
     em.flush.mockResolvedValue(undefined);
 
-    const result = await service.assignMoneyToGoal({ amount: 100, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 });
+    const result = await service.assignMoneyToGoal({ amount: 100, appuserKey: 11, goalKey: 1, tenantKey: 22 });
 
     expect(result.summary.availableAmount).toBe(100);
   });
@@ -562,21 +565,21 @@ describe('GoalService', () => {
       return [];
     });
 
-    await expect(service.assignMoneyToGoal({ amount: 41, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.assignMoneyToGoal({ amount: 41, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects non-positive assign amounts', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
     em.findOne.mockResolvedValue(Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 }));
-    await expect(service.assignMoneyToGoal({ amount: 0, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.assignMoneyToGoal({ amount: 0, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects assign amounts that normalize to zero', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
     em.findOne.mockResolvedValue(Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 }));
-    await expect(service.assignMoneyToGoal({ amount: 0.00004, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.assignMoneyToGoal({ amount: 0.00004, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('moves money out of a goal and decreases available balance', async () => {
@@ -588,7 +591,7 @@ describe('GoalService', () => {
     em.flush.mockResolvedValue(undefined);
     em.flush.mockResolvedValue(undefined);
 
-    const result = await service.moveMoneyOutOfGoal({ amount: 50, appuserKey: 11, currencyKey: 33, goalKey: 1, note: 'spent', tenantKey: 22 });
+    const result = await service.moveMoneyOutOfGoal({ amount: 50, appuserKey: 11, goalKey: 1, note: 'spent', tenantKey: 22 });
 
     expect(result.summary.availableAmount).toBe(150);
     expect(em.persist.mock.calls[0]?.[0][1].type).toBe(GoalActivityType.MOVED_OUT);
@@ -601,14 +604,14 @@ describe('GoalService', () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
     em.findOne.mockResolvedValue(Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE }));
-    await expect(service.moveMoneyOutOfGoal({ amount: -1, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.moveMoneyOutOfGoal({ amount: -1, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects move-out amounts that normalize to zero', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
     em.findOne.mockResolvedValue(Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE }));
-    await expect(service.moveMoneyOutOfGoal({ amount: 0.00004, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.moveMoneyOutOfGoal({ amount: 0.00004, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects moving out more than available', async () => {
@@ -617,7 +620,7 @@ describe('GoalService', () => {
     em.findOne.mockResolvedValue(Object.assign(new Goal(), { goalKey: 1, status: GoalStatus.ACTIVE }));
     em.find.mockResolvedValue([{ amount: 10, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }]);
 
-    await expect(service.moveMoneyOutOfGoal({ amount: 15, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.moveMoneyOutOfGoal({ amount: 15, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('keeps balance non-negative with fixed-scale comparison', async () => {
@@ -627,7 +630,7 @@ describe('GoalService', () => {
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([{ amount: 0.3, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }]);
 
-    await expect(service.moveMoneyOutOfGoal({ amount: 0.3001, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.moveMoneyOutOfGoal({ amount: 0.3001, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects raw overdraw before rounding amount down', async () => {
@@ -637,7 +640,7 @@ describe('GoalService', () => {
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([{ amount: 0.3, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }]);
 
-    await expect(service.moveMoneyOutOfGoal({ amount: 0.30004, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.moveMoneyOutOfGoal({ amount: 0.30004, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('funds a full transaction expense from goal balance', async () => {
@@ -665,23 +668,6 @@ describe('GoalService', () => {
     expect(transactionLookup?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
   });
 
-  it('rejects funding a transaction whose booked currency differs from the goal currency', async () => {
-    const { GoalService } = await import('../goal.service');
-    const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE });
-    const transaction = Object.assign(new Transaction(), {
-      appuserCurrencyKey: { currencyKey: 44 },
-      appuserSettlementAmount: -50,
-      settlementCurrencyKey: goal.currencyKey,
-      transactionKey: 7,
-    });
-    em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
-    em.find.mockImplementation((Entity) => (Entity === GoalActivity ? [{ amount: 100, type: GoalActivityType.ASSIGNED }] : []));
-
-    await expect(service.fundTransactionFromGoal({ amount: 50, appuserKey: 11, goalKey: 1, tenantKey: 22, transactionKey: 7 })).rejects.toThrow('Currency must match goal currency');
-    expect(em.persist).not.toHaveBeenCalled();
-  });
-
   it('funds a transaction partially and enforces remaining amount', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
@@ -689,7 +675,7 @@ describe('GoalService', () => {
     const transaction = Object.assign(new Transaction(), { appuserSettlementAmount: -50, settlementAmount: -50, transactionKey: 7 });
     em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
     em.find.mockImplementation((Entity) => {
-      if (Entity === GoalTransactionFunding) return [{ amount: 20, reversedAt: undefined }];
+      if (Entity === GoalTransactionFunding) return [{ amount: 20, currencyKey: goal.currencyKey, reversedAt: undefined }];
       if (Entity === GoalActivity) return [{ amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }];
       return [];
     });
@@ -752,7 +738,7 @@ describe('GoalService', () => {
     const transaction = Object.assign(new Transaction(), { appuserSettlementAmount: -50, settlementAmount: -50, transactionKey: 7 });
     em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
     em.find.mockImplementation((Entity) => {
-      if (Entity === GoalTransactionFunding) return [{ amount: 40, reversedAt: undefined }];
+      if (Entity === GoalTransactionFunding) return [{ amount: 40, currencyKey: goal.currencyKey, reversedAt: undefined }];
       if (Entity === GoalActivity) return [{ amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }];
       return [];
     });
@@ -773,7 +759,7 @@ describe('GoalService', () => {
       return null;
     });
     em.find.mockImplementation((Entity) => {
-      if (Entity === GoalTransactionFunding) return [{ amount: 20, goalKey: otherGoal, reversedAt: undefined }];
+      if (Entity === GoalTransactionFunding) return [{ amount: 20, currencyKey: goal.currencyKey, goalKey: otherGoal, reversedAt: undefined }];
       if (Entity === GoalActivity) return [{ amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED }];
       return [];
     });
@@ -836,7 +822,7 @@ describe('GoalService', () => {
   it('nets undone spend out of summary spentAmount and restores availableAmount', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { code: 'EUR' }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
     em.find.mockResolvedValue([
       { amount: 100, occurredAt: new Date('2024-01-01T00:00:00.000Z'), type: GoalActivityType.ASSIGNED },
@@ -879,26 +865,17 @@ describe('GoalService', () => {
     em.flush.mockResolvedValue(undefined);
     em.flush.mockResolvedValue(undefined);
 
-    await service.assignMoneyToGoal({ amount: 10, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 });
+    await service.assignMoneyToGoal({ amount: 10, appuserKey: 11, goalKey: 1, tenantKey: 22 });
 
     expect(em.persist.mock.calls[0]?.[0][1].sourceKey).toBeUndefined();
     expect(em.persist.mock.calls[0]?.[0][1].sourceType).toBeUndefined();
-  });
-
-  it('rejects mismatched activity currency', async () => {
-    const { GoalService } = await import('../goal.service');
-    const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
-    em.findOne.mockResolvedValue(goal);
-    em.find.mockResolvedValue([]);
-    await expect(service.assignMoneyToGoal({ amount: 10, appuserKey: 11, currencyKey: 99, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects mutating archived goals', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
     em.findOne.mockResolvedValue(Object.assign(new Goal(), { goalKey: 1, status: GoalStatus.ARCHIVED }));
-    await expect(service.assignMoneyToGoal({ amount: 1, appuserKey: 11, currencyKey: 33, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
+    await expect(service.assignMoneyToGoal({ amount: 1, appuserKey: 11, goalKey: 1, tenantKey: 22 })).rejects.toBeInstanceOf(BadRequestError);
   });
 
   it('rejects mutating completed goals', async () => {

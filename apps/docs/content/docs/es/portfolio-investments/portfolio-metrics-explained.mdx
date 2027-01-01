@@ -118,8 +118,8 @@ El beneficio o la pérdida que se fija cuando vendes o cierras de otro modo una 
 ### Dónde aparece
 - En el resumen de la cartera, como total de la cartera o de todas las carteras.
 - En **Ganancia realizada**, en los detalles de una posición, en la aplicación móvil: todo lo que esa posición ha realizado hasta ahora.
-- En la sección **Ganancias realizadas**, en la web, que lista cada venta con su fecha, cantidad, importe de la venta, coste de adquisición, ganancia realizada y la fecha de la compra más antigua de la que vendió (en cartera desde). Fíltrala por año y descarga la lista que ves como archivo CSV.
-- En **Posiciones cerradas**, en la web: activos que has vendido por completo, con el resultado de toda su vida, para que sigan visibles cuando salen de las posiciones.
+- En la sección **Ganancias realizadas**, en la web y, desde la versión 1.0.31, en la app móvil, que lista cada venta con su fecha, cantidad, importe de la venta, coste de adquisición, ganancia realizada y la fecha de la compra más antigua de la que vendió (en cartera desde). Fíltrala por año. Selecciona el icono de exportación para descargar la lista que ves como archivo CSV, o para compartirla desde la app móvil.
+- En **Posiciones cerradas**, en la web y, desde la versión 1.0.31, en la app móvil: activos que has vendido por completo, con el resultado de toda su vida, para que sigan visibles cuando salen de las posiciones.
 
 ### Cómo interpretarlo
 Úsalo para ver qué se ha fijado ya con las operaciones completadas. Las ventas de un año suman el total de ese año, y todos los años juntos suman las ganancias realizadas de la cartera. Cada venta cuenta en el año natural que ves en la lista de operaciones. Una operación con hora usa tu zona horaria. Una operación con solo una fecha conserva esa fecha en cualquier lugar.
@@ -132,6 +132,11 @@ Las ventas, las ventas parciales, las comisiones, los desdoblamientos de accione
 
 ### Moneda
 Los importes se muestran en tu moneda. El importe de una venta se convierte al tipo de cambio del día de la venta, y el coste que liberó al tipo del día de cada compra, así que la ganancia incluye la variación del tipo de cambio mientras mantuviste la posición. La sección de ganancias realizadas, los detalles de una posición y el resumen de la cartera usan esta regla. Una venta sin tipo para su día, o que vendió de una compra sin tipo, aparece en su propia moneda y queda fuera de los totales, con una nota que lo indica.
+
+### Archivo para revisión fiscal en Portugal
+Si pagas impuestos en Portugal, la app web puede pasar las ventas de un año a la [calculadora de impuesto sobre acciones y ETF](https://wonder.money/es/tools/calculadora-plusvalias-acciones-etf-portugal). En **Ganancias realizadas**, selecciona 2026 o 2027 y después **Descargar ventas para revisión fiscal**, debajo de la lista. El archivo tiene un solo año y de 1 a 500 ventas, todas con coste conocido. Abre la calculadora y elige allí el archivo. La app móvil no lo ofrece.
+
+Los importes son los de la contabilidad de tu cartera, no valores fiscales. Comprueba en cada venta el lote de compra, las fechas, las comisiones y la conversión a euros antes de usarla. El archivo contiene datos financieros privados, así que no lo compartas.
 
 ### Malentendido habitual
 Las ganancias o pérdidas realizadas son independientes de las no realizadas. WonderMoney muestra lo que ganó cada venta según el método de coste de la cartera; no aplica normas fiscales de cada país, como las de *wash sale*, y no es una declaración de impuestos.
@@ -330,9 +335,9 @@ La sección **Dividendos** está en la página Carteras, para todas tus carteras
 La sección solo cuenta transacciones de dividendos, por los importes registrados. No obtiene los dividendos que pagó un valor, y no estima ingresos futuros.
 
 ### Próximos dividendos
-La sección **Próximamente** está en la página Carteras, en la web. Lista el ticker y la fecha ex-dividendo de los dividendos anunciados para los valores que tienes, en los próximos 120 días, del más cercano al más lejano, hasta diez entradas. Sigue el filtro por miembro.
+La sección **Próximamente** está en la página Carteras, en la web y, desde la versión 1.0.31, en la app móvil. Lista el ticker y la fecha ex-dividendo de los dividendos anunciados para los valores que tienes, en los próximos 120 días, del más cercano al más lejano, hasta diez entradas. Sigue el filtro por miembro.
 
-Las fechas vienen del proveedor de datos de mercado del servidor. Un dividendo que todavía no se ha anunciado no aparece, no se muestra ningún importe, y no se añade nada a tus transacciones cuando llega la fecha.
+Las fechas vienen del proveedor de datos de mercado del servidor. Un dividendo que todavía no se ha anunciado no aparece, no se muestra ningún importe, y no se añade nada a tus transacciones cuando llega la fecha. En un servidor cuyo proveedor no tiene dividendos, la sección dice que los datos de mercado no están disponibles, en vez de decir que no hay ninguno. Cuando el proveedor no responde, la sección dice que no se pudieron cargar las fechas, o comprobar algunas posiciones, y permite intentarlo de nuevo.
 
 ### Malentendido habitual
 Los ingresos no son lo mismo que el beneficio por movimiento del precio.

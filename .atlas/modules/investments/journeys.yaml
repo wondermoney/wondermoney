@@ -1,9 +1,11 @@
 investments:
   title: Trace portfolio performance to trades
-  fixture: owner
+  fixture: sales
   screens:
     - portfolio
     - portfolio-detail
+    - realized-gains
+    - closed-positions
     - portfolio-transactions
     - all-trades
   flows:
@@ -19,6 +21,27 @@ investments:
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/activity.tsx
     - apps/web/app/[locale]/(full-layout)/portfolio/transactions/page.tsx
     - apps/mobile/src/app/(app)/portfolio/activity.tsx
+upcoming-dividends:
+  title: See upcoming dividends after a failed and a partial lookup
+  fixture: dividends
+  precondition: Fresh stack or reset. Each retry finds more dividends, and what was found stays found.
+  screens:
+    - upcoming-failed
+    - upcoming-partial
+    - upcoming-complete
+  flows:
+    web: upcoming-dividends-web
+  sources:
+    - scripts/qa/fixtures/dividends.mjs
+    - scripts/qa/fixtures/dividends-preload.mjs
+    - apps/api/src/controller/portfolio.ts
+    - packages/shared/lib/portfolio-figures
+    - apps/web/components/portfolio/PortfolioCalendar.tsx
+    - apps/web/lib/api/portfolio/usePortfolioCalendar.ts
+    - apps/web/app/[locale]/(full-layout)/portfolio/page.tsx
+    - apps/mobile/src/features/portfolios/upcoming-dividends-section.tsx
+    - apps/mobile/src/features/portfolios/portfolios-screen.tsx
+    - apps/mobile/src/app/(app)/(tabs)/portfolio.tsx
 trade:
   title: Inspect holdings and start recording a trade
   profiles:
@@ -79,8 +102,9 @@ native-portfolio:
   profiles:
     - ios
     - android
-  fixture: owner
+  fixture: sales
   screens:
+    - portfolio-target
     - holding-detail
     - portfolio-settings
     - portfolio-new
@@ -88,8 +112,10 @@ native-portfolio:
     - trade-create
   sources:
     - apps/mobile/src/features/portfolios
+    - apps/mobile/src/app/(app)/portfolio/[portfolioId].tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/holding/[assetId].tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/settings.tsx
     - apps/mobile/src/app/(app)/portfolio/create.tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/import.tsx
     - apps/mobile/src/app/(app)/portfolio/[portfolioId]/transaction-create.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts

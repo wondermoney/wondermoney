@@ -1,35 +1,38 @@
 name: plan-web
 title: Read the annual plan and its monthly breakdown
 steps:
-- on: app
-  open: /en/budgets
-  do:
-  - wait:
-      for: Household budget
-  - wait: { for: Create budget, timeout: 20000 }
-  - wait:
-      ms: 1400
-  screen: budgets
-  landmarks:
-  - Household budget
-  - Create budget
-- on: app
-  open: /en/budgets/2/2026
-  do:
-  - wait:
-      for: Yearly result planned
-  - wait:
-      ms: 1400
-  screen: budget-year
-  landmarks:
-  - Yearly result planned
-- on: app
-  open: /en/budgets/2/2026/12
-  do:
-  - wait:
-      for: Over plan
-  - wait:
-      ms: 1400
-  screen: budget-month
-  landmarks:
-  - Over plan
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Household budget, timeout: 30000 }
+      - wait: { for: Create budget, timeout: 20000 }
+      - wait: { ms: 1400 }
+    screen: budgets
+    landmarks: [Household budget, Create budget]
+  # The row opens the current month, and Year keeps its year.
+  - on: app
+    do:
+      - tap: Household budget
+      - wait: { for: Planned, timeout: 30000 }
+      - tap: Year
+      - wait: { for: Yearly result planned, timeout: 30000 }
+      - wait: { ms: 1400 }
+    screen: budget-year
+    landmarks: [Yearly result planned]
+  - on: app
+    do:
+      - scroll: { to: Planned income }
+      - wait: { for: { id: atlas-forecast-visible } }
+      - wait: { ms: 1400 }
+    screen: budget-forecast
+    landmarks: [Planned income, { id: atlas-forecast-visible }]
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Household budget, timeout: 30000 }
+      - wait: { ms: 1400 }
+      - tap: Household budget
+      - wait: { for: Add category, timeout: 30000 }
+      - wait: { ms: 1400 }
+    screen: budget-month
+    landmarks: [Add category, Planned]

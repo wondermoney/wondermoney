@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -23,7 +24,7 @@ import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
-import { Text } from '@/components/ui/text'
+import { Text, type TextProps } from '@/components/ui/text'
 import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
 import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
@@ -31,11 +32,13 @@ import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-in
 import { midPhrase } from '@/lib/formatters/mid-phrase'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
+import { useChangedSinceOpening, useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { useInspection, useInspectionViewport, type InspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
+import { formatNumber } from '@/lib/formatters/number-format'
 
 import type { RecurringDetectionResult, RecurringMetadataInput } from './recurring-contract'
 import { dayKey } from './recurring-calendar'
@@ -81,6 +84,8 @@ type Props = Readonly<{
   onDismiss?: (id: number) => Promise<RecurringActionResult>
   onRestore?: (id: number) => Promise<RecurringActionResult>
   onUpdate?: (id: number, metadata: RecurringMetadataInput) => Promise<RecurringActionResult>
+  /** Something in the open editor differs from the payment it opened with. */
+  onEditorDirtyChange?: (dirty: boolean) => void
   onAgendaMonthChange?: (month: string) => void
 }>
 
@@ -93,7 +98,7 @@ const isCurrency = (value: string | null | undefined): value is string => typeof
  * review, the next payments by date, the month's calendar and every recurring payment. "Scan
  * again" is the title row's one glyph.
  */
-export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onAgendaMonthChange }: Props) {
+export function RecurringScreen({ state, openReview = false, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onEditorDirtyChange, onAgendaMonthChange }: Props) {
   const { hidden } = usePrivacyMode()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -267,7 +272,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
                   scrollRef.current?.scrollTo({ y: reviewY.current, animated: false })
                 }
               }}>
-                <Section aside={new Intl.NumberFormat(locale).format(reviewRows.length)} title={t('recurring.needsReviewTitle')} variant="open">
+                <Section aside={formatNumber(reviewRows.length, locale)} title={t('recurring.needsReviewTitle')} variant="open">
                   <List>
                     {reviewRows.map((row, index) => {
                       const fallback = row.amount ?? row.averageAmount ?? row.lastAmount
@@ -339,7 +344,7 @@ export function RecurringScreen({ state, openReview = false, onRefresh, onAddAcc
       </View>
     </ScrollView>
     <ConfirmDismiss onCancel={() => setDismissRow(null)} onConfirm={async () => { if (!dismissRow || !onDismiss) return; const outcome = await onDismiss(dismissRow.id); if (outcome === 'success') setDismissRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'dismiss' && pending.id === dismissRow?.id} row={dismissRow} />
-    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onSave={async (metadata) => { if (!editRow || !onUpdate) return; const outcome = await onUpdate(editRow.id, metadata); if (outcome === 'success') setEditRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
+    <MetadataEditor categories={categories} categoriesUnavailable={categoriesUnavailable} onCancel={() => setEditRow(null)} onDirtyChange={onEditorDirtyChange} onSave={async (metadata) => { if (!editRow || !onUpdate) return; const outcome = await onUpdate(editRow.id, metadata); if (outcome === 'success') setEditRow(null); else if (outcome !== 'unknown') setResult(outcome) }} pending={pending?.kind === 'update' && pending.id === editRow?.id} row={editRow} />
     <ConfirmScan onCancel={() => setScanConfirm(false)} onConfirm={async () => { if (!onScan || scanLock.current) return; scanLock.current = true; setScanSubmitting(true); setResult(null); setScanResult(null); try { const outcome = await onScan(); setScanConfirm(false); if (typeof outcome === 'object') setScanResult(outcome.counts); else if (outcome !== 'unknown') setResult(outcome) } finally { scanLock.current = false; setScanSubmitting(false) } }} open={scanConfirm} pending={scanSubmitting || scanBusy} />
   </SafeAreaView>
 }
@@ -492,7 +497,7 @@ function RecurringLead({ summary, currency, locale, onReview, children }: { summ
         hitSlop={{ top: 24, bottom: 8, left: 8, right: 24 }}
         onPress={onReview}
       >
-        <Text style={onReview ? styles.underline : undefined} tone="warning" variant="amountLarge">{new Intl.NumberFormat(locale).format(summary.needsReviewCount)}</Text>
+        <Text style={onReview ? styles.underline : undefined} tone="warning" variant="amountLarge">{formatNumber(summary.needsReviewCount, locale)}</Text>
       </Pressable>
     </LeadStat>
   ) : null
@@ -598,19 +603,27 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
           <View accessible key={`${group.label}-${group.currency}`} style={styles.impactRow}>
             {group.mark ? <EntityMark icon={group.mark} /> : <EntityMark glyph="tag" />}
             <View style={styles.impactBody}>
-              <View style={styles.inline}>
-                <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{group.label}</Text>
+              <ImpactLine name={group.label} numberOfLines={1} variant="metaStrong">
                 <AmountRange currency={group.currency} locale={locale} max={group.max} min={group.min} size="amount" />
-              </View>
+              </ImpactLine>
               <ProgressBar height={6} track="border" value={share} />
-              <View style={styles.inline}>
-                <Text tone="muted" variant="label">{t('recurring.paymentCount', { count: group.count })}</Text>
-                <Text tone="muted" variant="label">{t('recurring.shareOfTotal', { percentage: new Intl.NumberFormat(locale).format(rounded) })}</Text>
-              </View>
+              <ImpactLine name={t('recurring.paymentCount', { count: group.count })} tone="muted" variant="label">
+                <Text tone="muted" variant="label">{t('recurring.shareOfTotal', { percentage: formatNumber(rounded, locale) })}</Text>
+              </ImpactLine>
             </View>
           </View>
         )
       })}
+    </View>
+  )
+}
+
+function ImpactLine({ name, children, ...text }: { name: string; children: React.ReactNode } & Pick<TextProps, 'numberOfLines' | 'tone'> & { variant: 'metaStrong' | 'label' }) {
+  const line = useFigureRow(name, text.variant)
+  return (
+    <View style={[styles.inline, line.row]}>
+      <Text {...text} style={line.name}>{name}</Text>
+      <View style={line.figure}>{children}</View>
     </View>
   )
 }
@@ -650,14 +663,14 @@ function ConfirmDismiss({ row, pending, onCancel, onConfirm }: { row: RecurringR
   )
 }
 
-function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
+function MetadataEditor({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel | null; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
   const palette = usePalette()
-  return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onSave={onSave} pending={pending} row={row} /></View> : null
+  return row ? <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: palette.background }]}><EditorForm categories={categories} categoriesUnavailable={categoriesUnavailable} key={row.id} onCancel={onCancel} onDirtyChange={onDirtyChange} onSave={onSave} pending={pending} row={row} /></View> : null
 }
 
 type Validation = Readonly<{ field: 'name' | 'amount' | 'range'; message: string }>
 
-function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel, onSave }: { row: RecurringRowViewModel; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
+function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel, onDirtyChange, onSave }: { row: RecurringRowViewModel; categories: readonly CategoryOption[]; categoriesUnavailable: boolean; pending: boolean; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void; onSave: (metadata: RecurringMetadataInput) => Promise<void> }) {
   const { t, i18n } = useTranslation()
   // Amounts are read in the app's language ("1.234,56" in pt and es).
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -672,6 +685,10 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const [max, setMax] = useState(() => inputOf(row.amountMax))
   const [categoryKey, setCategoryKey] = useState<number | null>(row.categoryId)
   const [validation, setValidation] = useState<Validation | null>(null)
+  const confirms = row.status === 'candidate'
+  const changed = useChangedSinceOpening([name, type, cadence, amountType, amount, min, max, categoryKey])
+  useReportDirty(changed, onDirtyChange)
+  const close = useDiscardOnClose({ dirty: changed, busy: pending, onClose: onCancel })
   const save = async () => {
     const number = (value: string) => value.trim() === '' ? null : parseNumberInput(value, locale) ?? Number.NaN
     const expectedAmount = amountType === 'fixed' ? number(amount) : null
@@ -681,21 +698,24 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     if ([expectedAmount, expectedAmountMin, expectedAmountMax].some((value) => value !== null && (!Number.isFinite(value) || value < 0))) { setValidation({ field: 'amount', message: t('recurring.validation.amount') }); return }
     if (amountType === 'variable' && expectedAmountMin !== null && expectedAmountMax !== null && expectedAmountMin > expectedAmountMax) { setValidation({ field: 'range', message: t('recurring.validation.range') }); return }
     setValidation(null)
-    // A type, cadence or amount type this build doesn't know ('unknown') is left out of the body
-    // rather than sent back, so saving a name or category change never overwrites it. An unknown
-    // amount type also leaves the amounts alone, since we can't tell which of them it uses.
-    await onSave({
-      displayName: name,
-      ...(type === 'unknown' ? {} : { type }),
-      ...(cadence === 'unknown' ? {} : { cadence }),
-      categoryKey,
-      ...(amountType === 'unknown' ? {} : {
-        amountType,
-        expectedAmount,
-        expectedAmountMin,
-        expectedAmountMax,
-      }),
-    })
+    // The row is the snapshot from when the editor opened. Leave other people's
+    // changes alone, and keep the amount type and its active amounts together.
+    const amountChanged = amountType !== row.amountType || (amountType === 'fixed'
+      ? expectedAmount !== row.amount
+      : expectedAmountMin !== row.amountMin || expectedAmountMax !== row.amountMax)
+    const changes: RecurringMetadataInput = {
+      ...(name !== row.name ? { displayName: name } : {}),
+      ...(type !== 'unknown' && type !== row.type ? { type } : {}),
+      ...(cadence !== 'unknown' && cadence !== row.cadence ? { cadence } : {}),
+      ...(categoryKey !== row.categoryId ? { categoryKey } : {}),
+      ...(amountType !== 'unknown' && amountChanged ? { amountType, expectedAmount, expectedAmountMin, expectedAmountMax } : {}),
+      ...(confirms ? { status: 'confirmed' } : {}),
+    }
+    if (Object.keys(changes).length === 0) {
+      onCancel()
+      return
+    }
+    await onSave(changes)
   }
   const categoryOptions = [{ value: 0, label: t('recurring.editor.noCategory') }, ...categories.map((category) => ({ value: category.id, label: translateCategoryName(category.name, t, category.isSystemCategory) }))]
   const currentCategory = categoryOptions.find((option) => option.value === (categoryKey ?? 0))?.label ?? row.categoryName ?? t('recurring.editor.noCategory')
@@ -708,7 +728,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
     <FormBar
       closeDisabled={pending}
       closeLabel={t('recurring.editor.cancel')}
-      onClose={onCancel}
+      onClose={() => void close()}
       onSave={() => void save()}
       saveDisabled={!name.trim()}
       saveLabel={t('recurring.editor.save')}
@@ -716,6 +736,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
       title={t('recurring.editor.title')}
     />
     <FormScrollView contentContainerStyle={styles.editor}>
+      {confirms ? <Text tone="muted" variant="meta">{t('recurring.editor.confirms')}</Text> : null}
       <FormGroup>
         <FormTextRow editable={!pending} error={errorFor('name')} label={t('recurring.editor.name')} maxLength={255} onChangeText={setName} value={name} />
         <FormSelectRow
@@ -787,7 +808,8 @@ const styles = StyleSheet.create({
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[3] },
   quietActions: { marginTop: themeTokens.spacing[1], marginBottom: -themeTokens.spacing[2], marginLeft: -themeTokens.spacing[3] },
   facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], marginTop: themeTokens.spacing[2] },
-  fact: { flexDirection: 'row', gap: themeTokens.spacing[1] },
+  // With large text the date goes under its label instead of off the screen.
+  fact: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', columnGap: themeTokens.spacing[1] },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
   shrink: { flexShrink: 1 },
   impact: { gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[2] },

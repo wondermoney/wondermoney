@@ -1,4 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
+import { transactionListKeys } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -67,9 +68,8 @@ export const buildCreateTransactionPayload = ({
 };
 
 const useCreateTransaction = () => {
-  return useMutation({
-    // Offline it fails at once: a paused request would be sent later, after the form is gone.
-    networkMode: "always",
+  return useAdditiveMutation({
+    lists: transactionListKeys,
     mutationFn: ({ accountId, ...request }: CreateTransactionRequest) =>
       api.post(
         `/v1/account/${accountId}/transaction`,

@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Autorisez WonderMoney à utiliser Face ID pour déverrouiller l’application.",
+    "NSCameraUsageDescription": "Autorisez WonderMoney à scanner un code de connexion et à photographier des reçus ou des documents.",
+    "NSPhotoLibraryUsageDescription": "Autorisez WonderMoney à accéder à vos photos pour choisir un reçu ou un document."
+  }
+}

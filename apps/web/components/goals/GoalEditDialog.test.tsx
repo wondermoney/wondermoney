@@ -126,3 +126,29 @@ test("leaves out a debt balance that was only passed through", async () => {
     expect(update).toHaveBeenCalledWith({ name: "New name" }),
   );
 });
+
+test("shows stored amounts in the currency's decimals, saves none it did not change and takes no more", async () => {
+  const user = userEvent.setup();
+  renderGoalEditor({
+    ...goal,
+    currencyCode: "EUR",
+    monthlyContributionTarget: 10.5678,
+    targetAmount: 100.1234,
+    targetDate: null,
+  });
+  const target = screen.getByDisplayValue("100.12");
+  expect(screen.getByDisplayValue("10.57")).toBeTruthy();
+
+  await user.clear(target);
+  await user.type(target, "200.123");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText(commonMessages["invalid-amount"]);
+  expect(update).not.toHaveBeenCalled();
+
+  await user.clear(target);
+  await user.type(target, "200.12");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith({ targetAmount: 200.12 }),
+  );
+});

@@ -1,13 +1,13 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
-import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
 import { mapGoals } from '@/features/goals/goals-view-model'
 import { useGoals } from '@/features/goals/use-goals'
-import { useHousehold } from '@/features/household/use-household'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { ApiError } from '@/lib/api/errors'
 
 import { BudgetMonthScreen, type BudgetMonthViewState } from './budget-month-screen'
+import { BudgetMoveProvider } from './budget-move'
 import { BudgetOverrunReview } from './budget-overrun-review'
 import { type BudgetCategoryWrite, parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
 import { adjacentBudgetPeriod, mapBudget, mapBudgetYear } from './budgets-view-model'
@@ -29,7 +29,8 @@ export function BudgetMonthRoute() {
   // read the year route makes (shared query key), so switching views reuses it.
   const yearQuery = useBudgetYear(budgetId, year)
   const goals = useGoals()
-  const isViewer = isHouseholdViewer(useHousehold().data)
+  const { roleConfirmed, readOnly } = useHouseholdMembers()
+  const canWrite = roleConfirmed && !readOnly
   const suggestionsQuery = useBudgetSuggestions(budgetId, year, month)
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
@@ -58,7 +59,7 @@ export function BudgetMonthRoute() {
     const next = adjacentBudgetPeriod(year, month, direction)
     router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(next.year), month: String(next.month) } })
   }
-  const yearTotals = yearQuery.data && year !== null ? mapBudgetYear(yearQuery.data.budget, t, year).totals : null
+  const yearBudget = yearQuery.data && year !== null ? mapBudgetYear({ ...yearQuery.data.budget, rolloverComplete: yearQuery.data.rolloverComplete }, t, year) : null
   const matchesMonth = suggestionsQuery.data?.targetMonth.year === year
     && suggestionsQuery.data?.targetMonth.month === month
     && suggestionsQuery.data?.currencyCode === query.data?.budget.currencyCode
@@ -69,11 +70,15 @@ export function BudgetMonthRoute() {
     if (budgetId === null || year === null || month === null) return
     await categoryMutation.mutateAsync({ budgetId, year, month, categoryId, value })
   }
-  return <BudgetMonthScreen
+  const completeBudget = (state.status === 'loaded' || state.status === 'refresh-error') && query.data?.completeness?.isComplete === true &&
+    query.data.completeness.currencyCode === state.budget.currencyCode && query.data.budget.budgetKey === budgetId &&
+    query.data.budget.year === year && query.data.budget.month === month ? state.budget : null
+  const reviewBudget = state.status === 'loaded' ? completeBudget : null
+  const screen = <BudgetMonthScreen
     state={state}
     pushOffer={(
       <FirstBudgetPushOffer budgetId={budgetId ?? undefined}>
-        {budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
+        {canWrite && budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
           <FirstBudgetReview
             budget={state.budget}
             suggestions={suggestions}
@@ -92,7 +97,8 @@ export function BudgetMonthRoute() {
         ) : null}
       </FirstBudgetPushOffer>
     )}
-    yearTotals={yearTotals}
+    yearTotals={yearBudget?.totals ?? null}
+    yearRolloverIncomplete={yearBudget?.rolloverIncomplete}
     completeness={query.data?.completeness}
     yearCompleteness={yearQuery.data?.completeness}
     goals={goals.data ? mapGoals(goals.data) : undefined}
@@ -100,27 +106,45 @@ export function BudgetMonthRoute() {
     onOpenGoals={() => router.push('/goals')}
     suggestions={suggestions}
     categoryPending={anyCategoryMutationPending}
-    onSaveCategory={saveCategory}
-    overrunReview={state.status === 'loaded' && !state.refreshing && query.data?.completeness?.isComplete === true &&
-      query.data.completeness.currencyCode === state.budget.currencyCode && query.data.budget.budgetKey === budgetId &&
-      query.data.budget.year === year && query.data.budget.month === month ? (
-        <BudgetOverrunReview budget={state.budget} pending={anyCategoryMutationPending} suggestions={suggestions} onSave={saveCategory} />
+    onSaveCategory={canWrite ? saveCategory : undefined}
+    overrunReview={reviewBudget && !query.isRefreshing ? (
+        <BudgetOverrunReview budget={reviewBudget} pending={anyCategoryMutationPending} suggestions={suggestions} onSave={saveCategory} />
       ) : null}
-    onRemoveCategory={async (categoryId, scope) => { if (budgetId === null || year === null || month === null) return; await categoryDeleteMutation.mutateAsync({ budgetId, categoryId, scope, year, month }) }}
-     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
+    onRemoveCategory={!canWrite ? undefined : async (categoryId, scope) => { if (budgetId === null || year === null || month === null) return; await categoryDeleteMutation.mutateAsync({ budgetId, categoryId, scope, year, month }) }}
+    onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
     onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch(), goals.refetch()]) }}
     onPrevious={() => navigate(-1)}
     onNext={() => navigate(1)}
-    onAddCategory={() => {
+    onAddCategory={!canWrite ? undefined : () => {
       if (budgetId === null || year === null || month === null) return
       router.push({ pathname: '/budgets/[budgetId]/categories/add', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })
     }}
-    onEdit={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } }) }}
-    onOpenIncome={isViewer ? undefined : (incomeId) => {
+    onEdit={!canWrite ? undefined : () => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } }) }}
+    onOpenIncome={!canWrite ? undefined : (incomeId) => {
       if (budgetId === null || year === null || month === null) return
       router.push({ pathname: '/budgets/[budgetId]/income', params: { budgetId: String(budgetId), year: String(year), month: String(month), ...(incomeId === null ? {} : { incomeId: String(incomeId) }) } })
     }}
+    accountsReadOnly={!canWrite}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     onViewYear={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]', params: { budgetId: String(budgetId), year: String(year) } }) }}
   />
+  // Always around the screen: a wrapper that comes and goes would remount it, and lose an open editor's amount.
+  return (
+    <BudgetMoveProvider
+      key={`${budgetId}.${year}.${month}`}
+      budget={completeBudget}
+      offered={canWrite && reviewBudget !== null}
+      pending={anyCategoryMutationPending || query.isRefreshing}
+      onReadAgain={async () => {
+        const { data, isError } = await query.refetch()
+        return data && !isError ? mapBudget(data.budget, t, { year: data.budget.year, month: data.budget.month }) : null
+      }}
+      onMove={async move => {
+        if (budgetId === null || year === null || month === null) return
+        await categoryMutation.mutateAsync({ budgetId, year, month, move })
+      }}
+    >
+      {screen}
+    </BudgetMoveProvider>
+  )
 }

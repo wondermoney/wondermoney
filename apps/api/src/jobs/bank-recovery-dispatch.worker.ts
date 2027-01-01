@@ -3,6 +3,7 @@ import type { BankRecoveryDelivery } from '@entity/BankRecoveryDelivery';
 import { BankRecoveryService } from '@service/bank-sync/bank-recovery.service';
 import { createWorkerEnqueueAdapter } from '@service/queue/enqueue';
 import type { PgBossSendAfterLike } from '@service/queue/pgboss-client';
+import { errorText } from '@utils/database-error';
 
 import { type BankRecoveryPayload, enqueueBankRecoveryAfter } from './bank-recovery.queue';
 
@@ -83,7 +84,7 @@ export async function dispatchDueBankRecovery(
       result.failed += 1;
       result.failures.push({
         deliveryKey: delivery.bankRecoveryDeliveryKey,
-        message: error instanceof Error ? error.message : 'Unknown queue transport failure',
+        message: errorText(error),
       });
     }
   }

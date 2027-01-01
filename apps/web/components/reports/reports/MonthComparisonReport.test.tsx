@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { monthKeyDateRange } from "@wondermoney/shared/report-transactions";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -12,7 +13,7 @@ import type {
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
-import { monthKeyDateRange, monthKeyOf, shiftMonthKey } from "../filters/MonthPicker";
+import { monthKeyOf, shiftMonthKey } from "../filters/MonthPicker";
 import { MonthComparisonReport } from "./MonthComparisonReport";
 
 const state = vi.hoisted(() => ({
@@ -108,6 +109,27 @@ test("the totals table shows both months and the change", () => {
   assert.match(income.textContent ?? "", /2,020\.00/);
   assert.match(income.textContent ?? "", /2,000\.00/);
   assert.match(income.textContent ?? "", /20\.00/);
+});
+
+test("the change of each total has its sign, in the ink of any other amount", () => {
+  state.response = respond(data);
+
+  renderReport();
+
+  const amount = (name: string, text: string) => {
+    const row = within(screen.getByTestId("month-comparison-report"))
+      .getAllByRole("row")
+      .find((candidate) => candidate.textContent?.startsWith(name));
+    assert.ok(row);
+    // The innermost element: the figure without its cell's label.
+    const figure = within(row).getAllByText((_, element) => element?.textContent === text).at(-1);
+    assert.ok(figure);
+    return figure;
+  };
+
+  assert.equal(amount("Expenses", "+€150.00").className, amount("Expenses", "€1,150.00").className);
+  assert.ok(amount("Income", "+€20.00"));
+  assert.ok(amount("Net", "\u2212€130.00"));
 });
 
 test("each category links to that month's transactions", () => {

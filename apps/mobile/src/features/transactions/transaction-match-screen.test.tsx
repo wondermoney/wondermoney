@@ -64,6 +64,11 @@ beforeEach(() => {
   mockWrite.mockReset().mockResolvedValue({ transactionKey: 7 })
 })
 
+it('names an entered transfer that has no text', async () => {
+  const { view } = await open(bank(), false, { description: null, transactionTypeKey: { name: 'TRANSFER_OUT' } })
+  expect(view.getByTestId('match-entered')).toHaveTextContent(/Outgoing transfer/)
+})
+
 it('shows both transactions and which date and amount stay, then matches them', async () => {
   const { onClose, view } = await open(bank())
   const text = renderedText(view.toJSON())

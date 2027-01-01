@@ -1,0 +1,15 @@
+name: recurring-correct
+title: Correct a recurring payment's details
+steps:
+  - on: app
+    open: /accounts/recurring
+    do:
+      - scroll: { to: { id: recurring-edit } }
+    screen: recurring-list
+    landmarks: [{ id: recurring-edit }]
+  - on: app
+    do:
+      - tap: { id: recurring-edit }
+      - wait: { for: Edit recurring details, timeout: 30000 }
+    screen: recurring-edit
+    landmarks: [Edit recurring details, Save changes]

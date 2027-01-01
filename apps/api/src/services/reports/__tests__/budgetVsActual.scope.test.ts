@@ -59,6 +59,17 @@ describe('budget vs actual transaction scope', () => {
     expect(result.data).toMatchObject([{ actual: 17, budgeted: 200 }]);
   });
 
+  it('leaves an adjustment out of the plan it compares with', async () => {
+    const { em, household, template } = await setUp();
+    template.rolloverEnabled = true;
+    template.adjustment = 400;
+    await em.flush();
+
+    const result = await getBudgetVsActualReport({ filters, tenant: household.tenant, user: household.appuser });
+
+    expect(result.data).toMatchObject([{ budgeted: 200 }]);
+  });
+
   it('uses the monthly plan for a quarterly allocation', async () => {
     const { category, em, household, range, template } = await setUp();
     template.amountBudgeted = 300;

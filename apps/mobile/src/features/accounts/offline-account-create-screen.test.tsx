@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { OfflineAccountCreateScreen, type OfflineAccountCreateScreenProps } from './offline-account-create-screen'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { touchHeight } from '@/test/touch-target'
 
 const currencies = [
@@ -12,8 +13,8 @@ const currencies = [
 ]
 const institutions = [{ accountFinancialInstitutionKey: 8, displayName: 'Bank One', logoUrl: null }]
 
-async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}) {
-  const i18n = await initMobileI18n('en')
+async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}, language = 'en') {
+  const i18n = await initMobileI18n(language)
   const props: OfflineAccountCreateScreenProps = {
     currencies,
     institutions,
@@ -36,19 +37,28 @@ describe('OfflineAccountCreateScreen', () => {
     expect(save()).toBeDisabled()
     await fireEvent.changeText(view.getByLabelText('Account name'), '   ')
     expect(view.getByText('Enter a name of 1-100 characters.')).toBeOnTheScreen()
-    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '-4')
-    expect(view.getByText('Enter a positive balance within the supported limit.')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '1.2.3')
+    expect(view.getByText('Enter a balance within the supported limit.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Account name'), 'Cash savings')
     expect(view.queryByText('Enter a name of 1-100 characters.')).not.toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '10')
-    expect(view.queryByText('Enter a positive balance within the supported limit.')).not.toBeOnTheScreen()
+    expect(view.queryByText('Enter a balance within the supported limit.')).not.toBeOnTheScreen()
     expect(save()).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: /^Currency/ }))
     await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
     expect(save()).toBeEnabled()
   })
 
-  it('requires explicit currency, positive balance, bounded trimmed name, and no account type', async () => {
+  it("names currencies in the reader's language, in the list and in the review", async () => {
+    const { view } = await setup({ currencies: serverCurrencies }, 'pt-PT')
+    await fireEvent.changeText(view.getByLabelText('Nome da conta'), 'Poupança')
+    await fireEvent.changeText(view.getByLabelText('Saldo inicial/atual'), '10')
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    await fireEvent.press(view.getByRole('button', { name: 'Rever conta' }))
+    expect(view.getByLabelText(`Moeda: ${name}`)).toBeOnTheScreen()
+  })
+
+  it('requires explicit currency, balance, bounded trimmed name, and no account type', async () => {
     const { view, props } = await setup()
     await fireEvent.changeText(view.getByLabelText('Account name'), '  Cash savings  ')
     await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '25,50')
@@ -66,6 +76,18 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
     expect(props.onConfirm).toHaveBeenCalledWith({ name: 'Cash savings', currentBalance: 25.5, currencyId: 152, financialInstitutionId: 8 })
     expect(Object.isFrozen((props.onConfirm as jest.Mock).mock.calls[0][0])).toBe(true)
+  })
+
+  it('adds a debt as a negative balance, whether or not it is the first account', async () => {
+    const { view, props } = await setup()
+    await fireEvent.changeText(view.getByLabelText('Account name'), 'Overdraft')
+    await fireEvent.press(view.getByRole('button', { name: /^Currency/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
+    expect(view.getByRole('button', { name: 'Review account' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '-120.40')
+    await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(props.onConfirm).toHaveBeenCalledWith({ name: 'Overdraft', currentBalance: -120.4, currencyId: 151 })
   })
 
   it('shows honest manual, transaction, and cross-currency context during explicit review', async () => {
@@ -184,3 +206,29 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
     expect(props.onConfirm).toHaveBeenCalledWith({ name: 'My account', currentBalance: -25.5, currencyId: 151 })
   })
+
+describe('what the account form reports as changed', () => {
+  it('is nothing for the name and currency it fills in, also when those defaults go away', async () => {
+    const onDirtyChange = jest.fn()
+    const { view, props } = await setup({ quickAdd: true, onDirtyChange })
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><OfflineAccountCreateScreen {...props} quickAdd={false} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenCalledWith(false)
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '10')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('is nothing once the account may be saved, nor in the empty form that follows', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await setup({ quickAdd: true, onDirtyChange, onConfirm: jest.fn().mockResolvedValue('unknown') })
+    await fireEvent.changeText(view.getByLabelText('Account name'), 'Savings')
+    await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Create another account' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Account name'), 'Savings')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+})

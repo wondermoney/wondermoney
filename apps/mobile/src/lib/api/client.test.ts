@@ -192,9 +192,8 @@ describe('API client', () => {
     expect(mockCaptureError).not.toHaveBeenCalled()
   })
 
-  it('sends only client-owned bearer auth plus operation metadata and exact signal', async () => {
+  it('sends only client-owned bearer auth plus operation metadata and a live signal', async () => {
     const scope = createSessionOperationScope()
-    const lease = scope.capture()
     const { client, transport } = setup(
       async () => ({ status: 200, body: { amount: '1' } }),
       recovery(),
@@ -206,11 +205,12 @@ describe('API client', () => {
       method: 'GET',
       path: '/safe-fixture',
       headers: { Authorization: 'Bearer token-0' },
-      signal: lease.signal,
+      signal: expect.any(AbortSignal),
       tokenGeneration: 0,
       authAttempt: 0,
     })
     expect(Object.keys(transport.request.mock.calls[0][0].headers)).toEqual(['Authorization'])
+    expect(transport.request.mock.calls[0][0].signal.aborted).toBe(false)
   })
 
   it.each([
@@ -282,7 +282,40 @@ describe('API client', () => {
     expect((error as Error).message).not.toContain('Merchant')
   })
 
-  it.each([['200', 200], ['many', undefined]])('reads the limit a 400 names from %s', async (sent, max) => {
+  const asked = { answers: 'keep,update', entryAmount: '100', entryCurrency: 'USD', paymentAmount: '-60.5', paymentCurrency: 'EUR', question: '0123456789abcdef0123456789abcdef', reason: 'currency', suggestedAmount: '65.25' }
+
+  it('keeps the question about the entry added with a transfer out of the message and the error\'s own fields', async () => {
+    const { client } = setup(async () => ({ status: 409, body: { code: 'transfer_decision_required', details: asked } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught) as ApiError
+    expect(error.pairedEntryQuestion).toEqual({ ...asked, answers: ['update', 'keep'], entryAmount: 100, paymentAmount: 60.5, suggestedAmount: 65.25 })
+    expect(`${error.message}${JSON.stringify(error)}${Object.keys(error).join()}`).not.toMatch(/65\.25|pairedEntryQuestion/)
+  })
+
+  it.each([
+    ['no details, as on undo', undefined],
+    ['no answer it knows', { ...asked, answers: 'split' }],
+    ['a malformed amount', { ...asked, entryAmount: 'many' }],
+    ['no name for the question', { ...asked, question: '' }],
+  ])('has no such question with %s', async (_case, details) => {
+    const { client } = setup(async () => ({ status: 409, body: { code: 'transfer_decision_required', ...(details && { details }) } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught) as ApiError
+    expect(error.serverCode).toBe('transfer_decision_required')
+    expect(error.pairedEntryQuestion).toBeUndefined()
+  })
+
+  it('leaves a reason from a newer server unsaid', async () => {
+    const { client } = setup(async () => ({ status: 409, body: { code: 'transfer_decision_required', details: { ...asked, reason: 'somethingNew' } } }))
+    await expect(client.read(okEndpoint)).rejects.toMatchObject({ pairedEntryQuestion: { reason: 'other' } })
+  })
+
+  it('keeps the most an amount can be, with its currency, out of a report of the error', async () => {
+    const { client } = setup(async () => ({ status: 400, body: { code: 'transaction_amount_above_original', details: { currency: 'EUR', max: '1234.56' } } }))
+    const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ max: 1234.56, currency: 'EUR' })
+    expect(Object.keys(error as object)).not.toEqual(expect.arrayContaining(['max', 'currency']))
+  })
+
+  it.each([['200', 200], ['many', undefined], ['-5', undefined]])('reads the limit a 400 names from %s', async (sent, max) => {
     const { client } = setup(async () => ({ status: 400, body: { code: 'rule_limit_reached', details: { max: sent } } }))
     const error = await client.read(okEndpoint).catch((caught: unknown) => caught)
     expect((error as ApiError).serverCode).toBe('rule_limit_reached')
@@ -364,7 +397,7 @@ describe('API client', () => {
     },
   )
 
-  it('parses a write before synchronously committing and passes the scope signal', async () => {
+  it('parses a write before synchronously committing', async () => {
     const endpoint = writeEndpoint({
       method: 'POST',
       path: '/write',
@@ -381,7 +414,7 @@ describe('API client', () => {
     await expect(client.write(endpoint, { body: { input: true }, commit })).resolves.toBe('committed')
     expect(commit).toHaveBeenCalledWith('committed')
     expect(transport.request.mock.calls[0][0]).toMatchObject({
-      method: 'POST', body: { input: true }, signal: scope.capture().signal,
+      method: 'POST', body: { input: true },
     })
   })
 
@@ -580,6 +613,45 @@ describe('API client', () => {
       const { client } = setup(async () => ({ status: 403, body: { code: 'session_not_fresh', message: 'Please sign in again to continue.' } }))
       const error = await client.write(sensitiveEndpoint, { commit: () => undefined }).catch((caught: unknown) => caught)
       expect(error).toMatchObject({ code: 'http', status: 403, serverCode: 'session_not_fresh' })
+    })
+  })
+
+  describe('stream', () => {
+    const chat = { method: 'POST' as const, path: '/v1/assistant/chat' }
+
+    it('hands over the answer as it arrives, after refreshing an expired token', async () => {
+      const received: string[] = []
+      const { client, transport } = setup(async (request) => {
+        if (request.authAttempt === 0) return { status: 401, body: undefined }
+        request.onChunk?.('one ')
+        request.onChunk?.('two')
+        return { status: 200, body: undefined }
+      })
+      await client.stream(chat, { body: { messages: [] }, onChunk: (text) => received.push(text), signal: new AbortController().signal })
+      expect(received).toEqual(['one ', 'two'])
+      expect(transport.request.mock.calls[1][0]).toMatchObject({ body: { messages: [] }, headers: { Authorization: 'Bearer token-1' }, method: 'POST' })
+    })
+
+    it('keeps the reason of a refusal', async () => {
+      const { client } = setup(async () => ({ status: 403, body: { code: 'ai_allowance_exhausted' } }))
+      await expectCode(client.stream(chat, { body: {}, onChunk: jest.fn(), signal: new AbortController().signal }), 'ai-allowance-exhausted', 403)
+    })
+
+    it.each(['the person stops it', 'the session ends'])('ends the request and drops late text when %s', async (reason) => {
+      const stop = new AbortController()
+      const received: string[] = []
+      const operationScope = createSessionOperationScope()
+      const { client } = setup((request) => new Promise((_resolve, reject) => {
+        request.signal.addEventListener('abort', () => {
+          request.onChunk?.('late')
+          reject(new Error('aborted'))
+        })
+        request.onChunk?.('early')
+        if (reason === 'the session ends') operationScope.invalidate()
+        else stop.abort()
+      }), recovery(), operationScope)
+      await expectCode(client.stream(chat, { body: {}, onChunk: (text) => received.push(text), signal: stop.signal }), 'cancelled')
+      expect(received).toEqual(['early'])
     })
   })
 

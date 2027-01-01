@@ -13,6 +13,7 @@
       "save": "Save changes"
     },
     "fields": {
+      "maturity": "Maturity date",
       "name": "Loan name",
       "currency": "Currency",
       "includeInNetWorth": "Include in net worth",
@@ -27,6 +28,8 @@
       "balance": "Balance",
       "interestRate": "Interest rate",
       "installment": "Monthly installment",
+      "paymentDay": "Payment day",
+      "paymentDayPlaceholder": "Optional (1–31)",
       "termMonths": "Term (months)",
       "amortizationMethod": "Amortization method",
       "amortizationMethodHint": "French keeps the payment level; constant principal pays the same principal each month, so the payment falls.",
@@ -69,6 +72,7 @@
     "validation": {
       "required": "This field is required.",
       "positiveAmount": "Enter a positive amount.",
+      "validPaymentDay": "Enter a whole number from 1 to 31.",
       "validTerm": "Enter a whole number of months greater than 0.",
       "validRate": "Enter a valid interest rate.",
       "originalPrincipalTooLow": "Original loan amount must be at least the principal.",
@@ -78,6 +82,7 @@
       "loadFailed": "Unable to load loans.",
       "loadFailedBody": "We couldn't load the selected loan. Please try again.",
       "saveFailed": "Unable to save loan.",
+      "belowZero": "This change would take the balance below zero once repayments are counted. Raise the principal or check the start date.",
       "deleteFailed": "Unable to delete loan."
     },
     "empty": {
@@ -97,7 +102,18 @@
       "progressLabel": "{value}% repaid",
       "interestAndFeesThisMonth": "Interest and fees this month",
       "repaidOf": "<repaid></repaid> of <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# loan is left out of the total: there is no exchange rate for its currency yet.} other {# loans are left out of the total: there is no exchange rate for their currencies yet.}}"
+      "unconverted": "{count, plural, one {# loan is left out of the total: there is no exchange rate for its currency yet.} other {# loans are left out of the total: there is no exchange rate for their currencies yet.}}",
+      "remainingTermEstimated": "Estimated remaining term",
+      "frequency": {
+        "MONTHLY": "monthly"
+      },
+      "rateType": {
+        "FIXED": "Fixed rate",
+        "UNKNOWN": "Rate type unavailable",
+        "VARIABLE": "Variable rate"
+      },
+      "paymentBelowInterest": "This payment doesn't cover the interest, so the loan isn't being paid off.",
+      "payoffBeyondContract": "At the current payment and rate, the balance takes {count, plural, one {# month} other {# months}} to clear, longer than the term left on this loan. Check the payment and the rate."
     },
     "detail": {
       "actions": {
@@ -109,7 +125,6 @@
       "providerUnavailableShort": "Metadata unavailable",
       "na": "—",
       "unavailableAccount": "Account unavailable",
-      "months": "{count} months",
       "description": "Description",
       "loading": "Loading loan details...",
       "errors": {
@@ -238,6 +253,8 @@
         "history": "Balance adjustments",
         "loadError": "Could not load adjustments.",
         "saveError": "Could not save this change.",
+        "belowZero": "This change would take the balance below zero once repayments are counted. Check the amount and date.",
+        "deleteBelowZero": "Without this adjustment, the balance would fall below zero once repayments are counted. Change the repayments first.",
         "empty": "No balance adjustments",
         "emptyBody": "When your lender's balance differs from the one shown here, record their figure. It replaces the modelled balance from its date on, and later repayments reduce it from there.",
         "add": "Add adjustment",
@@ -275,6 +292,7 @@
         "apr": "Annual interest rate",
         "loadError": "Could not load rate history.",
         "saveError": "Could not save this rate.",
+        "dateTaken": "There is already a rate for this date. Choose another date.",
         "empty": "No rate changes yet.",
         "emptyWithRate": "No rate changes yet: {rate} applies throughout.",
         "from": "From {date}: <rate></rate>",

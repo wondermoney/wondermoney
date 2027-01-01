@@ -1,0 +1,22 @@
+name: budget-starting-balance-web
+title: Turn rollover on with what the category already has
+steps:
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Rolling plan, timeout: 30000 }
+      # Wait for the server-rendered budget row to become interactive.
+      - wait: { ms: 1400 }
+      - tap: Rolling plan
+      - wait: { for: { id: atlas-expand-food }, timeout: 30000 }
+      # The table opens with its groups closed, and the menu is on the category inside.
+      - tap: { id: atlas-expand-food }
+      - wait: { for: { id: budget-category-menu } }
+      - tap: { id: budget-category-menu }
+      - tap: Edit
+      - wait: { for: Roll over leftover to next month }
+      - tap: Roll over leftover to next month
+      - wait: { for: Starting balance }
+      - scroll: { to: Starting balance }
+    screen: budget-starting-balance
+    landmarks: [Starting balance]

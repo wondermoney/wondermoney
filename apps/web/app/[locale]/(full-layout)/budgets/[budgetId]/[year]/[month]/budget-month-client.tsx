@@ -2,26 +2,30 @@
 
 import { addMonths, format, subMonths } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { FirstBudgetNotice } from "@/components/activation/MilestoneNotice";
+import { BudgetAddCategorySheet } from "@/components/budget/BudgetAddCategorySheet";
 import {
   BudgetIncomeSection,
   OverIncomeWarning,
 } from "@/components/budget/BudgetIncomeSection";
 import { BudgetLead } from "@/components/budget/BudgetLead";
 import { BudgetMonthNavigator } from "@/components/budget/BudgetMonthNavigator";
+import { BudgetMoveProvider } from "@/components/budget/BudgetMove";
 import { BudgetOverrunReview } from "@/components/budget/BudgetOverrunReview";
 import BudgetTableMonth from "@/components/budget/BudgetTable";
 import { BudgetYearSummary } from "@/components/budget/BudgetYearSummary";
 import GoalsBudgetSection from "@/components/goals/GoalsBudgetSection";
+import { Button } from "@/components/ui/button";
 import { Section, SectionRow } from "@/components/ui/RuledSection";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { useRouter } from "@/i18n/navigation";
 import type { GetBudgetTemplateByYearResponse } from "@/lib/api/budget/useBudgetTemplateByYear";
 import type { GetBudgetTemplateByYearAndMonthResponse } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
-import { budgetPeriodLabel } from "@/lib/budget/period";
+import { budgetMonthOf, budgetPeriodLabel } from "@/lib/budget/period";
 import { overPlanLines } from "@/lib/home/month-overview";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
@@ -46,6 +50,8 @@ export default function BudgetMonthClient({
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const { canWrite } = useHouseholdWriteAccess();
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
 
   const budgetDate = year && month ? new Date(year, month - 1, 1) : null;
 
@@ -104,13 +110,10 @@ export default function BudgetMonthClient({
 
   const {
     totalPlanned: totalYearlyPlanned,
+    totalRolledOver: totalYearlyRolledOver,
+    totalAdjustment: totalYearlyAdjustment,
     totalSpent: totalYearlySpent,
-    totalPercentage: _totalYearlyPercentage,
-  }: {
-    totalPlanned?: number;
-    totalSpent?: number;
-    totalPercentage?: number | null;
-  } = useMemo(() => {
+  }: Partial<ReturnType<typeof calculatePlannedAndSpentValue>> = useMemo(() => {
     if (!yearlyData) return {};
 
     return calculatePlannedAndSpentValue(yearlyData, currency);
@@ -136,9 +139,23 @@ export default function BudgetMonthClient({
   const monthName = budgetDate
     ? format(budgetDate, "LLLL", { locale: getDateFnsLocale(locale) })
     : "";
+  // A category is added from the budget month today is in, so a past year's plan stays as it was.
+  const currentMonth = budgetMonthOf(
+    budgetCategoriesData.budget.periodStartDay,
+    new Date(),
+  );
+  const canAddCategory = canWrite && year >= currentMonth.year;
   const overPlanCount = data ? overPlanLines(data, currencyCode).length : 0;
 
   return (
+    <BudgetMoveProvider
+      key={`${budgetKey}.${year}.${month}`}
+      data={budgetCategoriesData}
+      rows={data ?? []}
+      totalPlanned={totalPlanned}
+      enabled={canWrite && overPlanCount > 0 && budgetCategoriesData.budget.budgetKey === budgetKey &&
+        budgetCategoriesData.budget.year === year && budgetCategoriesData.budget.month === month}
+    >
     <div className="flex flex-col gap-8 sm:gap-12">
       <div className="flex flex-col gap-4">
         <BudgetMonthNavigator
@@ -167,6 +184,7 @@ export default function BudgetMonthClient({
           <OverIncomeWarning
             incomes={budgetCategoriesData.budget.incomes}
             planned={totalPlanned ?? 0}
+            goals={budgetCategoriesData.budget.goalContributions}
             currency={currencyCode}
           />
           <UnconvertedAmountsNotice
@@ -192,8 +210,24 @@ export default function BudgetMonthClient({
           />
         ) : null}
       </div>
-      <Section id="budget-categories-heading" title={t("budgetPage.categories")}>
+      <Section
+        id="budget-categories-heading"
+        title={t("budgetPage.categories")}
+        aside={
+          canAddCategory ? (
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto p-0 max-sm:min-h-11"
+              onClick={() => setIsAddingCategory(true)}
+            >
+              {t("budgetAddCategory.title")}
+            </Button>
+          ) : null
+        }
+      >
         <BudgetTableMonth
+          noActions={!canWrite}
           budget={data ?? []}
           budgetKey={budgetKey}
           // Edits and deletes apply to the month on screen, which can be in next year.
@@ -201,11 +235,25 @@ export default function BudgetMonthClient({
           month={month}
           currency={currencyCode}
         />
+        {canAddCategory && isAddingCategory ? (
+          <BudgetAddCategorySheet
+            budgetKey={budgetKey}
+            currentMonth={currentMonth}
+            currentCategories={
+              year === currentMonth.year && month === currentMonth.month
+                ? budgetCategoriesData.budget.categories
+                : undefined
+            }
+            currency={currencyCode}
+            onClose={() => setIsAddingCategory(false)}
+          />
+        ) : null}
       </Section>
       <BudgetIncomeSection
         budgetKey={budgetKey}
         incomes={budgetCategoriesData.budget.incomes}
         planned={totalPlanned ?? 0}
+        goals={budgetCategoriesData.budget.goalContributions}
         currency={currencyCode}
       />
       <SectionRow>
@@ -213,6 +261,8 @@ export default function BudgetMonthClient({
           <BudgetYearSummary
             year={year}
             planned={totalYearlyPlanned}
+            rolledOver={totalYearlyRolledOver ?? 0}
+            adjustment={totalYearlyAdjustment ?? 0}
             spent={totalYearlySpent}
             currency={currencyCode}
           >
@@ -220,10 +270,16 @@ export default function BudgetMonthClient({
               completeness={budgetCategoriesYearlyData?.completeness}
               className="mt-4"
             />
+            {budgetCategoriesYearlyData?.rolloverComplete === false ? (
+              <p role="note" className="text-muted-foreground mt-4 text-sm">
+                {t("budgetPage.rollover-incomplete-month")}
+              </p>
+            ) : null}
           </BudgetYearSummary>
         ) : null}
         <GoalsBudgetSection />
       </SectionRow>
     </div>
+    </BudgetMoveProvider>
   );
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RMMG_2027_CENTS } from "./data/minimumWage";
 import {
   DISMISSAL_EXAMPLE, FIXED_TERM_MAX_YEARS, LEI_93_2019_IN_FORCE, MAX_RENEWALS, RMMG_2026_CENTS, checkFixedTermDuration,
   checkFixedTermRenewals, computeDismissalCompensation, fixedTermFields, splitPayout, validateDismissal,
@@ -116,6 +117,26 @@ describe("caps", () => {
     expect(result.usedMonthlyCents).toBe(20 * RMMG_2026_CENTS);
     expect(result.capCents).toBe(240 * RMMG_2026_CENTS);
     expect(result.compensationCents).toBe(240 * RMMG_2026_CENTS);
+  });
+});
+
+describe("the minimum wage of the termination date", () => {
+  // Decreto-Lei n.º 139/2025: 920 euros up to 31 December 2026. Decreto-Lei n.º 236-B/2026: 970 euros from 1 January 2027.
+  const rich = { baseMonthly: 50_000, startDate: "2005-01-01" };
+
+  it("caps a contract that ends on 31 December 2026 with 920 euros", () => {
+    const result = run({ ...rich, endDate: "2026-12-31" });
+    expect(result).toMatchObject({ endYear: 2026, rmmgCents: 92_000, usedMonthlyCents: 1_840_000, capCents: 22_080_000, compensationCents: 22_080_000 });
+  });
+
+  it("caps a contract that ends on 1 January 2027 with 970 euros", () => {
+    expect(RMMG_2027_CENTS).toBe(97_000);
+    const result = run({ ...rich, endDate: "2027-01-01" });
+    expect(result).toMatchObject({ endYear: 2027, rmmgCents: 97_000, usedMonthlyCents: 1_940_000, capCents: 23_280_000, compensationCents: 23_280_000 });
+  });
+
+  it("does not change what an uncapped salary is paid per day", () => {
+    expect(run({ endDate: "2027-01-01" }).dailyCents).toBe(run({ endDate: "2026-12-31" }).dailyCents);
   });
 });
 
@@ -418,8 +439,10 @@ describe("validation", () => {
   it("rejects a start in the future", () => {
     expect(check({ startDate: "2026-12-01", endDate: "2026-12-31" }).startDate).toBe("startFuture");
   });
-  it("rejects an end outside the year whose minimum wage the caps use", () => {
-    expect(check({ endDate: "2027-03-31" }).endDate).toBe("endOutsideYear");
+  it("rejects an end outside the years whose minimum wage the caps use", () => {
+    expect(check({ endDate: "2026-01-01" }).endDate).toBeUndefined();
+    expect(check({ endDate: "2027-12-31" }).endDate).toBeUndefined();
+    expect(check({ endDate: "2028-01-01" }).endDate).toBe("endOutsideYear");
     expect(check({ endDate: "2025-12-31" }).endDate).toBe("endOutsideYear");
   });
   it("rejects zero, empty and huge pay", () => {

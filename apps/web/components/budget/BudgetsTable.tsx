@@ -17,7 +17,7 @@ import {
 import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { cn } from "@/lib/utils";
 import {
   calculatePlannedAndSpentValue,
@@ -136,7 +136,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const router = useRouter();
   const isDesktop = useBreakpoint("md");
 
-  const isViewer = useIsHouseholdViewer();
+  const { viewer, canWrite } = useHouseholdWriteAccess();
   const [dialog, setDialog] = useState<BudgetDialog | null>(null);
 
   const columnHelper = useMemo(() => createColumnHelper<BudgetFull>(), []);
@@ -278,11 +278,15 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       columnHelper.display({
         id: "actions",
         size: 1,
-        cell: ({ row }) => (
-          <BudgetRowMenu budget={row.original} onAction={setDialog} />
-        ),
+        cell: ({ row }) =>
+          canWrite ? (
+            <BudgetRowMenu budget={row.original} onAction={setDialog} />
+          ) : (
+            // Holds the menu's place until the household says who may change it.
+            <span aria-hidden="true" className="block size-11 lg:size-10" />
+          ),
       }),
-    [columnHelper],
+    [columnHelper, canWrite],
   );
 
   const columns: ColumnDef<BudgetFull, any>[] = useMemo(
@@ -444,7 +448,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         },
       }),
       ...(isDesktop ? desktopColumns : []),
-      ...(isViewer ? [] : [actionsColumn]),
+      ...(viewer ? [] : [actionsColumn]),
     ],
     [
       formatShare,
@@ -454,7 +458,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       rowMetadata,
       isDesktop,
       desktopColumns,
-      isViewer,
+      viewer,
       actionsColumn,
     ],
   );
@@ -474,7 +478,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         onRowClick={onRowClick}
         variant="ledger"
       />
-      {!isViewer && dialog?.action === "edit" && (
+      {canWrite && dialog?.action === "edit" && (
         <BudgetEditModal
           isOpen
           onOpenChange={(open) => {
@@ -483,11 +487,15 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           onCloseAutoFocus={dialog.restoreFocus}
           budgetName={dialog.budget.name}
           budgetKey={dialog.budget.budgetKey}
+          budgetDescription={dialog.budget.description}
           rolloverCarriesOverspend={dialog.budget.rolloverCarriesOverspend}
           periodStartDay={dialog.budget.periodStartDay}
+          visibility={dialog.budget.visibility}
+          countsGoals={dialog.budget.countsGoals}
+          countsGoalsAutomatically={dialog.budget.countsGoalsAutomatically}
         />
       )}
-      {!isViewer && dialog?.action === "delete" && (
+      {canWrite && dialog?.action === "delete" && (
         <BudgetDeleteModal
           isOpen
           closeModal={() => setDialog(null)}

@@ -1,18 +1,28 @@
 name: plan
 title: Read the annual plan and its monthly breakdown
 steps:
-- on: app
-  open: /budgets
-  screen: budgets
-  landmarks:
-  - id: budgets-create
-- on: app
-  open: /budgets/2/2026
-  screen: budget-year
-  landmarks:
-  - Household budget
-- on: app
-  open: /budgets/2/2026/12
-  screen: budget-month
-  landmarks:
-  - Household budget
+  - on: app
+    open: /budgets
+    screen: budgets
+    landmarks: [{ id: budgets-create }]
+  # The row opens the current month, and Year keeps its year.
+  - on: app
+    do:
+      - tap: { id: budget-row }
+      - wait: { for: { id: budget-add-category }, timeout: 30000 }
+      - tap: Year
+      - wait: { for: Yearly result planned, timeout: 30000 }
+    screen: budget-year
+    landmarks: [Household budget, Yearly result planned]
+  - on: app
+    do:
+      - scroll: { to: { id: budget-forecast-chart } }
+    screen: budget-forecast
+    landmarks: [Planned income]
+  - on: app
+    open: /budgets
+    do:
+      - tap: { id: budget-row }
+      - wait: { for: { id: budget-add-category }, timeout: 30000 }
+    screen: budget-month
+    landmarks: [Household budget, { id: budget-add-category }]

@@ -12,9 +12,15 @@ import { Currency } from './Currency';
 import { Tenant } from './Tenant';
 
 @Check({ expression: `"period_start_day" between 1 and 28`, name: 'budget_period_start_day_check' })
+// A personal budget never counts goals, and one household budget at most is chosen to.
+@Check({ expression: `not ("counts_goals" and "owner_appuser_key" is not null)`, name: 'budget_counts_goals_household_check' })
 @Entity()
 @Filter({ args: false, cond: budgetTenantCond, default: true, name: TENANT_FILTER })
 @Index({ name: 'budget_tenant_key_owner_appuser_key_idx', properties: ['tenantKey', 'ownerAppuserKey'] })
+@Index({
+  expression: 'CREATE UNIQUE INDEX budget_tenant_key_counts_goals_live_unique ON budget (tenant_key) WHERE counts_goals AND deleted_at IS NULL',
+  name: 'budget_tenant_key_counts_goals_live_unique',
+})
 export class Budget extends Base {
   /** The member who created the budget. Who may see it is `ownerAppuserKey`, not this. */
   @ManyToOne({ cascade: [], entity: () => Appuser, fieldName: 'appuser_key' })
@@ -25,6 +31,14 @@ export class Budget extends Base {
 
   @OneToMany(() => BudgetTemplateCategory, (BudgetTemplateCategory) => BudgetTemplateCategory.budgetKey)
   budgetTemplatesCategory = new Collection<BudgetTemplateCategory>(this);
+
+  /**
+   * The household chose this budget to count its goals: their planned contributions come off its Left
+   * to plan. One household budget at most has it, and a household's only one counts them without it,
+   * so read the answer from `loadGoalCounting` (`services/budget/budget-goals.service.ts`).
+   */
+  @Property({ default: false })
+  countsGoals = false;
 
   @ManyToOne({ cascade: [], entity: () => Currency, fieldName: 'currency_key' })
   currencyKey!: Rel<Currency>;

@@ -10,6 +10,12 @@ goal-detail:
         - Assign money
     - label: Move money out
       any: [Move money out]
+    - label: Progress status
+      any: [Behind]
+      profiles: [desktop, phone]
+    - label: Activity note
+      any: [Unexpected appliance replacement]
+      profiles: [desktop, phone]
 goal-create:
   checks:
     - label: Create goal
@@ -29,10 +35,15 @@ goal-contribution:
     - label: Dismiss this month
       any:
         - Hide for this month
+    - label: Held by budget categories
+      any: [held-in-budget]
   notes:
+    - €300 of the available €1,000 is held by a budget category. The line doesn't lower the suggestion, which stays €100.
     - Use an English synthetic writer with amounts visible and one partially funded active savings goal. Set complete same-currency availability below the monthly shortfall. Start with no local dismissal.
 goal-assignment:
   checks:
+    - label: Available to assign
+      any: [Available to assign]
     - label: Edit contribution
       any:
         - Amount
@@ -40,6 +51,8 @@ goal-assignment:
       any:
         - Assign money
         - Assign to goal
+    - label: Optional note
+      any: [Add a note]
     - label: Assignment dialog
       profiles:
         - desktop
@@ -48,6 +61,9 @@ goal-assignment:
         - Assign money to goal
   notes:
     - For the contribution suggestion, check the prefilled amount and reservation explanation. A manual assignment starts without that suggestion. Stop before submitting. Native asks for a final confirmation in an alert.
+    - Below Available to assign, a line says what budget categories already hold, and that it is still included or that it is more than is available. It shows only when the budget that counts goals holds something, and never changes the limit.
+    - Add a note stays closed until tapped, here and in Move money out. Opened, it is one line, and says that everyone in the household who can see the goal can read it. The app offers it only where the server takes a note.
+    - Show the available amount in the goal's currency, which can differ from the main one. A missing exchange rate may reduce what can be assigned.
 goal-assignment-entry:
   checks:
     - label: Assign money
@@ -73,3 +89,19 @@ loan-match:
     - label: 'Confidence: Low'
       any:
         - 'Confidence: Low'
+goal-edit:
+  checks:
+    - label: Description
+      any: [Description]
+    - label: Save changes
+      any: [Save changes]
+  notes:
+    - Check priority, date and description. Activity uses a plus for money in and a minus for money out.
+goal-debt:
+  checks:
+    - label: Minimum monthly payment
+      any: [Minimum monthly payment]
+    - label: Extra monthly payment
+      any: [Extra monthly payment]
+  notes:
+    - Verify the current balance, annual rate, minimum and extra payment. Loan selection remains available on web.

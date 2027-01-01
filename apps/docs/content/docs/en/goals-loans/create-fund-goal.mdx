@@ -63,7 +63,7 @@ With two or more debt pay down goals, the goals page shows **Debt payoff strateg
 
 For each order you see the time to payoff and the total interest, and how much interest avalanche saves over snowball. It is a comparison only: you don't pick a strategy, and nothing is saved on the goals.
 
-In the mobile app you can create save up goals; create a debt pay down goal on the web. Debt goals and the strategy comparison appear in both.
+You can create and edit both types of goal on the web and in the mobile app, and see the strategy comparison in both. In the app, creating and editing debt pay down goals works from version 1.0.31. Filling in a debt from one of your loans is only on the web.
 
 ## Priority
 
@@ -75,13 +75,46 @@ The goal stores a target and tracks progress through goal activity. It does not 
 
 When you assign money, you cannot assign more than **Available to assign**: the balance of your open accounts less the money already assigned to goals. A confirmation message appears when the assignment succeeds. **Move money out** takes money back out of a goal. If you delete an expense the goal paid for, the money returns to the goal.
 
-With a target date and no monthly contribution target, the amount needed each month is what was missing at the start of the month, divided by the months left. What you assign during the month counts toward that amount.
+When you assign money or move it out, **Add a note** lets you say what it is for, in up to 200 characters. The note shows in the goal's activity, and everyone in your household who can see the goal can read it. It can't be changed afterwards. In the mobile app, notes work from version 1.0.31.
+
+With a target date and no monthly contribution target, the amount needed each month is what was missing at the start of the month, divided by the months left. It is rounded up to the currency's smallest unit. What you assign during the month counts toward that amount.
+
+The monthly contribution target, or that amount, also comes off **Left to plan** in one of your household's budgets. See [Goals in Left to plan](/en/docs/budgets/envelope-method#goals-in-left-to-plan).
+
+The goal's page, on the web and in the mobile app, says how a goal is doing: **Behind** when you assigned less this month than the month needs, **On track** when you didn't, and **Funded** once it has its target amount.
+
+### What budget categories already hold
+
+Money your budget categories kept from earlier months is still part of what you can assign. If the budget that [counts your goals](/en/docs/budgets/envelope-method#goals-in-left-to-plan) has categories that [roll over](/en/docs/budgets/track-monthly-spending#roll-over-what-is-left), a line by **Available to assign** says how much they hold. The mobile app shows the line from version 1.0.31.
+
+- A category holds what it carried in, with its adjustment this month, that is still unspent. This month's plan is used first: with 300 carried in and a plan of 50, it holds 300, and 250 once you have spent 100. An overspent category counts as zero and takes nothing off the others.
+- It is for information only. The money is still included in **Available to assign**, and you can assign all of it. If the categories hold more than is available, because other goals or a lower balance took the money, the line says that instead.
+- The amount is converted into the goal's currency at the latest exchange rate, and there is no line without a rate. If some spending couldn't be converted, the line says the amount isn't exact.
+- There is no line either when nothing is held, or when no budget counts your goals.
+
+### Goals in another currency
+
+A goal keeps the currency it was created in. When another member of your household has a different main currency, they also assign money and move it out in the goal's currency, and can empty and archive the goal like any other.
+
+What you can assign is your money converted into the goal's currency at the latest exchange rate. No money is exchanged. While money is in the goal, its value in your main currency follows the rate, as with an account in another currency. When you move the money out, the goal no longer counts: what is available is again the balance of your accounts, less what your other goals hold.
+
+If an exchange rate from or to the goal's currency is missing, some or all of your money can't be assigned to the goal, and the app says so. You can still move money out and archive the goal.
+
+### Paying for an expense in another currency
+
+A goal pays in its own currency. It can pay for an expense when that is the currency of the account the expense was paid from, or your main currency, which the expense is converted into. For example, a goal in dollars can pay for an expense on a dollar account when your main currency is the euro. Other goals aren't offered for that expense.
+
+Goals in both currencies can pay for the same expense. Each one pays a share of it, and together they can't pay more than all of it: if a goal in dollars pays half, a goal in euros can pay the other half. Shares use the two amounts stored with the expense, and no other exchange rate.
+
+If the expense has no amount in your main currency yet, because an exchange rate is missing, only a goal in the account's currency can pay for it. If the expense's amount changes later, for example when the bank books it, the money already taken from a goal stays the same.
 
 ### Suggested contribution
 
 When a save up goal still needs money this month, the **Goals** page suggests an amount, on the web and in the mobile app. The goal needs a target date or a monthly contribution target, and must be in your main currency. If several qualify, the suggestion is for the one with the highest [priority](/en/docs/goals-loans/goal-priority).
 
 The amount is the lowest of three figures, which the page shows: **Left this month**, **Remaining to target** and **Available to assign**. There is no suggestion when nothing is available to assign, when an account's balance can't be converted, or while amounts are hidden.
+
+If budget categories [already hold](#what-budget-categories-already-hold) some of that money, the page says so. The suggestion stays the same.
 
 - **Review contribution** opens the assign form with the amount filled in. You can lower it. Nothing is assigned until you confirm, and no bank transfer is made.
 - **Hide for this month** removes the suggestion until next month, on the device you are using. Assigning the money from the suggestion does the same.

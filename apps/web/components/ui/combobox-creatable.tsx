@@ -52,6 +52,10 @@ interface ComboboxProps extends Pick<
   required?: boolean;
 }
 
+/** The typed name can be wider than the list: it wraps instead of running off both sides. */
+const createButtonClass =
+  "h-auto min-h-11 w-full whitespace-normal lg:h-auto lg:min-h-10 [overflow-wrap:anywhere]";
+
 export function ComboboxCreatable({
   options = [],
   selected,
@@ -140,7 +144,7 @@ export function ComboboxCreatable({
         >
           <Command>
             <CommandInput
-              placeholder={placeholder ?? "Select an option..."}
+              placeholder={computedPlaceholder}
               value={query}
               onValueChange={(value: string) => {
                 setQuery(value);
@@ -163,12 +167,12 @@ export function ComboboxCreatable({
                       setOpen(false);
                     }
                   }}
-                  className="w-full gap-2"
+                  className={createButtonClass}
                 >
                   {canCreate ? (
                     renderCreateLabel(trimmedQuery)
                   ) : (
-                    <span className="text-muted-foreground truncate">
+                    <span className="text-muted-foreground">
                       {computedCreateEmptyHint}
                     </span>
                   )}
@@ -228,7 +232,7 @@ export function ComboboxCreatable({
         <div className="mt-4 border-t">
           <Command>
             <CommandInput
-              placeholder={placeholder ?? "Select an option..."}
+              placeholder={computedPlaceholder}
               value={query}
               onValueChange={(value: string) => {
                 setQuery(value);
@@ -251,12 +255,12 @@ export function ComboboxCreatable({
                       setOpen(false);
                     }
                   }}
-                  className="w-full gap-2"
+                  className={createButtonClass}
                 >
                   {canCreate ? (
                     renderCreateLabel(trimmedQuery)
                   ) : (
-                    <span className="text-muted-foreground truncate">
+                    <span className="text-muted-foreground">
                       {computedCreateEmptyHint}
                     </span>
                   )}

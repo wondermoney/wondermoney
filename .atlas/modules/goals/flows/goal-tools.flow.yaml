@@ -1,0 +1,32 @@
+name: goal-tools
+title: Check funds, edit a goal and plan a debt payoff on mobile
+steps:
+  - on: app
+    open: /goals/2
+    screen: goal-assignment-entry
+    landmarks: [Emergency fund, Assign money]
+  - on: app
+    do:
+      - tap: Assign money
+      - wait: { for: Available to assign, timeout: 30000 }
+    screen: goal-assignment
+    landmarks: [Assign money to goal, Available to assign]
+  - on: app
+    do:
+      - tap: Cancel
+      - tap: Manage goal
+      - tap: Edit goal
+      - wait: { for: Description }
+    screen: goal-edit
+    landmarks: [Edit goal, Description, Save changes]
+  - on: app
+    do:
+      - tap: Cancel
+  - on: app
+    open: /goals/create
+    do:
+      - tap: { id: goal-create-type }
+      - tap: Pay off debt
+      - wait: { for: Minimum monthly payment }
+    screen: goal-debt
+    landmarks: [Current balance, Minimum monthly payment, Extra monthly payment]

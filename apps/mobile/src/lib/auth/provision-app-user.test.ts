@@ -2,7 +2,7 @@ import type { ApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { authCallbackEndpoint, provisionAppUser } from './provision-app-user'
 
-const clientWith = (write: ApiClient['write']): ApiClient => ({ read: jest.fn(), write, readRaw: jest.fn() })
+const clientWith = (write: ApiClient['write']): ApiClient => ({ read: jest.fn(), write, readRaw: jest.fn(), stream: jest.fn() })
 
 describe('provisionAppUser', () => {
   it('POSTs the callback with the locale and returns provisioned on success', async () => {
@@ -10,6 +10,50 @@ describe('provisionAppUser', () => {
     const result = await provisionAppUser(clientWith(write), 'pt')
     expect(write).toHaveBeenCalledWith(authCallbackEndpoint, expect.objectContaining({ body: { locale: 'pt' } }))
     expect(result).toBe('provisioned')
+  })
+
+  describe('with an install source', () => {
+    const source = (page?: string, isWanted = true) => ({
+      claim: jest.fn(() => isWanted), close: jest.fn(), isWanted: () => isWanted, read: jest.fn(async () => page),
+    })
+    const bodies = (write: jest.Mock) => write.mock.calls.map(([, options]) => options.body)
+
+    it.each(['login', 'demo', 'signup', undefined])('never asks Play about an account the API does not call new (%s)', async (outcome) => {
+      const write = jest.fn().mockResolvedValue({ appuserKey: 1, outcome })
+      const install = source('pageHome')
+      await expect(provisionAppUser(clientWith(write), 'en', undefined, undefined, install)).resolves.toBe('provisioned')
+      expect(bodies(write)).toEqual([{ askBeforeCreating: true, locale: 'en' }])
+      expect(install.read).not.toHaveBeenCalled()
+      expect(install.close).not.toHaveBeenCalled()
+    })
+
+    it.each([['pageHome', { landingSource: 'pageHome' }], [undefined, {}]])('creates a new account with the page %s and the rest of its sign-up', async (page, sent) => {
+      const write = jest.fn().mockResolvedValueOnce({ outcome: 'new' })
+        .mockResolvedValueOnce({ appuserKey: 1, joinScope: 'a'.repeat(64), outcome: 'signup' })
+      const install = source(page)
+      await expect(provisionAppUser(clientWith(write), 'en', 'invite', true, install)).resolves.toEqual({ joinScope: 'a'.repeat(64) })
+      expect(bodies(write)[1]).toEqual({ fromDemo: true, inviteToken: 'invite', locale: 'en', ...sent })
+      expect(install.close).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ['before the API said anything', jest.fn().mockRejectedValue(new ApiError('network')), 0],
+      ['as the account was created', jest.fn().mockResolvedValueOnce({ outcome: 'new' }).mockRejectedValue(new ApiError('network')), 1],
+    ])('keeps the source for another try when the connection drops %s', async (_case, write, reads) => {
+      const install = source('pageHome')
+      await expect(provisionAppUser(clientWith(write), 'en', undefined, undefined, install)).resolves.toBe('unavailable')
+      expect(install.read).toHaveBeenCalledTimes(reads)
+      expect(install.close).not.toHaveBeenCalled()
+    })
+
+    it('asks Play nothing and creates nothing once the check is no longer wanted', async () => {
+      const write = jest.fn().mockResolvedValue({ outcome: 'new' })
+      const install = source('pageHome', false)
+      await expect(provisionAppUser(clientWith(write), 'en', undefined, undefined, install)).resolves.toBe('unavailable')
+      expect(write).toHaveBeenCalledTimes(1)
+      expect(install.read).not.toHaveBeenCalled()
+      expect(install.close).not.toHaveBeenCalled()
+    })
   })
 
   it('returns failed when the server refuses the callback', async () => {

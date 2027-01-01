@@ -112,6 +112,7 @@ const householdResponseSchema = z.object({
     appuserKey: positiveId,
     emailAddress: z.email(),
     firstName: z.string().nullable().optional(),
+    lastName: z.string().nullable().optional(),
     role: z.enum(['owner', 'admin', 'member', 'viewer']),
   })),
   pendingInvite: z.object({
@@ -347,6 +348,7 @@ const netWorthHistoryResponseSchema = z.object({
 });
 
 const budgetCategoryRowBase = {
+  category_adjustment: finite.optional(),
   category_amount: finite,
   category_available: finite.optional(),
   category_bg_color: z.string().nullable(),

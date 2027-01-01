@@ -25,12 +25,13 @@ export type RecurringMutation =
 /**
  * What a series change (detect, confirm, dismiss, restore, edit) moves: every recurring view (the
  * items, the summary, the occurrences calendar), the transaction rows that show their series'
- * name and kind, and each account's forecast, which projects the confirmed series.
+ * name and kind, and the forecasts of the accounts and the budgets, which project the series.
  */
 export const isRecurringAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
   (queryKey[0] === 'recurring' && queryKey[1] === epochId)
   || (queryKey[0] === 'transactions' && queryKey[1] === epochId)
   || (queryKey[0] === 'account' && queryKey[1] === epochId && queryKey[3] === 'forecast')
+  || (queryKey[0] === 'budgets' && queryKey[1] === 'forecast' && queryKey[2] === epochId)
 )
 
 export function useRecurringMutations() {
@@ -68,7 +69,7 @@ export function useRecurringMutations() {
           refreshCommittedRecurring()
         }
         if (mutation.kind === 'restore') {
-          const body = recurringRestoreSchema.parse({ status: 'candidate' })
+          const body = recurringRestoreSchema.parse({ status: 'confirmed' })
           return await runtime.apiClient.write(createUpdateRecurringEndpoint(mutation.id), {
             body,
             commit: (response) => applyReturnedSeries(mutation.id, response),

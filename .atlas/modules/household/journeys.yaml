@@ -16,9 +16,9 @@ household-join:
     - apps/mobile/src/features/household/household-join-guide.tsx
     - apps/api/src/controller/household.ts
 role-viewer:
-  title: Check a viewer's access to a shared account
+  title: Check a viewer's access to shared accounts, goals and budgets
   fixture: viewer
-  precondition: Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget
+  precondition: Accepted viewer invitation, an open shared account, Emergency fund goal 2 and Household budget linked to the shared account
   screens:
     - viewer-household
     - viewer-accounts
@@ -26,6 +26,8 @@ role-viewer:
     - viewer-goals
     - viewer-goal
     - viewer-budgets
+    - viewer-budget-month
+    - viewer-budget-accounts
   flows:
     web: role-viewer-web
   sources:
@@ -43,6 +45,26 @@ role-viewer:
     - apps/mobile/src/features/goals/goals-route.tsx
     - apps/mobile/src/features/goals/goal-detail-route.tsx
     - apps/mobile/src/features/budgets/budgets-route.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx
+    - apps/web/app/[locale]/(no-layout)/budgets/layout.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx
+    - apps/web/lib/budget/budget-write-access.ts
+    - apps/web/components/budget/BudgetTable.tsx
+    - apps/web/components/budget/BudgetIncomeSection.tsx
+    - apps/web/components/budget/BudgetAccountSelectModal.tsx
+    - apps/mobile/src/features/budgets/budget-month-route.tsx
+    - apps/mobile/src/features/budgets/budget-month-screen.tsx
+    - apps/mobile/src/features/budgets/budget-parts.tsx
+    - apps/mobile/src/features/budgets/budget-year-route.tsx
+    - apps/mobile/src/features/budgets/budget-year-screen.tsx
+    - apps/mobile/src/features/budgets/budget-write-access.tsx
+    - apps/mobile/src/app/(app)/budgets/create.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/edit.tsx
+    - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/features/budgets/budget-accounts-route.tsx
+    - apps/mobile/src/features/budgets/budget-accounts-screen.tsx
 role-member:
   title: Member permissions on a shared account
   fixture: member

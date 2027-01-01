@@ -8,14 +8,17 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
+import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SheetModal } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
+import { currencyLabel, currencyOptions } from '@/lib/formatters/currency-name'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -23,7 +26,6 @@ import { usePalette } from '@/theme/use-palette'
 import {
   invalidOfflineAccountFields,
   offlineAccountPayloadSchema,
-  parsePositiveDecimal,
   parseOpeningBalance,
   type AccountCurrencyDto,
   type AccountFinancialInstitutionDto,
@@ -41,6 +43,8 @@ export type OfflineAccountCreateScreenProps = {
   quickAdd?: boolean
   allowAddTransaction?: boolean
   unknownGuard: OfflineAccountUnknownGuard | null
+  /** Something differs from what the form opened with. An account that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onConfirm: (payload: OfflineAccountPayload, next?: 'transaction') => Promise<OfflineAccountCreateFailure | null>
   onCheckAccounts: () => Promise<void>
@@ -56,6 +60,7 @@ export function OfflineAccountCreateScreen({
   quickAdd = false,
   allowAddTransaction = false,
   unknownGuard,
+  onDirtyChange,
   onBack,
   onConfirm,
   onCheckAccounts,
@@ -78,6 +83,9 @@ export function OfflineAccountCreateScreen({
   const [failure, setFailure] = useState<OfflineAccountCreateFailure | null>(null)
   const [institutionQuery, setInstitutionQuery] = useState('')
   const [institutionOpen, setInstitutionOpen] = useState(false)
+  // The defaults can change under an open form (the account list refreshes), so what it opened with is kept.
+  const [opened, setOpened] = useState({ name, currencyId })
+  useReportDirty(phase !== 'unknown' && (name !== opened.name || balance !== '' || currencyId !== opened.currencyId || institutionId !== null), onDirtyChange)
   const selectedCurrency = currencies.find((item) => item.currencyKey === (reviewed?.currencyId ?? currencyId))
   const selectedInstitution = institutions.find((item) => item.accountFinancialInstitutionKey === (reviewed?.financialInstitutionId ?? institutionId))
 
@@ -101,7 +109,7 @@ export function OfflineAccountCreateScreen({
   const showInstitutionError = !institutionExists
 
   const stageReview = () => {
-    const amount = quickAdd ? parseOpeningBalance(balance, locale) : parsePositiveDecimal(balance, locale)
+    const amount = parseOpeningBalance(balance, locale)
     if (shownInvalid.size > 0 || !institutionExists) return
     const result = offlineAccountPayloadSchema.safeParse({
       name,
@@ -126,6 +134,7 @@ export function OfflineAccountCreateScreen({
 
   const createAnother = () => {
     onCreateAnother()
+    setOpened({ name: defaultName, currencyId: defaultCurrencyId })
     setName(defaultName)
     setBalance('')
     setCurrencyId(defaultCurrencyId)
@@ -140,7 +149,7 @@ export function OfflineAccountCreateScreen({
   // Errors show for what was entered and is wrong; a field not filled yet only
   // keeps the ✓ disabled.
   const nameError = name.length > 0 && shownInvalid.has('name') ? t('offlineAccount.fieldErrors.name') : null
-  const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t(quickAdd ? 'offlineAccount.openingBalanceError' : 'offlineAccount.fieldErrors.balance') : null
+  const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t('offlineAccount.openingBalanceError') : null
   const currencyError = currencyId !== null && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
   const editing = phase === 'form'
 
@@ -191,7 +200,7 @@ export function OfflineAccountCreateScreen({
                 editable={!pending}
                 error={balanceError}
                 hint={t(quickAdd ? 'offlineAccount.openingBalanceHelper' : 'offlineAccount.balanceHelper')}
-                keyboardType="decimal-pad"
+                {...signedNumberKeyboard}
                 label={t('offlineAccount.balance')}
                 onChangeText={setBalance}
                 placeholder="0"
@@ -203,8 +212,9 @@ export function OfflineAccountCreateScreen({
                 error={currencyError}
                 label={t('offlineAccount.currency')}
                 onChange={(value) => setCurrencyId(value)}
-                options={currencies.map((currency) => ({ value: currency.currencyKey, label: `${currency.code} · ${currency.description}` }))}
+                options={currencyOptions(currencies, locale)}
                 placeholder={t('transactionCreate.choose')}
+                searchable
                 value={currencyId}
               />
             </FormGroup>
@@ -230,7 +240,7 @@ export function OfflineAccountCreateScreen({
             <View style={[styles.review, { borderColor: palette.border }]}>
               <ReviewRow label={t('offlineAccount.name')} value={reviewed.name} first />
               <ReviewRow label={t('offlineAccount.balance')} value={formatMoney(reviewed.currentBalance, { locale, currency: selectedCurrency?.code ?? null })} data />
-              <ReviewRow label={t('offlineAccount.currency')} value={selectedCurrency ? `${selectedCurrency.code} · ${selectedCurrency.description}` : t('offlineAccount.unavailable')} />
+              <ReviewRow label={t('offlineAccount.currency')} value={selectedCurrency ? currencyLabel(selectedCurrency, locale) : t('offlineAccount.unavailable')} />
               <ReviewRow label={t('offlineAccount.institution')} value={selectedInstitution?.displayName ?? (reviewed.financialInstitutionId ? t('offlineAccount.institutionUnnamed') : t('offlineAccount.none'))} />
             </View>
             <View style={styles.context}>

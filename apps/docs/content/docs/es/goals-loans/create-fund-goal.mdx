@@ -63,7 +63,7 @@ Con dos o más objetivos de amortización de deuda, la página de objetivos mues
 
 Para cada orden ves el tiempo hasta la liquidación y el interés total, y cuánto interés ahorra el método avalancha frente al bola de nieve. Es solo una comparación: no eliges una estrategia y no se guarda nada en los objetivos.
 
-En la aplicación móvil puedes crear objetivos de ahorro; crea un objetivo de amortización de deuda en la web. Los objetivos de deuda y la comparación de estrategias aparecen en ambas.
+Puedes crear y editar los dos tipos de objetivo en la web y en la aplicación móvil, y ver la comparación de estrategias en ambas. En la aplicación, crear y editar objetivos de amortización de deuda funciona desde la versión 1.0.31. Rellenar una deuda a partir de uno de tus préstamos solo es posible en la web.
 
 ## Prioridad
 
@@ -75,13 +75,46 @@ El objetivo guarda un importe objetivo y hace un seguimiento del progreso median
 
 Cuando asignas dinero, no puedes asignar más que el **Disponible para asignar**: el saldo de tus cuentas abiertas menos el dinero ya asignado a objetivos. Aparece un mensaje de confirmación cuando la asignación se realiza correctamente. **Mover dinero fuera** retira dinero de un objetivo. Si eliminas un gasto pagado por el objetivo, el dinero vuelve al objetivo.
 
-Con una fecha objetivo y sin aportación mensual objetivo, el importe necesario cada mes es lo que faltaba al empezar el mes, dividido entre los meses que quedan. Lo que asignes durante el mes cuenta para ese importe.
+Al asignar dinero o moverlo fuera, **Añadir una nota** te permite decir para qué es, en un máximo de 200 caracteres. La nota aparece en la actividad del objetivo, y todos los miembros de tu hogar que ven el objetivo pueden leerla. Después no se puede cambiar. En la aplicación móvil, las notas funcionan desde la versión 1.0.31.
+
+Con una fecha objetivo y sin aportación mensual objetivo, el importe necesario cada mes es lo que faltaba al empezar el mes, dividido entre los meses que quedan. Se redondea hacia arriba, a la unidad mínima de la moneda. Lo que asignes durante el mes cuenta para ese importe.
+
+La aportación mensual objetivo, o ese importe, también se descuenta de **Por planificar** en uno de los presupuestos de tu hogar. Consulta [Objetivos en lo que queda por planificar](/es/docs/budgets/envelope-method#objetivos-en-lo-que-queda-por-planificar).
+
+La página del objetivo, en la web y en la app móvil, dice cómo va: **Con retraso** cuando este mes has asignado menos de lo necesario, **En curso** cuando no, y **Financiado** cuando ya tiene el importe objetivo.
+
+### Lo que ya guardan las categorías del presupuesto
+
+El dinero que las categorías de tu presupuesto guardaron de meses anteriores sigue formando parte de lo que puedes asignar. Si el presupuesto que [cuenta tus objetivos](/es/docs/budgets/envelope-method#objetivos-en-lo-que-queda-por-planificar) tiene categorías que [traspasan lo que sobra](/es/docs/budgets/track-monthly-spending#traspasa-lo-que-sobra), una línea junto a **Disponible para asignar** dice cuánto guardan. La aplicación móvil muestra la línea desde la versión 1.0.31.
+
+- Una categoría guarda lo que pasó a este mes, con el ajuste del mes, y que aún no se ha gastado. El plan de este mes se usa primero: con 300 traspasados y un plan de 50, guarda 300, y 250 cuando has gastado 100. Una categoría por encima del presupuesto cuenta como cero y no quita nada a las demás.
+- Es solo información. El dinero sigue incluido en **Disponible para asignar** y puedes asignarlo todo. Si las categorías guardan más de lo que hay disponible, porque otros objetivos o un saldo más bajo se llevaron el dinero, la línea dice eso.
+- El importe se convierte a la moneda del objetivo al tipo de cambio más reciente, y sin tipo de cambio no hay línea. Si algunos gastos no se pudieron convertir, la línea dice que el importe no es exacto.
+- Tampoco hay línea cuando no hay nada guardado o cuando ningún presupuesto cuenta tus objetivos.
+
+### Objetivos en otra moneda
+
+Un objetivo mantiene la moneda en la que se creó. Cuando otro miembro de tu hogar tiene otra moneda principal, también asigna y retira dinero en la moneda del objetivo, y puede vaciarlo y archivarlo como cualquier otro.
+
+Lo que puedes asignar es tu dinero convertido a la moneda del objetivo con el tipo de cambio más reciente. No se cambia dinero de verdad. Mientras el objetivo tenga dinero, su valor en tu moneda principal sigue el tipo de cambio, como el de una cuenta en otra moneda. Cuando retiras el dinero, el objetivo deja de contar: lo disponible vuelve a ser el saldo de tus cuentas, menos lo que hay en tus otros objetivos.
+
+Si falta un tipo de cambio desde o hacia la moneda del objetivo, parte o todo tu dinero no se puede asignar al objetivo, y la aplicación lo indica. Siempre puedes retirar dinero y archivar el objetivo.
+
+### Pagar un gasto en otra moneda
+
+Un objetivo paga en su propia moneda. Puede pagar un gasto cuando esa es la moneda de la cuenta desde la que se pagó, o tu moneda principal, a la que se convierte el gasto. Por ejemplo, un objetivo en dólares puede pagar un gasto de una cuenta en dólares cuando tu moneda principal es el euro. Los demás objetivos no aparecen para ese gasto.
+
+Objetivos en las dos monedas pueden pagar el mismo gasto. Cada uno paga una parte, y juntos no pueden pagar más que el total: si un objetivo en dólares paga la mitad, un objetivo en euros puede pagar la otra mitad. Las partes se calculan con los dos importes guardados en el gasto, sin otro tipo de cambio.
+
+Si el gasto todavía no tiene un importe en tu moneda principal, porque falta un tipo de cambio, solo puede pagarlo un objetivo en la moneda de la cuenta. Si el importe del gasto cambia más adelante, por ejemplo cuando el banco lo contabiliza, el dinero que ya salió de un objetivo se queda igual.
 
 ### Aportación sugerida
 
 Cuando a un objetivo de ahorro aún le falta dinero este mes, la página **Objetivos** sugiere un importe, en la web y en la aplicación móvil. El objetivo necesita una fecha objetivo o una aportación mensual objetivo, y tiene que estar en tu moneda principal. Si hay varios, la sugerencia es para el de mayor [prioridad](/es/docs/goals-loans/goal-priority).
 
 El importe es el menor de tres, que la página muestra: **Falta este mes**, **Restante para el objetivo** y **Disponible para asignar**. No hay sugerencia cuando no queda nada disponible para asignar, cuando el saldo de una cuenta no se puede convertir o mientras los importes están ocultos.
+
+Si las categorías del presupuesto [ya guardan](#lo-que-ya-guardan-las-categorías-del-presupuesto) parte de ese dinero, la página lo dice. La sugerencia no cambia.
 
 - **Revisar aportación** abre el formulario de asignación con el importe rellenado. Puedes reducirlo. No se asigna nada hasta que confirmes, y no se realiza ninguna transferencia bancaria.
 - **Ocultar este mes** quita la sugerencia hasta el próximo mes, en el dispositivo que estás usando. Asignar el dinero desde la sugerencia tiene el mismo efecto.

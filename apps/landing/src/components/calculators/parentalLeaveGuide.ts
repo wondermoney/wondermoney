@@ -7,7 +7,7 @@
 import { Baby, CalendarDays, Landmark, Percent, TrendingDown } from "lucide-react";
 import {
 	PARENTAL_LEAVE_EXAMPLE,
-	PARENTAL_LEAVE_RULES_2026,
+	PARENTAL_LEAVE_RULES,
 	computeParentalLeave,
 } from "@/lib/calculators/parentalLeave";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -36,6 +36,7 @@ export const PARENTAL_LEAVE_GUIDE_IDS = {
 	floor: "parental-leave-note-floor",
 	social: "parental-leave-note-social",
 	partTime: "parental-leave-note-part-time",
+	year: "parental-leave-note-year",
 } as const;
 
 export function buildParentalLeaveGuide(locale: Lang) {
@@ -48,11 +49,19 @@ export function buildParentalLeaveGuide(locale: Lang) {
 	const outcome = computeParentalLeave(PARENTAL_LEAVE_EXAMPLE);
 	if (!outcome.ok) throw new Error("Invalid parental leave worked example");
 	const result = outcome.result;
+	// The guide describes the year the example starts in; the 2026 rules have their own note.
+	const rules = PARENTAL_LEAVE_RULES[result.year];
 
 	const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
 	const change = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2, sign: "always" });
 	const percent = (basisPoints: number) => formatPercent(locale, basisPoints / 100, { decimals: 0 });
 	const days = (value: number) => formatNumber(locale, value);
+
+	const date = (iso: string) =>
+		new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+	const previous = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, year: 2026, arrangement: "shared150" });
+	if (!previous.ok) throw new Error("Invalid parental leave 2026 example");
+	const previousMinimum = previous.result.minimumDailyCents;
 
 	const values = {
 		arrangement: tool(`arrangementOptions.${result.arrangement.id}`, {
@@ -75,12 +84,15 @@ export function buildParentalLeaveGuide(locale: Lang) {
 		windowDays: days(result.partTimeWindowDays),
 		halfDays: days(result.partTimeWindowDays * 2),
 		minimum: money(result.minimumDailyCents),
-		ias: money(PARENTAL_LEAVE_RULES_2026.iasCents),
-		social: money(result.socialDailyCents),
+		year: String(result.year),
+		ias: money(rules.iasCents),
+		minimum2026: money(previousMinimum),
+		compulsory: days(result.fatherCompulsoryDays),
+		optional: days(result.fatherOptionalDays),
+		day: days(result.fullTimeDays),
 		months: days(result.months.length),
-		reviewed: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-			new Date(`${PARENTAL_LEAVE_RULES_2026.reviewed}T00:00:00Z`),
-		),
+		reviewed: date(rules.reviewed),
+		reviewed2026: date(PARENTAL_LEAVE_RULES[2026].reviewed),
 	};
 
 	// The mother's side of the worked example: her days at her day's rate, then the household.
@@ -113,7 +125,7 @@ export function buildParentalLeaveGuide(locale: Lang) {
 			expression: [
 				fraction(
 					[variable(guide("formulaReference"), ids.daily)],
-					[number(days(PARENTAL_LEAVE_RULES_2026.daysPerMonth))],
+					[number(days(rules.daysPerMonth))],
 				),
 				operator("×"),
 				variable(guide("formulaRate"), ids.rate),
@@ -134,7 +146,7 @@ export function buildParentalLeaveGuide(locale: Lang) {
 	];
 
 	const note = (key: string, id: string, params: Record<string, string> = values): GuideTerm => ({
-		term: guide(`${key}Term`),
+		term: guide(`${key}Term`, params),
 		body: guide(key, params),
 		id,
 	});
@@ -148,6 +160,7 @@ export function buildParentalLeaveGuide(locale: Lang) {
 		note("methodFloor", ids.floor),
 		note("methodSocial", ids.social),
 		note("methodPartTime", ids.partTime),
+		note("methodYear", ids.year),
 	];
 	const scope: GuideTerm[] = [
 		{ term: guide("scopeSupportedTerm"), body: guide("scopeSupportedBody", values) },

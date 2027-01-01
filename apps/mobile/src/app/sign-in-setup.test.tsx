@@ -157,7 +157,6 @@ describe('SignInRoute, by what the server says about setup', () => {
     await fireEvent.changeText(view.getByLabelText('Email'), 'owner@example.com')
     await fireEvent.changeText(view.getByLabelText('Password'), 'pw12345678')
     await fireEvent.changeText(view.getByLabelText('Confirm password'), 'pw12345678')
-    await fireEvent.press(view.getByRole('checkbox'))
     await fireEvent.press(view.getByRole('button', { name: 'Create account' }))
 
     await waitFor(() => expect(mockSignUp).toHaveBeenCalledWith('owner@example.com', 'pw12345678'))
@@ -174,7 +173,6 @@ describe('SignInRoute, by what the server says about setup', () => {
     await fireEvent.changeText(view.getByLabelText('Email'), 'late@example.com')
     await fireEvent.changeText(view.getByLabelText('Password'), 'pw12345678')
     await fireEvent.changeText(view.getByLabelText('Confirm password'), 'pw12345678')
-    await fireEvent.press(view.getByRole('checkbox'))
     await fireEvent.press(view.getByRole('button', { name: 'Create account' }))
 
     expect(await view.findByRole('header', { name: 'Welcome back' })).toBeOnTheScreen()

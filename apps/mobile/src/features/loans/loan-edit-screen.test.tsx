@@ -1,11 +1,18 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import de from '@/lib/i18n/resources/de.json'
+import en from '@/lib/i18n/resources/en.json'
+import es from '@/lib/i18n/resources/es.json'
+import fr from '@/lib/i18n/resources/fr.json'
+import italian from '@/lib/i18n/resources/it.json'
+import ptPT from '@/lib/i18n/resources/pt-PT.json'
 
 import { createLoanMetadataChanges, LoanEditScreen, type LoanEditModel } from './loan-edit-screen'
+
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 const model: LoanEditModel = {
   id: 7,
@@ -31,12 +38,47 @@ const renderEditor = async (overrides: Partial<React.ComponentProps<typeof LoanE
 describe('loan metadata editor', () => {
   afterEach(() => jest.restoreAllMocks())
 
+  it('edits the original amount, rate type and repayment method without resending unrelated fields', async () => {
+    const { props, view } = await renderEditor({ state: { status: 'loaded', model: { ...model, originalPrincipal: 270000, rateType: 'VARIABLE', amortizationMethod: 'CONSTANT_PRINCIPAL' } } })
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '249999')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '300000')
+    await fireEvent.press(view.getByRole('button', { name: 'Rate type, Variable' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Fixed' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Amortization method, Constant principal (SAC)' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'French (level payment)' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(props.onSaveLoan).toHaveBeenCalledWith({ originalPrincipal: 300000, rateType: 'FIXED', amortizationMethod: 'FRENCH' }))
+  })
+
   it('explains why an impossible opening date cannot be saved', async () => {
     const { props, view } = await renderEditor()
     await fireEvent.changeText(view.getByLabelText('Start date'), '2026-02-29')
     expect(view.getByText('Enter a valid start date (YYYY-MM-DD).')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
     expect(props.onSaveLoan).not.toHaveBeenCalled()
+  })
+
+  it('saves only the new payment day on a loan without one', async () => {
+    const { props, view } = await renderEditor()
+    await fireEvent.changeText(view.getByLabelText('Payment day (optional)'), '31')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(props.onSaveLoan).toHaveBeenCalledWith({ paymentDayOfMonth: 31 }))
+  })
+
+  it('protects an existing day from an invalid or empty edit while saving other fields', async () => {
+    const { props, view } = await renderEditor({ state: { status: 'loaded', model: { ...model, paymentDayOfMonth: 29 } } })
+    const day = view.getByLabelText('Payment day')
+    expect(day.props.value).toBe('29')
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
+    for (const value of ['', '0', '32', '1.5', '1e1']) {
+      await fireEvent.changeText(day, value)
+      expect(view.getByText('Enter a whole number from 1 to 31.')).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+    }
+    await fireEvent.changeText(day, '29')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(props.onSaveLoan).toHaveBeenCalledWith({ name: 'Renamed' }))
   })
 
   it('preserves nullable originals and builds only semantically dirty keys', () => {
@@ -52,20 +94,21 @@ describe('loan metadata editor', () => {
 
   it('keeps a local edit and adopts untouched terms after refreshing the loan', async () => {
     const save = jest.fn().mockResolvedValue(undefined)
-    const refresh = jest.fn().mockResolvedValue({ ...model, openingPrincipalBalance: 260_000, notes: 'Updated elsewhere' })
+    const refresh = jest.fn().mockResolvedValue({ ...model, openingPrincipalBalance: 260_000, notes: 'Updated elsewhere', paymentDayOfMonth: 30 })
     const { view } = await renderEditor({ state: { status: 'refresh-error', model }, onRefreshAuthoritative: refresh, onSaveLoan: save })
     await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
     await fireEvent.press(view.getByRole('button', { name: 'Refresh loan data' }))
 
     expect(view.getByLabelText('Opening principal balance').props.value).toBe('260000')
     expect(view.getByLabelText('Notes').props.value).toBe('Updated elsewhere')
+    expect(view.getByLabelText('Payment day').props.value).toBe('30')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Renamed' }))
   })
 
   it('widens the diff to financial terms, coercing numeric strings and ignoring blanked optionals', () => {
     expect(createLoanMetadataChanges(model, { ...currentFromModel, type: 'PERSONAL_LOAN', openingPrincipalBalance: '300000', openingBalanceDate: '2026-02-01', regularPaymentAmount: '1500', annualInterestRateBps: '5', termMonths: '240' }))
-      .toEqual({ type: 'PERSONAL_LOAN', openingPrincipalBalance: 300_000, openingBalanceDate: '2026-02-01', regularPaymentAmount: 1500, annualInterestRateBps: 500, termMonths: 240 })
+      .toEqual({ type: 'PERSONAL_LOAN', openingPrincipalBalance: 300_000, openingBalanceDate: '2026-02-01', regularPaymentAmount: 1500, annualInterestRateBps: 500, termMonths: 240, maturityDate: '2046-02-01' })
     expect(createLoanMetadataChanges(model, { ...currentFromModel, regularPaymentAmount: '', annualInterestRateBps: '', termMonths: '' })).toBeNull()
   })
 
@@ -192,6 +235,25 @@ describe('loan metadata editor', () => {
     expect(save).toHaveBeenCalledTimes(1)
   })
 
+  // An older server sends only the code of the status, which is not enough to name the reason.
+  it.each([
+    ['loan_balance_below_zero', 'This change would take the balance below zero once repayments are counted. Raise the opening principal balance or check the start date.'],
+    ['bad_request', 'The change could not be saved. Your form has not been cleared.'],
+  ])('keeps the lower starting balance it could not save, and says why (%s)', async (serverCode, message) => {
+    const { view } = await renderEditor({ onSaveLoan: jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode })) })
+    await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '1000')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(await view.findByRole('alert')).toHaveTextContent(message)
+    expect(view.getByLabelText('Opening principal balance')).toHaveProp('value', '1000')
+  })
+
+  it.each([['en', en], ['pt-PT', ptPT], ['es', es], ['fr', fr], ['de', de], ['it', italian]] as const)('says in %s that a lower starting balance would take the balance below zero', async (language, { loanEdit }) => {
+    const { view } = await renderEditor({ onSaveLoan: jest.fn().mockRejectedValue(new ApiError('http', 400, { serverCode: 'loan_balance_below_zero' })) }, language)
+    await fireEvent.changeText(view.getByLabelText(loanEdit.principal), '1000')
+    await fireEvent.press(view.getByRole('button', { name: loanEdit.saveDetails }))
+    expect(await view.findByRole('alert')).toHaveTextContent(loanEdit.failures['below-zero'])
+  })
+
   it('freezes the confirmed inclusion target and writes only its explicit boolean', async () => {
     const save = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderEditor({ onSaveLoan: save })
@@ -270,13 +332,12 @@ describe('loan metadata editor', () => {
     expect(rendered.view.getByRole('button', { name: 'Confirm change' }).props.accessibilityState.disabled).toBe(false)
   })
 
-  it('guards discard and locks fields, navigation and actions while pending', async () => {
-    const back = jest.fn()
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
-    const { view } = await renderEditor({ onBack: back })
+  it('reports unsaved changes and locks fields, navigation and actions while pending', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderEditor({ onDirtyChange })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     await fireEvent.changeText(view.getByLabelText('Provider'), 'Unsaved')
-    await fireEvent.press(view.getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(back).toHaveBeenCalled())
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     const pending = await renderEditor({ pending: true })
     expect(pending.view.getByLabelText('Name').props.editable).toBe(false)
     expect(pending.view.getByLabelText('Provider').props.editable).toBe(false)

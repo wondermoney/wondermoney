@@ -227,6 +227,8 @@ it("replaces an account that was not found with the one chosen next", async () =
       conditions: [{ field: "description" }, { values: [1, 2] }],
     }),
   );
+  // The open list covers the rest of the dialog for a screen reader.
+  await user.keyboard("{Escape}");
   expect(await panel().findByText("1 transaction matches")).toBeTruthy();
 });
 

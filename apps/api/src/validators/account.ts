@@ -25,6 +25,20 @@ export const updateTransactionRequestSchema = z.object({
     notes: z.string().max(1000).nullable().optional(),
     /** "Mark as transfer" and its undo; see `transaction-transfer.service.ts`. */
     transactionType: z.enum(USER_SETTABLE_TYPES).optional(),
+    /** Explicitly link or add the corresponding manual deposit. An amount is in the receiving currency. */
+    transferIncoming: z.object({ amount: finiteAmount.optional() }).optional(),
+    /**
+     * Whether the client can ask what becomes of the entry added with an outgoing transfer when a new
+     * amount can't be carried over to it (`paired-entry.service.ts`). A field of its own: a server from
+     * before it ignores it, where it would refuse a new value of `pairedEntry`.
+     */
+    asksAboutEntry: z.boolean().optional(),
+    /** What to do with the manual entry added with an outgoing transfer, on undo, redirect or a new amount (`update`). */
+    pairedEntry: z.enum(['keep', 'delete', 'update']).optional(),
+    /** With `update`, what the entry's account received, in its currency. */
+    pairedEntryAmount: finiteAmount.optional(),
+    /** The question `pairedEntry` answers after a new amount: `details.question` of the refusal. */
+    pairedEntryQuestion: z.string().max(64).optional(),
     /** Where an outgoing transfer went; null clears it. */
     transferDestination: z.object({ key: positiveIntId, type: z.enum(TRANSFER_DESTINATION_TYPES) }).nullable().optional(),
     /**
@@ -46,6 +60,15 @@ export const updateTransactionRequestSchema = z.object({
   }).refine((body) => body.settlementCurrency === undefined || body.updatedAmount !== undefined, { message: 'settlementCurrency needs updatedAmount', path: ['settlementCurrency'] }),
   params: z.object({ transactionId: positiveIntId }),
 });
+export const transferPreviewRequestSchema = z.object({
+  params: z.object({ transactionId: positiveIntId }),
+  query: z.object({
+    accountKey: positiveIntId,
+    transactionDate: z.iso.date().transform((day) => new Date(day)).optional(),
+    updatedAmount: finiteAmount.optional(),
+  }),
+});
+
 export const getTransactionHistoryRequestSchema = z.object({ params: z.object({ transactionId: positiveIntId }) });
 
 /**
@@ -164,9 +187,12 @@ export const updateTransactionsRequestSchema = z.object({
 });
 
 export const deleteTransactionsRequestSchema = z.object({
-  body: z.object(bulkSelectionFields).refine(exactlyOneSelection, exactlyOneSelectionMessage),
+  body: z.object({ ...bulkSelectionFields, pairedEntry: z.enum(['keep', 'delete']).optional() }).refine(exactlyOneSelection, exactlyOneSelectionMessage),
 });
-export const deleteTransactionRequestSchema = z.object({ params: z.object({ transactionId: positiveIntId }) });
+export const deleteTransactionRequestSchema = z.object({
+  params: z.object({ transactionId: positiveIntId }),
+  query: z.object({ pairedEntry: z.enum(['keep', 'delete']).optional() }),
+});
 export const getAccountTransactionsRequestSchema = z.object({ query: z.object({ ...transactionScopeQuery, accountId: positiveIntId.optional(), categoryKeys: csvCategoryList, confidence: z.enum(CategorizationConfidence).optional(), cursor: z.string().trim().max(64).regex(/^(?:-?\d+|n)_\d+$/, 'Malformed cursor').optional(), fromDate: validDate.optional(), includeHidden: z.union([z.boolean(), z.string()]).optional().transform((val) => (typeof val === 'undefined' ? undefined : typeof val === 'boolean' ? val : val.toLowerCase() === 'true')), limit: boundedLimit({ defaultValue: 100, max: 500 }).optional().default(100), tagKeys: csvIntList, timezone: viewerTimeZone, toDate: validDate.optional(), transactionTypes: csvList, unreviewedOnly: z.union([z.boolean(), z.string()]).optional().transform((val) => (typeof val === 'undefined' ? undefined : typeof val === 'boolean' ? val : val.toLowerCase() === 'true')) }) });
 /** The most merchants one request may name by key: one page of the report filters' merchant search. */
 const MAX_MERCHANT_KEYS = 50;

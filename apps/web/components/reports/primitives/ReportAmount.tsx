@@ -9,6 +9,8 @@ interface ReportAmountProps {
   /** `null` when it is not known: an em-dash, never 0. */
   value: number | null;
   currencyKey?: string;
+  /** A leading `+` on a rise, for a change between two amounts. */
+  signed?: boolean;
   className?: string;
 }
 
@@ -24,6 +26,7 @@ interface ReportAmountProps {
 export function ReportAmount({
   value,
   currencyKey,
+  signed,
   className,
 }: ReportAmountProps) {
   const t = useTranslations("reports.common");
@@ -40,5 +43,7 @@ export function ReportAmount({
     );
   }
 
-  return <Amount value={value} currency={currencyKey} className={className} />;
+  return (
+    <Amount value={value} currency={currencyKey} signed={signed} className={className} />
+  );
 }

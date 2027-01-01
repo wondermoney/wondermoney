@@ -1,11 +1,37 @@
 /**
+ * This oracle owns the daily value of several portfolios together, which the benchmark comparison reads:
+ * the snapshots that `combineReturnSeries` returns.
+ *
+ * ```ts
+ * const priced = { flows: [], snapshots: ['2026-03-01', '2026-03-02', '2026-03-03'].map((day) => ({ day, value: 1000 })) }
+ * const sale = { amount: 100, date: new Date('2026-03-02'), kind: 'SELL' }
+ * const opening = { day: '2026-03-01', value: 1000 }
+ * const sold = { flows: [{ ...sale, holdsAfter: false }], snapshots: [opening] }
+ * combineReturnSeries([priced, sold], '2026-03-01').snapshots.map(({ value }) => value) // → [2000, 1000, 1000]
+ * const partlySold = { flows: [{ ...sale, holdsAfter: true }], snapshots: [opening] }
+ * combineReturnSeries([priced, partlySold], '2026-03-01').snapshots.map(({ value }) => value) // → [2000]
+ * const unpriced = { flows: [sale], snapshots: [opening, { day: '2026-03-02', value: null }] }
+ * combineReturnSeries([priced, unpriced], '2026-03-01').snapshots.map(({ value }) => value) // → [2000]
+ * ```
+ *
  * The benchmark's combined daily series requires a value for every portfolio.
  * The oracle reads that series from combineReturnSeries with one fully priced
  * portfolio and one with gaps, trades, and independently dated snapshots.
  *
  * A snapshot whose value is unavailable leaves a gap through the next usable
  * valuation. A sale during that gap does not establish a value of zero.
+ *
+ * The law:
+ *
+ * - No total without every value. For every date on the combined series, a total is reported only when
+ *   both portfolio values can be determined, and an unavailable valuation stays unavailable until a newer
+ *   observation provides a value. "Portfolio metrics explained", Missing days, states it.
+ *
+ * A portfolio is worth nothing before its first snapshot, after a snapshot of zero, and after a sale that
+ * left no holdings. When the sale doesn't say what is left, it is read as the last one if
+ * the next snapshot is zero or there is none.
  */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 

@@ -1,10 +1,13 @@
 import { Stack, usePathname } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { useOptionalAppLock } from '@/components/providers/app-lock-provider'
 import { type ProductRouteState, useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useServerSwitch } from '@/components/providers/server-switch-provider'
+import { useSessionPreferences } from '@/components/providers/session-preferences-provider'
+import { screenStatusBarStyle } from '@/components/shell/app-status-bar'
 import { useInviteDeepLink } from '@/features/auth/use-invite-deep-link'
 import { useRecoveryDeepLink } from '@/features/auth/use-recovery-deep-link'
 import { LaunchScreen } from '@/features/bootstrap/launch-screen'
@@ -13,6 +16,7 @@ import { StartupErrorScreen } from '@/features/bootstrap/startup-error-screen'
 import { useFeatureScreenAnalytics } from '@/features/navigation/screen-analytics'
 import { useOnboardingGoalsUpload } from '@/features/onboarding/use-onboarding-goals'
 import { useTelemetryPreferences } from '@/features/preferences/use-telemetry-preferences'
+import { hasSignedInBefore } from '@/lib/auth/first-run-intro'
 
 import { FirstScreenContext } from './first-screen'
 import { LaunchCover } from './launch-cover'
@@ -69,29 +73,44 @@ function useLaunchCover(checking: boolean, status: ProductRouteState['status']) 
     const timer = setTimeout(report, FIRST_SCREEN_LIMIT_MS)
     return () => clearTimeout(timer)
   }, [report, waiting])
-  // Signed out, the start opens the protected index and is sent on to the first signed-out screen.
+  // Signed out, the start opens the protected index, which the guards replace with the first signed-out screen.
   const redirecting = status === 'signed-out' && pathname === '/'
   return { covered: checking || waiting || redirecting, report }
 }
 
+/**
+ * The first signed-out screen (#799), by route name; undefined while someone is signed in. Someone
+ * new gets the intro on `welcome`. Someone who has signed in on this phone before, or who pointed
+ * the app at their own server, gets sign-in: the intro describes the hosted app and they have seen
+ * it. The guards open it in place of a closed screen in one step, so the choice is made here: when
+ * welcome sent people on to sign-in by itself as it opened, they were left on an empty screen.
+ */
+function useSignedOutStart(signedOut: boolean): 'welcome' | 'sign-in' | undefined {
+  const ownServer = useServerSwitch()?.usesDefaultServer === false
+  // Asked again on every sign-out: the sign-in before it is what gets remembered.
+  return useMemo(() => {
+    if (!signedOut) return undefined
+    return ownServer || hasSignedInBefore() ? 'sign-in' : 'welcome'
+  }, [ownServer, signedOut])
+}
+
 function GuardedRoutes({ checking, status }: { checking: boolean; status: ProductRouteState['status'] }) {
   const { t } = useTranslation()
+  const { resolvedTheme } = useSessionPreferences()
   const { covered, report } = useLaunchCover(checking, status)
   useHideNativeSplash(!covered)
   // These navigate, so they mount with the navigator.
   useRecoveryDeepLink()
   useInviteDeepLink()
-  useEarlyLink()
+  const signedOut = status === 'signed-out'
+  useEarlyLink(signedOut)
   useEmailLinkAnalytics()
   // Mounted here, above every guard, so the signed-out and
   // authenticated trees share one screen-view observer. The gates below
   // `(app)` render null while they resolve, which would silently drop views
   // for any observer placed under them.
   useFeatureScreenAnalytics()
-  const signedOut = status === 'signed-out'
-  // A fresh launch opens the protected app index. Expo Router’s default fallback follows
-  // filesystem discovery order, which can put sign-in before welcome in release builds.
-  const signedOutRedirect = signedOut ? '/welcome' : undefined
+  const signedOutStart = useSignedOutStart(signedOut)
   const financial = status === 'authenticated' || status === 'deactivating'
   const access = status === 'mfa-required'
     || status === 'sign-out-failed'
@@ -99,7 +118,7 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
   return (
     <FirstScreenContext.Provider value={report}><View style={styles.fill}>
       <View accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} style={styles.fill}>
-        <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'none', statusBarStyle: screenStatusBarStyle(resolvedTheme) }}>
           <Stack.Protected guard={signedOut}>
             <Stack.Screen name="welcome" />
             <Stack.Screen name="sign-in" />
@@ -108,13 +127,14 @@ function GuardedRoutes({ checking, status }: { checking: boolean; status: Produc
             <Stack.Screen name="forgot-password" />
             <Stack.Screen name="reset-password" />
           </Stack.Protected>
-          <Stack.Protected guard={financial} redirectTo={signedOutRedirect}>
+          <Stack.Protected guard={financial} redirectTo={signedOutStart}>
             <Stack.Screen name="(app)" />
             <Stack.Screen name="onboarding" />
-            {/* The example data stands outside the shell too, so nothing of the person's is around it. */}
-            <Stack.Screen name="example" />
+            {/* The example data stands outside the shell too, so nothing of the person's is around it.
+                Its frame is pale in both themes, so the clock stays dark on it. */}
+            <Stack.Screen name="example" options={{ statusBarStyle: screenStatusBarStyle('light') }} />
           </Stack.Protected>
-          <Stack.Protected guard={access} redirectTo={signedOutRedirect}>
+          <Stack.Protected guard={access} redirectTo={signedOutStart}>
             <Stack.Screen name="access" />
           </Stack.Protected>
         </Stack>

@@ -8,7 +8,8 @@ import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
-import { BankWait, FxStatus } from '@entity/Transaction';
+import { BankWait, FxStatus, ManualTransferRole } from '@entity/Transaction';
+import { settleRestoredGoalCounting } from '@service/budget/budget-goals.service';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
@@ -176,11 +177,13 @@ export async function restoreHousehold(em: EntityManager, target: RestoreTarget,
       const db = sqlQuery(tx);
       await sql`select pg_advisory_xact_lock(${ADVISORY_LOCK_NAMESPACE.HOUSEHOLD_RESTORE}, ${target.tenantKey})`.execute(db);
       await assertHouseholdEmpty(db, target.tenantKey);
-      const outcome = await new HouseholdRestore(db, target, parsed, deps, catalogued, options.dryRun).run();
+      const restore = new HouseholdRestore(db, target, parsed, deps, catalogued, options.dryRun);
+      const outcome = await restore.run();
       if (options.dryRun) throw new DryRunRollback(outcome);
       // Every restored account is now the restoring member's and none keeps its shares: a change of
       // who sees each of them, so the household's transfers are matched again once this commits.
       await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: target.tenantKey });
+      await settleRestoredGoalCounting(tx, { ...restore.goalCounting, tenantKey: target.tenantKey });
       return outcome;
     });
   } catch (error) {
@@ -295,6 +298,8 @@ async function insertRows(db: Db, table: string, rows: Row[]): Promise<void> {
 
 /** `count` fresh keys from `table`'s sequence, ascending, so restored rows keep the export's order. */
 class HouseholdRestore {
+  /** The household budgets written, and the one of them the file says counts goals, for `settleRestoredGoalCounting`. */
+  readonly goalCounting: { chosen: null | number; restored: number[] } = { chosen: null, restored: [] };
   private readonly accounts = new Keys();
   private readonly budgets = new Keys();
   private readonly categories = new Keys();
@@ -1058,6 +1063,18 @@ class HouseholdRestore {
     const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const keys = await allocateKeys(this.db, 'transaction', 'transaction_key', list.length);
     list.forEach((row, index) => { this.transactions.set(row.id, keys[index]!); });
+    // Never infer a generated entry from an ordinary or incomplete pair in an older archive.
+    const byId = new Map(list.map((row) => [row.id, row]));
+    const roles = new Map<number, ManualTransferRole>();
+    for (const row of list) {
+      if (row.manualTransferRole !== ManualTransferRole.OUTGOING || row.type !== 'TRANSFER_OUT' || !row.transferCounterpartId) continue;
+      const incoming = byId.get(row.transferCounterpartId);
+      if (incoming?.transferCounterpartId !== row.id || incoming.type !== 'TRANSFER_IN' ||
+        !incoming.manualTransferRole || incoming.manualTransferRole === ManualTransferRole.OUTGOING ||
+        incoming.accountId === row.accountId || incoming.accountId !== row.transferDestinationAccountId) continue;
+      roles.set(row.id, row.manualTransferRole);
+      roles.set(incoming.id, incoming.manualTransferRole);
+    }
     const withWaited = this.balancesWithWaited();
     const values = list.map((row, index) => {
       const own = row.accountId !== null && accountCurrency.get(row.accountId) === this.memberCurrency;
@@ -1089,6 +1106,7 @@ class HouseholdRestore {
         installment_number: row.installmentNumber ?? null,
         installment_plan_key: this.plans.get(row.installmentPlanId),
         installment_unlinked_plan_key: this.plans.get(row.installmentUnlinkedPlanId),
+        manual_transfer_role: roles.get(row.id) ?? null,
         merchant_edited_by_user: row.merchantEditedByUser,
         notes: row.notes,
         original_amount: row.originalAmount,
@@ -1343,16 +1361,24 @@ class HouseholdRestore {
   private async budgetRows(): Promise<void> {
     const list = this.rows.budgets;
     const keys = await allocateKeys(this.db, 'budget', 'budget_key', list.length);
+    // One household budget at most counts goals: a file saying otherwise restores with its first one.
+    const countsGoals = list.find((row) => row.countsGoals && row.ownerMemberId === null);
+    // Chosen at the very end: until the commit, a marked row would hold up whoever marks another.
     await insertRows(this.db, 'budget', list.map((row, index) => {
-      this.budgets.set(row.id, keys[index]!);
+      const key = keys[index]!;
+      this.budgets.set(row.id, key);
+      if (row.ownerMemberId === null) this.goalCounting.restored.push(key);
+      if (row === countsGoals) this.goalCounting.chosen = key;
       // A personal budget stays personal: the restoring member's own, as everything personal is here.
-      return { appuser_key: this.target.appuserKey, budget_key: keys[index], currency_key: this.currency(row.currency), description: row.description, name: row.name, num_adults: row.numAdults, num_dependents: row.numDependents, owner_appuser_key: this.member(row.ownerMemberId), period_start_day: row.periodStartDay, rollover_carries_overspend: row.rolloverCarriesOverspend, tenant_key: this.target.tenantKey, ...this.stamp() };
+      return { appuser_key: this.target.appuserKey, budget_key: key, counts_goals: false, currency_key: this.currency(row.currency), description: row.description, name: row.name, num_adults: row.numAdults, num_dependents: row.numDependents, owner_appuser_key: this.member(row.ownerMemberId), period_start_day: row.periodStartDay, rollover_carries_overspend: row.rolloverCarriesOverspend, tenant_key: this.target.tenantKey, ...this.stamp() };
     }));
     this.count('budgets', list.length);
 
     const lines = this.rows['budget-categories'];
     const lineKeys = await allocateKeys(this.db, 'budget_template_category', 'budget_template_category_key', lines.length);
     await insertRows(this.db, 'budget_template_category', lines.map((row, index) => ({
+      // The app never keeps one with rollover off (`budget-adjustment.ts`).
+      adjustment: row.rolloverEnabled ? row.adjustment : null,
       amount_budgeted: row.amount,
       budget_key: this.budgets.get(row.budgetId),
       budget_template_category_key: lineKeys[index],

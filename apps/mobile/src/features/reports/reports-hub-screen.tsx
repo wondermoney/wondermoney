@@ -20,8 +20,7 @@ import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
 import { styles as sharedStyles } from './report-screen-parts'
 import { SankeyReportBody, type SankeyReportBodyProps } from './sankey-report-screen'
-import { SpendingVsNormal } from './spending-vs-normal'
-import type { useSpendingVsNormal } from './use-spending-vs-normal'
+import { SpendingVsNormal, type SpendingVsNormalProps } from './spending-vs-normal'
 import { SpendingByCategoryReportBody, type SpendingByCategoryReportBodyProps } from './spending-by-category-report-screen'
 import type { useReportFilterOptions } from './use-report-filter-options'
 import type { useReportFilters } from './use-report-filters'
@@ -37,7 +36,7 @@ export type ReportsHubScreenProps = {
   onRefreshAll: () => void | Promise<void>
   sankey: SankeyReportBodyProps
   cashflow: CashflowReportBodyProps
-  normal: ReturnType<typeof useSpendingVsNormal>
+  normal: SpendingVsNormalProps
   spendingByCategory: SpendingByCategoryReportBodyProps
   monthComparison: MonthComparisonReportBodyProps
   netWorthHistory: NetWorthHistoryReportBodyProps
@@ -47,7 +46,8 @@ export type ReportsHubScreenProps = {
 
 /**
  * Web's `/reports` at phone width: the title and one filter row (period select, Filters, reset),
- * then what the period left, where the money went, and the comparisons, in web's order. Each
+ * then the reports in web's order: cash flow, spending by category, money flow, compare months,
+ * spending vs normal, net worth, budgets and investments. Each
  * report keeps its own query, export and load/error state, so one failing report doesn't block
  * the rest. Reports is a destination (the bottom bar's More), so there is no back link, as on web.
  */
@@ -106,9 +106,9 @@ export function ReportsHubScreen({
               />
             )}
             <SpendingByCategoryReportBody filters={filterState.filters} {...spendingByCategory} categoryMarks={categoryMarks} />
-            <SpendingVsNormal query={normal} categoryMarks={categoryMarks} />
             <SankeyReportBody {...sankey} />
             <MonthComparisonReportBody {...monthComparison} categoryMarks={categoryMarks} />
+            <SpendingVsNormal {...normal} categoryMarks={categoryMarks} />
             <NetWorthHistoryReportBody {...netWorthHistory} />
             <BudgetVsActualBody {...budgetVsActual} categoryMarks={categoryMarks} />
             <PortfolioPerformanceReportBody {...portfolioPerformance} />

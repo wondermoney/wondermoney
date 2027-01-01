@@ -64,8 +64,8 @@ Goal components live in `components/goals`.
 | `GoalsEmptyState`               | Empty state for users with no goals.                               |
 | `GoalCreateDialog`              | Responsive create-goal modal opened from the goals page.           |
 | `CreateGoalForm`                | Create goal form used by the modal. Uses user currency implicitly. |
-| `AssignMoneyDialog`             | Assign money to a goal.                                            |
-| `MoveGoalMoneyDialog`           | Move money out of a goal.                                          |
+| `AssignMoneyDialog`             | Assign money to a goal, in the goal's currency.                    |
+| `MoveGoalMoneyDialog`           | Move money out of a goal, in the goal's currency.                  |
 | `FundTransactionFromGoalDialog` | Fund an expense transaction from a goal.                           |
 | `GoalsBudgetSection`            | Monthly budget page Goals & Reserves section.                      |
 
@@ -131,9 +131,13 @@ Shows:
 
 Available from the goal detail page. Dialogs validate positive amounts and call the corresponding API hooks.
 
+Balances have four decimals, more than most currencies. What can be moved out is shown rounded down to the currency's decimals, and typing that figure takes all of it. When less than the smallest amount is left (0.0068 EUR), the dialog says so and offers to move out everything left, so that the goal can be archived. The activity list rounds down too, as the confirmation did.
+
 ### Fund a transaction from a goal
 
-Integrated into `components/account/AccountTransactionEditSheet.tsx` for expense transactions. The dialog uses the live edited amount as the maximum fundable amount.
+Integrated into `components/account/AccountTransactionEditSheet.tsx` for expense transactions. `fundableAmounts` (`lib/goals/fundable-amounts.ts`) gives what goals can pay, by currency: the converted amount and the amount in the account's currency, with its edit. The dialog offers the goals in those currencies, takes the amount in the chosen goal's currency, and says which currencies can pay when a goal is left out. It doesn't know what other goals already paid: the API refuses more than is left, and the dialog shows how much that is.
+
+The button is disabled, with the reason, for money in and for an expense with no amount goals can pay yet.
 
 If there are no goals, the dialog shows a recovery state linking to `/goals`.
 
@@ -162,6 +166,8 @@ It prioritizes goals that need attention and avoids mixed-currency monetary tota
 ## Currency behavior
 
 The UI prefers `goal.currencyCode` from the API. If a currency code is unavailable, it formats numeric values without a currency symbol rather than defaulting to EUR. Mixed-currency summaries avoid aggregated monetary totals.
+
+A goal keeps the currency it was created in. The dialogs ask, limit and show amounts in it: `AssignMoneyDialog` reads what is available with `useAvailableToAssign({ currency })`, and says so when an exchange rate into it is missing (`exchangeRateMissing`). `HeldInBudget` shows what budget categories already hold of that amount (`heldInBudget`), in the dialog and in the suggested contribution. When that is more than the available amount, as both are shown, it says so instead. It never changes the amount or its limit. Suggested contributions are only for goals in the main currency.
 
 ## Internationalization
 

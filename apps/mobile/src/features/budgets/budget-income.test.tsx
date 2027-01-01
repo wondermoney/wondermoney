@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -25,6 +25,7 @@ const renderScreen = async (income: BudgetIncomeViewModel | null, overrides: Par
     onBack: jest.fn(),
     onRetry: jest.fn(),
     onSave: jest.fn().mockResolvedValue(undefined),
+    isSaved: jest.fn().mockResolvedValue(false),
     onDelete: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   }
@@ -32,7 +33,7 @@ const renderScreen = async (income: BudgetIncomeViewModel | null, overrides: Par
 }
 
 describe('a budget month and its income', () => {
-  const plan = { currency: 'EUR', locale: 'en' }
+  const plan = { currency: 'EUR', goals: null, locale: 'en' }
 
   it('warns by how much the plan passes the income, and only then', async () => {
     const over = await renderWithI18n(<OverIncomeWarning {...plan} incomes={[salary]} planned={2150} />)
@@ -41,6 +42,26 @@ describe('a budget month and its income', () => {
       const view = await renderWithI18n(<OverIncomeWarning {...plan} incomes={incomes} planned={2150} />)
       expect(view.queryByTestId('budget-over-income')).toBeNull()
     }
+  })
+
+  it('takes what the budget counts for goals off what is left to plan, on its own line', async () => {
+    const goals = { amount: 300, unconvertedCurrencies: [], unconvertedGoals: 0 }
+    const view = await renderWithI18n(<><OverIncomeWarning {...plan} goals={goals} incomes={[salary]} planned={1500} /><BudgetIncomeSection {...plan} goals={goals} incomes={[salary]} planned={1500} /></>)
+    expect(within(view.getByTestId('budget-goal-contributions')).getByText('€300.00')).toBeTruthy()
+    expect(view.getByText('€200.00')).toBeTruthy()
+    expect(view.queryByTestId('budget-over-income')).toBeNull()
+
+    const over = await renderWithI18n(<OverIncomeWarning {...plan} goals={{ ...goals, amount: 650 }} incomes={[salary]} planned={1500} />)
+    expect(over.getByText(/goals.*€150\.00/)).toBeTruthy()
+  })
+
+  it('says which goals no exchange rate reaches, and has no line in a budget that counts none', async () => {
+    const missing = await renderWithI18n(<BudgetIncomeSection {...plan} goals={{ amount: 0, unconvertedCurrencies: ['CHF'], unconvertedGoals: 1 }} incomes={[salary]} planned={1500} />)
+    expect(missing.getByText(/1 goal in CHF/)).toBeTruthy()
+    expect(missing.getByTestId('budget-goal-contributions')).toBeTruthy()
+
+    const none = await renderWithI18n(<BudgetIncomeSection {...plan} incomes={[salary]} planned={1500} />)
+    expect(none.queryByTestId('budget-goal-contributions')).toBeNull()
   })
 
   it('opens an income, or a new one', async () => {
@@ -53,7 +74,7 @@ describe('a budget month and its income', () => {
 
   it('keeps the capital of German nouns in how often an income comes', async () => {
     const twice: BudgetIncomeViewModel = { id: 6, name: 'Weihnachtsgeld', amount: 100, recurrence: 'BI_ANNUALLY' }
-    const view = await renderWithI18n(<BudgetIncomeSection currency="EUR" incomes={[twice]} locale="de" onOpenIncome={jest.fn()} planned={50} />, 'de')
+    const view = await renderWithI18n(<BudgetIncomeSection currency="EUR" goals={null} incomes={[twice]} locale="de" onOpenIncome={jest.fn()} planned={50} />, 'de')
     expect(view.getByText(/^600,00\s€, zweimal im Jahr$/)).toBeTruthy()
     expect(view.getByLabelText(/, zweimal im Jahr, /)).toBeTruthy()
   })
@@ -99,6 +120,29 @@ describe('the income editor', () => {
     expect(view.getByLabelText('Amount per occurrence')).toHaveDisplayValue('1800')
   })
 
+  it('adds no second income before the budget was read, and changes one again without asking', async () => {
+    const onSave = jest.fn().mockRejectedValue(new ApiError('network'))
+    const { props, view } = await renderScreen(null, { onSave })
+    await fireEvent.changeText(view.getByLabelText('Income name'), 'Rent')
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '300')
+    const save = (from: typeof view) => fireEvent.press(from.getByRole('button', { name: 'Save income' }))
+    await save(view)
+    await save(view)
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await fireEvent.press(await view.findByRole('button', { name: 'Check now' }))
+    expect(await view.findByText("We didn't find it")).toBeTruthy()
+    expect(props.isSaved).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rent' }))
+    await save(view)
+    expect(onSave).toHaveBeenCalledTimes(2)
+    await view.unmount()
+
+    const edit = await renderScreen(salary, { onSave })
+    await fireEvent.changeText(edit.view.getByLabelText('Amount per occurrence'), '1800')
+    await save(edit.view)
+    await save(edit.view)
+    expect(onSave).toHaveBeenCalledTimes(4)
+  })
+
   it('deletes only once confirmed, and never offers it for a new income', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
     const { props, view } = await renderScreen(salary)
@@ -110,4 +154,22 @@ describe('the income editor', () => {
     const adding = await renderScreen(null)
     expect(adding.view.queryByRole('button', { name: 'Delete income' })).toBeNull()
   })
+})
+
+it('reports a new income as changed once something is typed, and not while it may already be saved', async () => {
+  const onDirtyChange = jest.fn()
+  const { view } = await renderScreen(null, { onDirtyChange, onSave: jest.fn().mockRejectedValue(new ApiError('network')) })
+  expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+  await fireEvent.changeText(view.getByLabelText('Income name'), 'Rent')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await fireEvent.changeText(view.getByLabelText('Income name'), '')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Income name'), 'Rent')
+  await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '300')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
+  await waitFor(() => expect(view.getByText("We couldn't confirm the save")).toBeTruthy())
+  expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '350')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
 })

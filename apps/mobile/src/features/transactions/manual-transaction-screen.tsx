@@ -17,9 +17,11 @@ import type { AccountSummaryViewModel } from '@/features/accounts/accounts-view-
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import type { TagDto } from '@/features/tags/tags-contract'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { parseAmountInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -59,6 +61,8 @@ export type ManualTransactionScreenProps = Readonly<{
   pending: boolean
   outcome: ManualTransactionFailure | null
   onMerchantSearch: (value: string) => void
+  /** Something differs from what the form opened with. A payment that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => Promise<void>
   onEdit: () => void
@@ -114,6 +118,7 @@ export function ManualTransactionScreen({
   pending,
   outcome,
   onMerchantSearch,
+  onDirtyChange,
   onBack,
   onRetryMetadata,
   onEdit,
@@ -163,6 +168,12 @@ export function ManualTransactionScreen({
   // The settlement currency follows the account until someone picks another.
   const accountCurrencyId = currencies.find((item) => item.code === account?.originalCurrencyCode)?.currencyKey ?? null
   const effectiveCurrencyId = currencyId ?? accountCurrencyId
+  // The type and the currency fill in from the chosen kind and account; only another choice counts as a change.
+  const typed = useChangedSinceOpening([accountId, date, amount, charged, merchantName, selectedExistingMerchant?.transactionMerchantKey ?? null, categoryId, tagIds.join(), description, notes])
+  const chosen = kind !== initialKind(types)
+    || typeId !== (defaultTypeOfKind(types, kind)?.transactionTypeKey ?? null)
+    || effectiveCurrencyId !== accountCurrencyId
+  useReportDirty((typed || chosen) && outcome !== 'unknown', onDirtyChange)
   const asksCharged = unconverted !== null && unconverted.accountCurrencyId === accountCurrencyId && unconverted.currencyId === effectiveCurrencyId
 
   const selectedAccount = accounts.find((item) => item.accountId === (frozen?.accountId ?? accountId))
@@ -323,7 +334,7 @@ export function ManualTransactionScreen({
               <FormGroup>
                 <FormSelectRow key="account" disabled={pending} label={t('transactionCreate.account')} onChange={setAccountId} options={accountOptions} placeholder={t('transactionCreate.choose')} value={accountId} />
                 <FormSelectRow key="type" accessibilityLabel={t('transactionCreate.type')} disabled={pending} label={t('transactionCreate.typeShort')} onChange={setTypeId} options={kindTypes.map((item) => ({ value: item.transactionTypeKey, label: formatManualTransactionType(t, item.name) }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.type')} value={typeId} />
-                <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code}${item.description ? ` · ${item.description}` : ''}` }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
+                <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencyOptions(currencies, locale)} placeholder={t('transactionCreate.choose')} searchable sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
                 {asksCharged ? (
                   <FormTextRow
                     key="charged"

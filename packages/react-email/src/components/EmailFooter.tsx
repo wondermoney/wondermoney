@@ -50,16 +50,20 @@ export const FOOTER_COPY = {
   de: { settings: "Einstellungen", notificationSettings: "Benachrichtigungseinstellungen", privacy: "Datenschutz" },
 } as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
 
-const IN_ENGLISH: Partial<Record<TransactionalEmailLanguage, string>> = { de: "auf Englisch", fr: "en anglais" };
+const IN_ENGLISH: Partial<Record<TransactionalEmailLanguage, string>> = { de: "auf Englisch", fr: "en anglais", it: "in inglese" };
 
 /**
- * The privacy policy exists in English, Portuguese and Spanish. A French or German reader sent to
- * the English page (`/en/`) is told so; any other address may well be in their language.
+ * The privacy policy exists in English, Portuguese and Spanish. Tell other readers when the link
+ * points to the English page. A server's own policy may be in their language.
  */
 const privacyLabel = (language: TransactionalEmailLanguage, url: string) => {
   const inEnglish = IN_ENGLISH[language];
   const { privacy } = FOOTER_COPY[language];
-  return inEnglish && new URL(url).pathname.split("/").includes("en") ? `${privacy} (${inEnglish})` : privacy;
+  if (!inEnglish) return privacy;
+  const { origin, pathname } = new URL(url);
+  const officialEnglish = origin === "https://docs.wonder.money" &&
+    /^\/(?:it\/)?about\/privacy-policy\/?$/u.test(pathname);
+  return officialEnglish || pathname.split("/").includes("en") ? `${privacy} (${inEnglish})` : privacy;
 };
 
 const TEXT = "m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]";

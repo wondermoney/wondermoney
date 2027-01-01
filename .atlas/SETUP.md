@@ -237,6 +237,23 @@ Capture through the preview only. In a separate test, type 345, check that
 the remaining amount changes from −5 to 10 and cancel. Check a month-only save and
 the refreshed category separately with the budget review tests.
 
+## Cover an overspent category
+
+Start `pnpm wm env up --fixture budget-move` for the `budget-move` journey.
+The monthly grocery plan is €5 over after a €20 carry. Open **Move from another category**.
+The €40 source should show €35 left and groceries €0 left after a €5 move.
+Stop before saving. To check a save separately, use the action in the category menu.
+The review clears and the total stays at €140.
+
+## Adjust a category that rolls over
+
+Start `pnpm wm env up --fixture budget-adjustment` for the `budget-adjustment` journey.
+Groceries has a €50 plan and a €400 adjustment, so €450 is left while total planned stays at €50.
+Use `--fixture budget-starting-balance` for the other journey: the same plan with rollover off.
+Turn rollover on in the editor to see **Starting balance**. Stop before saving in both.
+To check a save separately, enter 400 and open the next month: it carries in €450.
+Turning rollover off again asks before it removes the amount.
+
 ## First budget from spending
 
 Use a fresh writable English fixture per client, with the spending goal, no previous
@@ -357,6 +374,7 @@ Schedule Water, Power, Phone, Transit and Later bill
 for 10 each on successive days from today. The first negative balance is −5 on the fourth
 day and the low point is −15. An isolated account forecast fixture is sufficient for layout.
 Review payments must show Water through Transit and omit Later bill. Close and dismiss.
+On native the page itself lists Water through Transit too, and Show all adds Later bill.
 The ordinary forecast should remain. Check hidden amounts and a lost read share separately.
 
 ## Goal contribution
@@ -386,6 +404,8 @@ hidden. Check dismissal separately on a fresh fixture. No email or provider is n
 For `goal-contribution`, use an English household with an eligible savings goal, a monthly
 target, money available to assign and no dismissal for the current month. Check the
 suggested amount against the displayed shortfall, then open the assignment editor.
+The `contribution` fixture has a budget category with €300 set aside. Check that the line about it
+shows in both places, and that €1,000 stays available to assign.
 Stop before confirming. For `allocations` open the manual assignment from the goal
 detail screen and verify the ordinary entry state separately.
 

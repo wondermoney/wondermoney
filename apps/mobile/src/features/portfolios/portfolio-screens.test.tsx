@@ -247,7 +247,7 @@ describe('portfolio screens', () => {
   })
 
   it('keeps empty states informational and suppresses all chrome during access transition', async () => {
-    const empty = await provider(<PortfoliosScreen state={{ status: 'loaded', data: { ...overview, portfolioCount: 0, portfolios: [] } }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
+    const empty = await provider(<PortfoliosScreen state={{ status: 'loaded', data: { ...overview, portfolioCount: 0, portfolios: [] } }} onCreatePortfolio={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
     expect(empty.getByText('No portfolios available')).toBeOnTheScreen()
     expect(empty.getByText('€24,680.50')).toBeOnTheScreen()
     expect(empty.getByText('Example allocation')).toBeOnTheScreen()
@@ -261,5 +261,39 @@ describe('portfolio screens', () => {
     expect(StyleSheet.flatten(previewBlock?.props.style).borderWidth).toBeFalsy()
     const transition = await provider(<PortfolioDetailScreen state={{ status: 'access-transition' }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     expect(transition.toJSON()).toBeNull()
+  })
+
+  it('offers someone who can only read nothing that changes a portfolio', async () => {
+    const overviewView = await provider(<PortfoliosScreen state={{ status: 'loaded', data: overview }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
+    expect(overviewView.queryByTestId('portfolio-add')).toBeNull()
+    await fireEvent.press(overviewView.getByTestId('portfolio-more'))
+    expect(overviewView.queryByRole('menuitem', { name: 'Create portfolio' })).toBeNull()
+    await overviewView.unmount()
+    const detailView = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: { ...detail, holdings: [] } }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    expect(detailView.queryByRole('button', { name: 'Add transaction' })).toBeNull()
+    expect(detailView.queryByTestId('portfolio-detail-more')).toBeNull()
+    await detailView.unmount()
+    const none = await provider(<PortfoliosScreen state={{ status: 'loaded', data: { ...overview, portfolioCount: 0, portfolios: [] } }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
+    expect(none.queryByRole('button', { name: 'Create portfolio' })).toBeNull()
+  })
+
+  it('keeps the sales and closed positions of a portfolio sold in full', async () => {
+    const data = { byYear: [{ year: 2025 }], closedPositions: [{ costBasis: 100, financialAssetKey: 8, financialAssetLogoUrl: null, financialAssetName: 'Tesla', lastSaleDate: '2025-11-03T00:00:00.000Z', proceeds: 70, quantity: 1, realizedGain: -30, sales: 1, symbol: 'TSLA' }], currencyCode: 'EUR', disposals: [], totals: { costBasis: 100, proceeds: 70, realizedGain: -30, sales: 1 } }
+    const gains = { lifetime: { status: 'loaded' as const, data }, selected: { status: 'loaded' as const, data }, years: [2025], year: null, outdated: false, onSelectYear: jest.fn(), onRetry: jest.fn() }
+    const view = await provider(<PortfolioDetailScreen gains={gains} state={{ status: 'loaded', data: { ...detail, holdings: [] } }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    expect(view.getByTestId('portfolio-realized')).toBeOnTheScreen()
+    expect(view.getByTestId('portfolio-closed-position')).toBeOnTheScreen()
+  })
+  it('offers the sales as a file on the overview and on one portfolio', async () => {
+    const sale = { costBasis: 100, currencyCode: 'EUR', date: '2025-11-03T00:00:00.000Z', financialAssetName: 'Tesla', holdingPeriodStart: null, portfolioName: 'Broker', proceeds: 70, quantity: 1, realizedGain: -30, symbol: 'TSLA', transactionKey: 1 }
+    const report = { status: 'loaded' as const, data: { byYear: [{ year: 2025 }], closedPositions: [], currencyCode: 'EUR', disposals: [sale], totals: { costBasis: 100, proceeds: 70, realizedGain: -30, sales: 1 } } }
+    const gains = { lifetime: report, selected: report, years: [2025], year: null, outdated: false, onSelectYear: jest.fn(), onRetry: jest.fn() }
+    const loading = { status: 'loading' as const }
+    const sections = { metrics: loading, performance: loading, allocation: loading, dividends: loading, holdings: loading, calendar: loading, dividendsAvailable: false, onRetryCalendar: jest.fn(), gains }
+    const all = await provider(<PortfoliosScreen sections={sections} state={{ status: 'loaded', data: overview }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
+    expect(within(all.getByTestId('portfolio-realized')).getByRole('button', { name: 'Export CSV' })).toBeOnTheScreen()
+    await all.unmount()
+    const one = await provider(<PortfolioDetailScreen gains={gains} state={{ status: 'loaded', data: detail }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    expect(within(one.getByTestId('portfolio-realized')).getByRole('button', { name: 'Export CSV' })).toBeOnTheScreen()
   })
 })

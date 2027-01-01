@@ -1,0 +1,17 @@
+name: budget-adjustment
+title: Correct what a category that rolls over has this month
+steps:
+  - on: app
+    open: /budgets
+    do:
+      - tap: { id: budget-row }
+      - scroll: { to: '+€400.00 adjustment' }
+    screen: budget-adjustment-line
+    landmarks: ['+€400.00 adjustment']
+  - on: app
+    do:
+      - tap: Actions for Groceries
+      - tap: Edit Groceries budget
+      - scroll: { to: { id: budget-category-adjustment } }
+    screen: budget-adjustment-edit
+    landmarks: [{ id: budget-category-adjustment }, Take out]

@@ -25,23 +25,27 @@ export interface BudgetForecastMonth {
   budgeted: number;
   /**
    * What rollover carries in: in the current month the carry the budget
-   * month shows; later, a projected overspend carried forward.
+   * month shows; later, what the month before is expected to leave or overspend.
    */
   carriedIn: number;
-  /** `budgeted + carriedIn`. */
+  /** The adjustments set for the month, net; 0 for none. Not part of the plan or the carry. */
+  adjustment?: number;
+  /** `budgeted + carriedIn + adjustment`. */
   available: number;
   /** Actual spending so far; null for a future month, which has none. */
   spent: number | null;
   /** What recurring items are expected to take for the rest of the month. */
   projectedSpend: number;
   /**
-   * Per category the plan, or more where spending so far plus the upcoming
-   * recurring items exceed it.
+   * Per category the plan (or what it has available, when less), or more where
+   * spending so far plus the upcoming recurring items exceed it.
    */
   expectedSpend: number;
   /** The budget's planned income. */
   income: number;
-  /** `income - expectedSpend`. */
+  /** What is planned for goals, in the budget that counts them. Never spending; absent from older servers. */
+  goals?: number;
+  /** `income - expectedSpend - goals`. */
   net: number;
   /** False when some spending, carry or recurring item could not be converted. */
   complete: boolean;

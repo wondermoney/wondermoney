@@ -1,5 +1,6 @@
 "use client";
 
+import { roundDownToCurrency } from "@wondermoney/shared/budget-recurrence";
 import { Target } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -8,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Section } from "@/components/ui/RuledSection";
 import type { Goal } from "@/lib/api/goals/types";
 import useGoals from "@/lib/api/goals/useGoals";
+import { isPaymentTooLow } from "@/lib/goals/progress";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +46,11 @@ export default function GoalsBudgetSection() {
           const currency = getCurrencyCode(goal);
           const summary = goal.summary;
           const status = summary?.status ?? goal.status;
-          const statusLabel = t(`goals.status-${status.replace("_", "-")}`);
+          const statusLabel = t(
+            summary && isPaymentTooLow(summary)
+              ? "goals.debt-never-pays-off"
+              : `goals.status-${status.replace("_", "-")}`,
+          );
           const behind = status === "behind";
           const money = (value: number | null | undefined) =>
             value == null ? "—" : formatGoalCurrency(value, currency, locale);
@@ -82,7 +88,13 @@ export default function GoalsBudgetSection() {
                   </div>
                   <div className="shrink-0 text-right font-mono">
                     <span className="text-foreground block">
-                      {money(summary?.availableAmount)}
+                      {money(
+                        summary &&
+                          roundDownToCurrency(
+                            summary.availableAmount,
+                            currency ?? "",
+                          ),
+                      )}
                     </span>
                     {goal.targetAmount == null ? null : (
                       <span className="text-muted-foreground block text-xs">

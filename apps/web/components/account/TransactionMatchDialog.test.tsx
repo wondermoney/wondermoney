@@ -81,6 +81,11 @@ function open(mode: "choose" | "compare", transaction = entry) {
   return onClose;
 }
 
+test("an entered transfer that has no text is named as one", () => {
+  open("compare", { ...entry, description: "", transactionTypeKey: { name: "TRANSFER_OUT" } } as Transaction);
+  assert.ok(screen.getByText("Outgoing transfer"));
+});
+
 test("shows both transactions and which date and amount stay, then matches them", async () => {
   const onClose = open("compare");
 
@@ -159,7 +164,7 @@ test("says what to unlink when the bank's transaction is linked, and stays open"
       status: 409,
       data: {
         code: "transaction_match_linked",
-        details: { links: "loan_repayment,goal" },
+        details: { links: "loan_repayment,goal,transfer" },
       },
     },
   });
@@ -167,7 +172,7 @@ test("says what to unlink when the bank's transaction is linked, and stays open"
   await userEvent.click(screen.getByRole("button", { name: copy.match }));
   assert.match(
     (await screen.findByRole("alert")).textContent ?? "",
-    /a loan repayment and a goal/,
+    /a loan repayment, a goal,? and another transfer/,
   );
   assert.equal(onClose.mock.calls.length, 0);
 });

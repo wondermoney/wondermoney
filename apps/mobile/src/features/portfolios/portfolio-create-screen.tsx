@@ -10,8 +10,10 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
+import { currencyLabel, currencyOptions } from '@/lib/formatters/currency-name'
 
 import { PortfolioReviewList, PortfolioReviewRow } from './portfolio-form-parts'
 import { portfolioCreateWriteSchema, type PortfolioCreateWrite, type PortfolioCurrencyDto } from './portfolios-contract'
@@ -22,10 +24,13 @@ import type { PortfolioCreateFailure } from './use-create-portfolio'
  * then the name and currency as rows. The ✓ reviews first, and the ✓ on the
  * review creates the portfolio.
  */
-export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onBack, onSubmit, onRefreshList, onRetryDetail }: {
+export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onDirtyChange, onBack, onSubmit, onRefreshList, onRetryDetail }: {
+  /** Something differs from what the form opened with. A portfolio that is or may be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   currencies: readonly PortfolioCurrencyDto[]; defaultCurrencyId: number | null; pending: boolean; unknownPayload: Readonly<PortfolioCreateWrite> | null; failure: PortfolioCreateFailure | null; detailState: 'idle' | 'loading' | 'unavailable'; confirmedPortfolioId: number | null; refreshingList: boolean; listRefreshFailed: boolean; onBack: () => void; onSubmit: (value: PortfolioCreateWrite) => Promise<void>; onRefreshList: () => Promise<void>; onRetryDetail: () => Promise<void>
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const palette = usePalette()
   const [name, setName] = useState(unknownPayload?.name ?? '')
   const [selectedCurrencyId, setCurrencyId] = useState<number | null | undefined>(unknownPayload?.currencyId)
@@ -33,6 +38,9 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
   const unknown = unknownPayload !== null
   const effective = unknownPayload ?? reviewed
+  // The currency can fill itself in after the form opens.
+  const changed = name !== '' || currencyId !== defaultCurrencyId
+  useReportDirty(changed && !unknown && confirmedPortfolioId === null, onDirtyChange)
 
   useEffect(() => { if (!pending) return; const listener = BackHandler.addEventListener('hardwareBackPress', () => true); return () => listener.remove() }, [pending])
 
@@ -69,8 +77,9 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                   hint={t('portfolioCreate.currencyHelper')}
                   label={t('portfolioCreate.currency')}
                   onChange={setCurrencyId}
-                  options={currencies.map((currency) => ({ value: currency.currencyKey, label: `${currency.code} · ${currency.description}` }))}
+                  options={currencyOptions(currencies, locale)}
                   placeholder={t('transactionCreate.choose')}
+                  searchable
                   value={currencyExists ? currencyId : null}
                 />
               </FormGroup>
@@ -83,7 +92,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
               </View>
               <PortfolioReviewList>
                 <PortfolioReviewRow key="name" label={t('portfolioCreate.name')} value={effective.name} />
-                <PortfolioReviewRow key="currency" label={t('portfolioCreate.currency')} value={selected ? `${selected.code} · ${selected.description}` : String(effective.currencyId)} />
+                <PortfolioReviewRow key="currency" label={t('portfolioCreate.currency')} value={selected ? currencyLabel(selected, locale) : String(effective.currencyId)} />
               </PortfolioReviewList>
               {failure && !unknown ? <Notice message={t(`portfolioCreate.failures.${failure}`)} tone="destructive" /> : null}
               {unknown ? (

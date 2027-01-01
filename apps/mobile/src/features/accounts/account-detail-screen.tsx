@@ -26,11 +26,12 @@ import { useCardViewport } from '@/lib/telemetry/use-card-viewport'
 import { useInspectionViewport } from '@/lib/telemetry/use-inspection'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
-import type { BalancePoint } from '@/features/account-insights/balance-growth'
+import { projectionAfter, type BalancePoint } from '@/features/account-insights/balance-growth'
 import { BalanceGrowthChart } from '@/features/account-insights/balance-growth-chart'
 import { MetricsStats, type MetricsSectionState } from '@/features/account-insights/metrics-stats'
 import type { RecentTransactionsSectionState } from '@/features/transactions/recent-transactions-section'
 import type { RecentTransactionRow } from '@/features/transactions/recent-transactions-view-model'
+import { recentTransactionTitle } from '@/features/transactions/transaction-title'
 import { InstallmentPlansSection, type InstallmentPlansSectionState } from '@/features/installments/installment-plans-section'
 
 import { canWriteAccount } from './account-access'
@@ -40,7 +41,7 @@ import { CreditCardStatementSection, type CreditCardStatementState } from './cre
 import { EmptyAccountActions } from './empty-account-actions'
 import { ExpectedBalance, type ExpectedBalanceEntry } from './expected-balance'
 import { FirstTransactionsActions } from './first-transactions-actions'
-import { ForecastLine, ForecastUpcoming, type AccountForecastState } from './forecast-card'
+import { drawnForecast, ForecastLine, ForecastUpcoming, type AccountForecastState } from './forecast-card'
 import type { AccountRecalculationState } from './use-account-recalculation'
 import type { SectionState } from './accounts-screen'
 import { freshnessStatus } from './balances-provenance'
@@ -50,6 +51,10 @@ export type AccountDetailData = AccountDetailViewModel & {
   /** Inflow / outflow / savings for the API's default period, as web's account page shows. */
   metrics?: MetricsSectionState
   balance?: SectionState<readonly BalancePoint[]>
+  /** The currency the API summed the balance line in, the viewer's. Another member's shared account can have another owner's. */
+  balanceCurrencyCode?: string
+  /** The line's last refresh failed: a newer forecast has nothing to continue. */
+  balanceStale?: boolean
   /** Set when no exchange rate converts the account, which the balance line then leaves out. */
   balanceCompleteness?: AccountsCompleteness
   /** The projected low point and the recurring payments still to come. */
@@ -116,7 +121,7 @@ const LAST_TRANSACTIONS = 5
  * with its institution beneath and one overflow glyph (edit, import), the
  * balance with its freshness under it and the expected balance when entries wait
  * for the bank, what came in, went out and was left this month, the balance line
- * and its expected low point, then the payments to come and Last transactions as
+ * with what the forecast expects after today and its low point, then the payments to come and Last transactions as
  * open sections. Adding a transaction is a title action.
  */
 export function AccountDetailScreen(props: AccountDetailScreenProps) {
@@ -184,6 +189,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
   const primaryText = primaryValue === null
     ? t('accounts.balanceUnavailable')
     : formatMoney(primaryValue, { locale, currency: primaryCurrency })
+  const chartCurrency = data.balanceCurrencyCode ?? data.primaryCurrencyCode
   const mark = accountMark({ logoUrl: data.institutionLogoUrl, institutionName: data.institutionDisplayName, type: data.accountType })
   const shared = !data.isOwnedByViewer && data.ownerFirstName ? t('accountsOverview.sharedBy', { name: data.ownerFirstName }) : null
   // The bank sent no balance, so it was derived from the transactions: say when the bank last gave one.
@@ -298,7 +304,7 @@ function AccountDetailContent({ measureEmptyActions, state, recentTransactions, 
             {metrics ? <MetricsStats currency={data.primaryCurrencyCode} locale={locale} state={metrics} testID="account-metrics" /> : null}
             {data.balance ? (
               data.balance.status === 'loaded'
-                ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={data.primaryCurrencyCode} locale={locale} points={data.balance.data} testID="account-balance-chart" />
+                ? <BalanceGrowthChart completeness={data.balanceCompleteness} currency={chartCurrency} locale={locale} points={data.balance.data} projection={projectionAfter(data.balance.data, data.balanceStale ? null : drawnForecast(data.forecast), chartCurrency)} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />
             ) : null}
             {data.forecast ? <ForecastLine viewport={inspection} days={30} hideUnavailable={awaitingFirstTransaction} locale={locale} state={data.forecast} /> : null}
@@ -401,9 +407,7 @@ const dayOf = (row: RecentTransactionRow) => row.occurredAt && Number.isFinite(D
 function RecentRow({ row, previous, locale, index, accountMark: openingMark }: { row: RecentTransactionRow; previous?: RecentTransactionRow; locale: string; index: number; accountMark: EntityMarkSource }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
-  const title = row.kind === 'synthetic-initial-balance'
-    ? t('recentTransactions.initialBalance')
-    : row.displayName ?? t('recentTransactions.unavailableName')
+  const title = recentTransactionTitle(row, t)
   const date = row.occurredAt && Number.isFinite(Date.parse(row.occurredAt))
     ? formatTransactionDate(row.occurredAt, locale)
     : t('recentTransactions.unavailableDate')

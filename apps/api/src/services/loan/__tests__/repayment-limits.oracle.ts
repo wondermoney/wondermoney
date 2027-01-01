@@ -1,3 +1,30 @@
+/**
+ * This oracle owns the two limits the API puts on a loan repayment: no more principal than the loan owes
+ * and no more in total than its transaction paid, give or take one cent. The promise is owed on
+ * `assertPrincipalWithinOutstanding` and `assertAllocationWithinTransactionAmount`.
+ *
+ * ```ts
+ * assertPrincipalWithinOutstanding(11.3, 11.29) // → undefined: one cent over passes
+ * assertPrincipalWithinOutstanding(11.3001, 11.29) // → throws 'principalAmount exceeds outstanding principal'
+ * const paid = repaymentPaymentMaximum({ originalAmount: -60, settlementAmount: -50, editedSettlementAmount: -40 }, 1)
+ * assertAllocationWithinTransactionAmount(40.01, paid) // → undefined: the edited amount is the limit
+ * assertAllocationWithinTransactionAmount(40.0101, paid) // → throws 'totalPaymentAmount exceeds transaction amount'
+ * ```
+ *
+ * As doubles, `11.29 + 0.01` is a hair less than 11.3, so a plain comparison refuses the one cent the
+ * rule allows.
+ *
+ * The law:
+ *
+ * - Inclusive cent. For every repayment, an amount at or below the limit plus one cent is accepted and
+ *   any larger amount is rejected. `loan-repayment.test.ts` accepts that cent at both limits.
+ *
+ * The model compares integer ledger units. Histories ask for up to two cents more than the limit, a
+ * ten-thousandth at a time.
+ *
+ * Limits. A transaction with no amount has a limit of zero, and so has one edited to zero.
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';

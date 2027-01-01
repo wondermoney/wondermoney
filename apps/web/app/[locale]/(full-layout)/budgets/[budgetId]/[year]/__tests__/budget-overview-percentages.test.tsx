@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
 
 import type { BudgetCategory } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 
@@ -21,6 +21,12 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }: { children: unknown }) => children,
   useRouter: () => ({ push: () => {} }),
 }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => false,
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true }),
+}));
 vi.mock("@/components/goals/GoalsBudgetSection", () => ({
   default: () => null,
 }));
@@ -28,10 +34,29 @@ vi.mock("@/components/budget/BudgetIncomeSection", () => ({
   BudgetIncomeSection: () => null,
   OverIncomeWarning: () => null,
 }));
+vi.mock("@/components/budget/BudgetMove", () => ({
+  BudgetMoveProvider: ({ children }: { children: unknown }) => children,
+}));
 vi.mock("@/components/budget/BudgetForecast", () => ({ default: () => null }));
-vi.mock("@/components/budget/BudgetTable", () => ({ default: () => null }));
+const access = vi.hoisted(() => ({ canWrite: true }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => access,
+}));
+vi.mock("@/components/budget/BudgetTable", () => ({
+  default: ({ noActions }: { noActions?: boolean }) =>
+    noActions ? null : <button>Category actions</button>,
+}));
 
-afterEach(cleanup);
+// January 2027 is still to come: in the running month the page also says how much of it has passed.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-15T12:00:00"), toFake: ["Date"] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+  access.canWrite = true;
+});
 
 const messages = { ...commonMessages, ...budgetMessages };
 
@@ -96,6 +121,12 @@ function renderMonth(category: BudgetCategory, year = food(0, 0)) {
   );
   return container.textContent ?? "";
 }
+
+test.each([true, false])("monthly category actions follow household write access (%s)", (canWrite) => {
+  access.canWrite = canWrite;
+  renderMonth(food(40, 100));
+  assert.equal(!!screen.queryByRole("button", { name: "Category actions" }), canWrite);
+});
 
 test("a month with a plan shows how much of it is spent", () => {
   assert.match(renderMonth(food(40, 100)), /40% of the plan spent/);

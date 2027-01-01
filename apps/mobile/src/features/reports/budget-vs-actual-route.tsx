@@ -12,8 +12,8 @@ import { useReportFilters } from './use-report-filters'
 
 export function BudgetVsActualRoute() {
   const router = useRouter()
-  const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
+  const filterState = useReportFilters(filterOptions)
   const query = useBudgetVsActualReport(filterState.filters)
   const { state: exportState, exportCsv } = useReportExport('budget-vs-actual', filterState.filters)
 

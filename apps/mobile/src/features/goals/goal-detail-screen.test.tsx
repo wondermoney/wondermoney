@@ -1,8 +1,9 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, StyleSheet } from 'react-native'
+import { Alert, Platform, StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { GoalDetailScreen, type GoalDetailData, type GoalDetailScreenProps, type GoalDetailViewState } from './goal-detail-screen'
 import { mapGoalActivities, mapGoalDetail } from './goal-detail-view-model'
@@ -105,10 +106,21 @@ describe('GoalDetailScreen', () => {
     expect(view.getByLabelText('Total interest, —')).toBeOnTheScreen()
   })
 
+  it('says the payment is too low, not that all is well, when it never pays off the debt', async () => {
+    const debtGoal = mapGoalDetail({
+      goal: { ...goal, type: 'debt_paydown', annualInterestRateBps: 2400 },
+      summary: { ...summary, status: 'behind', monthlyShortfall: null, debtProjection: { currentBalance: 900, monthlyPayment: 8, months: null, payoffDate: null, paysOff: false, progressPercentage: 10, totalInterest: 0 } },
+    })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: debtGoal }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByText('Payment too low')).toBeOnTheScreen()
+    expect(view.queryByText('On track')).toBeNull()
+    expect(view.queryByText('Behind')).toBeNull()
+  })
+
   it('localizes activity type, date, amount, and loads another offset page explicitly', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true }, 'pt-PT')
     expect(view.getByText('Dinheiro atribuído')).toBeOnTheScreen()
-    expect(view.getAllByText('25,00 €')).toHaveLength(2)
+    expect(view.getByText('+25,00 €')).toBeOnTheScreen()
     expect(view.getByText('Monthly plan')).toBeOnTheScreen()
     const loadMore = view.getByRole('button', { name: 'Carregar mais' })
     expect(StyleSheet.flatten(loadMore.props.style).minHeight).toBeGreaterThanOrEqual(44)
@@ -159,7 +171,213 @@ describe('GoalDetailScreen', () => {
     expect(view.toJSON()).toBeNull()
   })
 
-  it('submits only dirty metadata, validates four decimals, and retains ambiguous input', async () => {
+  it.each([
+    ['assigned', '+€25.00'],
+    ['moved_in', '+€25.00'],
+    ['transaction_funding_reversed', '+€25.00'],
+    ['moved_out', '−€25.00'],
+    ['spent_from_goal', '−€25.00'],
+    ['manual_adjustment', '€25.00'],
+    ['goal_updated', '€25.00'],
+    ['unknown', '€25.00'],
+  ] as const)('shows which way %s moves the money', async (type, shown) => {
+    const activities = [{ ...data.activities[0], type }]
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, activities }, activityStatus: 'loaded', hasMore: false })
+    expect(within(view.getByTestId('goal-activity-row')).getByText(shown)).toBeOnTheScreen()
+    expect(view.getByTestId('goal-activity-row').props.accessibilityLabel).toContain(`, ${shown},`)
+  })
+
+  it('shows available funds in the goal currency when assigning from detail', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: { amount: 48.21, exchangeRateMissing: false } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByLabelText(/Available.*€48.21/)).toBeOnTheScreen()
+  })
+
+  it('says what budget categories hold beside the available amount, and when that is not exact', async () => {
+    const state = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const assignable = { amount: 48.21, exchangeRateMissing: false }
+    const { view, rerender } = await renderScreen(state, 'en', false, false, { assignable: { ...assignable, heldInBudget: { amount: 30, isComplete: true } } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByText(/hold €30\.00\..*still included in Available to assign\.$/)).toBeOnTheScreen()
+    await rerender(state, { assignable: { ...assignable, heldInBudget: { amount: 30, isComplete: false } } })
+    expect(view.getByText(/hold €30\.00\..*isn’t exact\.$/)).toBeOnTheScreen()
+    await rerender(state, { assignable: { ...assignable, heldInBudget: null } })
+    expect(view.queryByTestId('held-in-budget')).toBeNull()
+  })
+
+  it.each([
+    ['nothing is available', 0, 300, /hold €300\.00, more than is available to assign\.$/],
+    ['less is available, by a cent as shown', 166.66, 166.6666, /hold €166\.67, more than is available to assign\.$/],
+    ['as much is available, as shown', 166.67, 166.6666, /hold €166\.67\..*still included in Available to assign\.$/],
+  ])('compares what categories hold with the available amount when %s', async (_label, amount, heldAmount, text) => {
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: { amount, exchangeRateMissing: false, heldInBudget: { amount: heldAmount, isComplete: true } } })
+    await openSheet(view, 'Assign money')
+    expect(view.getByTestId('held-in-budget')).toHaveTextContent(text)
+  })
+
+  it('waits for the available amount, and leaves the limit to the API when it could not be read', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const onCheckAvailable = jest.fn()
+    const state = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const { view, handlers, rerender } = await renderScreen(state, 'en', false, false, { onCheckAvailable })
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', 400, { serverCode: 'goal_amount_not_available' }))
+    await openSheet(view, 'Assign money')
+    expect(onCheckAvailable).toHaveBeenCalledTimes(1)
+    await fireEvent.changeText(view.getByLabelText('Amount'), '25')
+    expect(view.getByText('Checking available money…')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Assign to goal' })).toBeDisabled()
+
+    await rerender(state, { assignable: null })
+    expect(view.getByText('Couldn’t load the available amount.')).toBeOnTheScreen()
+    expect(view.queryByLabelText(/^Available to assign/)).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onCheckAvailable).toHaveBeenCalledTimes(2)
+    expect(view.getByRole('button', { name: 'Assign to goal' })).toBeEnabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.assign).toHaveBeenCalledWith(25, undefined)
+    await waitFor(() => expect(view.getByText('This is more than you have available to assign')).toBeOnTheScreen())
+    alert.mockRestore()
+  })
+
+  it('does not call an amount the server refused without a reason invalid', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { assignable: null })
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', 400))
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '25')
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    await waitFor(() => expect(view.getByText(/could not be completed\. Your amount has been kept/)).toBeOnTheScreen())
+    alert.mockRestore()
+  })
+
+  it('leaves a drag on a long text of the goal editor to its sheet on Android', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+      await openEdit(view)
+      const input = view.getByLabelText('Description')
+      await fireEvent(input, 'scroll', { nativeEvent: { contentOffset: { x: 134, y: 0 } } })
+      expect(input.parent?.props.pointerEvents).toBe('box-only')
+    } finally {
+      os.restore()
+    }
+  })
+
+  it('edits debt figures and clears the target date and description without changing the saved balance', async () => {
+    const debt = mapGoalDetail({ goal: { ...goal, type: 'debt_paydown', description: 'Card', currentBalance: 750, minimumPayment: 30, annualInterestRateBps: 525, extraPayment: 5 }, summary })
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: debt }, activityStatus: 'loaded', hasMore: false })
+    await openEdit(view)
+    expect(view.getByLabelText('Annual interest rate (%)').props.value).toBe('5.25')
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '0')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '40')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '')
+    await fireEvent.changeText(view.getByLabelText('Description'), '')
+    await fireEvent.changeText(view.getByLabelText('Target date'), '')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ annualInterestRatePercent: 0, minimumPayment: 40, extraPayment: 0, targetDate: null, description: null })
+  })
+
+  const debtGoal = (overrides: Partial<Parameters<typeof mapGoalDetail>[0]['goal']> = {}) => mapGoalDetail({
+    goal: { ...goal, type: 'debt_paydown', description: 'Card', currentBalance: 1000, minimumPayment: 30, annualInterestRateBps: 525, extraPayment: 5, ...overrides },
+    summary,
+  })
+  const debtState = (overrides?: Parameters<typeof debtGoal>[0]) => ({ status: 'loaded', data: { ...data, goal: debtGoal(overrides) }, activityStatus: 'loaded', hasMore: false } as const)
+
+  it('saves a balance typed again, as it says what is owed today', async () => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Current balance'), '1000')
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ currentBalance: 1000 })
+  })
+
+  it('follows a refresh in fields typed and then restored, and keeps the changed ones', async () => {
+    const { view, handlers, rerender } = await renderScreen(debtState({ priority: 1 }))
+    await openEdit(view)
+    const retype = async (label: string, other: string, original: string) => {
+      await fireEvent.changeText(view.getByLabelText(label), other)
+      await fireEvent.changeText(view.getByLabelText(label), original)
+    }
+    await retype('Annual interest rate (%)', '6', '5.25')
+    await retype('Minimum monthly payment', '40', '30')
+    await retype('Description', 'Other', 'Card')
+    await retype('Target date', '2099-01-01', '2027-07-18')
+    for (const level of ['High', 'Medium']) {
+      await fireEvent.press(view.getByRole('button', { name: /^Priority,/ }))
+      await fireEvent.press(view.getByRole('radio', { name: level }))
+    }
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '10')
+
+    await rerender(debtState({ priority: 0, annualInterestRateBps: 700, minimumPayment: 50, extraPayment: 8, description: 'New card', targetDate: '2028-02-03T00:00:00.000Z' }))
+    expect(view.getByLabelText('Annual interest rate (%)')).toHaveDisplayValue('7')
+    expect(view.getByLabelText('Minimum monthly payment')).toHaveDisplayValue('50')
+    expect(view.getByLabelText('Description')).toHaveDisplayValue('New card')
+    expect(view.getByLabelText('Target date')).toHaveDisplayValue('2028-02-03')
+    expect(view.getByRole('button', { name: /^Priority,.*Low/ })).toBeOnTheScreen()
+    expect(view.getByLabelText('Extra monthly payment')).toHaveDisplayValue('10')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ extraPayment: 10 })
+  })
+
+  it.each([
+    ['Current balance', '-1', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Current balance', '', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Extra monthly payment', '1.234', 'Enter zero or a positive amount. The smallest unit is €0.01.'],
+    ['Annual interest rate (%)', '1000.001', 'Enter a rate between 0 and 1,000%.'],
+    ['Minimum monthly payment', '0', 'Enter an amount above zero. The smallest unit is €0.01.'],
+    ['Name', ' ', 'Enter a name up to 100 characters.'],
+  ])('says what is wrong with a debt’s %s of "%s"', async (label, typed, error) => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    await fireEvent.changeText(view.getByLabelText(label), typed)
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(view.getAllByRole('alert')).toHaveLength(1)
+    expect(view.getByText(error)).toBeOnTheScreen()
+    expect(StyleSheet.flatten(view.getByLabelText(label).props.style).borderWidth).toBe(2)
+    expect(view.queryByText(/Check the highlighted details/)).toBeNull()
+    expect(handlers.save).not.toHaveBeenCalled()
+    await fireEvent.changeText(view.getByLabelText(label), '7')
+    expect(view.queryByText(error)).toBeNull()
+  })
+
+  it('takes zero for a debt’s balance, rate and extra payment', async () => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    for (const label of ['Current balance', 'Annual interest rate (%)', 'Extra monthly payment']) await fireEvent.changeText(view.getByLabelText(label), '0')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ currentBalance: 0, annualInterestRatePercent: 0, extraPayment: 0 })
+  })
+
+  it('takes a rate with three decimals and rounds it to basis points', async () => {
+    const { view, handlers } = await renderScreen(debtState())
+    await openEdit(view)
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.254')
+    // Still the stored 5.25%.
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.375')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ annualInterestRatePercent: 5.38 })
+  })
+
+  it('edits a debt’s stored amounts in the currency’s decimals', async () => {
+    const { view, handlers } = await renderScreen(debtState({ currencyCode: 'JPY', currentBalance: 100.5, minimumPayment: 10.4, extraPayment: 2.5 }))
+    await openEdit(view)
+    expect(view.getByLabelText('Current balance')).toHaveDisplayValue('101')
+    expect(view.getByLabelText('Minimum monthly payment')).toHaveDisplayValue('10')
+    expect(view.getByLabelText('Extra monthly payment')).toHaveDisplayValue('3')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '1')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '10')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '4')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ extraPayment: 4 })
+  })
+
+  it('submits only dirty metadata, validates the currency’s decimals, and retains ambiguous input', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
     await openEdit(view)
     const save = view.getByRole('button', { name: 'Save changes' })
@@ -174,14 +392,14 @@ describe('GoalDetailScreen', () => {
     await openEdit(view)
 
     handlers.save.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('network'))
-    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.34567')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.345')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    expect(view.getByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).toBeOnTheScreen()
-    expect(view.getByLabelText('Target amount').props.value).toBe('12.34567')
-    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.3456')
+    expect(view.getByText('Check the highlighted details. Amounts must be above zero, and the smallest unit is €0.01')).toBeOnTheScreen()
+    expect(view.getByLabelText('Target amount').props.value).toBe('12.345')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '12.34')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(view.getByText(/connection ended before we could confirm/i)).toBeOnTheScreen()
-    expect(view.getByLabelText('Target amount').props.value).toBe('12.3456')
+    expect(view.getByLabelText('Target amount').props.value).toBe('12.34')
   })
 
   it('treats trim and numeric formatting equivalents as no-ops while distinguishing invalid input', async () => {
@@ -194,12 +412,12 @@ describe('GoalDetailScreen', () => {
     expect(save).toBeDisabled()
     await fireEvent.press(save)
     expect(handlers.save).not.toHaveBeenCalled()
-    expect(view.queryByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).not.toBeOnTheScreen()
+    expect(view.queryByText('Check the highlighted details. Amounts must be above zero, and the smallest unit is €0.01')).not.toBeOnTheScreen()
 
     await fireEvent.changeText(view.getByLabelText('Target amount'), '1000.00001')
     expect(view.getByRole('button', { name: 'Save changes' })).toBeEnabled()
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    expect(view.getByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).toBeOnTheScreen()
+    expect(view.getByText('Check the highlighted details. Amounts must be above zero, and the smallest unit is €0.01')).toBeOnTheScreen()
     expect(handlers.save).not.toHaveBeenCalled()
   })
 
@@ -237,10 +455,82 @@ describe('GoalDetailScreen', () => {
     expect(view.getByLabelText('Montante').props.value).toBe('10,5000')
     const buttons = alert.mock.calls[0][2]!
     await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.assign).toHaveBeenCalledWith(10.5)
+    expect(handlers.assign).toHaveBeenCalledWith(10.5, undefined)
     await waitFor(() => expect(view.getByText('Foram atribuídos 10,50 € a Emergency reserve')).toBeOnTheScreen())
     expect(view.queryByLabelText('Montante')).not.toBeOnTheScreen()
     alert.mockRestore()
+  })
+
+  it.each([
+    ['assign', 'Assign money', 'Assign to goal'],
+    ['moveOut', 'Move money out', 'Move out of goal'],
+  ] as const)('takes a note on %s behind Add a note, and keeps it out of the confirmation', async (action, title, submit) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { takesNote: true })
+    handlers[action].mockResolvedValue(undefined)
+    await openSheet(view, title)
+    expect(view.queryByLabelText('Note')).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Amount'), '10')
+    await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
+    expect(view.getByText('Everyone in your household who can see this goal can read the note')).toBeOnTheScreen()
+    expect(view.getByLabelText('Note').props).toMatchObject({ autoFocus: true })
+    // A pasted one that is too long stays whole, and says so before anything is asked or sent.
+    const pasted = `${'a'.repeat(211)}b`
+    await fireEvent.changeText(view.getByLabelText('Note'), pasted)
+    expect(view.getByText('Up to 200 characters. This note has 212')).toBeOnTheScreen()
+    expect(view.getByLabelText('Note').props.value).toBe(pasted)
+    expect(view.getByLabelText('Note').props.maxLength).toBeUndefined()
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(alert).not.toHaveBeenCalled()
+    // Spaces around it don't count.
+    await fireEvent.changeText(view.getByLabelText('Note'), ` ${'a'.repeat(200)} `)
+    expect(view.queryByText(/Up to 200 characters/)).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Note'), '  Holiday pay ')
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(JSON.stringify(alert.mock.calls[0])).not.toContain('Holiday pay')
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers[action]).toHaveBeenCalledWith(10, 'Holiday pay')
+    await openSheet(view, title)
+    expect(view.queryByLabelText('Note')).toBeNull()
+    alert.mockRestore()
+  })
+
+  it('asks before a note is lost with the amount, and not about an amount alone', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { takesNote: true, onDirtyChange })
+    const isOpen = () => view.queryByLabelText('Amount') !== null
+    for (const title of ['Assign money', 'Move money out']) {
+      for (const which of [0, -1]) {
+        const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Cancel' }).at(which)!)
+        await openSheet(view, title)
+        await fireEvent.changeText(view.getByLabelText('Amount'), '10')
+        await expectClosedAtOnce(leave, isOpen)
+        await openSheet(view, title)
+        await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
+        await fireEvent.changeText(view.getByLabelText('Note'), 'Holiday pay')
+        expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+        await expectAskedBeforeClosing(leave, isOpen)
+        expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+      }
+    }
+  })
+
+  it('sends a blank note as none, and offers no note where the server takes none', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { takesNote: true })
+    handlers.assign.mockResolvedValue(undefined)
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '10')
+    await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
+    await fireEvent.changeText(view.getByLabelText('Note'), '   ')
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.assign).toHaveBeenCalledWith(10, undefined)
+    alert.mockRestore()
+
+    const older = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+    await openSheet(older.view, 'Assign money')
+    expect(older.view.queryByRole('button', { name: 'Add a note' })).toBeNull()
   })
 
   it('prechecks available reserve and never opens a move-out confirmation for excess', async () => {
@@ -269,7 +559,7 @@ describe('GoalDetailScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Move out of goal' }))
     expect(alert.mock.calls[0][1]).toContain(`${shown} out of`)
     await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.moveOut).toHaveBeenCalledWith(amount)
+    expect(handlers.moveOut).toHaveBeenCalledWith(amount, undefined)
     alert.mockRestore()
   })
 
@@ -288,6 +578,51 @@ describe('GoalDetailScreen', () => {
     alert.mockRestore()
   })
 
+  it.each([
+    ['EUR', 0.0068, '€0.01'],
+    ['JPY', 0.67, '¥1'],
+    ['KWD', 0.0004, 'KWD\u00a00.001'],
+  ])('empties a %s goal that holds less than can be typed', async (currencyCode, availableAmount, unit) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount, currencyCode } }, activityStatus: 'loaded', hasMore: false })
+    handlers.moveOut.mockResolvedValue(undefined)
+    await openSheet(view, 'Move money out')
+    expect(view.getByText(`Less than ${unit} is left in this goal`)).toBeOnTheScreen()
+    expect(view.queryByLabelText('Amount')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Move out everything left' }))
+    expect(alert.mock.calls[0][1]).toContain(`Move everything left out of Emergency reserve, less than ${unit}.`)
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    expect(handlers.moveOut).toHaveBeenCalledWith(availableAmount, undefined)
+    expect(view.getByText('Moved everything left out of Emergency reserve')).toBeOnTheScreen()
+    alert.mockRestore()
+  })
+
+  it('shows what is available and what moved as they were confirmed, never a cent more', async () => {
+    const moved = (goalActivityKey: number, amount: number) => ({ goalActivityKey, type: 'moved_out' as const, amount, occurredAt: '2026-07-19T10:00:00.000Z', note: null, currencyCode: 'EUR' })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, availableAmount: 7.4068, assignedThisMonth: 9.0068 }, activities: mapGoalActivities([moved(1, 6.0068), moved(2, 0.0068)], 'EUR') }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByText('€7.40')).toBeOnTheScreen()
+    expect(view.getByLabelText('Assigned this month, €9.00')).toBeOnTheScreen()
+    expect(view.getByText('−€6.00')).toBeOnTheScreen()
+    expect(view.getByText('Less than €0.01')).toBeOnTheScreen()
+  })
+
+  it('shows what is still to come rounded up, so that no figure is a cent short of another', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, targetAmount: 10, availableAmount: 7.4068, remainingToTarget: 2.5932, monthlyShortfall: 2.6, requiredMonthlyContribution: 123.4512 } }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByLabelText('Remaining, €2.60')).toBeOnTheScreen()
+    expect(view.getByLabelText('Short by, €2.60')).toBeOnTheScreen()
+    expect(view.getByLabelText('Needed this month, €123.46')).toBeOnTheScreen()
+  })
+
+  it('edits stored amounts in the currency’s decimals and saves only the one that changed', async () => {
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, monthlyContributionTarget: 10.5678, targetAmount: 100.1234 } }, activityStatus: 'loaded', hasMore: false })
+    await openEdit(view)
+    expect(view.getByLabelText('Target amount')).toHaveDisplayValue('100.12')
+    expect(view.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Monthly contribution target'), '12.34')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ monthlyContributionTarget: 12.34 })
+  })
+
   it('confirms move-out as a frozen planning allocation without bank transfer wording', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
@@ -303,7 +638,7 @@ describe('GoalDetailScreen', () => {
     )
     const buttons = alert.mock.calls[0][2]!
     await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
-    expect(handlers.moveOut).toHaveBeenCalledWith(20.25)
+    expect(handlers.moveOut).toHaveBeenCalledWith(20.25, undefined)
     alert.mockRestore()
   })
 
@@ -324,6 +659,23 @@ describe('GoalDetailScreen', () => {
     await act(async () => { latestButtons[1]?.onPress?.(); await Promise.resolve() })
     await waitFor(() => expect(view.getByText(/Demo mode is read-only/)).toBeOnTheScreen())
     expect(view.getByLabelText('Amount').props.value).toBe('25')
+    alert.mockRestore()
+  })
+
+  it.each([
+    ['en', 'Assign money', 'Assign to goal', 'goal_amount_not_available', 'This is more than you have available to assign'],
+    ['en', 'Assign money', 'Assign to goal', 'goal_exchange_rate_missing', /exchange rate from or to KWD is missing/],
+    ['pt-PT', 'Atribuir dinheiro', 'Atribuir ao objetivo', 'goal_exchange_rate_missing', /falta uma taxa de câmbio de ou para KWD/],
+  ])('says in %s why a goal in another currency takes no more money (%s, %s, %s)', async (locale, open, submit, serverCode, reason) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: { ...data.goal, currencyCode: 'KWD' } }, activityStatus: 'loaded', hasMore: false }, locale)
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', 400, { serverCode }))
+    await openSheet(view, open)
+    await fireEvent.changeText(view.getByLabelText(/^(Amount|Montante)$/), '12')
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(alert.mock.calls[0][1]).toMatch(/KWD/)
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    await waitFor(() => expect(view.getByText(reason)).toBeOnTheScreen())
     alert.mockRestore()
   })
 
@@ -397,6 +749,23 @@ describe('GoalDetailScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Reserve account' }))
     await fireEvent.press(view.getByRole('button', { name: 'Link account context' }))
     expect(handlers.link.mock.calls).toEqual([[56]])
+  })
+
+  it('shows progress while money is assigned, also to screen readers', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+    let answer: () => void = () => undefined
+    handlers.assign.mockReturnValueOnce(new Promise<void>((resolve) => { answer = resolve }))
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '25')
+    const submit = () => view.getByRole('button', { name: 'Assign to goal' })
+    await fireEvent.press(submit())
+    // Asking is not saving.
+    expect(submit().props.accessibilityState).toMatchObject({ busy: false })
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.() })
+    expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+    await act(async () => { answer() })
+    alert.mockRestore()
   })
 
   it('keeps every goal write control locked from authoritative pending state', async () => {

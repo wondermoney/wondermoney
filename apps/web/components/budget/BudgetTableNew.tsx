@@ -485,7 +485,17 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
       setLoadingSet((prev) => new Set(prev).add(loadingKey));
 
       editBudgetCategoryMutation.mutate(
-        { categoryKey, amount: newBudgetedValue, budgetKey, year, month },
+        {
+          categoryKey,
+          amount: newBudgetedValue,
+          // The edit reaches the following months, which may have another recurrence.
+          recurrency: convertRecurrencyMonthsIntoString(
+            row.original.recurrency ?? 12,
+          ),
+          budgetKey,
+          year,
+          month,
+        },
         {
           onSettled: () => {
             setLoadingSet((prev) => {
@@ -821,7 +831,6 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
       }),
       columnHelper.display({
         id: "actions",
-        enableHiding: false,
         size: 65,
         cell: ({ row }) => {
           return (

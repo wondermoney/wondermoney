@@ -1,17 +1,20 @@
-import { amountToUse, currencyDecimals, roundDownToCurrency } from '@wondermoney/shared/budget-recurrence'
+import { amountToUse, isBelowSmallestAmount, roundDownToCurrency, roundToCurrency, roundUpToCurrency, smallestAmount } from '@wondermoney/shared/budget-recurrence'
 import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { DateField } from '@/components/ui/date-field'
 import { DateBlock } from '@/components/ui/date-block'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -21,6 +24,7 @@ import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useMessageInView, useRefusal } from '@/components/ui/scroll-into-view'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -29,13 +33,19 @@ import { labelValue } from '@/lib/formatters/label-value'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
+import { formatNumber } from '@/lib/formatters/number-format'
+import { useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { GoalActivityViewModel, GoalDetailViewModel } from './goal-detail-view-model'
 import { buildGoalMetadataChanges } from './goal-detail-view-model'
-import { goalMetadataWriteSchema, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
+import { tomorrow } from './goal-date'
+import { GoalPriorityField } from './goal-priority-field'
+import { goalMetadataWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalMetadataWrite, type HeldInBudgetDto } from './goals-contract'
 import { formatGoalDate, goalStatusTone } from './goals-screen'
+import { goalProgressLabelKey } from './goals-view-model'
+import { HeldInBudget } from './held-in-budget'
 import { classifyGoalWriteFailure, type GoalWriteFailure } from './use-goal-mutations'
 
 
@@ -71,6 +81,8 @@ export type GoalDetailViewState =
 
 export type GoalDetailScreenProps = Readonly<{
   state: GoalDetailViewState
+  /** The goal's details are open for editing and differ from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRefresh: () => void | Promise<void>
   onRetryActivity?: () => void | Promise<void>
@@ -84,8 +96,13 @@ export type GoalDetailScreenProps = Readonly<{
   onSaveMetadata: (value: GoalMetadataWrite) => Promise<void>
   onLinkAccount: (accountId: number) => Promise<void>
   onUnlinkAccount: (accountId: number) => Promise<void>
-  onAssign: (amount: number) => Promise<void>
-  onMoveOut: (amount: number) => Promise<void>
+  /** What can be assigned in the goal's currency; `null` when the check could not say. */
+  assignable?: { amount: number; exchangeRateMissing: boolean; heldInBudget?: HeldInBudgetDto | null } | null
+  onCheckAvailable?: () => void
+  /** Whether the server takes a note with an amount. */
+  takesNote?: boolean
+  onAssign: (amount: number, note?: string) => Promise<void>
+  onMoveOut: (amount: number, note?: string) => Promise<void>
   onArchive: () => Promise<void>
 }>
 
@@ -104,7 +121,7 @@ export function GoalDetailScreen(props: GoalDetailScreenProps) {
 }
 
 type ReserveAction = 'assign' | 'move-out'
-type ReserveFailure = 'limit' | GoalWriteFailure | 'validation' | 'insufficient-reserve'
+type ReserveFailure = 'limit' | GoalWriteFailure | 'validation' | 'insufficient-reserve' | 'not-available' | 'no-rate'
 type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
 
 /**
@@ -115,7 +132,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, takesNote, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -123,17 +140,14 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
   const mutationDisabled = mutationPending || goalWriteUnknown
   const [sheet, setSheet] = useState<OpenSheet>(null)
   const [metadataDirty, setMetadataDirty] = useState(false)
+  const [reserveDirty, setReserveDirty] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const [archiveFailure, setArchiveFailure] = useState<GoalWriteFailure | null>(null)
+  const [archiveFailure, setArchiveFailure, archiveTurn] = useRefusal<GoalWriteFailure>()
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
 
-  const requestBack = () => {
-    if (!metadataDirty) { onBack(); return }
-    Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('goalDetail.editor.discard'), style: 'destructive', onPress: onBack },
-    ])
-  }
+  useReportDirty(metadataDirty || reserveDirty, onDirtyChange)
+  const closeEditor = useDiscardOnClose({ dirty: metadataDirty, busy: mutationPending, copy: 'goalDetail.editor', onClose: () => setSheet(null) })
+  const closeReserve = useDiscardOnClose({ dirty: reserveDirty, busy: mutationPending, onClose: () => setSheet(null) })
 
   const archive = () => {
     setSheet(null)
@@ -160,13 +174,13 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView
+      <FormScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
       >
         <View style={styles.page}>
           <View style={styles.header}>
-            <BackControl fallback="/goals" label={t('goalDetail.back')} onPress={requestBack} disabled={mutationPending} />
+            <BackControl fallback="/goals" label={t('goalDetail.back')} onPress={onBack} disabled={mutationPending} />
             {state.status === 'refresh-error' ? <Notice title={t('goalDetail.stale')} /> : null}
             {goalWriteUnknown ? <Notice tone="warning" title={t('goalDetail.reserve.unknown')} /> : null}
             <ObjectHeader
@@ -186,7 +200,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               title={goal.name}
             />
             {announcement ? <Text accessibilityLiveRegion="polite" tone="success" variant="meta">{announcement}</Text> : null}
-            {archiveFailure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${archiveFailure}`)} /> : null}
+            {archiveFailure ? <Notice key={archiveTurn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${archiveFailure}`)} /> : null}
           </View>
 
           <View style={styles.figureBlock}>
@@ -195,8 +209,8 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               label={t('goals.available')}
               labelBelow
               locale={locale}
-              status={progressStatus(goal.status, t)}
-              value={goal.availableAmount}
+              status={progressStatus(goal, t)}
+              value={roundDownToCurrency(goal.availableAmount, goal.currencyCode)}
             />
             <LeadStats>
               <LeadStat label={t('goalDetail.targetAmount')} text={money(goal.targetAmount)} />
@@ -205,7 +219,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             <LeadProgress start={labelValue(t('goalDetail.progress'), progressLabel, locale)} testID="goal-detail-progress-fill" value={progress ?? 0} />
             {goal.editable ? (
               <View style={styles.actionRow}>
-                <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => setSheet('assign')} style={styles.flex} />
+                <Button disabled={mutationDisabled} label={t('goalDetail.assignMoney')} onPress={() => { onCheckAvailable?.(); setSheet('assign') }} style={styles.flex} />
                 <Button disabled={mutationDisabled || goal.availableAmount <= 0} label={t('goalDetail.moveMoneyOut')} onPress={() => setSheet('move-out')} style={styles.flex} variant="secondary" />
               </View>
             ) : null}
@@ -216,11 +230,11 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
           ) : (
             <Section title={t('goalDetail.monthlyContribution')} variant="open">
               <LeadStats>
-                <LeadStat label={t('goalDetail.assignedThisMonth')} text={money(goal.assignedThisMonth)} />
-                <LeadStat label={t('goalDetail.neededThisMonth')} text={goal.requiredMonthlyContribution === null ? '—' : money(goal.requiredMonthlyContribution)} />
+                <LeadStat label={t('goalDetail.assignedThisMonth')} text={money(roundDownToCurrency(goal.assignedThisMonth, goal.currencyCode))} />
+                <LeadStat label={t('goalDetail.neededThisMonth')} text={goal.requiredMonthlyContribution === null ? '—' : money(roundUpToCurrency(goal.requiredMonthlyContribution, goal.currencyCode))} />
                 <LeadStat label={t('goalDetail.shortBy')} text={goal.monthlyShortfall === null ? '—' : money(goal.monthlyShortfall)} />
                 {/* Mobile-only figures web leaves off this page, kept after web's three. */}
-                <LeadStat label={t('goals.remaining')} text={money(goal.remainingToTarget)} />
+                <LeadStat label={t('goals.remaining')} text={money(roundUpToCurrency(goal.remainingToTarget, goal.currencyCode))} />
                 <LeadStat label={t('goals.spent')} text={money(goal.spentAmount)} />
               </LeadStats>
               <Text tone="muted" variant="meta">{t('goalDetail.budgetExplainer')}</Text>
@@ -242,26 +256,30 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
             )}
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
 
       {goal.editable ? (
         <>
-          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'assign' || sheet === 'move-out'} onClose={() => setSheet(null)} title={t(sheet === 'move-out' ? 'goalDetail.moveOutTitle' : 'goalDetail.assignTitle')}>
+          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'assign' || sheet === 'move-out'} onClose={() => void closeReserve()} title={t(sheet === 'move-out' ? 'goalDetail.moveOutTitle' : 'goalDetail.assignTitle')}>
             {sheet === 'assign' || sheet === 'move-out' ? (
               <ReserveEditor
                 action={sheet}
+                assignable={assignable}
+                onCheckAvailable={onCheckAvailable}
                 goal={goal}
+                takesNote={takesNote}
                 locale={locale}
                 pending={mutationPending}
                 disabled={mutationDisabled}
                 isGoalWriteBlocked={isGoalWriteBlocked}
                 onWrite={sheet === 'assign' ? onAssign : onMoveOut}
-                onCancel={() => setSheet(null)}
+                onCancel={() => void closeReserve()}
+                onDirtyChange={setReserveDirty}
                 onSuccess={(message) => { setAnnouncement(message); setSheet(null) }}
               />
             ) : null}
           </Sheet>
-          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'edit'} onClose={() => setSheet(null)} title={t('goalDetail.editTitle')}>
+          <Sheet closeLabel={t('common.cancel')} visible={sheet === 'edit'} onClose={() => void closeEditor()} title={t('goalDetail.editTitle')}>
             {sheet === 'edit' ? (
               <MetadataEditor
                 key={goal.id}
@@ -270,7 +288,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
                 disabled={mutationDisabled}
                 onSave={async (value) => { await onSaveMetadata(value); setSheet(null) }}
                 onDirtyChange={setMetadataDirty}
-                onCancel={() => setSheet(null)}
+                onCancel={() => void closeEditor()}
               />
             ) : null}
           </Sheet>
@@ -288,14 +306,14 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
 }
 
 /** How the goal is doing, as the figure's status line: only where it says more than the chip. */
-function progressStatus(status: GoalDetailViewModel['status'], t: (key: string) => string): { label: string; tone: 'success' | 'warning' } | undefined {
+function progressStatus({ debtProjection, status }: GoalDetailViewModel, t: (key: string) => string): { label: string; tone: 'success' | 'warning' } | undefined {
   if (status === 'on-track' || status === 'funded') return { label: t(`goals.status.${status}`), tone: 'success' }
-  if (status === 'behind') return { label: t('goals.status.behind'), tone: 'warning' }
+  if (status === 'behind') return { label: t(goalProgressLabelKey(status, debtProjection)), tone: 'warning' }
   return undefined
 }
 
 function formatPercent(value: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value / 100)
+  return formatNumber(value / 100, locale, { style: 'percent' })
 }
 
 function formatMonths(months: number, t: TFunction) {
@@ -313,7 +331,7 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
   const projection = goal.debtProjection!
   const apr = goal.annualInterestRateBps === null
     ? undefined
-    : `${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(goal.annualInterestRateBps / 10000)} ${t('goalDetail.apr')}`
+    : `${formatNumber(goal.annualInterestRateBps / 10000, locale, { style: 'percent', maximumFractionDigits: 2 })} ${t('goalDetail.apr')}`
   return (
     <Section aside={apr} title={t('goalDetail.payoffPlan')} variant="open">
       {!projection.paysOff ? <Notice tone="destructive" title={t('goalDetail.neverPaysOffHint')} /> : null}
@@ -329,28 +347,53 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
 
 function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveFailure {
   if (error instanceof ApiError && error.code === 'http' && error.status === 400) {
-    return action === 'move-out' ? 'insufficient-reserve' : 'validation'
+    if (error.serverCode === 'goal_amount_not_available') return 'not-available'
+    if (error.serverCode === 'goal_exchange_rate_missing') return 'no-rate'
+    // Older servers give no reason, and the amount was already checked here.
+    return action === 'move-out' ? 'insufficient-reserve' : 'general'
   }
   return classifyGoalWriteFailure(error)
 }
 
-export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review }: {
+/** What the API takes, once the spaces around the note are gone. */
+const NOTE_MAX_LENGTH = 200
+
+export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onDirtyChange, onSuccess, review, heldInBudget, takesNote = false }: {
   action: ReserveAction
   goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
+  assignable?: GoalDetailScreenProps['assignable']
+  onCheckAvailable?: () => void
   review?: Contribution
+  /** With `review`: what budget categories hold of its available amount. */
+  heldInBudget?: HeldInBudgetDto | null
+  takesNote?: boolean
   locale: string
   pending: boolean
   disabled: boolean
   isGoalWriteBlocked: GoalDetailScreenProps['isGoalWriteBlocked']
   onWrite: GoalDetailScreenProps['onAssign']
   onCancel: () => void
+  /** A note was written. An amount alone is quickly typed again, so it is nothing to ask about. */
+  onDirtyChange: (dirty: boolean) => void
   onSuccess: (announcement: string) => void
 }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
+  const available = review?.available ?? (action === 'assign' ? assignable?.amount : undefined)
+  // Without an amount to check against, the API still refuses too much.
+  const checkFailed = action === 'assign' && !review && assignable === null
+  const checking = action === 'assign' && !review && !!onCheckAvailable && assignable === undefined
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
+  // `null` until the field is opened, so that an amount alone stays as quick as it was.
+  const [note, setNote] = useState<string | null>(null)
+  // Kept as typed and refused, never cut: a pasted note would lose its end unseen.
+  const noteLength = note?.trim().length ?? 0
+  const noteError = noteLength > NOTE_MAX_LENGTH ? t('goalDetail.reserve.note.tooLong', { max: NOTE_MAX_LENGTH, length: noteLength }) : undefined
   // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
-  const smallestUnit = formatMoneyForDisplay(10 ** -currencyDecimals(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
+  const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
+  // What a conversion leaves can be too little to show or type, yet a goal is archived only when empty.
+  const rest = action === 'move-out' && !review && isBelowSmallestAmount(goal.availableAmount ?? 0, goal.currencyCode) ? goal.availableAmount! : null
+  const restBelow = formatMoney(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode })
   const alertOpen = useRef(false)
   const active = useRef(false)
   useEffect(() => {
@@ -358,37 +401,50 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
     return () => { active.current = false }
   }, [])
   const [confirming, setConfirming] = useState(false)
-  const [failure, setFailure] = useState<ReserveFailure | null>(null)
+  const [writing, setWriting] = useState(false)
+  const [failure, setFailure, turn] = useRefusal<ReserveFailure>()
+  // Locked, the amount may already be there.
+  useReportDirty(!disabled && noteLength > 0, onDirtyChange)
 
   const requestConfirmation = () => {
-    if (disabled || confirming || alertOpen.current) return
+    if (disabled || checking || confirming || alertOpen.current) return
+    if (rest !== null) {
+      confirmWrite(rest, t('goalDetail.reserve.rest.message', { amount: restBelow, goal: goal.name }), t('goalDetail.reserve.rest.success', { goal: goal.name }))
+      return
+    }
     const typed = parseLocalizedGoalMoney(amountInput, locale)
     if (typed === null) { setFailure('validation'); return }
-    const limit = review ? review.amount : action === 'move-out' ? goal.availableAmount ?? 0 : null
-    if (limit !== null && typed > limit) { setFailure(review ? 'limit' : 'insufficient-reserve'); return }
+    const limit = review ? review.amount : action === 'move-out' ? goal.availableAmount ?? 0 : available ?? null
+    if (limit !== null && typed > limit) { setFailure(review ? 'limit' : action === 'assign' ? 'not-available' : 'insufficient-reserve'); return }
     // Without a limit here, the API checks it.
     const amount = amountToUse(typed, limit ?? 0, goal.currencyCode)
     if (amount === null) { setFailure('validation'); return }
-    const frozen = { action, amount }
-    const formattedAmount = formatMoney(roundDownToCurrency(typed, goal.currencyCode), { locale, currency: goal.currencyCode })
+    const named = { amount: formatMoney(roundDownToCurrency(typed, goal.currencyCode), { locale, currency: goal.currencyCode }), goal: goal.name }
+    confirmWrite(amount, t(`goalDetail.reserve.confirm.${action}.message`, named), t(`goalDetail.reserve.success.${action}`, named))
+  }
+
+  const confirmWrite = (amount: number, message: string, announcement: string) => {
+    const frozen = { action, amount, note: note?.trim() || undefined }
     alertOpen.current = true
     const cancel = () => { alertOpen.current = false; setConfirming(false) }
     setFailure(null)
     setConfirming(true)
     Alert.alert(
       t(`goalDetail.reserve.confirm.${frozen.action}.title`, { goal: goal.name }),
-      t(`goalDetail.reserve.confirm.${frozen.action}.message`, { goal: goal.name, amount: formattedAmount }),
+      message,
       [
         { text: t('common.cancel'), style: 'cancel', onPress: cancel },
         { text: t(`goalDetail.reserve.${frozen.action}`), onPress: () => {
           if (!alertOpen.current || !active.current) return
           alertOpen.current = false
           if (isGoalWriteBlocked()) { setConfirming(false); return }
-          void onWrite(frozen.amount).then(() => {
+          setWriting(true)
+          void onWrite(frozen.amount, frozen.note).then(() => {
             setAmountInput('')
+            setNote(null)
             setFailure(null)
-            onSuccess(t(`goalDetail.reserve.success.${frozen.action}`, { amount: formattedAmount, goal: goal.name }))
-          }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => setConfirming(false))
+            onSuccess(announcement)
+          }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => { setConfirming(false); setWriting(false) })
         } },
       ],
       { cancelable: true, onDismiss: cancel },
@@ -399,17 +455,30 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
     <View style={styles.form}>
       {review ? <Text variant="bodyStrong">{review.name}</Text> : null}
       <Text tone="muted" variant="meta">{t(review ? 'goals.contribution.reserve' : 'goalDetail.reserve.helper')}</Text>
-      {review ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(review.available, { locale, currency: goal.currencyCode })} /> : null}
-      {action === 'move-out' && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
-      {failure ? <Notice tone="destructive" title={failure === 'limit' && review
+      {available !== undefined ? <LeadStat label={t('goals.contribution.available')} text={formatMoney(roundDownToCurrency(available, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
+      {available !== undefined ? <HeldInBudget held={review ? heldInBudget : assignable?.heldInBudget} available={roundDownToCurrency(available, goal.currencyCode)} currency={goal.currencyCode} locale={locale} /> : null}
+      {action === 'assign' && assignable?.exchangeRateMissing ? <Text tone="muted" variant="meta">{t('goalDetail.reserve.failures.no-rate', { currency: goal.currencyCode })}</Text> : null}
+      {checking ? <Text tone="muted">{t('goalCreate.checking')}</Text> : null}
+      {checkFailed ? (
+        <View>
+          <Text tone="muted">{t('goalCreate.checkFailed')}</Text>
+          {onCheckAvailable ? <Button label={t('common.retry')} variant="link" onPress={onCheckAvailable} /> : null}
+        </View>
+      ) : null}
+      {action === 'move-out' && rest === null && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
+      {failure ? <Notice key={turn} scrollIntoView tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
-        : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit })} /> : null}
-      <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit'} />
+        : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit, currency: goal.currencyCode })} /> : null}
+      {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit' || failure === 'not-available'} />}
+      {!takesNote || rest !== null ? null : note === null
+        ? <Button label={t('goalDetail.reserve.note.add')} variant="link" disabled={disabled || confirming} onPress={() => setNote('')} />
+        : <Field autoFocus label={t('goalDetail.reserve.note.label')} hint={t('goalDetail.reserve.note.hint')} value={note} onChange={setNote} editable={!disabled && !confirming} error={noteError} />}
       <View style={styles.formActions}>
         <Button
           block
-          disabled={disabled || confirming || amountInput.trim() === ''}
-          label={pending ? t('goalDetail.reserve.working') : t(`goalDetail.reserve.${action}`)}
+          disabled={disabled || checking || confirming || (rest === null && (amountInput.trim() === '' || noteError !== undefined))}
+          label={pending ? t('goalDetail.reserve.working') : t(rest === null ? `goalDetail.reserve.${action}` : 'goalDetail.reserve.rest.action')}
+          loading={pending || writing}
           onPress={requestConfirmation}
         />
         <Button block label={t('common.cancel')} onPress={onCancel} variant="secondary" disabled={confirming} />
@@ -418,64 +487,95 @@ export function ReserveEditor({ action, goal, locale, pending, disabled, isGoalW
   )
 }
 
-type MetadataDraft<T> = { value: string; original: T; changed: boolean }
+type MetadataDraft<T, Value = string> = { value: Value; original: T; changed: boolean }
 
-function draftText<T>(draft: MetadataDraft<T> | null, current: T, formatted: string) {
+/** What a field shows: what was typed, unless it was typed back to a value that has changed since. */
+function draftText<T, Value>(draft: MetadataDraft<T, Value> | null, current: T, formatted: Value): Value {
   return draft && (draft.changed || draft.original === current) ? draft.value : formatted
 }
+
+const debtFields = ['currentBalance', 'annualInterestRatePercent', 'minimumPayment', 'extraPayment'] as const
+type DebtField = typeof debtFields[number]
 
 function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCancel }: { goal: GoalDetailViewModel; pending: boolean; disabled: boolean; onSave: GoalDetailScreenProps['onSaveMetadata']; onDirtyChange: (dirty: boolean) => void; onCancel: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
+  const [descriptionDraft, setDescriptionDraft] = useState<MetadataDraft<string> | null>(null)
+  const [dateDraft, setDateDraft] = useState<MetadataDraft<string> | null>(null)
+  const [priorityDraft, setPriorityDraft] = useState<MetadataDraft<number, number> | null>(null)
+  const [debtDrafts, setDebtDrafts] = useState<Partial<Record<DebtField, MetadataDraft<number | null>>>>({})
   const [nameDraft, setNameDraft] = useState<MetadataDraft<string> | null>(null)
   const [targetDraft, setTargetDraft] = useState<MetadataDraft<number> | null>(null)
   const [monthlyDraft, setMonthlyDraft] = useState<MetadataDraft<number | null> | null>(null)
-  const [failure, setFailure] = useState<GoalWriteFailure | 'validation' | null>(null)
-  const canonicalTarget = formatNumberInput(goal.targetAmount, locale)
-  const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : formatNumberInput(goal.monthlyContributionTarget, locale)
+  const [failure, setFailure, turn] = useRefusal<GoalWriteFailure | 'validation'>()
+  const shown = (amount: number) => formatNumberInput(roundToCurrency(amount, goal.currencyCode), locale)
+  const canonicalTarget = shown(goal.targetAmount)
+  const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : shown(goal.monthlyContributionTarget)
+  // An amount left as it is shown stays as it is stored, which can be with more decimals.
+  const read = (text: string, stored: number | null) => (
+    stored !== null && text === shown(stored) ? stored : parseLocalizedGoalMoney(text, locale, goal.currencyCode)
+  )
   const name = draftText(nameDraft, goal.name, goal.name)
   const target = draftText(targetDraft, goal.targetAmount, canonicalTarget)
   const monthly = draftText(monthlyDraft, goal.monthlyContributionTarget, canonicalMonthly)
   const trimmedName = name.trim()
-  const candidateTarget = parseLocalizedGoalMoney(target, locale)
-  const candidateMonthly = monthly.trim() === '' ? null : parseLocalizedGoalMoney(monthly, locale)
-  const invalid = trimmedName.length < 1 || trimmedName.length > 100 || candidateTarget === null || (monthly.trim() !== '' && candidateMonthly === null)
-  const candidate = invalid ? null : {
-    name: trimmedName,
-    targetAmount: candidateTarget!,
-    monthlyContributionTarget: candidateMonthly,
+  const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
+  const candidateTarget = read(target, goal.targetAmount)
+  const candidateMonthly = monthly.trim() === '' ? null : read(monthly, goal.monthlyContributionTarget)
+  const storedDescription = goal.description ?? ''
+  const description = draftText(descriptionDraft, storedDescription, storedDescription)
+  const descriptionChanged = description.trim() !== storedDescription.trim()
+  const storedDate = goal.targetDate?.slice(0, 10) ?? ''
+  const targetDate = draftText(dateDraft, storedDate, storedDate)
+  const dateChanged = targetDate !== storedDate
+  const date = dateChanged && targetDate ? parseGoalTargetDate(targetDate) : null
+  const priority = draftText(priorityDraft, goal.priority, goal.priority)
+  const debtValues = {
+    currentBalance: goal.currentBalance,
+    annualInterestRatePercent: goal.annualInterestRateBps === null ? null : goal.annualInterestRateBps / 100,
+    minimumPayment: goal.minimumPayment,
+    extraPayment: goal.extraPayment ?? 0,
   }
-  const changes = candidate ? buildGoalMetadataChanges(goal, candidate) : null
-  const rawChanged = name !== goal.name || target !== canonicalTarget || monthly !== canonicalMonthly
-  const dirty = changes !== null || (rawChanged && invalid)
-  const saveEnabled = !disabled && (changes !== null || (rawChanged && invalid))
-  useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
+  const debtText = (field: DebtField) => {
+    const stored = debtValues[field]
+    if (stored === null) return ''
+    return field === 'annualInterestRatePercent' ? formatNumberInput(stored, locale) : shown(stored)
+  }
+  const readDebt = (field: DebtField, text: string) => {
+    const typed = parseDebtInput(field, text, locale, goal.currencyCode)
+    // A balance typed again says what is owed today, even when the number is the same: it is always sent.
+    if (field === 'currentBalance') return { value: typed, changed: true, invalid: typed === null }
+    if (text === debtText(field)) return { value: debtValues[field], changed: false, invalid: false }
+    return { value: typed, changed: typed !== debtValues[field], invalid: typed === null }
+  }
+  const debt = goal.isDebt ? debtFields.map((field) => {
+    const draft = debtDrafts[field] ?? null
+    const text = draftText(draft, debtValues[field], debtText(field))
+    return { field, text, ...(draft ? readDebt(field, text) : { value: debtValues[field], changed: false, invalid: false }) }
+  }) : []
+  const changes: GoalMetadataWrite = buildGoalMetadataChanges(goal, {
+    name: trimmedName,
+    targetAmount: goal.isDebt ? goal.targetAmount : candidateTarget ?? goal.targetAmount,
+    monthlyContributionTarget: goal.isDebt ? goal.monthlyContributionTarget : candidateMonthly,
+  }) ?? {}
+  if (descriptionChanged) changes.description = description.trim() || null
+  if (priority !== goal.priority) changes.priority = priority
+  if (dateChanged) changes.targetDate = date
 
-  const discard = useCallback(() => {
-    setNameDraft(null)
-    setTargetDraft(null)
-    setMonthlyDraft(null)
-    setFailure(null)
-  }, [])
-  const confirmDiscard = useCallback((then?: () => void) => {
-    Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('goalDetail.editor.discard'), style: 'destructive', onPress: () => { discard(); then?.() } },
-    ])
-  }, [discard, t])
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!dirty || disabled) return false
-      confirmDiscard()
-      return true
-    })
-    return () => subscription.remove()
-  }, [confirmDiscard, dirty, disabled])
+  for (const { field, value, changed } of debt) if (changed && value !== null) changes[field] = value
+
+  const nameInvalid = trimmedName.length < 1 || trimmedName.length > 100
+  const invalid = nameInvalid || (dateChanged && !!targetDate && !date) || debt.some((field) => field.invalid) ||
+    (!goal.isDebt && (candidateTarget === null || (monthly.trim() !== '' && candidateMonthly === null)))
+  const rawChanged = name !== goal.name || target !== canonicalTarget || monthly !== canonicalMonthly ||
+    dateChanged || descriptionChanged || priority !== goal.priority || debt.some(({ changed }) => changed)
+  const dirty = Object.keys(changes).length > 0 || (rawChanged && invalid)
+  const saveEnabled = !disabled && dirty
+  useReportDirty(dirty, onDirtyChange)
 
   const save = async () => {
-    if (disabled || !rawChanged) return
+    if (!saveEnabled) return
     if (invalid) { setFailure('validation'); return }
-    if (!changes) return
     if (!goalMetadataWriteSchema.safeParse(changes).success) { setFailure('validation'); return }
     setFailure(null)
     try { await onSave(changes) } catch (error) { setFailure(classifyGoalWriteFailure(error)) }
@@ -486,42 +586,77 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     setFailure(null)
   }
   const changeTarget = (value: string) => {
-    setTargetDraft({ value, original: goal.targetAmount, changed: parseLocalizedGoalMoney(value, locale) !== goal.targetAmount })
+    setTargetDraft({ value, original: goal.targetAmount, changed: read(value, goal.targetAmount) !== goal.targetAmount })
     setFailure(null)
   }
   const changeMonthly = (value: string) => {
     const unchanged = value.trim() === ''
       ? goal.monthlyContributionTarget === null
-      : goal.monthlyContributionTarget !== null && parseLocalizedGoalMoney(value, locale) === goal.monthlyContributionTarget
+      : goal.monthlyContributionTarget !== null && read(value, goal.monthlyContributionTarget) === goal.monthlyContributionTarget
     setMonthlyDraft({ value, original: goal.monthlyContributionTarget, changed: !unchanged })
     setFailure(null)
+  }
+  const changePriority = (value: number) => {
+    setPriorityDraft({ value, original: goal.priority, changed: value !== goal.priority })
+    setFailure(null)
+  }
+  const changeDate = (value: string) => {
+    setDateDraft({ value, original: storedDate, changed: value !== storedDate })
+    setFailure(null)
+  }
+  const changeDescription = (value: string) => {
+    setDescriptionDraft({ value, original: storedDescription, changed: value.trim() !== storedDescription.trim() })
+    setFailure(null)
+  }
+  const changeDebt = (field: DebtField, value: string) => {
+    setDebtDrafts((previous) => ({ ...previous, [field]: { value, original: debtValues[field], changed: readDebt(field, value).changed } }))
+    setFailure(null)
+  }
+  // The field that answers a refused save: a debt has no message of its own for it.
+  const refusedField = failure !== 'validation' || !goal.isDebt ? null : nameInvalid ? 'name' : debt.find((field) => field.invalid)?.field
+  const debtError = (field: DebtField) => {
+    if (field === 'annualInterestRatePercent') return t('goalCreate.rateError')
+    return t(field === 'minimumPayment' ? 'goalCreate.fieldErrors.monthly' : 'goalCreate.extraError', { amount: smallestUnit })
   }
 
   return (
     <View style={styles.form}>
       <Text tone="muted" variant="meta">{t('goalDetail.editor.helper')}</Text>
-      {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
-      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} />
-      <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
-      <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money />
+      {/* A debt's fields say what is wrong themselves: some of them take zero. */}
+      {failure && !(failure === 'validation' && goal.isDebt) ? <Notice key={turn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
+      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} error={failure === 'validation' && nameInvalid ? t('goalCreate.fieldErrors.name') : undefined} refusedTurn={refusedField === 'name' ? turn : undefined} />
+      <GoalPriorityField disabled={disabled} value={priority} onChange={changePriority} />
+      {goal.isDebt ? debt.map(({ field, text, invalid: fieldInvalid }) => (
+        <Field key={field} label={t(`goalCreate.${field}`)} value={text} money editable={!disabled} onChange={(value) => changeDebt(field, value)} error={failure === 'validation' && fieldInvalid ? debtError(field) : undefined} refusedTurn={refusedField === field ? turn : undefined} />
+      )) : (
+        <>
+          <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
+          <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money invalid={failure === 'validation' && monthly.trim() !== '' && candidateMonthly === null} />
+        </>
+      )}
+      <DateField label={t('goalCreate.date')} disabled={disabled} minimumDate={tomorrow()} optional value={targetDate || null} onChange={(value) => changeDate(value ?? '')} error={dateChanged && targetDate && !date ? t('goalCreate.fieldErrors.date') : undefined} />
+      <Field label={t('goalCreate.description')} value={description} editable={!disabled} maxLength={500} onChange={changeDescription} />
       <View style={styles.formActions}>
         <Button block disabled={!saveEnabled} label={pending ? t('goalDetail.editor.saving') : t('goalDetail.editor.save')} loading={pending} onPress={save} />
-        <Button block label={t('common.cancel')} onPress={() => (dirty ? confirmDiscard(onCancel) : onCancel())} variant="secondary" />
+        <Button block label={t('common.cancel')} onPress={onCancel} variant="secondary" />
       </View>
     </View>
   )
 }
 
-function Field({ label, hint, value, onChange, editable, money = false, maxLength, invalid = false }: { label: string; hint?: string; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; invalid?: boolean }) {
+/** `refusedTurn` is for the field that answers a refused save: it scrolls into view with its error, again for each turn. */
+function Field({ label, hint, value, onChange, editable, autoFocus = false, money = false, maxLength, error, refusedTurn, invalid = Boolean(error) }: { label: string; hint?: string; autoFocus?: boolean; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; error?: string; refusedTurn?: number; invalid?: boolean }) {
   const palette = usePalette()
+  const ref = useMessageInView<ViewInstance>(refusedTurn === undefined || !error ? null : error, refusedTurn)
   const [focused, setFocused] = useState(false)
   const readingNote = useReadingNote({ value, keyboardType: money ? 'decimal-pad' : 'default' })
   return (
-    <View style={styles.field}>
+    <View ref={ref} style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
-      <TextInput
-        accessibilityHint={hint}
+      <BoxedInput
+        accessibilityHint={error ?? hint}
         accessibilityLabel={label}
+        autoFocus={autoFocus}
         editable={editable}
         keyboardType={money ? 'decimal-pad' : 'default'}
         maxLength={maxLength}
@@ -538,6 +673,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
         value={value}
       />
       {readingNote ? <Text accessibilityLiveRegion="polite" tone="muted" variant="meta">{readingNote}</Text> : null}
+      {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
       {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
     </View>
   )
@@ -549,7 +685,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
   const linkedIds = useMemo(() => new Set(goal.linkedAccounts.map(({ accountId }) => accountId)), [goal.linkedAccounts])
   const available = state.accounts.filter(({ accountId }) => accountId > 0 && !linkedIds.has(accountId))
   const [selected, setSelected] = useState<number | null>(null)
-  const [failure, setFailure] = useState<GoalWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<GoalWriteFailure>()
   const selectedAccount = available.find(({ accountId }) => accountId === selected)
   const link = async () => {
     if (!selectedAccount || disabled) return
@@ -567,7 +703,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
 
   return (
     <View style={styles.accounts}>
-      {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
+      {failure ? <Notice key={turn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
       {goal.linkedAccounts.length > 0 ? (
         <View>
           {goal.linkedAccounts.map((account, index) => (
@@ -663,12 +799,23 @@ function ActivitySection({ state, locale, onLoadMore, onRetry }: {
   )
 }
 
+// Activity amounts are unsigned. A funding reversal returns money to the goal.
+const activityDirection: Partial<Record<GoalActivityViewModel['type'], string>> = {
+  assigned: '+', moved_in: '+', transaction_funding_reversed: '+', moved_out: '−', spent_from_goal: '−',
+}
+
 function ActivityRow({ activity, first, locale }: { activity: GoalActivityViewModel; first: boolean; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
   const date = formatGoalDate(activity.occurredAt, locale)
-  const amount = activity.amount === null ? null : formatMoney(activity.amount, { locale, currency: activity.currencyCode })
+  const money = (value: number) => formatMoney(value, { locale, currency: activity.currencyCode })
+  // Rounded down, as when it was confirmed: all of 6.0068 was 6.00.
+  const amount = activity.amount === null
+    ? null
+    : isBelowSmallestAmount(activity.amount, activity.currencyCode)
+      ? t('goalDetail.lessThan', { amount: money(smallestAmount(activity.currencyCode)) })
+      : (activityDirection[activity.type] ?? '') + money(roundDownToCurrency(activity.amount, activity.currencyCode))
   const title = t(`goalDetail.activityType.${activity.type}`)
   // Said in words, not colour alone. There is no reversal action in the app yet, so this only warns.
   const expiredWarning = activity.transactionExpired ? t('goalDetail.transactionExpired') : null

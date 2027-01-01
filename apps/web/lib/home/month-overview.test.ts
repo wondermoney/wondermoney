@@ -611,6 +611,20 @@ test("a carry from last month moves what is left and what counts as over plan", 
   close(summary.left, 5, "left");
 });
 
+test("an adjustment counts in what is left and what is over plan, with no change to the plan", () => {
+  const gifts = { ...sub(17, "GIFTS", 50, 60), adjustment: 400 };
+  const fun = { ...sub(18, "FUN", 50, 40), adjustment: -20 };
+  const rows = [{ ...row(3, "EXTRAS", 100, 100, [gifts, fun]), adjustment: 380 }];
+
+  assert.deepEqual(
+    overPlanLines(rows, "EUR").map((line) => [line.name, line.over]),
+    [["FUN", 10]],
+  );
+  const summary = monthSummary(rows, "EUR");
+  close(summary.planned, 100, "planned");
+  close(summary.left, 380, "left");
+});
+
 test("month bars share one scale, with a short month below the line and this month marked", () => {
   const { zero, bars } = monthBars(
     [

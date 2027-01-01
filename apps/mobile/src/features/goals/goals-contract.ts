@@ -1,8 +1,9 @@
+import { currencyDecimals, roundToCurrency } from '@wondermoney/shared/budget-recurrence'
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
+import { parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 
 const finiteNullable = z.number().finite().nullable()
 
@@ -55,11 +56,13 @@ export const goalListItemSchema = z.object({
   summary: goalSummarySchema,
   targetAmount: z.number().finite(),
   targetDate: z.iso.datetime().nullable(),
-  // Display-only fields web reads (goal type chip, description, debt figures). Optional and
+  // Older servers omit goal type, description and debt figures. Keep these fields
   // tolerant: a goal never fails to list because one of them is missing or malformed.
   type: tolerantEnum(['debt_paydown', 'save_up'], 'unknown').optional().catch(undefined),
   description: z.string().nullable().optional().catch(undefined),
-  currentBalance: z.number().finite().nullable().optional().catch(undefined),
+  currentBalance: finiteNullable.optional().catch(undefined),
+  minimumPayment: finiteNullable.optional().catch(undefined),
+  extraPayment: finiteNullable.optional().catch(undefined),
   annualInterestRateBps: z.number().finite().nullable().optional().catch(undefined),
 })
 
@@ -135,54 +138,55 @@ const futureGoalDateSchema = z.iso.datetime().refine((value) => new Date(value).
   message: 'Target date must be in the future.',
 })
 
-export const goalCreateWriteSchema = z.object({
+const prioritySchema = z.int().min(0).max(2)
+const interestSchema = z.number().min(0).max(1000)
+const nonnegativeMoneySchema = z.union([z.literal(0), positiveMoneySchema])
+const commonGoalFields = {
   name: z.string().trim().min(1).max(100),
-  targetAmount: positiveMoneySchema,
   description: z.string().max(500).optional(),
-  monthlyContributionTarget: positiveMoneySchema.optional(),
+  priority: prioritySchema.optional(),
   targetDate: futureGoalDateSchema.optional(),
-}).strict()
+}
+
+export const goalCreateWriteSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    ...commonGoalFields,
+    type: z.literal('save_up').optional(),
+    targetAmount: positiveMoneySchema,
+    monthlyContributionTarget: positiveMoneySchema.optional(),
+  }),
+  z.strictObject({
+    ...commonGoalFields,
+    type: z.literal('debt_paydown'),
+    currentBalance: positiveMoneySchema,
+    annualInterestRatePercent: interestSchema,
+    minimumPayment: positiveMoneySchema,
+    extraPayment: nonnegativeMoneySchema.optional(),
+  }),
+])
 
 export type GoalCreateWrite = z.infer<typeof goalCreateWriteSchema>
 
-export type GoalCreateField = 'name' | 'target' | 'description' | 'monthly' | 'date'
-
-const GOAL_ZOD_FIELD_TO_UI_FIELD: Record<string, GoalCreateField> = {
-  description: 'description',
-  monthlyContributionTarget: 'monthly',
-  name: 'name',
-  targetAmount: 'target',
-  targetDate: 'date',
+/** Whether every amount of a new goal can be typed in the selected currency. */
+export function goalCreateFitsCurrency(goal: GoalCreateWrite, currency: string): boolean {
+  const values = goal.type === 'debt_paydown'
+    ? [goal.currentBalance, goal.minimumPayment, goal.extraPayment]
+    : [goal.targetAmount, goal.monthlyContributionTarget]
+  return values.every((amount) => amount === undefined || roundToCurrency(amount, currency) === amount)
 }
 
-/** A field the user typed something into but couldn't be parsed (e.g. text
- * in the amount field) never reaches the schema at all — it's dropped from
- * the candidate object before `safeParse` runs, since an omitted optional
- * field and an invalid one look identical to zod. Those need their own
- * check; only what actually reaches the schema can rely on zod's issues. */
-export function invalidGoalCreateFields(draft: {
-  name: string
-  targetAmount: number | null
-  monthlyRaw: string
-  monthlyAmount: number | null | undefined
-  targetDateRaw: string
-  targetDate: string | null | undefined
-  candidate: Record<string, unknown>
-}): ReadonlySet<GoalCreateField> {
-  const fields = new Set<GoalCreateField>()
-  if (draft.targetAmount === null) fields.add('target')
-  if (draft.monthlyRaw.trim() && draft.monthlyAmount === null) fields.add('monthly')
-  if (draft.targetDateRaw.trim() && draft.targetDate === null) fields.add('date')
-
-  const parsed = goalCreateWriteSchema.safeParse(draft.candidate)
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      const zodField = issue.path[0]
-      const uiField = typeof zodField === 'string' ? GOAL_ZOD_FIELD_TO_UI_FIELD[zodField] : undefined
-      if (uiField) fields.add(uiField)
-    }
+/**
+ * What was typed for an existing debt, read in the app's language; `null` unless the field takes it.
+ * A rate takes any decimals and is rounded to basis points, as the API stores it.
+ */
+export function parseDebtInput(field: 'annualInterestRatePercent' | 'extraPayment' | 'currentBalance' | 'minimumPayment', value: string, locale: string, currency?: string): number | null {
+  if (field === 'annualInterestRatePercent') {
+    const rate = interestSchema.safeParse(parseNumberInput(value, locale))
+    return rate.success ? Math.round(rate.data * 100) / 100 : null
   }
-  return fields
+  if (field === 'extraPayment' && !value.trim()) return 0
+  const amount = parseExactNumberInput(value, locale, currency ? currencyDecimals(currency) : 4)
+  return (field === 'minimumPayment' ? positiveMoneySchema : nonnegativeMoneySchema).safeParse(amount).data ?? null
 }
 
 const goalCreateResponseSchema = z.object({
@@ -208,6 +212,13 @@ export function parseGoalTargetDate(value: string, now = new Date()): string | n
 }
 
 export const goalMetadataWriteSchema = z.object({
+  description: z.string().max(500).nullable().optional(),
+  priority: prioritySchema.optional(),
+  targetDate: futureGoalDateSchema.nullable().optional(),
+  currentBalance: nonnegativeMoneySchema.optional(),
+  minimumPayment: positiveMoneySchema.optional(),
+  annualInterestRatePercent: interestSchema.optional(),
+  extraPayment: nonnegativeMoneySchema.optional(),
   name: z.string().trim().min(1).max(100).optional(),
   targetAmount: positiveMoneySchema.optional(),
   monthlyContributionTarget: positiveMoneySchema.nullable().optional(),
@@ -215,11 +226,14 @@ export const goalMetadataWriteSchema = z.object({
 
 export type GoalMetadataWrite = z.infer<typeof goalMetadataWriteSchema>
 
-export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema }).strict()
+export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema, currency: z.string().optional(), note: z.string().min(1).max(200).optional() }).strict()
 
-/** A typed goal amount, read in the app's language; `null` unless it is valid goal money. */
-export function parseLocalizedGoalMoney(value: string, locale: string): number | null {
-  const amount = parseExactNumberInput(value, locale, 4)
+/**
+ * A typed goal amount, read in the app's language; `null` unless it is valid goal money. With
+ * `currency`, `null` too for more decimals than it has: they would be saved but never shown.
+ */
+export function parseLocalizedGoalMoney(value: string, locale: string, currency?: string): number | null {
+  const amount = parseExactNumberInput(value, locale, currency === undefined ? 4 : currencyDecimals(currency))
   if (amount === null) return null
   return goalReserveWriteSchema.safeParse({ amount }).success ? amount : null
 }
@@ -322,15 +336,35 @@ export function createGoalActivityEndpoint(goalId: number, offset: number) {
   })
 }
 
+// Beside the available amount, never taken off it. Servers up to v1.48.0 send none.
+const heldInBudgetSchema = z.object({ amount: z.number().finite(), isComplete: z.boolean() })
+export type HeldInBudgetDto = z.infer<typeof heldInBudgetSchema>
+
+const availableToAssignSchema = z.object({
+  heldInBudget: heldInBudgetSchema.nullish(),
+  availableToAssign: z.number().finite(),
+  isComplete: z.boolean(),
+  unconvertedAccounts: z.number().int().nonnegative(),
+})
+
 export const availableToAssignEndpoint = readEndpoint({
   method: 'GET',
   path: '/v1/goals/available-to-assign',
-  schema: z.object({
-    availableToAssign: z.number().finite(),
-    isComplete: z.boolean(),
-    unconvertedAccounts: z.number().int().nonnegative(),
-  }),
+  schema: availableToAssignSchema,
 })
+
+// Servers up to v1.48.0 ignore the currency query and answer in the person's own currency without
+// naming it. Such a figure is unknown (`null`), never shown as the goal's.
+export function availableForGoalEndpoint(currency: string) {
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/goals/available-to-assign?currency=${encodeURIComponent(currency)}`,
+    schema: availableToAssignSchema.extend({ currency: z.string().optional(), exchangeRateMissing: z.boolean().optional() })
+      .transform((answer) => (answer.currency === currency
+        ? { amount: answer.availableToAssign, exchangeRateMissing: answer.exchangeRateMissing === true, heldInBudget: answer.heldInBudget ?? null }
+        : null)),
+  })
+}
 
 export const goalsEndpoint = readEndpoint({
   method: 'GET',

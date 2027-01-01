@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { reimbursementSuggestionsKey } from './query-keys'
@@ -17,6 +18,8 @@ import { transactionFixture } from './test-fixtures'
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
+
+jest.mock('react-native', () => jest.requireActual<typeof import('@/test/native-window')>('@/test/native-window').reactNativeWithWindow())
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }),
@@ -92,7 +95,12 @@ async function renderScreen(onClose = jest.fn(), language = 'en', hidden = false
   return { view, onClose, client }
 }
 
+afterEach(() => { jest.useRealTimers() })
+
 beforeEach(() => {
+  // A date shows its year only when that is not the running one. Only the clock is fixed.
+  jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'hrtime', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'] })
+  jest.setSystemTime(new Date('2026-07-25T12:00:00Z'))
   mockRead.mockReset()
   mockWrite.mockReset()
   mockBlockAccess.mockReset()
@@ -290,5 +298,33 @@ it('masks the remaining amount and accessible label of a reimbursement without a
   await view.findByRole('radio', { name: /^Corner shop/ })
   await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
   expect(renderedText(view.toJSON())).not.toMatch(/876[.]54|743[.]21/)
+  client.clear()
+})
+
+it('asks before a chosen expense is lost, and not about a search', async () => {
+  serve()
+  const { view, onClose, client } = await renderScreen()
+  const back = () => fireEvent(view.getAllByTestId('native-window')[0]!, 'requestClose')
+  const close = () => fireEvent.press(view.getByRole('button', { name: 'Close' }))
+  const isOpen = () => onClose.mock.calls.length === 0
+  const expense = await view.findByRole('radio', { name: /^Corner shop/ })
+  for (const leave of [back, close]) {
+    await expectClosedAtOnce(leave, isOpen)
+    onClose.mockClear()
+    await fireEvent.press(expense)
+    await expectAskedBeforeClosing(leave, isOpen)
+    onClose.mockClear()
+    await fireEvent.press(expense)
+  }
+
+  // A link without an answer may be there: closing loses nothing until something else is typed.
+  await fireEvent.press(expense)
+  mockWrite.mockRejectedValue(new ApiError('network'))
+  await fireEvent.press(view.getByTestId('transaction-reimbursement-save'))
+  await waitFor(() => expect(view.getByTestId('transaction-reimbursement-save')).toBeEnabled())
+  await expectClosedAtOnce(back, isOpen)
+  onClose.mockClear()
+  await fireEvent.changeText(view.getByLabelText('Amount to link'), '12')
+  await expectAskedBeforeClosing(back, isOpen)
   client.clear()
 })

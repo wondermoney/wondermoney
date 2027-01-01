@@ -1,6 +1,7 @@
 ---
 import { buildIrsJovemGuide } from "./irsJovemGuide";
 import { irsJovemSources } from "./calculatorSources";
+import { IRS_JOVEM_SOURCES } from "@/lib/calculators/irsJovem";
 import { appSignupUrl } from "@/lib/appLinks";
 import { getTranslations } from "@/lib/translations";
 import type { Lang } from "@/lib/routes";
@@ -9,7 +10,8 @@ const { locale, mode } = Astro.props;
 const t = getTranslations(locale);
 const guide = buildIrsJovemGuide(locale, mode);
 const copy = (key: string) => t(`tools.irsJovem.${key}`, guide);
-const sources = irsJovemSources(mode);
+// The 2027 limit is only in this guide: the calculator and its printed summary use the 2026 one.
+const sources = [...irsJovemSources(mode), { label: "IAS · 2027", url: IRS_JOVEM_SOURCES.ias2027 }];
 ---
 <section>
   <h2>{copy("guideTitle")}</h2>

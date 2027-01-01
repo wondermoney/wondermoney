@@ -657,7 +657,6 @@ export function PortfolioImportColumnMappingStep({
           </p>
           <div>
             <DatePicker
-              inModal
               disabled={{ after: new Date() }}
               value={asOfDate ? calendarDay(asOfDate) : undefined}
               onSelect={(date) => setAsOfDate(dayString(date))}

@@ -21,6 +21,7 @@ import {
   linkableAccountsFor,
   linkedAccountKeysWithin,
 } from "@/lib/budget/visibility";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import {
   Accordion,
@@ -65,6 +66,7 @@ const BudgetAccountSelectModal = ({
   onAddOfflineAccountClick,
 }: BudgetAccountSelectModalProps) => {
   const t = useTranslations();
+  const { canWrite } = useHouseholdWriteAccess();
   const accounts = useMemo(
     () =>
       visibleAccounts
@@ -126,6 +128,40 @@ const BudgetAccountSelectModal = ({
         linkedAccountKeysWithin(data.selectedAccounts, accounts),
       );
   };
+
+  if (!canWrite) {
+    // Keep the same visibility boundary as the picker, even for old links.
+    const linkedKeys = new Set(budgetAccounts?.map((account) => account.accountKey));
+    const linked = accounts?.filter((account) => linkedKeys.has(account.accountKey));
+    if (!linked?.length) return null;
+    const title = t("linked-accounts", { count: linked.length });
+    return (
+      <DrawerDialog
+        open={isOpen}
+        onOpenChange={setOpen}
+        title={title}
+        trigger={
+          <Button variant="outline" data-testid="budget-accounts-linked">
+            {title}
+            <Link className="icon-control" />
+          </Button>
+        }
+      >
+        <ul className="divide-border divide-y">
+          {linked.map((account) => (
+            <li key={account.accountKey} className="flex items-center gap-3 py-3 text-sm font-medium">
+              <AccountMark
+                className="size-8"
+                account={account}
+                label={account.accountName ?? t("unknown")}
+              />
+              <span className="min-w-0 break-words">{account.accountName ?? t("unknown")}</span>
+            </li>
+          ))}
+        </ul>
+      </DrawerDialog>
+    );
+  }
 
   const triggerButton = (
     <Button variant="outline" loading={!accounts || !budgetAccounts}>

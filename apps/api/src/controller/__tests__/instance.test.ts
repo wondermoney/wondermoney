@@ -70,6 +70,8 @@ describe('GET /v1/instance', () => {
         exampleData: false,
         feedback: false,
         fileStorage: false,
+        goalAmountCurrency: true,
+        goalMoneyNotes: true,
         googleSignIn: false,
         marketData: false,
         marketDataCapabilities: ['reports'],

@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
 
-import { loanSummary } from "./loan-summary";
+import { loanSummary as summarise } from "./loan-summary";
 
 function loan(overrides: Partial<LoanDetail>): LoanDetail {
   return {
@@ -19,6 +19,9 @@ function loan(overrides: Partial<LoanDetail>): LoanDetail {
     ...overrides,
   } as LoanDetail;
 }
+
+const loanSummary = (detail: LoanDetail, now?: Date) =>
+  summarise(detail, "unavailable", now);
 
 test("progress is the API's own figure, on the basis it chose", () => {
   // The demo mortgage: 23% of the original EUR 185,000 is repaid, though only
@@ -50,8 +53,7 @@ test("progress stays between 0 and 100", () => {
   assert.equal(loanSummary(loan({ openingPrincipalBalance: 0 })).progress, 0);
 });
 
-test("uses the contract maturity when available and never substitutes the original term", () => {
-  const now = new Date("2026-11-05T10:00:00Z");
+test("the figures come with the shared rule for the term, which flags a payment that is too low", () => {
   const summary = loanSummary(
     loan({
       regularPaymentAmount: 600,
@@ -59,29 +61,14 @@ test("uses the contract maturity when available and never substitutes the origin
       remainingTermMonthsEstimated: 382,
       maturityDate: "2052-01-01",
     }),
-    now,
+    new Date("2026-11-05T10:00:00Z"),
   );
 
-  assert.deepEqual(
-    {
-      outstanding: summary.outstanding,
-      payment: summary.payment,
-      rate: summary.rate,
-      remaining: summary.remaining,
-    },
-    { outstanding: 142030, payment: 600, rate: 392, remaining: 302 },
-  );
-  assert.equal(loanSummary(loan({ termMonths: 340 })).remaining, null);
-  assert.equal(
-    loanSummary(loan({ remainingTermMonthsEstimated: 20 })).remaining,
-    20,
-  );
-  assert.equal(
-    loanSummary(loan({ status: "PAID_OFF", maturityDate: "2052-01-01" }), now)
-      .remaining,
-    0,
-  );
-  assert.equal(loanSummary(loan({})).remaining, null);
+  assert.equal(summary.outstanding, 142030);
+  assert.equal(summary.payment, 600);
+  assert.equal(summary.rate, 392);
+  assert.deepEqual(summary.remainingTerm, { months: 302, basis: "contract" });
+  assert.equal(summary.payoffBeyondContractMonths, 382);
 });
 
 test("distinguishes an interest-free loan from one with no recorded rate or payment", () => {

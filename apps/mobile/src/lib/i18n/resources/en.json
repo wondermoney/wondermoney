@@ -60,12 +60,14 @@
     "incomplete": "Some spending is unavailable. Check your accounts and currency rates.",
     "retry": "Try again",
     "error": "We couldn’t update your report. Your progress is saved.",
-    "complete": "Setup complete",
+    "complete": "Spending setup complete",
     "total": "Recorded spending",
     "accounts": "All visible accounts",
     "more": "Show all categories",
     "less": "Show fewer categories",
     "payment": "Payment",
+    "startReview": "Choose “See my spending” on Home or open your latest month with spending in Reports with no other filters.",
+    "reviewTiming": "After your first spending report, you’ll get a review on Mondays for each full week with spending.",
     "toggle": "Show spending setup and weekly reviews on Home",
     "show": "Show amounts to see your spending report.",
     "details": "See payments",
@@ -91,7 +93,9 @@
   "error": "Could not load the app",
   "retry": "Retry",
   "startup": {
-    "unreachable": "The server at {{host}} can't be reached. Check your connection, then try again."
+    "unreachable": "The server at {{host}} can't be reached. Check your connection, then try again.",
+    "failedTitle": "WonderMoney could not start",
+    "failedBody": "The app configuration is unavailable. Check your connection or app configuration, then try again."
   },
   "notFound": {
     "title": "Page not found",
@@ -150,7 +154,27 @@
     "close": "Close",
     "moreActions": "More actions",
     "householdReadOnly": "You have view-only access to this household, so nothing was changed. Ask an owner or admin if you need to make changes.",
-    "accountReadOnly": "You can view this account but not change it."
+    "accountReadOnly": "You can view this account but not change it.",
+    "saveCheck": {
+      "check": "Check now",
+      "checking": "Checking…",
+      "needed": {
+        "title": "We couldn't confirm the save",
+        "message": "It may have gone through. Check before saving again, so it isn't added twice."
+      },
+      "failed": {
+        "title": "We couldn't check",
+        "message": "It may have been saved. Check again before you save."
+      },
+      "found": {
+        "title": "It's already there",
+        "message": "We found one like this. If you save again, there will be two."
+      },
+      "missing": {
+        "title": "We didn't find it",
+        "message": "It doesn't seem to have been saved. You can save it again."
+      }
+    }
   },
   "navigation": {
     "search": "Search",
@@ -808,7 +832,7 @@
     "defaultName": "My account",
     "openingBalanceHelper": "Optional. Leave blank to start at zero. Use a negative balance for debt.",
     "openingBalanceError": "Enter a balance within the supported limit.",
-    "balanceHelper": "Enter a positive current balance. This sets the manual account balance; it does not create a real transaction or move money.",
+    "balanceHelper": "Enter the current balance, as a negative amount for debt. This sets the manual account balance; it does not create a real transaction or move money.",
     "review": "Review account",
     "reviewTitle": "Review account details",
     "manualTitle": "Manual maintenance",
@@ -825,7 +849,7 @@
     "createAnother": "Create another account",
     "unavailable": "Unavailable",
     "validation": {
-      "fields": "Enter a name of 1–100 characters, choose a currency, and enter a positive balance within the supported limit."
+      "fields": "Enter a name of 1–100 characters, choose a currency, and enter a balance within the supported limit."
     },
     "errors": {
       "validation": "The server did not accept these values. Edit the details and review them again.",
@@ -840,8 +864,7 @@
     "institutionMore": "{{count}} more — keep typing to narrow",
     "fieldErrors": {
       "name": "Enter a name of 1-100 characters.",
-      "currency": "Choose a currency.",
-      "balance": "Enter a positive balance within the supported limit."
+      "currency": "Choose a currency."
     }
   },
   "accountDetail": {
@@ -900,7 +923,12 @@
     "unavailable": "Not enough data to project this account yet.",
     "next": "Next expected payments",
     "notCounted": "Not counted in reports",
-    "nextInstallments": "Next installments"
+    "nextInstallments": "Next installments",
+    "today": "Today",
+    "balance": "Balance",
+    "projectedBalance": "Projected balance",
+    "showAll": "Show all ({{total}})",
+    "showFewer": "Show fewer"
   },
   "openingBalance": {
     "bankHint": "Worked out from the balance your bank reports, so that this figure and your transactions add up to it. It changes when you import older transactions. It isn't counted as income or spending, so there's no need to add it as a transaction.",
@@ -931,6 +959,11 @@
       "failed": "The balances could not be recalculated. Try again in a few minutes.",
       "general": "The recalculation could not be started. Try again."
     }
+  },
+  "newForm": {
+    "discardTitle": "Discard unsaved changes?",
+    "discardMessage": "Your unsaved changes will be lost.",
+    "discard": "Discard changes"
   },
   "accountEdit": {
     "title": "Edit account",
@@ -1109,6 +1142,8 @@
     "repaymentUnnamed": "Loan repayment",
     "repaymentValue": "{{name}} · {{amount}} interest and fees",
     "repaymentPausedValue": "{{name}} · needs review, all {{amount}} counts as spending",
+    "openLoan_one": "Open loan",
+    "openLoan_other": "Open loans",
     "unavailable": "Not available",
     "markReviewed": "Mark as reviewed",
     "markingReviewed": "Marking as reviewed",
@@ -1174,6 +1209,11 @@
       "message": "Return to Accounts and choose an account"
     },
     "reviewResult": {
+      "busy": "Transfers are being matched right now. Try again in a moment.",
+      "ambiguous": "A deposit in that account may be the other side, but it is hidden, in an Income category, linked as a reimbursement, or one of several. Change it there, or add the incoming transaction yourself.",
+      "transfer-linked": "This transfer is already linked to an incoming transaction, so another can’t be added. Save without adding one.",
+      "destination-not-manual": "This account is closed or connected to a bank, so an incoming transaction can’t be added to it. Choose another account, or save without adding one.",
+      "destination-not-found": "This destination is no longer available. Choose another one.",
       "demo": "Demo profiles are read-only. The selected transactions were not changed",
       "read-only": "$t(common.householdReadOnly)",
       "account-read-only": "$t(common.accountReadOnly)",
@@ -1184,6 +1224,14 @@
       "date-too-far": "$t(transactions.ownDate.tooFar)",
       "date-in-future": "$t(transactions.ownDate.future)",
       "not-waiting": "This entry has changed, so your answer wasn’t saved.",
+      "above-original": "The amount can be {{amount}} at most, the original amount.",
+      "loan-repayment": "This transaction pays a loan, and the change doesn’t fit that repayment. Change the repayment in the loan first.",
+      "loan-repayment-other": "This transaction pays another member’s loan, and the change doesn’t fit that repayment. They have to change it in the loan first.",
+      "loan-repayment-several": "This transaction pays several loans, and the change doesn’t fit their repayments. Change them in the loans first. If one is another member’s, only they can change it.",
+      "linked": "A refund, a loan repayment or a shared expense is linked to this transaction in its own currency. Unlink it first, then enter the amount charged.",
+      "changed": "This transaction was changed or deleted. Refresh the list, then try again.",
+      "split-invalid": "The split could not be saved: the lines must add up to the transaction's amount.",
+      "split-loan-repayment": "A loan repayment can't be split.",
       "error": "The selected transactions could not be changed. Try again"
     },
     "moreFilters_zero": "Filters",
@@ -1345,6 +1393,7 @@
       "emptySearch": "No bank transactions match “{{search}}”.",
       "loadError": "The bank transactions could not be loaded.",
       "links": {
+        "transfer": "another transfer",
         "loan_repayment": "a loan repayment",
         "reimbursement": "a reimbursement",
         "expense_group": "an expense group",
@@ -1380,6 +1429,31 @@
       "unmark": "Not a transfer",
       "chooseDestination": "Where it went",
       "destinationTitle": "Where did this money go?",
+      "addIncoming": "Add the incoming transaction",
+      "received": "Amount received",
+      "noRate": "No rate is available for this date. Enter the amount received.",
+      "bankNote": "The bank sends the other side. Matching links it when it arrives.",
+      "noteOnly": "This saves a note only. No money is moved.",
+      "pairTitle": "Keep the incoming transaction?",
+      "pairDescription": "Choose what to do with the incoming entries added for these transfers. Any you keep count as income.",
+      "keep": "Keep",
+      "remove": "Delete",
+      "changed": {
+        "updateTitle": "Update the incoming transaction?",
+        "update": "Update",
+        "differs": "The incoming transaction is {{entry}}, but this payment will be {{payment}}.",
+        "received": "The incoming transaction is {{entry}} and this payment will be {{payment}}. Enter the amount that arrived, or keep the transaction as it is.",
+        "ends": "With this amount, the payment is no longer a transfer out. If you keep the incoming transaction of {{entry}}, it counts as income.",
+        "endsKept": "With this amount, the payment is no longer a transfer out. The incoming transaction of {{entry}} stays in its account.",
+        "staysTitle": "Save without changing the incoming transaction?",
+        "linked": "It stays at {{entry}}, because it is linked to a reimbursement, a loan repayment or an expense group.",
+        "closed": "It stays at {{entry}}, because its account is closed.",
+        "connected": "It stays at {{entry}}, because its account is connected to a bank.",
+        "readOnly": "It stays at {{entry}}, because you can only view its account.",
+        "stays": "It stays at {{entry}}."
+      },
+      "previewError": "Could not check the destination. Try again.",
+      "continue": "Continue",
       "noDestination": "Not specified",
       "destinationGroups": {
         "account": "Accounts",
@@ -1388,6 +1462,9 @@
       },
       "label": "Transfer",
       "to": "To {{name}}",
+      "titleTo": "Transfer to {{name}}",
+      "incoming": "Incoming transfer",
+      "outgoing": "Outgoing transfer",
       "excluded": "Between your own money: left out of spending and income",
       "spendingLabel": "Spending",
       "notSpending": "Its category does not count as spending"
@@ -1477,6 +1554,37 @@
       "mfa": "Multi-factor authentication is required. The tag was not created.",
       "network": "The request had an uncertain network result. Check your tags before trying again.",
       "error": "The tag could not be created. Try again."
+    },
+    "manage": {
+      "description": "Tags label transactions across categories, such as a trip or a project. Everyone in a household shares them.",
+      "empty": "No tags yet. Add one here, or create one while editing a transaction.",
+      "none": "No tags yet.",
+      "stale": "Could not refresh. Showing previously loaded tags",
+      "add": "Add tag",
+      "name": "Name",
+      "color": "Colour",
+      "nameRequired": "Enter a name.",
+      "colorInvalid": "Use a colour like #94a3b8.",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}",
+      "delete": "Delete tag",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteCount_zero": "None of your transactions has this tag.",
+      "deleteCount_one": "{{count}} of your transactions has this tag.",
+      "deleteCount_other": "{{count}} of your transactions have this tag.",
+      "deleteDescription": "The tag is removed from every transaction in your household. The transactions themselves stay as they are.",
+      "created": "Tag created",
+      "updated": "Tag updated",
+      "deleted": "Tag deleted",
+      "saveFailed": "The tag could not be saved. Try again.",
+      "deleteFailed": "The tag could not be deleted. Try again.",
+      "failures": {
+        "demo": "Demo profiles are read-only. Nothing was changed.",
+        "read-only": "$t(common.householdReadOnly)",
+        "mfa": "Multi-factor authentication is required. Nothing was changed.",
+        "network": "The connection was lost, so the change may have been saved. Check your tags before trying again.",
+        "missing": "This tag no longer exists. Someone in your household may have deleted it."
+      }
     }
   },
   "recentTransactions": {
@@ -1879,6 +1987,7 @@
     },
     "editor": {
       "title": "Edit recurring details",
+      "confirms": "Saving also confirms this payment.",
       "name": "Display name",
       "type": "Type",
       "cadence": "Cadence",
@@ -1925,8 +2034,6 @@
     "nextExpectedValue": "Next expected {{date}}",
     "lastSeenValue": "Last seen {{date}}",
     "needsReview": "Needs review · confidence below 90%",
-    "included": "Included in the monthly summary",
-    "notIncluded": "Not included in the monthly summary",
     "type": {
       "bill": "Bill",
       "subscription": "Subscription",
@@ -2040,7 +2147,6 @@
     "bankConnections": "Bank connections",
     "markets": "Markets",
     "reports": "Reports",
-    "settings": "Settings",
     "appearanceLanguage": "Appearance & Language",
     "categories": "Categories",
     "household": "Household",
@@ -2087,10 +2193,8 @@
     "pendingChangesCount_other": "{{count}} waiting"
   },
   "preferences": {
-    "title": "Appearance & Language",
     "helper": "Choose how this app looks and which language its interface uses",
     "back": "Back to More",
-    "appearance": "Appearance",
     "language": "Language",
     "theme": {
       "system": "System",
@@ -2106,7 +2210,8 @@
       "fr": "Français",
       "de": "Deutsch"
     },
-    "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English."
+    "languageScope": "Language changes the app interface on this device and the language of your emails. Emails that are not translated yet arrive in English.",
+    "languageRestart": "“Continue with Apple” changes after you restart the app."
   },
   "categories": {
     "title": "Categories",
@@ -2168,6 +2273,7 @@
       "unknown": "System category"
     },
     "notSpending": "Doesn't count as spending",
+    "countsAsSpending": "Counts as spending",
     "countsAsSpendingNamed": "Counts as spending: {{name}}",
     "toggleFailedTitle": "Couldn't update the category",
     "toggleFailedMessage": "Check your connection and try again."
@@ -2334,6 +2440,7 @@
     "term": "Original term",
     "remainingTerm": "Estimated remaining term",
     "remainingTermContract": "Remaining term",
+    "paymentBelowInterest": "This payment doesn't cover the interest, so the loan isn't being paid off.",
     "payoffBeyondContract_one": "At the current payment and rate, the balance takes {{count}} month to clear, longer than the term left on this loan. Check the payment and the rate.",
     "payoffBeyondContract_other": "At the current payment and rate, the balance takes {{count}} months to clear, longer than the term left on this loan. Check the payment and the rate.",
     "monthCount_one": "{{count}} month",
@@ -2557,6 +2664,7 @@
       "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh the loan before trying again.",
       "invalid": "Enter a name and check the amounts, dates, and character limits.",
       "invalid-response": "The server response could not be verified. Your form has not been cleared.",
+      "below-zero": "This change would take the balance below zero once repayments are counted. Raise the opening principal balance or check the start date.",
       "general": "The change could not be saved. Your form has not been cleared."
     },
     "states": {
@@ -2570,7 +2678,86 @@
       "invalid-routeMessage": "Return to Loans and choose an available loan."
     }
   },
+  "loanTools": {
+    "extraLabel": "Extra monthly payment",
+    "extraHelper": "Added to the contract payment. Leave empty to see the contract-only payoff.",
+    "closed": "This loan is closed or paid off. Reopen it to make changes.",
+    "adjustment": {
+      "type": "Adjustment type",
+      "date": "Effective date",
+      "amount": "Amount",
+      "balanceAmount": "Balance on this date",
+      "reason": "Reason (optional)",
+      "history": "Balance adjustments",
+      "loadError": "Could not load adjustments.",
+      "belowZero": "This change would take the balance below zero once repayments are counted. Check the amount and date.",
+      "empty": "No balance adjustments",
+      "add": "Add adjustment",
+      "save": "Save adjustment",
+      "invalidAmount": "Enter a valid amount.",
+      "amountPositive": "Enter an amount greater than zero.",
+      "types": {
+        "BALANCE_CORRECTION": "Correct balance",
+        "FEE": "Fee",
+        "CAPITALIZED_INTEREST": "Capitalized interest",
+        "PRINCIPAL_INCREASE": "Principal increase",
+        "PRINCIPAL_DECREASE": "Principal decrease",
+        "WRITE_OFF": "Write-off"
+      },
+      "typeHelp": {
+        "BALANCE_CORRECTION": "Sets the balance to your lender's figure on this date. Zero is allowed.",
+        "FEE": "Adds a fee charged to the loan to the balance.",
+        "CAPITALIZED_INTEREST": "Adds unpaid interest to the balance.",
+        "PRINCIPAL_INCREASE": "Adds borrowed money to the balance.",
+        "PRINCIPAL_DECREASE": "Reduces the balance outside a linked repayment.",
+        "WRITE_OFF": "Reduces the balance by an amount the lender forgave."
+      }
+    },
+    "rates": {
+      "title": "Rate history",
+      "effectiveDate": "Effective date",
+      "apr": "Annual interest rate",
+      "loadError": "Could not load rate history.",
+      "dateTaken": "There is already a rate for this date. Choose another date.",
+      "empty": "No rate changes yet.",
+      "add": "Add rate change",
+      "save": "Save rate change",
+      "maxRate": "Rate must be between 0 and 100%."
+    },
+    "schedule": {
+      "title": "Amortization schedule",
+      "unavailable": "The amortization schedule is unavailable right now.",
+      "missingInputs": "Add the interest rate and term to see the contract schedule.",
+      "empty": "No schedule rows to show.",
+      "totalInterest": "Total interest",
+      "totalPaid": "Total paid",
+      "principal": "Principal",
+      "interest": "Interest",
+      "balance": "Balance",
+      "paid": "Paid",
+      "scheduled": "Scheduled",
+      "showAll": "Show all {{count}} payments",
+      "showLess": "Show fewer"
+    }
+  },
   "loanForm": {
+    "originalPrincipal": "Original loan amount",
+    "amortizationMethod": "Amortization method",
+    "rateType": "Rate type",
+    "originalPrincipalTooLow": "Original loan amount must be at least the principal.",
+    "methods": {
+      "french": "French (level payment)",
+      "constantPrincipal": "Constant principal (SAC)"
+    },
+    "rateTypes": {
+      "FIXED": "Fixed",
+      "VARIABLE": "Variable",
+      "UNKNOWN": "Not sure"
+    },
+    "paymentDay": "Payment day",
+    "paymentDayPlaceholder": "Optional (1–31)",
+    "paymentDayOptional": "Payment day (optional)",
+    "invalidPaymentDay": "Enter a whole number from 1 to 31.",
     "securedAsset": "Secured against",
     "securedAssetNone": "None",
     "securedAssetHint": "Optional. The asset this loan is secured against, such as the home bought with a mortgage. Its page then shows the equity: what it is worth less what is still owed."
@@ -2648,12 +2835,17 @@
       "record": "Record",
       "recordPayment": "Record settlement: {{sentence}}",
       "people": "People",
+      "editPerson": "Edit person",
+      "personNameRequired": "Give this person a name.",
+      "personEmailHint": "Only for your own reference: WonderMoney never writes to it.",
       "remove": "Remove",
-      "removeNamed": "Remove {{name}}",
       "removeTitle": "Remove {{name}}?",
       "removeMessage": "They leave the group. Someone with shared expenses or settlements cannot be removed.",
+      "leave": "Leave group",
+      "leaveTitle": "Leave this group?",
+      "leaveMessage": "You cannot leave while you have shared expenses or settlements in it.",
       "sharedExpenses": "Shared expenses",
-      "noExpenses": "No shared expenses yet. Share one from a transaction with Split with group.",
+      "noExpenses": "No shared expenses yet.",
       "paidBy": "Paid by {{name}}",
       "settlements": "Settlements",
       "noSettlements": "No settlements yet.",
@@ -2672,6 +2864,14 @@
       "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses.",
       "isOwedLabel": "Is owed",
       "owesLabel": "Owes"
+    },
+    "addExpense": {
+      "action": "Add shared expense",
+      "title": "Choose a transaction",
+      "description": "Choose a posted expense, then decide who paid and how to split it.",
+      "empty": "No eligible expenses on this page. Try loading older transactions.",
+      "none": "No expenses to share.",
+      "more": "Load older transactions"
     },
     "settlement": {
       "title": "Record settlement",
@@ -2750,6 +2950,10 @@
       "sharedIn": "Shared in a group",
       "editShares": "Edit shares",
       "stopSharing": "Stop sharing",
+      "category": "Category",
+      "categoryHint": "Every share goes in this category. Leave it to keep the current one.",
+      "notFound": "It was not found. It may have been deleted, or be on another member's private account.",
+      "replacesSplit": "Its current split is replaced by the shares.",
       "stopSharingHelper": "The transaction becomes whole again, in one category.",
       "stopTitle": "Stop sharing?",
       "stopMessage": "The shares are removed from the group and the transaction is whole again, in one category."
@@ -2762,7 +2966,8 @@
       "currency-mismatch": "The linked transaction is in another currency.",
       "amount-exceeded": "That is more than what is left on the linked transaction.",
       "member-invalid": "That person can't be added. A household member can only be in a group once.",
-      "member-in-use": "This person has shared expenses or settlements, so they can't be removed.",
+      "member-in-use": "This person has shared expenses or settlements in the group, so they cannot be removed.",
+      "member-in-use-you": "You have shared expenses or settlements in the group, so you cannot leave.",
       "not-empty": "A group with shared expenses or settlements can't be deleted. Archive it instead.",
       "not-found": "That group, person or transaction is no longer available. Refresh and try again.",
       "demo": "Demo profiles are read-only. Nothing was changed.",
@@ -2813,9 +3018,13 @@
       "invalid": "Something entered is not valid. Check the fields and try again.",
       "invalid-response": "It may have been saved, but the server's answer could not be read. Refresh before trying again.",
       "network-ambiguous": "The connection dropped, so it is not known whether it was saved. Refresh before trying again.",
-      "general": "It could not be saved. Try again."
+      "general": "It could not be saved. Try again.",
+      "last-valuation": "An asset keeps at least one valuation. Delete the asset instead.",
+      "date-taken": "There is already a valuation on that date. Choose another date, or correct that one.",
+      "valuation-gone": "This valuation no longer exists. Someone may have removed it."
     },
-    "count": "Assets counted"
+    "count": "Assets counted",
+    "importOnWeb": "To add many assets from a file, use WonderMoney on the web."
   },
   "manualAssetDetail": {
     "back": "Assets",
@@ -2836,7 +3045,12 @@
     "updateValue": "Update value",
     "chartLabel": "Value over time, from {{from}} to {{to}}",
     "valuationsTitle": "Valuations",
-    "valuationsOnWeb": "Correct or remove a valuation in WonderMoney on the web.",
+    "valuationActions": {
+      "edit": "Edit",
+      "remove": "Remove",
+      "removeTitle": "Remove this valuation?",
+      "removeMessage": "The value and its history are worked out again from the valuations left."
+    },
     "manage": {
       "edit": "Edit asset",
       "archive": "Archive",
@@ -2872,7 +3086,8 @@
       "archived": "An archived asset has no value today, so it has no equity.",
       "underwater": "Underwater: more is owed on its loans than it is worth."
     },
-    "valuation": "Valuation"
+    "valuation": "Valuation",
+    "valuationChange": "{{amount}} since the valuation before"
   },
   "manualAssetCreate": {
     "title": "Add asset",
@@ -2932,7 +3147,10 @@
     "note": "Note",
     "noteOptional": "Note, optional",
     "notePlaceholder": "e.g. Agent estimate",
-    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced."
+    "description": "Recording a value never creates a transaction. A value already recorded for the same date is replaced.",
+    "editTitle": "Edit valuation",
+    "startsFrom": "Starts from {{amount}}, the value of {{date}}.",
+    "startsFromEstimate": "Starts from today's estimate of {{amount}}, based on the valuation of {{date}}."
   },
   "cryptoWallet": {
     "add": "Add crypto wallet",
@@ -3152,9 +3370,11 @@
     "linkAccount": "Link account",
     "accountsLinked_one": "Account linked",
     "accountsLinked_other": "Accounts linked",
-    "measureLabel": "{{name}}: {{spent}} spent of {{planned}} planned",
+    "measureLabel": "{{name}}: {{spent}} spent of {{available}} available",
     "rolledOverSurplus": "+{{amount}} from last month",
     "rolledOverOverspent": "−{{amount}} overspent last month",
+    "rolledOverSurplusYear": "+{{amount}} from {{year}}",
+    "rolledOverOverspentYear": "−{{amount}} overspent in {{year}}",
     "rolledOverIncomplete": "May be too high: some of last month’s spending could not be converted to this budget’s currency.",
     "keyLabel": "How to read the bars",
     "keyPlan": "Plan",
@@ -3186,6 +3406,8 @@
     "rawHelper": "Enter the raw amount for one occurrence. The monthly planned value remains a normalized display.",
     "amount": "Amount per occurrence",
     "amountHint": "Required positive amount",
+    "yearlyTotal": "Total yearly value: {{amount}} (Value x Recurrence)",
+    "monthlyValue": "Monthly value (annualized): {{amount}}",
     "recurrence": "Recurrence",
     "rollover": "Roll over leftover to next month",
     "rolloverHint": "What’s left at the end of the month is added to next month. Applies to the months chosen below.",
@@ -3204,7 +3426,6 @@
     "suggestionApply": "Apply",
     "suggestionNotEnoughData": "Not enough history yet for a suggestion.",
     "save": "Save category budget",
-    "saving": "Saving category budget…",
     "confirmTitle": "Apply to following months?",
     "confirmAction": "Apply to following months",
     "failures": {
@@ -3216,15 +3437,23 @@
       "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
       "invalid-response": "The server did not confirm the category change safely. Your values were retained.",
       "invalid": "Enter a positive amount and explicitly select a recurrence.",
+      "adjustment-over-left": "You can’t take out more than this category has left this month.",
+      "adjustment-left-unknown": "Some spending couldn’t be converted, so we can’t tell what’s left to take out.",
       "general": "The category change could not be saved. Your values were retained."
     },
     "scopeForward": "Selected month and all following months",
-    "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change."
+    "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change.",
+    "confirmChangesMessage": "Apply your changes from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change.",
+    "confirmAdjustmentStays": "The starting balance or adjustment stays in this month."
   },
   "budgetIncome": {
     "title": "Income",
     "empty": "Add your income to see how much of it is left to plan.",
     "over": "You've planned {{amount}} a month more than your income.",
+    "overWithGoals": "Your categories and goals need {{amount}} a month more than your income.",
+    "goals": "Goals",
+    "goalsUnconverted_one": "{{count}} goal in {{currencies}} is left out until an exchange rate is available.",
+    "goalsUnconverted_other": "{{count}} goals in {{currencies}} are left out until an exchange rate is available.",
     "aMonth": "{{amount}} a month",
     "monthly": "Income a month",
     "left": "Left to plan",
@@ -3332,6 +3561,7 @@
       "label": "Who can see this budget",
       "household": "Household",
       "personal": "Personal",
+      "onceHint": "You choose this once: a budget can't switch between household and personal later.",
       "householdDescription": "Everyone in your household can see this budget.",
       "personalDescription": "Only you can see this budget. Other household members, including the household’s owner and admins, can’t."
     }
@@ -3420,6 +3650,41 @@
     "categories": "Categories",
     "noCategories": "No categories are available for this year"
   },
+  "budgetForecast": {
+    "title": "Forecast",
+    "loading": "Loading forecast",
+    "error": "Could not load the forecast.",
+    "monthsLabel": "Months to show",
+    "monthsOption": "{{months}} mo",
+    "basis_zero": "From this month on. This month's spending is actual up to {{date}}; everything else is a projection from the budget's plan, its planned income and no recurring items, not money spent.",
+    "basis_one": "From this month on. This month's spending is actual up to {{date}}; everything else is a projection from the budget's plan, its planned income and {{count}} recurring item, not money spent.",
+    "basis_other": "From this month on. This month's spending is actual up to {{date}}; everything else is a projection from the budget's plan, its planned income and {{count}} recurring items, not money spent.",
+    "incomplete": "Some amounts couldn't be converted into the budget's currency, so the months marked are left short.",
+    "incompleteCurrencies": "Some amounts in {{currencies}} couldn't be converted into the budget's currency, so the months marked are left short.",
+    "chartLabel": "Planned income and expected spending per month",
+    "chartCaption": "Planned income against expected spending per month. Expected spending is each category's plan, or less if it doesn't have that much available, or more where spending so far plus upcoming recurring items already exceed it. Money set aside stays in its category and carries into the next month until it is used.",
+    "planned": "Planned",
+    "carried": "Carried in",
+    "adjustments": "Adjustments",
+    "spentSoFar": "Spent so far",
+    "recurringProjected": "Recurring (projected)",
+    "expectedSpending": "Expected spending",
+    "plannedIncome": "Planned income",
+    "net": "Left over",
+    "kindCurrent": "Actual so far, then projected",
+    "kindFuture": "Projected",
+    "monthIncomplete": "incomplete",
+    "recurringItems_one": "{{count}} recurring item in this forecast",
+    "recurringItems_other": "{{count}} recurring items in this forecast",
+    "hideRecurringItems": "Hide recurring items",
+    "cadence": {
+      "weekly": "weekly",
+      "biweekly": "every two weeks",
+      "monthly": "monthly",
+      "quarterly": "quarterly",
+      "yearly": "yearly"
+    }
+  },
   "budgetEdit": {
     "title": "Edit budget",
     "helper": "Update the name and description for this budget",
@@ -3432,6 +3697,8 @@
     "description": "Description",
     "carryOverspend": "Carry overspending into next month",
     "carryOverspendHint": "Spending past a category’s amount is taken off next month. When off, only unspent money rolls over.",
+    "countGoals": "Take goals off Left to plan",
+    "countGoalsHint": "What your savings goals need each month counts in one household budget only. Turning this on here turns it off in the others.",
     "periodStartDay": "Month starts on",
     "periodStartDayHint": "Day 1 follows the calendar. A later day, such as payday, starts each budget month on it: with 25, November runs from 25 October to 24 November.",
     "periodStartDayOption": "Day {{day}}",
@@ -3481,6 +3748,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Your budget categories already hold {{amount}}. This money is still included in Available to assign.",
+      "moreThanAvailable": "Budget categories already hold {{amount}}, more than is available to assign.",
+      "incomplete": "Some spending couldn’t be converted, so this amount isn’t exact."
+    },
     "contribution": {
       "review": "Review contribution",
       "dismiss": "Hide for this month",
@@ -3490,7 +3762,7 @@
       "why": "The preview uses the lowest of these three amounts. You can lower it to leave room for other expenses.",
       "reserve": "Assigning reserves money in WonderMoney. No bank transfer is made.",
       "stale": "Review the latest figures before assigning money.",
-      "limit": "Enter an amount up to {{amount}}."
+      "limit": "Enter up to {{amount}}, the contribution suggested for this month."
     },
     "title": "Goals",
     "create": "Create goal",
@@ -3591,6 +3863,19 @@
     "typeSaveUp": "Save up"
   },
   "goalCreate": {
+    "type": "Goal type",
+    "priority": "Priority",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "currentBalance": "Current balance",
+    "annualInterestRatePercent": "Annual interest rate (%)",
+    "minimumPayment": "Minimum monthly payment",
+    "extraPayment": "Extra monthly payment",
+    "rateError": "Enter a rate between 0 and 1,000%.",
+    "extraError": "Enter zero or a positive amount. The smallest unit is {{amount}}.",
+    "checking": "Checking available money…",
+    "checkFailed": "Couldn’t load the available amount.",
     "title": "Create goal",
     "helper": "Reserve budgeted money for something specific.",
     "back": "Back to Goals",
@@ -3602,14 +3887,13 @@
     "optional": "Optional",
     "moneyHint": "Enter a positive amount with up to four decimal places",
     "dateHint": "Optional. Choose a date in the future",
-    "currencyTitle": "Uses your profile currency",
-    "currencyHelper": "There is no currency choice here. The server creates this goal in the currency of your authenticated profile",
+    "currencyHelper": "Your goal uses the currency in your profile.",
     "validation": "Check every required field. Amounts must be positive with no more than four decimal places, and the optional date must be in the future",
     "review": "Review goal",
     "reviewTitle": "Review and confirm",
     "reviewHelper": "These details are frozen for this creation attempt. Edit them before confirming if anything is wrong",
     "currency": "Currency",
-    "profileCurrency": "Authenticated profile currency",
+    "profileCurrency": "Your profile currency",
     "notSet": "Not set",
     "edit": "Edit details",
     "confirm": "Confirm and create",
@@ -3640,8 +3924,8 @@
     },
     "fieldErrors": {
       "name": "Enter a name up to 100 characters.",
-      "target": "Enter a positive amount with up to 4 decimal places.",
-      "monthly": "Enter a positive amount with up to 4 decimal places.",
+      "target": "Enter an amount above zero. The smallest unit is {{amount}}.",
+      "monthly": "Enter an amount above zero. The smallest unit is {{amount}}.",
       "date": "Enter a valid date in the future (YYYY-MM-DD)."
     }
   },
@@ -3696,6 +3980,7 @@
       "helper": "Adjust the planning allocation inside WonderMoney. This never initiates a bank transfer",
       "amount": "Amount",
       "amountHint": "Enter a positive amount in {{currency}}. The smallest unit is {{amount}}",
+      "note": { "add": "Add a note", "label": "Note", "hint": "Everyone in your household who can see this goal can read the note", "tooLong": "Up to {{max}} characters. This note has {{length}}" },
       "assign": "Assign to goal",
       "move-out": "Move out of goal",
       "working": "Updating reserve",
@@ -3717,6 +4002,8 @@
       "failures": {
         "validation": "Enter an amount above zero. The smallest unit is {{amount}}",
         "insufficient-reserve": "The amount cannot exceed the available reserve. Refresh before trying a different amount",
+        "not-available": "This is more than you have available to assign",
+        "no-rate": "You can't assign all of your money to this goal yet, because an exchange rate from or to {{currency}} is missing",
         "demo": "Demo mode is read-only. No reserve change was made",
         "read-only": "$t(common.householdReadOnly)",
         "access": "Your access changed before this reserve change could be saved",
@@ -3726,10 +4013,16 @@
         "network-ambiguous": "The connection ended before the result was confirmed. Goal writes are locked until a successful refresh",
         "invalid-response": "The reserve response could not be verified. Refresh before making another change",
         "general": "The reserve change could not be completed. Your amount has been kept"
+      },
+      "rest": {
+        "left": "Less than {{amount}} is left in this goal",
+        "action": "Move out everything left",
+        "message": "Move everything left out of {{goal}}, less than {{amount}}. This is a planning allocation only; no bank transfer will occur",
+        "success": "Moved everything left out of {{goal}}"
       }
     },
     "writeFailures": {
-      "validation": "Check the highlighted details. Amounts must be positive and use no more than four decimal places",
+      "validation": "Check the highlighted details. Amounts must be above zero, and the smallest unit is {{amount}}",
       "demo": "Demo mode is read-only. No change was made",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your access changed before this could be saved",
@@ -3801,8 +4094,9 @@
     "payoffDate": "Payoff date",
     "never": "Never",
     "monthlyPayment": "Monthly payment",
-    "neverPaysOffHint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra payment.",
-    "targetAmount": "Target amount"
+    "neverPaysOffHint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra monthly payment.",
+    "targetAmount": "Target amount",
+    "lessThan": "Less than {{amount}}"
   },
   "portfolios": {
     "title": "Portfolios",
@@ -4233,7 +4527,7 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "loading": "Loading your profile",
-    "validation": "Enter a first or last name to save.",
+    "validation": "Enter your first name to save.",
     "errors": {
       "validation": "That name could not be saved. Check the fields and try again.",
       "demo": "Editing your profile is unavailable in demo mode.",
@@ -4263,6 +4557,7 @@
     "stale": "Showing the last known household. Pull to refresh for the latest.",
     "members": {
       "heading": "Members",
+      "seats": "{{used}} of {{max}} places taken, pending invites included",
       "you": "You",
       "roleOwner": "Owner",
       "roleMember": "Member",
@@ -4300,7 +4595,7 @@
     },
     "invite": {
       "heading": "Invite someone",
-      "description": "They'll get an email with a link to join. Someone who already has an account joins from the app.",
+      "description": "They get their own sign-in and see your shared finances. Accounts you mark as private stay private. Someone who already has an account accepts from the invite link.",
       "emailLabel": "Email",
       "emailPlaceholder": "name@example.com",
       "invalidEmail": "Enter a valid email address",
@@ -4397,7 +4692,6 @@
   },
   "security": {
     "title": "Security",
-    "helper": "Manage account deletion and other sensitive account actions",
     "password": {
       "heading": "Change password",
       "helper": "Enter your current password to set a new one.",
@@ -4446,6 +4740,7 @@
       "readyUntil": "Available to download until {{date}}.",
       "failed": "The export could not be finished. Please try again.",
       "webOnly": "This server prepares exports as they download. Export your data from the web app, in Settings > Privacy.",
+      "restoreOnWeb": "Restoring from an export is done in the web app, in Settings > Privacy, while your household has no data yet.",
       "openFailedTitle": "Could not open the download",
       "openFailedMessage": "Open this address in your browser to download your export while the link lasts: {{address}}",
       "errors": {
@@ -4594,7 +4889,7 @@
     },
     "marketingOptOut": {
       "title": "Pause all optional emails",
-      "description": "Pause the optional emails listed above, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",
+      "description": "Pause the optional emails listed below, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",
       "toggleOnLabel": "Pause all optional emails",
       "toggleOffLabel": "Resume optional emails"
     },
@@ -4812,36 +5107,7 @@
         "skip": "Skip for now"
       }
     },
-    "heading": "Welcome to WonderMoney",
-    "helper": "A short overview of what your account does and how your data is handled. You can finish this without connecting a bank.",
     "loading": "Loading the first-run journey",
-    "cardIndex": "Step {{index}}",
-    "steps": {
-      "netWorthValue": {
-        "title": "Track your estimated net worth",
-        "body": "WonderMoney combines your accounts and portfolios into one daily-updated estimate of what you own and what you owe."
-      },
-      "readOnlyBankAccess": {
-        "title": "Read-only bank access",
-        "body": "If you connect a bank, we only read your balances and transactions. We never move money and you can disconnect at any time."
-      },
-      "privacy": {
-        "title": "Your data stays yours",
-        "body": "Account data is tied to your login, not the device. You can export or permanently delete everything from the Security destination under More."
-      }
-    },
-    "cards": {
-      "fallback": {
-        "title": "Onboarding step",
-        "body": "This step is part of the first-run journey."
-      }
-    },
-    "actions": {
-      "connectBank": "Connect a bank to continue",
-      "createAccount": "Create your first account",
-      "skip": "Continue without connecting a bank"
-    },
-    "footnote": "Connecting a bank is optional. You can keep using WonderMoney with manual accounts and revisit this later.",
     "error": {
       "title": "Could not load the first-run journey",
       "message": "Check your connection and try again. Your data is intact."
@@ -5637,7 +5903,6 @@
     "invalidHolding": "Holding units are inconsistent. Valuations remain unavailable until the data is corrected",
     "activity": "Activity",
     "emptyActivity": "No transactions for this holding yet",
-    "stockSplit": "Stock split",
     "totalBought": "Total bought",
     "totalsStale": "Could not refresh the holding totals. Showing the last loaded totals.",
     "totalsError": "Could not load the holding totals.",
@@ -5702,6 +5967,7 @@
       "spent": "Spent",
       "normal": "Normal",
       "change": "Change vs normal",
+      "aboveNormal": "Above normal",
       "noBaseline": "No baseline",
       "baselineTooSmall": "Too small to compare",
       "noData": {
@@ -5741,10 +6007,14 @@
       "accounts": "Accounts",
       "categories": "Categories",
       "merchants": "Merchants",
+      "tags": "Tags",
       "currency": "Currency",
       "currencyAny": "Any currency",
       "includePending": "Include pending transactions",
       "includeTransfers": "Include transfers",
+      "withPending": "Pending transactions included",
+      "withTransfers": "Transfers included",
+      "remove": "Remove {{name}} filter",
       "reset": "Reset filters",
       "clearAll": "Clear all",
       "close": "Close filters",
@@ -5761,6 +6031,13 @@
       "customRangeInvalid": "Enter a valid date range.",
       "customRangeOrder": "The start date must not be after the end date.",
       "customRangeTooLong": "A range can be at most {{years}} years long."
+    },
+    "transactions": {
+      "view": "See the transactions behind this amount",
+      "from": "From the {{report}} report",
+      "description": "The transactions this report counted, with its filters.",
+      "changed": "Counted the way this report does, with your changes to its filters.",
+      "sum": "They add up to"
     },
     "budgetVsActual": {
       "title": "Budget vs actual",
@@ -5943,6 +6220,7 @@
       "household": "Household",
       "connections": "Connections",
       "categories": "Categories",
+      "tags": "Tags",
       "rules": "Rules",
       "appearance": "Appearance",
       "notifications": "Notifications"
@@ -6071,7 +6349,62 @@
     "riskLevelHelp": "Based on annualized volatility: Low (<15%), Medium (15–25%), High (>25%).",
     "timeWeighted": "Time-weighted",
     "moneyWeighted": "Money-weighted",
-    "perYear": "per year"
+    "perYear": "per year",
+    "realized": {
+      "title": "Realized gains",
+      "description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Each sale counts in the year shown in your trade list.",
+      "year": "Year of sale",
+      "allYears": "All years",
+      "gain": "Realized gain",
+      "proceeds": "Proceeds",
+      "costBasis": "Cost basis",
+      "sales": "Sales",
+      "heldSince": "Held since",
+      "emptyYear": "No sales in this year.",
+      "exportError": "Could not export these sales. Try again.",
+      "columns": {
+        "date": "Date",
+        "portfolio": "Portfolio",
+        "asset": "Asset",
+        "name": "Name",
+        "quantity": "Quantity",
+        "currency": "Currency"
+      }
+    },
+    "closed": {
+      "title": "Closed positions",
+      "description": "Assets you have sold in full, with what they made or lost over their lifetime.",
+      "sold": "Sold",
+      "lastSale": "Last sale"
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "empty": "No dividends scheduled.",
+      "emptyPartial": "Some holdings couldn’t be checked. No dividends are scheduled for the others.",
+      "partial": "Some holdings couldn’t be checked, so a dividend may be missing.",
+      "dividend": "Dividend",
+      "unavailable": "Market data unavailable"
+    },
+    "target": {
+      "set": "Set a target allocation",
+      "setDescription": "See how your portfolio compares to a target mix you choose.",
+      "edit": "Edit",
+      "editLabel": "Edit target allocation",
+      "currentAndTarget": "Current {{current}} · Target {{target}}",
+      "drift": "Drift",
+      "onTarget": "On target",
+      "overweight": "Overweight",
+      "underweight": "Underweight",
+      "unclassified": "Unclassified",
+      "unclassifiedTitle": "Unclassified holdings",
+      "unclassifiedDescription": "These holdings aren't categorized into an asset class yet, so they're excluded from your target comparison.",
+      "guidance": {
+        "one": "Future contributions to {{first}} could reduce this drift over time.",
+        "two": "Future contributions to {{first}} and to {{second}} could reduce this drift over time.",
+        "several": "Future contributions to your underweight asset classes could reduce this drift over time."
+      },
+      "disclaimer": "Educational only — not investment advice."
+    }
   },
   "privacy": {
     "hiddenAmount": "Hidden amount",
@@ -6200,6 +6533,8 @@
     "commitmentError": "Could not load what the installments still have to charge.",
     "next": "Next: {{amount}} on {{date}}, {{name}}",
     "nextDate": "Next on {{date}}",
+    "nextInstallment": "Next installment",
+    "allCharged": "All installments charged",
     "finished": "Paid off",
     "plansError": "Could not load the installment plans.",
     "empty": "No installment plans on this card yet.",
@@ -6334,13 +6669,13 @@
     "errorMessage": "Check your connection and try again",
     "invalidTitle": "Could not verify rule data",
     "invalidMessage": "The rule data received could not be verified",
-    "empty": "No rules yet. Open a transaction and choose Create rule to categorize, rename or tag transactions automatically.",
+    "empty": "No rules yet. Create one to categorize, rename or tag transactions automatically.",
     "createFromTransaction": "Create rule",
     "inactive": "Off",
     "stops": "Stops here",
     "readOnly": "Edit on web",
     "readOnlyTitle": "This rule can't be edited here",
-    "readOnlyMessage": "It uses fields the app doesn't edit yet. Open the web app to change it.",
+    "readOnlyMessage": "It uses something this version of the app doesn't know yet. Update the app, or edit the rule in the web app.",
     "toggleNamed": "{{name}}, active",
     "rowActions": "Actions for {{name}}",
     "deleteTitle": "Delete \"{{name}}\"?",
@@ -6350,7 +6685,6 @@
     "toggleFailedMessage": "Check your connection and try again.",
     "deleteFailedTitle": "Couldn't delete the rule",
     "deleteFailedMessage": "Check your connection and try again.",
-    "writeBlocked": "Rule changes are paused while the result of an earlier request is checked.",
     "demoWriteBlocked": "Demo profiles are read-only. Rule changes are unavailable for this sign-in.",
     "uncategorized": "Uncategorized",
     "summary": {
@@ -6369,18 +6703,23 @@
       "setMerchantSaved": "set merchant",
       "setDescription": "rename to \"{{value}}\"",
       "setNotes": "add notes \"{{value}}\"",
-      "addTags": "add tags",
+      "addTags": "add tags {{names}}",
       "markReviewed": "mark as reviewed",
       "hide": "hide",
       "unsupportedCondition": "a condition this app doesn't show",
-      "unsupportedAction": "an action this app doesn't show"
+      "unsupportedAction": "an action this app doesn't show",
+      "unavailable": "(not available)"
     },
     "fields": {
       "description": "Description",
       "rawDescription": "Original description",
       "merchant": "Merchant",
       "amount": "Amount",
-      "category": "Category"
+      "category": "Category",
+      "direction": "Direction",
+      "account": "Account",
+      "transactionType": "Transaction type",
+      "currency": "Currency"
     },
     "operators": {
       "contains": "contains",
@@ -6393,12 +6732,18 @@
       "gte": "is at least",
       "lt": "is less than",
       "lte": "is at most",
-      "between": "is between"
+      "between": "is between",
+      "in": "is any of",
+      "not_in": "is none of"
     },
     "actions": {
       "set_category": "Set category",
       "set_merchant": "Set merchant",
-      "mark_reviewed": "Mark as reviewed"
+      "mark_reviewed": "Mark as reviewed",
+      "set_description": "Rename description",
+      "set_notes": "Add notes",
+      "add_tags": "Add tags",
+      "hide": "Hide transaction"
     },
     "editor": {
       "createTitle": "New rule",
@@ -6433,8 +6778,6 @@
       "saving": "Saving…",
       "saveFailed": "The rule could not be saved.",
       "duplicateActions": "Each kind of action can appear only once.",
-      "readOnlyTitle": "This rule can't be edited here",
-      "readOnlyMessage": "It uses fields the app doesn't edit yet. Open the web app to change it.",
       "valueRequired": "Enter a value.",
       "valueTooLong": "Use at most 255 characters.",
       "amountInvalid": "Enter an amount of 0 or more, with at most 4 decimals.",
@@ -6445,7 +6788,26 @@
       "merchantNotFound": "Choose another merchant, or change the action.",
       "limitReached": "A household can have up to {{max}} rules. Delete one to add another.",
       "notFound": "Something in this rule wasn't found. Check its conditions and actions.",
-      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule."
+      "ruleDeleted": "This rule no longer exists. To keep your changes, create a new rule.",
+      "conditionsLimit": "A rule can have up to {{max}} conditions.",
+      "savedMerchant": "The merchant saved with this rule",
+      "notesHint": "Only fills notes that are empty.",
+      "stopProcessing": "Stop after this rule",
+      "stopProcessingHint": "When this rule matches a transaction, the rules below it do not run on it.",
+      "active": "Active",
+      "valuesRequired": "Choose at least one.",
+      "tagsRequired": "Choose at least one tag.",
+      "newDescription": "New description",
+      "notes": "Notes",
+      "tags": "Tags",
+      "noTags": "No tags yet. Create them in Settings › Tags.",
+      "searchValues": "Search",
+      "noValues": "Nothing found",
+      "tooManyValues": "Choose at most {{max}}.",
+      "checkFields": "Something is missing or not right. Check the fields marked above.",
+      "accountNotFound": "Choose another account, or change the condition.",
+      "conditionCategoryNotFound": "Choose another category, or change the condition.",
+      "tagsNotFound": "Choose another tag, or change the action."
     },
     "preview": {
       "title": "Preview",
@@ -6456,7 +6818,23 @@
       "matches_other": "{{count}} transactions match",
       "changes_one": "{{count}} would change",
       "changes_other": "{{count}} would change",
-      "scopeHint": "Judged on its own, on the transactions you can see. Saving does not change existing transactions."
+      "scopeHint": "Judged on its own, on the transactions you can see. Saving does not change existing transactions; after saving, you can apply the rule to them.",
+      "noChange": "No change",
+      "protectedHint": "A match stays as it is when it already has these values, or where you set the value by hand.",
+      "hidden": "Hidden",
+      "changeCategory": "Category: {{name}}",
+      "changeMerchant": "Merchant: {{name}}",
+      "changeDescription": "Description: {{value}}",
+      "changeNotes": "Notes: {{value}}",
+      "changeReviewed": "Reviewed",
+      "changeHidden": "Hidden",
+      "changeTags": "Tags: {{names}}",
+      "matches_zero": "No transactions match",
+      "changes_zero": "none would change",
+      "sample_one": "The most recent match",
+      "sample_other": "The {{count}} most recent matches",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
     },
     "apply": {
       "title": "Apply \"{{name}}\" to existing transactions?",
@@ -6468,7 +6846,7 @@
       "notNow": "Not now",
       "close": "Close",
       "running": "Applying…",
-      "continues": "The rule keeps being applied in the background.",
+      "continues": "The rules keep being applied in the background.",
       "backgroundHint": "You can close this; it keeps going in the background.",
       "done_one": "Done: {{count}} transaction changed",
       "done_other": "Done: {{count}} transactions changed",
@@ -6476,7 +6854,18 @@
       "demo": "Demo profiles are read-only. Existing transactions can't be changed.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your session needs attention before rules can be applied.",
-      "error": "The rule could not be applied right now."
+      "error": "The rules could not be applied right now.",
+      "all": "Apply to existing transactions",
+      "allHint": "Run every active rule over the transactions you already have.",
+      "allTitle": "Apply all rules to existing transactions?",
+      "counting": "Checking your transactions…",
+      "countError": "Your transactions could not be checked right now.",
+      "nothing": "No existing transactions would change.",
+      "allScopeHint": "Active rules run from top to bottom, as on new transactions. Hidden transactions are included; values set by hand and other members' private accounts stay as they are.",
+      "queued": "Starting…",
+      "progress": "{{processed}} of {{total}} transactions checked",
+      "failed": "The rules could not be applied. Try again later.",
+      "done_zero": "Done: no transactions changed"
     },
     "suggestion": {
       "title": "Always categorize transactions like this as {{category}}?",
@@ -6484,7 +6873,22 @@
       "description_other": "You moved {{count}} transactions like this in the last {{days}} days. A rule can do it for you.",
       "create": "Create rule",
       "dismiss": "Don't suggest again"
-    }
+    },
+    "create": "Create rule",
+    "searchLabel": "Search rules",
+    "searchPlaceholder": "Search by name",
+    "noResults": "No rules match the search.",
+    "gone": "This rule no longer exists. The list is up to date now.",
+    "missingReference": "Something this rule uses can't be found.",
+    "orderStale": "The rules changed in the meantime. The list is up to date now; try again.",
+    "reorderFailed": "The new order could not be saved.",
+    "edit": "Edit",
+    "none": "No rules yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moved": "{{name}} is now number {{position}} of {{total}}.",
+    "orderHint": "Rules run from top to bottom. Use a rule's menu to change the order.",
+    "orderFiltered": "Clear the search to change the order."
   },
   "pendingChanges": {
     "back": "Back to More",
@@ -6495,7 +6899,7 @@
     "invalidMessage": "The server sent something this version of the app can't read. Update the app and try again.",
     "stale": "These may be out of date. Pull to refresh.",
     "empty": "No pending changes. When the assistant or an MCP client proposes a change, it waits here for you.",
-    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Appearance to see proposed changes.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Privacy to see proposed changes.",
     "apply": "Apply",
     "dismiss": "Dismiss",
     "applyNamed": "Apply: {{title}}",
@@ -6533,6 +6937,65 @@
       "general": "Couldn't save that. Try again."
     }
   },
+  "assistant": {
+    "title": "Assistant",
+    "loading": "Loading the assistant",
+    "loadError": "The assistant couldn't be loaded.",
+    "aiHidden": "AI features are hidden for your account. Turn them back on in Settings › Privacy to use the assistant.",
+    "consent": {
+      "title": "Turn on the assistant",
+      "description": "Ask questions about your accounts, spending and budgets.",
+      "provider": {
+        "title": "What is sent",
+        "hosted": "Your questions, and the WonderMoney data needed to answer them, are sent to GPT models hosted on Microsoft Azure.",
+        "other": "Your questions, and the WonderMoney data needed to answer them, are sent to the AI model chosen by whoever runs this server."
+      },
+      "readOnly": {
+        "title": "You stay in control",
+        "body": "It reads the data you can already see. It can propose a change, but only you can apply it."
+      },
+      "temporary": {
+        "title": "Temporary chats",
+        "body": "The chat is cleared when you leave this page."
+      },
+      "enable": "Turn on assistant",
+      "notNow": "Not now",
+      "saveError": "Couldn't turn on the assistant. Try again."
+    },
+    "chat": {
+      "inputLabel": "Ask about your finances",
+      "placeholder": "Ask a question",
+      "send": "Send",
+      "stop": "Stop",
+      "working": "Working on it…",
+      "note": "AI can make mistakes. Check important figures.",
+      "you": "You",
+      "suggestionsTitle": "Suggested questions",
+      "suggestions": {
+        "spending": "Summarize this month's spending",
+        "recurring": "Show me recurring expenses I could review",
+        "cashFlow": "What changed in my cash flow this week?"
+      }
+    },
+    "failure": {
+      "general": "The assistant couldn't finish its reply. Try again.",
+      "network": "Couldn't reach the server. Check your connection and try again.",
+      "allowance": "Your household has used today's allowance for the assistant. It resets at {{time}}.",
+      "demo": "The assistant is turned off in the demo."
+    },
+    "verifyEmail": {
+      "title": "Verify your email to use the assistant",
+      "body": "Send a confirmation link to your email, open it, then ask again."
+    },
+    "proposal": {
+      "applied": "Applied",
+      "dismissed": "Dismissed",
+      "gone": "This change can no longer be applied: it expired, was already decided, or a transaction or category is gone."
+    },
+    "settings": {
+      "hint": "Answers questions about your finances. Turning it on shows what is sent and to whom."
+    }
+  },
   "rulePresets": {
     "names": {
       "pt-PT": "Portugal",
@@ -6568,7 +7031,8 @@
     "installed_zero": "No rules added",
     "installed_one": "{{count}} rule added",
     "installed_other": "{{count}} rules added",
-    "installError": "The rules could not be added."
+    "installError": "The rules could not be added.",
+    "limitReached": "A household can have up to {{max}} rules. Delete some, then try again."
   },
   "demo": {
     "banner": {
@@ -6589,6 +7053,38 @@
     "accountDefaultUnnamed": "Account default",
     "jointTitle": "Joint account",
     "jointHelper": "Its spending counts as Shared. It doesn't change who can see it."
+  },
+  "budgetMove": {
+    "title": "Move from another category",
+    "from": "From",
+    "choose": "Choose a category",
+    "to": "To",
+    "amount": "Amount to move",
+    "limit": "Can move",
+    "plan": "Planned after move",
+    "left": "Left after move",
+    "submit": "Move money",
+    "help": "Only this month’s plan changes. The total stays the same.",
+    "invalid": "Enter a positive amount within the limit, using the currency’s decimals.",
+    "stale": "The figures changed. Check the updated amounts before trying again.",
+    "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
+    "failed": "Could not confirm the move. Check this month’s plan before trying again."
+  },
+  "budgetAdjustment": {
+    "starting": "Starting balance",
+    "startingHelp": "What this category already has. It’s added to this month only, and your plan stays the same.",
+    "startingThisMonth": "If this applies to this month only, the balance won’t carry into next month, unless that month already rolls over.",
+    "label": "Adjustment this month",
+    "help": "Changes what this category can spend this month. Your plan stays the same.",
+    "direction": "Add or take out",
+    "add": "Add",
+    "takeOut": "Take out",
+    "lineIn": "+{{amount}} adjustment",
+    "lineOut": "−{{amount}} adjustment",
+    "invalid": "Enter a positive amount with the currency’s decimals, or leave it empty.",
+    "removeTitle": "Turn rollover off?",
+    "removeBody": "This category has a starting balance or adjustment in the months you’re changing. Turning rollover off removes it.",
+    "removeConfirm": "Turn off and remove"
   },
   "budgetReview": {
     "helper": "Enter the amount per occurrence. Changing the plan leaves recorded spending unchanged.",
@@ -6612,7 +7108,9 @@
     "leftLineYear": "left to spend in {{year}}",
     "overLineYear": "over plan in {{year}}",
     "planSpent": "{{share}} of the plan spent",
+    "availableSpent": "{{share}} of the available amount spent",
     "nothingPlanned": "Nothing planned",
+    "nothingAvailable": "Nothing available",
     "monthPassed": "{{share}} of the month gone",
     "yearPassed": "{{share}} of the year gone",
     "today": "Today, {{day}}",

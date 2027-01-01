@@ -4,21 +4,18 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { Button } from '@/components/ui/button'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { IconButton } from '@/components/ui/icon-button'
 import { Text } from '@/components/ui/text'
-import { useHousehold } from '@/features/household/use-household'
-import { useProfileDemoFlag } from '@/features/navigation/demo-banner'
 import { useTimedDismissal } from '@/features/net-worth/use-timed-dismissal'
-import { getBetterAuthStoragePrefix } from '@/lib/auth/cookie-prefix'
 import { useFormatMoney } from '@/lib/formatters/money-display'
-import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { usePlanningReview } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { useBudgetMove } from './budget-move'
+import { useBudgetReview } from './use-budget-review'
 import { BudgetCategoryEditor } from './budget-category-editor'
 import { FigurePhrase } from './budget-parts'
 import type { BudgetCategoryWrite, BudgetSuggestionDto } from './budgets-contract'
@@ -33,20 +30,9 @@ type Props = {
 
 export function BudgetOverrunReview(props: Props) {
   const { budget } = props
-  const { hidden } = usePrivacyMode()
-  const server = useServerSwitch()?.apiBaseUrl
-  const demo = useProfileDemoFlag()
-  const household = useHousehold()
-  if (hidden || demo !== false || !server || household.isError || household.isFetching) return null
-  const lines = budget.categories.flatMap(group => group.children)
-  const review = budgetReview({
-    household: household.data, accountKeys: budget.accounts.map(a => a.id), budgetId: budget.id,
-    year: budget.year, month: budget.month, period: budget.period, currency: budget.currencyCode,
-    complete: !budget.rolloverIncomplete && lines.every(line => line.recurrence !== null),
-    lines,
-  })
-  if (!review) return null
-  const scope = `${getBetterAuthStoragePrefix(server)}.${review.key}`
+  const current = useBudgetReview(budget)
+  if (!current) return null
+  const { review, scope } = current
   return <Review key={`${scope}.${review.line.id}.${review.canEdit}`} {...props} scope={scope} review={review} />
 }
 
@@ -62,23 +48,25 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
   const currency = budget.currencyCode
   const money = (value: number) => formatMoney(value, { currency, locale })
   const { line, over, expiresAt, range, canEdit } = review
+  const move = useBudgetMove(line.id)
   const [editing, setEditing] = useState<{ saved: () => void } | null>(null)
   const [expired, setExpired] = useState(false)
   useEffect(() => onBudgetReviewExpiry(expiresAt, () => setExpired(true)), [expiresAt])
   const { loaded, dismissed, dismiss } = useTimedDismissal(scope, 32 * 86_400_000)
   const { review: tracking, onLayout } = usePlanningReview('budget_overrun', loaded && !dismissed && !expired, !!editing)
   const accounts = budget.accounts.map(a => a.id).join(',')
-  useLayoutEffect(() => tracking.cancel, [tracking, accounts, currency, line.rawAmount, line.recurrence, line.rolloverEnabled])
+  useLayoutEffect(() => tracking.cancel, [tracking, accounts, currency, line.rawAmount, line.recurrence, line.rolloverEnabled, line.adjustment])
   if (!loaded || dismissed || expired) return null
 
   if (editing && canEdit) {
     return <BudgetCategoryEditor
       child={line} currency={currency} locale={locale} palette={palette} pending={pending}
       year={budget.year} month={budget.month} suggestion={suggestions?.get(line.id)}
-      review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, expiresAt }}
+      review={{ ...line, currency, totalPlanned: budget.totals.budgeted, incomes: budget.incomes, goals: budget.goalContributions?.amount ?? 0, expiresAt }}
       onSave={async value => {
         await onSave(line.id, value)
-        if (value.amount !== line.rawAmount || value.recurrency !== line.recurrence || value.rolloverEnabled !== undefined) {
+        // Copying the plan forward as it is leaves this month's overspend where it was.
+        if ((value.amount ?? line.rawAmount) !== line.rawAmount || (value.recurrency ?? line.recurrence) !== line.recurrence || value.rolloverEnabled !== undefined || value.adjustment !== undefined) {
           editing.saved()
         }
       }}
@@ -100,6 +88,11 @@ function Review({ budget, scope, review, pending, suggestions, onSave }: Props &
           <FigurePhrase size="label" over={line.rolledOver < 0} figure={money(Math.abs(line.rolledOver))}
             phrase={amount => t(line.rolledOver < 0 ? 'budgetMonth.rolledOverOverspent' : 'budgetMonth.rolledOverSurplus', { amount })} />
         ) : null}
+        {line.adjustment !== 0 ? (
+          <FigurePhrase size="label" figure={money(Math.abs(line.adjustment))}
+            phrase={amount => t(line.adjustment < 0 ? 'budgetAdjustment.lineOut' : 'budgetAdjustment.lineIn', { amount })} />
+        ) : null}
+        {canEdit && move ? <Button label={t('budgetMove.title')} variant="secondary" disabled={pending} onPress={move} /> : null}
         <View style={styles.row}>
           {canEdit ? <Button label={t('budgetReview.review')} variant="secondary" disabled={pending} onPress={() => setEditing({ saved: tracking.open(expiresAt) })} /> : null}
           <Button label={t('budgetReview.spending')} variant="link" disabled={pending} onPress={() => {

@@ -10,13 +10,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/Select";
 import { useRouter } from "@/i18n/navigation";
 import useCurrencies from "@/lib/api/account/useCurrencies";
 import type { ExpenseGroupMemberInput } from "@/lib/api/expense-group/types";
@@ -24,7 +17,8 @@ import { useCreateExpenseGroup } from "@/lib/api/expense-group/useExpenseGroups"
 import useHousehold from "@/lib/api/household/useHousehold";
 import useNetWorth from "@/lib/api/net-worth/useNetWorth";
 
-import { useGroupErrorMessage } from "./shared";
+import { GroupCurrencyPicker } from "./GroupCurrencyPicker";
+import { MEMBER_NAME_MAX, useGroupErrorMessage } from "./shared";
 
 interface OutsiderRow {
   id: number;
@@ -35,11 +29,15 @@ interface OutsiderRow {
 let nextRowId = 0;
 const newRow = (): OutsiderRow => ({ id: ++nextRowId, name: "", email: "" });
 
-/** A household member's name as the household screen shows it. */
+/** Someone of the household by their full name, as the group then shows them. */
 export const householdMemberName = (member: {
   firstName?: string | null;
+  lastName?: string | null;
   emailAddress: string;
-}) => member.firstName?.trim() || member.emailAddress;
+}) =>
+  [member.firstName?.trim(), member.lastName?.trim()]
+    .filter(Boolean)
+    .join(" ") || member.emailAddress;
 
 /**
  * "New group": a name, the currency new settlements default to, and the people. The creator is
@@ -72,12 +70,6 @@ export function CreateExpenseGroupDialog({
 
   const chosenCurrency =
     currency ?? netWorth.data?.netWorth.currencyCode ?? "EUR";
-  const currencyCodes = Array.from(
-    new Set([
-      chosenCurrency,
-      ...(currencies.data?.currencies ?? []).map((c) => c.code),
-    ]),
-  );
   const others = (household.data?.members ?? []).filter(
     (member) => member.appuserKey !== household.data?.viewerAppuserKey,
   );
@@ -108,7 +100,7 @@ export function CreateExpenseGroupDialog({
       ...others
         .filter((member) => householdKeys.includes(member.appuserKey))
         .map((member) => ({
-          name: householdMemberName(member),
+          name: householdMemberName(member).slice(0, MEMBER_NAME_MAX),
           householdMemberId: member.appuserKey,
         })),
       ...outsiders
@@ -169,22 +161,13 @@ export function CreateExpenseGroupDialog({
           </div>
           <div className="space-y-1">
             <Label htmlFor="expense-group-currency">{t("currency")}</Label>
-            <Select
+            <GroupCurrencyPicker
+              id="expense-group-currency"
               disabled={busy}
               value={chosenCurrency}
-              onValueChange={setCurrency}
-            >
-              <SelectTrigger id="expense-group-currency">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {currencyCodes.map((code) => (
-                  <SelectItem key={code} value={code}>
-                    {code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              currencies={currencies.data?.currencies}
+              onChange={setCurrency}
+            />
           </div>
         </div>
         <p className="text-muted-foreground -mt-4 text-xs">
@@ -247,7 +230,7 @@ export function CreateExpenseGroupDialog({
                           id={`group-person-${row.id}-name`}
                           aria-label={t("person-name")}
                           placeholder={t("person-name")}
-                          maxLength={100}
+                          maxLength={MEMBER_NAME_MAX}
                           disabled={busy}
                           value={row.name}
                           aria-invalid={missing ? true : undefined}

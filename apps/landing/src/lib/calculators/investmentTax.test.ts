@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   HOLDING_BANDS,
-  INVESTMENT_TAX,
   INVESTMENT_TAX_EXAMPLE,
   INVESTMENT_TAX_LIMITS,
+  INVESTMENT_TAX_YEAR,
+  INVESTMENT_TAX_YEARS,
+  compulsoryAggregationCents,
   computeInvestmentTax,
   holdingBandFor,
-  solidarityCents,
   type InvestmentOperation,
   type InvestmentTaxInput,
 } from "./investmentTax";
+import { IRS_ANNUAL_TABLES_2026, IRS_INCOME_RULES_2027, solidaritySurchargeCents } from "./irsAnnual";
 
 const sale = (patch: Partial<InvestmentOperation> = {}): InvestmentOperation => ({
   asset: "shares",
@@ -20,8 +22,9 @@ const sale = (patch: Partial<InvestmentOperation> = {}): InvestmentOperation => 
   ...patch,
 });
 
+/** Sales of 2026 unless the test says otherwise, worked out by hand on that year's brackets. */
 const withSales = (operations: readonly InvestmentOperation[], patch: Partial<InvestmentTaxInput> = {}) =>
-  ({ ...INVESTMENT_TAX_EXAMPLE, operations, priorLosses: 0, otherIncome: 0, ...patch }) satisfies InvestmentTaxInput;
+  ({ ...INVESTMENT_TAX_EXAMPLE, year: 2026, operations, priorLosses: 0, otherIncome: 0, ...patch }) satisfies InvestmentTaxInput;
 
 const compute = (input: InvestmentTaxInput) => {
   const calculation = computeInvestmentTax(input);
@@ -50,7 +53,7 @@ describe("investment tax", () => {
   });
 
   it("works the example: gains less losses, the exclusion per sale, and the 28% against the aggregation", () => {
-    const result = compute(INVESTMENT_TAX_EXAMPLE);
+    const result = compute({ ...INVESTMENT_TAX_EXAMPLE, year: 2026 });
 
     // 1 490 + 195 + 192 of gains, and one sale at −404.
     expect(result.gains).toBe(1_877);
@@ -75,6 +78,11 @@ describe("investment tax", () => {
     expect(result.operations[0].taxed).toBe(180);
     expect(result.operations[0].excluded).toBe(0);
     expect(result.fees).toBe(20);
+  });
+
+  it("excludes a plain zero from a loss sold within two years, not a minus zero the page would show as -0,00 €", () => {
+    const loss = compute(withSales([sale({ days: 400, acquisition: 2_000, realisation: 1_000 })]));
+    expect(loss.operations[0].excluded).toBe(0);
   });
 
   it("excludes 10%, 20% and 30% of a sale held more than two years, a loss included", () => {
@@ -130,6 +138,7 @@ describe("investment tax", () => {
     const high = compute(withSales([sale({ acquisition: 0, realisation: 10_000 })], { otherIncome: 90_000 }));
     expect(high.aggregatedTax).toBe(5_050);
     expect(high.standaloneTax).toBe(2_800);
+    const solidarityCents = (income: number) => solidaritySurchargeCents(income, IRS_ANNUAL_TABLES_2026);
     expect(solidarityCents(9_000_000)).toBe(25_000);
     expect(solidarityCents(12_000_000)).toBe(100_000);
     expect(solidarityCents(26_000_000)).toBe(425_000 + 50_000);
@@ -153,7 +162,7 @@ describe("investment tax", () => {
       withSales([sale({ realisation: 5_000, acquisition: 0 })], { otherIncome: 81_634 }),
     );
     // 81 634 + 5 000 = 86 634, the last bracket of art. 68(1) for 2026.
-    expect(INVESTMENT_TAX.compulsoryAggregationCents).toBe(8_663_400);
+    expect(compulsoryAggregationCents(2026)).toBe(8_663_400);
     expect(atThreshold.compulsory.applies).toBe(true);
     expect(atThreshold.compulsory.threshold).toBe(86_634);
     expect(atThreshold.compulsory.shortBalance).toBe(5_000);
@@ -216,6 +225,44 @@ describe("investment tax", () => {
     expect(compute(withSales(sales, { broker: "abroad" })).declaration).toBe("anexoJ");
     const result = compute(withSales(sales));
     expect(result.setAside).toBe(result.chosen?.tax);
+  });
+
+  it("taxes the sales of 2027 on the 2027 brackets, where the calculator starts", () => {
+    expect(INVESTMENT_TAX_YEARS).toEqual([2026, 2027]);
+    expect(INVESTMENT_TAX_YEAR).toBe(2027);
+    const result = compute(INVESTMENT_TAX_EXAMPLE);
+    // The balance, its exclusions and the 28% are those of 2026.
+    expect(result).toMatchObject({ net: 1_473, excluded: 206.6, taxableBalance: 1_266.4, standaloneTax: 354.59 });
+    // 12 000 → 13 266.40: 1 075 × 15.2% up to 13 075, then 191.40 × 20.7%.
+    expect(result.aggregatedTax).toBe(203.02);
+    expect(result.chosen).toEqual({ kind: "aggregated", tax: 203.02 });
+  });
+
+  it("moves the surcharge and the compulsory aggregation to 89 995 in 2027", () => {
+    const surcharge = (income: number) => solidaritySurchargeCents(income, IRS_INCOME_RULES_2027);
+    expect(surcharge(8_999_500)).toBe(0);
+    // Art. 68-A(2): 160 005 × 2.5%, then 5% above 250 000.
+    expect(surcharge(26_000_000)).toBe(400_013 + 50_000);
+
+    const operations = [sale({ acquisition: 0, realisation: 5_000 })];
+    const compulsory = (year: 2026 | 2027, otherIncome: number) =>
+      compute(withSales(operations, { year, otherIncome })).compulsory;
+    expect(compulsory(2026, 81_634)).toMatchObject({ applies: true, threshold: 86_634 });
+    expect(compulsory(2027, 81_634)).toMatchObject({ applies: false, threshold: 89_995 });
+    expect(compulsory(2027, 84_994.99).applies).toBe(false);
+    expect(compulsory(2027, 84_995).applies).toBe(true);
+    // 5 000 at 44.6%, with no surcharge up to 89 995 in 2027 and 2.5% of it in 2026.
+    expect(compute(withSales(operations, { year: 2027, otherIncome: 84_995 })).mixedTax).toBe(2_230);
+    expect(compute(withSales(operations, { year: 2026, otherIncome: 81_634 })).mixedTax).toBe(2_355);
+  });
+
+  it("puts a sale of 31 December 2026 and one of 1 January 2027 in different years", () => {
+    const dated = (soldOn: string, days: number) => [sale({ acquiredOn: "2026-10-01", soldOn, days })];
+    for (const [soldOn, days, year, other] of [["2026-12-31", 91, 2026, 2027], ["2027-01-01", 92, 2027, 2026]] as const) {
+      expect(computeInvestmentTax(withSales(dated(soldOn, days), { year })).ok, soldOn).toBe(true);
+      expect(computeInvestmentTax(withSales(dated(soldOn, days), { year: other })), soldOn)
+        .toEqual({ ok: false, errors: { "0.soldOn": "year" } });
+    }
   });
 
   it("refuses a negative or absurd amount, bad days and an empty year", () => {

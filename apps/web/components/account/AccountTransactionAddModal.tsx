@@ -22,6 +22,7 @@ import {
   accountAmountRequired,
   isDemoReadOnlyError,
   isReceiptAlreadyConfirmedError,
+  isSaveUnconfirmedError,
 } from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
@@ -167,6 +168,7 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
         setCharge({ currencies, entryId: entry.id });
         return;
       }
+      if (isSaveUnconfirmedError(error)) return;
       if (!notifyIfRateLimited(error)) showError(error);
       return;
     }

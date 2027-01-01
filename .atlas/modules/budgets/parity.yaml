@@ -12,6 +12,24 @@ budget-year:
     - label: Spent
       any:
         - Spent
+  notes:
+    - Categories with no plan and no spending sit together at the end on every client.
+    - Left is measured against the plans, the amount carried in from the year before and the adjustments. Carried in and Adjustments each have a figure only when there is one, and hidden amounts hide them.
+budget-forecast:
+  checks:
+    - label: 3 months
+      any:
+        - 3 mo
+    - label: Planned income
+      any:
+        - Planned income
+    - label: Left over
+      any:
+        - Left over
+  notes:
+    - The same months and figures as web. Phones show one month per block in place of the wide table.
+    - Goals show on every client, and only for the budget that counts them. Left over is income less expected spending less goals.
+    - Money set aside, such as a starting balance, shows as Carried in or Adjustments and not as expected spending.
 budget-month:
   checks:
     - label: Planned
@@ -74,6 +92,27 @@ budget-controls:
         - Save details
   notes:
     - Confirm the name, month start day and overspending controls belong to the selected budget.
+budget-page-details:
+  checks:
+    - label: Description
+      any:
+        - Description
+    - label: Save
+      any:
+        - Save
+  notes:
+    - Native edits the description with the name in the budget's settings (budget-controls). A viewer gets no menu.
+budget-category-add:
+  checks:
+    - label: Category
+      any:
+        - Category
+    - label: Amount
+      any:
+        - Amount
+  notes:
+    - The equivalent native screen is budget-new-category. Only subcategories the budget lacks are offered, and the plan of the others stays the same.
+    - A viewer is offered no Add category, nor is anyone before the household has loaded.
 budget-overrun:
   checks:
     - label: Review plan
@@ -87,6 +126,42 @@ budget-overrun:
         - Dismiss for this month
   notes:
     - Start with a current writable synthetic budget, visible amounts and an overspent category.
+budget-move-preview:
+  checks:
+    - label: From
+      any: [From]
+    - label: Amount
+      any: [Amount to move]
+    - label: Confirm
+      any: [Move money]
+  notes:
+    - Preview only. Confirm both resulting plans, €35 left in the source and €0 left in groceries.
+    - The category menu also offers the move. Hide it on incomplete figures, when amounts are hidden or for viewers.
+budget-adjustment-line:
+  checks:
+    - label: Adjustment
+      any: ['+€400.00 adjustment', '+€400.00']
+  notes:
+    - A line of its own beside the plan of €50. Total planned and Left to plan stay at the plan.
+    - Viewers see it, and hidden amounts hide it.
+budget-adjustment-edit:
+  checks:
+    - label: Adjustment field
+      any: [Adjustment this month]
+    - label: Add
+      any: [Add]
+    - label: Take out
+      any: [Take out]
+  notes:
+    - Blank removes the adjustment. Taking out more than the category has left is refused under the field on web and in the editor's notice on phones.
+    - Turning rollover off asks before removing it.
+budget-starting-balance:
+  checks:
+    - label: Starting balance field
+      any: [Starting balance]
+  notes:
+    - Shown once rollover is turned on for a category saved without it, with no choice to take out.
+    - Turning it on also selects the following months on every client. Picking this month only says beside the amount that it won't carry into next month.
 budget-plan-preview:
   checks:
     - label: Preview
@@ -98,11 +173,44 @@ budget-plan-preview:
         - budget-review-total
   notes:
     - Stop before saving. Check that applying the edit to later months requires an explicit choice.
+    - The editor preserves the amount per occurrence, including the third decimal in currencies such as KWD.
+    - Under the amount, every client says what it comes to in a year and in a month.
+budget-goals-line:
+  checks:
+    - label: Goals line
+      any:
+        - Goals
+        - budget-goal-contributions
+    - label: Left to plan
+      any:
+        - Left to plan
+  notes:
+    - Left to plan is the income less the planned categories less the goals, the same figure on every client.
+    - A past month, a personal budget and a household budget that isn't the one counting goals have no line.
+budget-goals-setting:
+  checks:
+    - label: Take goals off Left to plan
+      any:
+        - Take goals off Left to plan
+        - budget-count-goals
+    - label: Save
+      any:
+        - Save
+        - Save details
+  notes:
+    - Offered only when the household has several household budgets. With one, it counts goals by itself (see the owner's budget-controls).
+    - Turning it on here turns it off in the other budgets.
 create-plan:
   checks:
     - label: Create budget
       any:
         - Create budget
+    - label: Step 1 of 4
+      any:
+        - Step 1 of 4
+  notes:
+    - Native has four steps and asks who the budget is for in the last one, with the review. Web has five and asks it first.
+    - Both say where the choice is made that it can't be changed later.
 budget-accounts:
   checks:
     - label: Linked accounts
@@ -128,3 +236,13 @@ income-edit:
     - label: Edit income
       any:
         - Edit income
+budget-proposal:
+  checks:
+    - label: Budget to update
+      any: [Budget to update]
+    - label: Monthly mortgage payment
+      any: [Monthly mortgage payment]
+    - label: Holiday and Christmas allowances
+      any: [Holiday and Christmas allowances]
+  notes:
+    - Review the monthly totals in the chosen budget’s currency. Stop before saving or discarding.

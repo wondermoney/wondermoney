@@ -266,3 +266,68 @@ test("the weekly review and the prompt to check one transaction have different n
     assert.ok(!prompt.startsWith(review), `${locale}: both are called "${review}"`);
   }
 });
+
+/*
+ * "Bilan mensuel" and "bilan du mois" are one name to a reader, so the words for the month
+ * don't count as a difference: the email needs a noun of its own.
+ */
+const MONTHLY =
+  /\b(?:monthly|mensal|do mês|mensual|del mes|mensile|del mese|mensuel|du mois)(?![\p{L}])|\bmonats/u;
+
+test("the monthly review in Reports and the monthly email have different names", async () => {
+  for (const locale of routing.locales) {
+    const { messages } = await loadedMessages(locale);
+    const text = (path: string) => {
+      const value = valueAt(messages, path);
+      assert.ok(typeof value === "string", `${locale}: "${path}"`);
+      return value.toLocaleLowerCase(locale);
+    };
+    const title = text("reports.monthReview.title").split(" · ")[0]!;
+    const review = title.replace(MONTHLY, "").trim();
+    assert.ok(review && review !== title, `${locale}: no word for the month in "${title}"`);
+
+    // The email's name in Settings, on the unsubscribe page and in the AI setting.
+    for (const path of [
+      "notificationPreferences.monthlyStory.title",
+      "unsubscribe.kinds.MONTHLY_STORY",
+      "aiFeatures.hint",
+    ]) {
+      assert.ok(
+        !text(path).includes(review),
+        `${locale}: "${path}" calls the monthly email "${review}", as the review in Reports is called`,
+      );
+    }
+  }
+});
+
+/*
+ * "Settings → Connections" in a text is a direction to follow, so it uses the names
+ * the menu shows. English says which tab is meant.
+ */
+test("a text that points to a settings tab uses the menu's own names", async () => {
+  const { messages: english } = await loadedMessages(defaultLocale);
+  const tabs = Object.entries(english.navigation as Record<string, string>).sort(
+    ([, a], [, b]) => b.length - a.length,
+  );
+  let checked = 0;
+
+  for (const locale of routing.locales) {
+    const { messages } = await loadedMessages(locale);
+    const menu = messages.navigation as Record<string, string>;
+
+    for (const key of leafKeys(english)) {
+      const direction = /Settings [→›>] (.*)/.exec(String(valueAt(english, key)));
+      if (!direction) continue;
+      const tab = tabs.find(([, name]) => direction[1]!.startsWith(name))?.[0];
+      assert.ok(tab, `${key}: no settings tab is called "${direction[1]}"`);
+
+      const text = String(valueAt(messages, key));
+      assert.ok(
+        ["→", "›", ">"].some((arrow) => text.includes(`${menu.settings} ${arrow} ${menu[tab]}`)),
+        `${locale}: "${key}" should say "${menu.settings} → ${menu[tab]}": ${text}`,
+      );
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 0, "no text points to a settings tab");
+});

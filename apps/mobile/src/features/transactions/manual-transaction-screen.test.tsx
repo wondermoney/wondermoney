@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 import { inTimeZone } from '@/test/time-zone'
 
 import { ManualTransactionScreen, type ManualTransactionScreenProps } from './manual-transaction-screen'
@@ -56,6 +57,12 @@ const completeRequiredFields = async (view: Awaited<ReturnType<typeof renderScre
 }
 
 describe('manual transaction screen', () => {
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const { view } = await renderScreen({ currencies: serverCurrencies }, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda de liquidação,/)
+    expect(view.getByRole('button', { name: `Moeda de liquidação, ${name}` })).toBeOnTheScreen()
+  })
+
   it('lets the user retry unavailable transaction details', async () => {
     const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ metadataError: true, onRetryMetadata })
@@ -332,5 +339,57 @@ describe('manual transaction screen', () => {
     await choose(view, i18n.t('transactionCreate.existingMerchant'), 'Cafe')
     expect(view.getByRole('button', { name: i18n.t('transactionCreate.review') }).props.accessibilityState.disabled).toBe(true)
     view.unmount()
+  })
+})
+
+describe('what the transaction form reports as changed', () => {
+  const types = [{ transactionTypeKey: 3, name: 'payment' }, { transactionTypeKey: 4, name: 'deposit' }]
+
+  it('is nothing for the account, type, currency and date it fills in, also when they load late', async () => {
+    const onDirtyChange = jest.fn()
+    const { view, rerender } = await renderScreen({ onDirtyChange, loading: true, accounts: [], types: [], currencies: [] })
+    await rerender({ loading: false, accounts: [account], types, currencies: baseProps.currencies })
+    expect(view.getByRole('button', { name: /^Settlement currency, EUR/ })).toBeOnTheScreen()
+    await choose(view, 'Settlement currency', /EUR/)
+    expect(onDirtyChange).toHaveBeenCalledWith(false)
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+  })
+
+  it('is a typed amount until it is taken back', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderScreen({ onDirtyChange })
+    await fillAmount(view)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fillAmount(view, '')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+
+  it('is another kind, category or date', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderScreen({ onDirtyChange, types })
+    await fireEvent.press(view.getByRole('tab', { name: 'Income' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByRole('tab', { name: 'Expense' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.press(view.getByTestId('transaction-create-category'))
+    await fireEvent.press(view.getByRole('radio', { name: 'Food' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.press(view.getByTestId('transaction-create-category'))
+    await fireEvent.press(view.getByRole('radio', { name: 'No category' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Date'), '2026-01-02')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('stays on the review and after a refused save, and is nothing once the payment may be saved', async () => {
+    const onDirtyChange = jest.fn()
+    const { view, rerender } = await renderScreen({ onDirtyChange })
+    await completeRequiredFields(view)
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await rerender({ outcome: 'cancelled' })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await rerender({ outcome: 'unknown' })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
   })
 })

@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { LoanCreateScreen, type LoanCreateScreenProps } from './loan-create-screen'
 
@@ -28,6 +29,32 @@ async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>
 }
 
 describe('LoanCreateScreen', () => {
+  it('uses the profile currency and personal loan default and submits the selected terms', async () => {
+    const { props, view } = await renderScreen({ defaultCurrency: 'USD' })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '1000')
+    await fireEvent.changeText(view.getByLabelText('Start date'), '2026-01-31')
+    await fireEvent.changeText(view.getByLabelText('Term, months (optional)'), '1')
+    expect(view.getByText('Maturity date Feb 28, 2026')).toBeOnTheScreen()
+    await choose(view, 'Rate type', 'Variable')
+    await choose(view, 'Amortization method', 'Constant principal (SAC)')
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '900')
+    expect(view.getByRole('button', { name: 'Add loan' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Original loan amount'), '1500')
+    await fireEvent.press(view.getByRole('button', { name: 'Add loan' }))
+    await waitFor(() => expect(props.onCreate).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'PERSONAL_LOAN', currencyKey: 2, originalPrincipal: 1500, rateType: 'VARIABLE',
+      amortizationMethod: 'CONSTANT_PRINCIPAL', maturityDate: '2026-02-28',
+    })))
+  })
+
+  it("shows the maturity in the reader's language", async () => {
+    const { view } = await renderScreen({}, 'de')
+    await fireEvent.changeText(view.getByLabelText('Beginn'), '2026-01-31')
+    await fireEvent.changeText(view.getByLabelText('Laufzeit in Monaten (optional)'), '1')
+    expect(view.getByText(/28\.02\.2026/)).toBeOnTheScreen()
+  })
+
   it('lets the user retry a failed currency lookup', async () => {
     const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ currencies: [], metadataError: true, onRetryMetadata })
@@ -42,6 +69,8 @@ describe('LoanCreateScreen', () => {
     await waitFor(() => expect(onCreate).toHaveBeenCalledWith({
       name: 'Home loan',
       type: 'MORTGAGE',
+      amortizationMethod: 'FRENCH',
+      rateType: 'FIXED',
       currencyKey: 1,
       openingPrincipalBalance: 250_000,
       openingBalanceDate: '2026-01-01',
@@ -74,12 +103,17 @@ describe('LoanCreateScreen', () => {
     await fillRequiredFields(view)
     await fireEvent.changeText(view.getByLabelText('Provider (optional)'), 'Wonder Bank')
     await fireEvent.changeText(view.getByLabelText('Monthly installment (optional)'), '1200')
+    const paymentDay = view.getByLabelText('Payment day (optional)')
+    await fireEvent.changeText(paymentDay, '32')
+    expect(view.getByText('Enter a whole number from 1 to 31.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Add loan' })).toBeDisabled()
+    await fireEvent.changeText(paymentDay, '31')
     await fireEvent.changeText(view.getByLabelText('Annual interest rate, % (optional)'), '4.5')
     await fireEvent.changeText(view.getByLabelText('Term, months (optional)'), '360')
     await fireEvent.changeText(view.getByLabelText('Notes (optional)'), 'Fixed rate')
     await fireEvent.press(view.getByRole('button', { name: 'Add loan' }))
     await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-      providerName: 'Wonder Bank', regularPaymentAmount: 1200, annualInterestRateBps: 450, termMonths: 360, notes: 'Fixed rate',
+      providerName: 'Wonder Bank', regularPaymentAmount: 1200, paymentDayOfMonth: 31, annualInterestRateBps: 450, termMonths: 360, maturityDate: '2056-01-01', notes: 'Fixed rate',
     })))
   })
 
@@ -198,11 +232,49 @@ describe('LoanCreateScreen', () => {
     expect(view.getByRole('button', { name: 'Close' })).toBeDisabled()
   })
 
+  it("names currencies in the reader's language and finds one by its name", async () => {
+    const { view } = await renderScreen({ currencies: serverCurrencies }, 'pt-PT')
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    expect(view.getByRole('button', { name: `Moeda, ${name}` })).toBeOnTheScreen()
+  })
+
   it.each(['pt-PT', 'es'])('renders translated, labelled controls in %s', async (language) => {
     const i18n = await initMobileI18n(language)
     const props: LoanCreateScreenProps = { currencies, loading: false, metadataError: false, pending: false, outcome: null, onBack: jest.fn(), onCreate: jest.fn() }
     const view = await render(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} /></I18nextProvider>)
     expect(view.getAllByRole('button').length).toBeGreaterThanOrEqual(2)
     expect(view.getByRole('switch')).toBeOnTheScreen()
+  })
+})
+
+describe('what the loan form reports as changed', () => {
+  it('is nothing until a value differs from the ones it opened with', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ currencies: [], onDirtyChange })
+    // The currency fills itself in once the account and the list have loaded.
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} currencies={currencies} defaultCurrency="USD" /></I18nextProvider>)
+    expect(view.getByRole('button', { name: /^Currency, USD/ })).toBeOnTheScreen()
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    await fireEvent.changeText(view.getByLabelText('Name'), '')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await choose(view, 'Currency', 'EUR · Euro')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('is nothing while the loan may already be saved', async () => {
+    const onDirtyChange = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ onDirtyChange })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} saveCheck={{ status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    // The check found it: only what is typed from here on can still be lost.
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} saveCheck={{ status: 'found', blocksSave: false, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car and trailer')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 })

@@ -8,7 +8,9 @@ import { initMobileI18n } from '@/lib/i18n'
 import { BudgetEditScreen, type BudgetEditModel } from './budget-edit-screen'
 import { classifyBudgetWriteFailure } from './use-budget-metadata-mutation'
 
-const model: BudgetEditModel = { id: 7, name: 'Household plan', description: 'Shared spending', rolloverCarriesOverspend: true, periodStartDay: 1 }
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+
+const model: BudgetEditModel = { id: 7, name: 'Household plan', description: 'Shared spending', rolloverCarriesOverspend: true, periodStartDay: 1, countsGoals: null }
 
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof BudgetEditScreen>> = {}) => {
   const i18n = await initMobileI18n('en')
@@ -68,6 +70,17 @@ describe('budget metadata editor', () => {
     await waitFor(() => expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true))
   })
 
+  it('chooses the budget that counts goals, and does not offer it where there is nothing to choose', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({ onSaveMetadata: save, state: { status: 'loaded', model: { ...model, countsGoals: false } } })
+    await fireEvent(view.getByRole('switch', { name: 'Take goals off Left to plan' }), 'valueChange', true)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ countsGoals: true }))
+
+    const without = await renderEditor()
+    expect(without.view.queryByTestId('budget-count-goals')).toBeNull()
+  })
+
   it('does not offer the start day when the server has no such setting', async () => {
     const { view } = await renderEditor({ state: { status: 'loaded', model: { ...model, periodStartDay: null } } })
     expect(view.queryByRole('button', { name: /Month starts on/ })).toBeNull()
@@ -92,13 +105,12 @@ describe('budget metadata editor', () => {
     expect(classifyBudgetWriteFailure(new ApiError('http', 500))).toBe('general')
   })
 
-  it('guards dirty cancel/back and locks the whole metadata form while pending', async () => {
-    const back = jest.fn()
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
-    const { view } = await renderEditor({ onBack: back })
+  it('reports unsaved changes and locks the whole metadata form while pending', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderEditor({ onDirtyChange })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     await fireEvent.changeText(view.getByLabelText('Name'), 'Unsaved')
-    await fireEvent.press(view.getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(back).toHaveBeenCalled())
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     const pending = await renderEditor({ pending: true })
     expect(pending.view.getByLabelText('Name').props.editable).toBe(false)
     expect(pending.view.getByRole('button', { name: 'Close' }).props.accessibilityState.disabled).toBe(true)

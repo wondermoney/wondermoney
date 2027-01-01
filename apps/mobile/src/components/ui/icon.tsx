@@ -5,6 +5,7 @@ import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left'
 import ArrowLeft from 'lucide-react-native/icons/arrow-left'
 import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right'
 import ArrowRight from 'lucide-react-native/icons/arrow-right'
+import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right'
 import BarChart from 'lucide-react-native/icons/bar-chart'
 import BookOpen from 'lucide-react-native/icons/book-open'
@@ -77,6 +78,7 @@ import Shield from 'lucide-react-native/icons/shield'
 import ShieldCheck from 'lucide-react-native/icons/shield-check'
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal'
 import Split from 'lucide-react-native/icons/split'
+import Square from 'lucide-react-native/icons/square'
 import Star from 'lucide-react-native/icons/star'
 import Sun from 'lucide-react-native/icons/sun'
 import Tag from 'lucide-react-native/icons/tag'
@@ -102,6 +104,7 @@ const ICONS = {
   'arrow-left': ArrowLeft,
   'arrow-left-right': ArrowLeftRight,
   'arrow-right': ArrowRight,
+  'arrow-up': ArrowUp,
   'arrow-up-right': ArrowUpRight,
   'bar-chart': BarChart,
   'book-open': BookOpen,
@@ -174,6 +177,7 @@ const ICONS = {
   'shield-check': ShieldCheck,
   'sliders-horizontal': SlidersHorizontal,
   split: Split,
+  square: Square,
   star: Star,
   'star-filled': Star,
   sun: Sun,

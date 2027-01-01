@@ -58,6 +58,7 @@
     "add": "Aggiungi tag",
     "delete": "Elimina tag",
     "delete-title": "Eliminare “{name}”?",
+    "delete-count": "{count, plural, =0 {Nessuna delle tue transazioni ha questo tag.} one {# delle tue transazioni ha questo tag.} other {# delle tue transazioni hanno questo tag.}}",
     "delete-description": "Il tag viene rimosso da tutte le transazioni della tua famiglia. Le transazioni restano invariate."
   },
   "transactionSplit": {
@@ -177,6 +178,15 @@
       "load": "Non è stato possibile caricare i collegamenti di rimborso."
     }
   },
+  "transactionEditRefused": {
+    "above-original": "L’importo può essere al massimo {amount}, l’importo originale.",
+    "loan-repayment": "Questa transazione paga un prestito e la modifica non è compatibile con quella rata. Modifica prima la rata nel prestito.",
+    "loan-repayment-other": "Questa transazione paga il prestito di un altro membro e la modifica non è compatibile con quella rata. È quella persona a doverla prima modificare nel prestito.",
+    "loan-repayment-several": "Questa transazione paga più prestiti e la modifica non è compatibile con le rate. Modificale prima nei prestiti. Se uno è di un altro membro, solo quella persona può modificarlo.",
+    "linked": "A questa transazione è collegato un rimborso, una rata di prestito o una spesa condivisa nella sua valuta. Rimuovi prima il collegamento, poi inserisci l’importo addebitato.",
+    "changed": "Questa transazione è stata modificata o eliminata da quando l’hai aperta. Chiudila e riaprila.",
+    "open-loan": "{count, plural, one {Apri prestito} other {Apri prestiti}}"
+  },
   "ownDate": {
     "bank-date": "Data della banca: {date}",
     "use-bank-date": "Usa la data della banca",
@@ -215,6 +225,7 @@
     "activity": "Abbinata alla transazione della banca",
     "activity-date": "Avevi inserito {date}",
     "links": {
+      "transfer": "un altro trasferimento",
       "loan_repayment": "una rata di un prestito",
       "reimbursement": "un rimborso",
       "expense_group": "un gruppo di spese",
@@ -284,6 +295,7 @@
     "delete-error": "Non è stato possibile eliminare le transazioni.",
     "select-page": "Seleziona tutte le righe di questa pagina",
     "select-row": "Seleziona questa transazione",
+    "selected": "{count, plural, one {<strong>#</strong> selezionata} other {<strong>#</strong> selezionate}}",
     "page-selected": "{count, plural, one {L'unica transazione di questa pagina è selezionata.} other {Tutte le # transazioni di questa pagina sono selezionate.}}",
     "select-all-matching": "{count, plural, one {Seleziona la transazione corrispondente} other {Seleziona tutte le # transazioni corrispondenti}}",
     "all-matching-selected": "{count, plural, one {La transazione corrispondente è selezionata} other {Tutte le # transazioni corrispondenti sono selezionate}}",

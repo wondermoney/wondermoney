@@ -7,7 +7,12 @@ import { IRS_ANNUAL_SOURCE_URLS } from "@/lib/calculators/irsAnnual";
 import { IRS_JOVEM_SOURCES } from "@/lib/calculators/irsJovem";
 import { WITHHOLDING_TABLES_URL, WITHHOLDING_TABLE_SETS } from "@/lib/calculators/payroll";
 import { EBF_46 } from "@/lib/calculators/propertyTax";
-import { HOME_PURCHASE_COSTS, PURCHASE_TAXES_TABLE } from "@/lib/calculators/purchaseTaxes";
+import {
+  HOME_PURCHASE_COSTS,
+  PURCHASE_TAXES_SOURCES,
+  PURCHASE_TAX_YEARS,
+  type PurchaseTaxYear,
+} from "@/lib/calculators/purchaseTaxes";
 import { RENT_UPDATE_LIMITS_2026 } from "@/lib/calculators/rentUpdate";
 import { SAVINGS_CERTIFICATES_RULES } from "@/lib/calculators/savingsCertificates";
 import type { Lang } from "@/lib/i18nLocale";
@@ -61,13 +66,22 @@ export function irsJovemSources(mode: "annual" | "payroll"): CalculatorSource[] 
   return [...own, { label: "AT · IRS Jovem", url: IRS_JOVEM_SOURCES.leaflet }, { label: "IAS · 2026", url: IRS_JOVEM_SOURCES.ias }];
 }
 
-/** The tax code, circular and price lists the cash-at-closing calculator reads. */
-export function purchaseTaxesSources(t: Translate): CalculatorSource[] {
+/** The tax code, each given year's table and the price lists the cash-at-closing calculator reads. */
+export function purchaseTaxesSources(
+  t: Translate,
+  years: readonly PurchaseTaxYear[] = PURCHASE_TAX_YEARS,
+): CalculatorSource[] {
   const k = (key: string) => t(`tools.purchaseTaxes.guide.${key}`);
   return [
-    { label: k("sourceImt"), url: PURCHASE_TAXES_TABLE.sources.cimt },
-    { label: k("sourceCircular"), url: PURCHASE_TAXES_TABLE.sources.circular },
-    { label: k("sourceStamp"), url: PURCHASE_TAXES_TABLE.sources.stampDuty },
+    { label: k("sourceImt"), url: PURCHASE_TAXES_SOURCES.cimt },
+    ...(years.includes(2027)
+      ? [
+          { label: k("sourceLaw2027"), url: PURCHASE_TAXES_SOURCES.law2027 },
+          { label: k("sourceIslands"), url: PURCHASE_TAXES_SOURCES.islands },
+        ]
+      : []),
+    ...(years.includes(2026) ? [{ label: k("sourceCircular"), url: PURCHASE_TAXES_SOURCES.circular2026 }] : []),
+    { label: k("sourceStamp"), url: PURCHASE_TAXES_SOURCES.stampDuty },
     { label: k("sourceRegistration"), url: HOME_PURCHASE_COSTS.sources.registration },
     { label: k("sourceCgd"), url: HOME_PURCHASE_COSTS.sources.cgd },
     { label: k("sourceMillennium"), url: HOME_PURCHASE_COSTS.sources.millenniumBcp },
@@ -87,6 +101,7 @@ export function rentUpdateSources(t: Translate): CalculatorSource[] {
     { label: k("sourceCivilCode"), url: "https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?nid=775&tabela=leis" },
     { label: k("sourceWithholding"), url: RENT_UPDATE_LIMITS_2026.withholdingSourceUrl },
     { label: k("sourceModerate"), url: RENT_UPDATE_LIMITS_2026.moderateRateSourceUrl },
+    { label: k("sourceModerateRevocation"), url: RENT_UPDATE_LIMITS_2026.moderateRevocationSourceUrl },
     { label: k("sourceDispensation"), url: RENT_UPDATE_LIMITS_2026.dispensationSourceUrl },
     { label: k("sourceCompensation"), url: RENT_UPDATE_LIMITS_2026.compensationSourceUrl },
   ];

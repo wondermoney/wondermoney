@@ -1,11 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert } from 'react-native'
+import { StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
+import { SettingsLoading } from '@/features/more/settings-ui'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
+import { themeTokens } from '@/theme/tokens'
 
 import { categoriesEndpoint, categoryIconSchema, isIncomeCategory, parseCategoryId, type CategoryCreateWrite, type CategoryEditWrite } from './categories-contract'
 import { CategoryManageScreen, type CategoryManageReconciliation } from './category-manage-screen'
@@ -27,9 +32,6 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   const attemptedGate = useRef<CategoryWriteGate | null>(null)
   const demoLock = useRef({ epochId: runtime.epochId, locked: mutation.demoLocked })
   const writePending = useRef(mutation.isPending)
-  const departurePrompt = useRef(false)
-  const [dirty, setDirty] = useState(false)
-  const [departureAllowed, setDepartureAllowed] = useState(false)
   const [failure, setFailure] = useState<CategoryWriteFailure | null>(null)
   const [localDemoLock, setDemoLock] = useState<Readonly<{ epochId: number; locked: boolean }>>({ epochId: runtime.epochId, locked: false })
   const [submitting, setSubmitting] = useState(false)
@@ -46,26 +48,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   const demoLocked = mutation.demoLocked || (localDemoLock.epochId === runtime.epochId && localDemoLock.locked)
   const pending = mutation.isPending || submitting
 
-  // A write in flight blocks departure outright; unsaved edits ask before discarding them.
-  const disablePrevention = usePreventRemove(!departureAllowed && (pending || dirty), ({ repeat }) => {
-    if (writePending.current || departurePrompt.current) return
-    departurePrompt.current = true
-    Alert.alert(t('categoryManage.discardTitle'), t('categoryManage.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel', onPress: () => { departurePrompt.current = false } },
-      { text: t('categoryManage.discard'), style: 'destructive', onPress: () => { departurePrompt.current = false; setDepartureAllowed(true); repeat() } },
-    ])
-  })
-  const allowDeparture = () => { setDepartureAllowed(true); disablePrevention() }
-
-  const confirmDeparture = (depart: () => void) => {
-    if (writePending.current || departurePrompt.current) return
-    if (!dirty) { allowDeparture(); depart(); return }
-    departurePrompt.current = true
-    Alert.alert(t('categoryManage.discardTitle'), t('categoryManage.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel', onPress: () => { departurePrompt.current = false } },
-      { text: t('categoryManage.discard'), style: 'destructive', onPress: () => { departurePrompt.current = false; allowDeparture(); depart() } },
-    ])
-  }
+  const guard = useDiscardGuard({ busy: pending, copy: 'categoryManage' })
 
   useEffect(() => {
     demoLock.current = { epochId: runtime.epochId, locked: mutation.demoLocked || (localDemoLock.epochId === runtime.epochId && localDemoLock.locked) }
@@ -134,7 +117,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
       : { type: 'edit' as const, categoryId: categoryId!, payload: payload as CategoryEditWrite }
     try {
       await mutation.mutateAsync(input)
-      allowDeparture()
+      guard.release()
       router.replace('/settings/categories')
     } catch (error) {
       const kind = classifyCategoryWriteFailure(error)
@@ -184,8 +167,8 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
     reconciliation: relevantUnknown || reconciliation ? reconciliation : null,
     resetReviewToken,
     unavailable,
-    onBack: () => confirmDeparture(() => router.replace('/settings/categories')),
-    onDirtyChange: setDirty,
+    onBack: () => void guard.leave(() => router.replace('/settings/categories')),
+    onDirtyChange: guard.setDirty,
     onRefresh: async () => {
       if (relevantUnknown) await reconcile(relevantUnknown)
       else if (mode === 'edit' && categoryId !== null && forcedUnavailable === 'refresh-error') await refreshEditAfterNotFound(categoryId)
@@ -195,13 +178,28 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   }
 }
 
+/** A saved link can reach a form the API would refuse to save: it leads to the list instead. */
+function CategoryWriteGuard({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  const { access } = useHouseholdWriteAccess()
+  if (access === 'checking') return <SafeAreaView style={styles.checking}><SettingsLoading label={t('categoryManage.states.loading')} /></SafeAreaView>
+  return access === 'refused' ? <Redirect href="/settings/categories" /> : children
+}
+
 export function CategoryCreateRoute() {
-  return <CategoryManageScreen {...useManagementRoute('create', null)} />
+  return <CategoryWriteGuard><CategoryForm mode="create" categoryId={null} /></CategoryWriteGuard>
 }
 
 export function CategoryEditRoute() {
   const params = useLocalSearchParams<{ categoryId?: string | string[] }>()
   const raw = Array.isArray(params.categoryId) ? null : params.categoryId
-  const categoryId = parseCategoryId(raw)
-  return <CategoryManageScreen {...useManagementRoute('edit', categoryId)} />
+  return <CategoryWriteGuard><CategoryForm mode="edit" categoryId={parseCategoryId(raw)} /></CategoryWriteGuard>
 }
+
+function CategoryForm({ mode, categoryId }: { mode: 'create' | 'edit'; categoryId: number | null }) {
+  return <CategoryManageScreen {...useManagementRoute(mode, categoryId)} />
+}
+
+const styles = StyleSheet.create({
+  checking: { flex: 1, padding: themeTokens.layout.screenPadding },
+})

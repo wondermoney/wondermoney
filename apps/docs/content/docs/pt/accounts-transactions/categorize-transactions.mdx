@@ -93,11 +93,11 @@ Para etiquetar várias transações de uma vez, seleciona-as e escolhe **Etiquet
 
 As etiquetas aparecem como pequenos chips a seguir à categoria, na lista de transações e nos detalhes de uma transação. Cada chip mostra o nome da etiqueta com a cor num ponto, para que o nome se leia bem nos temas claro e escuro.
 
-Para ver só transações com etiqueta, abre **Filtros** e escolhe uma ou mais etiquetas. Uma transação corresponde quando tem qualquer uma das etiquetas escolhidas, e o filtro abrange todo o período, não só as linhas já carregadas. Na web, o painel de filtros dos relatórios tem o mesmo filtro de etiquetas.
+Para ver só transações com etiqueta, abre **Filtros** e escolhe uma ou mais etiquetas. Uma transação corresponde quando tem qualquer uma das etiquetas escolhidas, e o filtro abrange todo o período, não só as linhas já carregadas. Os filtros dos **Relatórios** têm o mesmo filtro de etiquetas, na web e, a partir da versão 1.0.31, na aplicação móvel.
 
 ### Mudar o nome, a cor ou eliminar etiquetas
 
-Na web, vai a **Definições → Etiquetas**. Aí podes mudar o nome de uma etiqueta, alterar a cor, adicionar uma nova ou eliminar uma. Eliminar uma etiqueta retira-a de todas as transações do agregado; as transações em si não mudam.
+Na web ou, a partir da versão 1.0.31, na aplicação móvel, vai a **Definições → Etiquetas**. Aí podes mudar o nome de uma etiqueta, alterar a cor, adicionar uma nova ou eliminar uma. Quem só tem acesso de leitura ao agregado não pode alterar as etiquetas. Eliminar uma etiqueta retira-a de todas as transações do agregado; as transações em si não mudam. Antes de confirmares, o WonderMoney diz quantas das tuas transações têm a etiqueta, incluindo as ocultas.
 
 ## Dinheiro que não é despesa
 
@@ -125,7 +125,13 @@ Entre duas contas em moedas diferentes, os valores não coincidem. O WonderMoney
 - **Na web**, abre o menu da transação, escolhe **Editar** e liga **Marcar como transferência**.
 - **Na aplicação móvel**, abre o menu da linha e escolhe **Marcar como transferência**.
 
-Para dinheiro que sai, podes também indicar para onde foi: outra das tuas contas, um portefólio ou um objetivo. É uma nota na transação; não acrescenta nada ao portefólio nem ao objetivo. Para anular, desliga o interruptor na web, ou escolhe **Não é uma transferência** na aplicação móvel.
+Para o dinheiro que sai, escolhe **Para onde foi**. Se o pagamento já não estiver pendente e puderes adicionar transações à conta manual que escolheste, a opção **Adicionar a transação de entrada** fica ativa por predefinição. O WonderMoney associa o depósito mais próximo do mesmo montante, com data no máximo três dias antes ou depois, ou adiciona um e atualiza o saldo. Não associa nenhum quando dois estão igualmente próximos, ou quando o mais próximo está oculto, associado como reembolso ou em Rendimento porque tu ou uma regra o puseram lá (uma parte de uma transação dividida também conta). O formulário diz-te isso em vez de mostrar a opção: altera esse depósito, ou guarda a transferência e adiciona tu a transação de entrada. Se as moedas forem diferentes, confirma o montante recebido: é associado um depósito que fique a menos de 2 por cento dele. Podes corrigir a estimativa à taxa de câmbio desse dia ou indicar o montante se faltar a taxa. Se mais tarde corrigires o montante do pagamento, a entrada que o WonderMoney adicionou fica também com o novo montante, desde que não tenhas alterado tu o montante da entrada e as duas contas usem a mesma moeda. Quando isso não é possível, o WonderMoney pergunta-te o que fazer com a entrada antes de guardar o que quer que seja.
+
+Um banco ligado envia a sua própria transação. O WonderMoney procura uma correspondência quando ela chega. Um portefólio ou um objetivo fica apenas como nota. Cada conta mantém a sua visibilidade, mesmo que associes uma conta partilhada a uma privada.
+
+Para anular, desliga o interruptor na web ou escolhe **Não é uma transferência** na aplicação móvel. Se anulares a transferência, mudares o destino ou eliminares o pagamento, escolhe se queres manter ou eliminar a entrada que o WonderMoney adicionou. Uma entrada que mantenhas conta como receita. Um depósito que já tinhas fica na conta.
+
+Na aplicação móvel, adicionar a transação de entrada e as perguntas sobre ela funcionam a partir da versão 1.0.31. Numa versão anterior, tens de anular, alterar ou eliminar na web uma transferência com uma entrada adicionada pelo WonderMoney.
 
 Uma transação que marcaste continua a ser uma transferência: a deteção automática de transferências nunca a volta a alterar. Se mais tarde encontrar o outro lado noutra das tuas contas, liga as duas.
 

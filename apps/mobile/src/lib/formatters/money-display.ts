@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 
+import { formatCompactMoney } from './compact-money'
 import { formatCurrency } from './financial'
+import { formatNumber } from './number-format'
 
 /**
  * The fixed stand-in for a hidden amount. Fixed width on purpose: a mask whose
@@ -27,10 +29,8 @@ export type MoneyOptions = Readonly<{
 export function maskMoney(locale: string, currency?: string | null): string {
   if (!currency) return PRIVACY_MASK
   try {
-    const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency })
-    const full = formatter.format(0)
-    const { minimumFractionDigits, maximumFractionDigits } = formatter.resolvedOptions()
-    const number = new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits }).format(0)
+    const full = formatNumber(0, locale, { style: 'currency', currency, maximumFractionDigits: 0 })
+    const number = formatNumber(0, locale)
     const at = full.indexOf(number)
     if (at < 0) return `${PRIVACY_MASK} ${currency}`
     return `${full.slice(0, at)}${PRIVACY_MASK}${full.slice(at + number.length)}`
@@ -60,10 +60,10 @@ export function formatTransactionMoney(value: number, locale: string, currency: 
 
 function reveal(value: number, { locale, currency, minimumFractionDigits, maximumFractionDigits }: MoneyOptions): string {
   if (currency) return formatCurrency(value, { locale, currency, minimumFractionDigits, maximumFractionDigits })
-  return new Intl.NumberFormat(locale, {
+  return formatNumber(value, locale, {
     minimumFractionDigits: minimumFractionDigits ?? Math.min(2, maximumFractionDigits ?? 2),
     maximumFractionDigits: maximumFractionDigits ?? 2,
-  }).format(value)
+  })
 }
 
 /** `formatCurrency`'s signature, bound to the device's privacy mode. */
@@ -80,11 +80,7 @@ export function useFormatCompactMoney(): (value: number, options: Pick<MoneyOpti
   const { hidden } = usePrivacyMode()
   return useCallback((value: number, { locale, currency }: Pick<MoneyOptions, 'locale' | 'currency'>) => {
     if (hidden) return maskMoney(locale, currency)
-    return new Intl.NumberFormat(locale, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-      ...(currency ? { style: 'currency', currency } : {}),
-    }).format(value)
+    return formatCompactMoney(value, currency, locale, 1)
   }, [hidden])
 }
 
@@ -126,7 +122,7 @@ export type QuantityOptions = Readonly<{
  */
 export function formatQuantityForDisplay(value: number, { locale, maximumFractionDigits = 8 }: QuantityOptions, hidden: boolean): string {
   if (hidden) return PRIVACY_MASK
-  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value)
+  return formatNumber(value, locale, { maximumFractionDigits })
 }
 
 /** `formatQuantityForDisplay` bound to the device's privacy mode. */

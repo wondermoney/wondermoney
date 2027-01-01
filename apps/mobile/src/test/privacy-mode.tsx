@@ -1,16 +1,17 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { SessionPreferencesProvider } from '@/components/providers/session-preferences-provider'
 import type { PreferenceStorage } from '@/features/preferences/preference-storage'
+
+import { memoryAppLanguage } from './app-language'
 
 /** A preference store that starts with privacy mode as given and records saves. */
 export function memoryPreferenceStorage(privacyMode: boolean | null): PreferenceStorage & { saved: boolean[] } {
   const saved: boolean[] = []
   return {
     saved,
-    load: async () => ({ theme: null, language: null, privacyMode }),
+    load: async () => ({ theme: null, privacyMode }),
     saveTheme: async () => undefined,
-    saveLanguage: async () => undefined,
     savePrivacyMode: async (value) => {
       saved.push(value)
     },
@@ -22,11 +23,13 @@ export function memoryPreferenceStorage(privacyMode: boolean | null): Preference
  * from the store asynchronously, as on device, so assert with `findBy*`.
  */
 export function PrivacyModeProvider({ children, hidden = true, storage }: { children: ReactNode; hidden?: boolean; storage?: PreferenceStorage }) {
+  const [language] = useState(() => memoryAppLanguage().launch())
   return (
     <SessionPreferencesProvider
       appearance={{ setColorScheme: () => undefined }}
       deviceLocale="en"
       deviceTheme="light"
+      language={language}
       storage={storage ?? memoryPreferenceStorage(hidden)}
     >
       {children}

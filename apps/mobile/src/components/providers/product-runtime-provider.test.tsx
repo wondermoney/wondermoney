@@ -14,6 +14,8 @@ import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import { hasAnythingFailed, resetFailures } from '@/lib/rating/run-failures'
+import { appLanguage } from '@/lib/i18n/app-language'
+import { memoryAppLanguage } from '@/test/app-language'
 
 import { AppSessionProvider } from './app-session-context'
 import { AuthenticatedRouteBoundary } from './authenticated-route-boundary'
@@ -602,6 +604,18 @@ describe('ProductRuntimeProvider integration', () => {
     await harness.cleanup()
   })
 
+  it('says that nobody is signed in only when there is no session, so an update keeps what the account is owed', async () => {
+    const signedIn = jest.spyOn(appLanguage, 'signedIn')
+    const harness = await createHarness(session('a'))
+    expect(signedIn).not.toHaveBeenCalled()
+
+    await harness.rerenderSession(null)
+    await waitFor(() => expect(harness.current().routeState.status).toBe('signed-out'))
+    expect(signedIn).toHaveBeenCalledWith(null)
+    signedIn.mockRestore()
+    await harness.cleanup()
+  })
+
   it('clears the rating progress when the session is simply gone', async () => {
     const harness = await createHarness(session('a'))
     ;(forgetRatingProgress as jest.Mock).mockClear()
@@ -1014,17 +1028,17 @@ describe('ProductRuntimeProvider integration', () => {
 })
 
 describe('ProductRuntimeProvider sign-up language', () => {
-  const storageWith = (language?: LanguagePreference) => ({
-    load: jest.fn(async () => ({ theme: null, language: language ?? null, privacyMode: null })),
+  const memoryStorage = () => ({
+    load: jest.fn(async () => ({ theme: null, privacyMode: null })),
     saveTheme: jest.fn(async () => undefined),
-    saveLanguage: jest.fn(async () => undefined),
     savePrivacyMode: jest.fn(async () => undefined),
   })
 
   async function signUpWith(preferences: { language?: LanguagePreference; deviceLocale: string } | null) {
     ;(provisionAppUser as jest.Mock).mockReset().mockResolvedValue('provisioned')
     const auth = { ...createAuth(), signUp: jest.fn(async () => ({ status: 'accepted' as const })) }
-    const storage = storageWith(preferences?.language)
+    const storage = memoryStorage()
+    const language = memoryAppLanguage({ setting: preferences?.language ?? null }).launch()
     const queryClient = new QueryClient()
     let latest!: ProductRuntimeContextValue
     const tree = (value: ReturnType<typeof session> | null) => {
@@ -1038,7 +1052,7 @@ describe('ProductRuntimeProvider sign-up language', () => {
         </QueryClientProvider>
       )
       return preferences
-        ? <SessionPreferencesProvider deviceLocale={preferences.deviceLocale} deviceTheme="light" appearance={{ setColorScheme: jest.fn() }} storage={storage}>{runtime}</SessionPreferencesProvider>
+        ? <SessionPreferencesProvider deviceLocale={preferences.deviceLocale} deviceTheme="light" appearance={{ setColorScheme: jest.fn() }} language={language} storage={storage}>{runtime}</SessionPreferencesProvider>
         : runtime
     }
     const view = await render(tree(null))
@@ -1218,7 +1232,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined)
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'invite-tok-1', undefined, undefined)
     expect(takePendingInviteToken()).toBeNull()
     expect(latest.joinScope).toBe('a'.repeat(64))
     await act(async () => { await latest.signOut() })
@@ -1243,7 +1257,7 @@ describe('ProductRuntimeProvider household invites', () => {
     )
 
     await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
-    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined, undefined)
+    expect(provisionAppUser).toHaveBeenCalledWith(expect.anything(), expect.anything(), undefined, undefined, undefined)
     await view.unmount()
     queryClient.clear()
   })

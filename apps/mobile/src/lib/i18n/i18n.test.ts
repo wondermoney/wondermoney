@@ -35,6 +35,34 @@ describe('mobile product i18n', () => {
     expect(validateFoundationResources(resources)).toBe(true)
   })
 
+  // "Bilan mensuel" and "bilan du mois" are one name to a reader, so the words for the month
+  // don't count as a difference: the email needs a noun of its own.
+  it('gives the monthly review in Reports and the monthly email different names', () => {
+    const monthly = /\b(?:monthly|mensal|do mês|mensual|del mes|mensile|del mese|mensuel|du mois)(?![\p{L}])|\bmonats/u
+    for (const [locale, { reports, notifications, settings }] of Object.entries(resources)) {
+      const title = reports.monthReview.title.split(' · ')[0].toLowerCase()
+      const review = title.replace(monthly, '').trim()
+      expect(review).not.toBe('')
+      expect(review).not.toBe(title)
+      const email = [notifications.monthlyStory.title, settings.ai.hint].filter((text) => text.toLowerCase().includes(review))
+
+      expect({ locale, email }).toEqual({ locale, email: [] })
+    }
+  })
+
+  it('sends people to Settings under the name the menu has', () => {
+    const directions = leafValues(en).filter(([, text]) => /Settings [→›>] /.test(text)).map(([key]) => key)
+    expect(directions).not.toEqual([])
+
+    for (const [locale, resource] of Object.entries(resources)) {
+      const texts = new Map(leafValues(resource))
+      const menu = resource.navigation.settings
+      const wrong = directions.filter((key) => !['→', '›', '>'].some((arrow) => texts.get(key)?.includes(`${menu} ${arrow} `)))
+
+      expect({ locale, wrong }).toEqual({ locale, wrong: [] })
+    }
+  })
+
   it('keeps every locale’s interpolation placeholders in step with English', () => {
     const reference = new Map(leafValues(en))
 
@@ -334,11 +362,47 @@ describe('mobile product i18n', () => {
     for (const resources of [en, ptPT, es, italian, fr, de]) expect(JSON.stringify(resources)).not.toMatch(/\{{3}|\}{3}(?=[^,}\]])/)
   })
 
+  // Hermes has no `Intl.PluralRules`; Node, where the tests run, has it and its `many` for a million.
+  it.each(['without', 'with'])('chooses the plural of each language, %s the platform\'s plural rules', async (rules) => {
+    const own = Intl.PluralRules
+    if (rules === 'without') Reflect.deleteProperty(Intl, 'PluralRules')
+    const one = { en: 'transaction', 'pt-PT': 'transação', es: 'transacción', it: 'transazione', fr: 'transaction', de: 'Transaktion' }
+    const other = { en: 'transactions', 'pt-PT': 'transações', es: 'transacciones', it: 'transazioni', fr: 'transactions', de: 'Transaktionen' }
+    try {
+      for (const locale of ['en', 'pt-PT', 'es', 'it', 'fr', 'de'] as const) {
+        const i18n = await initMobileI18n(locale)
+        const isOne = (count: number) => {
+          const said = i18n.t('transactions.resultCount', { count }).replace(/^[\d.,]+ /, '')
+          expect([one[locale], other[locale]]).toContain(said)
+          return said === one[locale]
+        }
+        expect([locale, ...[0, 1, 1.5, 2, 1_000_000].map(isOne)])
+          .toEqual([locale, ...(locale === 'fr' ? [true, true, true, false, false] : [false, true, false, false, false])])
+      }
+    } finally {
+      Object.assign(Intl, { PluralRules: own })
+    }
+  })
+
   it('counts recurring payments in every locale', async () => {
     for (const locale of ['en', 'pt-PT', 'es', 'it', 'fr', 'de'] as const) {
       const i18n = await initMobileI18n(locale)
       expect(i18n.t('recurring.paymentCount', { count: 3 })).toMatch(/^3 \p{L}+$/u)
       expect(i18n.t('recurring.paymentsSeen', { count: 1 })).toMatch(/^1 /)
+    }
+  })
+
+  // Hermes may have no `Intl.PluralRules`, and i18next then counts 1 alone as one.
+  it.each(['with', 'without'])('writes zero as plural in Portuguese, %s the platform\'s plural rules', async (rules) => {
+    const own = Intl.PluralRules
+    if (rules === 'without') Reflect.deleteProperty(Intl, 'PluralRules')
+    try {
+      const i18n = await initMobileI18n('pt-PT')
+      const pt = i18n.getFixedT('pt-PT')
+      const said = (count: number) => pt('transactions.resultCount', { count })
+      expect([0, 1, 2].map(said)).toEqual(['0 transações', '1 transação', '2 transações'])
+    } finally {
+      Object.assign(Intl, { PluralRules: own })
     }
   })
 

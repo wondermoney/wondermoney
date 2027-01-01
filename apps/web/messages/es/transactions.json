@@ -58,6 +58,7 @@
     "add": "Añadir etiqueta",
     "delete": "Eliminar etiqueta",
     "delete-title": "¿Eliminar “{name}”?",
+    "delete-count": "{count, plural, =0 {Ninguna de tus transacciones tiene esta etiqueta.} one {# de tus transacciones tiene esta etiqueta.} other {# de tus transacciones tienen esta etiqueta.}}",
     "delete-description": "La etiqueta se quita de todas las transacciones del hogar. Las transacciones se quedan como están."
   },
   "transactionSplit": {
@@ -177,6 +178,15 @@
       "load": "No se pudieron cargar los vínculos de reembolso."
     }
   },
+  "transactionEditRefused": {
+    "above-original": "El importe puede ser como máximo {amount}, el importe original.",
+    "loan-repayment": "Esta transacción paga un préstamo y el cambio no encaja con ese pago. Cambia antes el pago en el préstamo.",
+    "loan-repayment-other": "Esta transacción paga el préstamo de otro miembro y el cambio no encaja con ese pago. Esa persona tiene que cambiarlo antes en el préstamo.",
+    "loan-repayment-several": "Esta transacción paga varios préstamos y el cambio no encaja con los pagos. Cámbialos antes en los préstamos. Si uno es de otro miembro, solo esa persona puede cambiarlo.",
+    "linked": "Esta transacción tiene vinculado un reembolso, un pago de préstamo o un gasto compartido en su propia moneda. Desvincúlalo primero y después indica el importe cobrado.",
+    "changed": "Esta transacción se ha modificado o eliminado desde que la abriste. Ciérrala y vuelve a abrirla.",
+    "open-loan": "{count, plural, one {Abrir préstamo} other {Abrir préstamos}}"
+  },
   "ownDate": {
     "bank-date": "Fecha del banco: {date}",
     "use-bank-date": "Usar la fecha del banco",
@@ -215,6 +225,7 @@
     "activity": "Vinculada con la transacción del banco",
     "activity-date": "Habías registrado {date}",
     "links": {
+      "transfer": "otra transferencia",
       "loan_repayment": "un pago de préstamo",
       "reimbursement": "un reembolso",
       "expense_group": "un grupo de gastos",
@@ -284,6 +295,7 @@
     "delete-error": "No se pudieron eliminar las transacciones.",
     "select-page": "Seleccionar todas las filas de esta página",
     "select-row": "Seleccionar esta transacción",
+    "selected": "{count, plural, one {<strong>#</strong> seleccionada} other {<strong>#</strong> seleccionadas}}",
     "page-selected": "{count, plural, one {La # transacción de esta página está seleccionada.} other {Las # transacciones de esta página están seleccionadas.}}",
     "select-all-matching": "{count, plural, one {Seleccionar la # transacción que coincide} other {Seleccionar las # transacciones que coinciden}}",
     "all-matching-selected": "{count, plural, one {La # transacción que coincide está seleccionada} other {Las # transacciones que coinciden están seleccionadas}}",

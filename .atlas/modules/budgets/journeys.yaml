@@ -4,6 +4,7 @@ plan:
   screens:
     - budgets
     - budget-year
+    - budget-forecast
     - budget-month
   flows:
     web: plan-web
@@ -54,6 +55,23 @@ budget-change:
     - apps/web/components/budget/BudgetsTable.tsx
     - apps/web/components/budget/BudgetEditModal.tsx
     - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+budget-page-change:
+  title: Edit a budget's details and add a category from its page
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: Household budget 2, editing allowed, cancel without saving
+  screens:
+    - budget-page-details
+    - budget-category-add
+  sources:
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetAddCategorySheet.tsx
+    - apps/web/components/budget/BudgetEditModal.tsx
+    - apps/web/components/CategoryComboBoxForm.tsx
 budget-overrun:
   title: Review an overspent category in the current budget month
   fixture: overrun
@@ -78,6 +96,88 @@ budget-overrun:
     - apps/mobile/src/features/budgets/budget-overrun-review.tsx
     - apps/mobile/src/features/budgets/budget-category-editor.tsx
     - packages/shared/lib/budget-recurrence
+budget-move:
+  title: Cover an overspent monthly category from another category
+  fixture: budget-move
+  precondition: Current editable month with amounts visible and complete. Stop before saving.
+  screens: [budget-overrun, budget-move-preview]
+  flows: { web: budget-move-web }
+  sources:
+    - scripts/qa/fixtures/overrun.mjs
+    - apps/api/src/controller/budget.ts
+    - apps/api/src/validators/budget.ts
+    - packages/shared/lib/budget-recurrence
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetOverrunReview.tsx
+    - apps/web/components/budget/BudgetMove.tsx
+    - apps/web/components/budget/BudgetCategoryActionsMenu.tsx
+    - apps/web/components/budget/useBudgetMonthReview.ts
+    - apps/web/lib/api/budget/useMoveBudgetAmount.ts
+    - apps/mobile/src/features/budgets/budget-month-route.tsx
+    - apps/mobile/src/features/budgets/budget-month-screen.tsx
+    - apps/mobile/src/features/budgets/budget-overrun-review.tsx
+    - apps/mobile/src/features/budgets/budget-move.tsx
+    - apps/mobile/src/features/budgets/use-budget-review.ts
+    - apps/mobile/src/features/budgets/budgets-contract.ts
+    - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
+budget-goals:
+  title: Count savings goals in what a budget leaves to plan
+  fixture: budget-goals
+  precondition: Two household budgets, one of them chosen to count an active savings goal. Leave the setting unsaved
+  screens:
+    - budget-goals-line
+    - budget-goals-setting
+  flows:
+    web: budget-goals-web
+  sources:
+    - scripts/qa/fixtures/plan.mjs
+    - apps/api/src/services/budget/budget-goals.service.ts
+    - apps/api/src/services/goal/planned-contributions.ts
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]
+    - apps/web/components/budget/BudgetIncomeSection.tsx
+    - apps/web/components/budget/BudgetEditModal.tsx
+    - apps/web/components/budget/BudgetForecast.tsx
+    - apps/mobile/src/features/budgets/budget-income-section.tsx
+    - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+    - packages/shared/lib/budget-recurrence
+budget-adjustment:
+  title: Correct what a category that rolls over has this month
+  fixture: budget-adjustment
+  precondition: An editable month whose one category rolls over and has an adjustment. Stop before saving
+  screens: [budget-adjustment-line, budget-adjustment-edit]
+  flows: { web: budget-adjustment-web, phone: budget-adjustment-phone }
+  sources:
+    - scripts/qa/fixtures/plan.mjs
+    - apps/api/src/services/budget/budget-adjustment.ts
+    - apps/api/src/services/budget/budget-rollover.ts
+    - apps/api/src/controller/budget.ts
+    - apps/web/components/budget/AdjustmentLine.tsx
+    - apps/web/components/budget/BudgetCategoryActionsMenu.tsx
+    - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+    - apps/web/components/budget/BudgetTable.tsx
+    - apps/mobile/src/features/budgets/budget-parts.tsx
+    - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
+    - packages/shared/lib/budget-recurrence
+budget-starting-balance:
+  title: Turn rollover on with what the category already has
+  fixture: budget-starting-balance
+  precondition: An editable month whose one category doesn't roll over. Stop before saving
+  screens: [budget-starting-balance]
+  flows: { web: budget-starting-balance-web, phone: budget-starting-balance-phone }
+  sources:
+    - scripts/qa/fixtures/plan.mjs
+    - apps/api/src/services/budget/budget-adjustment.ts
+    - apps/api/src/services/budget/budget-rollover.ts
+    - apps/api/src/controller/budget.ts
+    - apps/web/components/budget/AdjustmentLine.tsx
+    - apps/web/components/budget/BudgetCategoryActionsMenu.tsx
+    - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+    - apps/web/components/budget/BudgetTable.tsx
+    - apps/mobile/src/features/budgets/budget-parts.tsx
+    - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
+    - packages/shared/lib/budget-recurrence
 native-budget:
   title: Explore native budget controls
   profiles:
@@ -95,6 +195,7 @@ native-budget:
     - apps/mobile/src/app/(app)/budgets/[budgetId]/accounts.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/categories/add.tsx
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 native-income:
   title: Add and edit a recurring budget income
   profiles:
@@ -107,3 +208,16 @@ native-income:
   sources:
     - apps/mobile/src/features/budgets
     - apps/mobile/src/app/(app)/budgets/[budgetId]/income.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+calculator-budget-review:
+  title: Review calculator amounts before saving a budget
+  profiles: [desktop, phone]
+  fixture: calculator
+  precondition: A writable household with a pending calculator proposal for monthly spending and annual income
+  screens:
+    - budget-proposal
+  sources:
+    - apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx
+    - apps/web/components/budget/CalculatorBudgetHandoffReview.tsx
+    - apps/web/lib/calculator-handoff/schema.ts
+    - apps/web/lib/calculator-handoff/budget-incomes.ts

@@ -87,6 +87,9 @@ at build time, so a page's server render and its hydration see the same dictiona
   are not otherwise changing.
 - `pt` copy is European Portuguese and addresses the reader as **tu** ("Começa grátis", "as tuas
   contas"), never "você" or the formal third person (`CONTRIBUTING.md` has the rule and examples).
+- Format numbers with the helpers in `src/lib/numberFormat.ts`: a bare `pt` is Brazil to `Intl`
+  ("1.234,5"), and ESLint refuses it. In written Portuguese text a dot never groups digits
+  ("4200 €", "18 000 €"); `src/lib/portugueseNumbers.test.ts` checks it.
 - Analytics IDs in `src/lib/gtm.ts` and `src/lib/posthog.ts` are public client keys. Secrets
   stay in the Coolify application's environment variables, never in code.
 
@@ -151,8 +154,7 @@ monthly item's commentary.
 
 - To add a document, copy a sibling in the same collection and locale, then rename it to the
   new slug (lowercase words and hyphens). A monthly edition has its own format ("Monthly
-  editions" below); none exist yet, so the build warns that the `monthly` collection is empty
-  until the first one.
+  editions" below).
 - A slug is a route and a canonical URL: keep it once published, even when it lacks accents
   (`patrimonio-liquido`). Correct the title instead.
 - `relatedTerms` and `relatedGuide` hold slugs in the same locale; the build fails on one with no
@@ -202,9 +204,9 @@ items:
       url: https://diariodarepublica.pt/dr/detalhe/decreto-lei/112-2026-...
     relatedCalculator: toolNetSalary   # optional, a route id from TOOL_ROUTE_IDS
 upcoming:                          # "Próximas datas", listed by date
-  - date: 2027-02-15
+  - date: 2027-02-28
     title: "Último dia para comunicar o agregado familiar"
-    source: { title: "Código do IRS, art. 13.º", url: https://info.portaldasfinancas.gov.pt/... }
+    source: { title: "Código do IRS, art. 58.º-A, n.º 6", url: https://info.portaldasfinancas.gov.pt/... }
     relatedCalculator: toolIrsAnnual   # optional
 ---
 ```
@@ -365,7 +367,7 @@ is refreshed by hand, on the calendar below. Run the commands from `apps/landing
 | `data/depositRates.ts` | ECB MIR deposit rates | monthly, automated | `node scripts/build-deposit-rates.mjs` |
 | `data/electricityPrices.ts` | Eurostat `nrg_pc_204` | half-yearly (new half-year around Oct and Apr), automated monthly | `node scripts/build-electricity-prices.mjs` |
 | `data/fuelPrices.ts` | DGEG daily national average prices (weekly samples) | weekly prices; refreshed monthly, automated | `node scripts/build-fuel-prices.mjs` |
-| `data/electricityOffers.ts` | ERSE price simulator export (`csvPath` in its `Settings.json`): every supplier's household electricity offer. Types in `calculators/electricityOfferTypes.ts`; loaded only with a dynamic `import()` | weekly, automated (Mondays) | `node scripts/build-electricity-offers.mjs` (`--from-file <zip>` for a saved export) |
+| `data/electricityOffers.ts` | ERSE price simulator export (`csvPath` in its `Settings.json`): every supplier's household electricity offer. Types in `calculators/electricityOfferTypes.ts`; loaded only with a dynamic `import()` | weekly, automated (Mondays) | `node scripts/build-electricity-offers.mjs` (`--from-file <zip>` for a saved export). `WITHHELD_LISTINGS` in the script leaves out a listing whose power price contradicts the supplier's contract sheet; the page names it, and says when ERSE's list has few suppliers (`SHORT_LIST_BELOW_SUPPLIERS`) |
 | `data/fuelStations/` (`index.ts` with each district's bounding box, and a JSON file per district) | DGEG station prices: the cheapest per district and municipality, and every located station's prices for the near-me search (the page loads only the districts the visitor's radius reaches and measures distances in the browser) | daily in production builds; fallback refreshed monthly, automated | `node scripts/build-fuel-stations.mjs` |
 | `data/goldPrice.ts` | NBP gold price per gram, converted with the ECB euro reference rate | daily in production builds; fallback refreshed monthly, automated | `node scripts/build-gold-price.mjs` |
 | `data/omiePrices.ts` and `public/data/omie-pt-quarter-hours.json` | OMIE's Portuguese day-ahead prices (daily `marginalpdbcpt` files), weighted by the E-REDES BTN C profile, with the E-REDES and REN loss profiles: monthly averages by period for the last 12 months, and their quarter-hours (with the profile) for the load-diagram mode | monthly (the 8th), automated, its own set | `node scripts/build-omie-prices.mjs` (`--to YYYY-MM`, `--cache <dir>`) |
@@ -384,8 +386,9 @@ is refreshed by hand, on the calendar below. Run the commands from `apps/landing
 | `data/pprTaxRules.ts` | Portal das Finanças consolidated EBF (art. 21.º) and CIRS (art. 78.º, n.º 7), Diário da República consolidated Decreto-Lei n.º 158/2002 (arts. 4.º and 6.º) | each January, and when a State Budget or a change to those laws is published | Edit by hand, update `PPR_TAX_RULES_REVIEWED`, run `pprComparison.test.ts` |
 | `data/retirementAges.ts` | The normal retirement age by year: each Portaria on the Diário da República (Decreto-Lei n.º 187/2007, art. 20.º), and INE's provisional life expectancy at 65 for the next year's projection. Read by the retirement date tool and the state pension estimate | each December: INE publishes its provisional figure in late November, the portaria for the year after next follows in December | Edit by hand: add the portaria's row, move `LATEST_LIFE_EXPECTANCY` to INE's new figure, bump `RETIREMENT_AGES_REVIEWED`, run `retirementDate.test.ts` and `statePension.test.ts` |
 | `data/isvTables.ts` | The consolidated Código do ISV on the AT's customs portal (CISV.pdf): Tabela A (art. 7.º), the diesel surcharge and the €100 minimum, the intermediate rates (art. 8.º, with Lei n.º 73-A/2025's Euro 6e-bis wording) and Tabela D (art. 11.º). Read by the ISV calculator (`isv.ts`) and its guide | each year, when the State Budget is published (late December) | Edit by hand against the new consolidated code, bump `ISV_TABLES_REVIEWED` and `ISV_TAX_YEAR`, run `isv.test.ts` and `isvGuide.test.ts` |
+| `calculators/propertyCapitalGains.ts` | The yearly Portaria with the currency devaluation coefficients (in 2026, n.º 457/2026/1 of 15 October), for the sales of that year, and CIRS arts. 10.º, 43.º to 51.º and 68.º on the Portal das Finanças and the Diário da República. A sale in a later year uses the last published coefficients and the page says so next to the result | each October, for the coefficients of that year's sales, and each January for the brackets (`ANNUAL_IRS_BRACKETS_<year>` in `payroll.ts`) and the State Budget. The rules in `CAPITAL_GAINS_RELIEF` and the reinvestment in homes to let cover sales up to 31 December 2029; a portaria can update the rent limit (Decreto-Lei n.º 97/2026, art. 2.º, n.º 3) | Edit by hand. Keep the earlier year's coefficients for its own sales, add the sale year, update `reviewed`, run `propertyCapitalGains.test.ts` and `propertyCapitalGainsGuide.test.ts` |
 | `data/applianceLabels.ts` | The EU energy label delegated regulations on EUR-Lex (the unit each label prints: 2019/2016, 2019/2014, 2019/2017, 2019/2013, 2023/2534) and the European Commission's product pages on energy-efficient-products.ec.europa.eu, which quote its Ecodesign Impact Accounting Overview Report (the typical figures the appliance cost tool starts from; the washing machine and TV ones are worked out from them, as the file shows). The price per kWh comes from `data/erseTariffs.ts` (`regulatedElectricityPrice()` in `electricityTaxes.ts`) | yearly, and when the Commission publishes a new Ecodesign Impact Accounting report or a label regulation is replaced | Edit by hand, update `APPLIANCE_LABELS_REVIEWED` (and `APPLIANCE_LABELS_YEAR` with new averages), run `applianceCost.test.ts` and `applianceCostGuide.test.ts` |
-| IMT and stamp duty (`purchaseTaxes.ts`), IMI (`propertyTax.ts`), IUC (`vehicleTax.ts`), IRS withholding and Social Security (`payroll.ts`), the annual IRS settlement (`irsAnnual.ts`), the simplified regime against organised accounting (`categoryBRegime.ts`, `CATEGORY_B_REGIME_REVIEWED`), IAS and benefits (`unemploymentBenefit.ts`, `statePension.ts`, `sickPay.ts`) | Portal das Finanças, Diário da República, Segurança Social | each January, and again when the State Budget or a Portaria changes them | Edit by hand against the official table, update the module's year and review date, run the calculator's tests |
+| IMT and stamp duty (`purchaseTaxes.ts`), IMI (`propertyTax.ts`), IUC (`vehicleTax.ts`), IRS withholding and Social Security (`payroll.ts`), the annual IRS settlement (`irsAnnual.ts`), the simplified regime against organised accounting (`categoryBRegime.ts`, `CATEGORY_B_RULES` by income year and `CATEGORY_B_REGIME_REVIEWED`), the freelancer planner (`freelancerBudget.ts`, which reads those rules and keeps the 23 % withholding rate until the order of CIRS art. 101.º n.º 14 is published), IAS and benefits (`unemploymentBenefit.ts`, `statePension.ts`, `sickPay.ts`, `familyAllowance.ts`, whose tables and sources are kept by year) | Portal das Finanças, Diário da República, Segurança Social | each January, and again when the State Budget or a Portaria changes them | Edit by hand against the official table, update the module's year and review date, run the calculator's tests |
 
 When the data changes a number a page quotes in prose, update the pages in all six locales in the
 same pull request.

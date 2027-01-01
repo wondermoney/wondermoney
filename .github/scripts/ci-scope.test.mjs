@@ -122,6 +122,28 @@ test('the database tests run in the merge queue, and on pull requests from forks
   assert.equal(scope('pull_request', { HEAD_REPOSITORY: '' }).api_db, 'true')
 })
 
+test('a new screen name alone runs no database tests, and still checks the API', (t) => {
+  const { commit, git, scope } = fixture(t)
+  const list = 'packages/shared/lib/analytics/feature-screens.ts'
+  commit(list, 'apps/mobile/src/screen.tsx', 'docs/analytics-events.md')
+  // Fails when the list moves, as the rule names its path.
+  assert.match(readFileSync(join(root, list), 'utf8'), /export const featureScreens/)
+  for (const [event, extra] of [['pull_request'], ['merge_group'], ['pull_request', { HEAD_REPOSITORY: 'someone/wondermoney' }]]) {
+    const result = scope(event, extra)
+    assert.deepEqual([result.api, result.api_unit, result.api_db], ['true', 'true', 'false'], event)
+    assert.deepEqual(filtered(result.filters), ['api', 'landing', 'mobile', 'shared', 'web'])
+  }
+  // Any other path that reaches the API brings them back, whichever comes first.
+  for (const other of ['apps/api/src/server.ts', 'packages/shared/lib/analytics/catalogue.ts', 'packages/shared/lib/zod.ts', 'pnpm-lock.yaml']) {
+    commit(list, other)
+    assert.equal(scope('merge_group').api_db, 'true', other)
+  }
+  git('mv', list, 'packages/shared/lib/analytics/screens.ts')
+  commit()
+  assert.equal(scope('merge_group').api_db, 'true')
+  assert.equal(scope('schedule').api_db, 'true')
+})
+
 test('files that another package reads run that check', (t) => {
   const { commit, scope } = fixture(t)
   commit('docs/user-journeys.md')
@@ -136,6 +158,9 @@ test('files that another package reads run that check', (t) => {
   result = scope()
   assert.deepEqual(on(result), ['web', 'lint_rest', 'test_rest', 'journeys'])
   assert.deepEqual([filtered(result.filters), filtered(result.test_filters)], [['web'], ['docs', 'web']])
+  commit('apps/api/src/database/seeders/CurrencySeeder.ts')
+  result = scope()
+  assert.deepEqual([result.api, result.mobile, ...filtered(result.filters)], ['true', 'true', 'api', 'mobile'])
 })
 
 test('Markdown that is content counts, a guide does not', (t) => {

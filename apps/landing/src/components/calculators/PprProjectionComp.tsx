@@ -9,6 +9,7 @@ import {
 import { PPR_TAX_RULES, PPR_TAX_RULES_REVIEWED, pprRedemptionRates } from "@/lib/calculators/pprComparison";
 import { createPprFormat } from "@/lib/calculators/pprFormat";
 import { useTranslations } from "@/lib/reactTranslations";
+import { numberFormatter } from "@/lib/numberFormat";
 import CalculatorInput from "./CalculatorInput";
 
 const k = (key: string) => `tools.pprComparison.projection.${key}`;
@@ -39,7 +40,7 @@ export default function PprProjectionComp({ onUse }: { onUse: () => void }) {
       suffix={name.endsWith("Pct") ? "%" : undefined}
       onChange={(value) => update(name, value)}
       error={errors.includes(name) ? t(k(name === "age" || name === "years" ? "integerError" : "error"), {
-        min: new Intl.NumberFormat(locale).format(min), max: new Intl.NumberFormat(locale).format(max),
+        min: numberFormatter(locale).format(min), max: numberFormatter(locale).format(max),
       }) : undefined}
     />;
   };

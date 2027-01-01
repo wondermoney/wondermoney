@@ -16,9 +16,9 @@ Revê vários meses de atividade, se possível. Um item recorrente é mais fáci
 1. Abre **Faturas e subscrições**.
 2. A deteção é automática quando adicionas, importas ou sincronizas transações. Na web, não precisas de iniciar uma procura manual.
 3. Em **Precisa de revisão**, verifica cada pagamento detetado: o comerciante, o valor habitual e a frequência.
-4. Escolhe **Confirmar** para o manter ou **Não recorrente** para o ignorar. **Repor** traz de volta para revisão um pagamento ignorado.
+4. Escolhe **Confirmar** para o manter ou **Não recorrente** para o ignorar. **Repor** traz de volta um pagamento ignorado, já confirmado.
 
-Um pagamento detetado com confiança elevada é listado sem esperar pela revisão; os outros ficam em **Precisa de revisão** até decidires. Na aplicação móvel, **Editar detalhes** muda o nome, o tipo, a cadência, o valor esperado e a categoria de um pagamento.
+Um pagamento detetado com confiança elevada é listado sem esperar pela revisão; os outros ficam em **Precisa de revisão** até decidires. **Editar** (**Editar detalhes** na aplicação móvel) muda o nome, o tipo, a frequência, o valor previsto e a categoria de um pagamento. Guardar um pagamento que ainda não confirmaste também o confirma, para que as deteções seguintes mantenham as tuas correções. Num agregado partilhado, um membro que só pode ver a conta do pagamento não o pode alterar. Na aplicação móvel, repor ou corrigir um pagamento só o confirma a partir da versão 1.0.31.
 
 <DocsImage
   src="/images/docs/pt/accounts-transactions/recurring-payments-detected.png"
@@ -40,7 +40,7 @@ Quando um pagamento confirmado chega com um valor diferente, **Faturas e subscri
 - Os pagamentos ainda pendentes, ou convertidos com uma taxa de câmbio estimada, não são comparados.
 - Aparece uma alteração de cada vez, a mais recente primeiro.
 
-**Ver série** mostra a conta, a frequência, o **Valor previsto** e a data do **Próximo previsto**. Não altera nada: para corrigires o valor previsto, usa **Editar detalhes** na aplicação móvel. **Ocultar alteração** esconde esta alteração no dispositivo que estás a usar. Um pagamento posterior com outra alteração volta a aparecer.
+**Ver série** mostra a conta, a frequência, o **Valor previsto** e a data do **Próximo previsto**. Não altera nada: para corrigires o valor previsto, usa **Editar** no pagamento da lista, ou **Editar detalhes** na aplicação móvel. **Ocultar alteração** esconde esta alteração no dispositivo que estás a usar. Um pagamento posterior com outra alteração volta a aparecer.
 
 ## Calendário
 
@@ -57,9 +57,9 @@ O total de um dia só aparece quando todos os pagamentos desse dia estão na mes
 
 ## Previsão
 
-A página de uma conta projeta o saldo para os próximos 30 dias: o saldo de hoje mais os pagamentos recorrentes confirmados que ainda estão por vir. O gráfico de saldo continua depois de hoje como uma linha tracejada, e o destaque do ponto mais baixo indica o saldo previsto mais baixo e o dia em que acontece.
+A página de uma conta projeta o saldo para os próximos 30 dias: o saldo de hoje mais os pagamentos recorrentes confirmados que ainda estão por vir. Na web e, a partir da versão 1.0.31, na aplicação móvel, o gráfico de saldo continua depois de hoje como uma linha tracejada quando a conta está na tua moeda principal (a aplicação também assinala o dia de hoje), e o destaque do ponto mais baixo indica o saldo previsto mais baixo e o dia em que acontece.
 
-Os pagamentos previstos aparecem também no topo da lista de transações da conta, marcados como previsões. Na web estão recolhidos: expande **Transações previstas** para veres as datas e os valores. Não são transações: não contam em relatórios, orçamentos ou totais, e nada é registado até adicionares o pagamento. Uma fatura já paga — mesmo alguns dias antes — sai da previsão, para nunca contar duas vezes. Enquanto o pagamento de uma fatura estiver pendente e o saldo da conta ainda não o incluir, a fatura continua na previsão, no dia em que era esperada ou hoje, se esse dia já passou.
+Os pagamentos previstos aparecem também no topo da lista de transações da conta, marcados como previsões. Na web estão recolhidos: expande **Transações previstas** para veres as datas e os valores. A partir da versão 1.0.31, a aplicação móvel mostra os três próximos e os do dia em que o saldo pode ficar negativo, e **Mostrar tudo** lista os restantes. Não são transações: não contam em relatórios, orçamentos ou totais, e nada é registado até adicionares o pagamento. Uma fatura já paga — mesmo alguns dias antes — sai da previsão, para nunca contar duas vezes. Enquanto o pagamento de uma fatura estiver pendente e o saldo da conta ainda não o incluir, a fatura continua na previsão, no dia em que era esperada ou hoje, se esse dia já passou.
 
 Cada conta é projetada na sua própria moeda. Numa conta com uma moeda diferente da tua, uma fatura é contada pelo valor que os pagamentos retiraram dessa conta, ou à taxa de câmbio mais recente quando nenhum pagamento o indica. Quando o agregado tem contas em mais do que uma moeda, o total aparece por moeda em vez de um único valor misturado. A previsão de uma conta privada só é visível às pessoas que veem a conta.
 

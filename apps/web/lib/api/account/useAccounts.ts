@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
+import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import type { FxStatus } from "@/lib/fx/fx-status";
@@ -6,7 +6,6 @@ import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
-import { creditCardSummariesRootKey } from "./creditCardSummariesKeys";
 
 export type SyncStaleness = "error" | "fresh" | "stale" | "very_stale";
 
@@ -563,25 +562,5 @@ export default function useAccounts<R = GetAccountsResponse>(
     queryKey: ["accounts"],
     queryFn: () => getAccounts(),
     ...options,
-  });
-}
-
-/**
- * Saves this member's account order. The order is per member, so it never changes what the
- * other household member sees. The list is refetched because the API sorts unordered accounts
- * after the placed ones by name.
- */
-export function useReorderAccounts() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (accountIds: number[]) => {
-      await api.put("/v1/account/order", { accountIds });
-    },
-    // Only the order moves: no balance, list or total changes. Home lists the cards in it too.
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
-        queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey }),
-      ]),
   });
 }

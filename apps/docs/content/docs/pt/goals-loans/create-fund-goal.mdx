@@ -63,7 +63,7 @@ Com dois ou mais objetivos de amortização de dívida, a página de objetivos m
 
 Para cada ordem vês o tempo até à quitação e o total de juros, e quanto o método avalanche poupa em juros face ao bola de neve. É só uma comparação: não escolhes uma estratégia e nada fica guardado nos objetivos.
 
-Na aplicação móvel podes criar objetivos de poupança; cria um objetivo de amortização de dívida na web. Os objetivos de dívida e a comparação de estratégias aparecem em ambas.
+Podes criar e editar os dois tipos de objetivo na web e na aplicação móvel, e ver a comparação de estratégias em ambas. Na aplicação, criar e editar objetivos de amortização de dívida funciona a partir da versão 1.0.31. Preencher uma dívida a partir de um dos teus empréstimos só é possível na web.
 
 ## Prioridade
 
@@ -75,13 +75,46 @@ O objetivo guarda um valor alvo e acompanha o progresso através da atividade do
 
 Ao atribuir dinheiro, não podes atribuir mais do que o **Disponível para atribuir**: o saldo das tuas contas abertas menos o dinheiro já atribuído a objetivos. Quando a atribuição é concluída, aparece uma mensagem de confirmação. **Mover dinheiro para fora** retira dinheiro de um objetivo. Se eliminares uma despesa paga pelo objetivo, o dinheiro volta ao objetivo.
 
-Com uma data alvo e sem objetivo de contribuição mensal, o valor necessário em cada mês é o que faltava no início do mês, dividido pelos meses que restam. O que atribuíres durante o mês conta para esse valor.
+Ao atribuir dinheiro ou movê-lo para fora, **Adicionar uma nota** permite-te dizer para que é, em até 200 caracteres. A nota aparece na atividade do objetivo, e todos no teu agregado que veem o objetivo podem lê-la. Não pode ser alterada depois. Na aplicação móvel, as notas funcionam a partir da versão 1.0.31.
+
+Com uma data alvo e sem objetivo de contribuição mensal, o valor necessário em cada mês é o que faltava no início do mês, dividido pelos meses que restam. É arredondado para cima, até à unidade mínima da moeda. O que atribuíres durante o mês conta para esse valor.
+
+A contribuição mensal, ou esse valor, também é descontada de **Por planear** num dos orçamentos do teu agregado. Vê [Objetivos no valor por planear](/pt/docs/budgets/envelope-method#objetivos-no-valor-por-planear).
+
+A página do objetivo, na web e na app móvel, diz como ele está: **Em atraso** quando atribuíste este mês menos do que o necessário, **No caminho certo** quando não, e **Financiado** quando já tem o valor alvo.
+
+### O que as categorias do orçamento já guardam
+
+O dinheiro que as categorias do teu orçamento guardaram de meses anteriores continua a fazer parte do que podes atribuir. Se o orçamento que [conta os teus objetivos](/pt/docs/budgets/envelope-method#objetivos-no-valor-por-planear) tiver categorias que [transitam o que sobra](/pt/docs/budgets/track-monthly-spending#transitar-o-que-sobra), uma linha junto a **Disponível para atribuir** diz quanto guardam. A aplicação móvel mostra a linha a partir da versão 1.0.31.
+
+- Uma categoria guarda o que transitou para este mês, com o ajuste do mês, e que ainda não foi gasto. O plano deste mês é usado primeiro: com 300 transitados e um plano de 50, guarda 300, e 250 depois de gastares 100. Uma categoria acima do orçamento conta como zero e não tira nada às outras.
+- É só informação. O dinheiro continua incluído em **Disponível para atribuir** e podes atribuí-lo todo. Se as categorias guardarem mais do que está disponível, porque outros objetivos ou um saldo mais baixo ficaram com o dinheiro, a linha diz isso.
+- O valor é convertido para a moeda do objetivo à taxa de câmbio mais recente, e sem taxa não há linha. Se alguns gastos não puderem ser convertidos, a linha diz que o valor não é exato.
+- Também não há linha quando nada está guardado ou quando nenhum orçamento conta os teus objetivos.
+
+### Objetivos noutra moeda
+
+Um objetivo mantém a moeda em que foi criado. Quando outro membro do teu agregado tem outra moeda principal, também atribui e retira dinheiro na moeda do objetivo, e pode esvaziá-lo e arquivá-lo como qualquer outro.
+
+O que podes atribuir é o teu dinheiro convertido para a moeda do objetivo à taxa de câmbio mais recente. Não é trocado dinheiro nenhum. Enquanto o objetivo tiver dinheiro, o seu valor na tua moeda principal acompanha a taxa, tal como uma conta noutra moeda. Quando retiras o dinheiro, o objetivo deixa de contar: o que tens disponível volta a ser o saldo das tuas contas, menos o que está nos teus outros objetivos.
+
+Se faltar uma taxa de câmbio de ou para a moeda do objetivo, parte ou todo o teu dinheiro não pode ser atribuído ao objetivo, e a aplicação di-lo. Podes sempre retirar dinheiro e arquivar o objetivo.
+
+### Pagar uma despesa noutra moeda
+
+Um objetivo paga na sua própria moeda. Pode pagar uma despesa quando essa é a moeda da conta de onde a despesa foi paga, ou a tua moeda principal, para a qual a despesa é convertida. Por exemplo, um objetivo em dólares pode pagar uma despesa de uma conta em dólares quando a tua moeda principal é o euro. Os outros objetivos não aparecem para essa despesa.
+
+Objetivos nas duas moedas podem pagar a mesma despesa. Cada um paga uma parte, e juntos não podem pagar mais do que o total: se um objetivo em dólares pagar metade, um objetivo em euros pode pagar a outra metade. As partes são calculadas com os dois valores guardados na despesa, sem outra taxa de câmbio.
+
+Se a despesa ainda não tiver um valor na tua moeda principal, porque falta uma taxa de câmbio, só um objetivo na moeda da conta a pode pagar. Se o valor da despesa mudar mais tarde, por exemplo quando o banco a regista, o dinheiro que já saiu de um objetivo fica igual.
 
 ### Contribuição sugerida
 
 Quando a um objetivo de poupança ainda falta dinheiro este mês, a página **Objetivos** sugere um valor, na web e na aplicação móvel. O objetivo precisa de uma data alvo ou de um objetivo de contribuição mensal, e tem de estar na tua moeda principal. Se houver vários, a sugestão é para o de maior [prioridade](/pt/docs/goals-loans/goal-priority).
 
 O valor é o menor de três, que a página mostra: **Em falta este mês**, **Em falta para o alvo** e **Disponível para atribuir**. Não há sugestão quando não há nada disponível para atribuir, quando o saldo de uma conta não pode ser convertido ou enquanto os montantes estão ocultos.
+
+Se as categorias do orçamento [já guardarem](#o-que-as-categorias-do-orçamento-já-guardam) parte desse dinheiro, a página di-lo. A sugestão fica igual.
 
 - **Rever contribuição** abre o formulário de atribuição com o valor preenchido. Podes reduzi-lo. Nada é atribuído até confirmares, e não é feita nenhuma transferência bancária.
 - **Ocultar este mês** retira a sugestão até ao próximo mês, no dispositivo que estás a usar. Atribuir o dinheiro a partir da sugestão tem o mesmo efeito.

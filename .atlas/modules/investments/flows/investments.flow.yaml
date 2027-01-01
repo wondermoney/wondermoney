@@ -12,6 +12,19 @@ steps:
   landmarks:
   - Long-term investments
 - on: app
+  do:
+  - scroll: { to: { id: portfolio-sale } }
+  screen: realized-gains
+  landmarks:
+  - id: portfolio-sale
+- on: app
+  do:
+  # A row counts as found behind the tab bar. Go to the end of the page, below the last one.
+  - scroll: { to: { id: portfolio-secondary-actions } }
+  screen: closed-positions
+  landmarks:
+  - id: portfolio-closed-position
+- on: app
   open: /portfolio/7/activity
   screen: portfolio-transactions
   landmarks:

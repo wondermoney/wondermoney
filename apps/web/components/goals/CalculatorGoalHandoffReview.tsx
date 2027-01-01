@@ -19,21 +19,20 @@ import { Label } from "@/components/ui/Label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Textarea } from "@/components/ui/textarea";
 import useAccounts from "@/lib/api/account/useAccounts";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import useCreateGoal from "@/lib/api/goals/useCreateGoal";
 import {
   type CalculatorGoalHandoffPayload,
   type CalculatorHandoffGoalPresetKey,
-  positiveHandoffAmount,
 } from "@/lib/calculator-handoff/schema";
 import {
+  formatGoalAmountInput,
   formatGoalDateInput,
   GOAL_PRIORITY_OPTIONS,
   type GoalPriority,
   parseGoalDateInput,
   parseGoalMoney,
 } from "@/lib/goals/form";
-import { formatLocaleNumberInput } from "@/lib/utils/number";
 
 /** `date` plus whole months, on the month's last day when it is shorter (31 January + 1 is 28 February). */
 function addMonths(date: Date, months: number): Date {
@@ -49,7 +48,10 @@ function addMonths(date: Date, months: number): Date {
 
 /** What a goal's amounts rest on, for the calculators whose amounts need saying: its description. */
 const GOAL_NOTES: Partial<
-  Record<CalculatorHandoffGoalPresetKey, "assumedReturnNote" | "todaysMoneyNote">
+  Record<
+    CalculatorHandoffGoalPresetKey,
+    "assumedReturnNote" | "todaysMoneyNote"
+  >
 > = {
   financial_independence: "todaysMoneyNote",
   investment_goal: "assumedReturnNote",
@@ -81,14 +83,20 @@ export function CalculatorGoalHandoffReview({
   const [name, setName] = useState(() =>
     t(`calculatorHandoff.goalPresets.${handoff.goal.presetKey}`),
   );
-  const [targetAmountText, setTargetAmountText] = useState(() =>
-    formatLocaleNumberInput(handoff.goal.targetAmount, locale),
-  );
-  const [monthlyContributionText, setMonthlyContributionText] = useState(() =>
-    handoff.goal.monthlyContributionTarget
-      ? formatLocaleNumberInput(handoff.goal.monthlyContributionTarget, locale)
-      : "",
-  );
+  // The calculator's amounts until they are edited, in the decimals of the goal's currency.
+  const [typedTargetAmount, setTargetAmountText] = useState<string>();
+  const [typedMonthlyContribution, setMonthlyContributionText] =
+    useState<string>();
+  const targetAmountText =
+    typedTargetAmount ??
+    formatGoalAmountInput(handoff.goal.targetAmount, currencyCode, locale);
+  const monthlyContributionText =
+    typedMonthlyContribution ??
+    formatGoalAmountInput(
+      handoff.goal.monthlyContributionTarget || undefined,
+      currencyCode,
+      locale,
+    );
   // A period from the calculator becomes the target date, counted from today.
   const [targetDate, setTargetDate] = useState(() =>
     handoff.goal.targetMonths
@@ -103,20 +111,24 @@ export function CalculatorGoalHandoffReview({
   const [showValidation, setShowValidation] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
 
-  const parsedTargetAmount = positiveHandoffAmount(
-    parseGoalMoney(targetAmountText, locale),
-  );
-  const parsedMonthlyContribution = positiveHandoffAmount(
-    parseGoalMoney(monthlyContributionText, locale),
-  );
+  const positiveAmount = (text: string) => {
+    const amount = parseGoalMoney(text, locale, currencyCode);
+    return amount > 0 ? amount : null;
+  };
+  const parsedTargetAmount = positiveAmount(targetAmountText);
+  const parsedMonthlyContribution = positiveAmount(monthlyContributionText);
 
   const nameError = name.trim().length > 0 ? null : t("goals.name-required");
+  const amountError = (text: string) =>
+    text.trim() && Number.isNaN(parseGoalMoney(text, locale, currencyCode))
+      ? t("invalid-amount")
+      : t("goals.amount-must-be-positive");
   const targetAmountError =
-    parsedTargetAmount !== null ? null : t("goals.amount-must-be-positive");
+    parsedTargetAmount !== null ? null : amountError(targetAmountText);
   const monthlyError =
     !monthlyContributionText.trim() || parsedMonthlyContribution !== null
       ? null
-      : t("goals.amount-must-be-positive");
+      : amountError(monthlyContributionText);
   const targetDateError =
     !targetDate || targetDate >= tomorrowIso ? null : t("invalid-date");
 
@@ -149,6 +161,7 @@ export function CalculatorGoalHandoffReview({
       await finish("goal", goalKey ? `/goals/${goalKey}` : "/goals");
       toast.success(t("goals.create-success"));
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),

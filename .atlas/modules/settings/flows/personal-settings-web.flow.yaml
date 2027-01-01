@@ -11,6 +11,7 @@ steps:
   screen: settings
   landmarks:
   - Personal information
+  - First name
 - on: app
   open: /en/settings?tab=security
   do:

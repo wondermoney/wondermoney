@@ -239,16 +239,8 @@ test("the year filter shows only that year's sales", async () => {
   assert.equal(rows[0]!.getAttribute("data-transaction-key"), "11");
 });
 
-test("the tax-review download uses only the selected 2026 sales and preserves review flags", async () => {
-  mockReport();
-  const user = userEvent.setup();
-  renderWith(<PortfolioRealizedGains portfolioId={7} />);
-  const button = screen.getByRole("button", {
-    name: "Download sales for tax review",
-  });
-  assert.ok(button.hasAttribute("disabled"));
-  await user.click(screen.getByRole("button", { name: "2026" }));
-  assert.ok(!button.hasAttribute("disabled"));
+/** Clicks the tax-review button and returns the file the estimator would read. */
+async function downloadTaxReview(user: ReturnType<typeof userEvent.setup>) {
   const createObjectURL = URL.createObjectURL;
   const revokeObjectURL = URL.revokeObjectURL;
   const blobs: Blob[] = [];
@@ -261,26 +253,62 @@ test("the tax-review download uses only the selected 2026 sales and preserves re
     .spyOn(HTMLAnchorElement.prototype, "click")
     .mockImplementation(() => {});
   try {
-    await user.click(button);
-    const file = parsePortfolioTaxReview(await readBlob(blobs[0]!));
-    assert.deepEqual(
-      file.sales.map((sale) => sale.transactionKey),
-      sales2026.map((sale) => sale.transactionKey),
-    );
-    assert.deepEqual(
-      file.sales.map((sale) => sale.proceeds),
-      sales2026.map((sale) => sale.proceeds),
-    );
-    assert.ok(
-      file.sales.every((sale) => sale.feeConversionIncomplete === false),
-    );
-    await user.click(screen.getByRole("button", { name: "2025" }));
-    assert.ok(button.hasAttribute("disabled"));
+    await user.click(taxReviewButton());
+    return parsePortfolioTaxReview(await readBlob(blobs[0]!));
   } finally {
     click.mockRestore();
     URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = revokeObjectURL;
   }
+}
+
+const taxReviewButton = () =>
+  screen.getByRole<HTMLButtonElement>("button", {
+    name: enReports["portfolio-tax-download"],
+  });
+
+test("the tax-review download uses only the sales of a covered year and preserves review flags", async () => {
+  const sales2027 = [sale({ date: "2027-01-01T00:00:00.000Z", transactionKey: 14 })];
+  mockReport((year) => {
+    const report = response(year);
+    return {
+      ...report,
+      byYear: [...report.byYear, { ...totals(sales2027), year: 2027 }],
+      disposals:
+        year === 2027
+          ? sales2027
+          : year === null
+            ? [...sales2027, ...report.disposals]
+            : report.disposals,
+    };
+  });
+  const user = userEvent.setup();
+  renderWith(<PortfolioRealizedGains portfolioId={7} />);
+  // Every year together is not one income year.
+  assert.equal(taxReviewButton().disabled, true);
+  assert.ok(screen.getByText(/Select 2026 or 2027 and download/));
+  assert.ok(screen.getByText(/Choose 2026 or 2027 with 1–500 sales/));
+
+  for (const [year, sales] of [
+    [2026, sales2026],
+    [2027, sales2027],
+  ] as const) {
+    await user.click(screen.getByRole("button", { name: String(year) }));
+    assert.equal(taxReviewButton().disabled, false);
+    assert.equal(screen.queryByText(/Choose 2026 or 2027/), null);
+    const file = await downloadTaxReview(user);
+    assert.equal(file.year, year);
+    assert.deepEqual(
+      file.sales.map((item) => [item.transactionKey, item.proceeds]),
+      sales.map((item) => [item.transactionKey, item.proceeds]),
+    );
+    assert.ok(
+      file.sales.every((item) => item.feeConversionIncomplete === false),
+    );
+  }
+
+  await user.click(screen.getByRole("button", { name: "2025" }));
+  assert.equal(taxReviewButton().disabled, true);
 });
 
 test("the CSV holds exactly the sales on screen, in the same order", async () => {

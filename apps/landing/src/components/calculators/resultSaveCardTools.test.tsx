@@ -122,7 +122,7 @@ const TOOLS: Array<[string, ComponentType<{ locale: Lang }>]> = [
   ["PropertyCapitalGainsCalculatorComp", PropertyCapitalGainsCalculatorComp],
   ["RateRevisionCalculatorComp", RateRevisionCalculatorComp],
   ["RecibosVerdesCalculatorComp", RecibosVerdesCalculatorComp],
-  ["RemuneratedAccountsComp", RemuneratedAccountsComp],
+  ["RemuneratedAccountsComp", ({ locale }) => <RemuneratedAccountsComp locale={locale} builtIn="2027-01" />],
   ["RetirementDateCalculatorComp", RetirementDateCalculatorComp],
   ["SavingsCertificatesCalculatorComp", SavingsCertificatesCalculatorComp],
   ["SavingsRateCalculatorComp", SavingsRateCalculatorComp],

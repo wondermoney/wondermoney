@@ -8,7 +8,6 @@ apps/mobile/src/app/onboarding/_layout.tsx	navigation	Stack	manual-first-entry, 
 apps/mobile/src/app/sign-in.tsx	navigation	Link	sign-in
 apps/mobile/src/app/sign-in.tsx	states	pairingNotice, passwordUpdatedNotice, signInAgainNotice	sign-in
 apps/mobile/src/app/sign-up.tsx	navigation	Link	sign-up
-apps/mobile/src/app/welcome.tsx	navigation	Redirect	sign-up
 apps/mobile/src/components/shell/top-bar.tsx	dialogs	Modal, PersonMenu	native-navigation
 apps/mobile/src/components/shell/top-bar.tsx	navigation	PersonMenu, SectionTabs	native-navigation
 apps/mobile/src/components/ui/banner.tsx	states	Banner	shared component
@@ -46,6 +45,7 @@ apps/mobile/src/features/accounts/screen-states.tsx	states	Loading, sectionLoadi
 apps/mobile/src/features/assistant-proposals/pending-changes-route.tsx	states	isLoading	native-ledger
 apps/mobile/src/features/assistant-proposals/pending-changes-screen.tsx	navigation	PageHeader	native-ledger
 apps/mobile/src/features/assistant-proposals/pending-changes-screen.tsx	states	Pending, SettingsLoading, SettingsNotice	native-ledger
+apps/mobile/src/features/assistant/assistant-screen.tsx	states	Notice, SettingsLoading, consent, failure	native-assistant
 apps/mobile/src/features/auth/auth-form-styles.tsx	navigation	Link	native-recovery, native-verification, sign-in, sign-up
 apps/mobile/src/features/auth/auth-form-styles.tsx	states	AuthNotice	native-recovery, native-verification, sign-in, sign-up
 apps/mobile/src/features/auth/connect-server-screen.tsx	states	AuthNotice	native-recovery, native-verification, sign-in, sign-up
@@ -76,9 +76,9 @@ apps/mobile/src/features/banking/simplefin-connect-screen.tsx	navigation	PageHea
 apps/mobile/src/features/banking/simplefin-connect-screen.tsx	states	SettingsNotice	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/sync-history-route.tsx	states	isNotFound	account-setup, money-settings, native-funding
 apps/mobile/src/features/banking/sync-history-screen.tsx	states	SettingsLoading	account-setup, money-settings, native-funding
-apps/mobile/src/features/budgets/budget-accounts-route.tsx	states	isLoading, isNotFound, isPending	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-accounts-screen.tsx	navigation	FormBar	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-accounts-screen.tsx	states	BudgetLoading, FormNotice	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-accounts-route.tsx	states	isLoading, isNotFound, isPending	native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-accounts-screen.tsx	navigation	FormBar	native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-accounts-screen.tsx	states	BudgetLoading, FormNotice	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-add-category-route.tsx	states	isLoading, isNotFound, isPending	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-add-category-screen.tsx	navigation	FormBar	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-add-category-screen.tsx	states	BudgetLoading, FormNotice	native-budget, native-empty, native-income, plan
@@ -92,23 +92,26 @@ apps/mobile/src/features/budgets/budget-income-route.tsx	states	isLoading, isNot
 apps/mobile/src/features/budgets/budget-income-screen.tsx	navigation	FormBar	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-income-screen.tsx	states	Notice	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budget-income-section.tsx	states	Notice	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-month-route.tsx	states	anyCategoryMutationPending, categoryPending, isLoading, isNotFound, isPending	budget-overrun, native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-month-screen.tsx	navigation	BudgetDetailHeader	budget-overrun, native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-month-screen.tsx	states	BudgetLoading, StaleBanner, categoryPending, recurrenceUnavailable	budget-overrun, native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-overrun-review.tsx	navigation	pathname	budget-overrun, native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-overrun-review.tsx	states	BudgetOverrunReview, isError	budget-overrun, native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-parts.tsx	dialogs	OptionSheet	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-parts.tsx	navigation	PageHeader	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-month-route.tsx	states	anyCategoryMutationPending, categoryPending, isLoading, isNotFound, isPending	budget-move, budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-month-screen.tsx	navigation	BudgetDetailHeader	budget-move, budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-month-screen.tsx	states	BudgetLoading, StaleBanner, categoryPending, recurrenceUnavailable	budget-move, budget-overrun, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-move.tsx	dialogs	Sheet	budget-move
+apps/mobile/src/features/budgets/budget-overrun-review.tsx	navigation	pathname	budget-move, budget-overrun, native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-overrun-review.tsx	states	BudgetOverrunReview	budget-move, budget-overrun, native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-parts.tsx	dialogs	OptionSheet	budget-adjustment, budget-starting-balance, native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-parts.tsx	navigation	PageHeader	budget-adjustment, budget-starting-balance, native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budget-sections.tsx	states	nearLimitEmpty	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-year-route.tsx	states	isLoading, isNotFound	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-year-screen.tsx	navigation	BudgetDetailHeader	native-budget, native-empty, native-income, plan
-apps/mobile/src/features/budgets/budget-year-screen.tsx	states	BudgetLoading, Notice, StaleBanner, toDateLoading	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/budget-write-access.tsx	states	BudgetLoading, isPending	role-viewer
+apps/mobile/src/features/budgets/budget-year-route.tsx	states	isLoading, isNotFound	native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-year-screen.tsx	navigation	BudgetDetailHeader	native-budget, native-empty, native-income, plan, role-viewer
+apps/mobile/src/features/budgets/budget-year-screen.tsx	states	BudgetLoading, Notice, StaleBanner, toDateLoading	native-budget, native-empty, native-income, plan, role-viewer
 apps/mobile/src/features/budgets/budgets-route.tsx	states	isLoading	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/budgets-screen.tsx	navigation	PageHeader	native-budget, native-empty, native-income, plan, recurring-review
 apps/mobile/src/features/budgets/budgets-screen.tsx	states	BudgetLoading, BudgetsEmpty, BudgetsEmptyState, StaleBanner	native-budget, native-empty, native-income, plan, recurring-review
 apps/mobile/src/features/budgets/first-budget-push-offer.tsx	states	MilestoneNotice	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/first-budget-review.tsx	dialogs	ReviewSheet, Sheet	native-budget, native-empty, native-income, plan
 apps/mobile/src/features/budgets/first-budget-review.tsx	states	setPending	native-budget, native-empty, native-income, plan
+apps/mobile/src/features/budgets/use-budget-review.ts	states	isError	budget-move, budget-overrun
 apps/mobile/src/features/categories/categories-route.tsx	states	isLoading, isPending, togglePending	money-settings, native-personal
 apps/mobile/src/features/categories/categories-screen.tsx	states	SettingsLoading, SettingsNotice, togglePending	money-settings, native-personal
 apps/mobile/src/features/categories/category-manage-route.tsx	states	forcedUnavailable, isLoading, isPending, refreshEditAfterNotFound, setForcedUnavailable, writePending	money-settings, native-personal
@@ -124,13 +127,18 @@ apps/mobile/src/features/example-data/example-portfolio.tsx	states	RowsSkeleton	
 apps/mobile/src/features/example-data/example-screen.tsx	navigation	Tabs	native-examples
 apps/mobile/src/features/example-data/example-transactions.tsx	navigation	PageHeader	native-examples
 apps/mobile/src/features/example-data/example-transactions.tsx	states	RowsSkeleton	native-examples
+apps/mobile/src/features/expense-groups/add-group-expense-screen.tsx	dialogs	Modal	split-expenses
+apps/mobile/src/features/expense-groups/add-group-expense-screen.tsx	navigation	FormBar	split-expenses
+apps/mobile/src/features/expense-groups/add-group-expense-screen.tsx	states	LoadError, isInitialFailure, isFetchingNextPage	split-expenses
 apps/mobile/src/features/expense-groups/expense-group-create-screen.tsx	navigation	FormBar	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-create-screen.tsx	states	emailInvalid	native-empty-planning, split-expenses
-apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	dialogs	AddPersonSheet, ExpenseGroupEditSheet, Sheet	native-empty-planning, split-expenses
+apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	dialogs	AddPersonSheet, ExpenseGroupEditSheet, ExpenseGroupPersonSheet, OptionSheet, Sheet	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	navigation	PageHeader	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-detail-screen.tsx	states	Loading, Notice, archivedNotice, emailInvalid, isPending, setPending	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-edit-sheet.tsx	dialogs	Sheet	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-group-edit-sheet.tsx	states	setPending	native-empty-planning, split-expenses
+apps/mobile/src/features/expense-groups/expense-group-person-sheet.tsx	dialogs	Sheet	split-expenses
+apps/mobile/src/features/expense-groups/expense-group-person-sheet.tsx	states	setPending	split-expenses
 apps/mobile/src/features/expense-groups/expense-groups-routes.tsx	states	isLoading, isPending	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-groups-screen.tsx	navigation	PageHeader	native-empty-planning, split-expenses
 apps/mobile/src/features/expense-groups/expense-groups-screen.tsx	states	Loading	native-empty-planning, split-expenses
@@ -146,12 +154,12 @@ apps/mobile/src/features/goals/debt-strategy-screen.tsx	states	Loading, Notice	g
 apps/mobile/src/features/goals/goal-contribution.tsx	dialogs	Sheet	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goal-contribution.tsx	states	GoalContribution, isError	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goal-create-route.tsx	states	isPending	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-create-screen.tsx	navigation	FormBar	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-create-screen.tsx	states	Notice, detailLoading	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-route.tsx	states	goalWritePending, isActivityLoading, isGoalPending, isLoading, isNotFound, mutationPending	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-screen.tsx	dialogs	OpenSheet, Sheet	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-screen.tsx	navigation	ObjectHeader	goal-contribution, native-empty-planning, native-finances, savings
-apps/mobile/src/features/goals/goal-detail-screen.tsx	states	Notice, activityEmpty, activityLoading, mutationPending, onSuccess, requestConfirmation, transactionExpired	goal-contribution, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-create-screen.tsx	navigation	FormBar	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-create-screen.tsx	states	Notice, detailLoading	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-route.tsx	states	goalWritePending, isActivityLoading, isGoalPending, isLoading, isNotFound, mutationPending	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-screen.tsx	dialogs	OpenSheet, Sheet	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-screen.tsx	navigation	ObjectHeader	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
+apps/mobile/src/features/goals/goal-detail-screen.tsx	states	Notice, activityEmpty, activityLoading, mutationPending, onSuccess, requestConfirmation, transactionExpired	goal-contribution, goal-tools, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goals-route.tsx	states	isGoalPending, isLoading, restorePending	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goals-screen.tsx	dialogs	Sheet	goal-contribution, native-empty-planning, native-finances, savings
 apps/mobile/src/features/goals/goals-screen.tsx	navigation	PageHeader	goal-contribution, native-empty-planning, native-finances, savings
@@ -199,21 +207,21 @@ apps/mobile/src/features/manual-assets/crypto-wallet-section.tsx	dialogs	AddAddr
 apps/mobile/src/features/manual-assets/crypto-wallet-section.tsx	states	Notice	native-empty-planning, native-finances, native-funding, property
 apps/mobile/src/features/manual-assets/valuation-screen.tsx	navigation	FormBar	native-empty-planning, native-finances, native-funding, property
 apps/mobile/src/features/manual-assets/valuation-screen.tsx	states	Notice	native-empty-planning, native-finances, native-funding, property
-apps/mobile/src/features/markets/asset-detail-route.tsx	states	isLoading, isNotFound, isPending	markets, native-history
-apps/mobile/src/features/markets/asset-detail-screen.tsx	navigation	ObjectHeader	markets, native-history
-apps/mobile/src/features/markets/asset-detail-screen.tsx	states	MarketsLoading, Notice	markets, native-history
-apps/mobile/src/features/markets/asset-price-chart.tsx	states	Notice	markets, native-history
-apps/mobile/src/features/markets/canonical-value-picker.tsx	dialogs	Sheet	markets, native-history
-apps/mobile/src/features/markets/markets-screen-parts.tsx	states	MarketsLoading	markets, native-history
-apps/mobile/src/features/markets/markets-search-screen.tsx	dialogs	OptionSheet	markets, native-history
-apps/mobile/src/features/markets/markets-search-screen.tsx	navigation	PageHeader	markets, native-history
-apps/mobile/src/features/markets/screener-screen.tsx	dialogs	CanonicalValuePicker	markets, native-history
-apps/mobile/src/features/markets/screener-screen.tsx	navigation	PageHeader	markets, native-history
-apps/mobile/src/features/markets/screener-screen.tsx	states	marketCapUnavailable, numberInvalid, priceUnavailable, rangeInvalid	markets, native-history
-apps/mobile/src/features/markets/ticker-row.tsx	states	liveQuoteUnavailable, marketDataUnavailable	markets, native-history
-apps/mobile/src/features/markets/watchlist-route.tsx	states	isLoading, isPending	markets, native-history
-apps/mobile/src/features/markets/watchlist-screen.tsx	navigation	PageHeader	markets, native-history
-apps/mobile/src/features/markets/watchlist-screen.tsx	states	MarketsLoading, Notice	markets, native-history
+apps/mobile/src/features/markets/asset-detail-route.tsx	states	isLoading, isNotFound, isPending	native-markets-off
+apps/mobile/src/features/markets/asset-detail-screen.tsx	navigation	ObjectHeader	native-markets-off
+apps/mobile/src/features/markets/asset-detail-screen.tsx	states	MarketsLoading, Notice	native-markets-off
+apps/mobile/src/features/markets/asset-price-chart.tsx	states	Notice	native-markets-off
+apps/mobile/src/features/markets/canonical-value-picker.tsx	dialogs	Sheet	native-markets-off
+apps/mobile/src/features/markets/markets-screen-parts.tsx	states	MarketsLoading	native-markets-off
+apps/mobile/src/features/markets/markets-search-screen.tsx	dialogs	OptionSheet	native-markets-off
+apps/mobile/src/features/markets/markets-search-screen.tsx	navigation	PageHeader	native-markets-off
+apps/mobile/src/features/markets/screener-screen.tsx	dialogs	CanonicalValuePicker	native-markets-off
+apps/mobile/src/features/markets/screener-screen.tsx	navigation	PageHeader	native-markets-off
+apps/mobile/src/features/markets/screener-screen.tsx	states	marketCapUnavailable, numberInvalid, priceUnavailable, rangeInvalid	native-markets-off
+apps/mobile/src/features/markets/ticker-row.tsx	states	liveQuoteUnavailable, marketDataUnavailable	native-markets-off
+apps/mobile/src/features/markets/watchlist-route.tsx	states	isLoading, isPending	native-markets-off
+apps/mobile/src/features/markets/watchlist-screen.tsx	navigation	PageHeader	native-markets-off
+apps/mobile/src/features/markets/watchlist-screen.tsx	states	MarketsLoading, Notice	native-markets-off
 apps/mobile/src/features/milestones/milestone-notice.tsx	states	MilestoneNotice, Notice	overview
 apps/mobile/src/features/more/more-screen.tsx	dialogs	FeedbackDialog	money-settings, native-navigation, overview
 apps/mobile/src/features/more/more-screen.tsx	navigation	PageHeader	money-settings, native-navigation, overview
@@ -275,9 +283,9 @@ apps/mobile/src/features/portfolios/portfolio-transaction-create-route.tsx	state
 apps/mobile/src/features/portfolios/portfolio-transaction-create-screen.tsx	navigation	FormBar	investments, native-empty, native-portfolio
 apps/mobile/src/features/portfolios/portfolio-transaction-create-screen.tsx	states	Notice, holdingsUnavailable, isInvalid, isUnavailable	investments, native-empty, native-portfolio
 apps/mobile/src/features/portfolios/portfolios-route.tsx	states	isInitialLoading	investments, native-empty, native-portfolio
-apps/mobile/src/features/portfolios/portfolios-screen.tsx	dialogs	OptionSheet	investments, native-empty, native-portfolio
-apps/mobile/src/features/portfolios/portfolios-screen.tsx	navigation	PageHeader	investments, native-empty, native-portfolio
-apps/mobile/src/features/portfolios/portfolios-screen.tsx	states	PortfolioLoading	investments, native-empty, native-portfolio
+apps/mobile/src/features/portfolios/portfolios-screen.tsx	dialogs	OptionSheet	investments, native-empty, native-portfolio, upcoming-dividends
+apps/mobile/src/features/portfolios/portfolios-screen.tsx	navigation	PageHeader	investments, native-empty, native-portfolio, upcoming-dividends
+apps/mobile/src/features/portfolios/portfolios-screen.tsx	states	PortfolioLoading	investments, native-empty, native-portfolio, upcoming-dividends
 apps/mobile/src/features/portfolios/redemption-amount.tsx	states	isInvalid, isPending	investments, native-empty, native-portfolio
 apps/mobile/src/features/preferences/ai-hidden-section.tsx	states	SettingsNotice, isLoading	customize, personal-settings
 apps/mobile/src/features/preferences/customize-home-route.tsx	states	isLoading	customize, personal-settings
@@ -285,11 +293,11 @@ apps/mobile/src/features/preferences/customize-home-screen.tsx	navigation	PageHe
 apps/mobile/src/features/preferences/customize-home-screen.tsx	states	SettingsNotice, isLoading	customize, personal-settings
 apps/mobile/src/features/preferences/preview-features-section.tsx	states	SettingsNotice, isLoading	customize, personal-settings
 apps/mobile/src/features/preferences/privacy-screen.tsx	states	SettingsNotice	customize, personal-settings
-apps/mobile/src/features/recurring/recurring-month-calendar.tsx	states	calendarLoading, calendarUnavailable	ledger, recurring-change, recurring-review
-apps/mobile/src/features/recurring/recurring-route.tsx	states	agendaLoading, agendaUnavailable, categoriesUnavailable, demoReadOnly, isLoading, isPending, itemsLoading, itemsUnavailable, setDemoReadOnly, summaryLoading, summaryUnavailable	ledger, recurring-change, recurring-review
-apps/mobile/src/features/recurring/recurring-screen.tsx	dialogs	Dialog, Sheet	ledger, recurring-change, recurring-review
-apps/mobile/src/features/recurring/recurring-screen.tsx	navigation	FormBar, PageHeader	ledger, recurring-change, recurring-review
-apps/mobile/src/features/recurring/recurring-screen.tsx	states	EmptyState, Notice, agendaLoading, agendaUnavailable, categoriesUnavailable, currencyUnavailable, demoReadOnly, itemsLoading, itemsUnavailable, summaryLoading, summaryUnavailable, upcomingEmpty	ledger, recurring-change, recurring-review
+apps/mobile/src/features/recurring/recurring-month-calendar.tsx	states	calendarLoading, calendarUnavailable	ledger, recurring-change, recurring-correct, recurring-review
+apps/mobile/src/features/recurring/recurring-route.tsx	states	agendaLoading, agendaUnavailable, categoriesUnavailable, demoReadOnly, isLoading, isPending, itemsLoading, itemsUnavailable, setDemoReadOnly, summaryLoading, summaryUnavailable	ledger, recurring-change, recurring-correct, recurring-review
+apps/mobile/src/features/recurring/recurring-screen.tsx	dialogs	Dialog, Sheet	ledger, recurring-change, recurring-correct, recurring-review
+apps/mobile/src/features/recurring/recurring-screen.tsx	navigation	FormBar, PageHeader	ledger, recurring-change, recurring-correct, recurring-review
+apps/mobile/src/features/recurring/recurring-screen.tsx	states	EmptyState, Notice, agendaLoading, agendaUnavailable, categoriesUnavailable, currencyUnavailable, demoReadOnly, itemsLoading, itemsUnavailable, summaryLoading, summaryUnavailable, upcomingEmpty	ledger, recurring-change, recurring-correct, recurring-review
 apps/mobile/src/features/reports/budget-vs-actual-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/budget-vs-actual-screen.tsx	states	ReportEmptyState, ReportSectionLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/cashflow-report-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
@@ -316,24 +324,27 @@ apps/mobile/src/features/reports/sankey-report-screen.tsx	states	ReportEmptyStat
 apps/mobile/src/features/reports/spending-by-category-report-route.tsx	states	isLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/reports/spending-by-category-report-screen.tsx	states	ReportEmptyState, ReportSectionLoading	native-empty-planning, native-report-options, net-worth-history-detail, report-filters, report-months-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/mobile/src/features/root/root-router.tsx	navigation	Stack	native-errors
-apps/mobile/src/features/rules/rule-apply-offer.tsx	dialogs	Sheet	money-settings
-apps/mobile/src/features/rules/rule-apply-offer.tsx	states	isPending, isSuccess	money-settings
-apps/mobile/src/features/rules/rule-editor-sheet.tsx	dialogs	Sheet	money-settings
-apps/mobile/src/features/rules/rule-editor-sheet.tsx	states	Notice, isPending	money-settings
-apps/mobile/src/features/rules/rule-preset-offer.tsx	dialogs	RulePresetSheet, Sheet	money-settings
-apps/mobile/src/features/rules/rule-preset-offer.tsx	states	SettingsNotice, householdReadOnly, isPending, isSuccess, onSuccess	money-settings
-apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	dialogs	Sheet	money-settings
-apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	states	isPending	money-settings
-apps/mobile/src/features/rules/rules-route.tsx	dialogs	RuleEditorSheet	money-settings
-apps/mobile/src/features/rules/rules-route.tsx	states	householdReadOnly, isLoading, isPending	money-settings
-apps/mobile/src/features/rules/rules-screen.tsx	dialogs	OptionSheet	money-settings
-apps/mobile/src/features/rules/rules-screen.tsx	states	SettingsLoading, SettingsNotice	money-settings
+apps/mobile/src/features/rules/rule-apply-offer.tsx	dialogs	RuleApplySheet, Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-apply-offer.tsx	states	isError, isFetching, isSuccess	money-settings, native-rules
+apps/mobile/src/features/rules/rule-editor-sheet.tsx	dialogs	Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-editor-sheet.tsx	states	Notice, isFetching, isPending	money-settings, native-rules
+apps/mobile/src/features/rules/rule-preset-offer.tsx	dialogs	RulePresetSheet, Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-preset-offer.tsx	states	SettingsNotice, householdReadOnly, isPending, isSuccess, onSuccess	money-settings, native-rules
+apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	dialogs	Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rule-suggestion-prompt.tsx	states	isPending	money-settings, native-rules
+apps/mobile/src/features/rules/rule-values-row.tsx	dialogs	Sheet	money-settings, native-rules
+apps/mobile/src/features/rules/rules-route.tsx	dialogs	RuleApplySheet, RuleEditorSheet	money-settings, native-rules
+apps/mobile/src/features/rules/rules-route.tsx	states	householdReadOnly, isLoading, isPending	money-settings, native-rules
+apps/mobile/src/features/rules/rules-screen.tsx	dialogs	OptionSheet	money-settings, native-rules
+apps/mobile/src/features/rules/rules-screen.tsx	states	SettingsLoading, SettingsNotice	money-settings, native-rules
 apps/mobile/src/features/security/app-lock-gate.tsx	states	setPending	personal-settings
 apps/mobile/src/features/security/data-export-section.tsx	states	SettingsNotice, setConfirmation	personal-settings
+apps/mobile/src/features/security/delete-account-section.tsx	states	SettingsNotice	personal-settings
 apps/mobile/src/features/security/mfa-security-section.tsx	states	demoReadOnly, statusUnavailable	personal-settings
 apps/mobile/src/features/security/passkeys-section.tsx	states	PasskeysNotice, SettingsNotice, shownNotice	personal-settings
-apps/mobile/src/features/security/security-route.tsx	states	PasskeysNotice, Success, appLockPending, isLoading, isPending, passkeyNotice, setAppLockPending, setPasskeyNotice	personal-settings
-apps/mobile/src/features/security/security-screen.tsx	states	SettingsNotice	personal-settings
+apps/mobile/src/features/security/security-route.tsx	states	PasskeysNotice, appLockPending, isLoading, isPending, passkeyNotice, setAppLockPending, setPasskeyNotice	personal-settings
+apps/mobile/src/features/security/use-account-deletion.ts	states	isLoading, isPending	personal-settings
+apps/mobile/src/features/security/use-data-export-section.ts	states	isPending	personal-settings
 apps/mobile/src/features/self/profile-edit-route.tsx	states	SelfLoading, isLoading, isNotFound, isPending	native-personal, personal-settings
 apps/mobile/src/features/self/profile-edit-screen.tsx	navigation	FormBar	native-personal, personal-settings
 apps/mobile/src/features/self/profile-edit-screen.tsx	states	FormNotice	native-personal, personal-settings
@@ -342,6 +353,10 @@ apps/mobile/src/features/self/profile-screen.tsx	states	SelfLoading, SelfStaleBa
 apps/mobile/src/features/self/self-screen-parts.tsx	states	SelfLoading, SelfStaleBanner, SettingsLoading, SettingsNotice, staleBanner	native-personal, personal-settings
 apps/mobile/src/features/tags/tag-picker-sheet.tsx	dialogs	Sheet	shared component
 apps/mobile/src/features/tags/tag-picker-sheet.tsx	states	FormNotice	shared component
+apps/mobile/src/features/tags/tag-form-sheet.tsx	dialogs	Sheet	native-tags
+apps/mobile/src/features/tags/tags-route.tsx	states	isPending, isRefreshFailure	native-tags
+apps/mobile/src/features/tags/tags-screen.tsx	dialogs	TagFormSheet	native-tags
+apps/mobile/src/features/tags/tags-screen.tsx	states	SettingsLoading, SettingsNotice	native-tags
 apps/mobile/src/features/transactions/form-field.tsx	states	FormNotice	ledger, native-edit, native-finances, native-ledger
 apps/mobile/src/features/transactions/manual-transaction-route.tsx	states	isLoading, isPending	ledger, native-edit, native-finances, native-ledger
 apps/mobile/src/features/transactions/manual-transaction-screen.tsx	dialogs	TagPickerSheet	ledger, native-edit, native-finances, native-ledger, record-payment
@@ -378,9 +393,9 @@ apps/mobile/src/features/transactions/transactions-screen.tsx	dialogs	OptionShee
 apps/mobile/src/features/transactions/transactions-screen.tsx	navigation	PageHeader	ledger, native-edit, native-finances, native-ledger
 apps/mobile/src/features/transactions/transactions-screen.tsx	states	DeleteConfirmation, FormNotice, Loading, accountUnavailable, amountAndCurrencyUnavailable, amountInvalid, amountUnavailable, categoriesLoading, currencyUnavailable, customRangeInvalid, deleteNotice, deleteRowPending, editAmountInvalid, mutationPending, setConfirmation, setDeleteNotice, setDeleteRowPending, setSpentByPending, setTagNotice, setTransferPending, spentByPending, tagNotice, transferPending, unlinkPending	ledger, native-edit, native-finances, native-ledger
 apps/web/app/FeatureScreenView.tsx	states	sessionPending	overview, return-review
-apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	dialogs	AccountTransactionAddModal, AccountTransactionImportModal, ImportTransactionsMenu	forecast-shortfall, unavailable-account
-apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	navigation	ImportTransactionsMenu, Link, ObjectHeader, Tabs	forecast-shortfall, unavailable-account
-apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	states	AccountBankUnavailable, PageLeadSkeleton, RowsSkeleton, Skeleton, UnconvertedAmountsNotice, isLoading, isSuccess	forecast-shortfall, unavailable-account
+apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	dialogs	AccountEditSheet, AccountRecalculateDialog, AccountTransactionAddModal, AccountTransactionImportModal, PageActionsMenu	account-page-change, forecast-shortfall, unavailable-account
+apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	navigation	Link, ObjectHeader, PageActionsMenu, Tabs	account-page-change, forecast-shortfall, unavailable-account
+apps/web/app/[locale]/(full-layout)/accounts/[accountId]/account-client.tsx	states	AccountBankUnavailable, PageLeadSkeleton, RowsSkeleton, Skeleton, UnconvertedAmountsNotice, isLoading, isSuccess	account-page-change, forecast-shortfall, unavailable-account
 apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/account-transactions-client.tsx	dialogs	AccountTransactionAddModal, AccountTransactionImportModal, ImportTransactionsMenu	cash-accounts
 apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/account-transactions-client.tsx	navigation	ImportTransactionsMenu, PageHeader	cash-accounts
 apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/account-transactions-client.tsx	states	Empty, isLoading, showTransactionsEmptyState	cash-accounts
@@ -408,13 +423,14 @@ apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	dialogs	CryptoWalle
 apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	navigation	PageActionsMenu, PageHeader	empty-planning, property
 apps/web/app/[locale]/(full-layout)/assets/assets-client.tsx	states	AssetsSkeleton, isPending	empty-planning, property
 apps/web/app/[locale]/(full-layout)/assets/loading.tsx	states	Loading, PageLeadSkeleton, RowsSkeleton, Skeleton	empty-planning, property
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	states	FirstBudgetNotice, MilestoneNotice, UnconvertedAmountsNotice	budget-overrun
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, BudgetAccountSelectModal	shared component
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	navigation	Link, Tabs	shared component
-apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	states	BankAccountSyncStatusBanner, BankConnectionResultNotice, isLoading, onSuccess	shared component
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	dialogs	BudgetAddCategorySheet	budget-move, budget-overrun, budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx	states	FirstBudgetNotice, MilestoneNotice, UnconvertedAmountsNotice	budget-move, budget-overrun, budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	dialogs	AccountAddOfflineModal, AccountAddSyncModal, BudgetAccountSelectModal, BudgetEditModal, PageActionsMenu	budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	navigation	Link, Tabs	budget-page-change, role-viewer
+apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/layout.tsx	states	BankAccountSyncStatusBanner, BankConnectionResultNotice, isLoading, onSuccess	budget-page-change, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/create-budget-empty-button.tsx	states	BudgetsEmptyState	budget-change, empty-household, plan, privacy-persistence, recurring-review
 apps/web/app/[locale]/(full-layout)/budgets/error.tsx	states	AppErrorState	budget-change, empty-household, plan, privacy-persistence, recurring-review
-apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	states	CalculatorHandoffEmptyState	guardrails
+apps/web/app/[locale]/(full-layout)/budgets/from-calculator/page.tsx	states	CalculatorHandoffEmptyState	guardrails, role-viewer
 apps/web/app/[locale]/(full-layout)/budgets/loading.tsx	states	Loading, PageLeadSkeleton, RowsSkeleton, Skeleton	budget-change, empty-household, plan, privacy-persistence, recurring-review
 apps/web/app/[locale]/(full-layout)/budgets/page.tsx	navigation	PageHeader	empty-household, plan, privacy-persistence
 apps/web/app/[locale]/(full-layout)/budgets/page.tsx	states	FirstBudgetNotice, MilestoneNotice	empty-household, plan, privacy-persistence
@@ -529,7 +545,6 @@ apps/web/components/account/AccountsEmptyStateV2.tsx	navigation	PageHeader	accou
 apps/web/components/account/AccountsEmptyStateV2.tsx	states	handleOfflineAccountSuccess, onSuccess	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, role-viewer, setup-options
 apps/web/components/account/AccountsList.tsx	dialogs	AccountDeleteModal, AccountEditSheet, AccountRecalculateDialog, DropdownMenu, InspectorDrawer	account-change, account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/AccountsList.tsx	navigation	DropdownMenu	account-change, account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
-apps/web/components/account/AccountsList.tsx	states	isPending	account-change, account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/AccountsTransactionsEmptyState.tsx	navigation	PageHeader	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/AccountsTransactionsEmptyState.tsx	states	AccountsTransactionsEmptyState	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
 apps/web/components/account/BankAccountSyncStatusBanner.tsx	states	BankAccountSyncStatusBanner	account-setup, card-plan, cash-accounts, categorize, create-account, edit-payment, empty-household, first-expense, imports, ledger, privacy-persistence, role-manager, role-member, setup-options
@@ -627,13 +642,14 @@ apps/web/components/auth/SignupRegistration.tsx	navigation	Link	access-guards, a
 apps/web/components/auth/SignupWelcome.tsx	navigation	Link	access-guards, auth-challenge, auth-recovery, sign-in, sign-up
 apps/web/components/banking/ExistingAccountOffers.tsx	states	setPending	account-setup, integrations, money-settings
 apps/web/components/banking/ReconnectCardQuestions.tsx	states	Pending, setPending	account-setup, integrations, money-settings
-apps/web/components/budget/BudgetAccountSelectModal.tsx	dialogs	DrawerDialog	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetAccountSelectModal.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetAccountSelectModal.tsx	states	OpenBankingNotice	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetCategoryEditSheet.tsx	dialogs	Sheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetCategoryEditSheet.tsx	navigation	SheetHeader	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetAccountSelectModal.tsx	dialogs	DrawerDialog	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetAccountSelectModal.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetAccountSelectModal.tsx	states	OpenBankingNotice	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetAddCategorySheet.tsx	dialogs	Sheet	budget-page-change
+apps/web/components/budget/BudgetCategoryActionsMenu.tsx	dialogs	BudgetCategoryEditSheet, DropdownMenu	budget-adjustment, budget-move, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryActionsMenu.tsx	navigation	DropdownMenu	budget-adjustment, budget-move, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryEditSheet.tsx	dialogs	AlertDialog, Sheet	budget-adjustment, budget-overrun, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetCategoryEditSheet.tsx	navigation	AlertDialogHeader, SheetHeader	budget-adjustment, budget-overrun, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetDeleteModal.tsx	dialogs	AlertDialog	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetDeleteModal.tsx	navigation	AlertDialogHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetDeleteModal.tsx	states	setPending	budget-planning, empty-household, plan, privacy-persistence
@@ -642,18 +658,19 @@ apps/web/components/budget/BudgetEditModal.tsx	navigation	SheetHeader	budget-cha
 apps/web/components/budget/BudgetEditModal.tsx	states	useRateLimitToast	budget-change, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetForecast.tsx	navigation	TableHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetForecast.tsx	states	RowsSkeleton, isPending	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetIncomeSection.tsx	dialogs	AlertDialog, IncomeNewEditDialog, TriangleAlert	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetIncomeSection.tsx	navigation	AlertDialogHeader	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetIncomeSection.tsx	states	isPending, useRateLimitToast	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetOverrunReview.tsx	dialogs	BudgetCategoryEditSheet	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetOverrunReview.tsx	states	BudgetOverrunReview	budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetIncomeSection.tsx	dialogs	AlertDialog, IncomeNewEditDialog, TriangleAlert	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetIncomeSection.tsx	navigation	AlertDialogHeader	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetIncomeSection.tsx	states	isPending, useRateLimitToast	budget-planning, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetMove.tsx	dialogs	Sheet	budget-move
+apps/web/components/budget/BudgetOverrunReview.tsx	dialogs	BudgetCategoryEditSheet	budget-move, budget-overrun, budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetOverrunReview.tsx	states	BudgetOverrunReview	budget-move, budget-overrun, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetOverviewTable.tsx	navigation	TableHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetPieChart.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetSuggestionsCard.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetSuggestionsCard.tsx	states	isLoading	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetTable.tsx	dialogs	BudgetCategoryActionsMenu, TriangleAlert	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetTable.tsx	navigation	BudgetCategoryActionsMenu	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/BudgetTable.tsx	states	onSuccess, useRateLimitToast	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/BudgetTable.tsx	dialogs	BudgetCategoryActionsMenu, TriangleAlert	budget-adjustment, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetTable.tsx	navigation	BudgetCategoryActionsMenu	budget-adjustment, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence, role-viewer
+apps/web/components/budget/BudgetTable.tsx	states	onSuccess, useRateLimitToast	budget-adjustment, budget-planning, budget-starting-balance, empty-household, plan, privacy-persistence, role-viewer
 apps/web/components/budget/BudgetTableNew.tsx	states	isLoading, onSuccess, useRateLimitToast	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetsEmptyState.tsx	navigation	PageHeader	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetsEmptyState.tsx	states	BudgetsEmptyState	budget-planning, empty-household, plan, privacy-persistence
@@ -661,12 +678,13 @@ apps/web/components/budget/BudgetsNearLimit.tsx	navigation	Link	budget-planning,
 apps/web/components/budget/BudgetsTable.tsx	dialogs	BudgetDeleteModal, BudgetEditModal, DropdownMenu	budget-change, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetsTable.tsx	navigation	DropdownMenu	budget-change, budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/BudgetsTable.tsx	states	Empty	budget-change, budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	navigation	PageHeader	budget-planning, empty-household, plan, privacy-persistence
-apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	states	amountInvalid, isLoading, isPending	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	navigation	PageHeader	budget-planning, calculator-budget-review, empty-household, plan, privacy-persistence
+apps/web/components/budget/CalculatorBudgetHandoffReview.tsx	states	invalid-amount, isLoading, isPending	budget-planning, calculator-budget-review, empty-household, plan, privacy-persistence
 apps/web/components/budget/IncomeNewEditDialog.tsx	dialogs	DrawerDialog	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/RecurringReviewLink.tsx	navigation	Link	budget-planning, empty-household, plan, privacy-persistence, recurring-review
 apps/web/components/budget/WizardAddCategoryForm.tsx	dialogs	CategoryIconPicker, HexColorPicker, Popover	budget-planning, empty-household, plan, privacy-persistence
 apps/web/components/budget/WizardAddCategoryForm.tsx	navigation	CardHeader	budget-planning, empty-household, plan, privacy-persistence
+apps/web/components/budget/useBudgetMonthReview.ts	states	isError	budget-move, budget-overrun
 apps/web/components/calculator-handoff/CalculatorAccountBridge.tsx	navigation	PageHeader	guardrails
 apps/web/components/calculator-handoff/CalculatorAccountBridge.tsx	states	isPending, isSuccess	guardrails
 apps/web/components/calculator-handoff/CalculatorHandoffEmptyState.tsx	navigation	Link, PageHeader	guardrails
@@ -871,7 +889,7 @@ apps/web/components/portfolio/HoldingValuationMetrics.tsx	states	isLoading	creat
 apps/web/components/portfolio/PortfolioAllocationEmptyState.tsx	states	PortfolioAllocationEmptyState	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioBenchmarkChart.tsx	states	PortfolioHistoryCurrencyNotice, Skeleton, isLoading	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioBreakdown.tsx	navigation	Link	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
-apps/web/components/portfolio/PortfolioCalendar.tsx	states	RowsSkeleton, isLoading	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
+apps/web/components/portfolio/PortfolioCalendar.tsx	states	RowsSkeleton, isLoading	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade, upcoming-dividends
 apps/web/components/portfolio/PortfolioCreateDialog.tsx	dialogs	DrawerDialog	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioCreateDialog.tsx	states	useRateLimitToast	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
 apps/web/components/portfolio/PortfolioDashboardSummary.tsx	states	FeeConversionNotice, UnconvertedAmountsNotice	create-portfolio, empty-household, first-investment, imports, investments, privacy-persistence, trade
@@ -924,12 +942,13 @@ apps/web/components/portfolio/import-session/PortfolioImportTerminalStep.tsx	dia
 apps/web/components/recurring/RecurringChargeReviews.tsx	dialogs	DrawerDialog	ledger, privacy-persistence, recurring-change
 apps/web/components/recurring/RecurringChargeReviews.tsx	states	RecurringChargeReviews	ledger, privacy-persistence, recurring-change
 apps/web/components/recurring/RecurringDetectionEmptyState.tsx	states	RecurringDetectionEmptyState, RecurringNoAccountsEmptyState, upcomingEmpty	ledger, privacy-persistence
-apps/web/components/recurring/RecurringItemsTable.tsx	states	isItemPending	ledger, privacy-persistence
+apps/web/components/recurring/RecurringEditSheet.tsx	dialogs	Sheet	ledger, privacy-persistence, recurring-correct
+apps/web/components/recurring/RecurringItemsTable.tsx	states	isItemPending	ledger, privacy-persistence, recurring-correct
 apps/web/components/recurring/RecurringLead.tsx	states	currencyUnavailable	ledger, privacy-persistence
 apps/web/components/recurring/RecurringMonthCalendar.tsx	states	isLoading	ledger, privacy-persistence
 apps/web/components/recurring/RecurringNoAccountsEmptyState.tsx	dialogs	Popover	ledger, privacy-persistence
 apps/web/components/recurring/RecurringNoAccountsEmptyState.tsx	states	RecurringNoAccountsEmptyState	ledger, privacy-persistence
-apps/web/components/recurring/RecurringReviewQueue.tsx	states	isItemPending	ledger, privacy-persistence
+apps/web/components/recurring/RecurringReviewQueue.tsx	states	isItemPending	ledger, privacy-persistence, recurring-correct
 apps/web/components/reports/MonthReview.tsx	states	MonthlyReview, isError	empty-planning, monthly-review, net-worth-history-detail, privacy-persistence, report-filters, report-months-detail, report-normal-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/web/components/reports/export/ExportCsvButton.tsx	states	isPending, onSuccess	empty-planning, net-worth-history-detail, privacy-persistence, report-filters, report-months-detail, report-normal-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
 apps/web/components/reports/filters/MerchantMultiSelect.tsx	states	isLoading, merchantsUnavailable	empty-planning, net-worth-history-detail, privacy-persistence, report-filters, report-months-detail, report-normal-detail, report-plan-detail, report-portfolio-detail, report-sankey-detail, report-sections, report-spending-detail
@@ -1048,13 +1067,8 @@ apps/web/components/ui/PageLead.tsx	states	PageLeadSkeleton, Skeleton	shared com
 apps/web/components/ui/PageSkeleton.tsx	states	Loading, PageHeaderSkeleton, Skeleton, TableSkeleton	shared component
 apps/web/components/ui/RuledSection.tsx	states	RowsSkeleton, SectionEmpty, Skeleton	shared component
 apps/web/components/ui/Table/Cell/TableCellEditable.tsx	states	isLoading	shared component
-apps/web/components/ui/Table/ColumnHeader.tsx	dialogs	DropdownMenu	shared component
-apps/web/components/ui/Table/ColumnHeader.tsx	navigation	DropdownMenu	shared component
-apps/web/components/ui/Table/ColumnToggle.tsx	dialogs	DropdownMenu	shared component
-apps/web/components/ui/Table/ColumnToggle.tsx	navigation	DropdownMenu	shared component
 apps/web/components/ui/Table/EmptyState.tsx	states	TableEmptyState	shared component
-apps/web/components/ui/Table/Table.tsx	dialogs	DropdownMenu	shared component
-apps/web/components/ui/Table/Table.tsx	navigation	DropdownMenu, TableHeader	shared component
+apps/web/components/ui/Table/Table.tsx	navigation	TableHeader	shared component
 apps/web/components/ui/Table/Table.tsx	states	EmptyState, TableEmptyState	shared component
 apps/web/components/ui/UnconvertedAmountsNotice.tsx	states	UnconvertedAmountsNotice	shared component
 apps/web/components/ui/UnconvertedTotalWarning.tsx	dialogs	Popover, TriangleAlert	shared component

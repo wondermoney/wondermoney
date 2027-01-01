@@ -2,6 +2,7 @@ import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
 import { roundedUnits } from '@wondermoney/shared/decimal'
 
 import type { TransactionFilters } from '@/features/transactions/transactions-contract'
+import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
 
 import type { InstallmentDto } from './installments-contract'
@@ -50,6 +51,8 @@ export type LinkableRow = Readonly<{
   installment?: unknown
   description?: string | null
   transactionMerchantKey?: { name?: string | null } | null
+  transactionTypeKey?: { name?: string | null } | null
+  transferDestination?: TransactionViewModel['transferDestination']
 }>
 
 /** A bank correction limits the amount that can still pay an installment. */
@@ -69,7 +72,10 @@ export const isLinkableRow = (row: LinkableRow): boolean => {
 
 export type LinkCandidate = Readonly<{
   transactionKey: number
-  title: string
+  /** Its merchant or description, and what `transactionTitle` names a transfer with neither from. */
+  title: string | null
+  type?: string | null
+  transferDestination?: TransactionViewModel['transferDestination']
   /** `YYYY-MM-DD`. */
   day: string
   /** The transaction's magnitude, for comparison with the scheduled amount. */
@@ -104,7 +110,9 @@ export function linkCandidates(
       const day = localCalendarDay(row.transactionDate)
       return {
         transactionKey: row.transactionKey,
-        title: row.transactionMerchantKey?.name?.trim() || row.description?.trim() || '—',
+        title: row.transactionMerchantKey?.name?.trim() || row.description?.trim() || null,
+        type: row.transactionTypeKey?.name,
+        transferDestination: row.transferDestination,
         day,
         amount: amountUnits / scale,
         isPositive: amount > 0,

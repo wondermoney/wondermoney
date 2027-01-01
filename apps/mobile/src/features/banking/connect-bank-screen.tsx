@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
+import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -132,7 +133,7 @@ export function ConnectBankScreen({ measureInactive = false, onboardingVersion, 
           ) : null}
 
           {state.status === 'loaded' ? (
-            <TextInput
+            <BoxedInput
               accessibilityLabel={t('banking.connect.searchLabel')}
               placeholder={t('banking.connect.searchLabel')}
               placeholderTextColor={palette.mutedForeground}

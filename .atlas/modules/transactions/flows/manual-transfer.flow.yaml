@@ -1,0 +1,16 @@
+name: manual-transfer
+title: Offer an incoming transfer before saving
+steps:
+  - on: app
+    # The current account, where the newest mortgage payment is near the top on any day.
+    # Payment numbers move on the 1st of a month.
+    open: /accounts/7/transactions
+    do:
+      - wait: { for: Actions for Pag Empréstimo Hipoteca, timeout: 30000 }
+      - tap: Actions for Pag Empréstimo Hipoteca
+      - tap: Mark as transfer
+      - wait: { for: Where did this money go? }
+      - tap: Emergency Fund
+      - wait: { for: Add the incoming transaction }
+    screen: manual-transfer-choice
+    landmarks: [Add the incoming transaction, Continue]

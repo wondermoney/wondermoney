@@ -16,8 +16,10 @@ import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import useBankConnections, {
   simplefinConnections,
 } from "@/lib/api/banking/useBankConnections";
+import { useFeature } from "@/lib/api/instance/useInstance";
 import useRequisitions from "@/lib/api/user/useRequisitions";
 import { useUser } from "@/lib/auth/user-context";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 import { Heading, Text } from "../../ui/Typography";
 import ConnectionsTable from "./ConnectionsTable";
@@ -30,6 +32,13 @@ import SimplefinConnectionsTable from "./SimplefinConnectionsTable";
 export default function Connections() {
   const t = useTranslations();
   const user = useUser();
+  // A viewer adds no account and links no bank; the API refuses both.
+  const { canWrite } = useHouseholdWriteAccess();
+  // Off when the server offers only SimpleFIN, which has its own button (as in the Add account dialog).
+  const enableBankingAvailable = useFeature(
+    (features) =>
+      features.bankSyncProviders?.includes("enable_banking") ?? true,
+  );
   const {
     data: requisitionsData,
     isLoading: isLoadingRequisitionData,
@@ -65,12 +74,28 @@ export default function Connections() {
   const hasNoConnections =
     requisitionsData && connectionsData &&
     requisitions.length === 0 && simplefin.length === 0;
+  // With nothing connected yet, the empty state has its own button.
+  const canConnectAnotherBank =
+    canWrite &&
+    enableBankingAvailable &&
+    (requisitions.length > 0 || simplefin.length > 0);
 
   return (
     <div>
       <SettingsSection
         title={t("bank-connections")}
         description={t("bank-connections-description")}
+        action={
+          canConnectAnotherBank ? (
+            <Button
+              type="button"
+              onClick={() => setIsAddSyncAccountModalOpen(true)}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              {t("connect-a-bank")}
+            </Button>
+          ) : null
+        }
       >
         <div className="flex flex-col gap-6">
           <LegacyBankMigration onReconnect={() => setIsAddSyncAccountModalOpen(true)} />
@@ -94,15 +119,17 @@ export default function Connections() {
               <Text variant="mutedText" className="mt-1 text-sm">
                 {t("no-connections")}
               </Text>
-              <Button onClick={() => setIsAddAccountModalOpen(true)}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t("add-account")}
-              </Button>
+              {canWrite ? (
+                <Button onClick={() => setIsAddAccountModalOpen(true)}>
+                  <Plus className="size-4" aria-hidden="true" />
+                  {t("add-account")}
+                </Button>
+              ) : null}
             </div>
           ) : (
             <>
               {requisitions.length > 0 ? (
-                <ConnectionsTable data={requisitions} />
+                <ConnectionsTable data={requisitions} readOnly={!canWrite} />
               ) : null}
               {simplefin.length > 0 ? (
                 <section
@@ -116,10 +143,13 @@ export default function Connections() {
                   >
                     {t("simplefin.connections-title")}
                   </Heading>
-                  <SimplefinConnectionsTable connections={simplefin} />
+                  <SimplefinConnectionsTable
+                    connections={simplefin}
+                    readOnly={!canWrite}
+                  />
                 </section>
               ) : null}
-              {simplefinAvailable ? (
+              {simplefinAvailable && canWrite ? (
                 <div>
                   <SimplefinConnectButton />
                 </div>

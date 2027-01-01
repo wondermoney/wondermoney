@@ -22,8 +22,9 @@ import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tenant } from '@entity/Tenant';
-import { BankWait, FxStatus, Transaction } from '@entity/Transaction';
+import { BankWait, FxStatus, ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
+import { TransactionType } from '@entity/TransactionType';
 import { Watchlist } from '@entity/Watchlist';
 import { WeeklySpendingReview } from '@entity/WeeklySpendingReview';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
@@ -501,6 +502,29 @@ describe('household restore', () => {
       expect(budgets).toEqual([{ name: 'Home', owner_appuser_key: null }, { name: 'Mine', owner_appuser_key: target.appuser.appuserKey }]);
     });
 
+    it('restores which budget counts goals: none from an older export, and the first household one from a file that marks more', async () => {
+      expect(DATA_FILES.budgets.parse({ currency: 'EUR', description: null, id: 1, memberId: 1, name: 'Old', numAdults: 1, numDependents: 0 })).toMatchObject({ countsGoals: false });
+
+      const { owner } = await richHousehold(db.em());
+      const em = db.em();
+      for (const [name, countsGoals, isPersonal] of [['Chosen', true, false], ['Another', false, false], ['Mine', false, true]] as const) {
+        em.create(Budget, { appuserKey: owner.appuser, countsGoals, currencyKey: owner.currency, name, numAdults: 1, numDependents: 0, ownerAppuserKey: isPersonal ? owner.appuser : null, tenantKey: owner.tenant }, { partial: true });
+        await em.flush();
+      }
+      const counting = async (target: Pick<Household, 'tenant'>) => (await db.em().getConnection().execute<{ name: string }[]>('select name from budget where tenant_key = ? and counts_goals', [target.tenant.tenantKey])).map(({ name }) => name);
+
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+      expect(await counting(target)).toEqual(['Chosen']);
+
+      const edited = await parsedExportOf(scopeOf(owner));
+      for (const budget of edited.rows.budgets) budget.countsGoals = budget.name !== 'Home';
+      edited.rows.budgets.reverse();
+      const another = await emptyHousehold(db.em());
+      await restore(scopeOf(another), edited);
+      expect(await counting(another)).toEqual(['Another']);
+    });
+
     it('restores the asset each loan is secured against', async () => {
       const { owner } = await richHousehold(db.em());
       const target = await emptyHousehold(db.em());
@@ -811,7 +835,7 @@ describe('household restore', () => {
     function asVersion17(parsed: ParsedExport): ParsedExport {
       const newFiles: DataFileName[] = ['credit-cards', 'exchange-rate-overrides', 'installment-plans', 'installments', 'price-overrides'];
       const newFields: Partial<Record<DataFileName, string[]>> = {
-        accounts: ['position'], 'budget-categories': ['rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
+        accounts: ['position'], 'budget-categories': ['adjustment', 'rolloverEnabled'], budgets: ['rolloverCarriesOverspend'], loans: ['amortizationMethod', 'firstPaymentDate'], portfolios: ['costBasisMethod'],
         transactions: ['bankDate', 'installmentNumber', 'installmentPlanId', 'installmentUnlinkedPlanId', 'statementDateOverride', 'transferExchangeRate'],
       };
       const rows = { ...parsed.rows } as Record<DataFileName, Record<string, unknown>[]>;
@@ -870,6 +894,24 @@ describe('household restore', () => {
       expect(counts).toEqual({ attributed: 0, joint: 0 });
     });
 
+    it('restores a budget month\'s adjustment, and none from a 1.34 export or for a month without rollover', async () => {
+      const { owner } = await richHousehold(db.em());
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const lines = parsed.rows['budget-categories'];
+      const adjustments = async (rows: Record<string, unknown>[]) => {
+        const target = await emptyHousehold(db.em());
+        const read = rows.map((row) => DATA_FILES['budget-categories'].parse(row));
+        await restore(scopeOf(target), { ...parsed, rows: { ...parsed.rows, 'budget-categories': read } });
+        const stored = await db.em().getConnection().execute<{ adjustment: null | string }[]>(
+          `select btc.adjustment::float8 as adjustment from budget_template_category btc join budget b using (budget_key) where b.tenant_key = ?`, [target.tenant.tenantKey]);
+        return stored.map((row) => row.adjustment);
+      };
+
+      expect(await adjustments(lines)).toEqual([-12.5]);
+      expect(await adjustments(lines.map(({ adjustment: _adjustment, ...line }) => line))).toEqual([null]);
+      expect(await adjustments(lines.map((line) => ({ ...line, rolloverEnabled: false })))).toEqual([null]);
+    });
+
     it('restores a 1.7 export, giving every 1.8 field what the app gives a new row', async () => {
       const { owner } = await richHousehold(db.em());
       const target = await emptyHousehold(db.em());
@@ -881,11 +923,12 @@ describe('household restore', () => {
       const [settings] = await connection.execute<Record<string, unknown>[]>(
         `select (select rollover_carries_overspend from budget where tenant_key = ?) as carries,
            (select bool_or(rollover_enabled) from budget_template_category btc join budget b using (budget_key) where b.tenant_key = ?) as rollover,
+           (select count(btc.adjustment)::int from budget_template_category btc join budget b using (budget_key) where b.tenant_key = ?) as adjusted,
            (select amortization_method from loan where tenant_key = ?) as amortization, (select cost_basis_method from portfolio where tenant_key = ?) as cost_basis,
            (select count(*)::int from "transaction" where tenant_key = ? and (installment_plan_key is not null or installment_unlinked_plan_key is not null or statement_date_override is not null)) as linked,
            (select credit_card_due_reminders_enabled from email_notification_preference where appuser_key = ?) as reminders`,
-        [target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.appuser.appuserKey]);
-      expect(settings).toEqual({ amortization: 'FRENCH', carries: true, cost_basis: 'FIFO', linked: 0, reminders: true, rollover: false });
+        [target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.tenant.tenantKey, target.appuser.appuserKey]);
+      expect(settings).toEqual({ adjusted: 0, amortization: 'FRENCH', carries: true, cost_basis: 'FIFO', linked: 0, reminders: true, rollover: false });
     });
   });
 
@@ -945,6 +988,38 @@ describe('household restore', () => {
         { appuser_key: target.appuser.appuserKey, category: 'Mine' },
         { appuser_key: target.appuser.appuserKey, category: 'Theirs' },
       ]);
+    });
+
+    it('keeps who set a category, though the reason itself stays behind', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const category = em.create(Category, { bgColor: '#000', name: 'Pay', tenantKey: owner.tenant, textColor: '#fff' }, { partial: true });
+      await em.flush();
+      // A person's choice moves a guess's row to another category, so the source can still name the guesser.
+      const cases = [
+        { reason: 'user_edit', restored: 'user', source: Source.DETERMINISTIC },
+        { reason: 'user_mapping', restored: 'user', source: Source.DETERMINISTIC },
+        { reason: 'rule:7', restored: 'rule', source: Source.RULE },
+        { reason: 'user_edit', restored: 'user', source: Source.OPENAI },
+        { reason: 'stats_top_count', restored: 'deterministic', source: Source.DETERMINISTIC },
+        { reason: 'ai_suggested', restored: 'openai', source: Source.OPENAI },
+        { reason: null, restored: 'user', source: Source.USER },
+        { reason: null, restored: 'deterministic', source: Source.DETERMINISTIC },
+      ];
+      for (const [index, { reason, source }] of cases.entries()) {
+        const row = await addTransaction(em, owner, { amount: 5, date: new Date(Date.UTC(2026, 1, index + 1)), status: 'BOOKED' });
+        row.categorizationReason = reason ?? undefined;
+        em.create(AppuserTransactionCategory, { appuserKey: owner.appuser, categoryKey: category, source, transactionKey: row }, { partial: true });
+      }
+      await em.flush();
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      const rows = await db.em().getConnection().execute<{ reason: null | string; source: string }[]>(
+        `select atc.source, t.categorization_reason as reason from appuser_transaction_category atc
+         join "transaction" t using (transaction_key) where t.tenant_key = ? order by t.transaction_date`, [target.tenant.tenantKey]);
+      expect(rows).toEqual(cases.map(({ restored }) => ({ reason: null, source: restored })));
     });
 
     it('applies the exported preferences to the restoring member', async () => {
@@ -1288,6 +1363,31 @@ describe('household restore', () => {
       expect(summary.warnings).toContainEqual({ code: 'rules_skipped', count: 1, values: ['Merchant rule'] });
       const [rule] = await db.em().getConnection().execute<{ actions: { type: string }[] }[]>("select actions from rule where tenant_key = ? and name = 'Groceries rule'", [target.tenant.tenantKey]);
       expect(rule!.actions.map((action) => action.type)).toEqual(kept.map((action) => action['type']));
+    });
+
+    it('keeps the added entry identifiable only for a complete manual transfer', async () => {
+      const em = db.em();
+      const { owner } = await richHousehold(em);
+      const source = await em.findOneOrFail(Transaction, { tenantKey: owner.tenant, transferDestinationAccountKey: { $ne: null } }, { filters: false, populate: ['transferCounterpartKey'] });
+      const incoming = source.transferCounterpartKey!;
+      incoming.transactionTypeKey = await em.findOne(TransactionType, { name: 'TRANSFER_IN' })
+        ?? em.create(TransactionType, { displayName: 'Transfer in', name: 'TRANSFER_IN' }, { partial: true });
+      source.manualTransferRole = ManualTransferRole.OUTGOING;
+      incoming.manualTransferRole = ManualTransferRole.CREATED;
+      await em.flush();
+      const archive = await parsedExportOf(scopeOf(owner));
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), archive);
+      const restored = await db.em().findOneOrFail(Transaction, {
+        manualTransferRole: ManualTransferRole.OUTGOING, tenantKey: target.tenant,
+      }, { filters: false, populate: ['transferCounterpartKey'] });
+      expect(restored.transferCounterpartKey?.manualTransferRole).toBe(ManualTransferRole.CREATED);
+
+      // An older archive or a row whose counterpart was omitted confers no deletion rights.
+      delete archive.rows.transactions.find((row) => row.manualTransferRole === ManualTransferRole.CREATED)!.manualTransferRole;
+      const older = await emptyHousehold(db.em());
+      await restore(scopeOf(older), archive);
+      expect(await db.em().count(Transaction, { manualTransferRole: { $ne: null }, tenantKey: older.tenant }, { filters: false })).toBe(0);
     });
 
     it('re-points rules, transfers and goal links at the restored rows', async () => {

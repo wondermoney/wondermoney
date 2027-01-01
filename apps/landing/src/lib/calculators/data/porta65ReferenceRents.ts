@@ -39,6 +39,8 @@ export const PORTA65_REFERENCE_RENTS_SOURCE = {
 	year: 2026,
 	name: "Limites máximos de renda por tipologia do Regime Simplificado de Arrendamento Acessível, por concelho",
 	act: "Portaria n.º 454/2026/1, de 13 de outubro",
+	/** The act without its date, for a text in another language. */
+	actNumber: "Portaria n.º 454/2026/1",
 	article: "artigo 4.º do anexo III ao Decreto-Lei n.º 97/2026, de 20 de maio",
 	url: "https://diariodarepublica.pt/dr/detalhe/portaria/454-2026-1179722108",
 	pdfUrl: "https://files.diariodarepublica.pt/1s/2026/10/19800/0000200012.pdf",

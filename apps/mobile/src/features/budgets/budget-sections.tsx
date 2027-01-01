@@ -4,21 +4,34 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List } from '@/components/ui/list-row'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
+import { useLargeText } from '@/components/ui/use-large-text'
+import { goalProgressLabelKey, type GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import { Amount } from '@/components/ui/amount'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { FigurePhrase, formatPercent, shareOf, SpentBar } from './budget-parts'
-import { closestToLimit, type BudgetViewModel } from './budgets-view-model'
+import { closestToLimit, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
 
 const LINES = 4
+
+/** A category with what is left of it, which goes under a name large text leaves no room for. */
+function LineHead({ name, children }: { name: string; children: React.ReactNode }) {
+  const line = useFigureRow(name, 'bodyStrong')
+  return (
+    <View style={[styles.head, line.row]}>
+      <Text numberOfLines={2} style={line.name} variant="bodyStrong">{name}</Text>
+      <View style={line.figure}>{children}</View>
+    </View>
+  )
+}
 
 /** Web's `BudgetsNearLimit`: the lines to watch this month, those past their plan first. */
 export function BudgetsNearLimit({ budgets, monthName, locale, onOpenBudget }: { budgets: readonly BudgetViewModel[]; monthName: string; locale: string; onOpenBudget: (budgetId: number, year: number, month: number) => void }) {
@@ -48,10 +61,7 @@ export function BudgetsNearLimit({ budgets, monthName, locale, onOpenBudget }: {
               >
                 <EntityMark icon={{ name: line.icon, bgColor: line.bgColor, textColor: line.textColor }} />
                 <View style={styles.main}>
-                  <View style={styles.head}>
-                    <Text numberOfLines={1} style={styles.name} variant="bodyStrong">{line.name}</Text>
-                    <FigurePhrase figure={amount} over={line.overspent} phrase={phrase} />
-                  </View>
+                  <LineHead name={line.name}><FigurePhrase figure={amount} over={line.overspent} phrase={phrase} /></LineHead>
                   <SpentBar currency={budget.currencyCode} line={line} locale={locale} />
                   {only ? null : <Text numberOfLines={1} tone="muted" variant="label">{budget.name}</Text>}
                 </View>
@@ -61,6 +71,24 @@ export function BudgetsNearLimit({ budgets, monthName, locale, onOpenBudget }: {
         </List>
       )}
     </Section>
+  )
+}
+
+/** A goal and its status, with its amounts at the end of the line or, with large text, under them. */
+function GoalHead({ name, note, children }: { name: string; note: React.ReactNode; children: React.ReactNode }) {
+  const line = useFigureRow(name, 'bodyStrong')
+  const largeText = useLargeText()
+  return (
+    <View style={styles.goalRow}>
+      <EntityMark glyph="target" />
+      <View style={[styles.goalMain, line.row]}>
+        <View style={line.name}>
+          <Text numberOfLines={largeText ? 2 : 1} variant="bodyStrong">{name}</Text>
+          {note}
+        </View>
+        <View style={[styles.goalFigures, line.figure]}>{children}</View>
+      </View>
+    </View>
   )
 }
 
@@ -76,7 +104,7 @@ export function BudgetGoalsSection({ goals, locale, onOpenGoal, onOpenGoals }: {
         {goals.map((goal) => {
           const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
           const behind = goal.effectiveStatus === 'behind'
-          const status = t(`goals.status.${goal.effectiveStatus}`)
+          const status = t(goalProgressLabelKey(goal.effectiveStatus, goal.payoff))
           const note = behind && (goal.monthlyShortfall ?? 0) > 0 ? t('budgetPage.goalShort', { status, amount: money(goal.monthlyShortfall!) }) : status
           const target = goal.targetAmount > 0 ? t('budgetPage.ofAmount', { amount: money(goal.targetAmount) }) : null
           return (
@@ -87,17 +115,13 @@ export function BudgetGoalsSection({ goals, locale, onOpenGoal, onOpenGoals }: {
               onPress={() => onOpenGoal(goal.goalId)}
               style={({ pressed }) => [styles.goal, pressed && styles.pressed]}
             >
-              <View style={styles.goalRow}>
-                <EntityMark glyph="target" />
-                <View style={styles.goalMain}>
-                  <Text numberOfLines={1} variant="bodyStrong">{goal.name}</Text>
-                  <Text tone={behind ? 'warning' : 'muted'} variant="meta">{note}</Text>
-                </View>
-                <View style={styles.goalFigures}>
-                  <Amount align="right" currency={goal.currencyCode} locale={locale} size="amountBase" value={goal.availableAmount} />
-                  {target ? <Text align="right" tone="muted" variant="amountSmall">{target}</Text> : null}
-                </View>
-              </View>
+              <GoalHead
+                name={goal.name}
+                note={<Text tone={behind ? 'warning' : 'muted'} variant="meta">{note}</Text>}
+              >
+                <Amount align="right" currency={goal.currencyCode} locale={locale} size="amountBase" value={goal.availableAmount} />
+                {target ? <Text align="right" tone="muted" variant="amountSmall">{target}</Text> : null}
+              </GoalHead>
               {target ? <ProgressBar color={palette.chart1} track="border" value={goal.meterPercentage} /> : null}
             </Pressable>
           )
@@ -107,13 +131,33 @@ export function BudgetGoalsSection({ goals, locale, onOpenGoal, onOpenGoals }: {
   )
 }
 
-/** Web's `BudgetYearSummary`: the whole year beside one of its months. */
-export function BudgetYearSummary({ year, planned, spent, currency, locale, children }: { year: number; planned: number; spent: number; currency: string; locale: string; children?: React.ReactNode }) {
+/**
+ * Web's `YearExtraStats`: what a year may spend on top of its plans, each only when there is one:
+ * what the year before carried in, and the adjustments of its months.
+ */
+export function YearExtraStats({ totals, currency, locale }: { totals: YearSummaryTotals; currency: string; locale: string }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      {zeroIfUnshown(totals.rolledOver, currency) === 0 ? null : <LeadStat currency={currency} label={t('budgetForecast.carried')} locale={locale} value={totals.rolledOver} />}
+      {zeroIfUnshown(totals.adjustment, currency) === 0 ? null : <LeadStat currency={currency} label={t('budgetForecast.adjustments')} locale={locale} value={totals.adjustment} />}
+    </>
+  )
+}
+
+export type YearSummaryTotals = Pick<BudgetPlanTotals, 'adjustment' | 'budgeted' | 'planned' | 'rolledOver' | 'spent'>
+
+/**
+ * Web's `BudgetYearSummary`: the whole year beside one of its months. What is left is measured
+ * against what the year may spend: its plans, what the year before carried in and the adjustments.
+ */
+export function BudgetYearSummary({ year, totals, currency, locale, children }: { year: number; totals: YearSummaryTotals; currency: string; locale: string; children?: React.ReactNode }) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const left = zeroIfUnshown(planned - spent, currency)
-  const leftShare = shareOf(left, planned)
-  const spentShare = shareOf(spent, planned)
+  const { budgeted, planned: available, spent } = totals
+  const left = zeroIfUnshown(available - spent, currency)
+  const leftShare = shareOf(left, available)
+  const spentShare = shareOf(spent, available)
   return (
     <Section
       aside={leftShare === null || left < 0 ? undefined : t('budgetPage.shareLeft', { share: formatPercent(leftShare, locale) })}
@@ -124,7 +168,8 @@ export function BudgetYearSummary({ year, planned, spent, currency, locale, chil
       {spentShare === null ? null : <ProgressBar color={left < 0 ? palette.destructive : palette.chart1} track="border" value={spentShare * 100} />}
       <LeadStats>
         <LeadStat currency={currency} label={t('budgetMonth.spent')} locale={locale} value={spent} />
-        <LeadStat currency={currency} label={t('budgetMonth.planned')} locale={locale} value={planned} />
+        <LeadStat currency={currency} label={t('budgetMonth.planned')} locale={locale} value={budgeted} />
+        <YearExtraStats currency={currency} locale={locale} totals={totals} />
         <LeadStat label={t('budgetPage.left')}><Amount currency={currency} locale={locale} size="amountLarge" tone={left < 0 ? 'destructive' : undefined} value={left} /></LeadStat>
       </LeadStats>
       {children}
@@ -139,9 +184,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.68 },
   main: { flex: 1, minWidth: 0, gap: spacing[2] },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[3] },
-  name: { flex: 1, minWidth: 0 },
   goal: { gap: spacing[3], paddingVertical: spacing[3] },
   goalRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] },
-  goalMain: { flex: 1, minWidth: 0 },
+  goalMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing[3] },
   goalFigures: { alignItems: 'flex-end' },
 })

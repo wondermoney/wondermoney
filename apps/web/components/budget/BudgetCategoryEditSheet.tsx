@@ -5,8 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   type BudgetEditPlan,
   previewBudgetEdit,
+  signedAdjustment,
 } from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -17,14 +19,18 @@ import Text from "@/components/ui/Typography/Text";
 import { useRouter } from "@/i18n/navigation";
 import useBudgetSuggestions from "@/lib/api/budget/useBudgetSuggestions";
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  API_ERROR_CODE,
+  getApiErrorCode,
+  isDemoReadOnlyError,
+} from "@/lib/api/errors";
 import { useBudgetSuggestionAmount } from "@/lib/budget/useBudgetSuggestionAmount";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import {
-  getCurrencySymbol,
-  SupportedCurrencyCodes,
-} from "@/lib/utils/currencySymbol";
-import { parseLocaleNumber, zLocaleNumber } from "@/lib/utils/number";
+  parseLocaleNumber,
+  zLocaleNumber,
+  zOptionalLocaleNumber,
+} from "@/lib/utils/number";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import {
   convertMonthlyAmountToAnuallizedMonthlyAmount,
@@ -33,7 +39,17 @@ import {
   Recurrency,
 } from "@/lib/utils/recurrency";
 
-import { Button } from "../ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
+import { Button, buttonVariants } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import {
   Form,
@@ -47,6 +63,7 @@ import {
 import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
 import { MoneyInput } from "../ui/MoneyInput";
+import { SegmentedRadioGroup } from "../ui/radio";
 import {
   Select,
   SelectContent,
@@ -79,7 +96,7 @@ type Props = {
   year: number;
   month: number;
   category: BudgetRow;
-  currency: SupportedCurrencyCodes;
+  currency: string;
   review?: BudgetEditPlan;
   onReviewSaved?: () => void;
   open: boolean;
@@ -88,9 +105,17 @@ type Props = {
   onCloseAutoFocus?: (event: Event) => void;
 };
 
+/** What the API says about an adjustment it refuses, shown under the field. */
+const ADJUSTMENT_ERRORS: Partial<Record<string, string>> = {
+  [API_ERROR_CODE.BUDGET_ADJUSTMENT_OVER_LEFT]: "budgetAdjustment.over-left",
+  [API_ERROR_CODE.BUDGET_ADJUSTMENT_LEFT_UNKNOWN]:
+    "budgetAdjustment.left-unknown",
+};
+
 const createFormSchema = (
   t: ReturnType<typeof useTranslations>,
   locale: string,
+  currency: string,
 ) =>
   z.object({
     budgeted: zLocaleNumber(locale, t("invalid-amount")).pipe(
@@ -98,7 +123,18 @@ const createFormSchema = (
     ),
     recurrency: z.enum(Recurrency).optional(),
     rolloverEnabled: z.boolean(),
-    applyToFollowingMonths: z.boolean().optional().default(true),
+    /** Always positive or blank: `takeOut` gives it its sign. Read only with rollover on. */
+    adjustment: zOptionalLocaleNumber(
+      locale,
+      t("budgetAdjustment.invalid"),
+    ).refine(
+      (value) =>
+        value === undefined || signedAdjustment(value, false, currency) !== null,
+      t("budgetAdjustment.invalid"),
+    ),
+    takeOut: z.boolean(),
+    /** Blank until the person picks a scope; until then it follows what the sheet is for. */
+    applyToFollowingMonths: z.boolean().optional(),
   });
 
 type FormInput = z.input<ReturnType<typeof createFormSchema>>;
@@ -118,20 +154,19 @@ export function BudgetCategoryEditSheet({
 }: Props) {
   const t = useTranslations();
   const locale = useLocale();
-  const formSchema = createFormSchema(t, locale);
+  const formSchema = createFormSchema(t, locale, currency);
+  const currentAdjustment = category.adjustment ?? 0;
   const form = useForm<FormInput, undefined, FormSchema>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      // The API can return a monthly amount derived from an annual/quarterly
-      // recurrency (e.g. 7000 / 12 = 583.3333...) — round to cents so the
-      // input doesn't show more precision than every other amount field in
-      // the app displays.
-      budgeted: Math.round(category.budgeted * 100) / 100,
+      // Edit the stored amount per occurrence. Only the previews use monthly and yearly equivalents.
+      budgeted: category.budgeted,
       recurrency: category.recurrency
         ? convertRecurrencyMonthsIntoString(category.recurrency)
         : Recurrency.MONTHLY,
       rolloverEnabled: category.rolloverEnabled ?? false,
-      applyToFollowingMonths: !review,
+      adjustment: currentAdjustment === 0 ? "" : Math.abs(currentAdjustment),
+      takeOut: currentAdjustment < 0,
     },
   });
   const {
@@ -143,6 +178,35 @@ export function BudgetCategoryEditSheet({
   const recurrency = useWatch({ control: form.control, name: "recurrency" });
 
   const rollover = useWatch({ control: form.control, name: "rolloverEnabled" });
+  // Turning rollover on starts the category from what it already has; after that the same amount
+  // is a correction to one month.
+  const starting = !defaultValues?.rolloverEnabled;
+  const typedAdjustment = useWatch({ control: form.control, name: "adjustment" });
+  const takeOut = useWatch({ control: form.control, name: "takeOut" });
+  const draftAdjustment =
+    signedAdjustment(
+      typeof typedAdjustment === "number"
+        ? typedAdjustment
+        : (parseLocaleNumber(typedAdjustment ?? "", locale) ?? 0),
+      takeOut,
+      currency,
+    ) ?? 0;
+  // The category is read again while the sheet is open, so a change is judged on what it opened with.
+  const openedAdjustment = signedAdjustment(
+    Number(defaultValues?.adjustment ?? 0),
+    defaultValues?.takeOut ?? false,
+    currency,
+  );
+  // A starting balance reaches next month only if next month rolls over too, so turning rollover on
+  // covers the following months until the person picks a scope.
+  const pickedScope = useWatch({
+    control: form.control,
+    name: "applyToFollowingMonths",
+  });
+  const applyToFollowingMonths =
+    pickedScope ?? (!review || (starting && rollover));
+  /** A save that would remove adjustments, waiting for the person to agree. */
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const editBudgetCategoryMutation = useEditBudgetCategory();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -165,25 +229,34 @@ export function BudgetCategoryEditSheet({
         )
       : null;
 
-  const onSubmit: SubmitHandler<FormSchema> = async (values) => {
+  const save = async (values: FormSchema, removeAdjustments?: true) => {
     if (review && new Date().getTime() >= review.expiresAt) {
       onOpenChange(false);
       return;
     }
-    const amount =
-      values.budgeted !== defaultValues?.budgeted ? values.budgeted : undefined;
+    const amountChanged = values.budgeted !== defaultValues?.budgeted;
+    const recurrencyChanged = values.recurrency !== defaultValues?.recurrency;
+    // A following month may have another recurrence, and an amount alone would then be another
+    // monthly plan. One month takes only what changed.
+    const sendsPlan =
+      applyToFollowingMonths && (amountChanged || recurrencyChanged);
+    const amount = sendsPlan || amountChanged ? values.budgeted : undefined;
     const recurrency =
-      values.recurrency !== defaultValues?.recurrency
-        ? values.recurrency
-        : undefined;
+      sendsPlan || recurrencyChanged ? values.recurrency : undefined;
     const rolloverEnabled =
       values.rolloverEnabled !== defaultValues?.rolloverEnabled
         ? values.rolloverEnabled
         : undefined;
+    const nextAdjustment = values.rolloverEnabled
+      ? signedAdjustment(values.adjustment ?? 0, values.takeOut, currency)
+      : openedAdjustment;
+    const adjustment =
+      nextAdjustment !== openedAdjustment ? nextAdjustment || null : undefined;
     if (
       amount === undefined &&
       recurrency === undefined &&
-      rolloverEnabled === undefined
+      rolloverEnabled === undefined &&
+      adjustment === undefined
     ) {
       onOpenChange(false);
       return;
@@ -198,7 +271,9 @@ export function BudgetCategoryEditSheet({
         amount,
         recurrency,
         rolloverEnabled,
-        applyToFollowingMonths: values.applyToFollowingMonths,
+        adjustment,
+        removeAdjustments,
+        applyToFollowingMonths,
       });
       if (review) onReviewSaved?.();
       // Forward edits can affect later months and years. Refresh server-rendered
@@ -215,10 +290,21 @@ export function BudgetCategoryEditSheet({
         });
         return;
       }
+      const code = getApiErrorCode(error);
+      if (code === API_ERROR_CODE.BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED) {
+        setConfirmingRemoval(true);
+        return;
+      }
+      const refused = code && ADJUSTMENT_ERRORS[code];
+      if (refused) {
+        form.setError("adjustment", { message: t(refused) });
+        return;
+      }
 
       toast.error(t("server-error"));
     }
   };
+  const onSubmit: SubmitHandler<FormSchema> = (values) => save(values);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -282,7 +368,6 @@ export function BudgetCategoryEditSheet({
             <FormField
               control={form.control}
               name="budgeted"
-              defaultValue={category.budgeted}
               render={({ field }) => {
                 const budgetedPreviewValue =
                   typeof field.value === "number"
@@ -296,7 +381,16 @@ export function BudgetCategoryEditSheet({
                     : 12,
                 );
                 const preview =
-                  review && previewBudgetEdit(review, monthly, rollover);
+                  review &&
+                  previewBudgetEdit(
+                    review,
+                    monthly,
+                    rollover,
+                    // Left alone, the month keeps the one it has now.
+                    draftAdjustment === openedAdjustment
+                      ? undefined
+                      : draftAdjustment,
+                  );
                 return (
                   <FormItem>
                     <FormLabel>{t("amount")}</FormLabel>
@@ -380,9 +474,9 @@ export function BudgetCategoryEditSheet({
                 </Button>
               </div>
             ) : suggestion ? (
-              <Text variant="smallText" className="text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 {t("budget-suggestion-not-enough-data")}
-              </Text>
+              </p>
             ) : null}
             <FormField
               control={form.control}
@@ -398,12 +492,70 @@ export function BudgetCategoryEditSheet({
                   <FormControl>
                     <Switch
                       checked={field.value}
-                      onCheckedChange={field.onChange}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked);
+                        if (checked) return;
+                        // Its field goes with it: a half-typed amount must not hold the save back.
+                        form.resetField("adjustment");
+                        form.resetField("takeOut");
+                      }}
                     />
                   </FormControl>
                 </FormItem>
               )}
             />
+            {rollover ? (
+              <div className="space-y-3">
+                <FormField
+                  control={form.control}
+                  name="adjustment"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t(
+                          starting
+                            ? "budgetAdjustment.starting"
+                            : "budgetAdjustment.label",
+                        )}
+                      </FormLabel>
+                      <FormControl>
+                        <MoneyInput type="tel" currency={currency} {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          starting
+                            ? "budgetAdjustment.starting-help"
+                            : "budgetAdjustment.help",
+                        )}
+                      </FormDescription>
+                      {starting &&
+                      !applyToFollowingMonths &&
+                      draftAdjustment > 0 ? (
+                        <p role="status" className="text-sm">
+                          {t("budgetAdjustment.starting-this-month")}
+                        </p>
+                      ) : null}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {starting ? null : (
+                  <SegmentedRadioGroup
+                    name="budget-adjustment-direction"
+                    legend={t("budgetAdjustment.direction")}
+                    value={takeOut ? "out" : "in"}
+                    options={[
+                      { value: "in", label: t("budgetAdjustment.add") },
+                      { value: "out", label: t("budgetAdjustment.take-out") },
+                    ]}
+                    onChange={(value) => {
+                      form.clearErrors("adjustment");
+                      form.setValue("takeOut", value === "out");
+                    }}
+                  />
+                )}
+              </div>
+            ) : null}
             <FormField
               control={form.control}
               name="applyToFollowingMonths"
@@ -414,7 +566,7 @@ export function BudgetCategoryEditSheet({
                     <FormControl>
                       <Checkbox
                         id="apply-to-following-months"
-                        checked={field.value}
+                        checked={applyToFollowingMonths}
                         onCheckedChange={(value: boolean) =>
                           form.setValue(field.name, value)
                         }
@@ -439,6 +591,32 @@ export function BudgetCategoryEditSheet({
             {t("save")}
           </Button>
         </SheetFooter>
+        <AlertDialog
+          open={confirmingRemoval}
+          onOpenChange={setConfirmingRemoval}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("budgetAdjustment.remove-title")}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("budgetAdjustment.remove-body")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                className={buttonVariants({ variant: "destructive" })}
+                onClick={() =>
+                  void handleSubmit((values) => save(values, true))()
+                }
+              >
+                {t("budgetAdjustment.remove-confirm")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </SheetContent>
     </Sheet>
   );

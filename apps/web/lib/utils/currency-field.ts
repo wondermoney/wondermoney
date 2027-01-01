@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { useMemo } from "react";
 
 import type { Currency } from "@/lib/api/account/useCurrencies";
+import { currencyKeywords } from "@/lib/utils/currency-names";
 import { amountDecimals, normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
 
 /**
@@ -19,7 +20,7 @@ export function buildCurrencyOptions(currencies: Currency[] | undefined) {
     shortLabel: currency.code,
     label: `${currency.code} (${currency.description})`,
     value: currency.currencyKey.toString(),
-    keywords: [currency.code, currency.description],
+    keywords: currencyKeywords(currency),
   }));
 }
 

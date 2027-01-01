@@ -6,16 +6,18 @@ import { Button } from '@/components/ui/button'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
+import { useChangedSinceOpening, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { type ExpenseGroupDto, freezeUpdateGroup, GROUP_NAME_MAX, type UpdateGroupPayload } from './expense-groups-contract'
-import { classifyGroupFailure } from './expense-groups-view-model'
+import { classifyGroupFailure, groupCurrencyOptions } from './expense-groups-view-model'
 
 type Props = Readonly<{
   visible: boolean
   group: ExpenseGroupDto
-  /** Currency codes to choose from (the API's currency list). */
-  currencies: readonly string[]
+  /** The API's currency list. */
+  currencies: readonly AccountCurrencyDto[]
   /** Resolves once the API has saved the change; a refusal rejects with the API's error. */
   onSave: (payload: UpdateGroupPayload) => Promise<unknown>
   onClose: () => void
@@ -27,7 +29,8 @@ type Props = Readonly<{
  * Mounted only while open, so each opening starts from the group as it is now.
  */
 export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onClose }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [initial] = useState(group)
   const [name, setName] = useState(initial.name)
   const [currency, setCurrency] = useState(initial.currencyCode)
@@ -35,9 +38,9 @@ export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onCl
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nameMissing = name.trim() === ''
-  const options = [...new Set([group.currencyCode, currency, ...currencies])].map((code) => ({ value: code, label: code }))
+  const options = groupCurrencyOptions([currency, group.currencyCode], currencies, locale)
 
-  const close = () => { if (!pending) onClose() }
+  const close = useDiscardOnClose({ dirty: useChangedSinceOpening([name, currency]), busy: pending, onClose })
   const save = async () => {
     setTouched(true)
     if (nameMissing || pending) return
@@ -69,7 +72,7 @@ export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onCl
     <Sheet
       closeLabel={t('common.close')}
       footer={<Button disabled={pending} label={t('expenseGroups.edit.save')} loading={pending} onPress={() => void save()} testID="expense-group-edit-save" />}
-      onClose={close}
+      onClose={() => void close()}
       title={t('expenseGroups.edit.title')}
       visible={visible}
     >
@@ -90,6 +93,7 @@ export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onCl
             onChange={setCurrency}
             options={options}
             placeholder={t('expenseGroups.create.choose')}
+            searchable
             value={currency}
           />
         </FormGroup>

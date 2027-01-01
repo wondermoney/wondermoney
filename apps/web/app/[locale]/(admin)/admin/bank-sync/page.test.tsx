@@ -24,6 +24,7 @@ const { api, NOT_FOUND, refresh } = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next/navigation", () => ({
   notFound: () => {

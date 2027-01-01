@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 
 import { useManualAssets } from '@/features/manual-assets/use-manual-assets'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { LoanEditScreen, type LoanEditViewState } from './loan-edit-screen'
 import { securedAssetOptions } from './loan-secured-asset'
@@ -26,12 +27,17 @@ export function LoanEditRoute() {
     notes: loan.notes ?? null,
     includeInNetWorth: loan.includeInNetWorth,
     type: loan.type,
+    amortizationMethod: loan.amortizationMethod,
+    originalPrincipal: loan.originalPrincipal,
+    rateType: loan.rateType,
+    maturityDate: loan.maturityDate?.slice(0, 10),
     openingPrincipalBalance: loan.openingPrincipalBalance,
     // The API may send the date as an ISO datetime; the form edits a date
     // (YYYY-MM-DD), read in UTC as the detail screen shows it.
     openingBalanceDate: loan.openingBalanceDate.slice(0, 10),
     currencyCode: loan.currency.code,
     regularPaymentAmount: loan.regularPaymentAmount ?? null,
+    paymentDayOfMonth: loan.paymentDayOfMonth ?? null,
     annualInterestRateBps: loan.initialAnnualInterestRateBps !== undefined ? loan.initialAnnualInterestRateBps : loan.annualInterestRateBps ?? null,
     termMonths: loan.termMonths ?? null,
     securedAssetKey: loan.securedAsset?.key ?? null,
@@ -55,10 +61,12 @@ export function LoanEditRoute() {
     : router.replace({ pathname: '/loans/[loanId]', params: { loanId: String(loanId) } })
 
   const pending = loanId !== null && mutation.isLoanPending(loanId)
+  const guard = useDiscardGuard({ busy: pending, copy: 'loanEdit' })
   const refreshRequired = loanId !== null && mutation.requiresAuthoritativeRefresh(loanId)
   return <LoanEditScreen
     state={state}
-    onBack={back}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(back)}
     onRetry={async () => { await detail.refetch() }}
     onRefreshAuthoritative={async () => {
       if (loanId === null) return null

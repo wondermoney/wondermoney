@@ -1,4 +1,9 @@
-import { parseLocaleNumber } from "@/lib/utils/number";
+import {
+  roundDownToCurrency,
+  roundToCurrency,
+} from "@wondermoney/shared/budget-recurrence";
+
+import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
 
 /**
  * Convert a `yyyy-mm-dd` string (the format the goals API expects for
@@ -33,11 +38,33 @@ export const GOAL_PRIORITY_OPTIONS: ReadonlyArray<{
   { labelKey: "goals.priority-high", value: 2 },
 ];
 
+/** A stored amount as a field shows it: in the reader's number format, with the currency's decimals at most. */
+export function formatGoalAmountInput(
+  value: null | number | undefined,
+  currency: string | undefined,
+  locale: string,
+): string {
+  return formatLocaleNumberInput(
+    value == null || !currency ? value : roundToCurrency(value, currency),
+    locale,
+  );
+}
+
 /**
  * A goal amount or rate the user typed, in their locale ("1.000" is 1000 for a pt or es
  * reader and 1 for an en reader). NaN when it is blank or not unambiguously a number, so
- * the form can reject it instead of saving another figure.
+ * the form can reject it instead of saving another figure. With `currency`, NaN too for more
+ * decimals than it has: they would be saved but never shown.
  */
-export function parseGoalMoney(value: string, locale: string): number {
-  return parseLocaleNumber(value, locale) ?? Number.NaN;
+export function parseGoalMoney(
+  value: string,
+  locale: string,
+  currency?: string,
+): number {
+  const amount = parseLocaleNumber(value, locale) ?? Number.NaN;
+  return currency &&
+    amount >= 0 &&
+    amount !== roundDownToCurrency(amount, currency)
+    ? Number.NaN
+    : amount;
 }

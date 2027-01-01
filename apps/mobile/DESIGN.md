@@ -155,6 +155,13 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   in an overflow menu. Let the controls wrap under the title for long translations and large
   text. Focused tasks such as creating, editing and importing hide the main navigation.
   Use `FormBar` for exit, title and the next step. Keep actions accessible as the keyboard opens.
+  A form asks before it throws away what was typed, on every way out, and an unchanged one closes
+  at once: `useDiscardGuard` on a page, `useDiscardOnClose` in a sheet or full-screen window
+  (`src/lib/navigation/discard-guard.ts`).
+- **Saves without an answer.** A save that ends without an answer may have arrived. A form that
+  would add the same thing twice keeps what was typed, holds its save button and shows
+  `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or
+  `FormBar`'s `saveCheck`). Setting a value can simply be saved again.
 - **Wide screens.** At 1,024pt, move the same destinations to a 248pt rail. Centre phone
   content inside `layout.contentMaxWidth` (760pt) and account for the rail when positioning
   sheets. Use `pageColumn` in a padded scroll view or `paddedPageColumn` for a block with its
@@ -165,6 +172,11 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   tabs use 12/16 with 500 for the selected tab. Use Geist Mono for amounts, including cents,
   at 36/44 and 500 for the main balance, 18/28 and 400 for summaries and 14/20 and 500 for
   the ledger. Preserve system text scaling. Use `textStyles` or `<Text variant>`.
+- **Large text.** A figure or date never runs off the screen or breaks inside. Where a name and
+  its figure share a line, use `ListRow` or `useFigureRow`: with larger text the figure goes
+  under the name, still at the line's end, when both don't fit. Let a label and its value wrap.
+  The five bottom tabs, and the labels of a segmented control, share the size their longest
+  label fits in (`useSharedLabelSize`).
 - **Icons and targets.** Use Lucide via `Icon` for app controls on both platforms. Metadata
   uses 14pt, inline controls use 16pt and both take stroke 2. Standalone controls and
   navigation use 20pt with stroke 1.75, raised to 2 on the selected tab. Preserve brand marks,
@@ -184,10 +196,15 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
   page, so a screen without the frame cannot be reached. A new one takes its data as props, holds no
   control that writes, and links nowhere but "Add my own data".
 - **Native pieces.** Selects and menus open as bottom sheets (`OptionSheet`), web dialogs as
-  `Sheet`. Relative times
+  `Sheet`. A select over a long fixed list (currencies) is `searchable`. Relative times
   ("Balances updated 1 day ago") come from `lib/formatters/relative-time`, worded as web words
-  them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes.
+  them, because Hermes lacks `Intl.RelativeTimeFormat` on some runtimes. Currency names come
+  from `lib/formatters/currency-name`, in web's words, because it lacks `Intl.DisplayNames`.
 
+- **Numbers.** Every number is formatted by `formatNumber` (`lib/formatters/number-format.ts`), or by
+  the money and percentage helpers built on it; lint refuses `Intl.NumberFormat` elsewhere. Hermes on
+  iOS rounds an exact half to the even digit and ignores `roundingMode`, `notation` and `signDisplay`
+  without an error, so the helper rounds the digits first, as web does, and takes none of the three.
 - **Opening.** The splash stays until the first real screen can be drawn: that screen calls
   `useFirstScreenReady` (`features/root/first-screen.ts`), and the launch cover, the same picture,
   fades into it. No loading page in between. A page whose layout depends on several answers shows

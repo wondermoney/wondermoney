@@ -1,11 +1,13 @@
-import { useCallback } from 'react'
+import { useEffect } from 'react'
 import { z } from 'zod'
 
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import type { SupportedLocale } from '@/components/providers/session-preferences-provider'
 import type { ApiClient } from '@/lib/api/client'
 import { isValidationRefusal } from '@/lib/api/errors'
 import { writeEndpoint } from '@/lib/api/runtime-schema'
+import { type AppLanguage, appLanguage } from '@/lib/i18n/app-language'
 
 /** The account language the API stores: emails and other server-written texts go out in it. */
 export type AccountLanguage = 'DE' | 'EN' | 'ES' | 'FR' | 'IT' | 'PT'
@@ -47,15 +49,40 @@ export async function saveAccountLanguage(apiClient: ApiClient, userId: string, 
 }
 
 /**
- * Sends the app language the person picked to their account, so their emails follow it. Nothing
- * without a signed-in runtime; a failed send is dropped, and picking the language again retries.
- * A server without the Italian account language refuses `IT`: the app switches to Italian and
- * the account, with its emails, keeps the language it had.
+ * Keeps the signed-in person's account, and so their emails, in the language in use, whether it was
+ * chosen in the app or in the phone's settings. It sends a change once, not on every start, and one
+ * at a time, so the latest is the one the account ends with. A server that refuses the language keeps
+ * the one it had; a send that got no answer runs again with the next choice, or when the person comes
+ * back to the app. Off for the shared demo account.
  */
-export function useAccountLanguageSync(): (locale: SupportedLocale) => void {
+export function useAccountLanguageSync(enabled: boolean, language: Pick<AppLanguage, 'accountHeardOf' | 'owedToAccount' | 'signedIn' | 'subscribe'> = appLanguage): void {
   const runtime = useOptionalProductRuntime()?.runtime
-  return useCallback((locale: SupportedLocale) => {
+  const server = useServerSwitch()?.apiBaseUrl ?? ''
+  useEffect(() => {
     if (!runtime) return
-    saveAccountLanguage(runtime.apiClient, runtime.principalId, toAccountLanguage(locale)).catch(() => undefined)
-  }, [runtime])
+    const person = `${server} ${runtime.principalId}`
+    language.signedIn(person)
+    if (!enabled) return
+    let stopped = false
+    let sending = false
+    const send = async () => {
+      if (sending) return
+      sending = true
+      let locale = language.owedToAccount()
+      while (locale && !stopped) {
+        const sent = locale
+        const heard = await saveAccountLanguage(runtime.apiClient, runtime.principalId, toAccountLanguage(sent)).then(() => true, isValidationRefusal)
+        if (heard) language.accountHeardOf(person, sent)
+        locale = language.owedToAccount()
+        if (!heard && locale === sent) break
+      }
+      sending = false
+    }
+    const unsubscribe = language.subscribe(() => { void send() })
+    void send()
+    return () => {
+      stopped = true
+      unsubscribe()
+    }
+  }, [enabled, language, runtime, server])
 }

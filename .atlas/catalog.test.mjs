@@ -88,6 +88,103 @@ test('the generated catalog and fixture matrix must both be current', (t) => {
   assert.match(stale.stderr, /Stale .atlas\/inventory\/matrix.tsv/)
 })
 
+// Each branch regenerates its own copy, so a clean merge is only useful when the result is current.
+// `start` puts the journey before the module's existing ones and `end` after them, which places the
+// two changes as close together in the generated files as the order of the modules allows.
+for (const [name, first, second] of [
+  ['modules next to each other', ['orders', 'end'], ['payments', 'start']],
+  ['modules far apart', ['orders', 'start'], ['stores', 'end']],
+  ['separate places in one module', ['payments', 'start'], ['payments', 'end']],
+]) {
+  test('journeys added on two branches merge into a current catalog: ' + name, (t) => {
+    const { cwd, put, run } = fixture(t)
+    const git = (...args) =>
+      execFileSync('git', args, {
+        cwd,
+        encoding: 'utf8',
+        env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
+      })
+    const define = (module, ids) => {
+      const dir = '.atlas/modules/' + module
+      const lines = (line) => ids.map(line).join('\n') + '\n'
+      put(
+        dir + '/journeys.yaml',
+        lines(
+          (id) =>
+            id + ': { title: Use ' + id + ', fixture: buyer, screens: [' + id + '], sources: [src] }',
+        ),
+      )
+      put(
+        dir + '/parity.yaml',
+        lines((id) => id + ': {checks: [{label: Name, any: [' + id + ']}]}'),
+      )
+      for (const id of ids)
+        put(
+          dir + '/flows/' + id + '.flow.yaml',
+          'name: ' + id + '\ntitle: Use ' + id + '\nsteps: [{on: app, screen: ' + id + '}]\n',
+        )
+    }
+    const commit = (message) => {
+      const generated = run('--write')
+      assert.equal(generated.status, 0, generated.stderr)
+      git('add', '.')
+      git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', message)
+    }
+    const modules = ['orders', 'payments', 'returns', 'stores']
+    const existing = (module) => [module + '-list', module + '-detail']
+    put('src/index.ts', '')
+    put(
+      '.atlas/config.yaml',
+      'profiles: { desktop: { platform: web }, ios: { platform: ios } }\nmodules: [' +
+        modules.join(', ') +
+        ']\nshared: [src/ui]\n',
+    )
+    rmSync(join(cwd, moduleDir), { recursive: true })
+    for (const module of modules) define(module, existing(module))
+    put(
+      '.atlas/inventory/routes.tsv',
+      'client\tsource\troute\tjourney\treference\tsmoke\nweb\t' +
+        route +
+        '\t/orders\torders-list\t—\t—\n',
+    )
+    git('init', '-q', '-b', 'main')
+    commit('Existing journeys')
+
+    for (const [branch, [module, place]] of Object.entries({ first, second })) {
+      git('checkout', '-q', '-b', branch, 'main')
+      const ids = existing(module)
+      define(module, place === 'start' ? ['added-' + branch, ...ids] : [...ids, 'added-' + branch])
+      commit('Add a journey to ' + module)
+    }
+    // Fails on a conflict.
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'merge', '-q', '--no-edit', 'first')
+
+    const merged = run()
+    assert.equal(merged.status, 0, merged.stderr)
+    assert.match(merged.stdout, /journeys: 10/)
+    git('diff', '--exit-code', 'HEAD')
+    const matrix = readFileSync(join(cwd, '.atlas/inventory/matrix.tsv'), 'utf8')
+    assert.match(matrix, /added-first/)
+    assert.match(matrix, /added-second/)
+  })
+}
+
+test('the summary prints the totals for each module, even when the generated files are stale', (t) => {
+  const { put, run } = fixture(t)
+  put('.atlas/COVERAGE.md', 'old catalog')
+  const result = run('--summary')
+  assert.equal(result.status, 0, result.stderr)
+  const cells = (label) =>
+    result.stdout
+      .split('\n')
+      .map((line) => line.split('│').map((cell) => cell.trim()))
+      .find((line) => line[1] === label)
+      ?.slice(2, -1)
+  assert.deepEqual(cells('(index)'), ['journeys', 'screens', 'flows', 'targets'])
+  assert.deepEqual(cells('orders'), ['1', '2', '1', '2'])
+  assert.deepEqual(cells('total (1)'), ['1', '2', '1', '2'])
+})
+
 for (const [file, change, error] of [
   [
     flow,
@@ -183,6 +280,24 @@ test('client roots limit shared and journey-specific matches without dropping sh
   assert.deepEqual(impact(data, ['apps/web/unmapped.tsx']).unmapped, ['apps/web/unmapped.tsx'])
 })
 
+for (const step of [
+  'open: /budgets/2/2026/12',
+  'open: "/budgets/2/income?year=2026&month=12"',
+  'do: [{tap: "Month, December 2026"}]',
+])
+  test('a flow with a fixed month fails the catalog gate: ' + step, (t) => {
+    const { put, run } = fixture(t)
+    const flowWith = (first) =>
+      put(flow, `# Since 2026.\nname: orders\ntitle: Orders\nsteps: [{on: app, ${first}, screen: list}, {on: app, screen: detail}]`)
+    flowWith('open: /budgets')
+    run('--write')
+    assert.equal(run().status, 0)
+    flowWith(step)
+    const result = run()
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /Fixed date .*2026.* in \.atlas\/modules\/orders\/flows\/orders\.flow\.yaml/)
+  })
+
 test('invalid client profiles fail the catalog gate', (t) => {
   const { put, run } = fixture(t)
   put(
@@ -220,6 +335,7 @@ test('a renamed file counts once and still selects the old source mapping', (t) 
   const result = run('--base', base)
   assert.equal(result.status, 0, result.stderr)
   assert.match(report().changes[0], /1 web .* 1 total/)
+  assert.equal(report().changes.length, 1) // no journey added or removed
   assert.equal(report().affected, 1)
   assert.deepEqual(report().warnings, ['apps/web/link.tsx'])
 })

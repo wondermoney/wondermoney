@@ -1,7 +1,9 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { BudgetAccountsScreen } from './budget-accounts-screen'
 import { parseBudgetId } from './budgets-contract'
@@ -16,10 +18,11 @@ export function BudgetAccountsRoute() {
   const linked = useBudgetAccounts(budgetId)
   const detail = useBudgetDetail(budgetId)
   const accounts = useAccounts()
+  const { roleConfirmed, readOnly } = useHouseholdMembers()
   const mutation = useBudgetAccountsMutation()
   const [failure, setFailure] = useState<BudgetAccountsWriteFailure | null>(null)
   const router = useRouter()
-  usePreventRemove(mutation.isPending)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
 
   if (linked.isAccessTransition || detail.isAccessTransition || accounts.isAccessTransition) return null
   const missing = budgetId === null || linked.isInvalidRoute || linked.isNotFound || detail.isNotFound
@@ -39,6 +42,7 @@ export function BudgetAccountsRoute() {
     setFailure(null)
     try {
       await mutation.mutateAsync({ budgetId, value: { accountKeys: [...accountKeys] } })
+      guard.release()
       router.replace('/budgets')
     } catch (error) {
       setFailure(classifyBudgetAccountsWriteFailure(error))
@@ -53,8 +57,9 @@ export function BudgetAccountsRoute() {
     privateAccountsHidden={leftOut.size > 0}
     pending={mutation.isPending}
     failure={failure}
-    onBack={() => router.replace('/budgets')}
+    onDirtyChange={guard.setDirty}
+    onBack={() => void guard.leave(() => router.replace('/budgets'))}
     onRefresh={async () => { await Promise.all([linked.refetch(), detail.refetch(), accounts.refetch()]) }}
-    onSubmit={submit}
+    onSubmit={roleConfirmed && !readOnly ? submit : undefined}
   />
 }

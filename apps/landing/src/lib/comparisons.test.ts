@@ -126,7 +126,7 @@ describe("comparison pages", () => {
 		) as { lp: Record<string, { rows?: Record<string, string> }> }
 
 		it("has the shared labels and WonderMoney's column", () => {
-			for (const key of SHARED_KEYS) expect(t(`lp.comparison.${key}`).trim()).not.toBe("")
+			for (const key of SHARED_KEYS) expect(t(`lp.comparison.${key}`, { name: "Name", date: "Date" }).trim()).not.toBe("")
 			for (const row of COMPARISON_ROWS) {
 				expect(t(`lp.comparison.rows.${row}.label`).trim()).not.toBe("")
 				expect(t(`lp.comparison.rows.${row}.wonderMoney`).trim()).not.toBe("")

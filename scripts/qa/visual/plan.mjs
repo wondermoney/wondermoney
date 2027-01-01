@@ -25,12 +25,15 @@ export const reviewed = new Map(
     'recurring-review': 'candidate',
     imports: 'imports',
     'budget-overrun': 'overrun',
+    'budget-move': 'budget-move',
+    'budget-adjustment': 'budget-adjustment',
+    'budget-starting-balance': 'budget-starting-balance',
     'budget-change': 'owner',
     'goal-contribution': 'contribution',
     savings: 'owner',
     debt: 'owner',
     'split-expenses': 'owner',
-    investments: 'owner',
+    investments: 'sales',
     'monthly-review': 'monthly',
     'report-filters': 'owner',
     'report-spending-detail': 'owner',
@@ -142,6 +145,19 @@ export function eligible(journey, flow, fixture, prior, original, current) {
   )
 }
 
+/**
+ * The commit the checked out candidate was merged with: the first parent of GitHub's merge commit.
+ * Read from the checkout and never from the event, whose base is older once develop has moved on.
+ * Null when the checkout merges another commit than `head`, the one this run is about.
+ */
+export function mergedBase(head, cwd = process.cwd()) {
+  const parents = execFileSync('git', ['rev-parse', 'HEAD^@'], { cwd, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  if (parents.length !== 2) throw Error('The checkout is not a merge of the pull request into its base')
+  return parents[1] === head ? parents[0] : null
+}
+
 export function plan(base) {
   if (!/^[a-f0-9]{40}$/.test(base)) throw Error('Use the full PR base SHA')
   const git = (...args) =>
@@ -174,17 +190,39 @@ export function plan(base) {
   )
 }
 
-if (import.meta.main) {
-  try {
-    const { summary } = plan(process.argv[2])
-    console.log('Visual review scope', summary)
-    if (process.env.GITHUB_OUTPUT)
-      appendFileSync(
-        process.env.GITHUB_OUTPUT,
-        'selected=' + summary.selected + '\nreport=' + JSON.stringify(summary) + '\n',
+function output(values) {
+  if (!process.env.GITHUB_OUTPUT) return
+  const lines = Object.entries(values).map(([key, value]) => key + '=' + value + '\n')
+  appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''))
+}
+
+// `plan.mjs <base>` compares with that commit. CI runs `plan.mjs --merged <PR head>`, which finds it.
+function main([first, head]) {
+  let base = first
+  if (first === '--merged') {
+    try {
+      base = mergedBase(head)
+    } catch (error) {
+      console.error('::error title=No base to compare with::' + error.message.split('\n')[0])
+      process.exitCode = 1
+      return
+    }
+    if (!base) {
+      console.log(
+        '::notice title=Web comparison skipped::The checkout merges another commit than the one this run is about.',
       )
+      output({ selected: 0 })
+      return
+    }
+  }
+  try {
+    const { summary } = plan(base)
+    console.log('Visual review scope against ' + base, summary)
+    output({ base, selected: summary.selected, report: JSON.stringify(summary) })
   } catch {
     console.error('Unable to verify the two Atlas catalogs.')
     process.exitCode = 1
   }
 }
+
+if (import.meta.main) main(process.argv.slice(2))

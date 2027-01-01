@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
-import { requireServerAuth } from "@/lib/auth/server-auth";
+import { getBudgetEditorApi } from "@/lib/budget/budget-write-access";
 import { PrivacyModeBoundary } from "@/lib/privacy/PrivacyModeBoundary";
 import { createMetadata } from "@/lib/utils/metadata";
 
@@ -24,7 +24,7 @@ export default async function PageLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  await requireServerAuth(locale);
+  await getBudgetEditorApi(locale);
 
   return <PrivacyModeBoundary>{children}</PrivacyModeBoundary>;
 }

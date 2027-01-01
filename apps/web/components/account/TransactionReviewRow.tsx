@@ -56,7 +56,7 @@ export default function TransactionReviewRow({
           ) : null}
           <div className="min-w-0 space-y-1">
             <div className="text-foreground truncate text-sm font-medium">
-              {getTransactionDisplayName(transaction)}
+              {getTransactionDisplayName(transaction, t)}
             </div>
             <div className="text-muted-foreground truncate text-xs">
               {transaction.accountKey.accountName ?? t("unknown")}

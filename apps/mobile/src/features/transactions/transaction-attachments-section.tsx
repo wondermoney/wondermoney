@@ -99,7 +99,7 @@ export function TransactionAttachmentsSection({ transactionId, readOnly = false 
       <Text tone="muted" variant="label">{t('transactions.attachments.title')}</Text>
       {attachments.isError ? (
         <View style={styles.actions}>
-          <FormNotice tone="destructive">{t('transactions.attachments.listError')}</FormNotice>
+          <FormNotice inPlace tone="destructive">{t('transactions.attachments.listError')}</FormNotice>
           <UiButton label={t('common.retry')} onPress={() => void attachments.refetch()} size="sm" variant="secondary" />
         </View>
       ) : null}

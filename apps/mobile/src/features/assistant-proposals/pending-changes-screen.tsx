@@ -97,10 +97,13 @@ export function PendingChangesScreen({ state, pendingId = null, failure = null, 
   )
 }
 
-function ProposalBlock({ proposal, busy, inert, onApply, onDismiss }: {
+/** One proposal with its before → after rows; also the card in the assistant's chat. */
+export function ProposalBlock({ proposal, busy, inert, decided, onApply, onDismiss }: {
   proposal: ProposalListItem
   busy: boolean
   inert: boolean
+  /** What was decided ("Applied"), in place of the buttons. */
+  decided?: string
   onApply: () => void
   onDismiss: () => void
 }) {
@@ -131,7 +134,7 @@ function ProposalBlock({ proposal, busy, inert, onApply, onDismiss }: {
         </View>
       ))}
       {proposal.unavailable ? <Text tone="muted" variant="label">{proposal.unavailable}</Text> : null}
-      <View style={styles.actions}>
+      {decided ? <Text accessibilityLiveRegion="polite" variant="metaStrong">{decided}</Text> : <View style={styles.actions}>
         <Button
           accessibilityLabel={t('pendingChanges.applyNamed', { title: proposal.title })}
           disabled={inert}
@@ -148,7 +151,7 @@ function ProposalBlock({ proposal, busy, inert, onApply, onDismiss }: {
           size="sm"
           variant="outline"
         />
-      </View>
+      </View>}
     </View>
   )
 }

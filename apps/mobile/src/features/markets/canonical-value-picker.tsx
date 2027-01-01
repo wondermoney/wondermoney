@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
+import { BoxedInput } from '@/components/ui/boxed-input'
 import { Button } from '@/components/ui/button'
 import { FormRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
@@ -49,7 +50,7 @@ export function CanonicalValuePicker({ label, options, selected, onSelect }: Can
       <FormRow expanded={open} label={label} onPress={() => setOpen(true)} placeholder={t('screener.canonicalPicker.any')} value={selected} />
       <Sheet closeLabel={t('common.close')} onClose={close} title={label} visible={open}>
         <View style={styles.body}>
-          <TextInput
+          <BoxedInput
             accessibilityLabel={t('screener.canonicalPicker.searchPlaceholder', { label })}
             allowFontScaling
             autoCapitalize="none"

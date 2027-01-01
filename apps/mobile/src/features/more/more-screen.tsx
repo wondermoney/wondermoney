@@ -42,13 +42,16 @@ export type MoreScreenProps = {
   onOpenRecurring: () => void
   /** Settings opens on Profile, like web's `/settings`; its section select reaches the rest. */
   onOpenSettings: () => void
-  onOpenMarkets: () => void
+  /** Left out on a server without market data, as on web, and the row is not shown. */
+  onOpenMarkets?: () => void
   onOpenLoans: () => void
   /** Expense groups: shared costs, balances and settlements. */
   onOpenGroups: () => void
   onOpenAssets: () => void
   onOpenGoals: () => void
   onOpenReports: () => void
+  /** Left out when AI is hidden or the server has no assistant, and the row is not shown. */
+  onOpenAssistant?: () => void
   /**
    * Changes the assistant or an MCP client proposed, waiting for the person. Left out when AI
    * is hidden or the server has no proposals, and the row is not shown.
@@ -79,6 +82,7 @@ export function MoreScreen({
   onOpenAssets,
   onOpenGoals,
   onOpenReports,
+  onOpenAssistant,
   pendingChanges,
   onLogout,
   onSubmitFeedback,
@@ -155,11 +159,14 @@ export function MoreScreen({
             <MoreRow announcement={inside} icon="receipt-text" label={t('navigation.loans')} onPress={onOpenLoans} />
             <MoreRow announcement={inside} icon="users" label={t('navigation.groups')} onPress={onOpenGroups} />
             <MoreRow announcement={inside} icon="building-2" label={t('navigation.assets')} onPress={onOpenAssets} />
-            <MoreRow announcement={inside} icon="candlestick-chart" label={t('navigation.financialMarkets')} onPress={onOpenMarkets} />
+            {onOpenMarkets ? <MoreRow announcement={inside} icon="candlestick-chart" label={t('navigation.financialMarkets')} onPress={onOpenMarkets} /> : null}
             <MoreRow announcement={inside} icon="target" label={t('navigation.goals')} onPress={onOpenGoals} />
             <MoreRow announcement={inside} icon="chart-column" label={t('navigation.reports')} onPress={onOpenReports} />
             <MoreRow announcement={inside} icon="settings" label={t('navigation.settings')} onPress={onOpenSettings} />
             {external('help', 'circle-help')}
+            {onOpenAssistant ? (
+              <MoreRow announcement={inside} icon="message-square" label={t('assistant.title')} onPress={onOpenAssistant} testID="more-assistant" />
+            ) : null}
             {pendingChanges ? (
               <MoreRow
                 announcement={pendingChanges.count > 0 ? `${t('more.pendingChangesCount', { count: pendingChanges.count })}, ${inside}` : inside}

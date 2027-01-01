@@ -33,11 +33,15 @@ const attempt = (read) => {
 }
 
 // The first rule that matches a path decides. `packages` also selects the packages that depend on
-// them; `tests` runs a package's tests and nothing else; `jobs` turns on single jobs.
+// them; `tests` runs a package's tests and nothing else; `jobs` turns on single jobs. `db: false`
+// asks for no database tests, which run anyway when another path in the change needs them.
 const RULES = [
   // What decides how every job runs. The lockfile, the root manifest and turbo.json reach the last
   // rule and are a full run too.
   [/^\.github\/(workflows\/ci\.yml|scripts\/(ci-scope(\.test)?\.mjs|prune-turbo-cache\.sh)|actions\/(setup-workspace|build-libs)\/)/, { full: true }],
+
+  // The names of the apps' screens, for analytics. Every new screen adds one, and the API stores none.
+  [/^packages\/shared\/lib\/analytics\/feature-screens\.ts$/, { packages: ['shared'], db: false }],
 
   // Files that a test of another package reads.
   [/^docs\/user-journeys\.md$/, { jobs: ['api_unit'] }],
@@ -46,6 +50,7 @@ const RULES = [
   [/^apps\/landing\/public\/robots\.txt$/, { packages: ['landing'], tests: ['docs'] }],
   [/^apps\/web\/app\/.*page\.tsx$/, { packages: ['web'], tests: ['docs'] }],
   [/^apps\/web\/docker\/entrypoint\.sh$/, { packages: ['web'], jobs: ['api_extras'] }],
+  [/^apps\/api\/src\/database\/seeders\/CurrencySeeder\.ts$/, { packages: ['api', 'mobile'] }],
 
   // Guides for people and agents. Other Markdown under apps/ is content (the site's glossary).
   [/^[^/]+\.md$|^(docs|research|\.claude|\.github|charts|deploy|integrations)\/.*\.md$/, {}],
@@ -97,6 +102,7 @@ function classify(paths, packages) {
   const names = new Set()
   const tests = new Set()
   const jobs = new Set()
+  let db = false
   for (const path of paths) {
     let rule = RULES.find(([pattern]) => pattern.test(path))?.[1]
     if (!rule) {
@@ -105,11 +111,15 @@ function classify(paths, packages) {
       rule = { packages: [owner[0].slice(SCOPE.length)] }
     }
     if (rule.full) return { full: `${path} decides how CI runs` }
-    for (const name of rule.packages ?? []) for (const each of withDependents(packages, SCOPE + name)) names.add(each)
+    for (const name of rule.packages ?? [])
+      for (const each of withDependents(packages, SCOPE + name)) {
+        names.add(each)
+        if (each === `${SCOPE}api` && rule.db !== false) db = true
+      }
     for (const name of rule.tests ?? []) tests.add(SCOPE + name)
     for (const job of rule.jobs ?? []) jobs.add(job)
   }
-  return { names, tests, jobs }
+  return { names, tests, jobs, db }
 }
 
 /** The URL of a CI run that passed on a commit, among the runs `accept` takes. */
@@ -140,7 +150,7 @@ function decide(packages) {
   const paths = (diff ?? '').split('\0').filter(Boolean)
   // The self-hosting and chart jobs build images, so a full run too starts them only for their files.
   const jobs = new Set(paths.flatMap((path) => RULES.find(([pattern]) => pattern.test(path))?.[1].jobs ?? []))
-  const everything = (why) => ({ ...nothing, full: true, reason: `Full run: ${why}.`, names: new Set(packages.keys()), jobs, journeys: true })
+  const everything = (why) => ({ ...nothing, full: true, db: true, reason: `Full run: ${why}.`, names: new Set(packages.keys()), jobs, journeys: true })
 
   if (event !== 'pull_request' && event !== 'merge_group') return everything(`a ${event} run checks everything`)
   if (diff === undefined) return everything('no base commit to compare with')
@@ -151,7 +161,7 @@ function decide(packages) {
 }
 
 const packages = workspace()
-const { full = false, reason, names, tests, jobs, journeys } = decide(packages)
+const { full = false, db = false, reason, names, tests, jobs, journeys } = decide(packages)
 const tested = new Set([...names, ...tests])
 const has = (name) => names.has(SCOPE + name)
 const anyBut = (selected, ...excluded) => [...selected].some((name) => !excluded.includes(name.slice(SCOPE.length)))
@@ -168,7 +178,7 @@ const outputs = {
   deep,
   api: has('api'),
   api_unit: has('api') || jobs.has('api_unit'),
-  api_db: has('api') && (event !== 'pull_request' || full || fork),
+  api_db: db && (event !== 'pull_request' || full || fork),
   api_extras: has('api') || jobs.has('api_extras'),
   web: has('web'),
   mobile: has('mobile'),

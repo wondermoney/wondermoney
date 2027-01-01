@@ -1,4 +1,4 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +6,9 @@ import { BackControl } from '@/components/ui/back-control'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
 import { useAccount } from '@/features/accounts/use-account'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { InstallmentPlanCreateScreen, type InstallmentPlanDraft } from './installment-plan-create-screen'
 import { suggestionLinks, type InstallmentPlanCreate } from './installments-contract'
@@ -25,12 +28,12 @@ export function InstallmentPlanCreateRoute() {
   const account = useAccount(accountId)
   const suggestions = useInstallmentSuggestions(accountId, suggestionKey !== null)
   const mutation = useCreateInstallmentPlan()
+  const saveCheck = useSaveCheck()
   const router = useRouter()
   const { t } = useTranslation()
   const submitting = useRef(false)
   const [failure, setFailure] = useState<InstallmentWriteFailure | null>(null)
-  const [done, setDone] = useState(false)
-  const disablePrevention = usePreventRemove(mutation.isPending && !done)
+  const guard = useDiscardGuard({ busy: mutation.isPending })
 
   const suggestion = suggestionKey === null
     ? null
@@ -73,15 +76,14 @@ export function InstallmentPlanCreateRoute() {
     submitting.current = true
     setFailure(null)
     try {
-      const created = await mutation.mutateAsync(payload)
-      setDone(true)
-      disablePrevention()
+      const created = await saveCheck.watch(() => mutation.mutateAsync(payload), () => mutation.isSaved(payload))
+      guard.release()
       router.replace({
         pathname: '/accounts/[accountId]/installments/[planId]',
         params: { accountId: String(created.installmentPlan.accountKey), planId: String(created.installmentPlan.installmentPlanKey) },
       })
     } catch (error) {
-      setFailure(classifyInstallmentWriteFailure(error))
+      if (!mayHaveBeenSaved(error)) setFailure(classifyInstallmentWriteFailure(error))
     } finally {
       submitting.current = false
     }
@@ -95,9 +97,11 @@ export function InstallmentPlanCreateRoute() {
       suggestionUnavailable={suggestionKey !== null && !suggestion}
       failure={failure}
       key={draft ? `suggestion-${suggestion?.key}` : 'manual'}
-      onClose={close}
+      onClose={() => void guard.leave(close)}
+      onDirtyChange={guard.setDirty}
       onSubmit={submit}
       pending={mutation.isPending}
+      saveCheck={saveCheck}
     />
   )
 }

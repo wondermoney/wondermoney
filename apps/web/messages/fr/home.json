@@ -8,7 +8,7 @@
     "disable": "Désactiver les rappels",
     "manage": "Gérer les e-mails",
     "error": "Impossible de confirmer la modification. Réessayez.",
-    "phone": "Pour activer les rappels, ouvrez Réglages → Apparence → Fonctionnalités en avant-première sur votre téléphone."
+    "phone": "Pour activer les rappels, ouvrez {settings} → {appearance} → {previewFeatures} sur votre téléphone."
   },
   "weeklySummary": {
     "title": "Bilan hebdomadaire",
@@ -54,12 +54,14 @@
     "incomplete": "Certaines dépenses sont indisponibles. Vérifiez vos comptes et vos taux de change.",
     "retry": "Réessayer",
     "error": "Impossible de mettre à jour le rapport. Votre progression est enregistrée.",
-    "complete": "Configuration terminée",
+    "complete": "Configuration des dépenses terminée",
     "total": "Dépenses enregistrées",
     "accounts": "Tous les comptes visibles",
     "more": "Afficher toutes les catégories",
     "less": "Afficher moins de catégories",
     "payment": "Paiement",
+    "startReview": "Choisissez « Voir mes dépenses » sur l’accueil ou ouvrez le dernier mois avec des dépenses dans les rapports, sans autre filtre.",
+    "reviewTiming": "Après votre premier rapport de dépenses, un bilan est disponible le lundi pour chaque semaine complète avec des dépenses.",
     "toggle": "Afficher la configuration des dépenses et les bilans hebdomadaires sur l’accueil",
     "show": "Affichez les montants pour voir votre rapport de dépenses.",
     "details": "Voir les paiements",

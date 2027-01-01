@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/Typography";
 import useUpdatePortfolio from "@/lib/api/portfolio/useUpdatePortfolio";
 import { ALLOCATION_PRESETS } from "@/lib/portfolio/allocation-presets";
+import { useAssetClassName } from "@/lib/portfolio/useAssetClassName";
 import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -57,6 +58,7 @@ const PortfolioTargetAllocationEditor: React.FC<
   currentTargets,
 }) => {
   const t = useTranslations();
+  const assetClassName = useAssetClassName();
   const locale = useLocale();
   const formatPercentage = useFormatPercentage();
   const updatePortfolio = useUpdatePortfolio();
@@ -123,7 +125,7 @@ const PortfolioTargetAllocationEditor: React.FC<
         targetAllocation:
           Object.keys(allocation).length > 0 ? allocation : null,
       });
-      toast.success(t("save"));
+      toast.success(t("toast-changes-saved"));
       closeModal();
     } catch {
       toast.error(t("server-error"));
@@ -158,7 +160,9 @@ const PortfolioTargetAllocationEditor: React.FC<
             key={assetClass}
             className="flex items-center justify-between gap-3"
           >
-            <Text className="text-sm font-medium">{assetClass}</Text>
+            <Text className="text-sm font-medium">
+              {assetClassName(assetClass)}
+            </Text>
             <div className="flex items-center gap-1">
               <Input
                 inputMode="decimal"

@@ -65,6 +65,8 @@ dashboard:
     - label: Net worth
       any:
         - Net worth
+  notes:
+    - Intended difference. Web's insights are a compact strip that says how far spending is from normal and links to the page with the figures. The mobile app also gives the amounts.
 customize-home:
   checks:
     - label: Always shown first
@@ -271,10 +273,12 @@ spending-ready:
       any: [Later]
   notes:
     - Confirm two out of three steps and the correct account, date range and payment count.
+    - With setup unfinished, check that the setup checklist stands beside the card without the account and transactions steps, and shows all its steps again once Home hides the card.
+    - Check that an editor without a spending goal can still start after completing or hiding setup. Check the first report instructions in Preview features.
 spending-answer:
   checks:
     - label: Recognize the completed setup
-      any: [Setup complete]
+      any: [Spending setup complete]
     - label: Finish on either device
       any: [Done]
   notes:
@@ -293,6 +297,8 @@ summary-ready:
       any: [Review my week]
     - label: Skip this week
       any: [Skip this week]
+  notes:
+    - Hide the setup checklist and check the review remains. Switch off spending on Home and confirm the current week stays in Reports with reminders unchanged.
 summary-skip:
   checks:
     - label: Reopen this week

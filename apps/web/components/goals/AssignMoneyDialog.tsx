@@ -25,15 +25,18 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import { Colon } from "@/components/ui/Marks";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import useAssignGoalMoney from "@/lib/api/goals/useAssignGoalMoney";
 import useAvailableToAssign from "@/lib/api/goals/useAvailableToAssign";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
 import { Input } from "../ui/input";
+import { GoalNoteField, useGoalNoteSchema } from "./GoalNoteField";
+import { HeldInBudget } from "./HeldInBudget";
 
-type FormValues = { amount: string | number };
+type FormValues = { amount: string | number; note: string };
+type Submitted = { amount: number; note: string };
 
 export default function AssignMoneyDialog({
   goalKey,
@@ -56,7 +59,11 @@ export default function AssignMoneyDialog({
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
   const mutation = useAssignGoalMoney(goalKey);
-  const availableQuery = useAvailableToAssign({ enabled: isOpen && !review });
+  // A suggestion is always for a goal in the main currency, and was made from that figure.
+  const availableQuery = useAvailableToAssign({
+    currency: review ? undefined : currencyCode,
+    enabled: isOpen && !review,
+  });
   const submitting = useRef(false);
   const active = useRef(false);
   const initialAmount = formatLocaleNumberInput(review?.offer.amount, locale);
@@ -93,20 +100,21 @@ export default function AssignMoneyDialog({
         t("invalid-amount"),
       ),
   );
-  const form = useForm<FormValues, undefined, { amount: number }>({
-    resolver: zodResolver(z.object({ amount: amountSchema })),
-    defaultValues: { amount: "" },
+  const noteSchema = useGoalNoteSchema();
+  const form = useForm<FormValues, undefined, Submitted>({
+    resolver: zodResolver(z.object({ amount: amountSchema, note: noteSchema })),
+    defaultValues: { amount: "", note: "" },
   });
 
   useEffect(() => {
     active.current = isOpen;
-    if (isOpen) form.reset({ amount: initialAmount });
+    if (isOpen) form.reset({ amount: initialAmount, note: "" });
     return () => {
       active.current = false;
     };
   }, [form, initialAmount, isOpen]);
 
-  const onSubmit = async (values: { amount: number }) => {
+  const onSubmit = async (values: Submitted) => {
     if (!availableQuery.data || submitting.current) return;
     submitting.current = true;
     try {
@@ -117,7 +125,11 @@ export default function AssignMoneyDialog({
       }
       if (!active.current) return;
       await mutation.mutateAsync(
-        { amount: values.amount },
+        {
+          amount: values.amount,
+          currency: currencyCode,
+          note: values.note || undefined,
+        },
         {
           onSuccess: () => {
             review?.onAssigned();
@@ -127,6 +139,7 @@ export default function AssignMoneyDialog({
         },
       );
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),
@@ -205,10 +218,23 @@ export default function AssignMoneyDialog({
                     )}
                   </p>
                 )}
+                <HeldInBudget
+                  held={availableQuery.data?.heldInBudget}
+                  available={availableToAssign}
+                  currency={currencyCode}
+                />
+                {availableQuery.data?.exchangeRateMissing && currencyCode && (
+                  <p className="text-muted-foreground text-sm">
+                    {t("goals.assign-money-no-rate", {
+                      currency: currencyCode,
+                    })}
+                  </p>
+                )}
                 <FormMessage />
               </FormItem>
             )}
           />
+          <GoalNoteField />
           {!review && <div className="flex justify-end">{submit}</div>}
         </form>
       </Form>

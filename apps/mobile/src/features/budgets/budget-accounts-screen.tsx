@@ -5,10 +5,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { pageColumn } from '@/components/ui/content-column'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
+import { List, ListRow } from '@/components/ui/list-row'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -25,9 +28,11 @@ export type BudgetAccountsScreenProps = Readonly<{
   failure: BudgetAccountsWriteFailure | null
   /** A household budget left the member's private accounts out of `accounts`: say why. */
   privateAccountsHidden?: boolean
+  /** Something differs from what the budget has. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRefresh: () => void | Promise<void>
-  onSubmit: (accountKeys: readonly number[]) => Promise<void>
+  onSubmit?: (accountKeys: readonly number[]) => Promise<void>
 }>
 
 export function BudgetAccountsScreen(props: BudgetAccountsScreenProps) {
@@ -36,13 +41,33 @@ export function BudgetAccountsScreen(props: BudgetAccountsScreenProps) {
   if (props.status === 'loading') return <BudgetLoading label={t('budgetAccounts.loading')} palette={palette} />
   if (props.status === 'not-found') return <BudgetFailure title={t('budgetMonth.notFoundTitle')} message={t('budgetMonth.notFoundMessage')} onBack={props.onBack} palette={palette} />
   if (props.status === 'error') return <BudgetFailure title={t('budgetAccounts.errorTitle')} message={t('budgetAccounts.errorMessage')} onRetry={props.onRefresh} onBack={props.onBack} palette={palette} />
-  return <BudgetAccountsForm key={props.linkedIds.join(',')} {...props} palette={palette} />
+  if (!props.onSubmit) {
+    const linked = props.accounts.filter(account => props.linkedIds.includes(account.id))
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+        <FormBar closeLabel={t('common.close')} onClose={props.onBack} title={t('budgetAccounts.title')} />
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.page}>
+            {linked.length ? (
+              <List divided>
+                {linked.map(account => (
+                  <ListRow key={account.id} title={account.name ?? t('accounts.unnamed')} fullTitle />
+                ))}
+              </List>
+            ) : <UiText tone="muted" variant="body">{t('goals.noLinkedAccounts')}</UiText>}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    )
+  }
+  return <BudgetAccountsForm key={props.linkedIds.join(',')} {...props} onSubmit={props.onSubmit} palette={palette} />
 }
 
-function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAccountsHidden = false, onBack, onSubmit, palette }: Omit<BudgetAccountsScreenProps, 'status' | 'onRefresh'> & { palette: Palette }) {
+function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAccountsHidden = false, onDirtyChange, onBack, onSubmit, palette }: Omit<BudgetAccountsScreenProps, 'status' | 'onRefresh'> & { palette: Palette; onSubmit: NonNullable<BudgetAccountsScreenProps['onSubmit']> }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set(linkedIds))
   const dirty = selected.size !== linkedIds.length || linkedIds.some((id) => !selected.has(id))
+  useReportDirty(dirty, onDirtyChange)
 
   const toggle = (id: number) => {
     if (pending) return
@@ -66,7 +91,7 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
         saving={pending}
         title={t('budgetAccounts.title')}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <UiText tone="muted" variant="meta">{t('budgetAccounts.helper')}</UiText>
           {privateAccountsHidden ? <UiText tone="muted" variant="meta">{t('budgetAccounts.privateHidden')}</UiText> : null}
@@ -88,7 +113,7 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
             </View>
           )}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

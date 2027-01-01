@@ -3,8 +3,9 @@ import { render } from '@testing-library/react-native'
 import { GoalDetailRoute } from './goal-detail-route'
 import { goalFixture } from './test-fixtures'
 
-const mockMembers = { roleConfirmed: true, readOnly: false }
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => mockMembers }))
+let mockAccess = 'allowed'
+const mockRefetchAccess = jest.fn(async () => undefined)
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: mockRefetchAccess }) }))
 
 const mockUseGoalDetail = jest.fn()
 const mockMutate = jest.fn()
@@ -13,10 +14,11 @@ const mockReplace = jest.fn()
 let mockParams: { goalId?: string | string[] } = { goalId: '3' }
 let mockGoalPending = false
 let mockGoalUnknown = false
-let captured: { state: { status: string; data?: { goal: { editable: boolean } } }; onBack: () => void; onRefresh: () => Promise<void>; mutationPending: boolean; goalWriteUnknown: boolean; isGoalWriteBlocked: () => boolean; onAssign: (amount: number) => Promise<void>; onMoveOut: (amount: number) => Promise<void>; onArchive: () => Promise<void> } | null = null
+let captured: { state: { status: string; data?: { goal: { editable: boolean } } }; onBack: () => void; onRefresh: () => Promise<void>; mutationPending: boolean; goalWriteUnknown: boolean; isGoalWriteBlocked: () => boolean; takesNote?: boolean; onAssign: (amount: number, note?: string) => Promise<void>; onMoveOut: (amount: number, note?: string) => Promise<void>; onArchive: () => Promise<void> } | null = null
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
+  usePreventRemove: () => jest.fn(),
   useRouter: () => ({ replace: mockReplace }),
 }))
 jest.mock('./use-goal-detail', () => ({ useGoalDetail: (goalId: number | null) => mockUseGoalDetail(goalId) }))
@@ -24,7 +26,7 @@ jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ dat
 jest.mock('./use-goal-mutations', () => ({ useGoalMutations: () => ({ clearGoalUnknown: mockClearUnknown, isGoalPending: () => mockGoalPending, isGoalUnknown: () => mockGoalUnknown, isGoalWriteBlocked: () => mockGoalPending || mockGoalUnknown, mutateAsync: mockMutate }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
 jest.mock('./goal-detail-screen', () => ({
-  GoalDetailScreen: (props: { state: { status: string }; onBack: () => void; onRefresh: () => Promise<void>; mutationPending: boolean; goalWriteUnknown: boolean; isGoalWriteBlocked: () => boolean; onAssign: (amount: number) => Promise<void>; onMoveOut: (amount: number) => Promise<void>; onArchive: () => Promise<void> }) => {
+  GoalDetailScreen: (props: { state: { status: string }; onBack: () => void; onRefresh: () => Promise<void>; mutationPending: boolean; goalWriteUnknown: boolean; isGoalWriteBlocked: () => boolean; takesNote?: boolean; onAssign: (amount: number, note?: string) => Promise<void>; onMoveOut: (amount: number, note?: string) => Promise<void>; onArchive: () => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     captured = props
     return <Native.Text>{props.state.status}</Native.Text>
@@ -59,19 +61,21 @@ describe('GoalDetailRoute', () => {
     mockClearUnknown.mockReset()
     baseQuery.refresh.mockReset()
     mockMutate.mockReset()
-    mockMembers.readOnly = false
-    mockMembers.roleConfirmed = true
+    mockAccess = 'allowed'
+    mockRefetchAccess.mockClear()
     captured = null
   })
 
-  it.each([[true, true, false], [false, false, false], [true, false, true]])(
-    'gates goal actions on confirmed access (confirmed %s, viewer %s)',
-    async (confirmed, viewer, editable) => {
-      mockMembers.roleConfirmed = confirmed
-      mockMembers.readOnly = viewer
+  // use-write-access.test.ts covers who is refused: viewers, the demo account and an unread role.
+  it.each([['allowed', true], ['checking', false], ['refused', false]])(
+    'gates goal actions on write access (%s)',
+    async (access, editable) => {
+      mockAccess = access
       mockUseGoalDetail.mockReturnValue({ ...baseQuery, data: { detail: { goal, summary }, activities: [], totalActivities: 0 } })
       await render(<GoalDetailRoute />)
       expect(captured?.state.data?.goal.editable).toBe(editable)
+      await captured?.onRefresh()
+      expect(mockRefetchAccess).toHaveBeenCalledTimes(1)
     },
   )
 
@@ -119,10 +123,10 @@ describe('GoalDetailRoute', () => {
     mockMutate.mockResolvedValue(undefined)
     mockUseGoalDetail.mockReturnValue({ ...baseQuery, data: { detail: { goal, summary }, activities: [], totalActivities: 0 } })
     await render(<GoalDetailRoute />)
-    await captured?.onAssign(12.5)
-    await captured?.onMoveOut(4)
-    expect(mockMutate).toHaveBeenNthCalledWith(1, { kind: 'assign', goalId: 3, amount: 12.5 })
-    expect(mockMutate).toHaveBeenNthCalledWith(2, { kind: 'move-out', goalId: 3, amount: 4 })
+    await captured?.onAssign(12.5, 'Holiday pay')
+    await captured?.onMoveOut(4, 'Flights')
+    expect(mockMutate).toHaveBeenNthCalledWith(1, { kind: 'assign', goalId: 3, amount: 12.5, currency: goal.currencyCode, note: 'Holiday pay' })
+    expect(mockMutate).toHaveBeenNthCalledWith(2, { kind: 'move-out', goalId: 3, amount: 4, currency: goal.currencyCode, note: 'Flights' })
   })
 
   it('archives through the shared goal mutation context then returns to the goals list', async () => {

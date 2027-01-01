@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { invalidateGoals } from "@/lib/utils/queryInvalidation";
+
 import api from "../api";
-import { goalActivityListQueryKey, goalQueryKey, goalsQueryKey } from "./keys";
+import { goalActivityListQueryKey, goalQueryKey } from "./keys";
 
 const useDeleteGoal = (goalKey: number) => {
   const queryClient = useQueryClient();
@@ -9,7 +11,7 @@ const useDeleteGoal = (goalKey: number) => {
   return useMutation({
     mutationFn: () => api.delete(`/v1/goals/${goalKey}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: goalsQueryKey });
+      void invalidateGoals(queryClient);
       queryClient.invalidateQueries({ queryKey: goalQueryKey(goalKey) });
       queryClient.invalidateQueries({ queryKey: goalActivityListQueryKey(goalKey) });
     },

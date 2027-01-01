@@ -20,7 +20,8 @@ const simulator = '00000000-0000-4000-8000-000000000001'
 function evidence(home, profile, journey) {
   const screens = journeys[journey].screens
   const steps = read('flows/' + journey + '.flow').steps
-  const id = '2026-01-02T03-04-05-000Z-' + (journey === 'sign-in' ? '01234567' : '89abcdef')
+  const suffix = { 'sign-in': '01234567', 'sign-up': '89abcdef', 'native-recovery': 'fedcba98' }
+  const id = '2026-01-02T03-04-05-000Z-' + suffix[journey]
   const dir = join(home, 'runs', id)
   mkdirSync(join(dir, profile, journey), { recursive: true })
   const manifest = join(dir, 'run.json')
@@ -74,7 +75,7 @@ function evidence(home, profile, journey) {
   return { run, review }
 }
 
-async function exercise({ profile = 'ios', change = () => {} } = {}) {
+async function exercise({ profile = 'ios', requested = [], change = () => {} } = {}) {
   const app = 'builds/QA app.' + (profile === 'ios' ? 'app' : 'apk')
   const owner = 'test-owner'
   const device = { id: profile === 'ios' ? simulator : 'test-device', platform: profile, appInstalled: true }
@@ -97,7 +98,10 @@ async function exercise({ profile = 'ios', change = () => {} } = {}) {
     if (action === 'git') return { stdout: revision + '\n' }
     if (action === 'maestro') {
       assert.equal(env.MAESTRO_CLI_NO_ANALYTICS, '1')
-      assert.equal(env.MAESTRO_DRIVER_STARTUP_TIMEOUT, '600000')
+      assert.equal(
+        env.MAESTRO_DRIVER_STARTUP_TIMEOUT,
+        calls.filter((c) => c.action === 'maestro').length === 1 ? '600000' : '120000',
+      )
       assert(timeout > Number(env.MAESTRO_DRIVER_STARTUP_TIMEOUT))
     }
     if (action === 'capture') current = evidence(home, profile, args[4])
@@ -113,7 +117,7 @@ async function exercise({ profile = 'ios', change = () => {} } = {}) {
     return { stdout: JSON.stringify(result), stderr: privateText }
   }
   const stages = []
-  const { passed, message } = await nativeCI([profile, app], {
+  const { passed, message } = await nativeCI([profile, app, ...requested], {
     execute,
     lease: () => lease,
     progress: (stage) => stages.push(stage),
@@ -123,11 +127,11 @@ async function exercise({ profile = 'ios', change = () => {} } = {}) {
   return { passed, message, calls, app, stages }
 }
 
-test('one managed anonymous lease runs both complete signed-out journeys on each native platform', async () => {
+test('one managed lease runs all three signed-out journeys on each native platform', async () => {
   for (const profile of ['ios', 'android']) {
     const { passed, message, calls, app, stages } = await exercise({ profile })
     assert.equal(passed, true)
-    assert.match(message, /Verified 6 screens/)
+    assert.match(message, /Verified 9 screens/)
     assert.deepEqual(stages, [
       'startup',
       ...(profile === 'ios' ? ['iOS driver preflight'] : []),
@@ -135,6 +139,8 @@ test('one managed anonymous lease runs both complete signed-out journeys on each
       'sign-in comparison',
       'sign-up capture',
       'sign-up comparison',
+      'native-recovery capture',
+      'native-recovery comparison',
       'lease cleanup',
     ])
     if (profile === 'ios') assert.deepEqual(calls[4].args, ['--device', simulator, 'hierarchy'])
@@ -145,6 +151,9 @@ test('one managed anonymous lease runs both complete signed-out journeys on each
         'status',
         'up',
         ...(profile === 'ios' ? ['status', 'maestro'] : []),
+        'status',
+        'capture',
+        'atlas',
         'status',
         'capture',
         'atlas',
@@ -173,6 +182,7 @@ test('one managed anonymous lease runs both complete signed-out journeys on each
     for (const [offset, journey, suffix] of [
       [4, 'sign-in', '01234567'],
       [7, 'sign-up', '89abcdef'],
+      [10, 'native-recovery', 'fedcba98'],
     ]) {
       const index = offset + (profile === 'ios' ? 2 : 0)
       assert.deepEqual(calls[index].args.slice(3), ['--journey', journey, '--profile', profile])
@@ -184,6 +194,37 @@ test('one managed anonymous lease runs both complete signed-out journeys on each
         '--json',
       ])
     }
+  }
+})
+
+test('a scoped run checks exactly the requested signed-out journeys in reviewed order', async () => {
+  for (const [requested, expected, shots] of [
+    [['sign-in'], ['sign-in'], 1],
+    [['sign-up'], ['sign-up'], 5],
+    [['sign-up', 'sign-in'], ['sign-in', 'sign-up'], 6],
+  ]) {
+    const { passed, calls, message } = await exercise({ requested })
+    assert.equal(passed, true)
+    assert.deepEqual(
+      calls.filter((c) => c.action === 'capture').map((c) => c.args[4]),
+      expected,
+    )
+    assert.equal(calls.filter((c) => c.action === 'atlas').length, expected.length)
+    assert.equal(calls.at(-1).action, 'down')
+    assert.match(message, new RegExp('Verified ' + shots + ' screen'))
+  }
+})
+
+test('rejects empty, duplicate or unreviewed journey arguments before contacting a device', async () => {
+  for (const ids of [[''], ['sign-up', 'sign-up'], ['sign-in', 'overview'], ['__proto__'], [privateText]]) {
+    const stages = []
+    const { passed, message } = await nativeCI(['ios', 'app', ...ids], {
+      execute: () => stages.push('subprocess'),
+      progress: (stage) => stages.push(stage),
+    })
+    assert.deepEqual(stages, [])
+    assert.equal(passed, false)
+    assert.equal(message, 'Native QA (ios) failed during configuration. Verified 0 screens.')
   }
 })
 
@@ -282,7 +323,49 @@ test('fails closed on a wrong API, capture, comparison or cleanup error and neve
     assert.equal(calls.at(-1).action, 'down')
     assert.equal(
       calls.filter((c) => c.action === 'capture').length,
-      failed === 'up' || failed === 'maestro' ? 0 : failed === 'down' ? 2 : 1,
+      failed === 'up' || failed === 'maestro' ? 0 : failed === 'down' ? 3 : 1,
+    )
+  }
+})
+
+test('one transient iOS driver failure rechecks ownership and retries before any capture', async () => {
+  for (const stderr of ['iOS driver not ready in time', 'XCTest connection refused']) {
+    let attempts = 0
+    const { passed, calls, stages } = await exercise({
+      change({ action }) {
+        if (action === 'maestro' && ++attempts === 1) throw Object.assign(Error(privateText), { stderr })
+      },
+    })
+    assert.equal(passed, true)
+    assert.equal(attempts, 2)
+    assert.deepEqual(
+      calls.slice(4, 9).map((c) => c.action),
+      ['maestro', 'status', 'maestro', 'status', 'capture'],
+    )
+    assert.deepEqual(stages.slice(1, 3), ['iOS driver preflight', 'iOS driver retry'])
+    assert.equal(calls.filter((c) => c.action === 'capture').length, 3)
+  }
+})
+
+test('the driver retry is bounded and cannot follow an ownership change or an unknown failure', async () => {
+  for (const mode of ['persistent', 'changed lease', 'unknown']) {
+    const { passed, calls } = await exercise({
+      change({ action, lease }) {
+        if (action !== 'maestro') return
+        if (mode === 'changed lease') lease.pid++
+        const stderr = mode === 'unknown' ? privateText : 'DriverTimeout'
+        throw Object.assign(Error(privateText), { stderr })
+      },
+    })
+    assert.equal(passed, false)
+    assert.equal(calls.filter((c) => c.action === 'maestro').length, mode === 'persistent' ? 2 : 1)
+    assert.equal(
+      calls.some((c) => c.action === 'capture'),
+      false,
+    )
+    assert.equal(
+      calls.some((c) => c.action === 'down'),
+      mode !== 'changed lease',
     )
   }
 })

@@ -8,24 +8,23 @@
 import { CalendarDays, Coins, Landmark, TrendingDown, Wallet } from "lucide-react";
 import {
   DISMISSAL_EXAMPLE,
-  RMMG_2026_CENTS as DISMISSAL_RMMG_CENTS,
   computeDismissalCompensation,
 } from "@/lib/calculators/dismissalCompensation";
+import { IAS_2026_CENTS, IAS_2027_CENTS } from "@/lib/calculators/data/ias";
+import { RMMG_2026_CENTS, RMMG_2027_CENTS } from "@/lib/calculators/data/minimumWage";
 import {
-  MIN_DAILY_CENTS,
-  RMMG_2026_CENTS as SICK_RMMG_CENTS,
   SICK_PAY_EXAMPLE,
+  minDailyCents,
   computeSickPay,
   floorDailyCents,
 } from "@/lib/calculators/sickPay";
 import {
-  IAS_2026_CENTS,
   MAX_IAS_HUNDREDTHS,
-  RMMG_2026_CENTS as UNEMPLOYMENT_RMMG_CENTS,
   UNEMPLOYMENT_EXAMPLE,
   computeUnemploymentBenefit,
+  iasLimitCents,
 } from "@/lib/calculators/unemploymentBenefit";
-import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
+import { formatMoney, formatNumber, formatPercent, numberFormatter } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 import {
@@ -82,6 +81,7 @@ export function buildUnemploymentGuide(locale: Lang): BenefitGuideContent {
     months: String(UNEMPLOYMENT_EXAMPLE.contributionMonths),
     years: String(UNEMPLOYMENT_EXAMPLE.years20),
     reference: money(result.referenceDailyCents),
+    calculated: money(result.calculatedMonthlyCents),
     monthly: money(result.monthlyCents),
     daily: money(result.dailyCents),
     base: String(result.duration.baseDays),
@@ -92,9 +92,12 @@ export function buildUnemploymentGuide(locale: Lang): BenefitGuideContent {
     drop: money(result.monthlyDropCents),
   };
   const limitValues = {
-    max: money(Math.round((IAS_2026_CENTS * MAX_IAS_HUNDREDTHS) / 100)),
-    ias: money(IAS_2026_CENTS),
-    rmmg: money(UNEMPLOYMENT_RMMG_CENTS),
+    max: money(iasLimitCents(2027, MAX_IAS_HUNDREDTHS)),
+    ias: money(IAS_2027_CENTS),
+    rmmg: money(RMMG_2027_CENTS),
+    max2026: money(iasLimitCents(2026, MAX_IAS_HUNDREDTHS)),
+    ias2026: money(IAS_2026_CENTS),
+    rmmg2026: money(RMMG_2026_CENTS),
   };
 
   const figures: GuideFigure[] = [
@@ -178,8 +181,10 @@ export function buildSickPayGuide(locale: Lang): BenefitGuideContent {
     gap: money(result.averageMonthlyGapCents),
   };
   const limitValues = {
-    min: money(MIN_DAILY_CENTS),
-    rmmg: money(SICK_RMMG_CENTS),
+    min: money(minDailyCents(2027)),
+    rmmg: money(RMMG_2027_CENTS),
+    min2026: money(minDailyCents(2026)),
+    rmmg2026: money(RMMG_2026_CENTS),
     floor55: money(floorDailyCents(55)),
     floor60: money(floorDailyCents(60)),
   };
@@ -245,7 +250,7 @@ export function buildDismissalGuide(locale: Lang): BenefitGuideContent {
   const money = centsToMoney(locale);
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
-  const years = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  const years = (value: number) => numberFormatter(locale, { maximumFractionDigits: 2 }).format(value);
   const { result } = example;
   const line = (key: string) => result.lines.find((entry) => entry.key === key);
   const values = {
@@ -265,9 +270,12 @@ export function buildDismissalGuide(locale: Lang): BenefitGuideContent {
     fourteenAmount: money(line("fourteenDays")?.amountCents ?? 0),
     total: money(result.compensationCents),
     cap: money(result.capCents),
-    rmmg: money(DISMISSAL_RMMG_CENTS),
-    baseCap: money(20 * DISMISSAL_RMMG_CENTS),
-    totalCapRmmg: money(240 * DISMISSAL_RMMG_CENTS),
+    rmmg: money(RMMG_2027_CENTS),
+    baseCap: money(20 * RMMG_2027_CENTS),
+    totalCapRmmg: money(240 * RMMG_2027_CENTS),
+    rmmg2026: money(RMMG_2026_CENTS),
+    baseCap2026: money(20 * RMMG_2026_CENTS),
+    totalCap2026: money(240 * RMMG_2026_CENTS),
   };
 
   // Each period's share of the compensation, as the calculator's breakdown lists them.

@@ -67,15 +67,24 @@ has no account. `unavailable` uses a bank-linked account and a fixed date.
 | Fixture | What is ready |
 |---|---|
 | `spend` | Spending selected in onboarding. A single booked, uncategorized €30 Corner shop expense today against a €1,000 opening balance. |
+| `assistant` | One unreviewed €30 Corner shop payment today, and an assistant that is offered but not turned on. A scripted model on loopback answers any question with fixed text. A question containing “reviewed” searches transactions and proposes marking the first one as reviewed. No provider or key is involved. |
 | `returning` | One unreviewed payment. The authenticated web context starts with a 31-day-old visit for this membership and the checklist dismissed. [Prepare the visit separately on native](../../.atlas/SETUP.md#return-review). |
 | `weekly` | One unreviewed booked payment. Private web storage includes a recent visit for this membership, a dismissed setup checklist and no weekly marker. Open Home first. Native still needs a recent visit in SecureStore and a dismissed checklist. |
 | `monthly` | Salary and rent in both previous complete months. Net cash flow rises from €900 to €1,050. |
+| `budget-move` | Grocery plan has two monthly categories. Groceries is €5 over after rollover. The dining category has €40 left. |
+| `budget-adjustment` | Rolling plan has one €50 monthly category that rolls over, with a €400 adjustment this month: €450 available and nothing carried in. Leave the edit unsaved. |
+| `budget-starting-balance` | The same plan with rollover off, so turning it on offers a starting balance. In both, the next month has the same plan, to check what carries into it. Leave the edit unsaved. |
 | `overrun` | [Grocery plan](../../.atlas/SETUP.md#category-over-budget) starts on the 25th UTC. The previous month carries €20 forward. Spending of €125 exceeds this month’s €100 share of a quarterly €300 plan plus the carry-in by €5. |
-| `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. |
+| `contribution` | €1,000 in checking and an active €1,200 savings goal with an unmet €100 monthly target. The one budget has a €50 category that rolls over with a €300 adjustment, so €300 of the €1,000 shows as held. |
+| `budget-goals` | Two household budgets and an active €1,200 savings goal of €100 a month. Everyday plan is the one chosen to count goals: €1,800 of income less €300 of groceries and €100 for goals leaves €1,400 to plan. Holiday plan counts none. Leave the setting unsaved. |
 | `unavailable` | [Account 42](../../.atlas/SETUP.md#unavailable-account) is open but unavailable since December 1, 2026. The owner can review the expired synthetic Example Bank connection. Web starts with amounts hidden. |
 | `shortfall` | Checking account 42 starts with €35. Five confirmed €10 bills fall on successive days from today. The fourth, Transit, takes the balance to −€5 and the fifth to −€15. |
+| `transfer-edited` | A €200 transfer from the checking account to a second manual account, Savings, made through the local API. The entry added there was then corrected to €195, so a new amount on the payment asks what to do with it. Update saves both sides, so each web profile and an optional device have a separate member. |
 | `candidate` | A grocery budget and three weekly €20 payments for a produce box. The detected bill needs review with a confidence score of 80. Inspect it without confirming or dismissing it. |
 | `changed-charge` | A confirmed weekly series with two settled charges of €20 and €25, most recently yesterday. |
+| `calculator` | Owner with a pending web calculator review of a monthly mortgage payment and annual allowances. Stop before saving or discarding. |
+| `sales` | The reviewer household after selling two invented companies held in portfolio 7: Example Energy in two sales in different years for a gain of €95, and Example Foods for a loss of €24.50. Realized gains and Closed positions show them. The sales are years old, so the portfolio’s value and holdings match `owner`, but Annual yield, the Sharpe ratio and realized gains differ. |
+| `dividends` | No accounts, and one portfolio with three invented companies: Example Water, Example Glass and Example Rail. Coming up fails at first. After one retry it lists Water and Rail and says some holdings couldn’t be checked. After a second it lists all three. See [Upcoming dividends](#upcoming-dividends). |
 | `imports` | The reviewer household with storage enabled for both import dialogs. Uploads point at an unused loopback path. Stop at the file picker without choosing a file. |
 | `waiting-key` | An unactivated personal key generated and encrypted locally. The import option is enabled with disposable storage settings directed at an unused path on this stack’s loopback API. |
 
@@ -86,6 +95,28 @@ Enable Banking UI locally with no provider credentials or session. It rejects
 **Stop at the import option for `waiting-key`.** There is no object store.
 Uploads will fail locally. Do not activate the key, register the certificate,
 connect a bank or upload a statement. No external provider account is needed.
+
+## Upcoming dividends
+
+`dividends` is the only fixture with a market data provider, and that provider is a stand-in. The
+real API runs with its usual EODHD client. A [preload](fixtures/dividends-preload.mjs) in the API
+process of this fixture answers in place of EODHD, so no request leaves the machine and no key is
+needed. The process refuses every other host. The stand-in only knows the upcoming dividends of
+its own three companies. Quotes, prices, searches, splits and past dividends are refused, so
+Markets has nothing to show here, and Yahoo Finance is off. The fixture rejects `--worker`.
+
+Each lookup takes a step: failed, partial, then complete. The API keeps what it found for twelve
+hours, so it never goes back. Run `reset` before repeating the journey. Reading
+`/v1/portfolio/calendar` by hand or opening Portfolio also takes a step. Desktop, phone and an
+optional device have separate members with their own companies, such as `EXWA1` and `EXWA2`, so
+one capture leaves the others alone. Dividends fall 12, 26 and 47 days after the day they are
+asked for.
+
+```sh
+pnpm wm env up --fixture dividends
+pnpm wm env capture --journey upcoming-dividends --profile desktop,phone
+pnpm wm env down
+```
 
 ## Spending and reminders
 
@@ -103,8 +134,8 @@ payments in real categories. They never import files or connect to a bank.
 Both reminder fixtures reject `--worker`. Keep push delivery and physical devices
 outside these checks. Use only a dedicated test build for native permissions.
 
-For the three journeys that change progress on web, `up` creates independent
-members for desktop and phone web and for an optional native device. Status
+For the three journeys that change progress on web, as for `dividends` and `transfer-edited`, `up` creates
+independent members for desktop and phone web and for an optional native device. Status
 reports the private phone browser state in `phoneStorage`. The managed capture
 selects it using the configured phone viewport. Reset before repeating actions.
 Use a fresh stack if a Lisbon week boundary has passed.
@@ -122,6 +153,6 @@ journey’s extra prerequisites, such as an aged client visit for `return-review
 an actual upload store or a native sheet already open. See
 [Atlas setup](../../.atlas/SETUP.md) and check the returned run.
 
-Run `node --test scripts/qa/fixtures.test.mjs scripts/qa/spending.test.mjs` for offline coverage of plans,
+Run `node --test scripts/qa/fixtures.test.mjs scripts/qa/spending.test.mjs scripts/qa/dividends.test.mjs` for offline coverage of plans,
 credentials, access checks, handoffs and local-only configuration. The tests
 use simulated API responses. Live sign-in and screen checks require an owned stack.

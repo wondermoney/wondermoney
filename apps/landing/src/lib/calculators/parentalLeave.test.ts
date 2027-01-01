@@ -3,16 +3,22 @@ import {
 	PARENTAL_LEAVE_ARRANGEMENTS,
 	PARENTAL_LEAVE_EXAMPLE,
 	PARENTAL_LEAVE_INPUT_LIMITS,
-	PARENTAL_LEAVE_RULES_2026,
+	PARENTAL_LEAVE_RULES,
+	PARENTAL_LEAVE_YEARS,
 	computeParentalLeave,
 	findParentalLeaveArrangement,
+	matchingParentalLeaveArrangement,
 	partTimeAvailableFor,
 	validateParentalLeave,
 	type ParentalLeaveInput,
 } from "./parentalLeave";
 
+/** The 2026 rules, which a leave that started that year keeps to its end. */
+const RULES_2026 = PARENTAL_LEAVE_RULES[2026];
+const EXAMPLE_2026: ParentalLeaveInput = { ...PARENTAL_LEAVE_EXAMPLE, year: 2026, arrangement: "shared150" };
+
 const run = (patch: Partial<ParentalLeaveInput> = {}) => {
-	const outcome = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, ...patch });
+	const outcome = computeParentalLeave({ ...EXAMPLE_2026, ...patch });
 	if (!outcome.ok) throw new Error(`input must be valid: ${JSON.stringify(outcome.errors)}`);
 	return outcome.result;
 };
@@ -23,17 +29,17 @@ const father = (result: ReturnType<typeof run>) => result.father.benefitCents;
 
 describe("parental leave rules of 2026", () => {
 	it("keeps the IAS, the floor and the compulsory days the law sets", () => {
-		expect(PARENTAL_LEAVE_RULES_2026.year).toBe(2026);
-		expect(PARENTAL_LEAVE_RULES_2026.iasCents).toBe(53_713);
-		expect(PARENTAL_LEAVE_RULES_2026.motherCompulsoryDays).toBe(42);
-		expect(PARENTAL_LEAVE_RULES_2026.fatherCompulsoryDays).toBe(28);
-		expect(PARENTAL_LEAVE_RULES_2026.fatherOptionalDays).toBe(7);
+		expect(RULES_2026.year).toBe(2026);
+		expect(RULES_2026.iasCents).toBe(53_713);
+		expect(RULES_2026.motherCompulsoryDays).toBe(42);
+		expect(RULES_2026.fatherCompulsoryDays).toBe(28);
+		expect(RULES_2026.fatherOptionalDays).toBe(7);
 		// 80% of a 30th of the IAS is 14,32 euros: the daily minimum of art. 38.
 		expect(run({ motherReference: 300 }).minimumDailyCents).toBe(1_432);
 	});
 
 	it("names one arrangement per rate of art. 30 and no other", () => {
-		expect(PARENTAL_LEAVE_ARRANGEMENTS.map((entry) => [entry.id, entry.days, entry.rateBp])).toEqual([
+		expect(PARENTAL_LEAVE_ARRANGEMENTS[2026].map((entry) => [entry.id, entry.days, entry.rateBp])).toEqual([
 			["days120", 120, 10_000],
 			["days150", 150, 8_000],
 			["shared150", 150, 10_000],
@@ -91,10 +97,10 @@ describe("the length of the leave", () => {
 	});
 
 	it("knows before computing whether the window exists at all", () => {
-		expect(partTimeAvailableFor(findParentalLeaveArrangement("days120"), 1)).toBe(false);
-		expect(partTimeAvailableFor(findParentalLeaveArrangement("days120"), 2)).toBe(true);
-		expect(partTimeAvailableFor(findParentalLeaveArrangement("days150"), 1)).toBe(true);
-		expect(partTimeAvailableFor(findParentalLeaveArrangement("shared180Long"), 1)).toBe(true);
+		expect(partTimeAvailableFor(findParentalLeaveArrangement("days120", 2026), 1, 2026)).toBe(false);
+		expect(partTimeAvailableFor(findParentalLeaveArrangement("days120", 2026), 2, 2026)).toBe(true);
+		expect(partTimeAvailableFor(findParentalLeaveArrangement("days150", 2026), 1, 2026)).toBe(true);
+		expect(partTimeAvailableFor(findParentalLeaveArrangement("shared180Long", 2026), 1, 2026)).toBe(true);
 	});
 
 	it("has no days after day 120 to take part-time in the 120-day arrangement", () => {
@@ -177,8 +183,8 @@ describe("the social protection tiers", () => {
 	});
 
 	it("does not ask a social-tier parent for a reference remuneration", () => {
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherRegime: "social", motherReference: 0 })).toEqual({});
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherReference: 0 })).toEqual({ motherReference: "tooSmall" });
+		expect(validateParentalLeave({ ...EXAMPLE_2026, motherRegime: "social", motherReference: 0 })).toEqual({});
+		expect(validateParentalLeave({ ...EXAMPLE_2026, motherReference: 0 })).toEqual({ motherReference: "tooSmall" });
 	});
 });
 
@@ -270,38 +276,143 @@ describe("the household, month by month", () => {
 
 describe("the inputs", () => {
 	it("rejects a blank, a zero, a negative, a fraction of a child and a value over the limit", () => {
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherReference: Number.NaN })).toEqual({
+		expect(validateParentalLeave({ ...EXAMPLE_2026, motherReference: Number.NaN })).toEqual({
 			motherReference: "required",
 		});
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherReference: -1 })).toEqual({
+		expect(validateParentalLeave({ ...EXAMPLE_2026, motherReference: -1 })).toEqual({
 			motherReference: "tooSmall",
 		});
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, fatherReference: 0 })).toEqual({
+		expect(validateParentalLeave({ ...EXAMPLE_2026, fatherReference: 0 })).toEqual({
 			fatherReference: "tooSmall",
 		});
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherNet: 0 })).toEqual({ motherNet: "tooSmall" });
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, fatherNet: Number.NaN })).toEqual({
+		expect(validateParentalLeave({ ...EXAMPLE_2026, motherNet: 0 })).toEqual({ motherNet: "tooSmall" });
+		expect(validateParentalLeave({ ...EXAMPLE_2026, fatherNet: Number.NaN })).toEqual({
 			fatherNet: "required",
 		});
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, children: 0 })).toEqual({ children: "tooSmall" });
+		expect(validateParentalLeave({ ...EXAMPLE_2026, children: 0 })).toEqual({ children: "tooSmall" });
 		expect(
-			validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, children: PARENTAL_LEAVE_INPUT_LIMITS.childrenMax + 1 }),
+			validateParentalLeave({ ...EXAMPLE_2026, children: PARENTAL_LEAVE_INPUT_LIMITS.childrenMax + 1 }),
 		).toEqual({ children: "tooLarge" });
-		expect(validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, children: 1.5 })).toEqual({ children: "whole" });
+		expect(validateParentalLeave({ ...EXAMPLE_2026, children: 1.5 })).toEqual({ children: "whole" });
 		expect(
-			validateParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherReference: PARENTAL_LEAVE_INPUT_LIMITS.reference + 1 }),
+			validateParentalLeave({ ...EXAMPLE_2026, motherReference: PARENTAL_LEAVE_INPUT_LIMITS.reference + 1 }),
 		).toEqual({ motherReference: "tooLarge" });
 	});
 
 	it("returns the errors instead of a result", () => {
-		const outcome = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, motherNet: 0 });
+		const outcome = computeParentalLeave({ ...EXAMPLE_2026, motherNet: 0 });
 		expect(outcome.ok).toBe(false);
 		if (outcome.ok) throw new Error("the input must not be valid");
 		expect(outcome.errors.motherNet).toBe("tooSmall");
 	});
 
-	it("accepts the example the calculator starts from", () => {
-		expect(validateParentalLeave(PARENTAL_LEAVE_EXAMPLE)).toEqual({});
+	it("accepts the 2026 example", () => {
+		expect(validateParentalLeave(EXAMPLE_2026)).toEqual({});
 		expect(run().householdBenefitCents).toBe(720_000 + 175_000 + 150_000);
+	});
+});
+
+describe("leave that starts from 1 January 2027 (Lei n.º 71-C/2026)", () => {
+	const run2027 = (patch: Partial<ParentalLeaveInput> = {}) => run({ ...PARENTAL_LEAVE_EXAMPLE, ...patch });
+
+	it("names one arrangement per alínea of the new art. 30 n.º 1", () => {
+		expect(PARENTAL_LEAVE_ARRANGEMENTS[2027].map((entry) => [entry.id, entry.days, entry.rateBp])).toEqual([
+			["days150", 150, 10_000],
+			["days180", 180, 8_300],
+			["shared180", 180, 10_000],
+			["shared210", 210, 8_600],
+			["shared210Long", 210, 9_000],
+		]);
+	});
+
+	it("gives each arrangement the days it lasts and the father's share it needs", () => {
+		for (const entry of PARENTAL_LEAVE_ARRANGEMENTS[2027]) {
+			const result = run2027({ arrangement: entry.id });
+			expect(result.totalDays, entry.id).toBe(entry.days);
+			expect(entry.motherDays + (entry.tail?.days ?? 0), entry.id).toBe(entry.days);
+			// His 28 + 14 exclusive days run beside the mother's first 42, whatever the arrangement.
+			expect(result.father.leaveDays, entry.id).toBe(42 + (entry.tail?.days ?? 0));
+		}
+	});
+
+	it("pays each arrangement at its rate and the father's own days in full", () => {
+		// 1 800 a month is 60 a day; 1 500 is 50 a day.
+		const totals = (arrangement: ParentalLeaveInput["arrangement"]) => {
+			const result = run2027({ arrangement });
+			return [mother(result), father(result)];
+		};
+		expect(totals("days150")).toEqual([150 * 6_000, 42 * 5_000]);
+		expect(totals("days180")).toEqual([180 * 4_980, 42 * 5_000]);
+		expect(totals("shared180")).toEqual([150 * 6_000, 42 * 5_000 + 30 * 5_000]);
+		expect(totals("shared210")).toEqual([180 * 5_160, 42 * 5_000 + 30 * 4_300]);
+		expect(totals("shared210Long")).toEqual([150 * 5_400, 42 * 5_000 + 60 * 4_500]);
+	});
+
+	it("keeps the last day of 2026 on the old rules and puts the first of 2027 on the new ones", () => {
+		// Art. 8.º: the day the leave starts decides, so the same 150 unshared days pay 80% or 100%.
+		const last = run2027({ year: 2026, arrangement: "days150" });
+		const first = run2027({ year: 2027, arrangement: "days150" });
+		expect([last.year, last.arrangement.rateBp, last.father.leaveDays]).toEqual([2026, 8_000, 35]);
+		expect([first.year, first.arrangement.rateBp, first.father.leaveDays]).toEqual([2027, 10_000, 42]);
+		expect(() => findParentalLeaveArrangement("days120", 2027)).toThrow();
+		expect(() => findParentalLeaveArrangement("shared210", 2026)).toThrow();
+	});
+
+	it("takes the minimum from the 2027 IAS", () => {
+		// 80% of a 30th of 555,39 euros (Portaria n.º 620-E/2026/1) is 14,81.
+		expect(PARENTAL_LEAVE_RULES[2027].iasCents).toBe(55_539);
+		expect(run2027({ motherReference: 300 }).mother.arrangementDailyCents).toBe(1_481);
+	});
+
+	it("opens part-time work after day 150, not 120", () => {
+		expect(run2027({ arrangement: "days150", flexibility: "partTime" }).partTimeAvailable).toBe(false);
+		const shared = run2027({ arrangement: "shared180", flexibility: "partTime" });
+		// Only the father's 30 days come after day 150: 60 half-days, for the same money.
+		expect(shared.fullTimeDays).toBe(150);
+		expect(shared.partTimeWindowDays).toBe(30);
+		expect(shared.totalDays).toBe(210);
+		expect(shared.mother.partTimeDays).toBe(0);
+		expect(shared.father.partTimeDays).toBe(60);
+		expect(shared.householdBenefitCents).toBe(run2027({ arrangement: "shared180" }).householdBenefitCents);
+		expect(run2027({ arrangement: "days150", children: 2, flexibility: "partTime" }).totalDays).toBe(210);
+	});
+
+	it("adds 30 days for each child beyond the first and 2 to each of the father's periods", () => {
+		const twins = run2027({ arrangement: "days150", children: 2 });
+		expect(twins.totalDays).toBe(180);
+		expect(twins.father.leaveDays).toBe(46);
+	});
+
+	it("has no social parental subsidy, so a choice left from 2026 asks for the pay again", () => {
+		const input = { ...PARENTAL_LEAVE_EXAMPLE, motherRegime: "social", motherReference: 0 } as const;
+		expect(validateParentalLeave({ ...input, year: 2026, arrangement: "shared150" })).toEqual({});
+		expect(validateParentalLeave(input)).toEqual({ motherReference: "tooSmall" });
+		const result = run2027({ motherRegime: "social" });
+		expect(result.mother.regime).toBe("general");
+		expect(result.socialDailyCents).toBeNull();
+		expect(result.householdBenefitCents).toBe(run2027().householdBenefitCents);
+	});
+
+	it("keeps the same choice when the year changes, in both directions", () => {
+		const pairs = [
+			["days120", "days150"],
+			["days150", "days180"],
+			["shared150", "shared180"],
+			["shared180", "shared210"],
+			["shared180Long", "shared210Long"],
+		] as const;
+		for (const [before, after] of pairs) {
+			expect(matchingParentalLeaveArrangement(before, 2026, 2027)).toBe(after);
+			expect(matchingParentalLeaveArrangement(after, 2027, 2026)).toBe(before);
+		}
+		expect(PARENTAL_LEAVE_YEARS).toEqual([2026, 2027]);
+	});
+
+	it("starts from a 2027 leave shared by both parents", () => {
+		expect(validateParentalLeave(PARENTAL_LEAVE_EXAMPLE)).toEqual({});
+		const result = run(PARENTAL_LEAVE_EXAMPLE);
+		expect(result.year).toBe(2027);
+		expect(result.householdBenefitCents).toBe(900_000 + 210_000 + 150_000);
+		expect(result.months.reduce((sum, row) => sum + row.benefitCents, 0)).toBe(result.householdBenefitCents);
 	});
 });

@@ -78,6 +78,7 @@ export const mobileFeatureScreens = [
   'bank_sync_history',
   // Assistant proposals
   'pending_changes',
+  'assistant',
   // Net worth
   'net_worth_history',
   // Portfolio
@@ -111,6 +112,7 @@ export const mobileFeatureScreens = [
   'settings_profile_edit',
   'settings_rules',
   'settings_security',
+  'settings_tags',
 ] as const;
 
 /**

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -9,7 +9,9 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
+import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
 
 import { budgetMetadataWriteSchema, type BudgetMetadataWrite } from './budgets-contract'
@@ -25,6 +27,11 @@ export type BudgetEditModel = Readonly<{
   rolloverCarriesOverspend: boolean | null
   /** The day the budget's months start on; null when the server has no such setting, which is then not shown or sent. */
   periodStartDay: number | null
+  /**
+   * Whether it is the household budget that counts goals; null when there is nothing to choose (a personal
+   * budget, the only household one, or a server without the setting), which is then not shown or sent.
+   */
+  countsGoals: boolean | null
 }>
 
 /** A budget month starts on a day every month has: 1 (the calendar month) to 28. */
@@ -37,6 +44,8 @@ export type BudgetEditViewState =
 
 type Props = Readonly<{
   state: BudgetEditViewState
+  /** Something differs from what is saved. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveMetadata: (value: BudgetMetadataWrite) => Promise<void>
@@ -45,13 +54,6 @@ type Props = Readonly<{
   pending: boolean
 }>
 
-
-const confirmDiscard = (title: string, message: string, cancel: string, proceed: string) => new Promise<boolean>((resolve) => {
-  Alert.alert(title, message, [
-    { text: cancel, style: 'cancel', onPress: () => resolve(false) },
-    { text: proceed, style: 'destructive', onPress: () => resolve(true) },
-  ], { cancelable: true, onDismiss: () => resolve(false) })
-})
 
 export function BudgetEditScreen(props: Props) {
   const { t } = useTranslation()
@@ -62,7 +64,7 @@ export function BudgetEditScreen(props: Props) {
   return <BudgetEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} refreshing={props.state.refreshing} palette={palette} />
 }
 
-function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
+function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
   const { t } = useTranslation()
   const [savedName, setSavedName] = useState(model.name)
   const [savedDescription, setSavedDescription] = useState(model.description ?? '')
@@ -72,16 +74,18 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
   const [carryOverspend, setCarryOverspend] = useState(model.rolloverCarriesOverspend)
   const [savedStartDay, setSavedStartDay] = useState(model.periodStartDay)
   const [startDay, setStartDay] = useState(model.periodStartDay)
-  const [failure, setFailure] = useState<BudgetWriteFailure | null>(null)
-  const [deleteFailure, setDeleteFailure] = useState<BudgetDeleteFailure | null>(null)
+  const [savedCountGoals, setSavedCountGoals] = useState(model.countsGoals)
+  const [countGoals, setCountGoals] = useState(model.countsGoals)
+  const [failure, setFailure, turn] = useRefusal<BudgetWriteFailure>()
+  const [deleteFailure, setDeleteFailure, deleteTurn] = useRefusal<BudgetDeleteFailure>()
   const nameChanged = name.trim() !== savedName.trim()
   const descriptionChanged = description !== savedDescription
-  const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay
+  const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay || countGoals !== savedCountGoals
   const locked = pending || deletePending
 
   const deleteBudget = async () => {
     if (!onDeleteBudget || locked) return
-    const confirmed = await confirmDiscard(t('budgetEdit.deleteConfirmTitle'), t('budgetEdit.deleteConfirmMessage'), t('common.cancel'), t('budgetEdit.deleteConfirmAction'))
+    const confirmed = await confirmAlert({ title: t('budgetEdit.deleteConfirmTitle'), message: t('budgetEdit.deleteConfirmMessage'), cancel: t('common.cancel'), proceed: t('budgetEdit.deleteConfirmAction') })
     if (!confirmed) return
     setDeleteFailure(null)
     try {
@@ -91,17 +95,9 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
     }
   }
 
-  const requestExit = async () => {
-    if (locked) return
-    if (!dirty || await confirmDiscard(t('budgetEdit.discardTitle'), t('budgetEdit.discardMessage'), t('common.cancel'), t('budgetEdit.discard'))) onBack()
-  }
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      void requestExit()
-      return true
-    })
-    return () => subscription.remove()
-  })
+  const requestExit = () => { if (!locked) onBack() }
+  useReportDirty(dirty, onDirtyChange)
+  useAndroidBack(requestExit)
 
   const saveMetadata = async () => {
     if (!dirty || pending) return
@@ -112,6 +108,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       ...(descriptionChanged ? { description } : {}),
       ...(startDay !== null && startDay !== savedStartDay ? { periodStartDay: startDay } : {}),
       ...(carryOverspend !== null && carryOverspend !== savedCarryOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
+      ...(countGoals !== null && countGoals !== savedCountGoals ? { countsGoals: countGoals } : {}),
     }
     if (!budgetMetadataWriteSchema.safeParse(candidate).success) { setFailure('invalid'); return }
     setFailure(null)
@@ -122,6 +119,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       setSavedDescription(description)
       setSavedCarryOverspend(carryOverspend)
       setSavedStartDay(startDay)
+      setSavedCountGoals(countGoals)
     } catch (error) {
       setFailure(classifyBudgetWriteFailure(error))
     }
@@ -132,7 +130,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       <FormBar
         closeDisabled={locked}
         closeLabel={t('common.close')}
-        onClose={() => void requestExit()}
+        onClose={requestExit}
         onSave={() => void saveMetadata()}
         saveDisabled={!dirty || locked}
         saveLabel={pending ? t('budgetEdit.saving') : t('budgetEdit.saveDetails')}
@@ -145,8 +143,8 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
           {stale ? (
             <Notice action={<Button disabled={locked} label={t('common.retry')} loading={refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('budgetEdit.stale')} />
           ) : null}
-          {failure ? <Notice message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
-          {deleteFailure ? <Notice message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
+          {failure ? <Notice key={turn} scrollIntoView message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {deleteFailure ? <Notice key={deleteTurn} scrollIntoView message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           <FormGroup>
             <FormTextRow
               key="name"
@@ -198,6 +196,19 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
                 onValueChange={setCarryOverspend}
                 testID="budget-carry-overspend"
                 value={carryOverspend}
+              />
+            </FormGroup>
+          ) : null}
+          {countGoals !== null ? (
+            <FormGroup>
+              <FormSwitchRow
+                key="count-goals"
+                disabled={locked}
+                hint={t('budgetEdit.countGoalsHint')}
+                label={t('budgetEdit.countGoals')}
+                onValueChange={setCountGoals}
+                testID="budget-count-goals"
+                value={countGoals}
               />
             </FormGroup>
           ) : null}

@@ -13,7 +13,7 @@ En la web, ve a **Configuración → Reglas**. La lista muestra todas las reglas
 - **Reordena** arrastrando una regla, o con sus flechas arriba y abajo. Borra antes la búsqueda y el filtro: el orden siempre abarca la lista completa.
 - **Edita** o **elimina** una regla desde su fila. Eliminar una regla no deshace lo que ya cambió.
 
-En la aplicación móvil, **Configuración → Reglas** muestra la misma lista, con el interruptor de cada regla, y permite editar o eliminar una regla. El editor de la aplicación abarca las condiciones de descripción, comercio e importe y las acciones de asignar la categoría, asignar el comercio y marcar como revisada; una regla que use otra cosa aparece con **Editar en la web**. Para crear una regla en la aplicación, empieza desde una transacción con **Crear regla**. La reordenación, la exportación y la importación se hacen en la web.
+En la aplicación móvil, desde la versión 1.0.31, **Configuración → Reglas** muestra la misma lista y funciona igual: creas, editas y buscas reglas, las activas o desactivas y las aplicas a las transacciones que ya tienes. Para cambiar el orden, abre el menú de una regla y elige **Subir** o **Bajar**; borra antes la búsqueda. Una regla que la aplicación marca con **Editar en la web** usa algo que tu versión de la aplicación aún no conoce: actualiza la aplicación, o edita la regla en la web. El filtro por categoría, la exportación, la importación y la lista completa de predefinidas están en la web. Las versiones anteriores solo crean una regla desde una transacción, con **Crear regla**, solo editan reglas sencillas y no cambian el orden.
 
 ## Crear una regla
 
@@ -44,7 +44,7 @@ No aparece ninguna sugerencia cuando una regla activa ya da esa categoría a esa
 
 ## Vista previa antes de guardar
 
-Mientras editas, la vista previa junto al formulario muestra cuántas de tus transacciones coinciden con la regla, cuántas de ellas cambiaría, y las 50 coincidencias más recientes con el cambio que recibiría cada una. Se actualiza poco después de que dejes de escribir.
+Mientras editas, la vista previa junto al formulario muestra cuántas de tus transacciones coinciden con la regla, cuántas de ellas cambiaría, y las 50 coincidencias más recientes (5 en la aplicación móvil) con el cambio que recibiría cada una. Se actualiza poco después de que dejes de escribir.
 
 La vista previa evalúa la regla sola y abarca las transacciones del hogar que puedes ver, incluidas las ocultas. Nunca muestra las cuentas privadas que no ves. Una coincidencia puede aparecer como **Sin cambios** cuando la transacción ya tiene esos valores, o cuando definiste ese valor tú mismo (ver abajo).
 
@@ -56,7 +56,7 @@ Un comercio o una descripción que asigna una regla se mantiene cuando la sincro
 
 Después de guardar una regla activa, WonderMoney comprueba cuántas de tus transacciones existentes cambiaría. Si hay alguna, te ofrece **Aplicar a N transacciones**. Confirma para aplicarla, o elige **Ahora no** para dejarlas como están.
 
-Para ejecutar todas las reglas activas sobre las transacciones que ya tienes (por ejemplo, después de reordenarlas), elige **Aplicar a las transacciones existentes** arriba en **Configuración → Reglas**. Las reglas se ejecutan entonces de arriba abajo, como en las transacciones nuevas.
+Para ejecutar todas las reglas activas sobre las transacciones que ya tienes (por ejemplo, después de reordenarlas), elige **Aplicar a las transacciones existentes** en **Configuración → Reglas**. Las reglas se ejecutan entonces de arriba abajo, como en las transacciones nuevas.
 
 - El número que confirmas es exactamente lo que cambia al aplicar.
 - La aplicación se ejecuta en segundo plano: el diálogo muestra el progreso, y puedes cerrarlo mientras se ejecuta. Al terminar, un mensaje te dice cuántas transacciones cambiaron.

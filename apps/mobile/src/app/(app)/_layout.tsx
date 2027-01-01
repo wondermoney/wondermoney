@@ -7,6 +7,7 @@ import { useOptionalProductRuntime } from '@/components/providers/product-runtim
 import { showsTopBar } from '@/components/shell/navigation'
 import { DemoBanner, useProfileDemoFlag } from '@/features/navigation/demo-banner'
 import { ReturnVisitProvider } from '@/features/net-worth/return-visit-provider'
+import { useAccountLanguageSync } from '@/features/preferences/account-language'
 import { usePushNotificationNavigation, usePushRegistrationRefresh } from '@/features/notifications/use-push-lifecycle'
 import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { installForegroundNotificationHandler } from '@/lib/push/push-device'
@@ -48,6 +49,7 @@ function SignedInShell() {
   // The shared demo account doesn't count; someone trying it is still new.
   useEffect(() => { if (demo === false) rememberSignedIn() }, [demo])
   useOpenedDays(demo === false)
+  useAccountLanguageSync(demo === false)
   return <ReturnVisitProvider><Shell demo={demo === true} /></ReturnVisitProvider>
 }
 
@@ -101,11 +103,13 @@ function Shell({ demo }: { demo: boolean }) {
           <Stack.Screen name="settings/profile/edit" />
           <Stack.Screen name="more/banking" />
           <Stack.Screen name="more/pending-changes" />
+          <Stack.Screen name="more/assistant" />
           <Stack.Screen name="settings/preferences" />
           <Stack.Screen name="settings/privacy" />
           <Stack.Screen name="settings/categories" />
           <Stack.Screen name="settings/categories/create" />
           <Stack.Screen name="settings/categories/[categoryId]/edit" />
+          <Stack.Screen name="settings/tags" />
           <Stack.Screen name="settings/rules" />
           <Stack.Screen name="settings/notifications" />
           <Stack.Screen name="settings/security" />

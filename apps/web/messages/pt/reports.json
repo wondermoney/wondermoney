@@ -185,7 +185,7 @@
         "aboveNormal": "acima do normal",
         "belowNormal": "abaixo do normal",
         "nearNormal": "perto do normal",
-        "hoverHint": "Aponta para um bloco, ou usa a tabela, para ver o gasto, o normal e a variação.",
+        "hoverHint": "Seleciona um bloco para ver as transações por trás dele. A tabela abaixo mostra o gasto, o normal e a variação.",
         "tableCaption": "Despesa por categoria em {month}, comparada com os mesmos dias dos três meses anteriores.",
         "subcategoryOf": "Subcategoria de {parent}",
         "viewTransactions": "Ver as transações por trás deste valor",
@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Estimativa do imposto sobre investimentos em Portugal",
-  "portfolio-tax-description": "Seleciona 2026 e descarrega estas vendas. Depois, abre o simulador e escolhe o ficheiro. Revê os lotes fiscais, as datas, as comissões e as conversões históricas para EUR de cada linha. O ficheiro contém dados financeiros privados.",
+  "portfolio-tax-description": "Seleciona {years} e descarrega estas vendas. Depois, abre o simulador e escolhe o ficheiro. Revê os lotes fiscais, as datas, as comissões e as conversões históricas para EUR de cada linha. O ficheiro contém dados financeiros privados.",
   "portfolio-tax-download": "Descarregar vendas para revisão fiscal",
   "portfolio-tax-open": "Abrir simulador e rever ficheiro",
-  "portfolio-tax-year": "Seleciona 2026 com 1–500 vendas. O simulador atual não abrange outros anos de rendimentos."
+  "portfolio-tax-year": "Seleciona {years} com 1–500 vendas. O simulador atual não abrange outros anos de rendimentos."
 }

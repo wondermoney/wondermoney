@@ -12,6 +12,7 @@ import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { themeTokens } from '@/theme/tokens'
 
+import { transactionTitle } from './transaction-title'
 import type { TransactionViewModel } from './transactions-view-model'
 
 /**
@@ -34,7 +35,7 @@ export function LatestTransactionRow({ row, locale }: { row: TransactionViewMode
           <EntityMark {...(row.mark ?? { glyph: 'tag' })} testID="latest-transaction-mark" />
         </View>
       )}
-      title={row.title?.trim() || row.description || '—'}
+      title={transactionTitle(row, t) ?? '—'}
     >
       <View style={styles.category}>
         <Text numberOfLines={1} tone="muted" variant="meta">{row.category ? translateCategoryName(row.category, t, row.categoryIsSystem) : t('home.latest.uncategorised')}</Text>

@@ -141,3 +141,20 @@ test("says when a connection expires in the app's language", () => {
 
   assert.ok(screen.getByText("in 10 Tagen"));
 });
+
+test("a household viewer can read a connection's sync history, not reconnect or remove it", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
+        <ConnectionsTable data={[endedConnection(7)]} readOnly />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+
+  assert.deepEqual(
+    within(screen.getAllByRole("row")[1]!)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+    [enCommon["bank-sync"].history.action],
+  );
+});

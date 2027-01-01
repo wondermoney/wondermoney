@@ -22,6 +22,7 @@ viewer-accounts:
   notes:
     - Check that the viewer cannot start adding an account, linking a bank or importing transactions.
     - Repeat with no accounts, then switch to a writable household and confirm Add account returns.
+    - A view-only account has no row menu, and its name is readable in full on a 360 pt screen.
 viewer-access:
   checks:
     - label: View only
@@ -29,6 +30,7 @@ viewer-access:
         - View only
   notes:
     - Check that the account has no transaction creation action.
+    - Native keeps "…" beside the name. It opens who can see the account.
 member-household:
   checks:
     - label: Members
@@ -56,7 +58,13 @@ manager-household:
     - label: Members
       any:
         - Members
+    - label: Places taken
+      any:
+        - 2 of 6 places taken, pending invites included
+        - 2 of 6 places taken, pending invitations included
   notes:
+    - Above the invite form, both clients say that the person gets their own sign-in, that private accounts stay private, and that someone with an account accepts from the link in the email. The link opens the web app on every device.
+    - Members and viewers see neither the places taken nor the invite form. Repeat with a full household, where the form gives way to the reason.
     - Viewer access should omit transaction writes. Compare the household membership controls as well.
 manager-accounts:
   checks:
@@ -206,3 +214,19 @@ viewer-budgets:
       any: [Household budget, budget-row]
   notes:
     - The monthly plan opens for reading. Check for absence of creation and editing actions.
+    - Open a saved link to budget setup or an editor. The viewer should return to Budgets.
+viewer-budget-month:
+  checks:
+    - label: Household budget
+      any: [Household budget]
+    - label: Linked accounts
+      any: [Accounts linked, Account linked, Linked accounts, budget-accounts-linked]
+  notes:
+    - Check the month and expand a category. The budget, subcategories and income must have no add, edit or remove actions.
+    - With no linked accounts there is no invitation to link one. Repeat on the year view.
+viewer-budget-accounts:
+  checks:
+    - label: Shared current account
+      any: [ActivoBank Current Account]
+  notes:
+    - Only linked accounts are listed. Confirm there are no checkboxes, Save or Add account actions.

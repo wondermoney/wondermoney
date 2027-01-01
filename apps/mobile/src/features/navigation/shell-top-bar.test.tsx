@@ -11,6 +11,17 @@ import { themeTokens } from '@/theme/tokens'
 
 import ProductTabsLayout from '@/app/(app)/(tabs)/_layout'
 
+const mockOpenHelp = jest.fn()
+jest.mock('@/features/more/open-external', () => ({
+  openApprovedExternalOrAlert: (destination: string) => mockOpenHelp(destination),
+}))
+
+let mockMarketData = true
+jest.mock('@/lib/server/use-instance', () => ({
+  ...jest.requireActual<typeof import('@/lib/server/use-instance')>('@/lib/server/use-instance'),
+  useFeature: () => mockMarketData,
+}))
+
 jest.mock('@/components/providers/authenticated-route-boundary', () => ({
   AuthenticatedRouteBoundary: ({ children }: { children: ReactNode }) => children,
 }))
@@ -23,8 +34,8 @@ jest.mock('@/features/security/app-lock-gate', () => ({
   AppLockGate: ({ children }: { children: ReactNode }) => children,
 }))
 
-async function renderShell(initialUrl = '/') {
-  const i18n = await initMobileI18n('en')
+async function renderShell(initialUrl = '/', language = 'en') {
+  const i18n = await initMobileI18n(language)
   const Root = () => <I18nextProvider i18n={i18n}><Slot /></I18nextProvider>
   const rendered = await renderRouter({
     _layout: Root,
@@ -90,6 +101,24 @@ describe('ShellTopBar', () => {
     expect(screen.getByRole('tab', { name: 'Accounts', selected: true })).toBeOnTheScreen()
   })
 
+  it('finds Financial Markets only on a server with market data', async () => {
+    await renderShell('/')
+    await fireEvent.press(screen.getByRole('button', { name: 'Search' }))
+    await fireEvent.changeText(screen.getByLabelText('Find a page'), 'Financial Markets')
+    expect(screen.getAllByRole('link', { name: /Financial Markets/ })).toHaveLength(2)
+    await screen.unmount()
+
+    mockMarketData = false
+    try {
+      await renderShell('/')
+      await fireEvent.press(screen.getByRole('button', { name: 'Search' }))
+      expect(screen.getByRole('link', { name: 'Loans' })).toBeOnTheScreen()
+      expect(screen.queryByRole('link', { name: /Financial Markets/ })).not.toBeOnTheScreen()
+    } finally {
+      mockMarketData = true
+    }
+  })
+
   it('shows the Accounts pages as underlined tabs with web\'s labels', async () => {
     await renderShell('/accounts')
     const tabs = screen.getByTestId('section-tabs')
@@ -142,6 +171,13 @@ describe('ShellTopBar', () => {
     expect(screen.queryByTestId('product-bottom-bar')).not.toBeOnTheScreen()
     expect(screen.getByText('create account screen')).toBeOnTheScreen()
     expect(screen.queryByTestId('app-top-bar')).not.toBeOnTheScreen()
+  })
+
+  it('opens Italian Help from the person menu', async () => {
+    await renderShell('/', 'it')
+    await fireEvent.press(screen.getByRole('button', { name: 'Apri il menu utente' }))
+    await fireEvent.press(within(screen.getByTestId('person-menu')).getByRole('button', { name: 'Aiuto' }))
+    expect(mockOpenHelp).toHaveBeenLastCalledWith('https://docs.wonder.money/it')
   })
 
   it('opens the person menu with settings, appearance, sign out', async () => {

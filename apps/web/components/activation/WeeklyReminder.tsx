@@ -19,6 +19,7 @@ export function WeeklyReminder() {
 
 function ReminderControl({ scope }: { scope: string }) {
   const t = useTranslations("weeklyReminder");
+  const names = useTranslations();
   const client = useQueryClient();
   const key = ["reports", "weekly-reviews", scope, "reminder"];
   const query = useQuery({
@@ -51,7 +52,15 @@ function ReminderControl({ scope }: { scope: string }) {
       <p className="text-muted-foreground">
         {t("when")} {t(state.weeklyEmail ? "emailOn" : "emailOff")}
       </p>
-      <p aria-live="polite">{t(state.enabled ? "other" : "phone")}</p>
+      <p aria-live="polite">
+        {state.enabled
+          ? t("other")
+          : t("phone", {
+              settings: names("navigation.settings"),
+              appearance: names("navigation.appearance"),
+              previewFeatures: names("previewFeatures.title"),
+            })}
+      </p>
       <div className="flex flex-wrap gap-2">
         {state.enabled && (
           <Button

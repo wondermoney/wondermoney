@@ -13,7 +13,7 @@ Sul web, vai in **Impostazioni → Regole**. L'elenco mostra ogni regola nell'or
 - **Riordina** trascinando una regola, o con le frecce su e giù. Prima cancella la ricerca e il filtro: l'ordine riguarda sempre l'intero elenco.
 - **Modifica** o **elimina** una regola dalla sua riga. Eliminare una regola non annulla quello che ha già cambiato.
 
-Nell'app mobile, **Impostazioni → Regole** mostra lo stesso elenco, con l'interruttore di ogni regola, e permette di modificarla o eliminarla. L'editor dell'app copre le condizioni su descrizione, commerciante e importo, e le azioni che impostano la categoria, impostano il commerciante e segnano come controllata; una regola che usa altro è indicata con **Modifica sul web**. Per creare una regola nell'app, parti da una transazione con **Crea regola**. Il riordino, l'esportazione e l'importazione sono sul web.
+Nell'app mobile, dalla versione 1.0.31, **Impostazioni → Regole** mostra lo stesso elenco e funziona allo stesso modo: crei, modifichi e cerchi le regole, le attivi o disattivi e le applichi alle transazioni che hai già. Per cambiare l'ordine, apri il menu di una regola e scegli **Sposta su** o **Sposta giù**; prima cancella la ricerca. Una regola che l'app indica con **Modifica sul web** usa qualcosa che la tua versione dell'app non conosce ancora: aggiorna l'app, o modifica la regola sul web. Il filtro per categoria, l'esportazione, l'importazione e l'elenco completo delle regole predefinite sono sul web. Le versioni precedenti creano una regola solo da una transazione, con **Crea regola**, modificano solo le regole semplici e non cambiano l'ordine.
 
 ## Crea una regola [#create-a-rule]
 
@@ -44,7 +44,7 @@ Il suggerimento non compare quando una regola attiva assegna già quella categor
 
 ## Anteprima prima di salvare [#preview-before-you-save]
 
-Mentre modifichi la regola, l'anteprima accanto al modulo mostra quante tue transazioni corrispondono, quante di queste cambierebbero e le 50 corrispondenze più recenti, con la modifica che ognuna riceverebbe. Si aggiorna un attimo dopo che smetti di scrivere.
+Mentre modifichi la regola, l'anteprima accanto al modulo mostra quante tue transazioni corrispondono, quante di queste cambierebbero e le 50 corrispondenze più recenti (5 nell'app mobile), con la modifica che ognuna riceverebbe. Si aggiorna un attimo dopo che smetti di scrivere.
 
 L'anteprima valuta la regola da sola e copre le transazioni della famiglia che puoi vedere, comprese quelle nascoste. Non mostra mai i conti privati che non puoi vedere. Una corrispondenza può mostrare **Nessuna modifica** quando la transazione ha già quei valori, o quando il valore l'hai impostato tu (vedi più sotto).
 
@@ -56,7 +56,7 @@ Un commerciante o una descrizione impostati da una regola restano anche quando l
 
 Dopo che hai salvato una regola attiva, WonderMoney controlla quante delle transazioni che hai già cambierebbero. Se ce ne sono, propone **Applica a N transazioni**. Conferma per applicarla, o scegli **Non ora** per lasciarle come sono.
 
-Per eseguire tutte le regole attive sulle transazioni che hai già (per esempio dopo averle riordinate), scegli **Applica alle transazioni esistenti** in alto in **Impostazioni → Regole**. Le regole vengono allora eseguite dall'alto verso il basso, come sulle nuove transazioni.
+Per eseguire tutte le regole attive sulle transazioni che hai già (per esempio dopo averle riordinate), scegli **Applica alle transazioni esistenti** in **Impostazioni → Regole**. Le regole vengono allora eseguite dall'alto verso il basso, come sulle nuove transazioni.
 
 - Il numero che confermi è esattamente quello delle transazioni che cambiano.
 - L'applicazione avviene in background: la finestra mostra l'avanzamento, e puoi chiuderla nel frattempo. Al termine un messaggio dice quante transazioni sono cambiate.

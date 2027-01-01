@@ -12,14 +12,18 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { currencyOptions } from '@/lib/formatters/currency-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { buildLoanCreatePayload, type LoanCreateDraft } from './loan-create-model'
-import { loanNumberErrors } from './loan-form-rows'
+import { loanMaturityDate, loanNumberErrors } from './loan-form-rows'
+import { LoanTerms } from './loan-terms'
 import { NO_SECURED_ASSET, type SecuredAssetOption } from './loan-secured-asset'
-import type { LoanCreateWrite, LoanType } from './loans-contract'
+import type { AmortizationMethod, LoanCreateWrite, LoanRateType, LoanType } from './loans-contract'
 import type { LoanCreateFailure } from './use-create-loan'
 
 const CREDIT_TYPES: readonly LoanType[] = ['MORTGAGE', 'AUTO_LOAN', 'PERSONAL_LOAN', 'STUDENT_LOAN', 'OTHER']
@@ -28,11 +32,15 @@ const CREDIT_TYPES: readonly LoanType[] = ['MORTGAGE', 'AUTO_LOAN', 'PERSONAL_LO
 export type LoanCurrencyOption = Readonly<{ currencyKey: number; code: string; description: string }>
 
 export type LoanCreateScreenProps = Readonly<{
+  defaultCurrency?: string | null
   currencies: readonly LoanCurrencyOption[]
   loading: boolean
   metadataError: boolean
   pending: boolean
+  saveCheck?: SaveCheck
   outcome: LoanCreateFailure | null
+  /** Something differs from what the form opened with. A loan that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetryMetadata?: () => Promise<void>
   onCreate: (value: LoanCreateWrite) => Promise<void>
@@ -51,16 +59,22 @@ const localToday = () => {
  * until the required fields are valid; an error shows under a row only for
  * what was entered and is wrong.
  */
-export function LoanCreateScreen({ currencies, loading, metadataError, pending, outcome, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
+export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadataError, pending, saveCheck, outcome, onDirtyChange, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [name, setName] = useState('')
-  const [type, setType] = useState<LoanType | null>(null)
-  const [currencyId, setCurrencyId] = useState<number | null>(null)
+  const [type, setType] = useState<LoanType>('PERSONAL_LOAN')
+  const [amortizationMethod, setMethod] = useState<AmortizationMethod>('FRENCH')
+  const [rateType, setRateType] = useState<LoanRateType>('FIXED')
+  const [originalPrincipal, setOriginal] = useState('')
+  const [selectedCurrencyId, setCurrencyId] = useState<number | null>(null)
+  const defaultCurrencyId = currencies.find((item) => item.code === defaultCurrency)?.currencyKey ?? null
+  const currencyId = selectedCurrencyId ?? defaultCurrencyId
   const [openingPrincipalBalance, setOpeningPrincipalBalance] = useState('')
   const [openingBalanceDate, setOpeningBalanceDate] = useState(localToday)
   const [providerName, setProviderName] = useState('')
+  const [paymentDayOfMonth, setPaymentDay] = useState('')
   const [regularPaymentAmount, setRegularPaymentAmount] = useState('')
   const [annualInterestRateBps, setAnnualInterestRateBps] = useState('')
   const [termMonths, setTermMonths] = useState('')
@@ -68,6 +82,11 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
   const [notes, setNotes] = useState('')
   const [securedAssetKey, setSecuredAssetKey] = useState<number | null>(null)
   const locked = pending
+  const typed = useChangedSinceOpening([name, type, amortizationMethod, rateType, originalPrincipal, openingPrincipalBalance, openingBalanceDate, providerName, paymentDayOfMonth, regularPaymentAmount, annualInterestRateBps, termMonths, includeInNetWorth, notes, securedAssetKey])
+  // The currency can fill itself in after the form opens.
+  const changed = typed || currencyId !== defaultCurrencyId
+  const unsent = useChangedSinceSent([name, type, amortizationMethod, rateType, originalPrincipal, openingPrincipalBalance, openingBalanceDate, providerName, paymentDayOfMonth, regularPaymentAmount, annualInterestRateBps, termMonths, includeInNetWorth, notes, securedAssetKey, currencyId], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   if (loading) return <StatePage palette={palette} title={t('loanCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage palette={palette} title={t('loanCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />
@@ -78,16 +97,21 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
     name,
     type,
     currencyId,
+    originalPrincipal: decimal(originalPrincipal),
+    rateType,
+    amortizationMethod,
     openingPrincipalBalance: decimal(openingPrincipalBalance),
     openingBalanceDate,
     providerName,
     regularPaymentAmount: decimal(regularPaymentAmount),
+    paymentDayOfMonth,
     annualInterestRateBps: decimal(annualInterestRateBps),
     termMonths,
     includeInNetWorth,
     notes,
     securedAssetKey,
   }
+  const maturity = loanMaturityDate(openingBalanceDate, Number(termMonths))
   const result = buildLoanCreatePayload(draft)
   const invalid = result.success ? new Set<string>() : result.invalidFields
   const numbers = loanNumberErrors(draft as Required<LoanCreateDraft>)
@@ -111,6 +135,7 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
         saveDisabled={!result.success || locked}
         saveLabel={pending ? t('loanCreate.saving') : t('loanCreate.save')}
         saving={pending}
+        saveCheck={saveCheck}
         title={t('loanCreate.title')}
       />
       <FormScrollView contentContainerStyle={styles.content}>
@@ -128,10 +153,21 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
           <FormGroup>
             <FormTextRow key="name" editable={!locked} error={nameError} label={t('loanCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('loanCreate.namePlaceholder')} value={name} />
             <FormSelectRow key="type" disabled={locked} label={t('loanCreate.type')} onChange={setType} options={CREDIT_TYPES.map((item) => ({ value: item, label: t(`loans.type.${item}`) }))} placeholder={t('loanCreate.choose')} value={type} />
-            <FormSelectRow key="currency" disabled={locked} label={t('loanCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('loanCreate.choose')} value={currencyId} />
+            <FormSelectRow key="currency" disabled={locked} label={t('loanCreate.currency')} onChange={setCurrencyId} options={currencyOptions(currencies, locale)} placeholder={t('loanCreate.choose')} searchable value={currencyId} />
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('loanCreate.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
             <FormTextRow key="provider" accessibilityLabel={t('loanCreate.providerOptional')} editable={!locked} label={t('loanCreate.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} value={providerName} />
             <FormTextRow key="installment" accessibilityLabel={t('loanCreate.installmentOptional')} editable={!locked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
+            <FormTextRow
+              key="payment-day"
+              accessibilityLabel={t('loanForm.paymentDayOptional')}
+              editable={!locked}
+              error={invalid.has('paymentDayOfMonth') ? t('loanForm.invalidPaymentDay') : null}
+              keyboardType="number-pad"
+              label={t('loanForm.paymentDay')}
+              onChangeText={setPaymentDay}
+              placeholder={t('loanForm.paymentDayPlaceholder')}
+              value={paymentDayOfMonth}
+            />
             <FormTextRow key="rate" accessibilityLabel={t('loanCreate.interestRateOptional')} editable={!locked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
             <FormTextRow key="term" accessibilityLabel={t('loanCreate.termMonthsOptional')} editable={!locked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
             {securedAssets.length > 0 ? (
@@ -149,6 +185,13 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
             <FormSwitchRow key="net-worth" disabled={locked} label={t('loanCreate.includeInNetWorth')} onValueChange={setIncludeInNetWorth} value={includeInNetWorth} />
             <FormTextRow key="notes" accessibilityLabel={t('loanCreate.notesOptional')} editable={!locked} label={t('loanCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('loanCreate.notesPlaceholder')} value={notes} />
           </FormGroup>
+          <LoanTerms
+            disabled={locked}
+            method={amortizationMethod} onMethod={setMethod}
+            original={originalPrincipal} onOriginal={setOriginal} invalidOriginal={invalid.has('originalPrincipal')}
+            rateType={rateType} onRateType={setRateType}
+            maturity={maturity}
+          />
           {outcome ? <Notice message={t(`loanCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>

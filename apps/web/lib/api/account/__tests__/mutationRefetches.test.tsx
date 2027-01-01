@@ -17,7 +17,6 @@ import {
 
 import useDeleteRequisition from "../../banking/useDeleteRequisition";
 import { useUpdateAccountOwnership } from "../useAccountOwnership";
-import { useReorderAccounts } from "../useAccounts";
 import { useUpdateAccountShares } from "../useAccountShares";
 import { useAnswerBankWait } from "../useAnswerBankWait";
 import useDeleteAccount from "../useDeleteAccount";
@@ -25,7 +24,9 @@ import {
   useDeleteTransaction,
   useDeleteTransactions,
 } from "../useDeleteTransactions";
-import { useEditTransactionCategory } from "../useEditTransaction";
+import useEditTransaction, {
+  useEditTransactionCategory,
+} from "../useEditTransaction";
 
 const apiMock = vi.hoisted(() => ({
   delete: vi.fn(),
@@ -53,6 +54,19 @@ test("deleting transactions refreshes the accounts, the loans, the groups and ev
   assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
 });
 
+test("only an edit of the amount or the date says that the person can be asked about an added entry", async () => {
+  apiMock.patch.mockResolvedValue({ data: {} });
+  for (const edit of [{ updatedAmount: -5 }, { transactionDate: null }, { notes: "Trip" }]) {
+    await screensRefetchedBy((client) =>
+      runMutation(client, useEditTransaction, { transactionKey: 11, ...edit }),
+    );
+  }
+  assert.deepEqual(
+    apiMock.patch.mock.calls.map(([, body]) => (body as { asksAboutEntry?: boolean }).asksAboutEntry),
+    [true, true, undefined],
+  );
+});
+
 test("deleting one transaction refreshes the same screens as a bulk delete", async () => {
   apiMock.delete.mockResolvedValue({ data: undefined });
 
@@ -73,16 +87,6 @@ test("deleting an account refreshes cash flow, net worth, spending, budgets, rep
 
   assert.deepEqual(twice, []);
   assert.deepEqual(refetched, inScreenOrder([...MOVED_SCREENS, "merchants"]));
-});
-
-test("reordering accounts refetches the accounts list and Home's cards only", async () => {
-  apiMock.put.mockResolvedValue({ data: undefined });
-
-  const { refetched } = await screensRefetchedBy((client) =>
-    runMutation(client, useReorderAccounts, [3, 1, 2]),
-  );
-
-  assert.deepEqual(refetched, ["accounts", "cardSummaries"]);
 });
 
 test("an inline category change refreshes the paged ledgers, the review count, every spending total, the bills and the groups", async () => {

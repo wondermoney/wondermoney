@@ -18,6 +18,14 @@ transaction-filters:
       any:
         - Show hidden transactions
         - Filters
+    - label: Merchant
+      any:
+        - Merchant
+      profiles:
+        - desktop
+        - phone
+  notes:
+    - Accounts, categories and types each take several values. On native, ticking a main category ticks its subcategories too. Web sends only the category ticked. Web also filters by Uncategorized, which native leaves to its review list. Needs review keeps the transfers the list showed on both. The list opened from the review count leaves them out, as web's inbox does.
 payment-entry:
   checks:
     - label: Add transaction
@@ -62,6 +70,8 @@ transaction-edit:
     - label: Cancel
       any:
         - Cancel
+  notes:
+    - A refused amount or date says why above Save and Cancel, as on native. An amount above the original names the most it can be. A transaction that pays a loan offers Open loan, or Open loans for several, unless the loans are another member's. No flow captures a refusal.
 blank-account:
   checks:
     - label: Your first transaction
@@ -200,6 +210,8 @@ payment-edit:
     - label: Save amount
       any:
         - Save amount
+  notes:
+    - A refused amount or date says why above Cancel and Save, as on web, with the same Open loan action for a transaction that pays a loan. No flow captures a refusal.
 budget-review-link:
   checks:
     - label: Review detected recurring payments
@@ -241,6 +253,34 @@ recurring-queue:
         - ios
   notes:
     - Stop before changing any payment. Mobile asks for confirmation before marking a payment as not recurring.
+recurring-list:
+  checks:
+    - label: Edit
+      any:
+        - Edit
+        - Edit details
+  notes:
+    - Native edits a payment from its own details sheet. A viewer and a view-only account are offered no change.
+recurring-edit:
+  checks:
+    - label: Name
+      any:
+        - Name
+        - Display name
+    - label: Save
+      any:
+        - Save
+        - Save changes
+  notes:
+    - Only changed details are sent. The amount type and amounts change together. Leave without saving.
+    - On web and native, saving a payment still to be reviewed also confirms it, and the form says so. Restoring a dismissed payment confirms it too.
+merchant-results:
+  checks:
+    - label: Continente
+      any:
+        - Continente
+  notes:
+    - The merchant text stays in the address on web and Clear all removes it. Native keeps it with the other filters.
 recurring-change:
   checks:
     - label: View series
@@ -258,3 +298,51 @@ recurring-series:
         - Close
   notes:
     - Check the matching account, cadence, payment dates, expected amount and next date in the read-only dialog or sheet.
+manual-transfer-choice:
+  checks:
+    - label: Add the incoming transaction
+      any: [Add the incoming transaction]
+  notes:
+    - The incoming switch starts on. Web saves in the editor. Native asks for confirmation in a sheet.
+    - When a deposit there is hidden, income, a reimbursement or one of several, both show the same note instead of the switch. The owner fixture has no such deposit, so component tests cover it.
+    - Once saved, both list the added entry as "Incoming transfer", since it has no description. An outgoing transfer without one is "Transfer to" its destination, or "Outgoing transfer" when the reader can't see that account.
+    - A refused destination (gone, closed, connected to a bank or already linked) says why and what to do. Web says it in a toast, native in the sheet, and both keep the amount typed. A destination that is gone when it is chosen shows the reason in the web editor and in a native alert. No flow captures a refusal.
+manual-transfer-decision:
+  checks:
+    - label: Keep
+      any: [Keep]
+    - label: Delete
+      any: [Delete]
+    - label: Cancel
+      any: [Cancel]
+  notes:
+    - Asked before undoing, choosing another destination or deleting either side. The text says an entry you keep counts as income. Cancel saves nothing and goes back to the open sheet with everything typed still there. Web uses a dialog, native the system alert.
+    - A new amount or date that the added entry can't follow asks too, with the reason and both amounts. The answers are Update, Keep or Delete, or only Save when the entry has to stay. In another currency it takes the amount received, on web in the dialog and on native in a sheet. "Keep" is the secondary button beside "Update". `transfer-amount-question` captures Update and Keep in one currency. Component tests cover the other reasons and the amount received.
+transfer-amount-question:
+  checks:
+    - label: Update the incoming transaction?
+      any: [Update the incoming transaction?]
+    - label: Keep
+      any: [Keep]
+    - label: Update
+      any: [Update]
+    - label: Cancel
+      any: [Cancel]
+  notes:
+    - The text names the €195.00 the entry was corrected to and the €150.00 the payment will be. Web uses a dialog with "Keep" as the secondary button beside "Update", native the system alert.
+transfer-amount-draft:
+  checks:
+    - label: Cancel
+      any: [Cancel]
+    - label: Save
+      any: [Save, Save changes]
+  notes:
+    - Cancel saved nothing. The editor is open with 150 still in the amount.
+transfer-amount-updated:
+  checks:
+    - label: Incoming transfer
+      any: [Incoming transfer]
+    - label: Monthly savings
+      any: [Monthly savings]
+  notes:
+    - Both sides show 150. Savings holds €650.00, its opening €500.00 and the entry.

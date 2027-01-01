@@ -14,7 +14,6 @@ import {
   ReportAmount,
   ReportErrorState,
 } from "@/components/reports/primitives";
-import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   ComposedAreaBarChartBase,
@@ -38,13 +37,12 @@ import {
  */
 export function CashflowReport({ fallback }: { fallback?: ReactNode }) {
   const t = useTranslations("reports.reports.cashflow");
-  const { formatChartMonth } = useChartFormatters();
+  const { formatChartMonth, formatCompactCurrency } = useChartFormatters();
   const tCommon = useTranslations("reports.common");
   const { filters, setDateRange } = useReportFilters();
   const lead = useRef<HTMLElement>(null);
   const locale = useLocale();
   const titleId = useId();
-  const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
   const { data, isPending, isPlaceholderData, isFetching, error, refetch } = useCashflow(filters);
@@ -229,13 +227,7 @@ export function CashflowReport({ fallback }: { fallback?: ReactNode }) {
                 : "partial.partialMonth",
             )}`;
           }}
-          yAxisWidth="auto"
-          yFormatter={(value) =>
-            formatAmountText(Number(value), currencyKey, {
-              notation: "compact",
-              maximumFractionDigits: 2,
-            })
-          }
+          yFormatter={(value) => formatCompactCurrency(value, currencyKey)}
           tooltipValueFormatter={(value) => (
             <ReportAmount value={Number(value)} currencyKey={currencyKey} />
           )}

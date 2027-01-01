@@ -9,6 +9,7 @@ import {
 } from "@/components/reports/IncompleteMonthsNote";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
+import { useChartFormatters } from "@/components/ui/charts/useChartFormatters";
 import { LEAD_CHART_CLASS } from "@/components/ui/PageLead";
 import type { NetWorthPoint } from "@/lib/api/reports/types";
 import { formatMonthName } from "@/lib/home/month-overview";
@@ -30,6 +31,7 @@ export function NetWorthTrend({
   const t = useTranslations("homeOverview.net-worth");
   const locale = useLocale();
   const formatAmountText = useFormatCurrency();
+  const { formatCompactCurrency } = useChartFormatters();
   const chartData = useMemo(() => {
     const labels = netWorthAxisLabels(
       points.map((point) => point.date),
@@ -68,13 +70,7 @@ export function NetWorthTrend({
         series={[{ key: "netWorth", type: "area" }]}
         config={chartConfig}
         className={LEAD_CHART_CLASS}
-        yAxisWidth="auto"
-        yFormatter={(value) =>
-          formatAmountText(value, currency, {
-            maximumFractionDigits: 2,
-            notation: "compact",
-          })
-        }
+        yFormatter={(value) => formatCompactCurrency(value, currency)}
         tooltipValueFormatter={(value, _name, _item, _index, month) => (
           <span className="ml-4 whitespace-nowrap">
             <span className="font-mono tabular-nums">

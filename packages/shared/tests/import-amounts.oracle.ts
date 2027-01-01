@@ -4,14 +4,14 @@
  * `parse`, or the row's refusal. It owns the functions that read those amounts.
  *
  * ```ts
- * ofxImportAdapter.parse(file)     // <TRNAMT>-1.250,00 in a file whose amounts use a comma for decimals → -1250
- * camt053ImportAdapter.parse(file) // <Amt Ccy="KWD">12.345</Amt> with <CdtDbtInd>DBIT                → -12.345
- * qifImportAdapter.parse(file)     // T1.000, and nothing in the file says which mark is decimal          → refused
- * actualImportAdapter.parse(file)  // -0.123456                                                          → -0.1235
- * ynabImportAdapter.parse(file)    // Outflow 1,234.50, Inflow empty                                       → -1234.5
- * actualImportAdapter.parse(file)  // 1,234,567 and 0,50                                                 → mixed_number_formats
- * ynabImportAdapter.parse(file)    // Outflow 1,234,56 beside valid amounts                             → unreadable row
- * ynabImportAdapter.parse(file)    // Outflow Rs.45.000, and nothing in the file says which mark is decimal → -45000
+ * ofxImportAdapter.parse(file)     // → -1250 when it writes `<TRNAMT>-1.250,00`
+ * camt053ImportAdapter.parse(file) // → -12.345 when it writes `<Amt Ccy="KWD">12.345</Amt><CdtDbtInd>DBIT</CdtDbtInd>`
+ * qifImportAdapter.parse(file)     // → 'Unreadable amount' when all it writes is `T1.000`: one, or one thousand?
+ * qifImportAdapter.parse(file)     // → [-1000, 2.5] when it writes `T-1.000` and `T2,50`: the second settles the first
+ * actualImportAdapter.parse(file)  // → [-0.1235, 0.1235] when it writes `-0.12345` and `0.12345`: half away from zero
+ * actualImportAdapter.parse(file)  // → throws mixed_number_formats when it writes `1,234,567` and `0,50`
+ * ynabImportAdapter.parse(file)    // → ['Unreadable amount', -12.5] when Outflow is `1,234,56`, then `12.50`
+ * ynabImportAdapter.parse(file)    // → -45000 when Outflow is `Rs.45.000` and nothing else: its one mark groups thousands
  * ```
  *
  * `1.250,00` is twelve hundred and fifty in every convention, and `1.000` is one or one

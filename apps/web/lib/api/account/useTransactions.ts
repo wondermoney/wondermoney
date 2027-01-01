@@ -4,7 +4,7 @@ import {
   useQuery,
   type UseQueryOptions,
 } from "@tanstack/react-query";
-import type { AxiosInstance } from "axios";
+import type { AxiosInstance, AxiosRequestConfig } from "axios";
 
 import type { BankWaitState } from "@/lib/account/bank-wait";
 import type { TransferDestinationRow } from "@/lib/account/transaction-transfer";
@@ -240,6 +240,8 @@ export interface GetTransactionRequest {
   direction?: "in" | "out";
   merchantKeys?: string[];
   memberCurrency?: string;
+  /** Part of a merchant's name, whatever its case and accents; narrows the filters above. */
+  merchantSearch?: string;
   /**
    * The member filter: member appuser keys or `shared` (`lib/household/member-attribution.ts`).
    * Absent or empty for everyone.
@@ -325,11 +327,15 @@ export const ANY_TRANSACTION_REQUEST: GetTransactionRequest = {
 export async function getTransactions(
   params: GetTransactionRequest = {},
   apiClient: AxiosInstance = api,
+  config?: Pick<AxiosRequestConfig, "timeout">,
 ): Promise<GetTransactionsResponse> {
   const { data } = await apiClient.get<GetTransactionsResponse>(
     "/v1/account/transaction",
     // The time zone goes without a date range too: an entry waits for the bank by the viewer's days.
-    { params: { ...viewerTimeZoneParams(), ...transactionListParams(params) } },
+    {
+      ...config,
+      params: { ...viewerTimeZoneParams(), ...transactionListParams(params) },
+    },
   );
   return data;
 }
@@ -400,10 +406,11 @@ export default function useTransactions<R = GetTransactionsResponse>(
     UseQueryOptions<GetTransactionsResponse, Error, R>,
     "queryKey" | "queryFn"
   >,
+  config?: Pick<AxiosRequestConfig, "timeout">,
 ) {
   return useQuery({
     queryKey: ["accounts-transactions", params],
-    queryFn: () => getTransactions(params),
+    queryFn: () => getTransactions(params, undefined, config),
     placeholderData: keepPreviousData,
     ...options,
   });

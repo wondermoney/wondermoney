@@ -1,4 +1,8 @@
+import nativeText from './native/it.json'
 import italian from './resources/it.json'
+
+/** The app's copy, and the texts iOS shows for it. */
+const copy = { ...italian, native: nativeText }
 
 /*
  * Italian copy addresses the reader as "tu" ("Tocca per aggiornare", "il tuo
@@ -35,7 +39,7 @@ const isGendered = (message: string) => GENDERED_WELCOME.test(message)
 
 describe('Italian form of address', () => {
   it('addresses the reader as tu', () => {
-    const found = leaves(italian)
+    const found = leaves(copy)
       .filter(([key, message]) => !(key in EXCEPTIONS) && isFormal(message))
       .map(([key, message]) => `${key}: ${message}`)
 
@@ -44,7 +48,7 @@ describe('Italian form of address', () => {
   })
 
   it('greets without a gender', () => {
-    const found = leaves(italian)
+    const found = leaves(copy)
       .filter(([key, message]) => !(key in EXCEPTIONS) && isGendered(message))
       .map(([key, message]) => `${key}: ${message}`)
 
@@ -63,7 +67,7 @@ describe('Italian form of address', () => {
   })
 
   it('lists only exceptions that still exist and still match', () => {
-    const all = new Map(leaves(italian))
+    const all = new Map(leaves(copy))
     const stale = Object.keys(EXCEPTIONS).filter((key) => {
       const message = all.get(key)
       return message === undefined || !(isFormal(message) || isGendered(message))

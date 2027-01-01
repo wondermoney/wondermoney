@@ -1,0 +1,31 @@
+name: native-tags
+title: Rename and delete household tags
+steps:
+- on: app
+  open: /settings/tags
+  do:
+  - tap: { id: tags-add }
+  - type: { into: { id: tag-form-name }, text: Holiday }
+  - tap: { id: tag-form-save }
+  - wait: { for: Edit Holiday }
+  screen: settings-tags
+  landmarks:
+  - Edit Holiday
+- on: app
+  do:
+  - tap: Edit Holiday
+  - wait: { for: { id: tag-form-name } }
+  screen: tag-edit
+  landmarks:
+  - { id: tag-form-name }
+- on: app
+  do:
+  - type: { into: { id: tag-form-name }, text: Summer trip }
+  - tap: { id: tag-form-save }
+  - wait: { for: Delete Summer trip }
+  - tap: Delete Summer trip
+  - wait: { for: Delete tag }
+  - tap: Delete tag
+  - wait: { for: { id: tags-add } }
+  expect:
+  - notVisible: Edit Summer trip

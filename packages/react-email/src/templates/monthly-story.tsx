@@ -136,9 +136,9 @@ export const COPY = {
     dataContext: "In base alle transazioni attualmente disponibili.",
   },
   fr: {
-    heading: "Votre bilan du mois",
-    insufficientHeading: "Votre bilan du mois se prépare",
-    insufficientBody: (monthsNeeded: number) => `Il nous faut encore ${monthsNeeded} mois d’historique pour comparer ce mois à vos habitudes. Votre bilan apparaîtra ici ensuite.`,
+    heading: "Votre résumé du mois",
+    insufficientHeading: "Votre résumé du mois se prépare",
+    insufficientBody: (monthsNeeded: number) => `Il nous faut encore ${monthsNeeded} mois d’historique pour comparer ce mois à vos habitudes. Votre résumé apparaîtra ici ensuite.`,
     monthHeading: "Votre mois en chiffres",
     monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `En ${monthLabel} : ${formattedIncome} de revenus et ${formattedSpending} de dépenses.`,
     monthComparedLater: "Dès que nous aurons trois mois antérieurs pour comparer, cet e-mail montrera aussi ce qui a changé par rapport à vos habitudes.",
@@ -162,8 +162,8 @@ export const COPY = {
     savingsRate: "Taux d’épargne",
     netWorth: "Patrimoine net",
     ctaLabel: "Voir vos rapports",
-    footer: (brand: string) => `Vous recevez cet e-mail car le bilan du mois est activé dans ${brand}.`,
-    unsubscribe: "Se désabonner du bilan du mois",
+    footer: (brand: string) => `Vous recevez cet e-mail car le résumé du mois est activé dans ${brand}.`,
+    unsubscribe: "Se désabonner du résumé du mois",
     dataContext: "D’après les transactions disponibles à ce jour.",
   },
   de: {

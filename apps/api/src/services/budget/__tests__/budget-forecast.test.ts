@@ -5,6 +5,7 @@ import { RecurringCadence } from '@service/recurring/recurring-types';
 import { computeForecast, type ForecastMonthInput, type ForecastRowInput, projectOccurrences } from '../budget-forecast';
 
 const row = (overrides: Partial<ForecastRowInput> = {}): ForecastRowInput => ({
+  adjustment: 0,
   budgeted: 100,
   categoryKey: 1,
   projected: 0,
@@ -14,6 +15,8 @@ const row = (overrides: Partial<ForecastRowInput> = {}): ForecastRowInput => ({
 });
 
 const current = (overrides: Partial<ForecastMonthInput> = {}): ForecastMonthInput => ({
+  goals: 0,
+  goalsComplete: true,
   income: 0,
   month: 11,
   rows: [row({ carriedIn: 0, carriedInComplete: true, spent: 0, spentComplete: true })],
@@ -22,6 +25,8 @@ const current = (overrides: Partial<ForecastMonthInput> = {}): ForecastMonthInpu
 });
 
 const future = (year: number, month: number, overrides: Partial<ForecastMonthInput> = {}): ForecastMonthInput => ({
+  goals: 0,
+  goalsComplete: true,
   income: 0,
   month,
   rows: [row()],
@@ -34,8 +39,9 @@ const carry = { carryOverspend: true };
 /*
  * A forecast looks at the current month and the months after it. The current month has real
  * spending so far; a later month has none, only what recurring items are expected to take. A month
- * is expected to spend its plan, or more where spending so far plus the upcoming recurring items
- * already exceed it. Net is planned income less that.
+ * is expected to spend its plan (or what it has available, when that is less), or more where
+ * spending so far plus the upcoming recurring items already exceed it. What is left carries on while
+ * both months roll over. Net is planned income less what is expected to be spent.
  */
 describe('budget forecast', () => {
   it('keeps the current month\'s spending as actual and gives later months none', () => {
@@ -46,6 +52,89 @@ describe('budget forecast', () => {
 
     expect(november).toMatchObject({ kind: 'current', spent: 40 });
     expect(december).toMatchObject({ kind: 'future', spent: null });
+  });
+
+  it('adds an adjustment to what its own month may spend, apart from the plan and the carry', () => {
+    const [november, december, january] = computeForecast([
+      current({ rows: [row({ adjustment: 400, budgeted: 50, carriedIn: 10, carriedInComplete: true, rolloverEnabled: true, spent: 0, spentComplete: true })] }),
+      future(2026, 12, { rows: [row({ adjustment: -20, rolloverEnabled: true })] }),
+      future(2027, 1, { rows: [row({ rolloverEnabled: true })] }),
+    ], carry);
+
+    expect(november).toMatchObject({ adjustment: 400, available: 460, budgeted: 50, carriedIn: 10, expectedSpend: 50 });
+    expect(december).toMatchObject({ adjustment: -20, available: 490, budgeted: 100, carriedIn: 410, expectedSpend: 100 });
+    expect(january).toMatchObject({ adjustment: 0, available: 490, carriedIn: 390 });
+  });
+
+  const rolling = (overrides: Partial<ForecastRowInput> = {}) => row({ budgeted: 50, rolloverEnabled: true, ...overrides });
+
+  // Plan 50 and a starting balance of 400. Left over is the income less 50, as without the balance.
+  it.each([
+    { carriedIn: 400, expectedSpend: 50, net: 950, spent: 0 },
+    { carriedIn: 400, expectedSpend: 50, net: 950, spent: 30 },
+    { carriedIn: 350, expectedSpend: 100, net: 900, spent: 100 },
+    { carriedIn: -10, expectedSpend: 460, net: 540, spent: 460 },
+  ])('keeps a starting balance in its category until it is used: $spent spent', ({ carriedIn, expectedSpend, net, spent }) => {
+    const [november, december] = computeForecast([
+      current({ income: 1000, rows: [rolling({ adjustment: 400, carriedIn: 0, spent })] }),
+      future(2026, 12, { rows: [rolling()] }),
+    ], carry);
+
+    expect(november).toMatchObject({ adjustment: 400, available: 450, expectedSpend, net });
+    expect(december).toMatchObject({ available: 50 + carriedIn, carriedIn });
+  });
+
+  it('expects less than the plan where an adjustment takes money out of it', () => {
+    const [november, december] = computeForecast([
+      current({ income: 1000, rows: [rolling({ adjustment: -30, carriedIn: 0, spent: 0 })] }),
+      future(2026, 12, { income: 1000, rows: [rolling()] }),
+    ], carry);
+
+    expect(november).toMatchObject({ available: 20, expectedSpend: 20, net: 980 });
+    expect(december).toMatchObject({ carriedIn: 0, expectedSpend: 50, net: 950 });
+  });
+
+  it('pays a recurring item above the plan from what the category kept, in the month it falls', () => {
+    // 50 a month towards a yearly 600, which has 500 by November and is due in January.
+    const months = computeForecast([
+      current({ income: 1000, rows: [rolling({ carriedIn: 500, spent: 0 })] }),
+      future(2026, 12, { income: 1000, rows: [rolling()] }),
+      future(2027, 1, { income: 1000, rows: [rolling({ projected: 600 })] }),
+      future(2027, 2, { income: 1000, rows: [rolling()] }),
+    ], carry);
+
+    expect(months.map(({ carriedIn, expectedSpend, net }) => [carriedIn, expectedSpend, net])).toEqual([
+      [500, 50, 950], [500, 50, 950], [500, 600, 400], [-50, 0, 1000],
+    ]);
+  });
+
+  it('leaves behind what a category kept at the month where its rollover stops', () => {
+    const months = computeForecast([
+      current({ rows: [rolling({ adjustment: 400, carriedIn: 0, spent: 0 })] }),
+      future(2026, 12, { rows: [rolling()] }),
+      future(2027, 1, { rows: [rolling({ rolloverEnabled: false })] }),
+      future(2027, 2, { rows: [rolling()] }),
+    ], carry);
+
+    expect(months.map(({ available, carriedIn, expectedSpend }) => [available, carriedIn, expectedSpend])).toEqual([
+      [450, 0, 50], [450, 400, 50], [50, 0, 50], [50, 0, 50],
+    ]);
+  });
+
+  it('keeps what one category set aside from covering another', () => {
+    const [november, december] = computeForecast([
+      current({ income: 1000, rows: [rolling({ adjustment: 400, carriedIn: 0, spent: 0 }), row({ budgeted: 50, categoryKey: 2, spent: 80 })] }),
+      future(2026, 12, { rows: [rolling(), row({ budgeted: 50, categoryKey: 2 })] }),
+    ], carry);
+
+    expect(november).toMatchObject({ expectedSpend: 130, net: 870 });
+    expect(december).toMatchObject({ carriedIn: 400, expectedSpend: 100 });
+  });
+
+  it('ignores an adjustment on a row with rollover off', () => {
+    const [november] = computeForecast([current({ rows: [row({ adjustment: 400, spent: 0 })] })], carry);
+
+    expect(november).toMatchObject({ adjustment: 0, available: 100 });
   });
 
   it('expects a month to spend its plan when spending and recurring items stay within it', () => {
@@ -88,7 +177,7 @@ describe('budget forecast', () => {
       current({ rows: [row({ carriedIn: 25, carriedInComplete: true, rolloverEnabled: true, spent: 0, spentComplete: true })] }),
     ], carry);
 
-    expect(november).toMatchObject({ available: 125, carriedIn: 25, expectedSpend: 125 });
+    expect(november).toMatchObject({ available: 125, carriedIn: 25, expectedSpend: 100 });
   });
 
   it('carries a projected overspend into the next month when the budget carries overspend', () => {

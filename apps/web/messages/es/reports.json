@@ -1,12 +1,12 @@
 {
   "reports": {
     "monthReview": {
-      "title": "Resumen mensual · {month}",
+      "title": "Revisión mensual · {month}",
       "higher": "Los gastos fueron mayores que en {month}.",
       "lower": "Los gastos fueron menores que en {month}.",
       "same": "Los gastos fueron iguales a los de {month}.",
       "open": "Ver informe mensual",
-      "dismiss": "Ocultar resumen mensual"
+      "dismiss": "Ocultar revisión mensual"
     },
     "title": "Informes",
     "subtitle": "Entiende tu dinero con información serena y enfocada.",
@@ -185,7 +185,7 @@
         "aboveNormal": "por encima de lo normal",
         "belowNormal": "por debajo de lo normal",
         "nearNormal": "cerca de lo normal",
-        "hoverHint": "Señala un bloque, o usa la tabla, para ver el gasto, el normal y el cambio.",
+        "hoverHint": "Selecciona un bloque para ver las transacciones que hay detrás. La tabla de abajo muestra el gasto, el normal y el cambio.",
         "tableCaption": "Gasto por categoría en {month}, comparado con los mismos días de los tres meses anteriores.",
         "subcategoryOf": "Subcategoría de {parent}",
         "viewTransactions": "Ver las transacciones detrás de este importe",
@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Estimación del impuesto sobre inversiones en Portugal",
-  "portfolio-tax-description": "Selecciona 2026 y descarga estas ventas. Después, abre la calculadora y elige el archivo. Revisa los lotes fiscales, las fechas, las comisiones y las conversiones históricas a EUR de cada fila. El archivo contiene datos financieros privados.",
+  "portfolio-tax-description": "Selecciona {years} y descarga estas ventas. Después, abre la calculadora y elige el archivo. Revisa los lotes fiscales, las fechas, las comisiones y las conversiones históricas a EUR de cada fila. El archivo contiene datos financieros privados.",
   "portfolio-tax-download": "Descargar ventas para revisión fiscal",
   "portfolio-tax-open": "Abrir calculadora y revisar archivo",
-  "portfolio-tax-year": "Elige 2026 con 1–500 ventas. La calculadora actual no admite otros ejercicios."
+  "portfolio-tax-year": "Elige {years} con 1–500 ventas. La calculadora actual no admite otros ejercicios."
 }

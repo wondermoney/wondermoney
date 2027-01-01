@@ -15,6 +15,9 @@ job runs it, and every other job is gated on its outputs.
   commit whose first parent is the base. Renames count on both sides.
 - Pull requests from forks and pull requests that need a full run also run the database tests.
   For any other pull request, run them early with **Run workflow** on its branch.
+- A change to the apps' list of screen names (`packages/shared/lib/analytics/feature-screens.ts`)
+  runs no database tests by itself: every new screen adds a name, and the API stores none. The
+  API's type-check and unit tests still run.
 - The lockfile, root configuration, `ci.yml` and any path the script has no rule for are a full
   run. When a test starts to read a file outside its own package, add a rule for that file.
 - `develop`'s head is the commit the merge queue tested, and a release's merge commit has the
@@ -64,9 +67,11 @@ Use the Actions timeline to follow dependencies through the required check.
 
 ## Advisory web visual review
 
-On a ready, same-repository PR to `develop`, **PR visual review** compares the
-exact base SHA with GitHub's candidate merge commit. It runs separately from
-the required check. The existing App Atlas comment still covers structural
+On a ready, same-repository PR to `develop`, **PR visual review** compares
+GitHub's candidate merge commit with its first parent, the `develop` commit it
+was merged with. That stays the base when `develop` moves while the job waits.
+A checkout that merges another PR commit is skipped with a notice. It runs
+separately from the required check. The existing App Atlas comment still covers structural
 errors and the full source impact, including native screens. Forks, Dependabot
 and drafts skip visual capture.
 
@@ -104,7 +109,8 @@ stage if a pair is missing.
 ### Reproduce a trusted PR locally
 
 Use Node 26, pnpm, a local Docker daemon and a clean, trusted candidate
-checkout. Set `BASE` to the full PR base SHA available in the clone. The
+checkout. Set `BASE` to the full SHA of the `develop` commit the candidate
+contains, which must be available in the clone. The
 planner reads committed changes. If no journeys qualify, stop after planning.
 
 ```sh
@@ -122,10 +128,14 @@ directory when the review is complete. Keep evidence out of Git.
 
 ## Advisory native smoke tests
 
-The [native Atlas workflow](workflows/native-atlas.yml) checks six signed-out
-screens on both iOS and Android against a disposable API and database.
-It runs on relevant pushes to `develop`, changes to the native CI pipeline
-in same-repository PRs, and manual dispatch. Check the Actions log or job
-summary for the failed stage and verified screen count. Captures stay on
-the runner and are discarded. For device setup, local reproduction and
-coverage limits, see [Disposable native devices](../scripts/qa/DEVICES.md#native-ci).
+The [native Atlas workflow](workflows/native-atlas.yml) collects relevant merges
+to `develop` for one minute. [The planner](../scripts/qa/native-plan.mjs)
+uses the Atlas source mappings to select signed-out journeys since the last
+successful batch. An empty plan skips the device jobs. At 03:41 UTC daily, on
+manual dispatch and in same-repository PRs changing this pipeline, it checks all
+nine signed-out screens on each platform.
+
+Read **Select native journeys** for scope and each job summary for build reuse,
+verified counts or the failed stage. The advisory checks use a disposable API
+and database. Test evidence is discarded. For the private build cache, local
+reproduction and coverage limits, see [Disposable native devices](../scripts/qa/DEVICES.md#native-ci).

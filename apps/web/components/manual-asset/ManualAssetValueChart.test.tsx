@@ -36,4 +36,5 @@ test("plots the actual valuation days on a time scale and changes value at the v
   );
   assert.equal(props.xType, "number");
   assert.equal(props.series[0].curve, "stepAfter");
+  assert.deepEqual([1_250_000, 1_300_000].map(props.yFormatter), ["€1.25M", "€1.3M"]);
 });

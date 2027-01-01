@@ -1,10 +1,29 @@
 /**
+ * This oracle owns how much of a transaction a linked payment can use, after a person edited it and the
+ * bank corrected it: `fundedSettlementAmount`, and the same rule in SQL, `fundedSettlementAmountSql`.
+ *
+ * ```ts
+ * const refund = { editedSettlementAmount: 50, settlementAmount: 50 }
+ * fundedSettlementAmount({ ...refund, uneditedSettlementAmount: 30 }) // → 30: the bank now says less
+ * fundedSettlementAmount({ ...refund, uneditedSettlementAmount: 80 }) // → 50: the edit is the smaller part
+ * fundedSettlementAmount({ ...refund, uneditedSettlementAmount: -30 }) // → 0: it became an expense
+ * fundedSettlementAmount({ editedSettlementAmount: -12.3456, settlementAmount: -50 }) // → -12.3456: no bank amount kept
+ * fundedSettlementAmount({}) // → null
+ * ```
+ *
  * A saved edit selects part of a bank settlement. If the bank later records
  * less money in that direction, reimbursement and settlement links share
  * only the reduced amount. A direction change leaves nothing to allocate.
  * The reference compares integer ledger units against the service helper
  * and the SQL expression that supplies reports and group balances.
+ *
+ * The law:
+ *
+ * - The smaller amount, in the same direction. For every recorded edit, the amount available to a link
+ *   keeps its direction and is limited to the money the bank sent in that direction. The transaction and
+ *   expense-group guides require links to use the smaller settlement and drop reversals.
  */
+
 import { PGlite } from '@electric-sql/pglite';
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';

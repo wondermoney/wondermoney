@@ -20,9 +20,12 @@ import { usePalette } from '@/theme/use-palette'
 import { PortfolioBenchmarkChart, PortfolioPerformanceChart, type PortfolioPerformanceState } from './portfolio-performance-chart'
 import { Metric, PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
 import { DividendIncomeSection, type DividendIncomeData, hasDividendIncome, PortfolioBreakdownSection, PortfolioLead, PortfolioPositionsSection, PortfolioReturnsSection } from './portfolio-sections'
-import { PORTFOLIO_PERFORMANCE_PERIODS, type PortfolioAllocationDto, type PortfolioMetricsDto, type PortfolioPerformancePeriod } from './portfolios-contract'
+import { PORTFOLIO_PERFORMANCE_PERIODS, type PortfolioAllocationDto, type PortfolioCalendarDto, type PortfolioMetricsDto, type PortfolioPerformancePeriod } from './portfolios-contract'
 import type { HoldingViewModel, PortfolioOverviewViewModel } from './portfolios-view-model'
+import { ClosedPositionsSection, RealizedGainsSection } from './realized-gains-sections'
+import { UpcomingDividendsSection } from './upcoming-dividends-section'
 import type { PortfolioResourceState } from './use-portfolio-resource'
+import type { RealizedGainsModel } from './use-realized-gains'
 
 export type PortfoliosViewState =
   | { status: 'loading' }
@@ -39,6 +42,11 @@ export type PortfolioOverviewSections = Readonly<{
   allocation: PortfolioResourceState<PortfolioAllocationDto>
   dividends: PortfolioResourceState<DividendIncomeData>
   holdings: PortfolioResourceState<readonly HoldingViewModel[]>
+  calendar: PortfolioResourceState<PortfolioCalendarDto>
+  /** False when the server has no source of dividends, so its empty calendar means nothing. */
+  dividendsAvailable: boolean
+  onRetryCalendar?: () => void
+  gains: RealizedGainsModel
 }>
 
 const idleSections: PortfolioOverviewSections = {
@@ -47,6 +55,9 @@ const idleSections: PortfolioOverviewSections = {
   allocation: { status: 'loading' },
   dividends: { status: 'loading' },
   holdings: { status: 'loading' },
+  calendar: { status: 'loading' },
+  dividendsAvailable: true,
+  gains: { lifetime: { status: 'loading' }, selected: { status: 'loading' }, years: [], year: null, outdated: false, onSelectYear: () => undefined, onRetry: () => undefined },
 }
 
 export type PortfoliosScreenProps = {
@@ -54,6 +65,7 @@ export type PortfoliosScreenProps = {
   sections?: PortfolioOverviewSections
   period?: PortfolioPerformancePeriod
   onSelectPeriod?: (period: PortfolioPerformancePeriod) => void
+  /** Absent for someone who can only read, as is `onAddTransaction`. */
   onCreatePortfolio?: () => void
   /** Opens the add-transaction flow for the chosen portfolio (web's modal asks which one). */
   onAddTransaction?: (portfolioId: number) => void
@@ -79,11 +91,12 @@ const previewHoldings = [
 /**
  * Web's Portfolio overview (`app/[locale]/(full-layout)/portfolio/page.tsx`), laid out for a phone:
  * what the investments are worth, what they have made and the value over the period, then
- * Holdings, Portfolios, Dividends (when there are any), the benchmark, and Return and risk. The member filter and
+ * Holdings, Portfolios, Dividends (when there are any), Coming up, the benchmark, Return and risk,
+ * and what the sales made with the positions they closed (when there are any). The member filter and
  * the Add transaction action sit with the title. The menu holds the period and Create portfolio.
- * Web's calendar and realized gains are not built here.
+ * Web's exports of the sales (CSV and tax review) are not built here.
  */
-export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD', onSelectPeriod = () => undefined, onCreatePortfolio = () => undefined, onAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout, onSelectPortfolio, memberFilter }: PortfoliosScreenProps) {
+export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD', onSelectPeriod = () => undefined, onCreatePortfolio, onAddTransaction, onOpenHolding = () => undefined, onRefresh, onLogout, onSelectPortfolio, memberFilter }: PortfoliosScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -113,7 +126,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
                 <Text variant="subheading">{t('portfolios.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('portfolios.empty')}</Text>
               </View>
-              <Button block icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} variant="primary" />
+              {onCreatePortfolio ? <Button block icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} variant="primary" /> : null}
               <PreviewCard title={t('portfolios.previewValue')}>
                 <Text variant="figure">{money(24680.5)}</Text>
                 <View style={styles.previewMetrics}>
@@ -138,7 +151,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
   // The member filter changes which balances are shown, never where a transaction can go.
   const targets = data.transactionTargets ?? data.portfolios
   const addTransaction = () => {
-    if (targets.length === 1) onAddTransaction(targets[0]!.id)
+    if (targets.length === 1) onAddTransaction?.(targets[0]!.id)
     else setPicker('add')
   }
   return (
@@ -149,8 +162,8 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
             <PageHeader
               action={<IconButton accessibilityLabel={t('common.moreActions')} icon="more-horizontal" onPress={() => setPicker('more')} testID="portfolio-more" />}
               primaryAction={targets.length > 0
-                ? <Button icon="plus" label={t('portfolios.addTransaction')} onPress={addTransaction} testID="portfolio-add" />
-                : <Button icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} />}
+                ? onAddTransaction ? <Button icon="plus" label={t('portfolios.addTransaction')} onPress={addTransaction} testID="portfolio-add" /> : null
+                : onCreatePortfolio ? <Button icon="plus" label={t('portfolios.create')} onPress={onCreatePortfolio} /> : null}
               actions={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : null}
               title={t('navigation.portfolio')}
             />
@@ -168,21 +181,24 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
           {sections.dividends.status === 'loaded' && hasDividendIncome(sections.dividends.data) ? (
             <DividendIncomeSection data={sections.dividends.data} holdings={sections.holdings.status === 'loaded' ? sections.holdings.data : undefined} locale={locale} />
           ) : null}
+          <UpcomingDividendsSection onRetry={sections.onRetryCalendar} available={sections.dividendsAvailable} calendar={sections.calendar} holdings={sections.holdings.status === 'loaded' ? sections.holdings.data : undefined} locale={locale} />
           <PortfolioBenchmarkChart palette={palette} state={sections.performance} />
           <PortfolioReturnsSection figures={data} locale={locale} metrics={sections.metrics} periodLabel={periodLabel} />
+          <RealizedGainsSection gains={sections.gains} locale={locale} showPortfolio />
+          <ClosedPositionsSection gains={sections.gains.lifetime} locale={locale} />
         </View>
       </ScrollView>
       <OptionSheet
         mode={picker === 'period' ? 'choice' : 'menu'}
         onClose={() => setPicker(null)}
         onSelect={(value) => {
-          if (value === 'create') onCreatePortfolio()
+          if (value === 'create') onCreatePortfolio?.()
           else if (value === 'period') setPicker('period')
           else onSelectPeriod(value)
         }}
         options={picker === 'period' ? periodOptions : [
           { value: 'period' as const, label: `${t('portfolios.period')}, ${periodLabel}` },
-          ...(targets.length > 0 ? [{ value: 'create' as const, label: t('portfolios.create') }] : []),
+          ...(targets.length > 0 && onCreatePortfolio ? [{ value: 'create' as const, label: t('portfolios.create') }] : []),
         ]}
         title={picker === 'period' ? t('portfolios.period') : t('common.moreActions')}
         value={picker === 'period' ? period : undefined}
@@ -191,7 +207,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
       <OptionSheet
         mode="menu"
         onClose={() => setPicker(null)}
-        onSelect={onAddTransaction}
+        onSelect={(id) => onAddTransaction?.(id)}
         options={targets.map(({ id, name }) => ({ value: id, label: name }))}
         title={t('portfolios.addTransaction')}
         visible={picker === 'add'}

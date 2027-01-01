@@ -16,9 +16,9 @@ Se puoi, guarda diversi mesi di movimenti. Un pagamento ricorrente è più facil
 1. Apri **Bollette e abbonamenti**.
 2. Il rilevamento è automatico quando le transazioni vengono aggiunte, importate o sincronizzate. Sul web non c'è una ricerca da avviare a mano.
 3. In **Da controllare**, verifica ogni pagamento rilevato: il commerciante, l'importo abituale e la frequenza.
-4. Scegli **Conferma** per tenerlo o **Non ricorrente** per ignorarlo. **Ripristina** riporta tra quelli da controllare un pagamento ignorato.
+4. Scegli **Conferma** per tenerlo o **Non ricorrente** per ignorarlo. **Ripristina** recupera un pagamento ignorato, già confermato.
 
-Un pagamento rilevato con alta affidabilità compare nell'elenco senza aspettare un controllo; gli altri restano in **Da controllare** finché non decidi. Nell'app mobile, **Modifica dettagli** cambia nome, tipo, frequenza, importo previsto e categoria di un pagamento.
+Un pagamento rilevato con alta affidabilità compare nell'elenco senza aspettare un controllo; gli altri restano in **Da controllare** finché non decidi. **Modifica** (**Modifica dettagli** nell'app mobile) cambia nome, tipo, frequenza, importo previsto e categoria di un pagamento. Se salvi un pagamento non ancora confermato, lo confermi anche, così i rilevamenti successivi mantengono le tue correzioni. In una famiglia condivisa, chi può solo vedere il conto del pagamento non può cambiarlo. Nell'app mobile, ripristinare o correggere un pagamento lo conferma dalla versione 1.0.31.
 
 <DocsImage
   src="/images/docs/accounts-transactions/recurring-payments-detected.png"
@@ -40,7 +40,7 @@ Quando un pagamento confermato arriva con un importo diverso, **Bollette e abbon
 - I pagamenti ancora in sospeso, o convertiti con un tasso di cambio stimato, non vengono confrontati.
 - Compare una modifica alla volta, dalla più recente.
 
-**Vedi serie** mostra il conto, la frequenza, l'**Importo previsto** e la data del **Prossimo previsto**. Non cambia nulla: per correggere l'importo previsto, usa **Modifica dettagli** nell'app mobile. **Nascondi modifica** nasconde questa modifica sul dispositivo che stai usando. Un pagamento successivo con un'altra modifica compare di nuovo.
+**Vedi serie** mostra il conto, la frequenza, l'**Importo previsto** e la data del **Prossimo previsto**. Non cambia nulla: per correggere l'importo previsto, usa **Modifica** sul pagamento nell'elenco, o **Modifica dettagli** nell'app mobile. **Nascondi modifica** nasconde questa modifica sul dispositivo che stai usando. Un pagamento successivo con un'altra modifica compare di nuovo.
 
 ## Calendario [#calendar]
 
@@ -57,9 +57,9 @@ Il totale di un giorno compare solo quando tutti i suoi pagamenti sono nella ste
 
 ## Previsione [#forecast]
 
-La pagina di un conto ne prevede il saldo per i prossimi 30 giorni: il saldo di oggi più i pagamenti ricorrenti confermati ancora da arrivare. Dopo oggi il grafico del saldo prosegue con una linea tratteggiata, e il punto più basso indica il saldo minimo previsto e il giorno in cui cade.
+La pagina di un conto ne prevede il saldo per i prossimi 30 giorni: il saldo di oggi più i pagamenti ricorrenti confermati ancora da arrivare. Sul web e, dalla versione 1.0.31, nell'app mobile, dopo oggi il grafico del saldo prosegue con una linea tratteggiata quando il conto è nella tua valuta principale (l'app segna anche il giorno di oggi), e il punto più basso indica il saldo minimo previsto e il giorno in cui cade.
 
-I pagamenti previsti compaiono anche in cima all'elenco delle transazioni del conto, segnalati come previsioni. Sul web sono chiusi: espandi **Transazioni previste** per vederne le date e gli importi. Non sono transazioni: non contano nei report, nei budget o nei totali, e non viene registrato nulla finché non aggiungi tu il pagamento. Una bolletta già pagata, anche con qualche giorno di anticipo, esce dalla previsione, quindi non conta mai due volte. Finché il pagamento di una bolletta è in sospeso e il saldo del conto non lo comprende ancora, la bolletta resta nella previsione, nel giorno in cui era attesa o in quello di oggi se quel giorno è passato.
+I pagamenti previsti compaiono anche in cima all'elenco delle transazioni del conto, segnalati come previsioni. Sul web sono chiusi: espandi **Transazioni previste** per vederne le date e gli importi. Dalla versione 1.0.31, l'app mobile mostra i prossimi tre e quelli del giorno in cui il saldo potrebbe scendere sotto zero, e **Mostra tutto** elenca gli altri. Non sono transazioni: non contano nei report, nei budget o nei totali, e non viene registrato nulla finché non aggiungi tu il pagamento. Una bolletta già pagata, anche con qualche giorno di anticipo, esce dalla previsione, quindi non conta mai due volte. Finché il pagamento di una bolletta è in sospeso e il saldo del conto non lo comprende ancora, la bolletta resta nella previsione, nel giorno in cui era attesa o in quello di oggi se quel giorno è passato.
 
 La previsione di ogni conto è nella sua valuta. Una bolletta di un conto in una valuta diversa dalla tua conta per l'importo che i suoi pagamenti hanno tolto da quel conto, o all'ultimo tasso di cambio quando nessun pagamento lo indica. Quando la famiglia ha conti in più valute, il totale è mostrato per valuta e non come un'unica cifra mista. La previsione di un conto privato è visibile solo a chi può vedere il conto.
 

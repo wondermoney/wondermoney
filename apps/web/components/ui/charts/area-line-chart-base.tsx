@@ -66,8 +66,8 @@ type Props = {
   yDomain?: [number | string, number | string];
   /** Width reserved for Y-axis tick labels. Recharts' 60px default clips
    * formatted currency labels (e.g. "US$340.00" renders as "S$340.00").
-   * Left unset, it is estimated from the labels that will actually be drawn
-   * rather than reserving the widest case for every chart. */
+   * Left unset, it follows the labels that will actually be drawn: estimated
+   * from `yTicks`, else measured ("auto"). */
   yAxisWidth?: number | "auto";
   children?: React.ReactNode;
 };
@@ -106,9 +106,11 @@ export function AreaLineChartBase({
   const gradientPrefix = React.useId().replace(/:/g, "");
   const resolvedYAxisWidth =
     yAxisWidth ??
-    estimateYAxisWidth(
-      yTicks?.map((tick) => yFormatter?.(tick) ?? String(tick)),
-    );
+    (yTicks?.length
+      ? estimateYAxisWidth(
+          yTicks.map((tick) => yFormatter?.(tick) ?? String(tick)),
+        )
+      : "auto");
   const getGradientId = (key: string) =>
     `area-line-${gradientPrefix}-${key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 

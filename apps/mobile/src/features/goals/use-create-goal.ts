@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 
 import { createGoalEndpoint, goalCreateWriteSchema, type GoalCreateWrite } from './goals-contract'
-import { archivedGoalsKey, goalCreateUnknownKey, goalsKey } from './query-keys'
+import { archivedGoalsKey, debtStrategyKey, goalCreateUnknownKey, goalsKey } from './query-keys'
 
 export type GoalCreateFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'request' | 'cancelled' | 'unknown' | 'general'
 export type GoalCreateUnknownGate = Readonly<{ payload: Readonly<GoalCreateWrite> }>
@@ -24,7 +26,7 @@ export function classifyGoalCreateFailure(error: unknown): GoalCreateFailure {
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (isPostDispatchCancellation(error)) return 'unknown'
-  if (error.code === 'cancelled') return 'cancelled'
+  if (error.code === 'cancelled' || isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   if (error.code === 'http' && (error.status ?? 0) >= 400 && (error.status ?? 0) < 500) return 'request'
   return 'general'
@@ -67,11 +69,14 @@ export function useCreateGoal() {
       try {
         try {
           return await runtime.apiClient.write(createGoalEndpoint, {
-            body: payload,
+            body: payload.type === 'debt_paydown' ? { ...payload, timezone: deviceTimeZone() } : payload,
             commit: () => {
               void queryClient.invalidateQueries({ queryKey: goalsKey(runtime.epochId), exact: true })
               // The Goals page lists from this one.
               void queryClient.invalidateQueries({ queryKey: archivedGoalsKey(runtime.epochId), exact: true })
+              if (payload.type === 'debt_paydown') void queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true })
+              // One budget takes what goals need off its Left to plan.
+              void queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) })
             },
           })
         } catch (error) {

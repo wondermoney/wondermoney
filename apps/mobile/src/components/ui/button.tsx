@@ -46,6 +46,9 @@ export type ButtonProps = {
   palette?: Palette
 }
 
+/** What a small button with an icon takes beside its label's words, for a row it shares (`useFigureRow`). */
+export const SMALL_BUTTON_INSET = themeTokens.spacing[3] * 2 + themeTokens.size.iconSmall + themeTokens.spacing[2] + 2
+
 /**
  * The one button.
  *

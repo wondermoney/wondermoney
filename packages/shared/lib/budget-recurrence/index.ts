@@ -62,6 +62,26 @@ export function roundDownToCurrency(amount: number, currency: string): number {
 }
 
 /**
+ * An amount that must be reached (what a goal needs), raised to the smallest amount of `currency`:
+ * a third of 1000 JPY is 334. Rounded down, putting in what is shown would leave a fraction missing.
+ * Not for amounts below zero.
+ */
+export function roundUpToCurrency(amount: number, currency: string): number {
+  const down = roundDownToCurrency(amount, currency);
+  return Number(amount.toFixed(UNIT_DECIMALS)) > down ? roundToCurrency(down + smallestAmount(currency), currency) : down;
+}
+
+/** The smallest amount of `currency`: a cent for EUR, a yen for JPY. */
+export function smallestAmount(currency: string): number {
+  return Number(`1e-${currencyDecimals(currency)}`);
+}
+
+/** Whether there is something, but too little of `currency` to show or type: 0.0068 EUR. */
+export function isBelowSmallestAmount(amount: number, currency: string): boolean {
+  return amount > 0 && roundDownToCurrency(amount, currency) === 0;
+}
+
+/**
  * What to use of `limit` for a typed amount, or null when the amount has more decimals than `currency`.
  * The limit as it is shown means all of it: 6.00 of 6.0068 EUR takes 6.0068, where the rest would be too
  * small to see or to type. The exact limit is taken too, as it can be less than a cent. An amount above
@@ -128,14 +148,15 @@ export function incomePayment(monthlyAmount: number, paymentsPerYear: number, cu
 
 /**
  * What a month's income leaves to plan: negative when the plan asks for more than comes in, null
- * without an income to plan from. `incomes` are monthly equivalents and `planned` the month's plan,
- * without what rollover carried in. Each kept income can be half a smallest amount off, so a
+ * without an income to plan from. `incomes` are monthly equivalents, `planned` the month's plan,
+ * without what rollover carried in, and `goals` what the budget counts for goals (the API's
+ * `goalContributions`). Each kept income can be half a smallest amount off, so a
  * difference that rounding alone explains is 0: a plan that uses every cent is not over.
  */
-export function leftToPlan(incomes: readonly { amount: number }[], planned: number, currency: string): number | null {
+export function leftToPlan(incomes: readonly { amount: number }[], planned: number, currency: string, goals = 0): number | null {
   const income = incomes.reduce((sum, { amount }) => sum + amount, 0);
   if (income <= 0) return null;
-  const left = income - planned;
+  const left = income - planned - goals;
   const rounding = (incomes.length * 0.5) / 10 ** incomeDecimals(currency);
   return Math.abs(left) <= rounding + 1e-6 ? 0 : zeroIfUnshown(left, currency);
 }
@@ -201,6 +222,8 @@ export function shareInSmallestAmounts(magnitude: bigint, weights: readonly bigi
 interface ReviewLine {
   id: number;
   budgeted: number;
+  /** The amount set for this month on top of the plan, negative when it takes out; 0 for none. */
+  adjustment: number;
   rolledOver: number;
   rolloverEnabled: boolean;
   rolloverIncomplete?: boolean;
@@ -210,18 +233,23 @@ interface ReviewLine {
 export interface BudgetEditPlan extends ReviewLine {
   totalPlanned: number;
   incomes: readonly { amount: number }[];
+  /** What the month counts for goals, which this edit leaves as it is. */
+  goals: number;
   currency: string;
   expiresAt: number;
 }
 
-/** Replace just this line in the plan. Enabling rollover can start a chain whose carry only the server knows. */
-export function previewBudgetEdit(plan: BudgetEditPlan, monthly: number, rolloverEnabled: boolean) {
+/**
+ * Replace just this line in the plan. Enabling rollover can start a chain whose carry only the server
+ * knows. The month's adjustment, like the carry, changes what is left and never the plan's total.
+ */
+export function previewBudgetEdit(plan: BudgetEditPlan, monthly: number, rolloverEnabled: boolean, adjustment = plan.adjustment) {
   const total = plan.totalPlanned - plan.budgeted + monthly;
   if (!(monthly > 0) || !Number.isFinite(total)) return null;
   const remaining = rolloverEnabled && !plan.rolloverEnabled
     ? null
-    : zeroIfUnshown(monthly + (rolloverEnabled ? plan.rolledOver : 0) - plan.spent, plan.currency);
-  const left = leftToPlan(plan.incomes, total, plan.currency);
+    : zeroIfUnshown(monthly + (rolloverEnabled ? plan.rolledOver + adjustment : 0) - plan.spent, plan.currency);
+  const left = leftToPlan(plan.incomes, total, plan.currency, plan.goals);
   return { remaining, total, gap: left !== null && Number.isFinite(left) && left < 0 ? -left : null };
 }
 
@@ -254,9 +282,9 @@ export function budgetReview<Line extends ReviewLine>(input: {
   let line: Line | undefined;
   let over = 0;
   for (const candidate of lines) {
-    const { spent, budgeted, rolledOver } = candidate;
-    if (candidate.rolloverIncomplete || ![spent, budgeted, rolledOver].every(Number.isFinite)) return null;
-    const excess = zeroIfUnshown(spent - (budgeted + rolledOver), currency);
+    const { spent, budgeted, rolledOver, adjustment } = candidate;
+    if (candidate.rolloverIncomplete || ![spent, budgeted, rolledOver, adjustment].every(Number.isFinite)) return null;
+    const excess = zeroIfUnshown(spent - (budgeted + rolledOver + adjustment), currency);
     if (spent > 0 && excess > over) {
       line = candidate;
       over = excess;
@@ -282,4 +310,72 @@ export function onBudgetReviewExpiry(expiresAt: number, close: () => void) {
   };
   check();
   return () => clearTimeout(timer);
+}
+
+/**
+ * A typed adjustment as the API stores it, negative to take out, or null for an amount it refuses:
+ * below zero, past the largest budget amount, or with more decimals than a budget keeps (the
+ * currency's, two at least). 0 is no adjustment.
+ */
+export function signedAdjustment(amount: number, takeOut: boolean, currency: string): number | null {
+  if (!Number.isFinite(amount) || amount < 0 || amount > 999999999) return null;
+  if (Number(amount.toFixed(incomeDecimals(currency))) !== amount) return null;
+  return takeOut && amount > 0 ? -amount : amount;
+}
+
+/** What the person saw when opening the move. Both monthly rows are checked again on save. */
+export interface BudgetMoveSnapshot {
+  /** The month's adjustment. It counts in what is left, and a move never changes it. */
+  adjustment: number;
+  categoryKey: number;
+  planned: number;
+  rolledOver: number;
+  spent: number;
+}
+
+export interface BudgetMoveLine extends BudgetMoveSnapshot {
+  name: string;
+}
+
+export interface BudgetMoveRequest {
+  amount: number;
+  currencyCode: string;
+  periodStartDay: number;
+  source: BudgetMoveSnapshot;
+  target: BudgetMoveSnapshot;
+}
+
+const moveBalance = ({ adjustment, planned, rolledOver, spent }: BudgetMoveSnapshot) => Number((planned + rolledOver + adjustment - spent).toFixed(UNIT_DECIMALS));
+
+/** Only pass monthly categories from a complete, editable month. Carry and adjustments affect
+ * what is left, but cannot increase the monthly plan that can be moved. */
+export function budgetMoveOptions(lines: readonly BudgetMoveLine[], targetKey: number, currency: string) {
+  const target = lines.find(line => line.categoryKey === targetKey);
+  if (!target || target.spent <= 0 || zeroIfUnshown(moveBalance(target), currency) >= 0) return [];
+  const shortfall = roundUpToCurrency(-moveBalance(target), currency);
+  return lines.flatMap(source => {
+    if (source.categoryKey === targetKey) return [];
+    const available = Math.min(source.planned, moveBalance(source), 999999999 - target.planned);
+    if (!Number.isFinite(available) || available <= 0) return [];
+    const limit = roundDownToCurrency(available, currency);
+    return limit > 0 ? [{ source, target, currency, limit, amount: Math.min(shortfall, limit) }] : [];
+  });
+}
+
+export type BudgetMoveOption = ReturnType<typeof budgetMoveOptions>[number];
+
+export function previewBudgetMove({ source, target, currency, limit }: BudgetMoveOption, amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0 || amount > limit || roundDownToCurrency(amount, currency) !== amount) return null;
+  const adjust = (value: number, change: number) => Number((value + change).toFixed(UNIT_DECIMALS));
+  return {
+    sourceLeft: adjust(moveBalance(source), -amount),
+    sourcePlan: adjust(source.planned, -amount),
+    targetLeft: adjust(moveBalance(target), amount),
+    targetPlan: adjust(target.planned, amount),
+  };
+}
+
+export function budgetMoveRequest(option: BudgetMoveOption, amount: number, periodStartDay: number): BudgetMoveRequest {
+  const snapshot = ({ adjustment, categoryKey, planned, rolledOver, spent }: BudgetMoveLine) => ({ adjustment, categoryKey, planned, rolledOver, spent });
+  return { amount, currencyCode: option.currency, periodStartDay, source: snapshot(option.source), target: snapshot(option.target) };
 }

@@ -1,3 +1,4 @@
+import { SERVER_ANSWER_DEADLINE_MS } from '../async/with-deadline'
 import {
   createAuthRecoveryCoordinator,
   SHARED_CHECK_MS,
@@ -128,6 +129,29 @@ describe('auth recovery coordinator', () => {
       { status: 'available', snapshot: { accessToken: 'token-a', tokenGeneration: 1 } },
       { status: 'available', snapshot: { accessToken: 'token-a', tokenGeneration: 1 } },
     ])
+  })
+
+  it('gives up a refresh the server never answers, and the next refused request starts another', async () => {
+    jest.useFakeTimers()
+    try {
+      const { auth, coordinator, transitionAuthenticatedContext } = createHarness()
+      const initial = await coordinator.getTokenSnapshot()
+      if (initial.status !== 'available') throw new Error('Expected initial session')
+      jest.mocked(auth.refreshSession).mockReturnValueOnce(new Promise(() => undefined))
+      const waiting = [coordinator.refreshAfterUnauthorized(initial.snapshot), coordinator.refreshAfterUnauthorized(initial.snapshot)]
+      await jest.advanceTimersByTimeAsync(SERVER_ANSWER_DEADLINE_MS)
+      await expect(Promise.all(waiting)).resolves.toEqual([{ status: 'unavailable' }, { status: 'unavailable' }])
+      expect(transitionAuthenticatedContext).not.toHaveBeenCalled()
+
+      await expect(coordinator.refreshAfterUnauthorized(initial.snapshot)).resolves.toEqual({
+        status: 'available',
+        snapshot: { accessToken: 'token-b', tokenGeneration: 1 },
+      })
+      expect(auth.refreshSession).toHaveBeenCalledTimes(2)
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('allows a transient failed refresh to retry without changing token state', async () => {

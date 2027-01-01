@@ -200,8 +200,8 @@ describe('net worth with a portfolio linked to its account', () => {
       expect((await figure(household.appuser.appuserKey)).totalNetWorth).toBe(1000);
       expect((await figure(partner.appuserKey)).totalNetWorth).toBe(10_000);
       const ownersHistory = await figure(household.appuser.appuserKey, '/v1/net-worth/history');
-      // Before the accounts were opened the owner had nothing; never the portfolio's 8000.
-      expect(new Set(ownersHistory.points.map((point) => point.totalNetWorth))).toEqual(new Set([0, 1000]));
+      // Never the portfolio's 8000.
+      expect(new Set(ownersHistory.points.map((point) => point.totalNetWorth))).toEqual(new Set([1000]));
     });
   });
 

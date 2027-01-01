@@ -115,6 +115,7 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
         if (location.origin !== origin || location.hostname !== '127.0.0.1') return
         const ids = new Map([
           ['Edit', 'edit'],
+          ['Expand Food', 'expand-food'],
           ['Import transactions', 'import'],
           ['Open menu', 'row-menu'],
           ['Actions', 'actions'],
@@ -154,6 +155,14 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
           report('sankey-report', sankey, 'sankey')
           report('spending-by-category-report', 'li', 'spending')
           report('spending-vs-normal-report', 'tbody tr', 'normal')
+          report('realized-gains', 'tbody tr', 'sales')
+          report('closed-positions', 'tbody tr', 'closed')
+          // Scrolling alone leaves the page's text as it was. This ID says the chart is in view.
+          const forecast = document.getElementById('budget-forecast')?.closest('section')?.querySelector('figure')
+          if (forecast && !headings.has(forecast)) {
+            headings.set(forecast, 'atlas-forecast-visible')
+            visibility.observe(forecast)
+          }
           const normalMonth = document.getElementById('spending-vs-normal-month')
           if (normalMonth && !normalMonth.dataset.testid) normalMonth.dataset.testid = 'atlas-normal-month'
           const normalChart = document.querySelector('[data-testid="spending-vs-normal-report"] [data-chart]')
@@ -174,6 +183,11 @@ if (run && process.env.ATLAS_WEB_ORIGIN) {
             if (['My Tech Stocks Portfolio', 'e.g. Everyday account'].includes(el.placeholder))
               el.dataset.testid = 'atlas-name'
           }
+          const edited = document.querySelector('input[name="updatedAmount"]:not([data-testid])')
+          if (edited) edited.dataset.testid = 'atlas-edit-amount'
+          // The editor behind a question has a Cancel of its own.
+          for (const button of document.querySelectorAll('[role=alertdialog] button:not([data-testid])'))
+            if (button.textContent.trim() === 'Cancel') button.dataset.testid = 'atlas-question-cancel'
           for (const button of document.querySelectorAll(
             'button:not([data-testid]),button[data-testid^="atlas-"][aria-label],[role=menuitem]:not([data-testid])',
           )) {

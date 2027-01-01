@@ -15,9 +15,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({ useProduct
 const affected = [
   ['recurring', 14, 'items'], ['recurring', 14, 'summary'], ['recurring', 14, 'occurrences', '2026-12-01', '2027-01-31'],
   ['transactions', 14, 'aggregate', {}], ['transactions', 14, 'account', 3, {}],
-  ['account', 14, 3, 'forecast', 30],
+  ['account', 14, 3, 'forecast', 30], ['budgets', 'forecast', 14, 3, 6],
 ]
-const unaffected = [['recurring', 13, 'items'], ['transactions', 13, 'aggregate', {}], ['account', 14, 3], ['net-worth', 14]]
+const unaffected = [['recurring', 13, 'items'], ['transactions', 13, 'aggregate', {}], ['account', 14, 3], ['budgets', 'forecast', 13, 3, 6], ['budgets', 'month', 14, 3, 2026, 12], ['net-worth', 14]]
 
 describe('useRecurringMutations', () => {
   beforeEach(() => mockWrite.mockReset())
@@ -57,14 +57,14 @@ describe('useRecurringMutations', () => {
     await hook.unmount()
     client.clear()
   })
-  it('restores a dismissed series via the update endpoint with status candidate, then applies the returned DTO', async () => {
+  it('restores a dismissed series via the update endpoint as confirmed, so its corrections stay, then applies the returned DTO', async () => {
     const { client, hook } = await setup()
     client.setQueryData(['recurring', 14, 'items'], { items: [{ ...recurringItemFixture, status: 'dismissed' }] })
-    const returned = { ...recurringItemFixture, status: 'candidate' as const }
+    const returned = { ...recurringItemFixture, status: 'confirmed' as const }
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit({ recurringSeries: returned }); return { recurringSeries: returned } })
     await act(async () => { await hook.result.current.mutateAsync({ kind: 'restore', id: 7 }) })
-    expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH', path: '/v1/recurring/7' }), expect.objectContaining({ body: { status: 'candidate' } }))
-    expect(client.getQueryData<{ items: typeof recurringItemFixture[] }>(['recurring', 14, 'items'])?.items[0]?.status).toBe('candidate')
+    expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH', path: '/v1/recurring/7' }), expect.objectContaining({ body: { status: 'confirmed' } }))
+    expect(client.getQueryData<{ items: typeof recurringItemFixture[] }>(['recurring', 14, 'items'])?.items[0]?.status).toBe('confirmed')
     await hook.unmount()
     client.clear()
   })

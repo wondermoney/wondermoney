@@ -10,7 +10,8 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   follow the API's HTTP contract (`src/lib/api/` holds the endpoint schemas). `packages/*` are
   used only through a dependency-free workspace entry point, never by relative path: today
   `@wondermoney/shared/decimal`, which reads typed numbers (`src/lib/formatters/decimal-input.ts`),
-  and its `amount-expression`, `bank-sync`, `crypto-wallet`, `dashboard-layout` and `onboarding-goals` entries.
+  and its `amount-expression`, `bank-sync`, `crypto-wallet`, `csv-escape`, `dashboard-layout`,
+  `onboarding-goals`, `portfolio-figures`, `realized-gains-csv` and `report-transactions` entries.
 - Auth is the API's better-auth, at `<EXPO_PUBLIC_API_BASE_URL>/api/auth`. The base URL comes
   from `.env` (`EXPO_PUBLIC_API_BASE_URL`) or the sign-in screen's "Use a different server".
   `EXPO_PUBLIC_*` values ship in the client; no secret goes in them.
@@ -18,7 +19,12 @@ root; there is no app-local lockfile. Scripts are in `package.json`.
   `docs/telemetry-adr-sentry.md` (Sentry). Change those boundaries only together with the ADR.
 - Visual rules are in `DESIGN.md`; `DESIGN_HISTORY.md` holds the accepted-debt log and the
   cross-platform gaps code comments cite.
-- Copy lives in `src/lib/i18n/resources/` (en, es, pt-PT, it, fr, de). pt-PT addresses the reader as
+- Copy lives in `src/lib/i18n/resources/` (en, es, pt-PT, it, fr, de). The texts iOS shows in its
+  own permission prompts are in `src/lib/i18n/native/`, one file per language; `app.config.ts`
+  declares those languages to iOS and Android, and changing either needs a new native build. The
+  language choice is the phone's own setting for the app (`src/lib/i18n/app-language.ts`, native part
+  in `modules/app-language`); the country for banks and ready-made rules comes from `phoneRegion()`,
+  never from `getLocales()`. pt-PT addresses the reader as
   **tu** ("Toca para atualizar", "a tua conta"), never "você" or the formal third person;
   labels stay infinitive. `CONTRIBUTING.md` has the rule and examples, and
   `src/lib/i18n/pt-form-of-address.test.ts` enforces it. Italian uses the informal **tu**

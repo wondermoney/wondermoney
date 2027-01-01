@@ -329,7 +329,7 @@ describe('a transaction in another currency than its account', () => {
       await rate(usd, h.currency, 0.9);
       const account = await open();
       const key = await enter(account, 5, 38.4, h.currency, { originalAmount: 42.5, originalCurrencyId: usd.currencyKey });
-      expect(await patch(key, { updatedAmount: -39 })).toMatchObject({ status: 400 });
+      expect(await patch(key, { updatedAmount: -39 })).toMatchObject({ code: 'transaction_amount_above_original', details: { currency: 'EUR', max: '38.4' }, status: 400 });
       expect(await stored(account)).toMatchObject({ balance: 961.6 });
     });
 
@@ -366,6 +366,20 @@ describe('a transaction in another currency than its account', () => {
       expect(await stored(account)).toMatchObject({ balance: 964, opening: 1000, owned: 964, rows: [{ amount: '-36 EUR', original: '-42.5 USD' }] });
     });
 
+    it('names the most an older row takes in the currency it is shown in', async () => {
+      await rate(usd, h.currency, 0.9);
+      const account = await open();
+      const key = await legacyRow(account, 5, { balance: 957.5, converted: -38.25, owned: 961.75 });
+      expect(await patch(key, { updatedAmount: -50 })).toMatchObject({ code: 'transaction_amount_above_original', details: { currency: 'USD', max: '42.5' }, status: 400 });
+    });
+
+    it('says that an older row has to be unlinked before it takes the amount charged', async () => {
+      const account = await open();
+      const key = await legacyRow(account, 5, { amount: -100, balance: 900, converted: -90, owned: 910 });
+      await repay(key, 40);
+      expect(await patch(key, { settlementCurrency: 'EUR', updatedAmount: -80 })).toMatchObject({ code: 'transaction_linked_in_own_currency', status: 409 });
+    });
+
     it('takes the amount charged for a row not converted yet', async () => {
       const account = await open();
       await enter(account, 3, 10, h.currency);
@@ -390,9 +404,9 @@ describe('a transaction in another currency than its account', () => {
       const gbp = await currencyFor(db.em(), 'GBP');
       const account = await open();
       const key = await enter(account, 5, 42.5);
-      expect(await patch(key, { settlementCurrency: gbp.code, updatedAmount: -39 })).toMatchObject({ status: 400 });
+      expect(await patch(key, { settlementCurrency: gbp.code, updatedAmount: -39 })).toMatchObject({ code: 'transaction_currency_mismatch', status: 400 });
       // Sent by a screen that still shows the row as it was before it was converted.
-      expect(await patch(key, { settlementCurrency: 'USD', updatedAmount: -40 })).toMatchObject({ status: 400 });
+      expect(await patch(key, { settlementCurrency: 'USD', updatedAmount: -40 })).toMatchObject({ code: 'transaction_currency_mismatch', status: 400 });
       expect(await stored(account)).toMatchObject({ balance: 961.75 });
     });
   });

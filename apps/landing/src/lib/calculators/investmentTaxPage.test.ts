@@ -63,7 +63,8 @@ describe("localized shares and ETF tax tool page", () => {
       expect(JSON.stringify(copy.guide.sourcesTitle), lang).toMatch(/\S/);
       expect(copy.guide.reviewed, lang).toContain("{{year}}");
       expect(copy.guide.reviewed, lang).toContain("{{reviewed}}");
-      expect(copy.pageTitle, lang).toContain("2026");
+      expect(copy.guide.reviewed, lang).toContain("{{previousYear}}");
+      expect(copy.pageTitle, lang).toContain("2026-2027");
     }
   });
 

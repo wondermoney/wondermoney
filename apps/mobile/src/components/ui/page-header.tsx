@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, Pressable, StyleSheet, View } from 'react-native'
 
+import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
@@ -24,6 +25,7 @@ function HelpControl({ helpText, showLabel }: { helpText: string; showLabel: boo
   const [open, setOpen] = useState(false)
   const [focused, setFocused] = useState(false)
   useReportOverlay(open)
+  const shown = useFieldBlurred(open)
 
   // Web's help hint: a 14pt circle-help glyph and "Help" in muted 12px
   // (`components/ui/help-hint.tsx`). The explanation opens on demand.
@@ -49,7 +51,7 @@ function HelpControl({ helpText, showLabel }: { helpText: string; showLabel: boo
           </Text>
         ) : null}
       </Pressable>
-      <Modal animationType="fade" onRequestClose={() => setOpen(false)} transparent visible={open}>
+      <Modal animationType="fade" onRequestClose={() => setOpen(false)} transparent visible={shown}>
         <Pressable onPress={() => setOpen(false)} style={[styles.backdrop, { backgroundColor: palette.scrim }]}>
           <View
             style={[
@@ -221,8 +223,10 @@ export function ObjectHeader({
           {eyebrow}
         </Text>
       ) : null}
-      <View style={styles.objectTitleRow}>
-        <View style={styles.objectTitleGroup}>
+      {/* A labelled action may need its own line. Icon controls alone never do: the title and its
+          badges wrap beside them. */}
+      <View style={[styles.objectTitleRow, primaryAction ? null : styles.objectTitleRowFixed]}>
+        <View style={[styles.objectTitleGroup, primaryAction ? null : styles.objectTitleGroupFixed]}>
           {leading}
           <Text accessibilityRole="header" numberOfLines={3} style={styles.title} variant="title">
             {title}
@@ -280,6 +284,8 @@ const styles = StyleSheet.create({
     rowGap: themeTokens.spacing[2],
   },
   objectTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], maxWidth: '100%', flexShrink: 1, flexWrap: 'wrap' },
+  objectTitleRowFixed: { flexWrap: 'nowrap', alignItems: 'flex-start' },
+  objectTitleGroupFixed: { flex: 1, minHeight: themeTokens.touchTarget.minimum, alignContent: 'center' },
   title: { flexShrink: 1 },
   helpControl: {
     flexDirection: 'row',

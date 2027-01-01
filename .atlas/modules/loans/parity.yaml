@@ -9,6 +9,18 @@ loan-detail:
       any:
         - Link repayment
         - Home mortgage
+    - label: Payment too low for the term
+      any: [loan-payoff-beyond-contract]
+    - label: Payment frequency
+      any: [monthly]
+      profiles: [desktop, phone]
+    - label: Rate type
+      any: [Fixed rate]
+      profiles: [desktop, phone]
+  notes:
+    - Both clients use the rule in packages/shared/lib/loan-term. Check that the months in the warning explain the gap between the remaining term and the projected payoff.
+    - Neither client warns about a difference of up to two months, a loan that is not active, or before the projection is read. A payment that does not cover the interest has its own line.
+    - The next payment's date is beside the outstanding principal's label.
 loan-entry:
   checks:
     - label: Add loan
@@ -16,7 +28,44 @@ loan-entry:
         - Add loan
 loan-create:
   checks:
+    - label: Payment day
+      any: [Payment day, Payment day (optional)]
     - label: Rate type
       any:
         - Rate type
         - Add loan
+  notes:
+    - Both forms start with a personal loan, the household currency, a fixed rate and level payments. Lender on web is Provider on mobile.
+    - Maturity follows the start date and term on both clients. Neither overrides a saved maturity on unrelated edits.
+loan-terms:
+  checks:
+    - label: Original loan amount
+      any: [Original loan amount]
+    - label: Rate type
+      any: [Rate type]
+loan-preview:
+  checks:
+    - label: Extra monthly payment
+      any: [Extra monthly payment]
+  notes:
+    - Mobile recalculates on Preview. Without savings, it omits the corresponding savings rows.
+loan-adjustment:
+  checks:
+    - label: Lender balance
+      any: [Balance on this date]
+    - label: Effective date
+      any: [Effective date]
+  notes:
+    - Both clients record adjustments and rate changes. Editing or deleting existing history records remains on web.
+loan-schedule:
+  checks:
+    - label: Amortization schedule
+      any: [Amortization schedule]
+    - label: Total interest
+      any: [Total interest]
+loan-rates:
+  checks:
+    - label: Rate history
+      any: [Rate history]
+    - label: Add rate change
+      any: [Add rate change]

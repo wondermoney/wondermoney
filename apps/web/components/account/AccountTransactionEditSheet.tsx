@@ -11,6 +11,7 @@ import * as z from "zod";
 import TransactionActivity from "@/components/account/TransactionActivity";
 import { TransactionAttachments } from "@/components/account/TransactionAttachments";
 import { TransactionDateField } from "@/components/account/TransactionDateField";
+import { TransactionEditRefused } from "@/components/account/TransactionEditRefused";
 import { TransactionReimbursementField } from "@/components/account/TransactionReimbursementField";
 import { TransactionSpentByField } from "@/components/account/TransactionSpentByField";
 import {
@@ -19,6 +20,7 @@ import {
   useSplitDraft,
 } from "@/components/account/TransactionSplitField";
 import { TransactionTransferFields } from "@/components/account/TransactionTransferFields";
+import { usePairedEntryChoice } from "@/components/account/usePairedEntryChoice";
 import { TransactionExpenseGroupField } from "@/components/expense-group/TransactionExpenseGroupField";
 import { ApplyRulesDialog } from "@/components/rules/ApplyRulesDialog";
 import { RuleEditorDialog } from "@/components/rules/RuleEditorDialog";
@@ -33,6 +35,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Colon } from "@/components/ui/Marks";
+import { Switch } from "@/components/ui/switch";
+import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import {
   bankDayOf,
   OWN_DATE_LIMIT_DAYS,
@@ -43,6 +47,10 @@ import {
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
 import {
+  type TransactionEditRefusal,
+  transactionEditRefusal,
+} from "@/lib/account/transaction-edit-refusal";
+import {
   editedAmount,
   effectiveAmount,
 } from "@/lib/account/transaction-reimbursement";
@@ -50,33 +58,42 @@ import {
   amountToUnits,
   rescaleSplitRequest,
   toSplitRequest,
+  unitsToNumber,
 } from "@/lib/account/transaction-split";
 import {
   buildTransferEdit,
   isTransferType,
   type TransferDestination,
+  transferRefusalKey,
 } from "@/lib/account/transaction-transfer";
 import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
 import { useSetTransactionSplits } from "@/lib/api/account/useTransactionSplits";
+import { useTransferPreview } from "@/lib/api/account/useTransferPreview";
 import type { Category } from "@/lib/api/category/useCategories";
 import {
   API_ERROR_CODE,
   getApiErrorCode,
-  getApiErrorMessage,
   isDemoReadOnlyError,
+  isHouseholdReadOnlyError,
 } from "@/lib/api/errors";
 import type { Rule } from "@/lib/api/rule/useRules";
 import { useSetTransactionTags } from "@/lib/api/tag/useTags";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import {
+  type FundableAmount,
+  fundableAmounts,
+} from "@/lib/goals/fundable-amounts";
 import { formFromTransaction } from "@/lib/rules/rule-draft";
 import {
   amountExpressionResult,
   formatLocaleNumberInput,
   parseAmountInput,
+  parseLocaleNumber,
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { invalidateTransactions } from "@/lib/utils/queryInvalidation";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
 
@@ -113,8 +130,7 @@ type Props = {
 };
 
 export type FundGoalTransactionRequest = {
-  currencyCode?: string;
-  maxAmount: number;
+  amounts: FundableAmount[];
   transactionKey: number;
 };
 
@@ -195,16 +211,19 @@ export function AccountTransactionEditSheet({
     reset,
     formState: { isSubmitting },
   } = form;
+  const [refusal, setRefusal] = useState<TransactionEditRefusal | null>(null);
   const changeOpen = (open: boolean) => {
-    if (!isSubmitting) onOpenChange(open);
+    if (isSubmitting) return;
+    if (!open) setRefusal(null);
+    onOpenChange(open);
   };
   const watchedAmount = useWatch({
     control: form.control,
     name: "updatedAmount",
   });
 
-  const maxFundAmount = Math.max(0, -(transaction.appuserSettlementAmount ?? 0));
-  const canFundWithGoal = maxFundAmount > 0;
+  const fundable = fundableAmounts(transaction);
+  const canFundWithGoal = fundable.length > 0;
 
   // What split lines must add up to: the amount in the field (when it reads as a non-zero
   // number), so an amount edit and a split are saved together, in the settlement currency.
@@ -257,11 +276,29 @@ export function AccountTransactionEditSheet({
     { transfer: isTransfer, destination: transferDestination },
   );
   const transferChanged = Object.keys(transferEdit).length > 0;
+  const paired = usePairedEntryChoice();
+  const accountTarget = transferEdit.transferDestination?.type === "account"
+    ? transferEdit.transferDestination.key : undefined;
+  const draftDate = useWatch({ control: form.control, name: "transactionDate" });
+  const preview = useTransferPreview(transaction.transactionKey, accountTarget, {
+    transactionDate: draftDate && draftDate !== savedDate ? draftDate : undefined,
+    updatedAmount: amountFieldChanged ? unitsToNumber(splitTotalUnits) : undefined,
+  });
+  const [addIncoming, setAddIncoming] = useState(true);
+  const [receivedDraft, setReceivedDraft] = useState<string | null>(null);
+  const manual = preview.data?.kind === "manual" ? preview.data : null;
+  const destinationRefusal = transferRefusalKey(preview.error);
+  const received = receivedDraft ?? formatLocaleNumberInput(manual?.amount, locale);
+  const amountReceived = parseLocaleNumber(received, locale) ?? 0;
+  const incomingBlocked = accountTarget !== undefined && (
+    preview.isPending || preview.isError ||
+    (manual?.differentCurrency && addIncoming && (!Number.isFinite(amountReceived) || amountReceived <= 0))
+  );
   const tagsChanged =
     tagKeys.length !== initialTagKeys.length ||
     tagKeys.some((key) => !initialTagKeys.includes(key));
 
-  const notifyError = (error: unknown) => {
+  const notifyError = (error: unknown, ofTransaction: boolean) => {
     if (notifyIfRateLimited(error)) return;
     if (isDemoReadOnlyError(error)) {
       toast.error(t("demo-read-only-title"), {
@@ -273,6 +310,17 @@ export function AccountTransactionEditSheet({
 
     // The bank changed its date since the row was loaded, or it is still yesterday for the server.
     const code = getApiErrorCode(error);
+    const refusedTransfer = transferRefusalKey(error);
+    if (refusedTransfer) {
+      toast.error(t(`transferEdit.${refusedTransfer}`), { duration: 9000 });
+      // The account, or a deposit there, changed since the offer was shown.
+      if (accountTarget !== undefined) void preview.refetch();
+      return;
+    }
+    if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
+      toast.error(t("transferEdit.busy"));
+      return;
+    }
     const refusal =
       code === API_ERROR_CODE.TRANSACTION_DATE_TOO_FAR
         ? "too-far"
@@ -286,15 +334,31 @@ export function AccountTransactionEditSheet({
       return;
     }
 
-    toast.error(
-      getApiErrorMessage(error) ?? t("toast-edit-transaction-error"),
-      {
+    // Said beside Save, not in a toast: the sheet covers a toast's button, and the way out is here.
+    const refused = transactionEditRefusal(error, { ofTransaction });
+    if (refused) {
+      // Opened again, the row is the current one.
+      if (refused.key === "changed") void invalidateTransactions(queryClient);
+      setRefusal(refused);
+      return;
+    }
+
+    // Shared since the row was loaded: its split is the group's.
+    if (code === API_ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP) {
+      toast.error(t("expenseGroups.errors.transaction-in-group"), {
         duration: 9000,
-      },
-    );
+      });
+      return;
+    }
+
+    // A viewer's or a view-only member's refusal has its own toast (HouseholdReadOnlyNotifier).
+    if (accountAccessErrorKey(error) || isHouseholdReadOnlyError(error)) return;
+    toast.error(t("toast-edit-transaction-error"), { duration: 9000 });
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
+    if (incomingBlocked) return;
+    setRefusal(null);
     // Only what changed is sent: an unchanged amount or tag list is no request.
     const charged = data.chargedAmount
       ? editedAmount(transaction, data.chargedAmount)
@@ -316,33 +380,47 @@ export function AccountTransactionEditSheet({
       date: false,
     };
     let done = false;
+    // Whether a 404 of the request under way means the row is gone: one that changes it, and names no
+    // destination that could be what is missing.
+    let ofTransaction = false;
     try {
-      if (amountChanged) {
-        const response = await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          updatedAmount,
-          ...(foreign
-            ? {
-                settlementCurrency:
-                  charged === undefined ? rowCurrency : accountCurrency,
-              }
-            : {}),
+      // Together: a new date can change the amount too, and either may ask about a transfer's added entry.
+      // Cancelling then has saved nothing.
+      if (amountChanged || transferChanged || dateChanged) {
+        ofTransaction = !transferEdit.transferDestination;
+        let deletedEntry = false;
+        const response = await paired.run((pairedEntry, reply) => {
+          deletedEntry = pairedEntry === "delete";
+          return editTransactionMutation.mutateAsync({
+            transactionKey: transaction.transactionKey,
+            ...(amountChanged && { updatedAmount }),
+            ...(amountChanged && foreign && {
+              settlementCurrency: charged === undefined ? rowCurrency : accountCurrency,
+            }),
+            ...transferEdit,
+            ...(manual && addIncoming && {
+              transferIncoming: manual.differentCurrency && receivedDraft !== null ? { amount: amountReceived } : {},
+            }),
+            ...(dateChanged && {
+              // The bank's own day is no date of the person's: the row follows the bank again.
+              transactionDate: data.transactionDate === bankDay ? null : data.transactionDate,
+            }),
+            ...(pairedEntry && { pairedEntry }),
+            ...reply,
+          });
         });
+        if (response === null) return;
         const row = response?.data.transaction;
-        if (row) {
+        if (row && amountChanged) {
           savedSettlement = {
             amount: row.settlementAmount,
             currency: row.settlementCurrencyKey.code,
           };
         }
-        saved.amount = true;
-      }
-      if (transferChanged) {
-        await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          ...transferEdit,
-        });
-        saved.transfer = true;
+        saved.amount = amountChanged || Boolean(manual && addIncoming) || deletedEntry;
+        saved.date = dateChanged;
+        saved.transfer = transferChanged;
+        ofTransaction = false;
       }
       if (split.changed) {
         try {
@@ -372,22 +450,13 @@ export function AccountTransactionEditSheet({
         });
         saved.tags = true;
       }
-      if (dateChanged) {
-        await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          // The bank's own day is no date of the person's: the row follows the bank again.
-          transactionDate:
-            data.transactionDate === bankDay ? null : data.transactionDate,
-        });
-        saved.date = true;
-      }
       if (notesChanged) {
         await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
         saved.notes = true;
       }
       done = true;
     } catch (error) {
-      notifyError(error);
+      notifyError(error, ofTransaction);
     } finally {
       await refreshAfterTransactionEdit(
         queryClient,
@@ -402,6 +471,7 @@ export function AccountTransactionEditSheet({
 
   return (
     <EditSheet open={isOpen} onOpenChange={changeOpen}>
+      {paired.dialog}
       <EditContent
         className={
           isDesktop
@@ -578,12 +648,47 @@ export function AccountTransactionEditSheet({
                 destination={transferDestination}
                 disabled={isSubmitting}
                 isTransfer={isTransfer}
-                onDestinationChange={setTransferDestination}
+                onDestinationChange={(destination) => {
+                  setTransferDestination(destination);
+                  setAddIncoming(true);
+                  setReceivedDraft(null);
+                }}
                 onTransferChange={(transfer) => {
                   setIsTransfer(transfer);
                   if (!transfer) setTransferDestination(null);
                 }}
               />
+              {transferEdit.transferDestination && (
+                <div className="space-y-3">
+                  {transferEdit.transferDestination.type !== "account" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.noteOnly")}</p>
+                  ) : destinationRefusal ? (
+                    <p role="alert" className="text-destructive-text text-sm">{t(`transferEdit.${destinationRefusal}`)}</p>
+                  ) : preview.isError ? (
+                    <Button type="button" variant="outline" onClick={() => void preview.refetch()}>{t("transferEdit.previewError")}</Button>
+                  ) : preview.isPending ? (
+                    <p role="status">{t("loading")}</p>
+                  ) : preview.data?.kind === "bank" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.bankNote")}</p>
+                  ) : preview.data?.kind === "review" ? (
+                    <p className="text-muted-foreground text-sm">{t("transferEdit.ambiguous")}</p>
+                  ) : manual ? (
+                    <>
+                      <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                        {t("transferEdit.addIncoming")}
+                        <Switch checked={addIncoming} disabled={isSubmitting} onCheckedChange={setAddIncoming} />
+                      </label>
+                      {addIncoming && manual.differentCurrency && (
+                        <label className="grid gap-2 text-sm">
+                          {t("transferEdit.received")} ({manual.currency})
+                          <Input inputMode="decimal" disabled={isSubmitting} value={received} onChange={(event) => setReceivedDraft(event.target.value)} />
+                          {manual.amount === null && <span className="text-muted-foreground">{t("transferEdit.noRate")}</span>}
+                        </label>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              )}
               {/* Receipts, invoices and warranties kept with the purchase. */}
               <TransactionAttachments
                 disabled={isSubmitting}
@@ -597,7 +702,11 @@ export function AccountTransactionEditSheet({
                   <p className="text-muted-foreground text-sm">
                     {canFundWithGoal
                       ? t("goals.fund-transaction-description")
-                      : t("goals.fund-transaction-disabled")}
+                      : t(
+                          rowAmount < 0
+                            ? "goals.fund-transaction-no-amount"
+                            : "goals.fund-transaction-disabled",
+                        )}
                   </p>
                 </div>
                 <Button
@@ -606,10 +715,7 @@ export function AccountTransactionEditSheet({
                   disabled={!canFundWithGoal}
                   onClick={() =>
                     onFundGoal({
-                      currencyCode:
-                        transaction.appuserCurrencyKey?.code ??
-                        transaction.settlementCurrencyKey.code,
-                      maxAmount: maxFundAmount,
+                      amounts: fundable,
                       transactionKey: transaction.transactionKey,
                     })
                   }
@@ -673,6 +779,9 @@ export function AccountTransactionEditSheet({
             <TransactionActivity transactionId={transaction.transactionKey} />
           </div>
         </div>
+        {refusal ? (
+          <TransactionEditRefused refusal={refusal} transaction={transaction} />
+        ) : null}
         <EditFooter className="border-border shrink-0 flex-row gap-2 border-t pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-0 [&>button]:flex-1 md:[&>button]:flex-none">
           <Button
             type="button"
@@ -686,7 +795,7 @@ export function AccountTransactionEditSheet({
             type="submit"
             loading={isSubmitting}
             // Lines that do not add up to the amount cannot be saved.
-            disabled={isSubmitting || split.blocked}
+            disabled={isSubmitting || split.blocked || incomingBlocked}
             form="edit-account-transaction-form"
           >
             {t("save")}

@@ -1,6 +1,7 @@
 "use client";
-import { Link2, Pencil, RotateCcw } from "lucide-react";
+import { Link2, Pencil, RotateCcw, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { PageActionsMenu } from "@/components/layout/PageActionsMenu";
 import { Amount } from "@/components/ui/Amount";
@@ -10,9 +11,11 @@ import { ObjectHeader } from "@/components/ui/ObjectHeader";
 import { LeadStat } from "@/components/ui/PageLead";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { LoanDetail } from "@/lib/api/loan/types";
+import { parseDateInputValue } from "@/lib/loans/calendar-day";
 import { LOAN_STATUS_LABEL_KEY } from "@/lib/loans/loan-labels";
 import type { LoanSummary } from "@/lib/loans/loan-summary";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 /**
  * DESIGN.md § 9 — the loans detail route was the last one still carrying a
@@ -47,6 +50,10 @@ export default function LoanDetailHeader({
 }) {
   const t = useTranslations("loans");
   const formatPercentage = useFormatPercentage();
+  const formatShortDate = useFormatShortDate();
+  const nextPayment = parseDateInputValue(loan.nextPaymentDate ?? undefined);
+  const { paymentBelowInterest, payoffBeyondContractMonths, remainingTerm } =
+    summary;
 
   return (
     <ObjectHeader
@@ -64,12 +71,33 @@ export default function LoanDetailHeader({
       value={summary.outstanding}
       currency={loan.currency.code}
       valueLabel={t("summary.outstandingPrincipal")}
+      status={
+        nextPayment
+          ? {
+              label: `${t("table.nextPayment")} ${formatShortDate(nextPayment)}`,
+            }
+          : undefined
+      }
       stats={
         <>
-          <LeadStat label={t("summary.regularPayment")}>
+          <LeadStat
+            label={t("summary.regularPayment")}
+            detail={
+              summary.payment !== null && loan.paymentFrequency
+                ? t(`summary.frequency.${loan.paymentFrequency}`)
+                : null
+            }
+          >
             <Amount value={summary.payment} currency={loan.currency.code} />
           </LeadStat>
-          <LeadStat label={t("summary.annualRate")}>
+          <LeadStat
+            label={t("summary.annualRate")}
+            detail={
+              summary.rate !== null && loan.rateType
+                ? t(`summary.rateType.${loan.rateType}`)
+                : null
+            }
+          >
             {summary.rate !== null
               ? formatPercentage(summary.rate / 10000, {
                   minimumFractionDigits: 2,
@@ -77,15 +105,35 @@ export default function LoanDetailHeader({
                 })
               : t("detail.na")}
           </LeadStat>
-          <LeadStat label={t("summary.remainingTerm")}>
+          <LeadStat
+            label={t(
+              remainingTerm?.basis === "estimate"
+                ? "summary.remainingTermEstimated"
+                : "summary.remainingTerm",
+            )}
+          >
             {/* A count with its unit in words: the body face. */}
             <span className="font-sans tabular-nums">
-              {summary.remaining !== null
-                ? t("detail.months", { count: summary.remaining })
+              {remainingTerm
+                ? t("detail.payoff.monthCount", { count: remainingTerm.months })
                 : t("detail.na")}
             </span>
           </LeadStat>
         </>
+      }
+      statsNote={
+        // Why the payoff date below is later than the term above, or never comes.
+        payoffBeyondContractMonths !== null ? (
+          <PaymentWarning testId="loan-payoff-beyond-contract">
+            {t("summary.payoffBeyondContract", {
+              count: payoffBeyondContractMonths,
+            })}
+          </PaymentWarning>
+        ) : paymentBelowInterest ? (
+          <PaymentWarning testId="loan-payment-below-interest">
+            {t("summary.paymentBelowInterest")}
+          </PaymentWarning>
+        ) : null
       }
       aside={
         <LeadProgress
@@ -118,5 +166,23 @@ export default function LoanDetailHeader({
         </>
       }
     />
+  );
+}
+
+function PaymentWarning({
+  children,
+  testId,
+}: {
+  children: ReactNode;
+  testId: string;
+}) {
+  return (
+    <p
+      data-testid={testId}
+      className="text-warning-text mt-2 flex max-w-prose items-start gap-2 text-sm"
+    >
+      <TriangleAlert className="icon-meta mt-0.5 shrink-0" aria-hidden="true" />
+      {children}
+    </p>
   );
 }

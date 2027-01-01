@@ -3,17 +3,31 @@ assets:
     - label: Add asset
       any:
         - Add asset
+  notes:
+    - Importing assets from a file stays on web by design. Native says so under the list, to people who can add an asset.
 asset-detail:
   checks:
     - label: Update value
       any:
         - Update value
+  notes:
+    - Each valuation's row menu corrects or removes it. An asset's only valuation has no Remove.
+    - Each valuation shows its difference from the one before under its value. The first has none.
 asset-valuation:
   checks:
     - label: Save value
       any:
         - Save value
         - Update value
+  notes:
+    - The form starts from the asset's current value on every client. Native also names the date that value is from.
+valuation-edit:
+  checks:
+    - label: Edit valuation
+      any:
+        - Edit valuation
+  notes:
+    - Uses the sample home's latest valuation (6). Stop before saving.
 asset-entry:
   checks:
     - label: Add asset

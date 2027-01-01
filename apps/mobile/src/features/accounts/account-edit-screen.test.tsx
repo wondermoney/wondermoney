@@ -9,6 +9,8 @@ import { AccountEditScreen, createAccountMetadataChanges, createCreditCardChange
 import type { AccountSharesDto } from './account-sharing-contract'
 import { classifyAccountWriteFailure } from './use-account-metadata-mutation'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+
 const ownedModel: AccountEditModel = { id: 12, name: 'Everyday', isPrivate: false, isOwnedByViewer: true }
 const sharedModel: AccountEditModel = { id: 13, name: 'Joint savings', isPrivate: false, isOwnedByViewer: false }
 
@@ -77,13 +79,12 @@ describe('account metadata editor', () => {
     expect(classifyAccountWriteFailure(new ApiError('http', 500))).toBe('general')
   })
 
-  it('guards dirty cancel/back and locks the whole form while pending', async () => {
-    const back = jest.fn()
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.[1]?.onPress?.() })
-    const { view } = await renderEditor({ onBack: back })
+  it('reports unsaved changes and locks the whole form while pending', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderEditor({ onDirtyChange })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     await fireEvent.changeText(view.getByLabelText('Name'), 'Unsaved')
-    await fireEvent.press(view.getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(back).toHaveBeenCalled())
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
     const pending = await renderEditor({ pending: true })
     expect(pending.view.getByLabelText('Name').props.editable).toBe(false)
     expect(pending.view.getByRole('button', { name: 'Close' }).props.accessibilityState.disabled).toBe(true)

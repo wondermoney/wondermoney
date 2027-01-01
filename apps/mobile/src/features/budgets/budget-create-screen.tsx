@@ -14,6 +14,7 @@ import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -30,6 +31,8 @@ export type BudgetCreateScreenProps = Readonly<{
   failure: CreateBudgetFailure | null
   candidates: readonly Candidate[] | null
   reconciliationFailed: boolean
+  /** Something differs from what the form opened with. A budget that may already be saved has nothing to lose. */
+  onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onSubmit: (payload: BudgetCreateWrite) => Promise<void>
   onCreateAnother: () => void
@@ -38,7 +41,7 @@ export type BudgetCreateScreenProps = Readonly<{
 const recurrences: BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']
 const newIncome = (id: number): EditableIncome => ({ id: String(id), name: '', amount: '', isRecurrent: true, recurrency: 'MONTHLY' })
 
-export function BudgetCreateScreen({ currency, pending, failure, candidates, reconciliationFailed, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
+export function BudgetCreateScreen({ currency, pending, failure, candidates, reconciliationFailed, onDirtyChange, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -50,6 +53,8 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
   const [incomes, setIncomes] = useState<EditableIncome[]>([])
   const [nextId, setNextId] = useState(1)
   const [visibility, setVisibility] = useState<BudgetVisibility>('household')
+  const maybeSaved = failure === 'unknown' || candidates !== null || reconciliationFailed
+  useReportDirty(!maybeSaved && (household !== 1 || dependents !== 0 || incomes.length > 0 || visibility !== 'household'), onDirtyChange)
   useEffect(() => {
     if (!pending) return
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => true)
@@ -102,6 +107,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
     />
     {/* The wizard's progress through its steps, under the bar. */}
     <View accessibilityLabel={t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })} accessibilityRole="progressbar" accessible style={styles.progressBar}>
+      <UiText tone="muted" variant="meta">{t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })}</UiText>
       <View style={[styles.progressTrack, { backgroundColor: palette.muted }]}><View style={[styles.progressFill, { width: `${((step + 1) / (LAST_STEP + 1)) * 100}%`, backgroundColor: palette.primary }]} /></View>
     </View>
     <FormScrollView contentContainerStyle={styles.content}><View style={styles.page}>
@@ -151,7 +157,7 @@ function StepHeading({ title, description }: { title: string; description?: stri
 
 /**
  * Who sees the budget, chosen once here: the API takes it only at creation. Household is the
- * default; the line under the control says what the selected choice means.
+ * default; the lines under the control say what the selected choice means and that it is final.
  */
 function VisibilityChoice({ value, disabled, onChange }: { value: BudgetVisibility; disabled: boolean; onChange: (value: BudgetVisibility) => void }) {
   const { t } = useTranslation()
@@ -165,6 +171,7 @@ function VisibilityChoice({ value, disabled, onChange }: { value: BudgetVisibili
       value={value}
     />
     <UiText tone="muted" variant="meta">{t(value === 'personal' ? 'budgetCreate.visibility.personalDescription' : 'budgetCreate.visibility.householdDescription')}</UiText>
+    <UiText tone="muted" variant="meta">{t('budgetCreate.visibility.onceHint')}</UiText>
   </View>
 }
 
@@ -231,7 +238,7 @@ function ReviewRow({ label, value, palette, separated = false }: { label: string
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  progressBar: { alignItems: 'flex-end', paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[3] },
+  progressBar: { alignItems: 'flex-end', gap: themeTokens.spacing[2], paddingHorizontal: themeTokens.layout.screenPadding, paddingTop: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[3] },
   progressTrack: { width: 160, height: 8, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: themeTokens.radius.pill },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },

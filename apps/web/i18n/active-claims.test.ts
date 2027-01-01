@@ -55,6 +55,8 @@ const allowedMessageClaims = new Set([
   "it:common.json:toast-success-processing",
   "fr:common.json:toast-success-processing",
   "de:common.json:toast-success-processing",
+  // The asset class of what someone holds, not a promise of a feature.
+  ...locales.map((locale) => `${locale}:common.json:asset-classes.crypto`),
   // Crypto wallets name what they are. The app shows these only on a server
   // whose operator set up a blockchain explorer, where the feature works.
   ...locales.flatMap((locale) =>

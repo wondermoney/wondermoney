@@ -12,7 +12,10 @@ import commonMessages from "../../messages/en/common.json";
 import { BudgetForecastView } from "./BudgetForecast";
 
 // Recharts measures its container, which jsdom cannot do; the table is what is under test.
-vi.mock("@/components/ui/charts", () => ({ BarChartBase: () => null, niceTicks: () => [0] }));
+vi.mock("@/components/ui/charts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  BarChartBase: () => null,
+}));
 
 afterEach(cleanup);
 
@@ -80,4 +83,29 @@ test("flags a forecast whose amounts could not all be converted", () => {
 
   assert.ok(screen.getByRole("note").textContent?.includes("GBP"));
   assert.ok(screen.getByText(/incomplete/));
+});
+
+test("shows what goals take only for the budget that counts them", () => {
+  renderView(forecast([month({ goals: 450, kind: "current", month: 11, net: 1250, spent: 120 }), month({ goals: 0 })]));
+
+  const [header, november, december] = screen.getAllByRole("row");
+  assert.ok(within(header!).getByRole("columnheader", { name: "Goals" }));
+  assert.match(november!.textContent ?? "", /450\.00.*1,250\.00/);
+  assert.match(december!.textContent ?? "", /€0\.00.*1,700\.00/);
+  cleanup();
+
+  renderView(forecast([month({ goals: 0 })]));
+  assert.equal(screen.queryByRole("columnheader", { name: "Goals" }), null);
+});
+
+test("makes room for adjustments only when a month has one", () => {
+  renderView(forecast([month({ kind: "current", month: 11, spent: 0 })]));
+  assert.equal(screen.queryByRole("columnheader", { name: "Adjustments" }), null);
+
+  cleanup();
+  renderView(forecast([month({ adjustment: 400, kind: "current", month: 11, spent: 0 }), month({ kind: "future", month: 12 })]));
+  assert.ok(screen.getByRole("columnheader", { name: "Adjustments" }));
+  const [, november, december] = screen.getAllByRole("row");
+  assert.match(november!.textContent ?? "", /Adjustments€400\.00/);
+  assert.match(december!.textContent ?? "", /Adjustments—/);
 });

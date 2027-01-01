@@ -12,17 +12,21 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
 import { formatShortDate } from '@/features/transactions/transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import { TextField } from '@/features/transactions/form-field'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
+import { maybeSaved, useSaveCheck } from '@/lib/api/use-save-check'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
+import { useChangedSinceOpening, useChangedSinceSent, useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { type ExpenseGroupDto, SETTLEMENT_NOTES_MAX, settlementDateSchema, type SettlementSuggestionDto } from './expense-groups-contract'
-import { canLinkSettlement, classifyGroupFailure, readSettlementAmount } from './expense-groups-view-model'
-import { useRecordSettlement, useSettlementSuggestions } from './use-expense-groups'
+import { canLinkSettlement, classifyGroupFailure, groupCurrencyOptions, readSettlementAmount } from './expense-groups-view-model'
+import { useRecordSettlement, useSavedInGroups, useSettlementSuggestions } from './use-expense-groups'
 
 /** How long typing rests before a transaction search is sent. */
 export const SETTLEMENT_SEARCH_DELAY_MS = 300
@@ -34,8 +38,10 @@ export type RecordSettlementScreenProps = Readonly<{
   locale: string
   /** A suggested payment to start from. */
   prefill?: SettlementPrefill | null
-  /** The currencies the group has balances in; the group's own is always offered. */
-  currencies?: readonly string[]
+  /** The API's currency list. */
+  currencies?: readonly AccountCurrencyDto[]
+  /** The currencies the group has balances in, offered first after the one in use and the group's own. */
+  balanceCurrencies?: readonly string[]
   onClose: () => void
 }>
 
@@ -44,11 +50,13 @@ export type RecordSettlementScreenProps = Readonly<{
  * someone of the household and someone outside it, optionally the transaction that moved the
  * money, which then stops counting as income or spending.
  */
-export function RecordSettlementScreen({ group, locale, prefill = null, currencies = [], onClose }: RecordSettlementScreenProps) {
+export function RecordSettlementScreen({ group, locale, prefill = null, currencies = [], balanceCurrencies = [], onClose }: RecordSettlementScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { hidden: amountsHidden } = usePrivacyMode()
   const record = useRecordSettlement()
+  const saved = useSavedInGroups()
+  const saveCheck = useSaveCheck()
   const [fromId, setFromId] = useState<number | null>(prefill?.fromMemberKey ?? null)
   const [toId, setToId] = useState<number | null>(prefill?.toMemberKey ?? null)
   const [amount, setAmount] = useState(prefill ? formatUnitsForInput(amountToUnits(prefill.amount), locale) : '')
@@ -66,6 +74,11 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
     return () => clearTimeout(timer)
   }, [search, settledSearch])
 
+  const fields = [fromId, toId, amount, currencyCode, settledOn, notes, linked?.transactionKey ?? null]
+  const changed = useChangedSinceOpening(fields)
+  const unsent = useChangedSinceSent(fields, maybeSaved(saveCheck))
+  const close = useDiscardOnClose({ dirty: changed && unsent, busy: record.isPending, onClose })
+
   const members = useMemo(() => [...group.members].sort((a, b) => a.position - b.position), [group.members])
   const linkable = canLinkSettlement(members, fromId, toId)
   const suggestions = useSettlementSuggestions(group.expenseGroupKey, { fromMemberId: fromId, toMemberId: toId, currencyCode, search: settledSearch }, linkable)
@@ -76,7 +89,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const hasRecipient = members.some((member) => member.expenseGroupMemberKey === toId)
   const validDate = settlementDateSchema.safeParse(settledOn).success
   const canSave = hasPayer && hasRecipient && !samePerson && read.units !== null && read.error === null && validDate && !record.isPending
-  const currencyOptions = [...new Set([group.currencyCode, ...currencies, currencyCode])]
+  const currencyOptions = groupCurrencyOptions([currencyCode, group.currencyCode, ...balanceCurrencies], currencies, locale)
 
   const money = (value: number, code: string | null = currencyCode) => formatTransactionMoney(value, locale, code, amountsHidden)
   const personOptions = members.map((member) => ({ value: member.expenseGroupMemberKey, label: member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name }))
@@ -97,22 +110,21 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const save = async () => {
     if (!canSave || fromId === null || toId === null || read.units === null || settledOn === null) return
     setError(null)
+    const groupId = group.expenseGroupKey
+    const settlement = {
+      fromMemberId: fromId,
+      toMemberId: toId,
+      amount: unitsToDecimal(read.units),
+      settledOn,
+      currencyCode,
+      notes,
+      transactionId: linkable && linked ? linked.transactionKey : null,
+    }
     try {
-      await record.mutateAsync({
-        groupId: group.expenseGroupKey,
-        settlement: {
-          fromMemberId: fromId,
-          toMemberId: toId,
-          amount: unitsToDecimal(read.units),
-          settledOn,
-          currencyCode,
-          notes,
-          transactionId: linkable && linked ? linked.transactionKey : null,
-        },
-      })
+      await saveCheck.watch(() => record.mutateAsync({ groupId, settlement }), () => saved.settlement(groupId, settlement))
       onClose()
     } catch (caught) {
-      setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
+      if (!mayHaveBeenSaved(caught)) setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
     }
   }
 
@@ -122,16 +134,17 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const list = suggestions.data?.suggestions ?? []
 
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!record.isPending) onClose() }} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => void close()} presentationStyle="fullScreen" visible>
       <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={record.isPending}
           closeLabel={t('expenseGroups.settlement.close')}
-          onClose={onClose}
+          onClose={() => void close()}
           onSave={() => void save()}
           saveDisabled={!canSave}
           saveLabel={t('expenseGroups.settlement.save')}
           saving={record.isPending}
+          saveCheck={saveCheck}
           testID="record-settlement"
           title={t('expenseGroups.settlement.title')}
         />
@@ -170,8 +183,9 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
                 disabled={record.isPending}
                 label={t('expenseGroups.settlement.currency')}
                 onChange={(value) => choosePeople(() => setCurrencyCode(value))}
-                options={currencyOptions.map((code) => ({ value: code, label: code }))}
+                options={currencyOptions}
                 placeholder={t('expenseGroups.settlement.choose')}
+                searchable
                 value={currencyCode}
               />
             ) : null}

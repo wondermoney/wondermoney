@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 
 import { creditCardSummariesRootKey } from "../account/creditCardSummariesKeys";
@@ -67,7 +68,8 @@ export async function createInstallmentPlan(
 
 export function useCreateInstallmentPlan() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [installmentPlansRootKey],
     mutationFn: createInstallmentPlan,
     onSuccess: async (plan) => {
       queryClient.setQueryData<GetInstallmentPlanResponse>(

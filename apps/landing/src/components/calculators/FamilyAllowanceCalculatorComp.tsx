@@ -6,11 +6,15 @@ import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/fieldMessage";
+import { RadioGroup } from "@/components/ui/radioGroup";
 import {
   FAMILY_ALLOWANCE_EXAMPLE,
   FAMILY_ALLOWANCE_LIMITS,
-  FAMILY_ALLOWANCE_TABLE,
+  FAMILY_ALLOWANCE_SITUATIONS,
+  FAMILY_ALLOWANCE_TABLES,
+  FAMILY_ALLOWANCE_YEARS,
   computeFamilyAllowance,
+  incomeBasisOf,
   type FamilyAllowanceInput,
 } from "@/lib/calculators/familyAllowance";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
@@ -48,6 +52,8 @@ export default function FamilyAllowanceCalculatorComp({ locale }: { locale: Lang
 
 function FamilyAllowanceCalculator() {
   const { t, locale } = useTranslations();
+  const [year, setYear] = useState(FAMILY_ALLOWANCE_EXAMPLE.year);
+  const [situation, setSituation] = useState(FAMILY_ALLOWANCE_EXAMPLE.situation);
   const [income, setIncome] = useState(FAMILY_ALLOWANCE_EXAMPLE.income);
   const [singleParent, setSingleParent] = useState(FAMILY_ALLOWANCE_EXAMPLE.singleParent);
   const [children, setChildren] = useState(INITIAL_CHILDREN);
@@ -56,7 +62,10 @@ function FamilyAllowanceCalculator() {
   const addButton = useRef<HTMLButtonElement>(null);
   const used = useRef(false);
 
+  const table = FAMILY_ALLOWANCE_TABLES[year];
   const input: FamilyAllowanceInput = {
+    year,
+    situation,
     income,
     childrenMonths: children.map((child) => child.ageMonths),
     singleParent,
@@ -65,6 +74,8 @@ function FamilyAllowanceCalculator() {
   const result = calculation.ok ? calculation.result : null;
   const validation = calculation.ok ? null : calculation.validation;
   const untouched =
+    year === FAMILY_ALLOWANCE_EXAMPLE.year &&
+    situation === FAMILY_ALLOWANCE_EXAMPLE.situation &&
     income === FAMILY_ALLOWANCE_EXAMPLE.income &&
     singleParent === FAMILY_ALLOWANCE_EXAMPLE.singleParent &&
     children === INITIAL_CHILDREN;
@@ -110,9 +121,28 @@ function FamilyAllowanceCalculator() {
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
+        <RadioGroup
+          name="familyAllowance-year"
+          legend={t(k("fields.year"))}
+          value={String(year)}
+          options={FAMILY_ALLOWANCE_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+          onChange={(value) =>
+            setYear((current) => FAMILY_ALLOWANCE_YEARS.find((option) => String(option) === value) ?? current)
+          }
+        />
+        <RadioGroup
+          name="familyAllowance-situation"
+          legend={t(k("fields.situation"))}
+          value={situation}
+          options={FAMILY_ALLOWANCE_SITUATIONS.map((value) => ({
+            value,
+            label: t(k(`situations.${value}`), { year: String(year) }),
+          }))}
+          onChange={setSituation}
+        />
         <CalculatorInput
           id="familyAllowance-income"
-          label={t(k("fields.income"), { year: String(FAMILY_ALLOWANCE_TABLE.incomeYear) })}
+          label={t(k("fields.income"), { year: String(incomeBasisOf(year, situation).incomeYear) })}
           value={income}
           onChange={setIncome}
           min={0}
@@ -130,7 +160,7 @@ function FamilyAllowanceCalculator() {
           }
         />
 
-        <fieldset className="space-y-3">
+        <fieldset className="min-w-0 space-y-3">
           <legend className="mb-1 block text-sm font-medium text-foreground">{t(k("children.title"))}</legend>
           <div className="divide-y divide-border">
             {children.map((child, index) => (
@@ -283,11 +313,11 @@ function FamilyAllowanceCalculator() {
             </p>
             <p className="text-xs text-muted-foreground">
               {t(k("result.tableNote"), {
-                year: String(FAMILY_ALLOWANCE_TABLE.year),
-                incomeYear: String(FAMILY_ALLOWANCE_TABLE.incomeYear),
-                ias: money(FAMILY_ALLOWANCE_TABLE.iasCents),
+                year: String(table.year),
+                incomeYear: String(result.incomeYear),
+                ias: money(result.iasCents),
                 date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
-                  new Date(FAMILY_ALLOWANCE_TABLE.reviewed),
+                  new Date(table.reviewed),
                 ),
               })}
             </p>

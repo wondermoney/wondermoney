@@ -7,7 +7,7 @@ import {
   monthlyIncomeAmount,
 } from "@wondermoney/shared/budget-recurrence";
 import { Pencil, Trash, TriangleAlert } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -30,10 +30,13 @@ import {
   useDeleteBudgetIncome,
   useEditBudgetIncome,
 } from "@/lib/api/budget/useBudgetIncomeMutations";
-import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import type {
+  BudgetIncome,
+  GoalContributions,
+} from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
@@ -46,13 +49,20 @@ type PlanProps = {
   incomes: BudgetIncome[];
   /** The month's plan, without what rollover carried in. */
   planned: number;
+  /** What the month takes off for goals; nothing in a budget that doesn't count them. */
+  goals?: GoalContributions | null;
   currency: SupportedCurrencyCodes;
 };
 
 /** Under the month's figure when its plan asks for more than comes in; nothing otherwise. */
-export function OverIncomeWarning({ incomes, planned, currency }: PlanProps) {
+export function OverIncomeWarning({
+  incomes,
+  planned,
+  goals,
+  currency,
+}: PlanProps) {
   const t = useTranslations("budgetIncome");
-  const left = leftToPlan(incomes, planned, currency);
+  const left = leftToPlan(incomes, planned, currency, goals?.amount);
   if (left === null || left >= 0) return null;
 
   return (
@@ -62,7 +72,7 @@ export function OverIncomeWarning({ incomes, planned, currency }: PlanProps) {
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        {t.rich("over", {
+        {t.rich(goals?.amount ? "over-with-goals" : "over", {
           money: () => (
             <Amount value={-left} currency={currency} className="font-mono" />
           ),
@@ -87,13 +97,15 @@ export function BudgetIncomeSection({
   budgetKey,
   incomes,
   planned,
+  goals,
   currency,
 }: PlanProps & { budgetKey: number }) {
   const t = useTranslations();
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
   const notifyIfRateLimited = useRateLimitToast();
-  const isViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const addIncomes = useAddBudgetIncomes();
   const editIncome = useEditBudgetIncome();
   const deleteIncome = useDeleteBudgetIncome();
@@ -109,13 +121,18 @@ export function BudgetIncomeSection({
     setDialog(({ session }) => ({ open: true, session: session + 1, income }));
 
   const monthly = incomes.reduce((sum, { amount }) => sum + amount, 0);
-  const left = leftToPlan(incomes, planned, currency);
+  const left = leftToPlan(incomes, planned, currency, goals?.amount);
 
   /** Runs a write, refreshes what shows the income, and says how it went. */
   const run = async (write: () => Promise<unknown>, done: string) => {
     try {
       await write();
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) {
+        // The list behind the dialog comes with the page: read it again, so the income shows if it was saved.
+        router.refresh();
+        return false;
+      }
       if (notifyIfRateLimited(error)) return false;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
@@ -171,7 +188,7 @@ export function BudgetIncomeSection({
       id={HEADING_ID}
       title={t("budgetIncome.title")}
       aside={
-        isViewer ? null : (
+        !canWrite ? null : (
           <Button
             type="button"
             variant="link"
@@ -225,7 +242,7 @@ export function BudgetIncomeSection({
                     currency={currency}
                     className="shrink-0 font-mono"
                   />
-                  {isViewer ||
+                  {!canWrite ||
                   income.budgetTemplateIncomeKey === undefined ? null : (
                     <div className="flex shrink-0">
                       <Button
@@ -265,18 +282,34 @@ export function BudgetIncomeSection({
             <LeadStat label={t("budgetPage.planned")}>
               <Amount value={planned} currency={currency} />
             </LeadStat>
+            {goals && (goals.amount > 0 || goals.unconvertedGoals > 0) ? (
+              <LeadStat label={t("budgetGoals.line")}>
+                <Amount value={goals.amount} currency={currency} />
+              </LeadStat>
+            ) : null}
             {left === null ? null : (
               <LeadStat label={t("budgetIncome.left")}>
                 <Amount value={left} currency={currency} tone="threshold" />
               </LeadStat>
             )}
           </dl>
+          {goals && goals.unconvertedGoals > 0 ? (
+            <p role="note" className="text-muted-foreground mt-2 text-sm">
+              {t("budgetGoals.unconverted", {
+                count: goals.unconvertedGoals,
+                currencies: new Intl.ListFormat(locale, {
+                  style: "long",
+                  type: "conjunction",
+                }).format(goals.unconvertedCurrencies),
+              })}
+            </p>
+          ) : null}
         </>
       )}
       <IncomeNewEditDialog
         key={dialog.session}
         currency={currency}
-        open={dialog.open}
+        open={canWrite && dialog.open}
         setOpen={(open) => setDialog((current) => ({ ...current, open }))}
         income={dialog.income && editableIncome(dialog.income, currency)}
         defaultRecurrency="MONTHLY"
@@ -285,7 +318,7 @@ export function BudgetIncomeSection({
         onIncomeEdited={save}
       />
       <AlertDialog
-        open={deleting !== null}
+        open={canWrite && deleting !== null}
         onOpenChange={(open) => {
           if (!open && !deleteIncome.isPending) setDeleting(null);
         }}
@@ -318,7 +351,10 @@ export function BudgetIncomeSection({
 }
 
 /** An income as its editor takes it: the amount of one payment, not the monthly equivalent. */
-const editableIncome = (income: BudgetIncome, currency: string): IncomeData => ({
+const editableIncome = (
+  income: BudgetIncome,
+  currency: string,
+): IncomeData => ({
   id: String(income.budgetTemplateIncomeKey),
   name: income.name,
   amount: incomePayment(income.amount, paymentsPerYear(income), currency),

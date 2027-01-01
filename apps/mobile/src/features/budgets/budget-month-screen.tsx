@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Alert, BackHandler, Platform, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
+import { useBudgetMove } from './budget-move'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
+import { FormNotice } from '@/features/transactions/form-field'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { PlanningViewport, planningViewport } from '@/lib/telemetry/use-planning-review'
 import { themeTokens } from '@/theme/tokens'
@@ -20,9 +23,9 @@ import { BudgetCategoryEditor } from './budget-category-editor'
 import { BudgetDetailHeader, BudgetLine, MeasureKey, MonthNavigator, UnplannedCategories, type BudgetView } from './budget-parts'
 import { BudgetIncomeSection, OverIncomeWarning } from './budget-income-section'
 import { BudgetLead } from './budget-lead'
-import { BudgetGoalsSection, BudgetYearSummary } from './budget-sections'
+import { BudgetGoalsSection, BudgetYearSummary, type YearSummaryTotals } from './budget-sections'
 import type { BudgetCategoryWrite, BudgetRecurrence, BudgetSuggestionDto } from './budgets-contract'
-import { budgetMonthTitle, budgetPeriodLabel, isUnplanned, overPlanLineCount, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
+import { budgetMonthTitle, budgetPeriodLabel, overPlanLineCount, setUnplannedAside, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 import { classifyBudgetCategoryDeleteFailure, type BudgetCategoryDeleteFailure, type BudgetCategoryRemovalScope } from './use-budget-category-delete-mutation'
 
@@ -49,12 +52,15 @@ export type BudgetMonthScreenProps = {
   categoryPending?: boolean
   onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>
   onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void>
+  accountsReadOnly?: boolean
   onManageAccounts?: () => void
   /** Opens one of the budget's incomes, or a new one with null. */
   onOpenIncome?: (incomeId: number | null) => void
   onViewYear?: () => void
   /** The budget's full-year totals, for web's "All of 2026" section. Omitted until loaded. */
-  yearTotals?: Pick<BudgetPlanTotals, 'budgeted' | 'spent'> | null
+  yearTotals?: YearSummaryTotals | null
+  /** What the year before carried in may be too high. */
+  yearRolloverIncomplete?: boolean
   /** What the month's and the year's figures leave out for want of an exchange rate. */
   completeness?: AmountsCompleteness
   yearCompleteness?: AmountsCompleteness
@@ -66,7 +72,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, accountsReadOnly, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, yearRolloverIncomplete = false, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [viewport] = useState(planningViewport)
@@ -87,10 +93,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
   const date = new Date(Date.UTC(budget.year, budget.month - 1, 15))
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(date)
   const period = budgetMonthTitle(budget.year, budget.month, locale)
-  const unplannedRows = budget.categories.filter(isUnplanned)
-  // With no plan anywhere there is nothing to set aside: every row shows.
-  const unplanned = unplannedRows.length < budget.categories.length ? unplannedRows : []
-  const visible = showUnplanned || unplanned.length === 0 ? budget.categories : budget.categories.filter((category) => !isUnplanned(category))
+  const { unplanned, visible } = setUnplannedAside(budget.categories, showUnplanned)
   const hasOver = budget.categories.some((category) => category.overspent || category.children.some((child) => child.overspent))
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (
@@ -99,7 +102,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
         <View style={styles.page}>
           <BudgetDetailHeader
             primaryAction={onAddCategory ? <Button icon="plus" label={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
-            accountCount={budget.accounts.length}
+            accountCount={accountsReadOnly ? null : budget.accounts.length}
             disabled={categoryPending}
             description={budget.description}
             figure={(
@@ -115,7 +118,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
                   planned={budget.totals.budgeted}
                   spent={budget.totals.spent}
                 >
-                  <OverIncomeWarning currency={budget.currencyCode} incomes={budget.incomes} locale={locale} planned={budget.totals.budgeted} />
+                  <OverIncomeWarning currency={budget.currencyCode} goals={budget.goalContributions} incomes={budget.incomes} locale={locale} planned={budget.totals.budgeted} />
                   <UnconvertedAmountsNote completeness={completeness} />
                   {budget.rolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
                 </BudgetLead>
@@ -127,6 +130,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
             onChangeView={onChangeView}
             onEdit={onEdit}
             onManageAccounts={onManageAccounts}
+            period={period}
             personal={budget.visibility === 'personal'}
             view="month"
           />
@@ -146,10 +150,11 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
               {unplanned.length > 0 ? <UnplannedCategories categories={unplanned} onToggle={() => setShowUnplanned((shown) => !shown)} shown={showUnplanned} /> : null}
             </View>
           </Section>
-          <BudgetIncomeSection currency={budget.currencyCode} disabled={categoryPending} incomes={budget.incomes} locale={locale} onOpenIncome={onOpenIncome} planned={budget.totals.budgeted} />
+          <BudgetIncomeSection currency={budget.currencyCode} disabled={categoryPending} goals={budget.goalContributions} incomes={budget.incomes} locale={locale} onOpenIncome={onOpenIncome} planned={budget.totals.budgeted} />
           {yearTotals ? (
-            <BudgetYearSummary currency={budget.currencyCode} locale={locale} planned={yearTotals.budgeted} spent={yearTotals.spent} year={budget.year}>
+            <BudgetYearSummary currency={budget.currencyCode} locale={locale} totals={yearTotals} year={budget.year}>
               <UnconvertedAmountsNote completeness={yearCompleteness} testID="budget-year-unconverted" />
+              {yearRolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
             </BudgetYearSummary>
           ) : null}
           {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}
@@ -176,8 +181,9 @@ const OCCURRENCES: Readonly<Record<BudgetRecurrence, number>> = { MONTHLY_14: 14
 function ChildCategory({ child, year, month, currency, locale, editing, pending, suggestion, onEdit, onCancel, onSave, onRemove }: { child: BudgetCategoryChildViewModel; year: number; month: number; currency: string; locale: string; editing: boolean; pending: boolean; suggestion?: BudgetSuggestionDto; onEdit?: () => void; onCancel: () => void; onSave?: (value: BudgetCategoryWrite) => Promise<void>; onRemove?: (scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const move = useBudgetMove(child.id)
   const [removing, setRemoving] = useState(false)
-  const [removeFailure, setRemoveFailure] = useState<BudgetCategoryDeleteFailure | null>(null)
+  const [removeFailure, setRemoveFailure, turn] = useRefusal<BudgetCategoryDeleteFailure>()
 
   const confirmRemoval = () => new Promise<BudgetCategoryRemovalScope | null>((resolve) => {
     Alert.alert(
@@ -212,8 +218,10 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
     if (pending || removing) return
     const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = []
     if (onEdit && !editing) buttons.push({ text: t('budgetCategory.edit', { name: child.name }), onPress: onEdit })
+    if (move && !editing) buttons.push({ text: t('budgetMove.title'), onPress: move })
     if (onRemove) buttons.push({ text: t('budgetMonth.removeCategory.action', { name: child.name }), style: 'destructive', onPress: () => { void removeCategory() } })
-    buttons.push({ text: t('common.cancel'), style: 'cancel' })
+    // Android permits three actions. Its Back button and outside tap cancel the alert.
+    if (Platform.OS !== 'android' || buttons.length < 3) buttons.push({ text: t('common.cancel'), style: 'cancel' })
     Alert.alert(child.name, undefined, buttons, { cancelable: true })
   }
   const hasActions = Boolean((onEdit && !editing) || onRemove)
@@ -244,7 +252,7 @@ function ChildCategory({ child, year, month, currency, locale, editing, pending,
       view="month"
     >
       {removing ? <Text tone="muted" variant="label">{t('budgetMonth.removeCategory.removing')}</Text> : null}
-      {removeFailure ? <Text accessibilityRole="alert" style={[styles.removeFailure, { borderColor: palette.destructive }]} variant="meta">{t(`budgetMonth.removeCategory.failures.${removeFailure}`)}</Text> : null}
+      {removeFailure ? <FormNotice key={turn} tone="destructive">{t(`budgetMonth.removeCategory.failures.${removeFailure}`)}</FormNotice> : null}
       {editing && onSave ? <BudgetCategoryEditor child={child} currency={currency} year={year} month={month} locale={locale} pending={pending} palette={palette} suggestion={suggestion} onSave={onSave} onCancel={onCancel} /> : null}
     </BudgetLine>
   )
@@ -258,5 +266,4 @@ const styles = StyleSheet.create({
   empty: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },
   more: { width: 32, height: 32, marginTop: -4, alignItems: 'center', justifyContent: 'center', borderRadius: themeTokens.radius.md },
   disabled: { opacity: 0.5 },
-  removeFailure: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3] },
 })

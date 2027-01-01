@@ -11,6 +11,9 @@ personal-settings:
     web: personal-settings-web
   sources:
     - apps/web/components/settings
+    - apps/web/lib/api/user/useUpdateProfileName.ts
+    - apps/api/src/controller/user.ts
+    - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
     - apps/mobile/src/features/preferences
     - apps/mobile/src/features/security
@@ -21,6 +24,9 @@ personal-settings:
     - apps/mobile/src/app/(app)/settings/privacy.tsx
     - apps/mobile/src/app/(app)/settings/preferences.tsx
     - apps/mobile/src/app/(app)/settings/notifications.tsx
+    - apps/mobile/src/lib/i18n/app-language.ts
+    - apps/mobile/src/lib/i18n/phone-language.ts
+    - apps/mobile/modules/app-language
 money-settings:
   title: Manage shared money, rules and bank connections
   fixture: owner
@@ -36,6 +42,7 @@ money-settings:
     - apps/mobile/src/features/more
     - apps/web/components/rules
     - apps/mobile/src/features/rules
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/web/components/banking
     - apps/mobile/src/features/banking
     - apps/web/components/household
@@ -63,6 +70,36 @@ integrations:
     - apps/web/components/banking
     - apps/web/components/tags
     - apps/web/app/[locale]/(full-layout)/settings/page.tsx
+native-tags:
+  title: Rename and delete household tags
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  precondition: No tag named Holiday or Summer trip. The flow deletes the one it adds. Reset the fixture after a failed run
+  screens:
+    - settings-tags
+    - tag-edit
+  sources:
+    - apps/mobile/src/features/tags
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/app/(app)/settings/tags.tsx
+native-rules:
+  title: Create, find, order and apply rules
+  profiles:
+    - ios
+    - android
+  fixture: owner
+  precondition: The fixture has one rule. The flow adds two more and applies none of them. Reset the fixture before running it again
+  screens:
+    - rule-new
+    - rule-apply
+    - rule-order
+    - rule-search
+  sources:
+    - apps/mobile/src/features/rules
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/app/(app)/settings/rules.tsx
 rule-library:
   title: Preview automation rules without applying them
   profiles:
@@ -103,7 +140,10 @@ native-personal:
     - edit-category
     - invalid-join
   sources:
+    - apps/api/src/controller/user.ts
+    - apps/api/src/validators/user.ts
     - apps/mobile/src/features/self
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/features/categories
     - apps/mobile/src/features/household
     - apps/mobile/src/app/(app)/settings/profile/edit.tsx
@@ -124,3 +164,21 @@ weekly-reminder:
     - apps/api/src/services/home-progress/weekly-reminder.ts
     - apps/mobile/src/features/notifications/push-contract.ts
     - apps/mobile/src/lib/push/push-device.ts
+native-assistant:
+  title: Turn on the assistant and ask a question
+  profiles:
+    - ios
+    - android
+  fixture: assistant
+  precondition: Signed in, the assistant offered by the server and not turned on by this member
+  screens:
+    - assistant-consent
+    - assistant-empty
+    - assistant-reply
+    - assistant-proposal
+  sources:
+    - apps/mobile/src/features/assistant
+    - apps/mobile/src/features/assistant-proposals
+    - apps/mobile/src/features/preferences/ai-hidden-section.tsx
+    - apps/mobile/src/app/(app)/more/assistant.tsx
+    - apps/api/src/services/assistant

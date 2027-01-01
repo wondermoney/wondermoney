@@ -1,5 +1,6 @@
 "use client";
 
+import { monthComparisonScope } from "@wondermoney/shared/report-transactions";
 import { format } from "date-fns";
 import { AlertCircle, Scale } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,7 +9,6 @@ import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import {
   formatMonthLabel,
-  monthKeyDateRange,
   monthKeyOf,
   MonthPicker,
   shiftMonthKey,
@@ -33,15 +33,11 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
-import {
-  reportTransactionScope,
-  transactionReportScopeHref,
-} from "@/lib/account/transaction-report-scope";
+import { transactionReportScopeHref } from "@/lib/account/transaction-report-scope";
 import useMonthComparison, {
   getMonthComparison,
 } from "@/lib/api/reports/monthComparison";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
-import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -87,18 +83,10 @@ export function MonthComparisonReport() {
    */
   const transactionsHref = useCallback(
     (monthKey: string, categoryKey: string) => {
-      if (categoryKey === UNCATEGORIZED_KEY) return null;
-      const scope = reportTransactionScope(
-        {
-          ...filters,
-          ...monthKeyDateRange(
-            monthKey,
-            filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
-          ),
-          categoryKeys: [categoryKey],
-        },
-        "out",
-      );
+      const scope = monthComparisonScope(filters, {
+        categoryKey,
+        month: monthKey,
+      });
       return scope ? transactionReportScopeHref(scope) : null;
     },
     [filters],
@@ -145,11 +133,13 @@ export function MonthComparisonReport() {
       (a, b) => Math.abs(b.delta) - Math.abs(a.delta),
     );
     const largestDelta = Math.abs(categories[0]?.delta ?? 0);
+    const totalAmount = (value: number, signed = false) => (
+      <ReportAmount value={value} currencyKey={currencyKey} signed={signed} />
+    );
     const totalRow = (
       label: string,
       baseValue: number,
       compareValue: number,
-      render: (value: number) => ReactNode,
     ) => (
       <TableRow key={label}>
         <TableCell className="font-medium">{label}</TableCell>
@@ -157,20 +147,20 @@ export function MonthComparisonReport() {
           className="text-right font-mono"
           mobileLabel={formatMonthLabel(base, locale)}
         >
-          {render(baseValue)}
+          {totalAmount(baseValue)}
         </TableCell>
         <TableCell
           className="text-right font-mono"
           mobileLabel={formatMonthLabel(compare, locale)}
         >
-          {render(compareValue)}
+          {totalAmount(compareValue)}
         </TableCell>
         <TableCell
           className="text-right font-mono"
           mobileLabel={t("change")}
           mobilePriority
         >
-          {render(baseValue - compareValue)}
+          {totalAmount(baseValue - compareValue, true)}
         </TableCell>
       </TableRow>
     );
@@ -195,25 +185,16 @@ export function MonthComparisonReport() {
               t("income"),
               report.base.income,
               report.compare.income,
-              (value) => (
-                <ReportAmount value={value} currencyKey={currencyKey} />
-              ),
             )}
             {totalRow(
               t("expenses"),
               report.base.expenses,
               report.compare.expenses,
-              (value) => (
-                <ReportAmount value={value} currencyKey={currencyKey} />
-              ),
             )}
             {totalRow(
               t("net"),
               report.base.net,
               report.compare.net,
-              (value) => (
-                <ReportAmount value={value} currencyKey={currencyKey} />
-              ),
             )}
             <TableRow>
               <TableCell className="font-medium">{t("savingsRate")}</TableCell>
@@ -327,10 +308,10 @@ export function MonthComparisonReport() {
                           <span className="flex items-center gap-4 sm:justify-end">
                             <ChangeBar delta={row.delta} largest={largestDelta} />
                             <span className="lg:w-40">
-                            {row.delta > 0 ? "+" : ""}
                             <ReportAmount
                               value={row.delta}
                               currencyKey={currencyKey}
+                              signed
                             />
                             {row.deltaPct === null ? null : (
                               <span className="text-muted-foreground ml-1 text-xs">

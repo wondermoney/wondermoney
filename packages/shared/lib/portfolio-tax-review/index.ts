@@ -2,6 +2,14 @@
  * These are accounting figures requiring review, never filing-ready tax lots.
  * This is separate from the account data backup/export format.
  */
+
+/** The income years the estimator has rules for, and so the years the app offers the file for. */
+export const PORTFOLIO_TAX_YEARS = [2026, 2027] as const;
+export type PortfolioTaxYear = (typeof PORTFOLIO_TAX_YEARS)[number];
+
+export const isPortfolioTaxYear = (year: unknown): year is PortfolioTaxYear =>
+  (PORTFOLIO_TAX_YEARS as readonly unknown[]).includes(year);
+
 export interface PortfolioTaxSale {
   transactionKey: number;
   portfolioKey: number;
@@ -20,7 +28,8 @@ export interface PortfolioTaxSale {
 export interface PortfolioTaxReviewFile {
   format: 'wondermoney-portfolio-tax-review';
   version: 1;
-  year: number;
+  /** The year of every sale in the file. */
+  year: PortfolioTaxYear;
   reportCurrency: string;
   sales: PortfolioTaxSale[];
 }
@@ -59,10 +68,7 @@ const currency = (value: unknown) =>
   typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 
 /** Reject untrusted files before any of their contents become calculator input. */
-export function parsePortfolioTaxReview(
-  json: string,
-  incomeYear = 2026,
-): PortfolioTaxReviewFile {
+export function parsePortfolioTaxReview(json: string): PortfolioTaxReviewFile {
   const fail = (): never => {
     throw new Error('Invalid portfolio tax review file');
   };
@@ -72,13 +78,14 @@ export function parsePortfolioTaxReview(
     !record(value) ||
     value.format !== 'wondermoney-portfolio-tax-review' ||
     value.version !== 1 ||
-    value.year !== incomeYear ||
+    !isPortfolioTaxYear(value.year) ||
     !currency(value.reportCurrency) ||
     !Array.isArray(value.sales) ||
     value.sales.length === 0 ||
     value.sales.length > PORTFOLIO_TAX_MAX_SALES
   )
     return fail();
+  const incomeYear = value.year;
   const keys = new Set<number>();
   const sales = value.sales.map((sale: unknown): PortfolioTaxSale => {
     if (

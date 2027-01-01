@@ -58,6 +58,16 @@ export const API_ERROR_CODE = {
   ASSISTANT_PROPOSAL_FAILED: "assistant_proposal_failed",
   /** Deciding a proposal that was already decided the other way (409). */
   ASSISTANT_PROPOSAL_NOT_PENDING: "assistant_proposal_not_pending",
+  /** A budget adjustment that takes out more than the category has left (400). */
+  BUDGET_ADJUSTMENT_OVER_LEFT: "budget_adjustment_over_left",
+  /** Taking out of a category whose spending or carry could not be converted (409). */
+  BUDGET_ADJUSTMENT_LEFT_UNKNOWN: "budget_adjustment_left_unknown",
+  /** Turning rollover off for months with an adjustment (409): ask, then send `removeAdjustments`. */
+  BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED: "budget_adjustment_removal_unconfirmed",
+  /** Paying for a transaction from a goal in a currency the transaction has no amount in (400). */
+  GOAL_CURRENCY_NOT_PAYABLE: "goal_currency_not_payable",
+  /** Paying more from a goal than is left of the transaction (400); see `getApiAmountLimit`. */
+  GOAL_FUNDING_EXCEEDS_TRANSACTION: "goal_funding_exceeds_transaction",
   BAD_REQUEST: "bad_request",
   BANK_CREDENTIAL_INVALID: "bank_credential_invalid",
   /** Enable Banking does not know this application ID with the generated or pasted key (400). */
@@ -191,6 +201,18 @@ export const API_ERROR_CODE = {
   TRANSACTION_DATE_TOO_FAR: "transaction_date_too_far",
   /** A date still to come, on a transaction the bank sent (400). */
   TRANSACTION_DATE_IN_FUTURE: "transaction_date_in_future",
+  /** Undoing, redirecting or deleting a transfer whose other side was added with it (409): ask to keep or delete that entry. */
+  TRANSFER_DECISION_REQUIRED: "transfer_decision_required",
+  /** Adding the other side of a transfer: several transactions, or a hidden one, could be it (409). */
+  TRANSFER_MATCH_REVIEW: "transfer_match_review",
+  /** Adding the other side of a transfer that has one (409). */
+  TRANSFER_ALREADY_LINKED: "transfer_already_linked",
+  /** Adding the other side of a transfer to an account that is closed or connected to a bank (400). */
+  TRANSFER_DESTINATION_NOT_MANUAL: "transfer_destination_not_manual",
+  /** Where a transfer went is gone, or not the caller's to see (404). */
+  TRANSFER_DESTINATION_NOT_FOUND: "transfer_destination_not_found",
+  /** The household's transfers are being matched (409): trying again in a moment works. */
+  TRANSFER_MATCHING_BUSY: "transfer_matching_busy",
   /** Matching an entry with a bank transaction linked elsewhere (409); `details.links` says to what. */
   TRANSACTION_MATCH_LINKED: "transaction_match_linked",
   /** The transaction is still pending at the bank, and an installment is only paid by a posted one (409). */
@@ -201,7 +223,15 @@ export const API_ERROR_CODE = {
   TRANSACTION_MATCH_NOT_POSSIBLE: "transaction_match_not_possible",
   /** A bulk change whose filter matches more than 5,000 transactions (400). */
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
-  /** A loan repayment already splits principal from interest, so it cannot be split (409). */
+  /** An amount above the one the transaction had before any edit (400); see {@link getApiAmountLimit}. */
+  TRANSACTION_AMOUNT_ABOVE_ORIGINAL: "transaction_amount_above_original",
+  /** An amount in a currency the transaction does not take (400): it was converted, or matched, since it was loaded. */
+  TRANSACTION_CURRENCY_MISMATCH: "transaction_currency_mismatch",
+  /** A date the transaction does not take, or no bank's date to go back to (400): it changed since it was loaded. */
+  TRANSACTION_DATE_NOT_EDITABLE: "transaction_date_not_editable",
+  /** What the account was charged, while a refund, loan or group counts on the amount in the row's currency (409). */
+  TRANSACTION_LINKED_IN_OWN_CURRENCY: "transaction_linked_in_own_currency",
+  /** The transaction pays a loan: it cannot be split (409), nor take an amount or date the repayment does not fit (409 or 400). */
   TRANSACTION_HAS_LOAN_REPAYMENT: "transaction_has_loan_repayment",
   /** Changing the repayments, adjustments or rates of a closed or paid-off loan (409); reopen it first. */
   LOAN_CLOSED: "loan_closed",
@@ -209,6 +239,10 @@ export const API_ERROR_CODE = {
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: "loan_repayment_exceeds_transaction",
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
   LOAN_REPAYMENT_NOT_OUTFLOW: "loan_repayment_not_outflow",
+  /** Adding or moving a loan's rate change to a date that already has one (409). */
+  LOAN_RATE_DATE_TAKEN: "loan_rate_date_taken",
+  /** Changing a loan's starting balance, its date or an adjustment, where the balance would fall below zero on some date (400). */
+  LOAN_BALANCE_BELOW_ZERO: "loan_balance_below_zero",
   /** The loan lacks the principal, rate or term a contract schedule needs (422). */
   LOAN_SCHEDULE_UNAVAILABLE: "loan_schedule_unavailable",
   /** The loan lacks the principal, rate or term a payoff projection needs (422). */
@@ -226,7 +260,7 @@ export const API_ERROR_CODE = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 
-interface ApiErrorResponse {
+export interface ApiErrorResponse {
   response?: {
     status?: unknown;
     data?: {
@@ -242,6 +276,22 @@ export function isAnswerLost(error: unknown): boolean {
   const status = (error as ApiErrorResponse | undefined)?.response?.status;
 
   return typeof status !== "number" || status >= 500;
+}
+
+/**
+ * Adding something whose answer was lost, so adding it again could add it twice
+ * (`useAdditiveMutation`). `cause` is the error it failed with. `SaveUnconfirmedNotifier` says it
+ * once for every form, which then shows no error of its own.
+ */
+export class SaveUnconfirmedError extends Error {
+  constructor(cause?: unknown) {
+    super("The save could not be confirmed", { cause });
+    this.name = "SaveUnconfirmedError";
+  }
+}
+
+export function isSaveUnconfirmedError(error: unknown): boolean {
+  return error instanceof SaveUnconfirmedError;
 }
 
 export function getApiErrorMessage(error: unknown): string | undefined {
@@ -264,6 +314,19 @@ export function getApiErrorCode(error: unknown): string | undefined {
   const code = (error as ApiErrorResponse | undefined)?.response?.data?.code;
 
   return typeof code === "string" && code.length > 0 ? code : undefined;
+}
+
+/** The most an amount can be (`details.max` in `details.currency`), or `null` when the error names none. */
+export function getApiAmountLimit(
+  error: unknown,
+): { amount: number; currency: string } | null {
+  const details = (error as ApiErrorResponse | undefined)?.response?.data
+    ?.details as { currency?: unknown; max?: unknown } | undefined;
+  const amount = Number(details?.max);
+  const currency = details?.currency;
+  return Number.isFinite(amount) && typeof currency === "string"
+    ? { amount, currency }
+    : null;
 }
 
 function hasCode(error: unknown, code: ApiErrorCode): boolean {
@@ -428,6 +491,16 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
 /** A change to a closed or paid-off loan, from a page that read it while it was active. */
 export function isLoanClosedError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.LOAN_CLOSED);
+}
+
+/** A rate change on a date that already has one. */
+export function isLoanRateDateTakenError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_RATE_DATE_TAKEN);
+}
+
+/** A change to an adjustment or to the starting balance that would leave the loan's balance below zero on some date. */
+export function isLoanBalanceBelowZeroError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_BALANCE_BELOW_ZERO);
 }
 
 /** The scanned receipt was already saved, by a request whose answer never arrived. */

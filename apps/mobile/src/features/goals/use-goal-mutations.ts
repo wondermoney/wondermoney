@@ -1,8 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
   createGoalAccountLinkEndpoint,
@@ -28,6 +31,7 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
   return 'general'
@@ -37,13 +41,15 @@ type GoalMutation =
   | { kind: 'metadata'; goalId: number; value: GoalMetadataWrite }
   | { kind: 'link'; goalId: number; accountId: number }
   | { kind: 'unlink'; goalId: number; accountId: number }
-  | { kind: 'assign' | 'move-out'; goalId: number; amount: number }
+  | { kind: 'assign' | 'move-out'; goalId: number; amount: number; currency?: string; note?: string }
   | { kind: 'archive' | 'restore'; goalId: number }
 
 export function useGoalMutations() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useGoalMutations requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const takesCurrency = useConfirmedFeature((features) => features.goalAmountCurrency)
+  const takesNote = useConfirmedFeature((features) => features.goalMoneyNotes)
   const goalLocks = useRef(new Map<number, symbol>())
   const unknownGoals = useRef(new Set<number>())
   const [, setLockVersion] = useState(0)
@@ -70,12 +76,14 @@ export function useGoalMutations() {
           queryClient.invalidateQueries({ queryKey: goalDetailKey(runtime.epochId, mutation.goalId), exact: true }),
           queryClient.invalidateQueries({ queryKey: goalActivityKey(runtime.epochId, mutation.goalId), exact: true }),
           queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true }),
+          // One budget takes what goals need off its Left to plan.
+          queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) }),
         ])
       }
       try {
         if (mutation.kind === 'metadata') {
           const body = goalMetadataWriteSchema.parse(mutation.value)
-          return await runtime.apiClient.write(createGoalMetadataEndpoint(mutation.goalId), { body, commit })
+          return await runtime.apiClient.write(createGoalMetadataEndpoint(mutation.goalId), { body: body.currentBalance === undefined ? body : { ...body, timezone: deviceTimeZone() }, commit })
         }
         if (mutation.kind === 'link') {
           return await runtime.apiClient.write(createGoalAccountLinkEndpoint(mutation.goalId, mutation.accountId), {
@@ -94,13 +102,17 @@ export function useGoalMutations() {
         }
         // TS does not retain this narrowing to the last remaining union member across the
         // preceding early-return branches once `mutation` is also captured by `commit` above.
-        const reserveMutation = mutation as { kind: 'assign' | 'move-out'; goalId: number; amount: number }
-        const body = goalReserveWriteSchema.parse({ amount: reserveMutation.amount })
+        const reserveMutation = mutation as { kind: 'assign' | 'move-out'; goalId: number; amount: number; currency?: string; note?: string }
+        const body = goalReserveWriteSchema.parse({
+          amount: reserveMutation.amount,
+          ...(takesCurrency && reserveMutation.currency ? { currency: reserveMutation.currency } : {}),
+          ...(reserveMutation.note ? { note: reserveMutation.note } : {}),
+        })
         const endpoint = reserveMutation.kind === 'assign' ? createGoalAssignEndpoint(reserveMutation.goalId) : createGoalMoveOutEndpoint(reserveMutation.goalId)
         return await runtime.apiClient.write(endpoint, { body, commit })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
-        if (error instanceof ApiError && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
+        if (error instanceof ApiError && !isUnsentWrite(error) && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
           unknownGoals.current.add(mutation.goalId)
           setLockVersion((version) => version + 1)
         }
@@ -118,5 +130,5 @@ export function useGoalMutations() {
     },
   })
 
-  return { ...mutation, clearGoalUnknown, isGoalPending, isGoalUnknown, isGoalWriteBlocked }
+  return { ...mutation, clearGoalUnknown, isGoalPending, isGoalUnknown, isGoalWriteBlocked, takesNote }
 }

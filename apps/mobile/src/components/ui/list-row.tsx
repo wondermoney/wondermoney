@@ -1,16 +1,24 @@
 import { Children, useState } from 'react'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
+import { useFigureRow } from '@/components/ui/figure-row'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { useLargeText } from '@/components/ui/use-large-text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 export type ListRowProps = {
-  /** The line the row is scanned by. Foreground 14/500 (web `text-sm font-medium`). */
+  /** What the row is scanned by, wrapping to a second line beside a long figure. Foreground 14/500 (web `text-sm font-medium`). */
   title: string
+  /** Shows a long title whole, on as many lines as it takes: the name is how the person tells rows apart. */
+  fullTitle?: boolean
+  /** Puts the figure under a title whose longest word has no room beside it, at the normal text size too. */
+  wholeWords?: boolean
   /** Muted 12px lines beneath the title ("Caixa Conta Extracto · Nov 3, 2026"). `null`/`undefined` entries are dropped. */
   meta?: (string | null | undefined)[]
+  /** Wraps a long meta line instead of cutting it: for one that holds a figure. */
+  wrapMeta?: boolean
   /** Right-aligned figure on the title line — usually `<Amount size="amount">`. */
   figure?: React.ReactNode
   /** A second, smaller right-aligned line under the figure ("≈ €828.00", "Remaining"). */
@@ -50,10 +58,14 @@ export type ListRowProps = {
  * (`AccountTransactionsTable` `MobileTransactionsList`): name and figure on
  * the first line, the "…" menu at the end, muted meta lines beneath, `py-3`,
  * hairline between rows. The row restructures on a phone; it never shrinks.
+ * With large text a figure goes under the name when both don't fit (`useFigureRow`).
  */
 export function ListRow({
   title,
+  fullTitle = false,
+  wholeWords = false,
   meta,
+  wrapMeta = false,
   figure,
   figureMeta,
   badge,
@@ -74,28 +86,32 @@ export function ListRow({
   const palette = usePalette()
   const [pressed, setPressed] = useState(false)
   const lines = (meta ?? []).filter((line): line is string => Boolean(line))
+  const titleLine = useFigureRow(title, 'metaStrong', 0, wholeWords)
+  const metaLine = useFigureRow(lines.join(' '), 'label')
+  // A meta line often ends in a date or a figure, which large text would cut.
+  const wrapLines = useLargeText() || wrapMeta
 
   const content = (
     <>
-      <View style={styles.titleRow}>
-        <View style={styles.titleGroup}>
-          <Text numberOfLines={1} style={styles.title} variant="metaStrong">
+      <View style={[styles.titleRow, titleLine.row]}>
+        <View style={[styles.titleGroup, titleLine.name]}>
+          <Text numberOfLines={fullTitle ? undefined : 2} style={styles.title} variant="metaStrong">
             {title}
           </Text>
           {badge}
         </View>
-        {figure ? <View style={styles.figure}>{figure}</View> : null}
+        {figure ? <View style={[styles.figure, titleLine.figure]}>{figure}</View> : null}
       </View>
       {lines.length > 0 || figureMeta ? (
-        <View style={[styles.metaRow, comfortable && styles.comfortable]}>
-          <View style={styles.metaLines}>
+        <View style={[styles.metaRow, comfortable && styles.comfortable, metaLine.row]}>
+          <View style={[styles.metaLines, metaLine.name]}>
             {lines.map((line, index) => (
-              <Text key={index} numberOfLines={1} tone="muted" variant="label">
+              <Text key={index} numberOfLines={wrapLines ? undefined : 1} tone="muted" variant="label">
                 {line}
               </Text>
             ))}
           </View>
-          {figureMeta ? <View style={styles.figure}>{figureMeta}</View> : null}
+          {figureMeta ? <View style={[styles.figure, metaLine.figure]}>{figureMeta}</View> : null}
         </View>
       ) : null}
       {children}
@@ -238,7 +254,7 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[3],
   },
   leading: { justifyContent: 'center', alignSelf: 'center', paddingVertical: themeTokens.spacing[3] },
-  // `minWidth: 0` lets the title truncate instead of pushing the figure off
+  // `minWidth: 0` lets the title wrap instead of pushing the figure off
   // the right edge — the flex default of `auto` would size to the content.
   // The row's padding lives here so the pressable itself is the 44pt target.
   // A row with one line sits level with its mark.
@@ -246,11 +262,12 @@ const styles = StyleSheet.create({
   summaryTarget: { justifyContent: 'center', minHeight: themeTokens.touchTarget.minimum },
   comfortable: { marginTop: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flex: 1, minWidth: 0 },
+  // A badge that does not fit beside the name goes under it: squeezed, the name breaks inside a word.
+  titleGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1] },
   title: { flexShrink: 1 },
-  figure: { alignItems: 'flex-end', flexShrink: 0 },
+  figure: { alignItems: 'flex-end' },
   metaRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  metaLines: { flex: 1, minWidth: 0, gap: 2 },
+  metaLines: { gap: 2 },
   more: {
     width: 32,
     height: 32,

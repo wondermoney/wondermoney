@@ -11,6 +11,8 @@ import type { ExpenseGroup } from "@/lib/api/expense-group/types";
 
 import enCommon from "../../messages/en/common.json";
 import enExpenseGroups from "../../messages/en/expense-groups.json";
+import ptCommon from "../../messages/pt/common.json";
+import ptExpenseGroups from "../../messages/pt/expense-groups.json";
 import { EditExpenseGroupForm } from "./EditExpenseGroupForm";
 
 const apiMock = vi.hoisted(() => ({
@@ -42,6 +44,7 @@ beforeEach(() => {
           currencies: [
             { currencyKey: 1, code: "EUR", description: "Euro" },
             { currencyKey: 2, code: "USD", description: "US dollar" },
+            { currencyKey: 3, code: "PLN", description: "Polish złoty" },
           ],
         },
       };
@@ -50,15 +53,19 @@ beforeEach(() => {
   });
 });
 
-function renderForm() {
+function renderForm(locale: "en" | "pt" = "en") {
   const onDone = vi.fn();
   const onCancel = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const form = (group: ExpenseGroup) => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider
-        locale="en"
-        messages={{ ...enCommon, ...enExpenseGroups }}
+        locale={locale}
+        messages={
+          locale === "pt"
+            ? { ...ptCommon, ...ptExpenseGroups }
+            : { ...enCommon, ...enExpenseGroups }
+        }
       >
         <EditExpenseGroupForm
           group={group}
@@ -91,7 +98,7 @@ const pickCurrency = async (
   code: string,
 ) => {
   await user.click(currencyField());
-  await user.click(await screen.findByRole("option", { name: code }));
+  await user.click(await screen.findByRole("option", { name: new RegExp(`^${code} `) }));
 };
 const save = () => screen.getByRole("button", { name: "Save" });
 
@@ -209,4 +216,22 @@ test("a refusal this client has no words for falls back to a plain one", async (
 
   const alert = await screen.findByRole("alert");
   assert.equal(alert.textContent, "This could not be saved. Try again.");
+});
+
+test("names the currencies in the reader's language, and finds one by code, that name or the English one", async () => {
+  const user = userEvent.setup();
+  renderForm("pt");
+
+  await user.click(screen.getByRole("combobox", { name: "Moeda" }));
+  const found = () =>
+    screen.getAllByRole("option").map((option) => option.textContent);
+  await waitFor(() =>
+    assert.deepEqual(found(), ["EUR (Euro)", "USD (Dólar dos Estados Unidos)", "PLN (Zloti polaco)"]),
+  );
+  const search = screen.getByPlaceholderText("Procurar");
+  for (const typed of ["pln", "zloti", "polish", "zloty"]) {
+    await user.clear(search);
+    await user.type(search, typed);
+    await waitFor(() => assert.deepEqual(found(), ["PLN (Zloti polaco)"], typed));
+  }
 });

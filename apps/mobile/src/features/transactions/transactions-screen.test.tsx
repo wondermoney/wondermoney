@@ -1,8 +1,10 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
+import { useState } from 'react'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import * as analytics from '@/lib/telemetry/analytics'
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { localCalendarDay } from '@/lib/dates/transaction-date'
 import { inTimeZone } from '@/test/time-zone'
@@ -56,6 +58,12 @@ async function choose(view: View, field: string, option: string) {
   await fireEvent.press(view.getByRole('radio', { name: option }))
 }
 
+/** A field that takes several values opens a list of checkboxes under itself. */
+async function expand(view: View, field: string) {
+  await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
+}
+
+const loadedCategories = { status: 'loaded' as const, categories: [{ id: 7, name: 'Groceries', system: true, color: '#DDEEFF', glyph: '◇', countsAsSpending: true, children: [{ id: 8, name: 'Cafes', system: true, color: null, glyph: '□', countsAsSpending: true, children: [] }] }] }
 
 const renderLoaded = async (transactions = [transactionFixture], filters: React.ComponentProps<typeof TransactionsScreen>['filters'] = {}, extra: Partial<React.ComponentProps<typeof TransactionsScreen>> = {}, language = 'en') => {
   const i18n = await initMobileI18n(language)
@@ -65,13 +73,21 @@ const renderLoaded = async (transactions = [transactionFixture], filters: React.
   const assignCategory = jest.fn().mockResolvedValue('success')
   const setHidden = jest.fn().mockResolvedValue('success')
   const editAmount = jest.fn().mockResolvedValue('success')
-  const categories = { status: 'loaded' as const, categories: [{ id: 7, name: 'Groceries', system: true, color: '#DDEEFF', glyph: '◇', countsAsSpending: true, children: [{ id: 8, name: 'Cafes', system: true, color: null, glyph: '□', countsAsSpending: true, children: [] }] }] }
+  const categories = loadedCategories
   const screen = (pending = false) => <I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions }), refreshing: false }} filters={filters} categories={categories} pending={pending} onBack={jest.fn()} onFiltersChange={changeFilters} onRefresh={jest.fn()} onMarkReviewed={mark} onBulkReview={bulkReview} onAssignCategory={assignCategory} onSetHidden={setHidden} onEditAmount={editAmount} {...extra} /></I18nextProvider>
   const view = await render(screen())
   return { view, mark, bulkReview, assignCategory, setHidden, editAmount, changeFilters, i18n, screen }
 }
 
 describe('TransactionsScreen', () => {
+  it('keeps its date range when the transactions arrive after the page', async () => {
+    const i18n = await initMobileI18n('en')
+    const page = (state: React.ComponentProps<typeof TransactionsScreen>['state']) => <I18nextProvider i18n={i18n}><TransactionsScreen state={state} filters={{}} categories={loadedCategories} pending={false} onBack={jest.fn()} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} onBulkReview={jest.fn()} /></I18nextProvider>
+    const view = await render(page({ status: 'loading' }))
+    await view.rerender(page({ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }))
+    expect(view.getByRole('button', { name: /^Date range,/ })).toBeOnTheScreen()
+  })
+
   it('shows localized scan information and progressively discloses read-only detail', async () => {
     const { view, mark } = await renderLoaded()
     expect(view.getByText('Corner shop')).toBeOnTheScreen()
@@ -319,6 +335,17 @@ describe('TransactionsScreen', () => {
     expect(view.queryByTestId('first-transactions-add')).not.toBeOnTheScreen()
     expect(view.getByRole('button', { name: /^Date range,/ })).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Clear filters' })).not.toBeOnTheScreen()
+  })
+
+  it('clears everything a report limited the list to along with the filters, leaving only the dates it shows', async () => {
+    const dates = { fromDate: '2026-11-01T00:00:00.000Z', toDate: '2026-11-30T23:59:59.999Z', timeZone: 'Europe/Lisbon', limit: 100 as const }
+    const fromReport = { ...dates, categoryIds: [7], merchantIds: [12], memberCurrency: 'USD', statuses: ['BOOKED' as const], direction: 'out' as const, excludeNonSpending: true, excludeTransfers: true }
+    const reportSource = { report: 'spending-by-category' as const, asCounted: true, totalAmount: 0, completeness: null, merchants: [] }
+    const { view, changeFilters } = await renderLoaded([], fromReport, { accountCount: 1, hasAnyTransactions: true, reportSource })
+    expect(view.getByTestId('transactions-report')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Back' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Clear filters' }))
+    expect(changeFilters).toHaveBeenCalledWith(dates)
   })
 
   it('with a filter set on a ledger whose only rows are opening balances, keeps the filters rather than the first-run copy, as web does', async () => {
@@ -616,6 +643,52 @@ describe('TransactionsScreen', () => {
 
       await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
       expect(view.queryByText('The selected transactions could not be changed. Try again')).toBeNull()
+    })
+
+    const refuse = async (result: unknown, transaction: object = {}, props: object = {}) => {
+      const { view } = await renderLoaded([{ ...transactionFixture, ...transaction } as typeof transactionFixture], {}, { onEditAmount: jest.fn().mockResolvedValue(result), ...props })
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '45')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      return view
+    }
+    const repays = { loanKey: 7, loanKeys: [7], loanName: 'Car', principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
+
+    it('keeps the editor and what was typed when a question about the edit is cancelled', async () => {
+      const view = await refuse('dismissed')
+      expect(view.getByLabelText('Transaction amount')).toHaveDisplayValue('45')
+      expect(view.getByRole('button', { name: 'Save amount' })).toBeEnabled()
+      expect(view.queryByText(/reviewResult|could not be changed|cancelled/)).toBeNull()
+    })
+
+    it('names the most an amount can be', async () => {
+      const view = await refuse({ max: 42.5, currency: 'EUR' })
+      expect(view.getByText('The amount can be €42.50 at most, the original amount.')).toBeOnTheScreen()
+    })
+
+    it('never rounds the most an amount can be up to one that is refused again', async () => {
+      const view = await refuse({ max: 12.345, currency: 'EUR' })
+      expect(view.getByText('The amount can be €12.34 at most, the original amount.')).toBeOnTheScreen()
+    })
+
+    it.each([
+      [[7], 'Open loan', /^This transaction pays a loan, .* Change the repayment in the loan first\.$/],
+      [[7, 7], 'Open loan', /^This transaction pays a loan, /],
+      // The other one may be another member's, and the one that refused.
+      [[7, 8], 'Open loans', /^This transaction pays several loans, .* If one is another member’s, only they can change it\.$/],
+    ])('sends a refused edit of a repayment to the loans %p', async (loanKeys, name, reason) => {
+      const onOpenLoan = jest.fn()
+      const view = await refuse('loan-repayment', { loanRepayment: { ...repays, loanKeys } }, { onOpenLoan })
+      expect(view.getByText(reason)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name }))
+      expect(onOpenLoan).toHaveBeenCalledWith([...new Set(loanKeys)])
+    })
+
+    it('offers no loan the reader cannot open', async () => {
+      const view = await refuse('loan-repayment', { loanRepayment: { ...repays, loanNameHidden: true } }, { onOpenLoan: jest.fn() })
+      expect(view.getByText(/^This transaction pays another member’s loan, /)).toBeOnTheScreen()
+      expect(view.queryByRole('button', { name: 'Open loan' })).toBeNull()
     })
 
     it('says a refused review on the row it was asked for, open or not', async () => {
@@ -932,15 +1005,77 @@ describe('TransactionsScreen', () => {
     // Sent once typing pauses, not on every key.
     expect(changeFilters).not.toHaveBeenCalled()
     await waitFor(() => expect(changeFilters).toHaveBeenCalledWith({ merchantSearch: 'book' }))
-    await choose(view, 'Account', 'Savings')
+    await expand(view, 'Account')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ accountIds: [8] })
     // A main category brings its subcategories with it.
-    await choose(view, 'Category', 'Groceries')
+    await expand(view, 'Category')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Groceries' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ categoryIds: [7, 8] })
-    await choose(view, 'Category', 'Groceries › Cafes')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Groceries › Cafes' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ categoryIds: [8] })
-    await choose(view, 'Type', 'credit')
-    expect(changeFilters).toHaveBeenLastCalledWith({ transactionTypes: ['credit'] })
+    await expand(view, 'Type')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Card payment' }))
+    expect(changeFilters).toHaveBeenLastCalledWith({ transactionTypes: ['card_payment'] })
+  })
+  it('takes several accounts, categories and types, keeping the open list open between choices', async () => {
+    const i18n = await initMobileI18n('en')
+    const changed = jest.fn()
+    function Ledger() {
+      const [filters, setFilters] = useState<TransactionFilters>({})
+      return (
+        <TransactionsScreen
+          accountChoices={[{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }, { id: 9, name: null }]}
+          categories={loadedCategories}
+          filters={filters}
+          onBack={jest.fn()}
+          onFiltersChange={(next) => { changed(next); setFilters(next) }}
+          onMarkReviewed={jest.fn()}
+          onRefresh={jest.fn()}
+          state={{ status: 'loaded', refreshing: false, transactions: mapTransactions({ transactions: [transactionFixture] }) }}
+          typeChoices={['CARD_PAYMENT', 'DEPOSIT', 'FEE']}
+        />
+      )
+    }
+    const view = await render(<I18nextProvider i18n={i18n}><Ledger /></I18nextProvider>)
+    await openFilters(view)
+
+    await expand(view, 'Account')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Daily account' }))
+    expect(view.getByRole('button', { name: 'Account, Daily account' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8] })
+    expect(view.getByRole('checkbox', { name: 'Savings' })).toBeChecked()
+
+    await expand(view, 'Type')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Card payment' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Fee' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8], transactionTypes: ['CARD_PAYMENT', 'FEE'] })
+
+    await expand(view, 'Category')
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Groceries' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8], transactionTypes: ['CARD_PAYMENT', 'FEE'], categoryIds: [7, 8] })
+    // One name: the subcategories came with it.
+    expect(view.getByRole('button', { name: 'Category, Groceries' })).toBeOnTheScreen()
+
+    // "All categories" goes back to no choice; so does taking the last value away.
+    await fireEvent.press(view.getByRole('button', { name: 'All categories' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: [7, 8], transactionTypes: ['CARD_PAYMENT', 'FEE'], categoryIds: undefined })
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Daily account' }))
+    expect(changed).toHaveBeenLastCalledWith({ accountIds: undefined, transactionTypes: ['CARD_PAYMENT', 'FEE'], categoryIds: undefined })
+    expect(view.getByRole('button', { name: 'Account, All accounts' })).toBeOnTheScreen()
+  })
+  it('replaces the merchant in the field when the search changes from outside', async () => {
+    const i18n = await initMobileI18n('en')
+    const screen = (filters: TransactionFilters) => <I18nextProvider i18n={i18n}><TransactionsScreen filters={filters} onBack={jest.fn()} onFiltersChange={jest.fn()} onMarkReviewed={jest.fn()} onRefresh={jest.fn()} state={{ status: 'loaded', refreshing: false, transactions: [] }} /></I18nextProvider>
+    const view = await render(screen({ merchantSearch: 'book' }))
+    await openFilters(view)
+    expect(view.getByLabelText('Merchant').props.value).toBe('book')
+    await view.rerender(screen({}))
+    expect(view.getByLabelText('Merchant').props.value).toBe('')
+    await view.rerender(screen({ merchantSearch: 'bakery' }))
+    expect(view.getByLabelText('Merchant').props.value).toBe('bakery')
   })
   it('offers every category, account and type, not only those on the loaded rows', async () => {
     const { view } = await renderLoaded([transactionFixture], {}, {
@@ -948,8 +1083,8 @@ describe('TransactionsScreen', () => {
       typeChoices: ['card_payment', 'credit'],
     })
     await openFilters(view)
-    await fireEvent.press(view.getByRole('button', { name: /^Account,/ }))
-    expect(view.getByRole('radio', { name: 'Savings' })).toBeOnTheScreen()
+    await expand(view, 'Account')
+    expect(view.getByRole('checkbox', { name: 'Savings' })).toBeOnTheScreen()
   })
   it('counts the loaded transactions in plain words', async () => {
     const rows = Array.from({ length: 99 }, (_, index) => ({ ...transactionFixture, transactionKey: index + 1, description: `Row ${index}`, transactionMerchantKey: undefined }))
@@ -1159,6 +1294,127 @@ describe('TransactionsScreen', () => {
   describe('transfers', () => {
     const outgoing = { ...transactionFixture, appuserSettlementAmount: -50, settlementAmount: -50, transactionTypeKey: { name: 'PAYMENT' } }
     const destinations = { accounts: [{ key: 7, name: 'Daily account' }, { key: 8, name: 'Savings pot' }], portfolios: [{ key: 3, name: 'ETFs' }], goals: [] }
+
+    it('offers to add an incoming transaction and waits for the received amount before saving', async () => {
+      const setTransfer = jest.fn().mockResolvedValue('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: null, differentCurrency: true })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Savings pot' }))
+      expect(preview).toHaveBeenCalledWith(41, 8)
+      expect(setTransfer).not.toHaveBeenCalled()
+      expect(view.getByRole('switch', { name: 'Add the incoming transaction' })).toBeChecked()
+      expect(view.getByRole('button', { name: 'Continue' })).toBeDisabled()
+      await fireEvent.changeText(view.getByLabelText('Amount received (USD)'), '65.25')
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 }, incoming: { amount: 65.25 } })
+    })
+
+    it('titles a transfer with no description in the list and its menu', async () => {
+      const { view } = await renderLoaded([{ ...transactionFixture, description: null, transactionMerchantKey: null, transactionTypeKey: { name: 'TRANSFER_IN' } }], {}, { onSetTransfer: jest.fn(), transferDestinations: destinations })
+      expect(view.getByRole('button', { name: /^Incoming transfer,/ })).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Incoming transfer' }))
+      expect(view.getByRole('menuitem', { name: 'Not a transfer' })).toBeOnTheScreen()
+    })
+
+    it('offers the incoming side again for a new destination, and keeps the typed amount when the question about the old one is cancelled', async () => {
+      const setTransfer = jest.fn().mockResolvedValueOnce('dismissed').mockResolvedValue('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: 50, differentCurrency: true })
+      const sent = { ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: { key: 8, name: 'Savings pot', type: 'account' as const } }
+      const { view } = await renderLoaded([sent], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: { ...destinations, accounts: [...destinations.accounts, { key: 9, name: 'Holidays' }] } })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Where it went' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Holidays' }))
+      expect(preview).toHaveBeenCalledWith(41, 9)
+      await fireEvent.changeText(view.getByLabelText('Amount received (USD)'), '65.25')
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      const request = { transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: { amount: 65.25 } }
+      expect(setTransfer.mock.calls).toEqual([[request]])
+      expect(view.getByLabelText('Amount received (USD)').props.value).toBe('65.25')
+      expect(view.queryByText(/reviewResult|cancelled/)).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer.mock.calls).toEqual([[request], [request]])
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+    })
+
+    it.each(['Not specified', 'Holidays'])('goes back to the destinations when the question is cancelled after choosing %s, which needs no sheet of its own', async (choice) => {
+      const sent = { ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: { key: 8, name: 'Savings pot', type: 'account' as const } }
+      const { view } = await renderLoaded([sent], {}, { onSetTransfer: jest.fn().mockResolvedValue('dismissed'), onPreviewTransfer: jest.fn().mockResolvedValue({ kind: 'unavailable' }), transferDestinations: { ...destinations, accounts: [...destinations.accounts, { key: 9, name: 'Holidays' }] } })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Where it went' }))
+      await fireEvent.press(view.getByRole('radio', { name: choice }))
+      expect(await view.findByRole('radio', { name: 'Savings pot' })).toBeChecked()
+    })
+
+    it('opens no sheet when the question about undoing a transfer is cancelled', async () => {
+      const { view } = await renderLoaded([{ ...outgoing, transactionTypeKey: { name: 'TRANSFER_OUT' } }], {}, { onSetTransfer: jest.fn().mockResolvedValue('dismissed'), transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Not a transfer' }))
+      expect(view.queryByTestId('transfer-destination-sheet')).not.toBeOnTheScreen()
+    })
+
+    it('says before saving that a deposit there needs a look, and still marks the transfer', async () => {
+      const setTransfer = jest.fn().mockResolvedValue('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'review' })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Savings pot' }))
+      expect(view.getByText(/Income category.*reimbursement.*add the incoming transaction yourself/)).toBeOnTheScreen()
+      expect(view.queryByRole('switch', { name: 'Add the incoming transaction' })).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 } })
+    })
+
+    const chooseSavingsPot = async (view: View) => {
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      await fireEvent.press(view.getByRole('radio', { name: 'Savings pot' }))
+    }
+
+    it.each([
+      ['transfer-linked', /already linked to an incoming transaction.*Save without adding one/],
+      ['destination-not-manual', /closed or connected to a bank.*Choose another account/],
+      ['destination-not-found', /no longer available. Choose another one/],
+    ] as const)('says in the sheet why a destination was refused (%s), and keeps the amount typed', async (result, reason) => {
+      const setTransfer = jest.fn().mockResolvedValueOnce(result).mockResolvedValueOnce('success')
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: null, differentCurrency: true })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: preview, transferDestinations: destinations })
+      await chooseSavingsPot(view)
+      await fireEvent.changeText(view.getByLabelText('Amount received (USD)'), '65.25')
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(within(view.getByTestId('transfer-entry-sheet')).getByText(reason)).toBeOnTheScreen()
+      expect(view.getByLabelText('Amount received (USD)')).toHaveDisplayValue('65.25')
+      // Saved without the incoming side, as the reason suggests.
+      await fireEvent(view.getByRole('switch', { name: 'Add the incoming transaction' }), 'valueChange', false)
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(setTransfer).toHaveBeenLastCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'account', key: 8 } })
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      expect(view.queryByText(reason)).not.toBeOnTheScreen()
+    })
+
+    it('closes the sheet with the general message for any other refusal', async () => {
+      const preview = jest.fn().mockResolvedValue({ kind: 'manual', currency: 'USD', amount: 50, differentCurrency: false })
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: jest.fn().mockResolvedValue('error'), onPreviewTransfer: preview, transferDestinations: destinations })
+      await chooseSavingsPot(view)
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(view.queryByRole('button', { name: 'Continue' })).not.toBeOnTheScreen()
+      expect(view.getByText('The selected transactions could not be changed. Try again')).toBeOnTheScreen()
+    })
+
+    it.each([
+      [new ApiError('http', 404, { serverCode: 'transfer_destination_not_found' }), 'This destination is no longer available. Choose another one.'],
+      [new ApiError('http', 500), 'Could not check the destination. Try again.'],
+    ])('says why a chosen destination could not be checked (%s)', async (error, message) => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      const setTransfer = jest.fn()
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: setTransfer, onPreviewTransfer: jest.fn().mockRejectedValue(error), transferDestinations: destinations })
+      await chooseSavingsPot(view)
+      await waitFor(() => expect(alert).toHaveBeenCalledWith(message))
+      expect(setTransfer).not.toHaveBeenCalled()
+      alert.mockRestore()
+    })
 
     it('marks money going out as a transfer to the portfolio it was sent to', async () => {
       const setTransfer = jest.fn().mockResolvedValue('success')

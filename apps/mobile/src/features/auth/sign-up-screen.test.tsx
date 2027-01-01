@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { I18nextProvider } from 'react-i18next'
 import { Alert, Text } from 'react-native'
 
+import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
 import { externalDestinations } from '@/features/more/link-policy'
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -17,8 +18,8 @@ const openBrowserAsync = jest.mocked(WebBrowser.openBrowserAsync)
 // The mock leaves out the module's enums; 'dismiss' is WebBrowserResultType.DISMISS.
 const dismissed = { type: 'dismiss' } as WebBrowser.WebBrowserResult
 
-async function renderScreen(onSubmit = jest.fn()) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(onSubmit = jest.fn(), locale = 'en') {
+  const i18n = await initMobileI18n(locale)
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <SignUpScreen onSubmit={onSubmit} />
@@ -63,6 +64,24 @@ describe('SignUpScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Join now' }))
     expect(onSubmit).not.toHaveBeenCalled()
     expect(view.getByText('Accept the Terms to continue')).toBeOnTheScreen()
+  })
+
+  it("does not ask someone who chose another server to accept wonder.money's terms", async () => {
+    const onSubmit = jest.fn().mockResolvedValue('accepted')
+    const i18n = await initMobileI18n('en')
+    const view = await render(
+      <I18nextProvider i18n={i18n}>
+        <ServerSwitchProvider value={{ apiBaseUrl: 'https://money.example.com', usesDefaultServer: false, switchServer: jest.fn() }}>
+          <SignUpScreen onSubmit={onSubmit} />
+        </ServerSwitchProvider>
+      </I18nextProvider>,
+    )
+    expect(view.queryByLabelText('I agree to the Terms and Privacy Policy')).not.toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Email'), 'a@b.co')
+    await fireEvent.changeText(view.getByLabelText('Password'), 'pw12345678')
+    await fireEvent.changeText(view.getByLabelText('Confirm password'), 'pw12345678')
+    await fireEvent.press(view.getByRole('button', { name: 'Join now' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('a@b.co', 'pw12345678'))
   })
 
   it('rejects a password shorter than 8 characters', async () => {
@@ -194,6 +213,14 @@ describe('SignUpScreen', () => {
       openURL.mockReset().mockResolvedValue(true)
       openBrowserAsync.mockReset().mockResolvedValue(dismissed)
       alert.mockClear()
+    })
+
+    it('identifies the English legal pages in Italian and opens their official URLs', async () => {
+      const { view } = await renderScreen(jest.fn(), 'it')
+      await fireEvent.press(view.getByRole('link', { name: 'Termini (in inglese)' }))
+      expect(openURL).toHaveBeenLastCalledWith('https://docs.wonder.money/about/terms-of-service')
+      await fireEvent.press(view.getByRole('link', { name: "l'Informativa sulla privacy (in inglese)" }))
+      expect(openURL).toHaveBeenLastCalledWith('https://docs.wonder.money/about/privacy-policy')
     })
 
     it.each([

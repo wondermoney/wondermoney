@@ -52,6 +52,16 @@ export function useConfirmedFeature(select: (features: Features) => boolean | un
   return data ? select(data.features) === true : false
 }
 
+/**
+ * True unless the server has said the feature is off, the same rule as the web app's `useFeature`.
+ * For a destination that only comes up empty without the feature: while the description loads, or
+ * when it can't be fetched, it stays.
+ */
+export function useFeature(select: (features: Features) => boolean | undefined): boolean {
+  const { data } = useInstance()
+  return data ? select(data.features) !== false : true
+}
+
 export function useStatementImportLimits() {
   const { data } = useInstance()
   return data?.features.fileStorage ? data.features.statementImport ?? null : null

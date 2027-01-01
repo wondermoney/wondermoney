@@ -358,12 +358,12 @@ const ChartTooltipContent = React.forwardRef<
                                 // privacy mode assumes it is money.
                                 AMOUNT_MASK
                               : typeof item.value === "number"
-                              ? item.value.toLocaleString(locale)
+                              ? new Intl.NumberFormat(locale).format(item.value)
                               : Array.isArray(item.value)
                                 ? item.value
                                     .map((value) =>
                                       typeof value === "number"
-                                        ? value.toLocaleString(locale)
+                                        ? new Intl.NumberFormat(locale).format(value)
                                         : value,
                                     )
                                     .join(", ")

@@ -5,8 +5,23 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, test, vi } from "vitest";
 
-import home from "../../messages/en/home.json";
+import { routing } from "@/i18n/routing";
+
+import type common from "../../messages/en/common.json";
+import type home from "../../messages/en/home.json";
+import type navigation from "../../messages/en/navigation.json";
 import { WeeklyReminder } from "./WeeklyReminder";
+
+// Every locale's messages, one object per file, so a new locale is covered by existing.
+const files = import.meta.glob<Record<string, unknown>>(
+  "../../messages/*/{common,home,navigation}.json",
+  { eager: true, import: "default" },
+);
+const messagesFor = (locale: string) => ({
+  ...files[`../../messages/${locale}/common.json`],
+  ...files[`../../messages/${locale}/home.json`],
+  ...files[`../../messages/${locale}/navigation.json`],
+}) as typeof home & typeof navigation & typeof common;
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock("@/lib/api/api", () => ({ default: { get, put } }));
@@ -19,10 +34,10 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 const initial = { available: true, enabled: true, weeklyEmail: true };
-function mount() {
-  get.mockResolvedValue({ data: initial });
+function mount(locale = "en", state = initial) {
+  get.mockResolvedValue({ data: state });
   render(
-    <NextIntlClientProvider locale="en" messages={home}>
+    <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
       <QueryClientProvider client={new QueryClient()}>
         <WeeklyReminder />
       </QueryClientProvider>
@@ -52,3 +67,18 @@ test("a failed opt-out does not falsely say the phone is off", async () => {
     screen.getByText("Reminders are on for your chosen phone."),
   ).toBeTruthy();
 });
+test.each(routing.locales)(
+  "names the phone's menus as the menus name themselves in %s",
+  async (locale) => {
+    mount(locale, { ...initial, enabled: false });
+    const { navigation, previewFeatures } = messagesFor(locale);
+    const path = [
+      navigation.settings,
+      navigation.appearance,
+      previewFeatures.title,
+    ].join(" → ");
+    expect(
+      await screen.findByText((text) => text.includes(path)),
+    ).toBeTruthy();
+  },
+);

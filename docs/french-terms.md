@@ -67,8 +67,9 @@ end.
 | left over (income minus spending) | reste après dépenses | not "ce qui est resté" |
 | forecast | prévision | |
 | emergency fund | épargne de précaution | (5) |
-| monthly story | bilan du mois | the email and the page |
-| weekly insights | résumé de la semaine | |
+| monthly story | résumé du mois | the email |
+| weekly insights | résumé de la semaine | the email |
+| monthly review, weekly review | bilan mensuel, bilan hebdomadaire | the cards on Reports and Home, and the reminder; "bilan" is only ever one of these |
 | overview | vue d’ensemble | |
 | dashboard | tableau de bord | |
 | alert, notification | alerte, notification | |
@@ -96,7 +97,7 @@ end.
 | asset | actif | |
 | liability | passif | the total; a single one is "une dette" |
 | net worth | patrimoine net | |
-| balance sheet (the section of Home) | actifs et dettes | "bilan" is the monthly story |
+| balance sheet (the section of Home) | actifs et dettes | "bilan" is a monthly or weekly review |
 
 ## Portfolio
 

@@ -3,7 +3,10 @@
  * sold for EUR cash. Manual FIFO lots, not an inventory or an exchange-history importer.
  * Amounts enter/leave in euros; all arithmetic is in integer cents, like investmentTax.ts.
  *
- * CIRS checked 2026-12-02 for 2026 income. Lei 24-D/2022 introduced these rules from
+ * CIRS checked 2026-12-02 for 2026 income, and again on 2027-01-01 for 2027 income: the 2027 budget
+ * (Lei n.º 71-D/2026, art. 92.º) leaves arts. 43, 44, 51 and 72 alone and keeps art. 10(1)(k) and (20) to (24).
+ * The sale date picks the year (art. 10(3)); one balance holds one year's sales only.
+ * Lei 24-D/2022 introduced these rules from
  * 2023-01-01; its art. 220 counts pre-2023 holding time. DL 97/2026 renumbered art. 10:
  * the 365-day exclusion is now (22), previously (19), and the swap rule (23), previously (20).
  * Art. 10(24)'s published cross-references still use the old numbers: jurisdiction exceptions
@@ -17,10 +20,10 @@
  */
 const cirs = "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/";
 export const CRYPTO_TAX = {
-  year: 2026,
+  years: [2026, 2027],
   effectiveFrom: "2026-01-01",
-  effectiveTo: "2026-12-31",
-  reviewed: "2026-12-02",
+  effectiveTo: "2027-12-31",
+  reviewed: "2027-01-01",
   rateBp: 2800,
   maxAmount: 100_000_000,
   sources: {
@@ -29,6 +32,7 @@ export const CRYPTO_TAX = {
     proceeds: `${cirs}irs44.aspx`,
     fees: `${cirs}irs51.aspx`,
     rate: `${cirs}irs72.aspx`,
+    budget2027: "https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855",
     commencement: "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/diplomas_legislativos/Documents/Lei_24_D_2022.pdf",
   },
 } as const;
@@ -65,6 +69,15 @@ export const CRYPTO_TAX_EXAMPLE: CryptoTaxInput = {
   ],
 };
 
+export type CryptoTaxYear = typeof CRYPTO_TAX.years[number];
+const isCryptoTaxYear = (year: number): year is CryptoTaxYear => (CRYPTO_TAX.years as readonly number[]).includes(year);
+
+/** The income year of a balance: the first sale's, when it is a supported one. The other sales must be in it too. */
+export function cryptoIncomeYear(sales: readonly CryptoSale[]): CryptoTaxYear {
+  const year = Number(sales[0]?.disposed.slice(0, 4));
+  return isCryptoTaxYear(year) ? year : CRYPTO_TAX.years[0];
+}
+
 /** Strict ISO calendar dates, avoiding local-time/DST and Date's overflow normalisation. */
 function calendarDay(value: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "2009-01-01") return null;
@@ -75,7 +88,7 @@ function calendarDay(value: string): number | null {
 
 export function computeCryptoTax(input: CryptoTaxInput) {
   const errors: Record<string, string> = {};
-  if (input.year !== CRYPTO_TAX.year) errors.year = "year";
+  if (!isCryptoTaxYear(input.year)) errors.year = "year";
   for (const field of ["resident", "eligibleJurisdictions", "fifoConfirmed"] as const) {
     if (!input[field]) errors[field] = "scope";
   }

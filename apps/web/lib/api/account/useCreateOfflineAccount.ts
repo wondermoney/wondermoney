@@ -1,5 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
@@ -7,7 +8,8 @@ import api from "../api";
 const useCreateOfflineAccount = () => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["accounts"]],
     mutationFn: ({
       name,
       currentBalance,

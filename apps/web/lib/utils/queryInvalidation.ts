@@ -6,7 +6,11 @@ import {
   expenseGroupKeys,
   settlementSuggestionsRootKey,
 } from "@/lib/api/expense-group/keys";
-import { goalDetailsRootKey, goalsQueryKey } from "@/lib/api/goals/keys";
+import {
+  availableToAssignQueryKey,
+  goalDetailsRootKey,
+  goalsQueryKey,
+} from "@/lib/api/goals/keys";
 import { insightsRootKey } from "@/lib/api/insights/keys";
 import { installmentPlansRootKey } from "@/lib/api/installment-plans/keys";
 import { loanDetailsRootKey, loanKeys } from "@/lib/api/loan/keys";
@@ -22,7 +26,7 @@ import { reportsKeys } from "@/lib/api/reports/keys";
  * calling two that overlap.
  */
 
-const TRANSACTION_LIST_KEYS = [
+export const transactionListKeys = [
   ["transactions"],
   ["accounts-transactions"],
   ["accounts-transactions-infinite"],
@@ -32,7 +36,7 @@ const TRANSACTION_LIST_KEYS = [
 /** Resolves once the transaction lists on screen that are being read again have been. */
 export const transactionListsRead = (qc: QueryClient) =>
   Promise.all(
-    TRANSACTION_LIST_KEYS.map((queryKey) =>
+    transactionListKeys.map((queryKey) =>
       // Joins the reads under way instead of starting them over.
       qc.refetchQueries({ queryKey, type: "active" }, { cancelRefetch: false }),
     ),
@@ -60,14 +64,15 @@ const invalidateAccountRows = async (qc: QueryClient) => {
   await Promise.all([
     qc.invalidateQueries({ queryKey: ["account"] }),
     qc.invalidateQueries({ queryKey: ["accounts"] }),
-    // Account balances fund linked goals and determine available cash.
+    // Account balances fund linked goals and determine available cash. What budget categories hold
+    // is read with it, so the spending below leaves that out.
     qc.invalidateQueries({ queryKey: goalsQueryKey }),
     qc.invalidateQueries({ queryKey: goalDetailsRootKey }),
     // New card rows can match installments and change the suggested plans.
     qc.invalidateQueries({ queryKey: installmentPlansRootKey }),
     qc.invalidateQueries({ queryKey: ["categories"] }),
     ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
-    invalidateSpendingTotals(qc),
+    invalidateSpendingAndInsights(qc),
   ]);
 };
 
@@ -224,17 +229,39 @@ const invalidateBudgetQueries = async (qc: QueryClient) => {
   ]);
 };
 
-/** After a budget changes: its own screens, budget versus actual, and the pace Home's insights warn about. */
-export const invalidateBudgets = async (
-  qc: QueryClient,
-  options?: InvalidateBudgetsOptions,
-) => {
+/** The budgets' own screens, budget versus actual, and the pace Home's insights warn about. */
+const invalidateBudgetFigures = async (qc: QueryClient) => {
   await Promise.all([
     invalidateBudgetQueries(qc),
     qc.invalidateQueries({ queryKey: reportsKeys.budgetVsActualRoot }),
     qc.invalidateQueries({ queryKey: insightsRootKey }),
   ]);
+};
+
+/**
+ * After a budget changes: its figures, and what its categories hold, which is read with the money
+ * that can be assigned to goals.
+ */
+export const invalidateBudgets = async (
+  qc: QueryClient,
+  options?: InvalidateBudgetsOptions,
+) => {
+  await Promise.all([
+    invalidateBudgetFigures(qc),
+    qc.invalidateQueries({ queryKey: availableToAssignQueryKey }),
+  ]);
   options?.refresh?.();
+};
+
+/**
+ * After a goal or its money changes: the goals, with the money that can be assigned to them, and the
+ * budgets, which plan their contributions. The goal's own page is the caller's.
+ */
+export const invalidateGoals = async (qc: QueryClient) => {
+  await Promise.all([
+    qc.invalidateQueries({ queryKey: goalsQueryKey }),
+    invalidateBudgetFigures(qc),
+  ]);
 };
 
 /**
@@ -250,11 +277,7 @@ export const invalidateCategories = async (qc: QueryClient) => {
   ]);
 };
 
-/**
- * After what a row counts as spending changes (shared in a group, repaying a loan): the
- * transaction lists, home cash flow and insights, reports and budgets.
- */
-export const invalidateSpendingTotals = async (qc: QueryClient) => {
+const invalidateSpendingAndInsights = async (qc: QueryClient) => {
   await Promise.all([
     invalidateSpendingOwners(qc),
     qc.invalidateQueries({ queryKey: insightsRootKey }),
@@ -262,8 +285,20 @@ export const invalidateSpendingTotals = async (qc: QueryClient) => {
 };
 
 /**
+ * After what a row counts as spending changes (shared in a group, repaying a loan): the
+ * transaction lists, home cash flow and insights, reports and budgets, with what the budgets'
+ * categories still hold.
+ */
+export const invalidateSpendingTotals = async (qc: QueryClient) => {
+  await Promise.all([
+    invalidateSpendingAndInsights(qc),
+    qc.invalidateQueries({ queryKey: availableToAssignQueryKey }),
+  ]);
+};
+
+/**
  * After spending moves between a member and Shared: every total that can be read per member.
- * Home's insights are the household's, whoever spent it.
+ * Home's insights, and what budget categories hold, are the household's, whoever spent it.
  */
 export const invalidateSpendingOwners = async (qc: QueryClient) => {
   await Promise.all([
@@ -277,7 +312,7 @@ export const invalidateSpendingOwners = async (qc: QueryClient) => {
 export const invalidateTransactions = async (qc: QueryClient) => {
   await Promise.all(
     [
-      ...TRANSACTION_LIST_KEYS,
+      ...transactionListKeys,
       // The home screen's "N to review" line.
       ["account-transaction-review-summary"],
       ["accounts-metrics"],
@@ -303,7 +338,7 @@ export const invalidateRecurring = async (qc: QueryClient) => {
   await Promise.all([
     ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
     // Ledger rows carry the series type and status.
-    ...TRANSACTION_LIST_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
+    ...transactionListKeys.map((queryKey) => qc.invalidateQueries({ queryKey })),
     // `["budget", budgetKey, "forecast", months]`: only the forecast, not the
     // rest of the budget.
     qc.invalidateQueries({

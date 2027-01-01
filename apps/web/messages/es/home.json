@@ -8,7 +8,7 @@
     "disable": "Desactivar recordatorios",
     "manage": "Gestionar correo",
     "error": "No se pudo confirmar el cambio. Inténtalo de nuevo.",
-    "phone": "Para activar los recordatorios, abre Ajustes → Apariencia → Funciones en vista previa en tu móvil."
+    "phone": "Para activar los recordatorios, abre {settings} → {appearance} → {previewFeatures} en tu móvil."
   },
   "weeklySummary": {
     "title": "Revisión semanal",
@@ -54,12 +54,14 @@
     "incomplete": "Algunos gastos no están disponibles. Comprueba tus cuentas y tipos de cambio.",
     "retry": "Reintentar",
     "error": "No hemos podido actualizar el informe. Tu progreso está guardado.",
-    "complete": "Configuración completa",
+    "complete": "Configuración de gastos completa",
     "total": "Gastos registrados",
     "accounts": "Todas las cuentas visibles",
     "more": "Mostrar todas las categorías",
     "less": "Mostrar menos categorías",
     "payment": "Pago",
+    "startReview": "Elige «Ver mis gastos» en Inicio o abre en Informes el último mes con gastos, sin otros filtros.",
+    "reviewTiming": "Tras el primer informe de gastos, tendrás una revisión los lunes por cada semana completa con gastos.",
     "toggle": "Mostrar la configuración de gastos y las revisiones semanales en Inicio",
     "show": "Muestra los importes para ver tu informe de gastos.",
     "details": "Ver pagos",

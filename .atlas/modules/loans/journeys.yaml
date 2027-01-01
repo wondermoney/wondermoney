@@ -10,9 +10,32 @@ debt:
     web: debt-web
   sources:
     - apps/web/components/loan
+    - apps/web/lib/loans
     - apps/mobile/src/features/loans
+    - packages/shared/lib/loan-term
     - apps/web/app/[locale]/(full-layout)/loans/page.tsx
     - apps/mobile/src/app/(app)/loans/index.tsx
     - apps/web/app/[locale]/(full-layout)/loans/[loanId]/page.tsx
     - apps/mobile/src/app/(app)/loans/[loanId].tsx
     - apps/mobile/src/app/(app)/loans/create.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
+loan-tools:
+  title: Review loan terms and record a lender balance on mobile
+  fixture: owner
+  profiles: [ios, android]
+  screens: [loan-terms, loan-preview, loan-adjustment, loan-schedule, loan-rates]
+  sources:
+    - apps/mobile/src/features/loans/loan-history.tsx
+    - apps/mobile/src/features/loans/loan-history-contract.ts
+    - apps/mobile/src/features/loans/loan-terms.tsx
+    - apps/mobile/src/features/loans/loan-detail-screen.tsx
+    - apps/mobile/src/features/loans/loan-detail-route.tsx
+    - apps/mobile/src/features/loans/loan-edit-screen.tsx
+    - apps/mobile/src/features/loans/loan-edit-route.tsx
+    - apps/mobile/src/features/loans/loans-contract.ts
+    - apps/mobile/src/features/loans/use-loan-metadata-mutation.ts
+    - apps/mobile/src/features/loans/use-loan-projection.ts
+    - apps/mobile/src/app/(app)/loans/[loanId].tsx
+    - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts

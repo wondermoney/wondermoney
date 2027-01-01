@@ -185,7 +185,7 @@
         "aboveNormal": "above normal",
         "belowNormal": "below normal",
         "nearNormal": "near normal",
-        "hoverHint": "Point at a tile, or use the table, to see its spend, normal and change.",
+        "hoverHint": "Select a tile to see the transactions behind it. The table below has its spend, normal and change.",
         "tableCaption": "Spending by category in {month}, compared with the same days of the previous three months.",
         "subcategoryOf": "Subcategory of {parent}",
         "viewTransactions": "See the transactions behind this amount",
@@ -205,8 +205,8 @@
     }
   },
   "portfolio-tax-title": "Portuguese investment tax estimate",
-  "portfolio-tax-description": "Select 2026 and download these sales, then open the estimator and choose the file. Every row needs review of tax lots, dates, fees and historical EUR conversions. The file contains private financial data.",
+  "portfolio-tax-description": "Select {years} and download these sales, then open the estimator and choose the file. Every row needs review of tax lots, dates, fees and historical EUR conversions. The file contains private financial data.",
   "portfolio-tax-download": "Download sales for tax review",
   "portfolio-tax-open": "Open estimator and review file",
-  "portfolio-tax-year": "Choose 2026 with 1–500 sales. Other income years are outside the current estimator."
+  "portfolio-tax-year": "Choose {years} with 1–500 sales. Other income years are outside the current estimator."
 }

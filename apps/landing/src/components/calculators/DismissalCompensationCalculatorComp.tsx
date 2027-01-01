@@ -7,8 +7,7 @@ import {
   COUNT_BOUNDS,
   DISMISSAL_EXAMPLE,
   DISMISSAL_LIMITS,
-  RMMG_2026_CENTS,
-  SUPPORTED_END_YEAR,
+  SUPPORTED_END_YEARS,
   computeDismissalCompensation,
   fixedTermFields,
   splitPayout,
@@ -19,7 +18,7 @@ import {
 } from "@/lib/calculators/dismissalCompensation";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
-import { formatMoney } from "@/lib/numberFormat";
+import { formatMoney, numberFormatter, toIntlLocale } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
 import { DateField } from "@/components/ui/dateField";
 import { Select } from "@/components/ui/select";
@@ -63,7 +62,9 @@ function DismissalCompensationCalculator() {
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 2 });
   const update = <K extends keyof DismissalCompensationInput>(key: K, value: DismissalCompensationInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }));
-  const count = (value: number) => new Intl.NumberFormat(locale).format(value);
+  /** "2026 or 2027", in the page's language. */
+  const endYears = new Intl.ListFormat(toIntlLocale(locale), { type: "disjunction" }).format(SUPPORTED_END_YEARS.map(String));
+  const count = (value: number) => numberFormatter(locale).format(value);
   const err = (field: DismissalField) => {
     if (!errors[field]) return undefined;
     if (field === "renewals" || field === "initialMonths" || field === "earlierMonths") {
@@ -72,12 +73,12 @@ function DismissalCompensationCalculator() {
     return t(k(`errors.${errors[field]}`), {
       min: formatMoney(locale, field === "baseMonthly" ? 0.01 : 0, { decimals: 2 }),
       max: formatMoney(locale, DISMISSAL_LIMITS.monthly, { decimals: 0 }),
-      year: String(SUPPORTED_END_YEAR),
+      year: endYears,
     });
   };
   const monthsLabel = (value: number) =>
-    new Intl.NumberFormat(locale, { style: "unit", unit: "month", unitDisplay: "long" }).format(value);
-  const years = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+    numberFormatter(locale, { style: "unit", unit: "month", unitDisplay: "long" }).format(value);
+  const years = (value: number) => numberFormatter(locale, { maximumFractionDigits: 2 }).format(value);
   const longDate = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const overLimit = result?.durationLimit?.exceeded ? result.durationLimit : null;
@@ -163,7 +164,7 @@ function DismissalCompensationCalculator() {
           label={t(k("fields.endDate"))}
           value={input.endDate}
           onChange={(value) => update("endDate", value)}
-          help={t(k("help.endDate"), { year: String(SUPPORTED_END_YEAR) })}
+          help={t(k("help.endDate"), { year: endYears })}
           error={err("endDate")}
         />
         {shown.renewals && (
@@ -204,7 +205,7 @@ function DismissalCompensationCalculator() {
           />
         )}
         <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-          {fixedTerm ? t(k("scopeFixedTerm"), { year: String(SUPPORTED_END_YEAR) }) : t(k("scope"))}
+          {fixedTerm ? t(k("scopeFixedTerm"), { year: endYears }) : t(k("scope"))}
         </p>
       </div>
       <div className="space-y-5 rounded-card border border-border bg-background p-6 lg:sticky lg:top-24">
@@ -274,7 +275,7 @@ function DismissalCompensationCalculator() {
             <ul className="space-y-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
               {!result.caps.monthlyBase && !result.caps.total && !result.caps.earlyPartExceedsCap && <li>{t(k("result.caps.none"))}</li>}
               {result.caps.monthlyBase && (
-                <li>{t(k("result.caps.monthlyBase"), { limit: money(result.usedMonthlyCents), rmmg: money(RMMG_2026_CENTS) })}</li>
+                <li>{t(k("result.caps.monthlyBase"), { limit: money(result.usedMonthlyCents), rmmg: money(result.rmmgCents), year: String(result.endYear) })}</li>
               )}
               {result.caps.total && <li>{t(k("result.caps.total"), { cap: money(result.capCents) })}</li>}
               {result.caps.earlyPartExceedsCap && <li>{t(k("result.caps.earlyPart"), { cap: money(result.capCents) })}</li>}

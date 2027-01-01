@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  realizedGainsCsvColumns,
+  type RealizedGainsCsvLabels,
+  realizedGainsCsvName,
+  realizedGainsCsvRows,
+} from "@wondermoney/shared/realized-gains-csv";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -10,11 +16,6 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useRealizedGains from "@/lib/api/portfolio/useRealizedGains";
-import {
-  realizedGainsCsvColumns,
-  type RealizedGainsCsvLabels,
-  realizedGainsCsvRows,
-} from "@/lib/portfolio/realized-gains-csv";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 
 import {
@@ -97,10 +98,12 @@ export default function PortfolioRealizedGains({
     quantity: t("realized-gains-quantity"),
     realizedGain: t("realized-gains-gain"),
   };
-  const filename = `realized-gains-${year ?? "all-years"}`;
 
   return (
-    <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
+    <section
+      data-testid="realized-gains"
+      className="border-border min-w-0 border-t pt-6 sm:pt-8"
+    >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-foreground text-lg font-semibold tracking-tight">
@@ -131,7 +134,7 @@ export default function PortfolioRealizedGains({
           </div>
           {data && !loadFailed ? (
             <ExportCsvButton
-              filename={filename}
+              filename={realizedGainsCsvName(year)}
               columns={realizedGainsCsvColumns(csvLabels)}
               requestFn={async () => realizedGainsCsvRows(disposals, csvLabels)}
             />

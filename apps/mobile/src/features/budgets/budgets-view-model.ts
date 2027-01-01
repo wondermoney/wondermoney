@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 
 import { parseSafeCategoryColor } from '@/features/categories/categories-view-model'
 import { translateCategoryName } from '@/lib/formatters/category-name'
-import type { BudgetCategoryRowDto, BudgetDto, BudgetPeriodDto, BudgetRecurrence, BudgetVisibility, BudgetYearDto } from './budgets-contract'
+import type { BudgetCategoryRowDto, BudgetDto, BudgetPeriodDto, BudgetRecurrence, BudgetVisibility, BudgetYearDto, GoalContributionsDto } from './budgets-contract'
 
 export type BudgetTotals = Readonly<{
   planned: number
@@ -14,21 +14,27 @@ export type BudgetTotals = Readonly<{
   overspent: boolean
 }>
 
-/** A budget's totals: `planned` is what it may spend (rollover included), `budgeted` the plan alone. */
-export type BudgetPlanTotals = BudgetTotals & Readonly<{ budgeted: number }>
+/**
+ * The totals of a budget's month or year: `planned` is what it may spend, which is the plan alone
+ * (`budgeted`), what rollover carried in and the adjustments.
+ */
+export type BudgetPlanTotals = BudgetTotals & Readonly<{ budgeted: number; rolledOver: number; adjustment: number }>
 
 export type BudgetCategoryViewModel = Readonly<{
   id: number
   name: string
   /**
-   * What the line may spend: its monthly plan plus what last month rolled over. Remaining, the
-   * share of the plan and "over" all measure against this. Without rollover it is the plan.
+   * What the line may spend: its monthly plan plus what last month rolled over and this month's
+   * adjustment. Remaining, the share of the plan and "over" all measure against this. Without
+   * rollover it is the plan.
    */
   planned: number
   /** The line's own monthly plan, before any rollover. */
   budgeted: number
-  /** What last month left over (negative when it overspent); 0 when nothing carries. */
+  /** What last month left over (negative when it overspent), or for a year the year before it; 0 when nothing carries. */
   rolledOver: number
+  /** The amount set for this month on top of the plan, or a year's added up; negative when it takes out, 0 for none. */
+  adjustment: number
   /** Rollover is on for the line (a parent: for any of its subcategories). */
   rolloverEnabled: boolean
   /** The carried amount rests on spending that could not be converted, so it may be too high. */
@@ -72,6 +78,8 @@ export type BudgetViewModel = Readonly<{
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
   incomes: readonly BudgetIncomeViewModel[]
+  /** What the month takes off Left to plan for goals; null in a budget that doesn't count them. */
+  goalContributions: GoalContributionsDto | null
   /** The day of the month the budget's months start on (1: the calendar month). */
   periodStartDay: number
   /** The days this month covers; null when the server does not say. */
@@ -95,6 +103,8 @@ export type BudgetYearViewModel = Readonly<{
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
   visibility: BudgetVisibility
+  /** What the year before carried in rests on spending that could not be converted, so it may be too high. */
+  rolloverIncomplete: boolean
 }>
 
 export const occurrencesPerYear: Readonly<Record<BudgetRecurrence, number>> = {
@@ -134,7 +144,7 @@ const swatch = (row: BudgetCategoryRowDto) => ({
 
 /**
  * A subcategory's plan is its recurrence-normalized monthly amount (as web shows it), and what it
- * may spend adds last month's rollover on top. The API's `category_available` adds the rollover to
+ * may spend adds last month's rollover and this month's adjustment on top. The API's `category_available` adds them to
  * the raw amount instead; the two agree for monthly lines, and this keeps the shown plan, the
  * carried line and the remaining figure adding up for the others.
  */
@@ -148,9 +158,10 @@ const mapChildRow = (row: BudgetCategoryRowDto, name: string, currency: string):
     recurrence: row.category_recurrency,
     budgeted,
     rolledOver: row.category_rolled_over,
+    adjustment: row.category_adjustment,
     rolloverEnabled: row.category_rollover_enabled,
     rolloverIncomplete: row.category_rollover_incomplete,
-    ...metrics(budgeted + row.category_rolled_over, row.category_amount, currency),
+    ...metrics(budgeted + row.category_rolled_over + row.category_adjustment, row.category_amount, currency),
   }
 }
 
@@ -175,8 +186,9 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: st
       ...swatch(parent),
       children,
       budgeted: children.reduce((sum, child) => sum + child.budgeted, 0),
-      // A parent's rollover is its subcategories' (the API sums them the same way).
+      // A parent's rollover and adjustment are its subcategories' (the API sums them the same way).
       rolledOver: children.reduce((sum, child) => sum + child.rolledOver, 0),
+      adjustment: children.reduce((sum, child) => sum + child.adjustment, 0),
       rolloverEnabled: children.some((child) => child.rolloverEnabled),
       rolloverIncomplete: children.some((child) => child.rolloverIncomplete),
       ...metrics(planned, parent.category_amount, currency),
@@ -185,8 +197,8 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: st
   const planned = categories.reduce((sum, category) => sum + category.planned, 0)
   // Parent spent values already aggregate their children. Never sum both levels.
   const spent = parentRows.reduce((sum, parent) => sum + parent.category_amount, 0)
-  const budgeted = categories.reduce((sum, category) => sum + category.budgeted, 0)
-  return { categories, totals: { ...metrics(planned, spent, currency), budgeted } }
+  const sumOf = (figure: 'adjustment' | 'budgeted' | 'rolledOver') => categories.reduce((sum, category) => sum + category[figure], 0)
+  return { categories, totals: { ...metrics(planned, spent, currency), budgeted: sumOf('budgeted'), rolledOver: sumOf('rolledOver'), adjustment: sumOf('adjustment') } }
 }
 
 const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName: string | null | undefined }[]) => Array.from(
@@ -209,6 +221,7 @@ export function mapBudget(dto: BudgetDto & { rolloverComplete?: boolean }, t: TF
     categories,
     accounts: mapBudgetAccounts(dto.accounts),
     incomes: dto.incomes.map((income) => ({ id: income.budgetTemplateIncomeKey ?? null, name: income.name, amount: income.amount, recurrence: income.recurrency })),
+    goalContributions: dto.goalContributions ?? null,
     periodStartDay: dto.periodStartDay,
     period: dto.period ?? null,
     rolloverCarriesOverspend: dto.rolloverCarriesOverspend,
@@ -227,7 +240,7 @@ const calculateAnnualIncome = (incomes: readonly { amount: number }[]): number =
   incomes.reduce((sum, income) => sum + income.amount * 12, 0)
 )
 
-export function mapBudgetYear(dto: BudgetYearDto, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
+export function mapBudgetYear(dto: BudgetYearDto & { rolloverComplete?: boolean }, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
   const { categories, totals } = mapBudgetCategories(dto.categories, dto.currencyCode, t)
   return {
     id: dto.budgetKey,
@@ -240,6 +253,7 @@ export function mapBudgetYear(dto: BudgetYearDto, t: TFunction, authoritativeYea
     categories,
     accounts: mapBudgetAccounts(dto.accounts),
     visibility: dto.visibility,
+    rolloverIncomplete: dto.rolloverComplete === false,
   }
 }
 
@@ -438,7 +452,17 @@ export function closestToLimit(budgets: readonly BudgetViewModel[], count: numbe
     .slice(0, count)
 }
 
-/** Web's `isUnplanned`: nothing planned, carried or spent, in the category or anything under it. */
+/** Web's `isUnplanned`: nothing planned, carried, adjusted or spent, in the category or anything under it. */
 export const isUnplanned = (category: BudgetCategoryGroupViewModel): boolean => (
-  [category, ...category.children].every((line) => !line.budgeted && !line.rolledOver && !line.spent)
+  [category, ...category.children].every((line) => !line.budgeted && !line.rolledOver && !line.adjustment && !line.spent)
 )
+
+/**
+ * The rows a budget table shows, and the ones it sets aside at the end because nothing is planned
+ * or spent in them. With no plan anywhere there is nothing to set aside: every row shows.
+ */
+export function setUnplannedAside(categories: readonly BudgetCategoryGroupViewModel[], shown: boolean) {
+  const rows = categories.filter(isUnplanned)
+  const unplanned = rows.length < categories.length ? rows : []
+  return { unplanned, visible: shown || unplanned.length === 0 ? categories : categories.filter((category) => !isUnplanned(category)) }
+}

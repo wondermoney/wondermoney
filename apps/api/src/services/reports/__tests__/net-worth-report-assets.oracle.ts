@@ -1,3 +1,36 @@
+/**
+ * This oracle owns the totals of a month in the net worth report: assets, liabilities and net worth in the
+ * rows of `getNetWorthHistoryReport`.
+ *
+ * ```ts
+ * const totals = async () => {
+ *   const [month] = (await getNetWorthHistoryReport(input)).data
+ *   return [month.breakdown.assets, month.breakdown.liabilities, month.netWorth]
+ * }
+ * totals() // → [2.15, 0, 2.15] when it has `accounts 2.01`, `portfolios 0.07` and `manualAssets 0.065`
+ * totals() // → [1, 0.01, 1] when it has `accounts 1.0049` and `loans 0.0051`
+ * totals() // → [null, 5, -5] when it has `accounts unknown` and `loans 5`: the assets are unknown, not zero
+ * totals() // → [0, 0, 0] when it has `accounts unknown` and `manualAssets 0`: one known balance is enough
+ * totals() // → [1, 1, 1] when it has, in `JPY`, `accounts 1.4` and `loans 0.6`: a yen has no decimals
+ * totals() // → [0.017, 0, 0.017] when it has, in `KWD`, `accounts 0.0165`: a dinar has three
+ * ```
+ *
+ * As doubles, 2.01, 0.07 and 0.065 add up to a hair less than 2.145, which rounds to 2.14.
+ *
+ * The laws:
+ *
+ * - Add, then round once. Account, portfolio and manual asset balances are added at ledger precision before
+ *   the subtotal rounds to the decimals of the report's currency (none for yen, three for dinars), half
+ *   away from zero. Liabilities and net worth round from their own ledger balances, so they can differ by
+ *   the currency's smallest amount from the rounded parts.
+ * - Unknown is not zero. A total of assets or of liabilities that counts something, none of it with a known
+ *   balance, is unknown; one with nothing to count is zero. Issue #1851, the maintainer's decision there,
+ *   2026-12-26.
+ *
+ * Limits. A kind of asset with no known balance adds nothing to the known ones. A month of which nothing is
+ * known has no row (`net-worth-closing-point.oracle.ts`).
+ */
+
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
@@ -18,12 +51,15 @@ type Balance = 'none' | null | number;
 
 interface ClosingPoint {
   accounts: Balance;
+  currency: keyof typeof smallestAmounts;
   loans: Balance;
   manualAssets: Balance;
   month: string;
   portfolios: Balance;
 }
 
+/** The smallest amount of each currency in ten-thousandths, by ISO 4217: a cent, a yen and a fils. */
+const smallestAmounts = { EUR: 100, JPY: 10_000, KWD: 10 };
 const DECIMAL_ASSETS = 'reported assets round once after adding all asset balances';
 const UNKNOWN_TOTAL = 'a total of which nothing is known is unknown, not zero';
 const input = {
@@ -41,8 +77,11 @@ const isUnknown = (balances: Balance[]): boolean => balances.includes(null) && !
 const isValued = (history: ClosingPoint): boolean => ![...assetBalances(history), history.loans].includes(null);
 const amount = (balance: Balance): null | number => balance === null ? null : ticksOf(balance) / 10_000;
 const date = (month: string): string => `${month}-01T00:00:00.000Z`;
-const reportAmount = (ticks: number): number =>
-  Math.sign(ticks) * Math.floor((Math.abs(ticks) + 50) / 100) / 100 + 0;
+/** `ticks` in the currency's smallest amounts, half away from zero, written as an amount. */
+const reportAmount = (ticks: number, currency: ClosingPoint['currency']): number => {
+  const smallest = smallestAmounts[currency];
+  return Math.sign(ticks) * Math.floor((Math.abs(ticks) + smallest / 2) / smallest) / (10_000 / smallest) + 0;
+};
 const unsigned = (value: null | number): null | number => value === null ? null : value + 0;
 /** Which totals of each row are unknown; a driver error has no rows. */
 const unknownTotals = (rows: unknown): unknown => Array.isArray(rows)
@@ -50,6 +89,7 @@ const unknownTotals = (rows: unknown): unknown => Array.isArray(rows)
   : rows;
 const point = (fields: Partial<ClosingPoint> = {}): ClosingPoint => ({
   accounts: 20_100,
+  currency: 'EUR',
   loans: 0,
   manualAssets: 650,
   month: '2026-08',
@@ -94,8 +134,9 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       ?? pass;
   },
   driver: async (history, observe) => {
-    const { accounts, loans, manualAssets, month, portfolios } = history;
+    const { accounts, currency, loans, manualAssets, month, portfolios } = history;
     historyService.getNetWorthHistory.mockResolvedValue({
+      currencyCode: currency,
       points: [{
         accountsTotal: amount(accounts),
         date: `${month}-24`,
@@ -122,6 +163,7 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
   histories: {
     arbitrary: fc.record({
       accounts: balance(fc.integer({ max: 1_000_000_000, min: -100_000 })),
+      currency: fc.constantFrom('EUR', 'JPY', 'KWD'),
       loans: balance(fc.nat(1_000_000_000)),
       manualAssets: balance(fc.nat(1_000_000_000)),
       month: fc.constantFrom('2025-12', '2026-01', '2026-08'),
@@ -137,30 +179,37 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       { build: () => point({ accounts: null, loans: 'none', manualAssets: 0, portfolios: 'none' }), enters: ['between asset ties'], name: 'an asset known to be worth nothing makes the total known' },
       { build: () => point({ loans: null }), enters: ['halfway asset subtotal', 'liabilities unknown'], name: 'no loan has a known balance' },
       { build: () => point({ accounts: 'none', loans: 'none', manualAssets: 'none', portfolios: 'none' }), enters: ['between asset ties'], name: 'with nothing to count both totals are a known zero' },
+      { build: () => point({ accounts: 19_000, currency: 'JPY', manualAssets: 3000, portfolios: 3000 }), enters: ['halfway asset subtotal', 'no decimals'], name: 'three assets add up to half a yen' },
+      { build: () => point({ accounts: -25_000, currency: 'JPY', manualAssets: 'none', portfolios: 'none' }), enters: ['halfway asset subtotal', 'no decimals'], name: 'an overdraft of half a yen rounds away from zero' },
+      { build: () => point({ accounts: 14_000, currency: 'JPY', loans: 6000, manualAssets: 0, portfolios: 0 }), enters: ['between asset ties', 'no decimals'], name: 'net worth in yen is rounded from its own closing balance' },
+      { build: () => point({ accounts: 5, currency: 'KWD', manualAssets: 95, portfolios: 5 }), enters: ['halfway asset subtotal', 'three decimals'], name: 'three assets add up to half a fils' },
+      { build: () => point({ accounts: 10_004, currency: 'KWD', loans: 6, manualAssets: 0, portfolios: 0 }), enters: ['between asset ties', 'three decimals'], name: 'net worth in dinars is rounded from its own closing balance' },
     ],
     fixedSeeds: [1, 2, 3],
-    runs: 32,
-    states: ['assets unknown', 'between asset ties', 'halfway asset subtotal', 'liabilities unknown'],
+    runs: 64,
+    states: ['assets unknown', 'between asset ties', 'halfway asset subtotal', 'liabilities unknown', 'no decimals', 'three decimals'],
   },
   id: 'net worth report adds asset balances in decimal',
   law: {
-    authority: 'net-worth.service.ts defines assets as accounts, portfolios and manually valued assets at the ledger scale. The shared report rounding contract in csv.ts rounds ties away from zero. Issue #1851, the maintainer\'s decision there (2026-12-26): a total of which nothing is known is reported as unknown, not zero.',
-    limits: 'Monthly closings valued in the report currency at four decimal places. A kind of asset with no known balance adds nothing to the known ones.',
-    statement: 'Add account, portfolio and manual asset balances at ledger precision before rounding the asset subtotal to cents. Round liabilities and net worth from their own ledger balances. A total of assets or of liabilities that counts something, none of it with a known balance, is unknown; one with nothing to count is zero.',
+    authority: 'net-worth.service.ts defines assets as accounts, portfolios and manually valued assets at the ledger scale. The shared report rounding contract in csv.ts rounds ties away from zero. Issue #1851, the maintainer\'s decision there (2026-12-26): a total of which nothing is known is reported as unknown, not zero. ISO 4217 for the decimals of each currency.',
+    limits: 'Monthly closings valued at four decimal places in a report currency with none, two or three decimals. A kind of asset with no known balance adds nothing to the known ones.',
+    statement: 'Add account, portfolio and manual asset balances at ledger precision before rounding the asset subtotal to the decimals of the report currency. Round liabilities and net worth from their own ledger balances. A total of assets or of liabilities that counts something, none of it with a known balance, is unknown; one with nothing to count is zero.',
   },
   model: (history) => [{
     breakdown: {
-      assets: isUnknown(assetBalances(history)) ? null : reportAmount(assets(history)),
-      liabilities: isUnknown([history.loans]) ? null : reportAmount(ticksOf(history.loans)),
+      assets: isUnknown(assetBalances(history)) ? null : reportAmount(assets(history), history.currency),
+      liabilities: isUnknown([history.loans]) ? null : reportAmount(ticksOf(history.loans), history.currency),
     },
     date: date(history.month),
     isComplete: isValued(history),
-    netWorth: reportAmount(assets(history) - ticksOf(history.loans)),
+    netWorth: reportAmount(assets(history) - ticksOf(history.loans), history.currency),
   }],
   owns: ['src/services/reports/netWorthHistory.service.ts#summarizeClosingPoint'],
   reached: (history) => [
-    Math.abs(assets(history)) % 100 === 50 ? 'halfway asset subtotal' : 'between asset ties',
+    Math.abs(assets(history)) % smallestAmounts[history.currency] === smallestAmounts[history.currency] / 2 ? 'halfway asset subtotal' : 'between asset ties',
     ...(isUnknown(assetBalances(history)) ? ['assets unknown' as const] : []),
     ...(isUnknown([history.loans]) ? ['liabilities unknown' as const] : []),
+    ...(history.currency === 'JPY' ? ['no decimals' as const] : []),
+    ...(history.currency === 'KWD' ? ['three decimals' as const] : []),
   ],
 });

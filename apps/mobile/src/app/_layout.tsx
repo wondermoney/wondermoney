@@ -1,8 +1,7 @@
-import { getLocales } from 'expo-localization'
 import { useFonts } from 'expo-font'
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { AppState, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -13,13 +12,15 @@ import { AppProviders } from '@/components/providers/app-providers'
 import { PasswordRecoveryProvider } from '@/components/providers/password-recovery-provider'
 import { ProductRuntimeProvider } from '@/components/providers/product-runtime-provider'
 import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
-import { SessionPreferencesProvider, useSessionPreferences } from '@/components/providers/session-preferences-provider'
+import { SessionPreferencesProvider, type SupportedLocale, useSessionPreferences } from '@/components/providers/session-preferences-provider'
 import { AppStatusBar } from '@/components/shell/app-status-bar'
 import { forgetServerLinks, keepLinksWithServer } from '@/features/auth/forget-server-links'
 import { hideNativeSplash } from '@/features/bootstrap/native-splash'
 import { RootRouter } from '@/features/root/root-router'
 import { isValidApiBaseUrl } from '@/lib/api/fetch-transport'
 import { clearBetterAuthSession, sessionOriginToClear } from '@/lib/auth/session-namespace'
+import { foundationResources } from '@/lib/i18n'
+import { appLanguage } from '@/lib/i18n/app-language'
 import {
   createLiveAppDependencies,
   type LiveAppDependenciesResult,
@@ -28,6 +29,7 @@ import { forgetRatingProgress } from '@/lib/rating/rating-record'
 import { readSavedServerUrl, saveServerUrl } from '@/lib/server/server-connection'
 import { initAnalytics, resetAnalytics } from '@/lib/telemetry/analytics'
 import { initErrorReporting, resetErrorReporting } from '@/lib/telemetry/error-reporting'
+import { playInstallSource } from '@/lib/telemetry/install-source'
 import { createPostHogAnalyticsClient } from '@/lib/telemetry/posthog-analytics-client'
 import { createSentryErrorClient } from '@/lib/telemetry/sentry-error-client'
 import { readTelemetryPreferences } from '@/lib/telemetry/telemetry-preference'
@@ -97,8 +99,11 @@ initErrorReporting({
   enabled: telemetryPreferences.stored.crashReports && telemetryPreferences.crashReports,
 })
 
+// Before the first frame, so it is already in the right language.
+appLanguage.start()
+
 export default function RootLayout() {
-  const deviceLocale = getLocales()[0]?.languageTag ?? 'en'
+  const deviceLocale = useSyncExternalStore(appLanguage.subscribe, appLanguage.deviceLanguage, appLanguage.deviceLanguage)
   const [fontsLoaded, fontError] = useFonts({
     Geist: require('../../assets/fonts/Geist-Variable.ttf'),
     GeistMono: require('../../assets/fonts/GeistMono-Variable.ttf'),
@@ -145,7 +150,7 @@ export function RootRuntime({
   locale,
 }: {
   dependencies: LiveAppDependenciesResult
-  locale: string
+  locale: SupportedLocale
 }) {
   const [currentDependencies, setCurrentDependencies] = useState(dependencies)
   // Bumped on every server switch so the providers rebuild even when the address did not
@@ -214,6 +219,7 @@ export function RootRuntime({
     >
        <PasswordRecoveryProvider adapter={currentDependencies.dependencies.passwordRecovery}>
         <ProductRuntimeProvider
+           installSource={serverSwitch.usesDefaultServer && currentDependencies.dependencies.analytics.environment === 'production' ? playInstallSource : undefined}
            auth={currentDependencies.dependencies.auth}
            transport={currentDependencies.dependencies.transport}
            createRuntime={currentDependencies.dependencies.runtimeFactory}
@@ -226,7 +232,7 @@ export function RootRuntime({
     </AppProviders>
     </ServerSwitchProvider>
   ) : (
-    <StartupFailure onRetry={retryStartup} />
+    <StartupFailure locale={locale} onRetry={retryStartup} />
   )
 }
 
@@ -234,22 +240,24 @@ export function RootRuntime({
  * Shown when configuration is unavailable, so it renders before anything in the
  * app has loaded. It was hardcoded near-black-on-white and ignored the theme;
  * the tokens are static data and available this early, so there is no reason
- * for it not to match the rest of the app.
+ * for it not to match the rest of the app. The same goes for the copy: i18next
+ * has not started, so it is read straight from the bundled resources.
  */
-function StartupFailure({ onRetry }: { onRetry: () => void }) {
+function StartupFailure({ locale, onRetry }: { locale: SupportedLocale; onRetry: () => void }) {
+  const { retry, startup } = foundationResources[locale].translation
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   return (
     <View style={[startupStyles.container, { backgroundColor: palette.background }]}>
-      <Text style={[startupStyles.title, { color: palette.foreground }]}>WonderMoney could not start</Text>
+      <Text style={[startupStyles.title, { color: palette.foreground }]}>{startup.failedTitle}</Text>
       <Text style={[startupStyles.message, { color: palette.mutedForeground }]}>
-        The app configuration is unavailable. Check your connection or app configuration, then try again.
+        {startup.failedBody}
       </Text>
       <Pressable
         accessibilityRole="button"
         onPress={onRetry}
         style={[startupStyles.button, { backgroundColor: palette.primary }]}
       >
-        <Text style={[startupStyles.buttonText, { color: palette.primaryForeground }]}>Retry startup</Text>
+        <Text style={[startupStyles.buttonText, { color: palette.primaryForeground }]}>{retry}</Text>
       </Pressable>
     </View>
   )

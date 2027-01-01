@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 
 import { BudgetYearRoute } from './budget-year-route'
 
@@ -7,8 +7,15 @@ const mockReplace = jest.fn()
 const mockUseBudgetYear = jest.fn()
 const mockUseBudgetYearToDate = jest.fn()
 const mockUseBudgetDetail = jest.fn()
+const mockUseBudgetForecast = jest.fn()
+let mockForecast: { months: number; onRetry: () => void; onSelectMonths: (months: number) => void; state: { status: string; forecast?: unknown; updating?: boolean } } | undefined
 let mockOnViewMonth: (() => void) | undefined
 
+let mockReadOnly = false
+let mockAccountsReadOnly: boolean | undefined
+jest.mock('@/features/household/use-household-members', () => ({
+  useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: mockReadOnly }),
+}))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-budget-year', () => ({
   useBudgetYear: (...args: unknown[]) => mockUseBudgetYear(...args),
@@ -17,8 +24,13 @@ jest.mock('./use-budget-year', () => ({
 jest.mock('./use-budget-detail', () => ({
   useBudgetDetail: (...args: unknown[]) => mockUseBudgetDetail(...args),
 }))
+jest.mock('./use-budget-forecast', () => ({
+  useBudgetForecast: (...args: unknown[]) => mockUseBudgetForecast(...args),
+}))
 jest.mock('./budget-year-screen', () => ({
-  BudgetYearScreen: ({ state, onViewMonth }: { state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } }; toDateStatus?: string }; onViewMonth?: () => void }) => {
+  BudgetYearScreen: ({ state, onViewMonth, accountsReadOnly, forecast }: { forecast?: typeof mockForecast; accountsReadOnly?: boolean; state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } }; toDateStatus?: string }; onViewMonth?: () => void }) => {
+    mockAccountsReadOnly = accountsReadOnly
+    mockForecast = forecast
     mockOnViewMonth = onViewMonth
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     if (state.toDateStatus) return <Native.Text>{`${state.status}:${state.year?.year}:${state.toDateStatus}`}</Native.Text>
@@ -40,7 +52,9 @@ describe('BudgetYearRoute', () => {
     jest.setSystemTime(new Date('2026-11-10T12:00:00Z'))
     mockParams = { budgetId: '7', year: String(thisYear) }
     mockUseBudgetDetail.mockReset().mockReturnValue(detailWithStartDay(1))
+    mockUseBudgetForecast.mockReset().mockReturnValue({ ...loadedQuery({ currencyCode: 'EUR' }), isPlaceholderData: false })
     mockReplace.mockReset()
+    mockReadOnly = false
     mockOnViewMonth = undefined
     mockUseBudgetYear.mockReset().mockReturnValue({ data: yearBudget, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
     mockUseBudgetYearToDate.mockReset().mockReturnValue({ data: toDateBudget, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
@@ -51,6 +65,14 @@ describe('BudgetYearRoute', () => {
   })
 
   const monthRoute = (year: number, month: number) => ({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: '7', year: String(year), month: String(month) } })
+
+  it('keeps linked accounts readable even when the displayed year had no accounts', async () => {
+    const view = await render(<BudgetYearRoute />)
+    expect(mockAccountsReadOnly).toBe(false)
+    mockReadOnly = true
+    await view.rerender(<BudgetYearRoute />)
+    expect(mockAccountsReadOnly).toBe(true)
+  })
 
   it("opens the current budget month from \"View month\", which the budget's start day decides", async () => {
     mockUseBudgetDetail.mockReturnValue(detailWithStartDay(25))
@@ -164,6 +186,30 @@ describe('BudgetYearRoute', () => {
     mockUseBudgetYearToDate.mockReturnValue({ ...loadedQuery(undefined), isNotFound: true })
     const view = await render(<BudgetYearRoute />)
     expect(view.getByText(`loaded:${thisYear}:error`)).toBeOnTheScreen()
+  })
+
+  it('asks for six months of forecast at first, then for as many as chosen', async () => {
+    await render(<BudgetYearRoute />)
+    expect(mockUseBudgetForecast).toHaveBeenLastCalledWith(7, 6)
+    expect(mockForecast).toMatchObject({ months: 6, state: { status: 'loaded', forecast: { currencyCode: 'EUR' }, updating: false } })
+    mockUseBudgetForecast.mockReturnValue({ ...loadedQuery({ currencyCode: 'EUR' }), isPlaceholderData: true })
+    await act(async () => { mockForecast!.onSelectMonths(12) })
+    expect(mockUseBudgetForecast).toHaveBeenLastCalledWith(7, 12)
+    expect(mockForecast).toMatchObject({ months: 12, state: { updating: true } })
+  })
+
+  it('keeps the year when only the forecast fails', async () => {
+    mockUseBudgetForecast.mockReturnValue(loadedQuery(undefined))
+    const view = await render(<BudgetYearRoute />)
+    expect(view.getByText(`loaded:${thisYear}:0`)).toBeOnTheScreen()
+    expect(mockForecast!.state).toEqual({ status: 'error' })
+  })
+
+  it('drops the forecast, not the year, when only the forecast’s refresh fails', async () => {
+    mockUseBudgetForecast.mockReturnValue({ ...loadedQuery({ currencyCode: 'EUR' }), isPlaceholderData: false, isRefreshFailure: true })
+    const view = await render(<BudgetYearRoute />)
+    expect(view.getByText(`loaded:${thisYear}:0`)).toBeOnTheScreen()
+    expect(mockForecast!.state).toEqual({ status: 'error' })
   })
 
   it('maps not-found when the full year 404s', async () => {

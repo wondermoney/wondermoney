@@ -13,6 +13,7 @@
       "save": "Guardar cambios"
     },
     "fields": {
+      "maturity": "Fecha de vencimiento",
       "name": "Nombre del préstamo",
       "currency": "Moneda",
       "includeInNetWorth": "Incluir en el patrimonio neto",
@@ -27,6 +28,8 @@
       "balance": "Saldo",
       "interestRate": "Tipo de interés",
       "installment": "Cuota mensual",
+      "paymentDay": "Día de pago",
+      "paymentDayPlaceholder": "Opcional (1–31)",
       "termMonths": "Plazo (meses)",
       "amortizationMethod": "Método de amortización",
       "amortizationMethodHint": "El francés mantiene la cuota constante; el de capital constante paga el mismo capital cada mes, así que la cuota baja.",
@@ -69,6 +72,7 @@
     "validation": {
       "required": "Este campo es obligatorio.",
       "positiveAmount": "Introduce una cantidad positiva.",
+      "validPaymentDay": "Introduce un número entero del 1 al 31.",
       "validTerm": "Introduce un número entero de meses mayor que 0.",
       "validRate": "Introduce un tipo de interés válido.",
       "originalPrincipalTooLow": "El importe original del préstamo debe ser al menos igual al capital.",
@@ -78,6 +82,7 @@
       "loadFailed": "No se pudieron cargar los préstamos.",
       "loadFailedBody": "No se pudo cargar el préstamo seleccionado. Inténtalo de nuevo.",
       "saveFailed": "No se pudo guardar el préstamo.",
+      "belowZero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Aumenta el capital o revisa la fecha de inicio.",
       "deleteFailed": "No se pudo eliminar el préstamo."
     },
     "empty": {
@@ -97,7 +102,18 @@
       "progressLabel": "{value}% pagado",
       "interestAndFeesThisMonth": "Intereses y comisiones este mes",
       "repaidOf": "<repaid></repaid> de <borrowed></borrowed>",
-      "unconverted": "{count, plural, one {# préstamo queda fuera del total} other {# préstamos quedan fuera del total}}: aún no hay tipo de cambio para la moneda."
+      "unconverted": "{count, plural, one {# préstamo queda fuera del total} other {# préstamos quedan fuera del total}}: aún no hay tipo de cambio para la moneda.",
+      "remainingTermEstimated": "Plazo restante estimado",
+      "frequency": {
+        "MONTHLY": "al mes"
+      },
+      "rateType": {
+        "FIXED": "Tipo fijo",
+        "UNKNOWN": "Tipo no disponible",
+        "VARIABLE": "Tipo variable"
+      },
+      "paymentBelowInterest": "Esta cuota no cubre los intereses, así que el préstamo no se está amortizando.",
+      "payoffBeyondContract": "Con la cuota y el tipo actuales, el saldo tarda {count, plural, one {# mes} other {# meses}} en liquidarse, más que el plazo que le queda a este préstamo. Revisa la cuota y el tipo."
     },
     "detail": {
       "actions": {
@@ -109,7 +125,6 @@
       "providerUnavailableShort": "Metadatos no disponibles",
       "na": "—",
       "unavailableAccount": "Cuenta no disponible",
-      "months": "{count} meses",
       "description": "Descripción",
       "loading": "Cargando detalles del préstamo...",
       "errors": {
@@ -238,6 +253,8 @@
         "history": "Ajustes de saldo",
         "loadError": "No se pudieron cargar los ajustes.",
         "saveError": "No se pudo guardar este cambio.",
+        "belowZero": "Con este cambio, el saldo quedaría por debajo de cero al contar los pagos. Revisa el importe y la fecha.",
+        "deleteBelowZero": "Sin este ajuste, el saldo quedaría por debajo de cero al contar los pagos. Cambia primero los pagos.",
         "empty": "Sin ajustes de saldo",
         "emptyBody": "Cuando el saldo de tu prestamista no coincida con el que ves aquí, registra su cifra. Sustituye el saldo calculado desde su fecha, y los pagos posteriores lo reducen a partir de ahí.",
         "add": "Añadir ajuste",
@@ -275,6 +292,7 @@
         "apr": "Tasa de interés anual (TIN)",
         "loadError": "No se pudo cargar el historial de tasas.",
         "saveError": "No se pudo guardar esta tasa.",
+        "dateTaken": "Ya hay una tasa para esta fecha. Elige otra fecha.",
         "empty": "Aún no hay cambios de tasa.",
         "emptyWithRate": "Aún no hay cambios de tasa: se aplica {rate} durante todo el plazo.",
         "from": "Desde el {date}: <rate></rate>",

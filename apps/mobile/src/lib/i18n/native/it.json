@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSFaceIDUsageDescription": "Consenti a WonderMoney di usare Face ID per sbloccare l'app.",
+    "NSCameraUsageDescription": "Consenti a WonderMoney di scansionare un codice di abbinamento e di fotografare ricevute o documenti.",
+    "NSPhotoLibraryUsageDescription": "Consenti a WonderMoney di accedere alle foto per scegliere una ricevuta o un documento."
+  }
+}

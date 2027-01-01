@@ -67,7 +67,8 @@ function previousIds(base) {
         .trimEnd()
         .split('\n')
         .slice(1)
-        .map((row) => row.split('\t')[1]),
+        .map((row) => row.split('\t')[1])
+        .filter((id) => id !== '—'), // the row that opens each module
     )
   // The original, single-file catalog predates the fixture matrix.
   try {

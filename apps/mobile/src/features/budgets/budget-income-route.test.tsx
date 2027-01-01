@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -52,6 +52,23 @@ describe('the income route', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
     expect(mockWrite.mock.calls).toEqual([[{ budgetId: 7, incomeId: null, income: { name: 'Rent', amount: 300, isRecurrent: true, recurrency: 'MONTHLY' } }]])
+  })
+
+  it('asks before it closes a new income with changes, and leaves an untouched one at once', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    const untouched = await renderRoute()
+    await fireEvent.press(untouched.getByRole('button', { name: 'Close' }))
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    await untouched.unmount()
+
+    const changed = await renderRoute()
+    await fireEvent.changeText(changed.getByLabelText('Income name'), 'Rent')
+    expect(mockRemovalBlocked).toBe(true)
+    await fireEvent.press(changed.getByRole('button', { name: 'Close' }))
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    await act(async () => alert.mock.lastCall?.[2]?.[1]?.onPress?.())
+    expect(mockBack).toHaveBeenCalledTimes(2)
   })
 
   it('leaves once an income is deleted', async () => {

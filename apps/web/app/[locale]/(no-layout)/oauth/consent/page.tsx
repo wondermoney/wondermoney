@@ -9,6 +9,19 @@ import {
 } from "@/lib/auth/oauth-consent";
 import { requireServerAuth } from "@/lib/auth/server-auth";
 import { getInstanceName } from "@/lib/instance-name.server";
+import { createMetadata } from "@/lib/utils/metadata";
+
+/** The heading without the client's name, which is only what the client says about itself. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "oauthConsent" });
+  const title = t("title-unnamed", { instanceName: await getInstanceName() });
+  return createMetadata({ description: title, title });
+}
 
 function ConsentShell({ children }: { children: React.ReactNode }) {
   return (

@@ -295,7 +295,7 @@ describe('installed React Email package rendering', () => {
       const facts = { budgetPressure: 'near' as const, categoryDeltas: [], incomeBaseline: '2000', incomeSubject: '2000', recurringChanges: [], savingsRateBaseline: '28.5', savingsRateSubject: '19', spendingBaseline: '1400', spendingSubject: '1820' };
       const story = await rendering.renderMonthlyStory({ appuserKey: 7, currencyCode: 'EUR', facts, language: SupportedLanguages.FR, monthLabel: 'juillet 2026', narrativeSentences: [], netWorth: { subject: '50100', tone: 'positive' }, recipient: 'user@example.com' });
 
-      expect(story.subject).toBe('Votre bilan du mois\u202f: juillet 2026');
+      expect(story.subject).toBe('Votre résumé du mois\u202f: juillet 2026');
       expect(story.text).toContain('19\u00a0%');
       expect(story.text).toContain('28,5\u00a0%');
       expect(story.html).toContain('next=%2Ffr%2Freports');

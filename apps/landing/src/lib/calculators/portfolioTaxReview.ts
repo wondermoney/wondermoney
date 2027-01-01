@@ -1,5 +1,5 @@
 import { calendarDay, type PortfolioTaxSale } from '@wondermoney/shared/portfolio-tax-review';
-import { INVESTMENT_TAX, INVESTMENT_TAX_LIMITS, type InvestmentOperation } from './investmentTax';
+import { INVESTMENT_TAX_LIMITS, type InvestmentOperation } from './investmentTax';
 import { roundAmount } from './numericInput';
 
 export interface PortfolioSaleDraft {
@@ -13,6 +13,12 @@ export interface PortfolioSaleDraft {
   realisation: string;
   expenses: string;
   confirmed: boolean;
+}
+
+/** The reviewer typed a sale date outside the year of the report. */
+export function isOutsideReportYear(draft: PortfolioSaleDraft): boolean {
+  const soldOn = calendarDay(draft.soldOn);
+  return soldOn !== null && soldOn.slice(0, 4) !== draft.source.date.slice(0, 4);
 }
 
 export function draftPortfolioSale(source: PortfolioTaxSale, reportCurrency: string, id: string): PortfolioSaleDraft {
@@ -42,7 +48,7 @@ export function reviewedPortfolioOperations(drafts: readonly PortfolioSaleDraft[
     const acquiredOn = calendarDay(draft.acquiredOn);
     const soldOn = calendarDay(draft.soldOn);
     if (!draft.confirmed || (draft.asset !== 'shares' && draft.asset !== 'etf') || !acquiredOn || !soldOn ||
-      acquiredOn > soldOn || !soldOn.startsWith(`${INVESTMENT_TAX.incomeYear}-`) || needsMonetaryCorrection(draft)) return null;
+      acquiredOn > soldOn || isOutsideReportYear(draft) || needsMonetaryCorrection(draft)) return null;
     const days = (Date.parse(soldOn) - Date.parse(acquiredOn)) / 86_400_000;
     const amounts = [draft.acquisition, draft.realisation, draft.expenses];
     if (days > INVESTMENT_TAX_LIMITS.days || amounts.some((value) => !value.trim() ||

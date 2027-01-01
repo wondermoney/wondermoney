@@ -39,6 +39,7 @@ import { SupportedCurrencyCodes } from "../../lib/utils/currencySymbol";
 import { Button } from "../ui/button";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
 import TableCellDefault from "../ui/Table/Cell/TableCellDefault";
+import { AdjustmentLine } from "./AdjustmentLine";
 import { BudgetCategoryActionsMenu } from "./BudgetCategoryActionsMenu";
 import { ExpandButton } from "./ExpandButton";
 import { MeasureKey } from "./MeasureKey";
@@ -48,7 +49,7 @@ export type { BudgetRow } from "@/lib/budget/rows";
 
 type LineProps = Pick<
   BudgetTableProps,
-  "budgetKey" | "year" | "month" | "currency" | "noActions"
+  "budgetKey" | "year" | "month" | "currency" | "noActions" | "carriedFrom"
 > & { onDelete: (row: BudgetSubRow) => void };
 
 const tileOf = (row: BudgetSubRow) => ({
@@ -83,7 +84,7 @@ function SpentBar({
             ? t(getCategoryTranslationKey(row.name))
             : row.name,
           spent: formatCurrency(row.spent, currency),
-          planned: formatCurrency(available, currency),
+          available: formatCurrency(available, currency),
         })}
       />
       <span className="text-muted-foreground w-12 text-right font-mono text-sm">
@@ -132,6 +133,7 @@ function MobileLine({
   month,
   currency,
   noActions,
+  carriedFrom,
   onDelete,
 }: LineProps & { row: BudgetSubRow; child?: boolean; index: number }) {
   const t = useTranslations();
@@ -176,7 +178,12 @@ function MobileLine({
               ),
             })}
           </span>
-          <RolloverCarryLine row={row} currency={currency} />
+          <RolloverCarryLine
+            row={row}
+            currency={currency}
+            carriedFrom={carriedFrom}
+          />
+          <AdjustmentLine row={row} currency={currency} />
           {child && (row.recurrency ?? 12) !== 12 ? (
             <span>{t("times-per-year", { count: row.recurrency ?? 12 })}</span>
           ) : null}
@@ -189,6 +196,7 @@ function MobileLine({
               variant="ghost"
               size="icon"
               className="-my-2 size-11 shrink-0"
+              data-testid="budget-category-menu"
               aria-label={t("actions")}
             >
               <Ellipsis className="size-4" />
@@ -298,6 +306,8 @@ interface BudgetTableProps {
   month: number;
   currency: SupportedCurrencyCodes;
   noActions?: boolean;
+  /** The year before, when the rows cover a whole year and not a month. */
+  carriedFrom?: number;
 }
 
 const BudgetTable: React.FC<BudgetTableProps> = React.memo(
@@ -308,6 +318,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
     month,
     currency,
     noActions = false,
+    carriedFrom,
   }) => {
     const t = useTranslations();
     const notifyIfRateLimited = useRateLimitToast();
@@ -491,7 +502,12 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                 )}
                 currency={currency}
               />
-              <RolloverCarryLine row={row.original} currency={currency} />
+              <RolloverCarryLine
+                row={row.original}
+                currency={currency}
+                carriedFrom={carriedFrom}
+              />
+              <AdjustmentLine row={row.original} currency={currency} />
             </CellNumeric>
           ),
         }),
@@ -513,7 +529,6 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           ? [
               columnHelper.display({
                 id: "actions",
-                enableHiding: false,
                 size: 65,
                 cell: ({ row }) =>
                   row.depth > 0 && (
@@ -521,6 +536,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                       trigger={
                         <button
                           type="button"
+                          data-testid="budget-category-menu"
                           aria-label={t("actions")}
                           className="hover:bg-muted focus-visible:ring-ring -m-2 inline-flex size-8 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
                         >
@@ -549,6 +565,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         year,
         month,
         currency,
+        carriedFrom,
       ],
     );
 
@@ -576,6 +593,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           month={month}
           currency={currency}
           noActions={noActions}
+          carriedFrom={carriedFrom}
           onDelete={onDeleteRow}
         />
         {hasOver ? <MeasureKey className="mt-4" /> : null}

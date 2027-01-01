@@ -7,7 +7,7 @@ apps/mobile/src/app/sign-in.tsx	/sign-up?from_demo=1	sign-up
 apps/mobile/src/app/sign-in.tsx	/forgot-password	native-recovery / password-email
 apps/mobile/src/app/sign-in.tsx	/connect-server	native-recovery / alternate-server
 apps/mobile/src/app/sign-up.tsx	/sign-in	sign-in
-apps/mobile/src/app/sign-up.tsx	/welcome?via=signup	sign-up
+apps/mobile/src/app/sign-up.tsx	/welcome	sign-up
 apps/mobile/src/app/welcome.tsx	/sign-up?from_demo=1	sign-up
 apps/mobile/src/app/welcome.tsx	/sign-in	sign-in
 apps/mobile/src/app/welcome.tsx	/sign-up?via=intro	sign-up
@@ -40,31 +40,32 @@ apps/mobile/src/features/banking/simplefin-connect-route.tsx	/more/banking	money
 apps/mobile/src/features/banking/sync-history-route.tsx	/more/banking	money-settings / bank-connections
 apps/mobile/src/features/budgets/budget-accounts-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
 apps/mobile/src/features/budgets/budget-add-category-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
-apps/mobile/src/features/budgets/budget-add-category-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview
+apps/mobile/src/features/budgets/budget-add-category-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month
 apps/mobile/src/features/budgets/budget-create-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
-apps/mobile/src/features/budgets/budget-create-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview
+apps/mobile/src/features/budgets/budget-create-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month
 apps/mobile/src/features/budgets/budget-edit-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
 apps/mobile/src/features/budgets/budget-income-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
-apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview
+apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month
 apps/mobile/src/features/budgets/budget-month-route.tsx	/goals/[goalId]	resolve at runtime or external
 apps/mobile/src/features/budgets/budget-month-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/categories/add	resolve at runtime or external
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/edit	resolve at runtime or external
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/income	resolve at runtime or external
-apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/accounts	resolve at runtime or external
+apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/accounts	resolve at runtime or external, role-viewer / viewer-budget-accounts
 apps/mobile/src/features/budgets/budget-month-route.tsx	/budgets/[budgetId]/[year]	resolve at runtime or external
 apps/mobile/src/features/budgets/budget-overrun-review.tsx	/accounts/transactions	budget-overrun, ledger
+apps/mobile/src/features/budgets/budget-write-access.tsx	/budgets	role-viewer / viewer-budgets
 apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets	budget-change / budget-actions, native-empty / start-budget, plan / budgets, recurring-review
-apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets/[budgetId]/accounts	resolve at runtime or external
-apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview
+apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets/[budgetId]/accounts	resolve at runtime or external, role-viewer / viewer-budget-accounts
+apps/mobile/src/features/budgets/budget-year-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month
 apps/mobile/src/features/budgets/budgets-route.tsx	/more	overview / more
 apps/mobile/src/features/budgets/budgets-route.tsx	/budgets/create	native-budget / create-plan
 apps/mobile/src/features/budgets/budgets-route.tsx	/goals/[goalId]	resolve at runtime or external
 apps/mobile/src/features/budgets/budgets-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/budgets/budgets-route.tsx	/budgets/[budgetId]/edit	resolve at runtime or external
-apps/mobile/src/features/budgets/budgets-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview
-apps/mobile/src/features/budgets/recurring-review-link.tsx	/accounts/recurring	ledger / recurring, recurring-change / recurring-change, recurring-change / recurring-series
+apps/mobile/src/features/budgets/budgets-route.tsx	/budgets/[budgetId]/[year]/[month]	resolve at runtime or external, budget-overrun / budget-overrun, budget-overrun / budget-plan-preview, budget-move / budget-overrun, budget-move / budget-move-preview, role-viewer / viewer-budget-month
+apps/mobile/src/features/budgets/recurring-review-link.tsx	/accounts/recurring	ledger / recurring, recurring-change / recurring-change, recurring-change / recurring-series, recurring-correct / recurring-list
 apps/mobile/src/features/categories/categories-route.tsx	/more	overview / more
 apps/mobile/src/features/categories/categories-route.tsx	/settings/categories/create	native-personal / new-category
 apps/mobile/src/features/categories/categories-route.tsx	/settings/categories/[categoryId]/edit	resolve at runtime or external
@@ -78,7 +79,7 @@ apps/mobile/src/features/goals/goal-create-route.tsx	/goals/[goalId]	resolve at 
 apps/mobile/src/features/goals/goal-create-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/goals/goal-detail-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/goals/goals-route.tsx	/goals/[goalId]	resolve at runtime or external
-apps/mobile/src/features/goals/goals-route.tsx	/goals/create	savings / goal-form
+apps/mobile/src/features/goals/goals-route.tsx	/goals/create	goal-tools / goal-debt, savings / goal-form
 apps/mobile/src/features/goals/goals-route.tsx	/goals/debt-strategy	native-finances / debt-strategy
 apps/mobile/src/features/household/household-join-route.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
 apps/mobile/src/features/household/household-join-route.tsx	/settings/household	money-settings / settings-household, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household
@@ -98,26 +99,28 @@ apps/mobile/src/features/manual-assets/asset-routes.tsx	/assets/crypto-wallet	na
 apps/mobile/src/features/manual-assets/asset-routes.tsx	/assets	native-empty-planning / start-assets, property / asset-entry, property / assets
 apps/mobile/src/features/manual-assets/asset-routes.tsx	/assets/[assetId]/edit	resolve at runtime or external
 apps/mobile/src/features/manual-assets/asset-routes.tsx	/assets/[assetId]/value	resolve at runtime or external
-apps/mobile/src/features/markets/asset-detail-route.tsx	/markets	markets / markets
-apps/mobile/src/features/markets/markets-search-route.tsx	/markets/[symbol]	markets / markets-explorer, markets / watchlist, native-history / symbol
+apps/mobile/src/features/markets/asset-detail-route.tsx	/markets	native-markets-off / markets-off
+apps/mobile/src/features/markets/markets-search-route.tsx	/markets/[symbol]	native-markets-off / markets-off
 apps/mobile/src/features/markets/markets-search-route.tsx	/more	overview / more
-apps/mobile/src/features/markets/markets-search-route.tsx	/markets/watchlist	markets / markets-explorer, markets / watchlist, native-history / symbol, markets / watchlist
-apps/mobile/src/features/markets/markets-search-route.tsx	/markets/screener	markets / markets-explorer, markets / watchlist, native-history / symbol, markets / markets-explorer
-apps/mobile/src/features/markets/screener-route.tsx	/markets/[symbol]	markets / markets-explorer, markets / watchlist, native-history / symbol
-apps/mobile/src/features/markets/screener-route.tsx	/markets	markets / markets
-apps/mobile/src/features/markets/watchlist-route.tsx	/markets	markets / markets
-apps/mobile/src/features/markets/watchlist-route.tsx	/markets/[symbol]	markets / markets-explorer, markets / watchlist, native-history / symbol
+apps/mobile/src/features/markets/markets-search-route.tsx	/markets/watchlist	native-markets-off / markets-off
+apps/mobile/src/features/markets/markets-search-route.tsx	/markets/screener	native-markets-off / markets-off
+apps/mobile/src/features/markets/screener-route.tsx	/markets/[symbol]	native-markets-off / markets-off
+apps/mobile/src/features/markets/screener-route.tsx	/markets	native-markets-off / markets-off
+apps/mobile/src/features/markets/watchlist-route.tsx	/markets	native-markets-off / markets-off
+apps/mobile/src/features/markets/watchlist-route.tsx	/markets/[symbol]	native-markets-off / markets-off
 apps/mobile/src/features/more/more-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts
 apps/mobile/src/features/more/more-route.tsx	/accounts/transactions	ledger / transactions, native-edit / payment-detail, native-empty / start-ledger, native-ledger / ledger-review, record-payment / payment-entry, first-spending
-apps/mobile/src/features/more/more-route.tsx	/accounts/recurring	ledger / recurring, recurring-change / recurring-change, recurring-change / recurring-series
+apps/mobile/src/features/more/more-route.tsx	/accounts/recurring	ledger / recurring, recurring-change / recurring-change, recurring-change / recurring-series, recurring-correct / recurring-list
 apps/mobile/src/features/more/more-route.tsx	/settings/profile	personal-settings / settings
-apps/mobile/src/features/more/more-route.tsx	/markets	markets / markets
+apps/mobile/src/features/more/more-route.tsx	/markets	native-markets-off / markets-off
 apps/mobile/src/features/more/more-route.tsx	/loans	debt / loan-entry, debt / loans, native-empty-planning / start-loans
 apps/mobile/src/features/more/more-route.tsx	/groups	native-empty-planning / start-groups, split-expenses / group-entry, split-expenses / groups
 apps/mobile/src/features/more/more-route.tsx	/assets	native-empty-planning / start-assets, property / asset-entry, property / assets
 apps/mobile/src/features/more/more-route.tsx	/goals	native-empty-planning / start-goals, savings / goal-create, savings / goals, goal-contribution / goal-contribution, goal-contribution / goal-assignment
 apps/mobile/src/features/more/more-route.tsx	/reports	native-empty-planning / start-reports, report-filters / reports, monthly-review / monthly-review, monthly-review / monthly-cashflow
 apps/mobile/src/features/more/more-route.tsx	/more/pending-changes	native-ledger / pending-changes
+apps/mobile/src/features/more/more-route.tsx	/more/assistant	native-assistant / assistant-consent
+apps/mobile/src/features/preferences/ai-hidden-section.tsx	/more/assistant	native-assistant / assistant-consent
 apps/mobile/src/features/navigation/page-search.tsx	/${id}	resolve at runtime or external
 apps/mobile/src/features/navigation/shell-top-bar.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
 apps/mobile/src/features/net-worth/net-worth-history-route.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
@@ -153,6 +156,7 @@ apps/mobile/src/features/portfolios/portfolios-route.tsx	/portfolio/${portfolioI
 apps/mobile/src/features/portfolios/portfolios-route.tsx	/portfolio/${holding.portfolioId}/holding/${holding.id}	native-portfolio / holding-detail
 apps/mobile/src/features/portfolios/portfolios-route.tsx	/portfolio/[portfolioId]	resolve at runtime or external
 apps/mobile/src/features/preferences/customize-home-route.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
+apps/mobile/src/features/preferences/privacy-route.tsx	/more	overview / more
 apps/mobile/src/features/recurring/recurring-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts
 apps/mobile/src/features/recurring/recurring-route.tsx	/accounts/create	native-finances / account-manual
 apps/mobile/src/features/reports/budget-vs-actual-route.tsx	/reports	native-empty-planning / start-reports, report-filters / reports, monthly-review / monthly-review, monthly-review / monthly-cashflow
@@ -165,10 +169,11 @@ apps/mobile/src/features/reports/spending-by-category-report-route.tsx	/reports	
 apps/mobile/src/features/root/not-found-screen.tsx	/	customize, native-empty, native-examples, native-navigation, overview, overview / home, return-review, weekly-review / weekly-review, waiting-bank-import / waiting-bank-import
 apps/mobile/src/features/rules/rules-route.tsx	/more	overview / more
 apps/mobile/src/features/security/security-route.tsx	/more	overview / more
-apps/mobile/src/features/security/security-route.tsx	/settings/security	personal-settings / settings-security
+apps/mobile/src/features/security/use-account-deletion.ts	/settings/privacy	personal-settings / settings-privacy
 apps/mobile/src/features/self/profile-edit-route.tsx	/settings/profile	personal-settings / settings
 apps/mobile/src/features/self/profile-route.tsx	/more	overview / more
 apps/mobile/src/features/self/profile-route.tsx	/settings/profile/edit	native-personal / profile-edit
+apps/mobile/src/features/tags/tags-route.tsx	/more	overview / more
 apps/mobile/src/features/transactions/manual-transaction-route.tsx	/accounts/[accountId]/transactions	resolve at runtime or external
 apps/mobile/src/features/transactions/transaction-import-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts
 apps/mobile/src/features/transactions/transaction-ocr-route.tsx	/accounts	account-setup / add-account-entry, cash-accounts / accounts, native-empty / start-accounts, role-manager / manager-accounts, role-member / member-accounts, role-viewer / viewer-accounts
@@ -274,7 +279,7 @@ apps/web/components/home-overview/NetWorthHero.tsx	/accounts	access-guards / pro
 apps/web/components/home-overview/ReturnReview.tsx	/accounts/transactions/review	categorize / transactions-review
 apps/web/components/home-overview/ThisMonthSection.tsx	/budgets	budget-change / budget-actions, empty-household / empty-budgets, plan / budgets, privacy-persistence / masked-budget, recurring-review
 apps/web/components/home-overview/ThisMonthSection.tsx	/budgets/${budget.budgetKey}/${budget.year}/${budget.month}	plan / budget-month
-apps/web/components/home-overview/UpcomingSection.tsx	/accounts/recurring	ledger / recurring, privacy-persistence / masked-recurring, recurring-change / recurring-change, recurring-change / recurring-series
+apps/web/components/home-overview/UpcomingSection.tsx	/accounts/recurring	ledger / recurring, privacy-persistence / masked-recurring, recurring-change / recurring-change, recurring-change / recurring-series, recurring-correct / recurring-list
 apps/web/components/layout/AccountMenu.tsx	/settings	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters
 apps/web/components/layout/CommandPalette.tsx	/settings	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters
 apps/web/components/layout/CommandPalette.tsx	/settings?tab=${tab.name}	classify / organize-categories, classify / organize-rules, integrations / api-tokens, integrations / assistant, integrations / bank-provider, integrations / calendar, integrations / tags, money-settings / bank-connections, money-settings / settings-categories, money-settings / settings-household, money-settings / settings-rules, personal-settings / settings, personal-settings / settings-appearance, personal-settings / settings-notifications, personal-settings / settings-privacy, personal-settings / settings-security, privacy-persistence / privacy-entry, role-manager / manager-household, role-member / member-household, role-viewer / viewer-household, rule-library / rule-starters
