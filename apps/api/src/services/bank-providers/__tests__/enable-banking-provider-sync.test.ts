@@ -894,14 +894,14 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
   });
 
   // The person replaced the key at Enable Banking: every call answers 401 "Wrong signature".
-  it('records a refused key as an authentication failure, logged instead of sent to Sentry, without a consent check', async () => {
+  it('records a refused key as an authentication failure, logged instead of sent to Sentry, without a retry or a consent check', async () => {
     const { connection, household } = await linkedBank();
     const keyRefused = () => enableBankingFailure(401, { code: 401, message: 'Wrong signature' });
     stubEnableBanking({ balances: keyRefused(), transactions: () => keyRefused() });
 
     const result = await sync(household, connection, 5);
 
-    expect(result).toMatchObject({ failedAt: 'account', reportedErrorCode: 'authentication', status: 'failed' });
+    expect(result).toMatchObject({ failedAt: 'account', failureRetryable: false, reportedErrorCode: 'authentication', status: 'failed' });
     expect(result.everyAccountRejected).toBeFalsy();
     expect(sentry.captureException).not.toHaveBeenCalled();
   });

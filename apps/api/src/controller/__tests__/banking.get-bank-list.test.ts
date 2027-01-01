@@ -11,7 +11,7 @@ vi.mock('@service/enable-banking/enable-banking-credential.service', () => ({
 
 import { markEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
-import { BadGatewayError, BadRequestError, ERROR_CODE, ForbiddenError, UnauthorizedError } from '@utils/errors';
+import { BadGatewayError, BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError, UnauthorizedError } from '@utils/errors';
 
 import { mockRes } from '../../__tests__/__helpers__/mock-request';
 import { getBankList } from '../banking';
@@ -92,6 +92,10 @@ describe('getBankList (Enable Banking)', () => {
     ['the key does not match the application', { message: 'Wrong signature', status: 401 }, new UnauthorizedError('refused')],
     ['a 401 gives no reason', { status: 401 }, new UnauthorizedError('refused')],
     ['the application does not exist', { message: 'Application does not exist', status: 403 }, new ForbiddenError('refused')],
+    // The codes the key setup reads the same way.
+    ['it answers UNAUTHORIZED_ACCESS on a 401', { code: 'UNAUTHORIZED_ACCESS', status: 401 }, new UnauthorizedError('refused')],
+    ['it answers UNAUTHORIZED_ACCESS on a 404', { code: 'UNAUTHORIZED_ACCESS', status: 404 }, new NotFoundError('refused')],
+    ['it answers WRONG_CREDENTIALS_PROVIDED on a 403', { code: 'WRONG_CREDENTIALS_PROVIDED', status: 403 }, new ForbiddenError('refused')],
   ])('answers 400 enable_banking_credential_refused, in our own words, when %s', async (_case, enableBankingError, refused) => {
     resolveForNewLink.mockResolvedValueOnce({ credential: { applicationId: 'app-1', privateKeyPem: 'pem' }, entity: null, source: 'user' });
     listInstitutions.mockRejectedValueOnce(markEnableBankingCallFailure(Object.assign(refused, { enableBankingError })));
@@ -101,6 +105,17 @@ describe('getBankList (Enable Banking)', () => {
     expect(error).toBeInstanceOf(BadRequestError);
     expect(error).toMatchObject({ code: ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED, status: 400 });
     expect((error as Error).message).not.toMatch(/app-1|pem|signature|does not exist/iu);
+  });
+
+  // The bank answered, so Enable Banking took the key: nobody is told to replace one that works.
+  it.each(['ASPSP_ERROR', 'ASPSP_PSU_ACTION_REQUIRED'])('does not blame the key when a 401 carries the answer of the bank (%s)', async (code) => {
+    resolveForNewLink.mockResolvedValueOnce({ credential: { applicationId: 'app-1', privateKeyPem: 'pem' }, entity: null, source: 'user' });
+    listInstitutions.mockRejectedValueOnce(markEnableBankingCallFailure(Object.assign(new UnauthorizedError('refused'), { enableBankingError: { code, status: 401 } })));
+
+    const error = await getBankList(createReq('PT') as unknown as Parameters<typeof getBankList>[0], createRes().res).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(error).toMatchObject({ code: ERROR_CODE.BAD_REQUEST, status: 400 });
   });
 
   it('maps a typed provider failure to the HTTP error the handler speaks', async () => {

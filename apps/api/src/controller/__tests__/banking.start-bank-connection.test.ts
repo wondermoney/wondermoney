@@ -221,8 +221,12 @@ describe('startBankConnection (Enable Banking)', () => {
       ]);
     });
 
-    it.each([['bank list', listInstitutions], ['authorization', startAuthorization]])('answers 400 enable_banking_credential_refused when the %s call refuses the key, and records it', async (_call, call) => {
-      call.mockReset().mockRejectedValueOnce(markEnableBankingCallFailure(Object.assign(new UnauthorizedError('refused'), { enableBankingError: { message: 'Wrong signature', status: 401 } })));
+    it.each([
+      ['bank list', listInstitutions, { message: 'Wrong signature', status: 401 }],
+      ['authorization', startAuthorization, { message: 'Wrong signature', status: 401 }],
+      ['authorization', startAuthorization, { code: 'WRONG_CREDENTIALS_PROVIDED', status: 401 }],
+    ])('answers 400 enable_banking_credential_refused when the %s call refuses the key, and records it', async (_call, call, enableBankingError) => {
+      call.mockReset().mockRejectedValueOnce(markEnableBankingCallFailure(Object.assign(new UnauthorizedError('refused'), { enableBankingError })));
 
       const error = await startBankConnection(createReq(bankId), createRes()).catch((caught: unknown) => caught);
 

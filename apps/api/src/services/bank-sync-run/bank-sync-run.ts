@@ -106,10 +106,12 @@ export function isBankSyncRunOutcome(error: unknown): boolean {
 export const BANK_SYNC_RUN_BUDGET_MS = 50 * 60 * 1000;
 
 /**
- * Run codes a retry cannot change. An inactive application or confirmed expired consent needs
- * the household to act before the affected accounts can sync again.
+ * Run codes a retry cannot change. An inactive application, a refused sign-in or confirmed expired
+ * consent needs the household to act before the affected accounts can sync again. A phase records
+ * `authentication` only when the aggregator refuses the sign-in itself (`providerReportedCodeOf`): a
+ * key Enable Banking does not accept, or SimpleFIN's `gen.auth`, which is never about one account.
  */
-const FINAL_RUN_ERROR_CODES: ReadonlySet<BankSyncRunErrorCode> = new Set<BankSyncRunErrorCode>(['account_in_other_household', 'consent_expired', 'provider_application_inactive']);
+const FINAL_RUN_ERROR_CODES: ReadonlySet<BankSyncRunErrorCode> = new Set<BankSyncRunErrorCode>(['account_in_other_household', 'authentication', 'consent_expired', 'provider_application_inactive']);
 
 /**
  * What a phase learned about why its accounts failed, beyond the status:

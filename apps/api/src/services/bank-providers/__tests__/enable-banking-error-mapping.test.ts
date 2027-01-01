@@ -112,6 +112,13 @@ describe('an Enable Banking failure, as the provider reports it', () => {
     expect(isProviderRejection(mapped)).toBe(false);
   });
 
+  // Only a call made before there is a session reads these codes as the key being refused.
+  it.each(['UNAUTHORIZED_ACCESS', 'WRONG_CREDENTIALS_PROVIDED'])('keeps a 401 carrying %s on a linked bank a lost consent', async (code) => {
+    const mapped = await providerErrorFor(answered(401, { code: 401, error: code, message: 'Unauthorized access' }));
+
+    expect(mapped).toBeInstanceOf(ConsentExpiredError);
+  });
+
   it('keeps a 401 carrying ASPSP_ERROR a lost consent', async () => {
     const mapped = await providerErrorFor(answered(401, { code: 401, error: 'ASPSP_ERROR', message: 'Error interacting with ASPSP' }));
 

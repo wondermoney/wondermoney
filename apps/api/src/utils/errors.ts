@@ -656,13 +656,12 @@ export class UnauthorizedError extends ApplicationError {
 }
 
 /**
- * Raised by `account-auto-sync.worker.ts` when the appuser's own Enable Banking BYOK application
- * credential (`EnableBankingCredential`) is missing, inactive, or fails to decrypt when a
- * scheduled sync job goes to use it. This is a per-user secret only the user themselves can fix (re-paste Application ID/private key
- * in Settings) — retrying the same scheduled job on a backoff can never succeed on its own, so
- * `isPermanentBankSyncError` treats this as permanent rather than a transient provider outage.
- * The sync records it as `authentication`. A 400, never a 401: it says nothing about the person's
- * own session, which is what the clients read a 401 as.
+ * An Enable Banking key that cannot sign a call yet: it is still pending, or has no application ID
+ * (`decryptCredentialEntity`). Not a key that is missing, cannot be decrypted or that Enable Banking
+ * refuses: those have errors of their own. `account-auto-sync.worker.ts` also raises it for a job
+ * that names no owner. Trying again cannot help, so a sync records it as `authentication` and ends.
+ * A 400, never a 401: it says nothing about the person's own session, which is what the clients read
+ * a 401 as.
  */
 export class EnableBankingCredentialInvalidError extends BadRequestError {
   constructor(message?: string) {

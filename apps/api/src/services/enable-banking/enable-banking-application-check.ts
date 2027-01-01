@@ -3,7 +3,7 @@ import { BadRequestError, ERROR_CODE } from '@utils/errors';
 
 import { createEnableBankingClient, type EnableBankingApplication, type EnableBankingClient } from './enable-banking-client.service';
 import type { DecryptedEnableBankingCredential } from './enable-banking-credential.service';
-import { enableBankingErrorOf, isEnableBankingKeyMismatch } from './enable-banking-error';
+import { enableBankingErrorOf, isEnableBankingKeyNotAccepted } from './enable-banking-error';
 import { signEnableBankingJwt } from './enable-banking-jwt.service';
 
 /** Enable Banking's application IDs are UUIDs (`GetApplicationResponse.kid`, "string (uuid4)"). */
@@ -11,10 +11,6 @@ const APPLICATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 
 /** Enable Banking's own code for a restricted application with no linked account, from any call. */
 const NOT_ACTIVATED_CODES = new Set(['NO_ACCOUNTS_ADDED']);
-
-/** Codes that mean Enable Banking does not accept this key for this `kid`. */
-const UNKNOWN_APPLICATION_CODES = new Set(['UNAUTHORIZED_ACCESS', 'WRONG_CREDENTIALS_PROVIDED']);
-const UNKNOWN_APPLICATION_STATUSES = new Set([401, 403, 404]);
 
 /** `GET /application` answering these means the endpoint is not there for this application. */
 const APPLICATION_ENDPOINT_MISSING_STATUSES = new Set([404, 405]);
@@ -88,7 +84,7 @@ export async function checkEnableBankingCredential(credential: DecryptedEnableBa
   try {
     application = await client.getApplication();
   } catch (error) {
-    if (!APPLICATION_ENDPOINT_MISSING_STATUSES.has(providerStatusOf(error) ?? 0) || isUnknownApplication(error)) throw classifyCallError(error);
+    if (!APPLICATION_ENDPOINT_MISSING_STATUSES.has(providerStatusOf(error) ?? 0) || isEnableBankingKeyNotAccepted(enableBankingErrorOf(error))) throw classifyCallError(error);
   }
   if (application.environment !== undefined && application.environment !== 'PRODUCTION' && !allowSandbox) throw new EnableBankingApplicationSandboxError();
 
@@ -107,16 +103,10 @@ export async function checkEnableBankingCredential(credential: DecryptedEnableBa
 function classifyCallError(error: unknown): unknown {
   const code = enableBankingErrorOf(error)?.code;
   if (code && NOT_ACTIVATED_CODES.has(code)) return keepProviderAnswer(new EnableBankingApplicationNotActivatedError(), error);
-  if (isUnknownApplication(error)) return keepProviderAnswer(new EnableBankingApplicationNotFoundError(), error);
+  if (isEnableBankingKeyNotAccepted(enableBankingErrorOf(error))) return keepProviderAnswer(new EnableBankingApplicationNotFoundError(), error);
   const status = providerStatusOf(error);
   if (status !== undefined && status >= 400 && status < 500 && status !== 429) return keepProviderAnswer(new EnableBankingCredentialRefusedError(), error);
   return error;
-}
-
-function isUnknownApplication(error: unknown): boolean {
-  const info = enableBankingErrorOf(error);
-  if (isEnableBankingKeyMismatch(info)) return true;
-  return Boolean(info?.code && UNKNOWN_APPLICATION_CODES.has(info.code) && UNKNOWN_APPLICATION_STATUSES.has(info.status ?? 0));
 }
 
 function keepProviderAnswer<E extends Error>(classified: E, error: unknown): E {

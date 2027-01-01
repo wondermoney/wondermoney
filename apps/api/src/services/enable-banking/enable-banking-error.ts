@@ -41,6 +41,10 @@ const APPLICATION_INACTIVE_MESSAGE = /\bapplication is not active\b/i;
 const KEY_MISMATCH_MESSAGE = /\bwrong signature\b/i;
 const UNKNOWN_APPLICATION_MESSAGE = /\bapplication does not exist\b/i;
 
+/** Codes that mean Enable Banking does not accept this key for this application ID. */
+const KEY_NOT_ACCEPTED_CODES = new Set(['UNAUTHORIZED_ACCESS', 'WRONG_CREDENTIALS_PROVIDED']);
+const KEY_NOT_ACCEPTED_STATUSES = new Set([401, 403, 404]);
+
 /**
  * The codes that say a session no longer exists or has ended, so there is nothing left to end.
  * `WRONG_SESSION_STATUS` is left out: it doesn't say which status the session has.
@@ -85,6 +89,15 @@ export function isEnableBankingKeyMismatch(info: EnableBankingErrorInfo | undefi
 /** Enable Banking refused the key itself: {@link isEnableBankingKeyMismatch}, or an application it does not know. */
 export function isEnableBankingKeyRefused(info: EnableBankingErrorInfo | undefined): boolean {
   return isEnableBankingKeyMismatch(info) || (info?.status === 403 && UNKNOWN_APPLICATION_MESSAGE.test(info.message ?? ''));
+}
+
+/**
+ * Enable Banking does not accept this key for this application ID: {@link isEnableBankingKeyMismatch},
+ * or a 401, 403 or 404 with a code that says so. Only for a call the key alone signs (the key setup,
+ * the bank list, starting an authorization): on a linked bank these codes can be about the session.
+ */
+export function isEnableBankingKeyNotAccepted(info: EnableBankingErrorInfo | undefined): boolean {
+  return isEnableBankingKeyMismatch(info) || Boolean(info?.code && KEY_NOT_ACCEPTED_CODES.has(info.code) && KEY_NOT_ACCEPTED_STATUSES.has(info.status ?? 0));
 }
 
 /** Enable Banking says the session has already ended ({@link SESSION_OVER_CODES}). */

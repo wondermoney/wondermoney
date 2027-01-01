@@ -14,7 +14,7 @@ import { enableBankingPlatform } from '@service/analytics/bank-connection-events
 import { recordAccountCreated } from '@service/analytics/service-events.service';
 import { createEnableBankingClient, type EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
 import { enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
-import { enableBankingErrorOf, isEnableBankingApplicationInactive, isEnableBankingCallFailure, isEnableBankingKeyRefused } from '@service/enable-banking/enable-banking-error';
+import { enableBankingErrorOf, isEnableBankingApplicationInactive, isEnableBankingCallFailure, isEnableBankingKeyNotAccepted, isEnableBankingKeyRefused } from '@service/enable-banking/enable-banking-error';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
 import { resolveReconnectTarget } from '@service/enable-banking/enable-banking-reconnect-target';
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
@@ -401,13 +401,19 @@ export function mapEnableBankingError(error: unknown) {
 
 /**
  * {@link mapEnableBankingError} for a call made before there is a session (the bank list, starting an
- * authorization): a 401 there is always about the key, never about a consent.
+ * authorization). Nothing but the key signs it, so a 401 is about the key, never about a consent, and
+ * so are the codes the key setup reads that way. Not a 401 that relays the bank's own answer: Enable
+ * Banking asked the bank, so it took the key.
  */
 function mapSessionlessCallError(error: unknown) {
   const mapped = mapEnableBankingError(error);
-  if (!(mapped instanceof ConsentExpiredError)) return mapped;
+  if (!(mapped instanceof BankProviderError) || mapped instanceof ProviderApplicationInactiveError) return mapped;
+  const info = mapped.providerError;
+  const bankAnswered = Boolean(info?.code && (INSTITUTION_FAILURE_CODES.has(info.code) || PSU_ACTION_REQUIRED_CODES.has(info.code)));
+  const keyRefused = isEnableBankingKeyNotAccepted(info) || (mapped instanceof ConsentExpiredError && !bankAnswered);
+  if (!keyRefused) return mapped;
   const refused = new ProviderCredentialRefusedError('Enable Banking refused the key');
-  refused.providerError = mapped.providerError;
+  refused.providerError = info;
   return refused;
 }
 
