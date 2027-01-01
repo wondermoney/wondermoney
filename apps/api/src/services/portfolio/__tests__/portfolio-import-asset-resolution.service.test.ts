@@ -22,6 +22,7 @@ vi.mock('@sentry/node', () => ({ captureException: sentry.captureException, capt
 vi.mock('@utils/logger', () => ({ default: logger }));
 vi.mock('@service/market-data/eodhd.service', () => ({ default: eodhdSearch }));
 vi.mock('../portfolio-import-asset-mapping-reuse.service', () => ({ default: { findReusableAsset } }));
+vi.mock('../portfolio-import-session.service', () => ({ default: { saveIfStill: async (_session: unknown, _status: unknown, entities: object[]) => { await em.persist(entities).flush(); } } }));
 
 import { DI } from '@app/database/di';
 import { FinancialAsset } from '@entity/FinancialAsset';

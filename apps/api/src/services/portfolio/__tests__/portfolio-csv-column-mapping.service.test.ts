@@ -20,7 +20,7 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock('@app/database/di', () => ({ DI: { em: { flush: vi.fn().mockResolvedValue(undefined), persist: mocked.persist } } }));
 vi.mock('@service/account/csv-upload-boundary.service', async (importOriginal) => ({ ...(await importOriginal<typeof import('@service/account/csv-upload-boundary.service')>()), getLimitedCsvObjectText: mocked.getLimitedCsvObjectText, parseCsvRows: mocked.parseCsvRows }));
-vi.mock('../portfolio-import-session.service', () => ({ default: { getOwnedSession: mocked.getOwnedSession, isExpired: mocked.isExpired } }));
+vi.mock('../portfolio-import-session.service', () => ({ default: { getOwnedSession: mocked.getOwnedSession, isExpired: mocked.isExpired, saveIfStill: async (_session: unknown, _status: unknown, entities: object[]) => { const { DI } = await import('@app/database/di'); for (const entity of entities) DI.em.persist(entity); await DI.em.flush(); } } }));
 vi.mock('../portfolio-import-asset-resolution.service', () => ({ default: { resolveImportSessionAssets: mocked.resolveImportSessionAssets } }));
 vi.mock('../portfolio-import-parser-spec.service', async (importOriginal) => ({
   ...(await importOriginal<object>()),

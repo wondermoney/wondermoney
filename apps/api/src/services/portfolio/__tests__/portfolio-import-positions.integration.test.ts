@@ -361,7 +361,7 @@ describe('positions import', () => {
       await expect(lotsOf(aapl)).resolves.toMatchObject({ openQuantity: 12 });
       await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 1 });
       const preview = await previewOf(importSessionId);
-      expect(preview.summary).toMatchObject({ existingTradeSkippedRows: 1, failedRows: 0, importedRows: 1 });
+      expect(preview.summary).toMatchObject({ existingTradeSkippedRows: 1, failedRows: 0, failureReason: 'Some rows were not imported', importedRows: 1 });
       expect(preview.rows.existingTrades).toEqual([expect.objectContaining({ normalized: expect.objectContaining({ ticker: 'MSFT' }), skipReason: EXISTING_TRADES_SKIP_REASON, status: PortfolioImportRowStatus.SKIPPED })]);
     });
 
