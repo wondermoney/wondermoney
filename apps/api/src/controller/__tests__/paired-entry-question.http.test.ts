@@ -16,6 +16,7 @@ import { SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
+import { lockTransferMatching } from '@service/transaction/transfer-matching.service';
 import logger from '@utils/logger';
 
 /*
@@ -93,6 +94,17 @@ describe('asking about the entry added for a transfer when its payment\'s amount
     expect(await state(one)).toMatchObject({ balance: 120, entry: { amount: 20 } });
   });
 
+  it('refuses an amount received in the payment\'s own currency, which takes the payment\'s', async () => {
+    const one = await world();
+    const update = { pairedEntry: 'update', pairedEntryAmount: 29, updatedAmount: -30 };
+    // Also where the entry would follow without a question.
+    await patch(one.owner.appuser, one.payment, update).expect(400);
+    await patch(one.owner.appuser, one.entry, { updatedAmount: 41 }).expect(200);
+    const { question } = await one.asked({ updatedAmount: -30 });
+    await patch(one.owner.appuser, one.payment, { ...update, pairedEntryQuestion: question }).expect(400);
+    expect(await state(one)).toMatchObject({ balance: 141, entry: { amount: 41 }, payment: { amount: -42 } });
+  });
+
   it('keeps the entry as it is when told to, and its pair', async () => {
     const one = await world();
     await patch(one.owner.appuser, one.entry, { updatedAmount: 41 }).expect(200);
@@ -128,6 +140,17 @@ describe('asking about the entry added for a transfer when its payment\'s amount
       expect(await state(one)).toEqual(before);
       await patch(one.owner.appuser, one.payment, { ...update, pairedEntryAmount: 33 }).expect(200);
       expect(await state(one)).toMatchObject({ balance: 133, entry: { amount: 33, linked: true, rate: 1.1 }, payment: { amount: -30, linked: true, rate: 1.1 } });
+    });
+
+    it('refuses an amount received whose rate can\'t be stored', async () => {
+      const one = await world({ currency: await currencyFor(db.em(), 'USD') }, 50);
+      const { question } = await one.asked({ updatedAmount: -0.01 });
+      for (const pairedEntryAmount of [9_000_000_000, 1e15]) {
+        await patch(one.owner.appuser, one.payment, { pairedEntry: 'update', pairedEntryAmount, pairedEntryQuestion: question, updatedAmount: -0.01 }).expect(400);
+      }
+      const payment = await addTransaction(db.em(), one.owner, { amount: -0.01, date: day('2026-07-10'), status: 'BOOKED' });
+      await patch(one.owner.appuser, payment, { transactionType: 'TRANSFER_OUT', transferDestination: { key: one.savings.accountKey, type: 'account' }, transferIncoming: { amount: 9_000_000_000 } }).expect(400);
+      expect(await state(one)).toMatchObject({ balance: 150, entry: { amount: 50 }, payment: { amount: -42 } });
     });
 
     it('suggests nothing without a rate', async () => {
@@ -253,6 +276,37 @@ describe('asking about the entry added for a transfer when its payment\'s amount
     await patch(one.owner.appuser, one.payment, { asksAboutEntry: false, updatedAmount: -29 }).expect(200);
     expect(await state(one)).toMatchObject({ balance: 141, entry: { amount: 41 }, payment: { amount: -29 } });
   });
+
+  it.skipIf(!process.env['TEST_POSTGRES_URL'])('answers alike for a transfer with and without an entry while transfers are being matched', async () => {
+    const edits = [
+      { asksAboutEntry: true, pairedEntry: 'keep', pairedEntryQuestion: 'x', updatedAmount: -30 },
+      { transactionType: 'TRANSFER_OUT' },
+      { transactionType: 'PAYMENT' },
+      null,
+    ];
+    const pairs = [];
+    for (const edit of edits) {
+      const { owner, partner, payment } = await world({ isPrivate: true });
+      const type = (await stored(payment)).transactionTypeKey;
+      const plain = await addTransaction(db.em(), owner, { amount: -42, date: day('2026-07-10'), status: 'BOOKED', type: type ?? undefined });
+      pairs.push({ edit, owner, partner, rows: [payment, plain] });
+    }
+    const blockers = pairs.map(() => db.em());
+    try {
+      for (const [index, blocker] of blockers.entries()) {
+        await blocker.begin();
+        await lockTransferMatching(blocker, pairs[index]?.owner.tenant.tenantKey ?? 0);
+      }
+      const answers = await Promise.all(pairs.map(({ edit, partner, rows }) => Promise.all(rows.map(async (row) => {
+        const { body, status } = await (edit ? patch(partner, row, edit) : http.as(partner).delete(`/v1/account/transaction/${row.transactionKey}`));
+        return [status, (body as { code?: string }).code];
+      }))));
+      for (const [withEntry, without] of answers) expect(withEntry).toEqual(without);
+      expect(answers.flat()).toEqual(answers.flat().map(() => [409, 'transfer_matching_busy']));
+    } finally {
+      for (const blocker of blockers) await blocker.rollback();
+    }
+  }, 30_000);
 
   it.each([['the entry stays', -30], ['the pair ends', 0]])('neither asks nor logs anything for a member who can\'t see the destination: %s', async (_case, amount) => {
     const one = await world({ isPrivate: true, name: 'Hidden savings' });

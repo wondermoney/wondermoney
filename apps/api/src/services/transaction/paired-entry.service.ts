@@ -16,7 +16,7 @@ import { big, moneyEquals, toNumber } from '@utils/money';
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { canBeRestated, convertForOwner } from './foreign-settlement.service';
 import { detachManualPair } from './manual-transfer-unlink.service';
-import { suggestedAmount } from './received-amount';
+import { suggestedAmount, transferRate } from './received-amount';
 import { TransactionAuditService } from './transaction-audit.service';
 import { isBankSyncedTransaction } from './transaction-deletion.service';
 import { addedEntryOf } from './transaction-lock';
@@ -43,9 +43,9 @@ import { reconcileSplitsWithAmount } from './transaction-split.service';
 
 export const PAIRED_ENTRY_SOURCE = 'paired-entry';
 
-/** Why an entry can't follow by itself, as the question names it (`details.reason`). */
 export type EntryAnswer = 'delete' | 'keep' | 'update';
 
+/** Why an entry can't follow by itself, as the question names it (`details.reason`). */
 type StayReason = 'account_closed' | 'account_connected' | 'amount_differs' | 'currency' | 'linked' | 'read_only' | 'transfer_ends';
 
 /** What the request says about the entry. */
@@ -174,6 +174,7 @@ export async function followOrAsk(em: EntityManager, payment: Transaction, befor
   // Someone who can't see the entry has nothing to say about it.
   const answer = access ? reply.answer : undefined;
   if (await canFollow(moved)) {
+    if (answer === 'update' && reply.amount !== undefined) throw sameCurrency();
     if (answer !== 'keep') await follow(moved, actor.appuserKey);
     return null;
   }
@@ -243,15 +244,19 @@ async function expectedAmount({ now, own, payment, tenantKey }: MovedPayment, ac
   return suggestedAmount(own, { amount: -now.amount, currency, date: date ?? new Date() }, account, tenantKey);
 }
 
+/** An amount received was sent for an entry that takes the payment's own. */
+const sameCurrency = () => new BadRequestError('The two accounts use the same currency, so the incoming transaction takes the payment\'s amount');
+
 /** Give an entry the person decided to update the payment's amount, or in another currency the amount `received`. */
 async function updateEntry(moved: MovedPayment, account: Account, actorAppuserKey: number, received?: number): Promise<void> {
   const { now, payment } = moved;
   if (now.amount === null) return;
   const { amount: expected, differentCurrency } = await expectedAmount(moved, account);
+  if (!differentCurrency && received !== undefined) throw sameCurrency();
   const amount = differentCurrency ? received : expected;
   if (amount == null || amount <= 0) throw new BadRequestError('Enter the amount received');
   if (differentCurrency && !big(amount).round(currencyDecimals(account.currencyKey.code)).eq(amount)) throw new BadRequestError('Enter an amount in the destination currency');
-  const rate = differentCurrency ? toNumber(big(amount).div(-now.amount), 8) : null;
+  const rate = differentCurrency ? transferRate(amount, -now.amount) : null;
   payment.transferExchangeRate = rate;
   moved.entry.transferExchangeRate = rate;
   await writeEntry(moved, { actorAppuserKey, amount });

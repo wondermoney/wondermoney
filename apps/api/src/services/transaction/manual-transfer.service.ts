@@ -7,11 +7,11 @@ import { ManualTransferRole, Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import { type AccountActor, assertAccountWritable, visibleAccountWhere, writableAccountKeys } from '@service/account/account-access';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { big, toNumber } from '@utils/money';
+import { big } from '@utils/money';
 
 import { isBankLinkedAccount } from './balance-chain.service';
 import { changeIncomingType, clearPair } from './manual-transfer-unlink.service';
-import { suggestedAmount } from './received-amount';
+import { suggestedAmount, transferRate } from './received-amount';
 import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { transactionCreationService } from './transaction-creation.service';
 import { lockAccounts, lockTransactionRows } from './transaction-lock';
@@ -179,7 +179,7 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
       transactionDate: sent.date, transactionTypeId: type.transactionTypeKey,
     }, em);
   }
-  const rate = estimate.differentCurrency ? toNumber(big(match?.settlementAmount ?? amount).div(sent.amount), 8) : null;
+  const rate = estimate.differentCurrency ? transferRate(match?.settlementAmount ?? amount, sent.amount) : null;
   source.transferCounterpartKey = incoming;
   source.manualTransferRole = ManualTransferRole.OUTGOING;
   source.transferExchangeRate = rate;

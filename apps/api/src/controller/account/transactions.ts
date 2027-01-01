@@ -51,7 +51,7 @@ import { dashboardScope } from '@service/transaction/transaction-scope';
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatchingForEdit, lockTransferMatchingForPairing, maybePaired, rematchTransfersAfterEdit, transferMatchingBusy } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -494,7 +494,8 @@ async function applyTransactionUpdate(
   const actor = { appuserKey: user.appuserKey, tenantKey };
   const retypes = transactionType !== undefined || transferDestination !== undefined;
   // An answer about the entry of a payment that is no longer a transfer out ends the pair.
-  const pairs = transferIncoming !== undefined || ((retypes || pairedEntryQuestion !== undefined) && initialTransaction.manualTransferRole != null);
+  const unpairs = retypes || pairedEntryQuestion !== undefined;
+  const pairs = transferIncoming !== undefined || (unpairs && maybePaired(initialTransaction));
   if (transferIncoming && transferDestination?.type !== 'account') throw new BadRequestError('Choose a manual account');
   if (amountEditEm && pairs) await lockTransferMatchingForPairing(em, tenantKey);
   else if (amountEditEm && (retypes || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
@@ -502,7 +503,7 @@ async function applyTransactionUpdate(
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant, retypes ? { target } : undefined) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
   const amountBefore = paymentAmountOf(transaction);
-  if (retypes && !pairs && transaction.manualTransferRole) throw transferMatchingBusy();
+  if (unpairs && !pairs && maybePaired(transaction)) throw transferMatchingBusy();
   if (transferIncoming && target !== undefined) await assertCanPairIncoming(em, actor, transaction.transactionKey, target);
   let updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
   let estimated: boolean | undefined;

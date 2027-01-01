@@ -17,7 +17,7 @@ import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
 import { dropGroupShares } from './transaction-split.service';
-import { lockTransferMatchingForPairing, rematchTransfersAfterEdit, transferMatchingBusy } from './transfer-matching.service';
+import { lockTransferMatchingForPairing, maybePaired, rematchTransfersAfterEdit, TRANSFER_TYPES, transferMatchingBusy } from './transfer-matching.service';
 
 /**
  * Deleting transactions.
@@ -128,8 +128,8 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
     const keys = new Set(deletable.map((row) => row.transactionKey));
-    // Only a pair a person made has links written here; for any other row matching runs afterwards.
-    const paired = await tx.count(Transaction, { manualTransferRole: { $ne: null }, tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: [...keys] } }, { filters: false }) > 0;
+    // Only a pair a person made has links written here; for a row that is no transfer matching runs afterwards.
+    const paired = await tx.count(Transaction, { $or: [{ manualTransferRole: { $ne: null } }, { transactionTypeKey: { name: { $in: TRANSFER_TYPES } } }], tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: [...keys] } }, { filters: false }) > 0;
     if (paired) await lockTransferMatchingForPairing(tx, actor.tenantKey);
     const pairedRows = await tx.find(Transaction, {
       manualTransferRole: { $ne: null }, tenantKey: { tenantKey: actor.tenantKey }, transferCounterpartKey: { transactionKey: { $in: [...keys] } },
@@ -139,8 +139,8 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
     await lockTransactionRows(tx, actor.tenantKey, lockedKeys);
     const selected = await tx.find(Transaction, {
       deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: [...keys] },
-    }, { filters: { [HIDDEN_FILTER]: false }, refresh: true });
-    if (!paired && selected.some((row) => row.manualTransferRole)) throw transferMatchingBusy();
+    }, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionTypeKey'], refresh: true });
+    if (!paired && selected.some(maybePaired)) throw transferMatchingBusy();
     const byAccount = new Map<null | number, number[]>();
     const include = (row: Transaction) => {
       const accountKey = row.accountKey?.accountKey ?? null;
