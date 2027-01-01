@@ -2913,6 +2913,7 @@
   },
   "bankProviderApplicationInactive": {
     "body": "Enable Banking indique que votre application n’est pas active : aucune banque ne peut être connectée avec elle. Réactivez l’application dans le « Control Panel » d’Enable Banking, ou créez-en une nouvelle et ajoutez sa clé dans « Réglages > Fournisseur de connexion bancaire ».",
+    "bodyKeyRefused": "Enable Banking a refusé votre clé : aucune banque ne peut être connectée avec elle. Vérifiez votre application dans le « Control Panel » d’Enable Banking, ou ajoutez une nouvelle clé dans « Réglages > Fournisseur de connexion bancaire ».",
     "settings": "Réglages du fournisseur de connexion bancaire",
     "guide": "Guide de configuration (en anglais)"
   },

@@ -8,6 +8,9 @@ import { writeEndpoint } from '@/lib/api/runtime-schema'
  */
 export const ENABLE_BANKING_APPLICATION_NOT_ACTIVATED = 'enable_banking_application_not_activated'
 
+/** The API's code when Enable Banking refuses the household's key. Both answer it, with a 400. */
+export const ENABLE_BANKING_CREDENTIAL_REFUSED = 'enable_banking_credential_refused'
+
 /**
  * `POST /v1/banking/bank/:bankId/start` starts a bank link: each call creates a new pending
  * Enable Banking authorization in the household, so it is a write (a household viewer is refused

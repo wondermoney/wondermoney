@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import BankApplicationInactiveNotice, {
   isBankApplicationInactiveError,
+  isBankKeyRefusedError,
 } from "@/components/account/BankApplicationInactiveNotice";
 import BankList from "@/components/account/BankList";
 import StatementImportFlow, {
@@ -120,6 +121,7 @@ export default function FirstRunAccountStep() {
   const returnPage = buildOnboardingConnectRedirectPage(locale);
   const {
     data: requisition,
+    error: requisitionFailure,
     isError: requisitionError,
     refetch: retryRequisition,
   } = useCreateRequisition(bankId!, {
@@ -176,6 +178,7 @@ export default function FirstRunAccountStep() {
           banks.find((b) => b.id === bankId)?.name ?? tCommon("your-bank")
         }
         error={requisitionError}
+        keyRefused={isBankKeyRefusedError(requisitionFailure)}
         onRetry={() => void retryRequisition()}
         onBack={() => {
           setMode("list");
@@ -346,6 +349,8 @@ export default function FirstRunAccountStep() {
                 ) : isBankApplicationInactiveError(banksError) ? (
                   // Settings is out of reach mid onboarding (see the wizard above).
                   <BankApplicationInactiveNotice visible={!wizardOpen} settingsLink={false} />
+                ) : isBankKeyRefusedError(banksError) ? (
+                  <BankApplicationInactiveNotice keyRefused visible={!wizardOpen} settingsLink={false} />
                 ) : (
                   <BankList bankList={banks} onClick={startConnect} />
                 )}
@@ -430,12 +435,14 @@ function AccountStepSkipButton({ onSkip }: { onSkip: () => void }) {
 function HandoffPanel({
   bankName,
   error,
+  keyRefused,
   onRetry,
   onBack,
   t,
 }: {
   bankName: string;
   error: boolean;
+  keyRefused: boolean;
   onRetry: () => void;
   onBack: () => void;
   t: ReturnType<typeof useTranslations>;
@@ -444,7 +451,11 @@ function HandoffPanel({
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-8 text-center">
       {error ? (
         <>
-          <p className="text-base font-medium">{t("connect.handoffError")}</p>
+          {keyRefused ? (
+            <BankApplicationInactiveNotice keyRefused visible settingsLink={false} />
+          ) : (
+            <p className="text-base font-medium">{t("connect.handoffError")}</p>
+          )}
           <div className="flex gap-3">
             <Button type="button" variant="ghost" onClick={onBack}>
               {t("back")}

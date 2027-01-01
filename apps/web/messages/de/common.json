@@ -2913,6 +2913,7 @@
   },
   "bankProviderApplicationInactive": {
     "body": "Enable Banking meldet, dass Ihre Anwendung nicht aktiv ist. Deshalb lässt sich damit keine Bank verbinden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder oder registrieren Sie eine neue und fügen Sie ihren Schlüssel unter Einstellungen → Anbieter der Bankanbindung hinzu.",
+    "bodyKeyRefused": "Enable Banking hat Ihren Schlüssel abgelehnt. Deshalb lässt sich damit keine Bank verbinden. Prüfen Sie Ihre Anwendung im „Control Panel“ von Enable Banking oder fügen Sie unter Einstellungen → Anbieter der Bankanbindung einen neuen Schlüssel hinzu.",
     "settings": "Einstellungen der Bankanbindung",
     "guide": "Anleitung zum Einrichten (auf Englisch)"
   },

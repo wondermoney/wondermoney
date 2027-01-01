@@ -5254,11 +5254,16 @@
         "title": "Ihre Anwendung bei Enable Banking ist nicht aktiv",
         "message": "Laut Enable Banking ist Ihre Anwendung nicht aktiv, deshalb lässt sich damit keine Bank verbinden. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder. Oder registrieren Sie eine neue und fügen Sie deren Schlüssel in der Web-App unter Einstellungen → Anbieter der Bankanbindung hinzu."
       },
+      "keyRefused": {
+        "title": "Enable Banking hat Ihren Schlüssel abgelehnt",
+        "message": "Damit lässt sich keine Bank verbinden. Prüfen Sie Ihre Anwendung im „Control Panel“ von Enable Banking oder fügen Sie in der Web-App unter Einstellungen → Anbieter der Bankanbindung einen neuen Schlüssel hinzu."
+      },
       "startError": {
         "access": "Sie haben keine Berechtigung, eine Bank zu verbinden.",
         "mfa": "Bevor Sie eine Bank verbinden können, ist eine zusätzliche Bestätigung erforderlich.",
         "notFound": "Diese Bank ist nicht mehr verfügbar. Wählen Sie eine andere.",
         "applicationInactive": "Laut Enable Banking ist Ihre Anwendung nicht aktiv. Aktivieren Sie sie im „Control Panel“ von Enable Banking wieder oder fügen Sie in der Web-App unter Einstellungen → Anbieter der Bankanbindung einen neuen Schlüssel hinzu.",
+        "keyRefused": "Enable Banking hat Ihren Schlüssel abgelehnt. Prüfen Sie Ihre Anwendung im „Control Panel“ von Enable Banking oder fügen Sie in der Web-App unter Einstellungen → Anbieter der Bankanbindung einen neuen Schlüssel hinzu.",
         "unavailable": "Das hat nicht geklappt. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
         "general": "Beim Starten dieser Verbindung ist etwas schiefgelaufen. Versuchen Sie es erneut."
       },

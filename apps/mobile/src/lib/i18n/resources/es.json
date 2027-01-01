@@ -5254,11 +5254,16 @@
         "title": "Tu aplicación de Enable Banking no está activa",
         "message": "Enable Banking dice que tu aplicación no está activa, así que no se puede conectar ningún banco con ella. Reactívala en el Panel de Control de Enable Banking, o registra una nueva y añade su clave en la web, en Configuración → Proveedor bancario."
       },
+      "keyRefused": {
+        "title": "Enable Banking ha rechazado tu clave",
+        "message": "No se puede conectar ningún banco con ella. Revisa tu aplicación en el Panel de Control de Enable Banking, o añade una clave nueva en la web, en Configuración → Proveedor bancario."
+      },
       "startError": {
         "access": "No tienes acceso para conectar un banco.",
         "mfa": "Se requiere verificación adicional antes de poder conectar un banco.",
         "notFound": "Ese banco ya no está disponible. Elige otro.",
         "applicationInactive": "Enable Banking dice que tu aplicación no está activa. Reactívala en el Panel de Control de Enable Banking, o añade una clave nueva en la web, en Configuración → Proveedor bancario.",
+        "keyRefused": "Enable Banking ha rechazado tu clave. Revisa tu aplicación en el Panel de Control de Enable Banking, o añade una clave nueva en la web, en Configuración → Proveedor bancario.",
         "unavailable": "Eso no se pudo completar. Comprueba tu conexión e inténtalo de nuevo.",
         "general": "Algo salió mal al iniciar esa conexión. Inténtalo de nuevo."
       },

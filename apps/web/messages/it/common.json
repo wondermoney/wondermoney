@@ -2915,6 +2915,7 @@
   },
   "bankProviderApplicationInactive": {
     "body": "Enable Banking dice che la tua applicazione non è attiva, quindi non puoi collegare nessuna banca con essa. Riattivala nel Control Panel di Enable Banking, oppure registrane una nuova e aggiungi la sua chiave in Impostazioni → Provider bancario.",
+    "bodyKeyRefused": "Enable Banking ha rifiutato la tua chiave, quindi non puoi collegare nessuna banca con essa. Controlla la tua applicazione nel Control Panel di Enable Banking, oppure aggiungi una nuova chiave in Impostazioni → Provider bancario.",
     "settings": "Impostazioni del provider bancario",
     "guide": "Guida alla configurazione"
   },

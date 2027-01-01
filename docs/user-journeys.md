@@ -1561,6 +1561,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` records `bank_app_inactive_notice` once in view and web clicks on the guide or settings where available. Mobile records no notice click. [Setup outcomes](analytics/setup-outcomes.md) treats a later Enable Banking `bank_connection_started` or `bank_connection_completed` as a proxy. Neither establishes provider reactivation. |
 | Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
 
+#### Bank key refused notice
+
+| Field | |
+|---|---|
+| Purpose | Say that Enable Banking refused the key, instead of a connection or sign-in problem |
+| Audience and conditions | Listing banks, starting a connection or a Reconnect answers `enable_banking_credential_refused` |
+| Timing and frequency | Each time the error occurs, until it clears or the person leaves the screen. A web Reconnect shows it once as a toast |
+| Never when | The request succeeds or fails for another reason |
+| Consent | None asked |
+| Action | Check the application in Enable Banking or add a new key. The web notice links to the setup guide and, outside onboarding, bank provider settings. Mobile names the web settings |
+| Languages | All six |
+| How we know it works | The server records `bank_connection_failed` with reason `authentication` for a refused start. The notice itself is not measured |
+| Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/web/components/settings/Connections/ConnectionsTable.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
+
 #### Bank key troubleshooting
 
 | Field | |
