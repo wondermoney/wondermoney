@@ -76,7 +76,7 @@ const AccountTransactionDeleteModal: React.FC<
         return;
       }
       const busy = getApiErrorCode(error) === API_ERROR_CODE.TRANSFER_MATCHING_BUSY;
-      showError(error, busy ? t("toast-edit-transaction-error") : tb("delete-error"));
+      showError(error, busy ? t("transferEdit.busy") : tb("delete-error"));
     }
   };
 

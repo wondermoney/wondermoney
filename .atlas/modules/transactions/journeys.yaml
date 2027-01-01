@@ -236,10 +236,15 @@ manual-transfer-undo:
   sources:
     - apps/api/src/services/transaction/manual-transfer-unlink.service.ts
     - apps/api/src/services/transaction/transaction-deletion.service.ts
+    - apps/api/src/services/transaction/paired-entry.service.ts
     - apps/web/components/account/usePairedEntryChoice.tsx
+    - apps/web/lib/account/added-entry-question.ts
     - apps/web/components/account/AccountTransactionEditSheet.tsx
     - apps/web/components/account/AccountTransactionDeleteModal.tsx
     - apps/web/components/account/TransactionReviewControl.tsx
     - apps/mobile/src/features/transactions/paired-entry-choice.ts
+    - apps/mobile/src/features/transactions/paired-entry-question-sheet.tsx
+    - apps/mobile/src/features/transactions/use-edit-transaction-amount.ts
+    - apps/mobile/src/features/transactions/use-paired-entry-question.tsx
     - apps/mobile/src/features/transactions/use-delete-transactions.ts
     - apps/mobile/src/features/transactions/use-edit-transaction-transfer.ts

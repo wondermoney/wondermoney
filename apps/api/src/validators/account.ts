@@ -27,8 +27,18 @@ export const updateTransactionRequestSchema = z.object({
     transactionType: z.enum(USER_SETTABLE_TYPES).optional(),
     /** Explicitly link or add the corresponding manual deposit. An amount is in the receiving currency. */
     transferIncoming: z.object({ amount: finiteAmount.optional() }).optional(),
-    /** Whether to keep the manual entry added with an outgoing transfer on undo or redirect. */
-    pairedEntry: z.enum(['keep', 'delete']).optional(),
+    /**
+     * Whether the client can ask what becomes of the entry added with an outgoing transfer when a new
+     * amount can't be carried over to it (`paired-entry.service.ts`). A field of its own: a server from
+     * before it ignores it, where it would refuse a new value of `pairedEntry`.
+     */
+    asksAboutEntry: z.boolean().optional(),
+    /** What to do with the manual entry added with an outgoing transfer, on undo, redirect or a new amount (`update`). */
+    pairedEntry: z.enum(['keep', 'delete', 'update']).optional(),
+    /** With `update`, what the entry's account received, in its currency. */
+    pairedEntryAmount: finiteAmount.optional(),
+    /** The question `pairedEntry` answers after a new amount: `details.question` of the refusal. */
+    pairedEntryQuestion: z.string().max(64).optional(),
     /** Where an outgoing transfer went; null clears it. */
     transferDestination: z.object({ key: positiveIntId, type: z.enum(TRANSFER_DESTINATION_TYPES) }).nullable().optional(),
     /**

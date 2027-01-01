@@ -312,7 +312,7 @@ export function AccountTransactionEditSheet({
       return;
     }
     if (code === API_ERROR_CODE.TRANSFER_MATCHING_BUSY) {
-      toast.error(t("toast-edit-transaction-error"));
+      toast.error(t("transferEdit.busy"));
       return;
     }
     const refusal =
@@ -378,10 +378,12 @@ export function AccountTransactionEditSheet({
     // destination that could be what is missing.
     let ofTransaction = false;
     try {
-      if (amountChanged || transferChanged) {
+      // Together: a new date can change the amount too, and either may ask about a transfer's added entry.
+      // Cancelling then has saved nothing.
+      if (amountChanged || transferChanged || dateChanged) {
         ofTransaction = !transferEdit.transferDestination;
         let deletedEntry = false;
-        const response = await paired.run((pairedEntry) => {
+        const response = await paired.run((pairedEntry, reply) => {
           deletedEntry = pairedEntry === "delete";
           return editTransactionMutation.mutateAsync({
             transactionKey: transaction.transactionKey,
@@ -393,10 +395,12 @@ export function AccountTransactionEditSheet({
             ...(manual && addIncoming && {
               transferIncoming: manual.differentCurrency && receivedDraft !== null ? { amount: amountReceived } : {},
             }),
-            ...(transferChanged && dateChanged && {
+            ...(dateChanged && {
+              // The bank's own day is no date of the person's: the row follows the bank again.
               transactionDate: data.transactionDate === bankDay ? null : data.transactionDate,
             }),
             ...(pairedEntry && { pairedEntry }),
+            ...reply,
           });
         });
         if (response === null) return;
@@ -408,7 +412,7 @@ export function AccountTransactionEditSheet({
           };
         }
         saved.amount = amountChanged || Boolean(manual && addIncoming) || deletedEntry;
-        saved.date = transferChanged && dateChanged;
+        saved.date = dateChanged;
         saved.transfer = transferChanged;
         ofTransaction = false;
       }
@@ -439,17 +443,6 @@ export function AccountTransactionEditSheet({
           tagKeys,
         });
         saved.tags = true;
-      }
-      if (dateChanged && !saved.date) {
-        ofTransaction = true;
-        await editTransactionMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          // The bank's own day is no date of the person's: the row follows the bank again.
-          transactionDate:
-            data.transactionDate === bankDay ? null : data.transactionDate,
-        });
-        saved.date = true;
-        ofTransaction = false;
       }
       if (notesChanged) {
         await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
