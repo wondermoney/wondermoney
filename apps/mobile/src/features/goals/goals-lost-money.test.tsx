@@ -17,7 +17,7 @@ const mockWrite = jest.fn()
 let mockMoney: ReturnType<typeof useGoalMutations>
 
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useRouter: () => ({ push: jest.fn() }) }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: false }) }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ roleKnown: true, readOnly: false, refetch: async () => undefined }) }))
 // Where money is assigned from on this page; the lock is the page's own.
 jest.mock('./goal-contribution', () => ({ GoalContribution: ({ mutation }: { mutation: typeof mockMoney }) => { mockMoney = mutation; return null } }))
 jest.mock('@/components/providers/product-runtime-provider', () => {
