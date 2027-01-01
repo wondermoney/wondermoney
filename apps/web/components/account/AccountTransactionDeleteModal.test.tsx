@@ -147,7 +147,7 @@ test("says to try again when transfers are being matched", async () => {
   await waitFor(() =>
     assert.equal(
       state.toastError.mock.calls[0]?.[0],
-      enCommon["toast-edit-transaction-error"],
+      enCommon.transferEdit.busy,
     ),
   );
   assert.equal(closeModal.mock.calls.length, 0);

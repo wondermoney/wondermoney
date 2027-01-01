@@ -244,7 +244,7 @@ export const API_ERROR_CODE = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 
-interface ApiErrorResponse {
+export interface ApiErrorResponse {
   response?: {
     status?: unknown;
     data?: {

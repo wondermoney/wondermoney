@@ -164,7 +164,7 @@ test("says what to unlink when the bank's transaction is linked, and stays open"
       status: 409,
       data: {
         code: "transaction_match_linked",
-        details: { links: "loan_repayment,goal" },
+        details: { links: "loan_repayment,goal,transfer" },
       },
     },
   });
@@ -172,7 +172,7 @@ test("says what to unlink when the bank's transaction is linked, and stays open"
   await userEvent.click(screen.getByRole("button", { name: copy.match }));
   assert.match(
     (await screen.findByRole("alert")).textContent ?? "",
-    /a loan repayment and a goal/,
+    /a loan repayment, a goal,? and another transfer/,
   );
   assert.equal(onClose.mock.calls.length, 0);
 });
