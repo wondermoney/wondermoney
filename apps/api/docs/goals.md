@@ -63,7 +63,7 @@ An estimated converted amount can be paid. When either stored amount changes, wh
 
 Undoing transaction funding sets `GoalTransactionFunding.reversedAt` and creates a `transaction_funding_reversed` activity. Do not delete ledger history to undo goal funding.
 
-A `spent_from_goal` activity entry carries `goalTransactionFundingKey` while its funding stands, which is how clients find what to undo. Nothing stores that link: `getStandingFundingKeys` pairs the entries and fundings of one transaction and amount in the order they were made.
+Undoing takes the same access to the transaction's account as paying, except that it also works once that account is deleted. A `spent_from_goal` activity entry carries `goalTransactionFundingKey` while its funding stands, to a member who can undo it, which is how clients find what to undo. Nothing stores that link: `getStandingFundingKeys` pairs the entries and fundings of one transaction and amount in the order they were made.
 
 ### Account links are contextual only
 

@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { Goal } from '@entity/Goal';
@@ -179,6 +180,50 @@ describe('goal writes answer the shapes the goal reads answer', () => {
     await as.delete(`/v1/goals/${goalKey}/fund-transaction/${paid?.goalTransactionFundingKey}`).expect(200);
     expect(await newest()).toMatchObject({ goalTransactionFundingKey: null, type: 'transaction_funding_reversed' });
     expect(await read(partner, goalKey)).toMatchObject({ summary: { availableAmount: 100 } });
+  });
+
+  describe('undoing a payment from a private account', () => {
+    const payFrom = async (access: 'read' | 'write') => {
+      const { goalKey, household, partner } = await setUp();
+      const account = await addAccount(db.em(), household, { isPrivate: true });
+      await addShare(db.em(), household, account, partner, access);
+      const spent = await addTransaction(db.em(), household, { account, amount: -12.5, date: new Date(), status: 'BOOKED' });
+      const owner = goals.as(household.appuser);
+      await owner.post(`/v1/goals/${goalKey}/assign`).send({ amount: 100 }).expect(200);
+      const { funding } = (await owner.post(`/v1/goals/${goalKey}/fund-transaction`).send({ amount: 10, transactionKey: spent.transactionKey }).expect(200)).body as { funding: { goalTransactionFundingKey: number } };
+      const key = funding.goalTransactionFundingKey;
+      const named = async (member: Appuser) => ((await goals.as(member).get(`/v1/goals/${goalKey}/activity`).expect(200)).body as { activities: { goalTransactionFundingKey: null | number; type: string }[] })
+        .activities.find(({ type }) => type === 'spent_from_goal')?.goalTransactionFundingKey;
+      const undo = (member: Appuser) => goals.as(member).delete(`/v1/goals/${goalKey}/fund-transaction/${key}`);
+      return { account, goalKey, household, key, named, partner, undo };
+    };
+
+    it('follows who can change the account, as paying does, and names the payment to them only', async () => {
+      const { goalKey, household, key, named, partner, undo } = await payFrom('read');
+      await expect(named(partner)).resolves.toBeNull();
+      await expect(named(household.appuser)).resolves.toBe(key);
+
+      expect((await undo(partner).expect(403)).body).toMatchObject({ code: 'account_read_only' });
+      expect(await read(partner, goalKey)).toMatchObject({ summary: { availableAmount: 90 } });
+      await undo(household.appuser).expect(200);
+      expect(await read(partner, goalKey)).toMatchObject({ summary: { availableAmount: 100 } });
+    });
+
+    it('is open to a member with edit access', async () => {
+      const { key, named, partner, undo } = await payFrom('write');
+      await expect(named(partner)).resolves.toBe(key);
+      await undo(partner).expect(200);
+    });
+
+    it.each([['closed', { closed: true }], ['deleted', { deletedAt: new Date() }]])('stays open to the owner once the account is %s, and to nobody else', async (_state, change) => {
+      const { account, household, key, named, partner, undo } = await payFrom('read');
+      await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, change);
+
+      await expect(named(partner)).resolves.toBeNull();
+      await undo(partner).expect(403);
+      await expect(named(household.appuser)).resolves.toBe(key);
+      await undo(household.appuser).expect(200);
+    });
   });
 
   it('linking an account answers the link by its keys', async () => {

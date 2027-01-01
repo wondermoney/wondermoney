@@ -5681,7 +5681,7 @@
               "number",
               "null"
             ],
-            "description": "On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone."
+            "description": "On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone, and to a member who cannot change the account the payment was made from."
           },
           "note": {
             "type": [

@@ -116,8 +116,8 @@ export const goalActivitySchema = z.object({
   // Set on a spent_from_goal entry whose transaction the bank has since dropped while this goal
   // still pays for it. Optional: older servers never send it.
   transactionExpired: z.boolean().optional(),
-  // On a spent_from_goal entry: the payment, for undoing it. Null once it is undone, and never sent
-  // by older servers.
+  // On a spent_from_goal entry: the payment, for undoing it. Null once it is undone and to someone
+  // who can't change the payment's account, and never sent by older servers.
   goalTransactionFundingKey: z.number().int().positive().nullable().optional(),
   transactionKey: z.number().int().nullable().optional(),
 }).transform(({ currencyCode, currencyKey, ...activity }) => ({

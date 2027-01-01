@@ -1089,7 +1089,7 @@ export const goalActivityEntrySchema = open('GoalActivityEntry', {
   destinationType: nullableString,
   goalActivityKey: id,
   goalKey: id,
-  goalTransactionFundingKey: nullableNumber.openapi({ description: 'On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone.' }),
+  goalTransactionFundingKey: nullableNumber.openapi({ description: 'On a `spent_from_goal` entry: the funding, for undoing it. Null once it is undone, and to a member who cannot change the account the payment was made from.' }),
   note: nullableString.openapi({ description: 'What the member wrote when they assigned the money or moved it out; null without one.' }),
   occurredAt: dateTime,
   sourceKey: nullableNumber,

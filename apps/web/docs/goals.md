@@ -144,7 +144,7 @@ If there are no goals, the dialog shows a recovery state linking to `/goals`.
 
 ### Undo a payment from a goal
 
-An entry of the goal's activity with a `goalTransactionFundingKey` is a payment still standing. Who can change the goal gets **Undo funding** on it, in an active or paused goal; the API refuses it in a completed or archived one. After an error the activity is read again, since the payment may be undone.
+An entry of the goal's activity with a `goalTransactionFundingKey` is a payment still standing that the person can undo: the API leaves the key out for someone who can't change the payment's account. Who can change the goal gets **Undo funding** on it, in an active or paused goal; the API refuses it in a completed or archived one. After an error the activity is read again, since the payment may be undone.
 
 ## Budget and dashboard integration
 
