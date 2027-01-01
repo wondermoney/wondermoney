@@ -41,6 +41,7 @@ goal-contribution:
     - apps/api/src/services/budget/budget-held.service.ts
     - scripts/qa/fixtures/plan.mjs
     - apps/mobile/src/features/goals
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - packages/shared/lib/goal-contribution
 allocations:
   title: Review money assignments, shared expenses and loan matches

@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard, useReportDirty } from '@/lib/navigation/discard-guard'
 
 import { LoanDetailScreen, type LoanDetailViewState, type ProjectionState } from './loan-detail-screen'
 import { LoanHistory } from './loan-history'
@@ -43,7 +44,10 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
   const router = useRouter()
   const repaymentPending = loanId !== null && repaymentMutation.isLoanPending(loanId)
   const loanPending = loanId !== null && loanMutation.isLoanPending(loanId)
-  usePreventRemove(repaymentPending || loanPending)
+  const guard = useDiscardGuard({ busy: repaymentPending || loanPending })
+  const [repaymentDirty, setRepaymentDirty] = useState(false)
+  const [historyDirty, setHistoryDirty] = useState(false)
+  useReportDirty(repaymentDirty || historyDirty, guard.setDirty)
   // An edit starts from the amounts shown, so it waits until they are read again after the last one.
   const repaymentsOutOfDate = [repaymentsQuery, candidatesQuery].some((query) => query.data !== undefined && query.fetchStatus !== 'idle')
   let state: LoanDetailViewState
@@ -100,10 +104,11 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
         editable={access === 'allowed' && loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
         pending={loanPending || repaymentPending}
         refreshRequired={loanMutation.requiresAuthoritativeRefresh(loanId)}
+        onDirtyChange={setHistoryDirty}
         onRefresh={refreshLoan}
         onWrite={async (change) => { await loanMutation.mutateAsync({ loanId, ...change }) }}
       /> : null}
-      onBack={() => router.replace('/loans')}
+      onBack={() => void guard.leave(() => router.replace('/loans'))}
       onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
       onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
@@ -114,6 +119,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
         pending: repaymentPending || loanPending,
         refreshing: repaymentsOutOfDate,
         refreshRequired: loanId !== null && repaymentMutation.requiresAuthoritativeRefresh(loanId),
+        onDirtyChange: setRepaymentDirty,
         onRefreshCandidates: async () => { await candidatesQuery.refetch() },
         onResolveUnknown: refreshRepaymentAuthority,
         onWrite: async (write) => {

@@ -82,6 +82,7 @@ native-tags:
     - tag-edit
   sources:
     - apps/mobile/src/features/tags
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/settings/tags.tsx
 native-rules:
   title: Create, find, order and apply rules

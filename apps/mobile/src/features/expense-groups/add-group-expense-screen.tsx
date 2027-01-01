@@ -21,6 +21,7 @@ import { mapTransactions, type TransactionViewModel } from '@/features/transacti
 import { useTransactions } from '@/features/transactions/use-transactions'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
+import { useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -48,11 +49,12 @@ export function AddGroupExpenseScreen({ group, locale, onClose }: Props) {
   const palette = usePalette()
   const [selected, setSelected] = useState<TransactionViewModel | null>(null)
   const [pending, setPending] = useState(false)
-  const back = () => (selected ? setSelected(null) : onClose())
+  const [dirty, setDirty] = useState(false)
+  const back = useDiscardOnClose({ dirty, busy: pending, onClose: () => (selected ? setSelected(null) : onClose()) })
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!pending) back() }} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => void back()} presentationStyle="fullScreen" visible>
       {selected ? (
-        <SplitWithGroupForm canWrite group={group} locale={locale} onClose={back} onPendingChange={setPending} onSaved={onClose} transaction={selected} />
+        <SplitWithGroupForm canWrite group={group} locale={locale} onClose={() => void back()} onDirtyChange={setDirty} onPendingChange={setPending} onSaved={onClose} transaction={selected} />
       ) : (
         <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
           <ExpensePicker locale={locale} onClose={onClose} onSelect={setSelected} />

@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import type { BudgetRecurrence } from './budgets-contract'
 import { mapBudget } from './budgets-view-model'
@@ -80,7 +81,7 @@ beforeEach(() => {
   mockHidden = false
 })
 
-it('offers only eligible leaves and discards edits on cancellation', async () => {
+it('offers only eligible leaves, and asks before it discards edits', async () => {
   const { view, open, onSave, i18n } = await setup()
   await open()
   expect(view.getAllByRole('checkbox')).toHaveLength(2)
@@ -90,7 +91,13 @@ it('offers only eligible leaves and discards edits on cancellation', async () =>
   expect(view.getByText('€300.00')).toBeOnTheScreen()
   await fireEvent.changeText(view.getByDisplayValue('1260'), '0')
   expect(view.getByRole('button', { name: 'Save' })).toBeDisabled()
-  await fireEvent.press(view.getAllByRole('button', { name: i18n.t('common.cancel') })[0])
+  const cancel = () => fireEvent.press(view.getAllByRole('button', { name: i18n.t('common.cancel') })[0])
+  const isOpen = () => view.queryAllByRole('checkbox').length > 0
+  await expectAskedBeforeClosing(cancel, isOpen)
+  await open()
+  await fireEvent.press(view.getByRole('checkbox', { name: /Insurance/ }))
+  await fireEvent.press(view.getByRole('checkbox', { name: /Insurance/ }))
+  await expectClosedAtOnce(cancel, isOpen)
   await open()
   expect(view.queryAllByRole('checkbox', { checked: true })).toHaveLength(0)
   expect(onSave).not.toHaveBeenCalled()

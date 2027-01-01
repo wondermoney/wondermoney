@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Alert, Platform, StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
 
 import { GoalDetailScreen, type GoalDetailData, type GoalDetailScreenProps, type GoalDetailViewState } from './goal-detail-screen'
 import { mapGoalActivities, mapGoalDetail } from './goal-detail-view-model'
@@ -481,6 +482,26 @@ describe('GoalDetailScreen', () => {
     await openSheet(view, title)
     expect(view.queryByLabelText('Note')).toBeNull()
     alert.mockRestore()
+  })
+
+  it('asks before a note is lost with the amount, and not about an amount alone', async () => {
+    const onDirtyChange = jest.fn()
+    const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false }, 'en', false, false, { takesNote: true, onDirtyChange })
+    const isOpen = () => view.queryByLabelText('Amount') !== null
+    for (const title of ['Assign money', 'Move money out']) {
+      for (const which of [0, -1]) {
+        const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Cancel' }).at(which)!)
+        await openSheet(view, title)
+        await fireEvent.changeText(view.getByLabelText('Amount'), '10')
+        await expectClosedAtOnce(leave, isOpen)
+        await openSheet(view, title)
+        await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
+        await fireEvent.changeText(view.getByLabelText('Note'), 'Holiday pay')
+        expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+        await expectAskedBeforeClosing(leave, isOpen)
+        expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+      }
+    }
   })
 
   it('sends a blank note as none, and offers no note where the server takes none', async () => {
