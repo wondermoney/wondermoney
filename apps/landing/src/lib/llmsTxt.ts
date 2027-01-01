@@ -8,6 +8,7 @@
  * `/llms-full.txt` holds those copies in one file.
  */
 import { COMPARISON_ROUTE_IDS, getComparison } from "./comparisons"
+import { COUNTRY_APPS } from "./countryApps"
 import { FEATURE_MENU } from "./featureMenu"
 import { llmsFullTxtPath, markdownPath } from "./markdownCopies"
 import { SUPPORTED_LANGS, type Lang } from "./i18nLocale"
@@ -78,10 +79,8 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 					copyOf(toLocalizedPath("pageSelfHostedApps", locale)),
 					t("lp.selfHostedApps.metaDescription"),
 				),
-				link(
-					t("lp.portugalApps.heroTitle"),
-					copyOf(toLocalizedPath("pageBestAppsPortugal", locale)),
-					t("lp.portugalApps.metaDescription"),
+				...COUNTRY_APPS.map(({ ns, routeId }) =>
+					link(t(`lp.${ns}.heroTitle`), copyOf(toLocalizedPath(routeId, locale)), t(`lp.${ns}.metaDescription`)),
 				),
 				link(
 					t("lp.ynabAlternatives.heroTitle"),

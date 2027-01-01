@@ -12188,7 +12188,6 @@ self.__WM_TRANSLATIONS__.it = {
       "metaDescription": "Sei app di budget per il Portogallo: quali banche portoghesi collegano, in che portoghese sono, quanto costano e cosa fanno quelle delle banche. Di WonderMoney.",
       "heroTitle": "Le migliori app di budget in Portogallo",
       "heroSubtitle": "Sei app per gestire il tuo budget in Portogallo: quali banche portoghesi collega ognuna, in che portoghese è e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
-      "answerTitle": "La risposta breve",
       "answerBody": "Guarda prima l'app della tua banca: quella di Millennium crea budget e mostra anche le spese presso altre banche. Tra le altre app fatte in Portogallo, Guito ha app per telefono e segue i piani pensione PPR e i Certificados de Aforro, i certificati di risparmio dello Stato, e Navefi stima le tue detrazioni IRS, l'imposta portoghese sul reddito; entrambe fanno pagare il collegamento bancario. WonderMoney, fatto anch'esso in Portogallo, è gratis con il collegamento bancario incluso, ma prima registri una chiave gratuita presso Enable Banking.",
       "tableTitle": "Le sei app in Portogallo",
       "rows": {
@@ -12202,20 +12201,13 @@ self.__WM_TRANSLATIONS__.it = {
         "finary": "Nemmeno Finary: il budget fa parte dei piani a pagamento, e l'App Store la indica in tedesco, spagnolo, francese e inglese:",
         "boonzi": "Nemmeno Boonzi, anch'essa portoghese: secondo l'App Store, l'app per telefono è stata aggiornata l'ultima volta il 30 dicembre 2020."
       },
-      "banksTitle": "Cosa fa già l'app della tua banca",
       "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sette dicono di mostrare i conti che hai presso altre banche.",
-      "bankRows": {
-        "otherBanks": "Conti presso altre banche",
-        "spending": "Spese e budget"
-      },
       "banksNote": "Di Banco CTT, Banco Montepio, Bankinter e Crédito Agrícola abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche.",
       "missing": {
-        "bancoCtt": "Non collega Banco CTT, che non è nell'elenco di Enable Banking per il Portogallo. Navefi la cita; in WonderMoney importi l'estratto conto.",
+        "missingBank": "Non collega Banco CTT, che non è nell'elenco di Enable Banking per il Portogallo. Navefi la cita; in WonderMoney importi l'estratto conto.",
         "irs": "Non stima le tue detrazioni IRS, come fa Navefi.",
-        "ppr": "Non ha un posto pensato per un PPR, come ha Guito: puoi aggiungerlo come bene e aggiornarne tu il valore.",
-        "payments": "Legge soltanto i tuoi conti. Per fare un bonifico ti serve ancora l'app della tua banca."
+        "ppr": "Non ha un posto pensato per un PPR, come ha Guito: puoi aggiungerlo come bene e aggiornarne tu il valore."
       },
-      "linkLine": "Vivi in Portogallo?",
       "apps": {
         "guito": {
           "answer": "Fatta in Portogallo, con app per telefono, PPR e Certificados de Aforro",
@@ -12278,7 +12270,6 @@ self.__WM_TRANSLATIONS__.it = {
           "chooseIf": "Vuoi un budget per ogni categoria, le tue banche portoghesi e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
           "skipIf": "Preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
           "rows": {
-            "budgeting": "Budget a buste per categoria, a partire dal giorno del mese che scegli, con riporto facoltativo al mese successivo",
             "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per il Portogallo, per lo più Caixas de Crédito Agrícola locali, e comprende Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
             "language": "Portoghese europeo, sul web e nelle app per telefono",
             "local": "Certificados de Aforro, con interessi stimati per le serie da D a F. Regole per negozi e servizi portoghesi. Legge gli estratti conto di Millennium BCP, ActivoBank, Bankinter, BPI e Montepio nel formato di ogni banca"
@@ -12312,14 +12303,136 @@ self.__WM_TRANSLATIONS__.it = {
         "santander": {
           "otherBanks": "Conti presso i 27 istituti che cita, nella sua app e in NetBanco. I bonifici da questi si fanno in NetBanco. Accedi di nuovo all'altra banca ogni 180 giorni"
         }
-      },
+      }
+    },
+    "countryApps": {
       "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app è stato letto sul sito, nella documentazione, nella scheda dello store o nel repository dell'app stessa; i link e le date sono in Fonti.",
       "tableSubtitle": "Ogni app come la descrivono le sue pagine, lette il {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
       "textsTitle": "A chi è adatta ogni app",
       "chooseOther": "Meglio di WonderMoney se",
       "chooseUs": "Una buona scelta se",
       "missingTitle": "Cosa non fa WonderMoney",
-      "sourcesNote": "Tutto ciò che questa pagina dice sulle altre app è stato letto sulle loro pagine, elencate qui con la data. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere."
+      "sourcesNote": "Tutto ciò che questa pagina dice sulle altre app è stato letto sulle loro pagine, elencate qui con la data. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere.",
+      "answerTitle": "La risposta breve",
+      "banksTitle": "Cosa fa già l'app della tua banca",
+      "bankRows": {
+        "otherBanks": "Conti presso altre banche",
+        "spending": "Spese e budget"
+      },
+      "missing": {
+        "payments": "Legge soltanto i tuoi conti. Per fare un bonifico ti serve ancora l'app della tua banca."
+      },
+      "wonderMoney": {
+        "budgeting": "Budget a buste per categoria, a partire dal giorno del mese che scegli, con riporto facoltativo al mese successivo"
+      },
+      "linkLine": "Cerchi un'app in un solo Paese?"
+    },
+    "spainApps": {
+      "metaTitle": "Le migliori app di budget in Spagna — WonderMoney",
+      "metaDescription": "Cinque app di budget per la Spagna: quali banche collegano, se sono in spagnolo, quanto costano e cosa fanno le app delle banche. Scritto da WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Spagna",
+      "heroSubtitle": "Cinque app per gestire il tuo budget in Spagna: quali banche spagnole collega ognuna, se è in spagnolo e quanto costa lì. Poi, cosa fa forse già l'app della tua banca. Sono in ordine alfabetico, senza classifica.",
+      "answerBody": "Guarda prima l'app della tua banca: quella di ING crea budget, e sei banche di questa pagina mostrano i tuoi conti presso altre banche. Tra le altre app, Tesora è quella fatta in Spagna: è gratis, collega banche e broker senza registrare nulla e fissa un limite per ogni categoria. Anche WonderMoney è gratis con il collegamento bancario, ma prima registri una chiave gratuita presso Enable Banking. In cambio, ogni persona del tuo nucleo ha il proprio accesso, puoi fare budget per sottocategoria e puoi eseguirlo sul tuo server.",
+      "tableTitle": "Le cinque app in Spagna",
+      "rows": {
+        "price": "Prezzo in Spagna",
+        "banks": "Banche spagnole",
+        "language": "In spagnolo",
+        "local": "Fatto per la Spagna"
+      },
+      "leftOut": {
+        "fintonic": "Fintonic non è nella tabella: è spagnola e gratis, ma le sue pagine parlano di prestiti e di un punteggio di credito calcolato dalle banche che colleghi, e non citano budget.",
+        "finary": "Nemmeno Finary: il budget c'è solo nei piani Plus e Pro, da 149,99 € all'anno:",
+        "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:",
+        "byHand": "Nemmeno le app che compili tu, come Savi, che ha i budget, e Tally, che legge gli estratti conto Norma 43 ma non ha budget per categoria."
+      },
+      "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sei dicono di mostrare i conti che hai presso altre banche.",
+      "banksNote": "Di Abanca, Bankinter, Ibercaja, imagin, Kutxabank e Sabadell abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche, quindi guarda nella tua app.",
+      "missing": {
+        "missingBank": "Non collega imagin, che non è nell'elenco di Enable Banking per la Spagna. Spendee, Tesora e Toshl la citano; in WonderMoney importi l'estratto conto.",
+        "homeValue": "Non stima quanto vale la tua casa, come fa Tesora: il valore lo inserisci tu."
+      },
+      "apps": {
+        "spendee": {
+          "answer": "Un budget semplice, con banche spagnole nel piano a pagamento",
+          "chooseIf": "Vuoi un solo budget semplice, un'app per Apple Watch o collegare le banche senza registrare nulla, e Premium per te vale la spesa.",
+          "skipIf": "Vuoi più di un budget o di un portafoglio, o il collegamento bancario, senza pagare.",
+          "rows": {
+            "price": "Gratis per un portafoglio di contanti e un budget. Sulla sua pagina dei prezzi per la Spagna, Plus costa 2,99 € al mese o 29,99 € all'anno. Premium, con il collegamento bancario, costa 7,99 € al mese, 39,99 € all'anno o 129,99 € una volta sola",
+            "banks": "Con Premium. L'elenco ha 99 nomi per la Spagna, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Spagnolo, nell'app e sul suo sito per la Spagna"
+          }
+        },
+        "tesora": {
+          "answer": "Fatta in Spagna e gratis, con banche e broker",
+          "chooseIf": "Vuoi il collegamento bancario gratis senza registrare nulla, sincronizzare anche i tuoi broker, o collegare imagin.",
+          "skipIf": "Vuoi collegare più di cinque istituti, un budget per una sottocategoria, un'app in una lingua diversa dallo spagnolo, o una da eseguire sul tuo server.",
+          "rows": {
+            "price": "Gratis: nessun piano a pagamento e nessun abbonamento",
+            "banks": "Gratis, in sola lettura, fino a 5 istituti alla volta. Elenca 29 banche e broker, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Approvi l'accesso presso la tua banca, di nuovo dopo circa 90 giorni, o inserisci le credenziali dell'home banking nella schermata del suo fornitore",
+            "language": "Solo spagnolo, assistenza compresa",
+            "local": "Broker e gestioni automatizzate spagnoli, come MyInvestor e Indexa Capital, e una stima del valore della tua casa dall'indice del ministero spagnolo della Casa",
+            "platforms": "Web, iPhone e Android",
+            "budgeting": "Un limite mensile per ogni categoria principale, con avvisi all'80% e al 100% e limiti che può proporre; nessuno per le sottocategorie, e nessun riporto indicato"
+          }
+        },
+        "toshl": {
+          "answer": "Budget per quasi ogni periodo, con banche spagnole nel piano più caro",
+          "chooseIf": "Vuoi un budget per un giorno, una settimana, un anno o un periodo a tua scelta: quelli di WonderMoney sono mensili.",
+          "skipIf": "Vuoi più di due budget, o il collegamento bancario, senza abbonamento.",
+          "rows": {
+            "price": "Gratis per due conti e due budget. Sull'App Store spagnolo, Pro costa 2,99 € al mese e Medici, con il collegamento bancario, 4,99 € al mese",
+            "banks": "Con Medici. L'elenco ha 121 collegamenti per la Spagna, alcuni per aziende, tra cui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Spagnolo, nell'app e sul suo sito"
+          }
+        },
+        "wallet": {
+          "answer": "Budget sul telefono, con il collegamento bancario nel piano a pagamento",
+          "chooseIf": "Vuoi un'app che funzioni anche offline, o pagare il collegamento bancario una volta sola e non ogni mese.",
+          "skipIf": "Vuoi verificare che la tua banca sia inclusa prima di pagare, o vedere i budget nell'app web.",
+          "rows": {
+            "price": "Gratis per registrare a mano. Premium aggiunge il collegamento bancario; l'App Store spagnolo indica Lifetime Premium a 29,99 €",
+            "banks": "Con Premium. La pagina cita più di 15.000 banche e non elenca quelle in Spagna",
+            "language": "Spagnolo, nell'app e sul suo sito"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con banche spagnole, per tutto il nucleo",
+          "chooseIf": "Vuoi gestire il budget con il tuo nucleo, ognuno con il proprio accesso, con le tue banche spagnole e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
+          "skipIf": "Preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
+          "rows": {
+            "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per la Spagna, molti dei quali Cajas Rurales locali, e comprende BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e ING",
+            "language": "Spagnolo, sul web e nelle app per telefono",
+            "local": "Regole per 18 negozi e servizi in Spagna, come Mercadona, Iberdrola e Renfe"
+          }
+        }
+      },
+      "bankApps": {
+        "bbva": {
+          "otherBanks": "Le banche che colleghi, con conti, carte e prestiti in una sola schermata",
+          "spending": "Analisi di entrate e uscite, con un piano di risparmio, abbonamenti rilevati e andamento mese per mese; nessun budget indicato"
+        },
+        "caixaBank": {
+          "otherBanks": "Informazioni sui tuoi conti presso altre banche, sul sito e nell'app",
+          "spending": "Spese divise per categoria, con avvisi; nessun budget indicato"
+        },
+        "ing": {
+          "otherBanks": "Conti presso le banche principali. Rinnovi l'accesso almeno ogni 180 giorni e non puoi ancora fare bonifici da questi",
+          "spending": "Budget e categorie. I report delle spese non includono ancora i conti presso altre banche"
+        },
+        "openbank": {
+          "otherBanks": "Le banche che aggiungi, con saldi e movimenti, sul sito e nell'app",
+          "spending": "Movimenti divisi per categoria, compresi quelli di altre banche; spese confrontate con mesi e anni precedenti; nessun limite indicato"
+        },
+        "santander": {
+          "otherBanks": "I conti che aggiungi, con i movimenti in una sola schermata",
+          "spending": "Entrate e uscite per categoria, con grafici; nessun budget indicato"
+        },
+        "unicaja": {
+          "otherBanks": "Conti, carte, depositi e piani pensione che aggiungi, e puoi spostare denaro da lì",
+          "spending": "Movimenti per data o categoria; nessun budget indicato"
+        }
+      }
     }
   },
   "article": {

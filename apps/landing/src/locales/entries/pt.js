@@ -12190,7 +12190,6 @@ self.__WM_TRANSLATIONS__.pt = {
       "metaDescription": "Seis apps de orçamento para Portugal: que bancos ligam, em que português estão, quanto custam e o que faz a app do teu banco. Escrito pelo WonderMoney.",
       "heroTitle": "As melhores apps de orçamento em Portugal",
       "heroSubtitle": "Seis apps para fazeres o teu orçamento em Portugal: que bancos portugueses liga cada uma, em que português está e quanto custa cá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
-      "answerTitle": "A resposta curta",
       "answerBody": "Vê primeiro a app do teu banco: a do Millennium cria orçamentos e mostra também o que gastas noutros bancos. Das outras apps feitas em Portugal, a Guito tem apps para telemóvel e acompanha PPR e Certificados de Aforro, e a Navefi estima as tuas deduções no IRS; as duas cobram pela ligação aos bancos. O WonderMoney, também feito em Portugal, é grátis com ligação aos bancos incluída, mas primeiro registas uma chave gratuita na Enable Banking.",
       "tableTitle": "As seis apps em Portugal",
       "rows": {
@@ -12204,20 +12203,13 @@ self.__WM_TRANSLATIONS__.pt = {
         "finary": "A Finary também não: o orçamento faz parte dos planos pagos, e a App Store indica-a em alemão, espanhol, francês e inglês:",
         "boonzi": "Nem o Boonzi, que também é português: segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
       },
-      "banksTitle": "O que a app do teu banco já faz",
       "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As sete dizem que mostram contas que tenhas noutros bancos.",
-      "bankRows": {
-        "otherBanks": "Contas noutros bancos",
-        "spending": "Gastos e orçamentos"
-      },
       "banksNote": "Do Banco CTT, do Banco Montepio, do Bankinter e do Crédito Agrícola lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos.",
       "missing": {
-        "bancoCtt": "Não liga o Banco CTT, que não está na lista da Enable Banking para Portugal. A Navefi indica-o; no WonderMoney importas o extrato.",
+        "missingBank": "Não liga o Banco CTT, que não está na lista da Enable Banking para Portugal. A Navefi indica-o; no WonderMoney importas o extrato.",
         "irs": "Não estima as tuas deduções no IRS, como faz a Navefi.",
-        "ppr": "Não tem um lugar próprio para PPR, como tem a Guito: podes adicionar um PPR como bem e atualizar tu o valor.",
-        "payments": "Só lê as tuas contas. Para fazeres uma transferência continuas a precisar da app do teu banco."
+        "ppr": "Não tem um lugar próprio para PPR, como tem a Guito: podes adicionar um PPR como bem e atualizar tu o valor."
       },
-      "linkLine": "Vives em Portugal?",
       "apps": {
         "guito": {
           "answer": "Feita em Portugal, com apps para telemóvel, PPR e Certificados de Aforro",
@@ -12280,7 +12272,6 @@ self.__WM_TRANSLATIONS__.pt = {
           "chooseIf": "Queres um orçamento para cada categoria, os teus bancos portugueses e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
           "skipIf": "Preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
           "rows": {
-            "budgeting": "Orçamentos por envelope em cada categoria, a começar no dia do mês que escolheres, com transição opcional do saldo para o mês seguinte",
             "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para Portugal, a maioria Caixas de Crédito Agrícola locais, e inclui Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI e Montepio",
             "language": "Português europeu, na web e nas apps para telemóvel",
             "local": "Certificados de Aforro, com juros estimados para as séries D a F. Regras para lojas e serviços portugueses. Lê os extratos do Millennium BCP, do ActivoBank, do Bankinter, do BPI e do Montepio no formato de cada banco"
@@ -12314,14 +12305,136 @@ self.__WM_TRANSLATIONS__.pt = {
         "santander": {
           "otherBanks": "Contas nas 27 entidades que indica, na app e no NetBanco. As transferências a partir delas fazem-se no NetBanco. Voltas a autenticar-te no outro banco a cada 180 dias"
         }
-      },
+      }
+    },
+    "countryApps": {
       "disclosure": "Esta página foi escrita pelo WonderMoney, que é uma das apps que nela aparecem. Cada facto sobre as outras apps foi lido no site, na documentação, na loja de apps ou no repositório da própria app; as ligações e as datas estão em Fontes.",
       "tableSubtitle": "Cada app tal como as suas próprias páginas a descrevem, lidas a {{date}}. Quando as páginas de uma app não esclarecem uma linha, a célula di-lo.",
       "textsTitle": "A quem serve cada app",
       "chooseOther": "Melhor do que o WonderMoney se",
       "chooseUs": "Uma boa escolha se",
       "missingTitle": "O que o WonderMoney não faz",
-      "sourcesNote": "Tudo o que esta página diz sobre as outras apps foi lido nas páginas de cada uma, listadas aqui com a data. Funcionalidades e preços mudam, por isso confirma-os lá antes de decidires."
+      "sourcesNote": "Tudo o que esta página diz sobre as outras apps foi lido nas páginas de cada uma, listadas aqui com a data. Funcionalidades e preços mudam, por isso confirma-os lá antes de decidires.",
+      "answerTitle": "A resposta curta",
+      "banksTitle": "O que a app do teu banco já faz",
+      "bankRows": {
+        "otherBanks": "Contas noutros bancos",
+        "spending": "Gastos e orçamentos"
+      },
+      "missing": {
+        "payments": "Só lê as tuas contas. Para fazeres uma transferência continuas a precisar da app do teu banco."
+      },
+      "wonderMoney": {
+        "budgeting": "Orçamentos por envelope em cada categoria, a começar no dia do mês que escolheres, com transição opcional do saldo para o mês seguinte"
+      },
+      "linkLine": "Procuras uma app num só país?"
+    },
+    "spainApps": {
+      "metaTitle": "As melhores apps de orçamento em Espanha — WonderMoney",
+      "metaDescription": "Cinco apps de orçamento para Espanha: que bancos ligam, se estão em espanhol, quanto custam e o que fazem as apps dos bancos. Escrito pelo WonderMoney.",
+      "heroTitle": "As melhores apps de orçamento em Espanha",
+      "heroSubtitle": "Cinco apps para fazeres o teu orçamento em Espanha: que bancos espanhóis liga cada uma, se está em espanhol e quanto custa lá. E o que a app do teu banco talvez já faça. Estão por ordem alfabética, sem ranking.",
+      "answerBody": "Vê primeiro a app do teu banco: a do ING cria orçamentos, e seis bancos desta página mostram as tuas contas noutros bancos. Das outras apps, a Tesora é a que é feita em Espanha: é grátis, liga bancos e corretoras sem registares nada e define um limite para cada categoria. O WonderMoney também é grátis com ligação aos bancos, mas primeiro registas uma chave gratuita na Enable Banking. Em troca, cada pessoa do teu agregado tem o seu próprio acesso, podes fazer orçamentos por subcategoria e podes corrê-lo no teu próprio servidor.",
+      "tableTitle": "As cinco apps em Espanha",
+      "rows": {
+        "price": "Preço em Espanha",
+        "banks": "Bancos espanhóis",
+        "language": "Em espanhol",
+        "local": "Feito para Espanha"
+      },
+      "leftOut": {
+        "fintonic": "A Fintonic não está na tabela: é espanhola e grátis, mas as suas páginas falam de empréstimos e de uma nota de crédito calculada a partir dos bancos que ligas, e não referem orçamentos.",
+        "finary": "A Finary também não: o orçamento só vem com os planos Plus e Pro, a partir de 149,99 € por ano:",
+        "ynab": "Nem o YNAB: é uma subscrição paga, e a App Store só o indica em inglês:",
+        "byHand": "Nem as apps que preenches tu, como a Savi, que tem orçamentos, e a Tally, que lê extratos em Norma 43 mas não tem orçamentos por categoria."
+      },
+      "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As seis dizem que mostram contas que tenhas noutros bancos.",
+      "banksNote": "Do Abanca, do Bankinter, do Ibercaja, do imagin, do Kutxabank e do Sabadell lemos só as páginas na App Store, não os sites dos bancos. Essas páginas não falam de contas noutros bancos, por isso confirma na tua app.",
+      "missing": {
+        "missingBank": "Não liga o imagin, que não está na lista da Enable Banking para Espanha. A Spendee, a Tesora e a Toshl indicam-no; no WonderMoney importas o extrato.",
+        "homeValue": "Não estima quanto vale a tua casa, como faz a Tesora: és tu que indicas o valor."
+      },
+      "apps": {
+        "spendee": {
+          "answer": "Um orçamento simples, com bancos espanhóis no plano pago",
+          "chooseIf": "Queres um só orçamento simples, uma app para Apple Watch ou ligar os bancos sem registares nada, e o Premium compensa para ti.",
+          "skipIf": "Queres mais do que um orçamento ou uma carteira, ou ligação aos bancos, sem pagar.",
+          "rows": {
+            "price": "Grátis para uma carteira de dinheiro e um orçamento. Na página de preços para Espanha, o Plus custa 2,99 € por mês ou 29,99 € por ano. O Premium, com ligação aos bancos, custa 7,99 € por mês, 39,99 € por ano ou 129,99 € de uma só vez",
+            "banks": "No Premium. A lista tem 99 nomes para Espanha, entre eles BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Espanhol, na app e no site para Espanha"
+          }
+        },
+        "tesora": {
+          "answer": "Feita em Espanha e grátis, com bancos e corretoras",
+          "chooseIf": "Queres ligar os bancos grátis e sem registares nada, sincronizar também as tuas corretoras, ou ligar o imagin.",
+          "skipIf": "Queres ligar mais de cinco entidades, um orçamento para uma subcategoria, uma app noutra língua que não o espanhol, ou uma que possas correr no teu próprio servidor.",
+          "rows": {
+            "price": "Grátis: sem planos pagos nem subscrições",
+            "banks": "Grátis, só de leitura, até 5 entidades de cada vez. Lista 29 bancos e corretoras, entre eles BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin. Aprovas o acesso no teu banco, de novo ao fim de cerca de 90 dias, ou escreves os dados do homebanking no ecrã do fornecedor da ligação",
+            "language": "Só espanhol, apoio incluído",
+            "local": "Corretoras e gestores automáticos espanhóis, como a MyInvestor e a Indexa Capital, e uma estimativa do valor da tua casa pelo índice do Ministério da Habitação de Espanha",
+            "platforms": "Web, iPhone e Android",
+            "budgeting": "Um limite mensal para cada categoria principal, com avisos aos 80% e aos 100% e limites que a app pode sugerir; nenhum para subcategorias, e não refere transporte do que sobra"
+          }
+        },
+        "toshl": {
+          "answer": "Orçamentos para quase qualquer período, com bancos espanhóis no plano mais caro",
+          "chooseIf": "Queres um orçamento para um dia, uma semana, um ano ou um período à tua escolha: os do WonderMoney são mensais.",
+          "skipIf": "Queres mais do que dois orçamentos, ou ligação aos bancos, sem subscrição.",
+          "rows": {
+            "price": "Grátis para duas contas e dois orçamentos. Na App Store espanhola, o Pro custa 2,99 € por mês e o Medici, com ligação aos bancos, 4,99 € por mês",
+            "banks": "No Medici. A lista tem 121 ligações para Espanha, algumas para empresas, entre elas BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e imagin",
+            "language": "Espanhol, na app e no site"
+          }
+        },
+        "wallet": {
+          "answer": "Orçamentos no telemóvel, com ligação aos bancos no plano pago",
+          "chooseIf": "Queres uma app que também funcione offline, ou pagar a ligação aos bancos uma só vez e não todos os meses.",
+          "skipIf": "Queres confirmar que o teu banco está incluído antes de pagares, ou ver os orçamentos na app web.",
+          "rows": {
+            "price": "Grátis para registares à mão. O Premium acrescenta a ligação aos bancos; a App Store espanhola indica o Lifetime Premium a 29,99 €",
+            "banks": "No Premium. A página refere mais de 15 000 bancos e não lista os de Espanha",
+            "language": "Espanhol, na app e no site"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Grátis, com bancos espanhóis, para todo o agregado",
+          "chooseIf": "Queres fazer o orçamento com o teu agregado, cada um com o seu acesso, com os teus bancos espanhóis e os teus investimentos num só lugar sem pagar, e não te importas de registar uma chave uma vez.",
+          "skipIf": "Preferes não registar uma chave, ou um dos limites abaixo é importante para ti.",
+          "rows": {
+            "banks": "Grátis, só de leitura, através da Enable Banking, com uma chave gratuita que registas uma vez. Voltas a aprovar o acesso no teu banco quando termina, pelo menos a cada 180 dias. A lista tem {{count}} nomes para Espanha, muitos deles Cajas Rurales locais, e inclui BBVA, CaixaBank, Santander, Sabadell, Bankinter, Unicaja e ING",
+            "language": "Espanhol, na web e nas apps para telemóvel",
+            "local": "Regras para 18 lojas e serviços em Espanha, como Mercadona, Iberdrola e Renfe"
+          }
+        }
+      },
+      "bankApps": {
+        "bbva": {
+          "otherBanks": "Os bancos que ligares, com contas, cartões e empréstimos num só ecrã",
+          "spending": "Análise de receitas e despesas, com um plano de poupança, subscrições detetadas e evolução mês a mês; não refere orçamentos"
+        },
+        "caixaBank": {
+          "otherBanks": "Informação das tuas contas noutros bancos, no site e na app",
+          "spending": "Gastos organizados por categorias, com alertas; não refere orçamentos"
+        },
+        "ing": {
+          "otherBanks": "Contas nos principais bancos. Renovas o acesso pelo menos a cada 180 dias e ainda não podes fazer transferências a partir delas",
+          "spending": "Orçamentos e categorias. Os relatórios de gastos ainda não incluem as contas noutros bancos"
+        },
+        "openbank": {
+          "otherBanks": "Os bancos que adicionares, com saldos e movimentos, no site e na app",
+          "spending": "Movimentos organizados por categorias, incluindo os de outros bancos; gastos comparados com meses e anos anteriores; não refere limites"
+        },
+        "santander": {
+          "otherBanks": "As contas que adicionares, com os movimentos num só ecrã",
+          "spending": "Receitas e despesas por categoria, com gráficos; não refere orçamentos"
+        },
+        "unicaja": {
+          "otherBanks": "Contas, cartões, depósitos e planos de pensões que adicionares, e podes mover dinheiro a partir daí",
+          "spending": "Movimentos por data ou categoria; não refere orçamentos"
+        }
+      }
     }
   },
   "article": {

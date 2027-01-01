@@ -67,6 +67,7 @@ const LP_PAGES = [
 	"pricing",
 	"privacy",
 	"selfHostedApps",
+	"spainApps",
 	"ynabAlternatives",
 ] as const
 
