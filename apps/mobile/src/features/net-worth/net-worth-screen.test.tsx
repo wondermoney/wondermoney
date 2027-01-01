@@ -494,6 +494,29 @@ describe('NetWorthScreen (Home)', () => {
       expect(view.getByText('Mortgage')).toBeOnTheScreen()
     })
 
+    describe('its heading, with nothing to draw', () => {
+      const quiet = { currency: 'EUR', days: days.map(({ date }) => day(date)) }
+
+      it('leaves it out and starts with the lists', async () => {
+        const { view } = await renderScreen({}, { ...loaded, timeline: { status: 'loaded', data: quiet } })
+        expect(view.queryByRole('header', { name: 'Cash flow' })).toBeNull()
+        expect(view.getByRole('header', { name: 'Up to today' })).toBeOnTheScreen()
+        expect(view.getByRole('header', { name: 'Coming up' })).toBeOnTheScreen()
+      })
+
+      it('keeps it over a note about amounts without a rate', async () => {
+        const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedTransactions: 2, unconvertedCurrencies: ['GBP'] }
+        const { view } = await renderScreen({}, { ...loaded, timeline: { status: 'loaded', data: { ...quiet, completeness } } })
+        expect(view.getByRole('header', { name: 'Cash flow' })).toBeOnTheScreen()
+        expect(view.getByTestId('home-timeline-unconverted')).toBeOnTheScreen()
+      })
+
+      it.each(['loading', 'error'] as const)('keeps it while the days are %s', async (status) => {
+        const { view } = await renderScreen({}, { ...loaded, timeline: { status } })
+        expect(view.getByRole('header', { name: 'Cash flow' })).toBeOnTheScreen()
+      })
+    })
+
     it('hides every amount in privacy mode', async () => {
       const { view } = await renderScreen({}, loaded, memoryPreferenceStorage(true))
       expect(view.getByTestId('home-timeline-plot').props.accessibilityLabel).toContain('Hidden amount in')

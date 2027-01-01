@@ -329,10 +329,13 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
 
   return (
     <View style={styles.stack} testID="home-latest-transactions">
-      <Section title={title} variant="open">
-        {plot}
-        <UnconvertedAmountsNote completeness={view?.completeness} testID="home-timeline-unconverted" />
-      </Section>
+      {/* No money moved or is due in these days: the lists below speak for themselves. */}
+      {plot || view?.completeness?.isComplete === false ? (
+        <Section title={title} variant="open">
+          {plot}
+          <UnconvertedAmountsNote completeness={view?.completeness} testID="home-timeline-unconverted" />
+        </Section>
+      ) : null}
       <Section title={t('home.timeline.untilToday')} variant="open">
         <View>
           {/* An account with only its opening balance has no real transaction, so nothing to review. */}
