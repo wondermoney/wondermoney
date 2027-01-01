@@ -2581,7 +2581,7 @@
     "fund-transaction-no-amount": "Cette dépense ne peut pas encore être financée, car elle n’a pas de montant dans la devise du compte.",
     "undo-funding": "Annuler le financement",
     "undo-funding-label": "Annuler le financement de {amount}",
-    "undo-funding-title": "Annuler ce financement ?",
+    "undo-funding-title": "Annuler ce financement ?",
     "undo-funding-description": "L’objectif récupère {amount}. La transaction ne change pas.",
     "undo-funding-error": "Le financement n’a peut-être pas été annulé. Vérifiez l’activité, puis réessayez.",
     "goal": "Objectif",

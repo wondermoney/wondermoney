@@ -4132,7 +4132,7 @@
     "undoFunding": {
       "action": "Annuler le financement",
       "named": "Annuler le financement de {{amount}}",
-      "title": "Annuler ce financement ?",
+      "title": "Annuler ce financement ?",
       "message": "L’objectif récupère {{amount}}. La transaction ne change pas"
     },
     "assignMoney": "Affecter de l’argent",
