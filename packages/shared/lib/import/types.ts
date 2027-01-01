@@ -71,6 +71,8 @@ export type ImportSessionStatus = (typeof IMPORT_SESSION_STATUSES)[number];
  */
 export interface SharedImportIdentity {
   basis: 'date-amount' | 'line' | 'reference';
+  /** Older statement readers may have missed the direction or chosen a different description. */
+  formerIds?: string[];
   id: string;
   /** A `line`'s id by the small plain number the file gives it, which may only count the file's rows. */
   numberId?: string;

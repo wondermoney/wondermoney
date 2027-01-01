@@ -58,7 +58,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export async function settleStatementLines(em: Pick<EntityManager, 'find'>, accountKey: number, lines: readonly Line[], { decide = (isRestarted) => isRestarted(lines), oneStep = false, recheck = false }: { decide?: DecideForFile; oneStep?: boolean; recheck?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
   const outcomes = new Map<number, SharedIdOutcome>();
   if (lines.length === 0) return outcomes;
-  const byId = await holdersUnder(em, accountKey, lines.flatMap(({ identity }) => [identity.ownId, ...(identity.numberId ? [identity.numberId] : [])]));
+  const byId = await holdersUnder(em, accountKey, lines.flatMap(({ identity }) => [identity.ownId, ...(identity.formerIds ?? []), ...(identity.numberId ? [identity.numberId] : [])]));
   const taken = new Set([...byId.values()].flat().flatMap(({ transaction }) => [transaction.internalTransactionId, transaction.nordigenInternalTransactionId]));
 
   const answered = new Set(lines.flatMap(({ importedAs }) => importedAs ?? []));
@@ -150,6 +150,15 @@ export async function settleStatementLines(em: Pick<EntityManager, 'find'>, acco
     for (const line of [...left]) {
       const renamed = underNumber(line).find((holder) => isOpen(holder) && isPayment(line, holder));
       if (renamed) pair(line, renamed, 'possible_duplicate');
+    }
+  }
+
+  // The earlier reader may have treated this payment as income, or used its category as
+  // its description. Give exact matches first claim. Never change the existing transaction.
+  if (!recheck) {
+    for (const line of left) {
+      const former = line.identity.formerIds?.flatMap((id) => byId.get(id) ?? []).find(isOpen);
+      if (former) pair(line, former, 'possible_duplicate');
     }
   }
 

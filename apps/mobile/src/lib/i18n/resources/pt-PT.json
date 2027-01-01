@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} linhas não puderam ser lidas e serão ignoradas.",
       "decimalComma": "Os montantes admitem dois formatos. Estamos a usar a vírgula decimal. Confirma a pré-visualização e altera o formato dos números abaixo se for preciso.",
       "decimalPoint": "Os montantes admitem dois formatos. Estamos a usar o ponto decimal. Confirma a pré-visualização e altera o formato dos números abaixo se for preciso.",
+      "ambiguousDirection": "Não sabemos que montantes são despesas. Escolhe a coluna que indica se o dinheiro entrou ou saiu ou confirma os sinais no ficheiro.",
       "ambiguousDates": {
         "DMY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o dia primeiro. Se parecerem erradas, altera o formato da data abaixo.",
         "MDY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o mês primeiro. Se parecerem erradas, altera o formato da data abaixo.",
@@ -1830,11 +1831,12 @@
         "date": "Data",
         "description": "Descrição",
         "amount": "Montante",
+        "direction": "Entrada ou saída",
         "debit": "Saídas",
         "credit": "Entradas"
       },
       "amountLayout": "Montantes",
-      "amountOne": "Uma coluna, com sinal",
+      "amountOne": "Uma coluna de montantes",
       "amountTwo": "Entradas e saídas",
       "dateFormat": "Formato da data",
       "yearFirst": "Ano primeiro (2026-01-31)",

@@ -37,7 +37,7 @@ const statementColumnsSchema = z.object({
   /** Money out, when the file splits the amount into two columns. */
   debit: columnIndex.optional(),
   description: columnIndex.optional(),
-  /** A debit/credit marker beside an unsigned amount. */
+  /** The type or debit/credit marker beside an unsigned amount. */
   direction: columnIndex.optional(),
   reference: columnIndex.optional(),
 })
@@ -62,6 +62,7 @@ const statementPreviewSchema = z.object({
   /** Every date could be day first or month first; `mapping.dateFormat` is the order used. */
   ambiguousDateFormat: z.boolean(),
   ambiguousDecimalSeparator: z.boolean().optional(),
+  ambiguousDirection: z.boolean().optional(),
   bankName: z.string().optional(),
   firstDate: z.string().optional(),
   /** The format the import reads the file with, by its content. Missing on an older API. */

@@ -27,10 +27,10 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-const HEADERS = ["Data", "Descrição", "Saiu", "Entrou"];
+const HEADERS = ["Data", "Descrição", "Saiu", "Entrou", "Tipo"];
 
 /** The pickers of a file nobody could match, holding their mapping as the import does. */
-function renderPickers(columns: StatementColumns) {
+function renderPickers(columns: StatementColumns, ambiguousDirection = false) {
   const latest: { mapping?: StatementMapping } = {};
   function Harness() {
     const [mapping, setMapping] = useState<StatementMapping>({
@@ -48,6 +48,7 @@ function renderPickers(columns: StatementColumns) {
         onMappingChange={setMapping}
         preview={
           {
+            ambiguousDirection,
             headers: HEADERS,
             invalidRows: 0,
             sample: [],
@@ -79,6 +80,20 @@ async function choose(name: string, option: string) {
   await user.click(screen.getByRole("combobox", { name }));
   await user.click(await screen.findByRole("option", { name: option }));
 }
+
+test("an unclear direction opens the optional picker for a single amount", async () => {
+  const latest = renderPickers({ date: 0, description: 1 }, true);
+  assert.ok(screen.getByText(messages["import-statement-ambiguous-direction"]));
+  const direction = messages["import-statement-column-direction"];
+  await choose(direction, "Tipo");
+  assert.equal(latest.mapping?.columns.direction, 4);
+  await choose(direction, messages.none);
+  assert.equal(latest.mapping?.columns.direction, undefined);
+  await choose(direction, "Tipo");
+  await choose(LAYOUT, messages["import-statement-amount-two"]);
+  assert.equal(latest.mapping?.columns.direction, undefined);
+  assert.equal(hasPicker(direction), false);
+});
 
 test("money out and money in can be picked when no amount column was found", async () => {
   const latest = renderPickers({ date: 0 });

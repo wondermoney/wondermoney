@@ -20,7 +20,7 @@ export const statementColumnsSchema = z.object({
   /** Money out, when the file splits the amount into two columns. */
   debit: columnIndex.optional(),
   description: columnIndex,
-  /** A debit/credit marker ("D"/"C", "Débito"/"Crédito") beside an unsigned amount. */
+  /** A type ("Expense", "Income") or debit/credit marker beside an unsigned amount. */
   direction: columnIndex.optional(),
   /** The signed amount, when the file has one column for it. */
   amount: columnIndex.optional(),
