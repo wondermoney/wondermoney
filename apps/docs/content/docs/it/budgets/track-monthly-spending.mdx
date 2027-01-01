@@ -40,7 +40,7 @@ Quando una categoria ha speso più di quanto ha per il mese in corso, il mese de
 
 - **Rivedi il piano** apre il modulo di modifica della categoria con un'**Anteprima di questo mese**: quanto il nuovo importo lascia nella categoria, il totale pianificato e, se il piano supera le tue entrate, di quanto. La modifica vale solo per questo mese, a meno che tu non scelga anche i mesi successivi. Chi ha accesso in sola lettura nella famiglia non vede questo pulsante.
 - **Sposta da un’altra categoria** compare anche nel menu della categoria che ha superato il piano. Scegli una categoria mensile con denaro disponibile. L’importo iniziale è il minore tra quanto manca e quanto può dare la categoria. Puoi cambiarlo fino all’importo disponibile, senza superare quanto previsto per questo mese. Entrambe le categorie devono essere mensili.
-- Controlla i due piani e i saldi, poi scegli **Sposta denaro**. Il totale resta invariato e non viene registrata alcuna transazione. Cambia solo il piano di questo mese. Se riporti i saldi ai mesi successivi, i nuovi importi si riportano come di consueto. Se i dati cambiano, ricontrollali prima di confermare. Chi ha accesso in sola lettura non può spostare denaro.
+- Controlla i due piani e i saldi, poi scegli **Sposta denaro**. Il totale resta invariato e non viene registrata alcuna transazione. Cambia solo il piano di questo mese. Se riporti i saldi ai mesi successivi, i nuovi importi si riportano come di consueto. Se i dati cambiano, ricontrollali prima di confermare. Chi ha accesso in sola lettura non può spostare denaro. Nell'app mobile, funziona dalla versione 1.0.31.
 - **Vedi transazioni** apre le transazioni della categoria nel mese del budget.
 - Il pulsante **×** nasconde questa revisione sul dispositivo che stai usando fino al prossimo mese del budget, anche se un'altra categoria supera il piano.
 
@@ -77,7 +77,7 @@ Con il riporto attivo, ogni mese mostra quanto può spendere: il suo budget più
 
 Quando attivi il riporto, puoi inserire un **Saldo iniziale**: quello che la categoria ha già. Attivandolo si scelgono anche i mesi successivi, così il saldo passa da un mese all'altro. Con un saldo iniziale di 400 e un piano di 50, il mese ha 450 da spendere e, se non spendi nulla, il mese successivo riceve 450.
 
-In seguito, modifica la categoria in qualsiasi mese con il riporto attivo per impostare una **Rettifica di questo mese**. **Aggiungi** mette denaro e **Togli** lo toglie, fino a quanto resta nella categoria. Cambia l'importo, oppure cancellalo per eliminare la rettifica. Ogni mese ne ha al massimo una, quindi un nuovo importo sostituisce il precedente.
+In seguito, modifica la categoria in qualsiasi mese con il riporto attivo per impostare una **Rettifica di questo mese**. **Aggiungi** mette denaro e **Togli** lo toglie, fino a quanto resta nella categoria. Cambia l'importo, oppure cancellalo per eliminare la rettifica. Ogni mese ne ha al massimo una, quindi un nuovo importo sostituisce il precedente. Nell'app mobile, i saldi iniziali e le rettifiche funzionano dalla versione 1.0.31; le versioni precedenti non li contano in quanto una categoria ha a disposizione.
 
 - La rettifica ha una riga tutta sua sotto il budget, come "+400 € di rettifica", separata da quello che arriva dal mese scorso.
 - Vale per il mese in cui la imposti, anche quando applichi il resto della modifica ai mesi successivi. Quei mesi ricevono quello che ne avanza con il riporto.
@@ -86,14 +86,17 @@ In seguito, modifica la categoria in qualsiasi mese con il riporto attivo per im
 - Se disattivi il riporto in un mese che ne ha una, WonderMoney te lo chiede prima, perché così viene eliminata.
 - Chi ha accesso in sola lettura nella famiglia la vede, ma non può cambiarla.
 
+La vista annuale conta lo stesso denaro. Quello che l'anno può spendere è la somma dei suoi piani, più le rettifiche dei suoi mesi, più quello che gennaio riceve dall'anno precedente, o meno se è una spesa in eccesso. **Previsto** resta la somma dei piani, e **Rettifiche** e **Riportato** hanno una cifra propria quando ci sono. L'anno può non coincidere con quanto resta nel suo ultimo mese se disattivi il riporto durante l'anno, o se il budget non riporta la spesa in eccesso.
+
 ## Vedere i prossimi mesi [#see-the-months-ahead]
 
-Sul web e nell'app mobile, la pagina annuale del budget termina con una **Previsione** di questo mese e dei prossimi 3, 6 o 12 mesi. Per ogni mese mostra il piano, l'eventuale importo riportato, le eventuali rettifiche, quanto hai speso finora (solo per questo mese), quanto dovrebbero costare i pagamenti ricorrenti, le spese attese, le entrate previste e quanto avanza.
+Sul web e, dalla versione 1.0.31, nell'app mobile, la pagina annuale del budget termina con una **Previsione** di questo mese e dei prossimi 3, 6 o 12 mesi. Per ogni mese mostra il piano, l'eventuale importo riportato, le eventuali rettifiche, quanto hai speso finora (solo per questo mese), quanto dovrebbero costare i pagamenti ricorrenti, le spese attese, le entrate previste e quanto avanza.
 
 - Solo lo **Speso finora** di questo mese è spesa reale, fino alla data indicata nella previsione. I mesi successivi non ne hanno e mostrano un trattino; tutte le altre cifre sono proiezioni.
 - I pagamenti ricorrenti vengono da **Bollette e abbonamenti**: quelli confermati e quelli rilevati con alta affidabilità, quando la loro categoria è nel budget e vengono pagati da uno dei suoi conti. Ognuno è collocato nelle date previste dalla sua frequenza, da oggi in poi. Un pagamento in un'altra valuta viene convertito all'ultimo tasso di cambio; se non c'è ancora un tasso, resta fuori e il mese è segnalato come incompleto.
-- Le **Spese attese** sono il piano di ogni categoria più il riporto e le rettifiche, o un importo maggiore quando quanto hai speso finora sommato ai pagamenti ricorrenti in arrivo lo supera già. L'**Avanzo** è dato dalle entrate previste meno quelle spese e, nel budget che [conta i tuoi obiettivi](/it/docs/budgets/envelope-method#goals-in-left-to-plan), meno la colonna **Obiettivi**, con i contributi pianificati.
-- Con il riporto attivo, questo mese parte dall'importo che ha ricevuto. Un mese che dovrebbe superare il piano passa la spesa in eccesso al successivo, se il budget la riporta.
+- Le **Spese attese** sono il piano di ogni categoria, o di meno se non ha altrettanto a disposizione, o di più quando quanto hai speso finora sommato ai pagamenti ricorrenti in arrivo lo supera già. L'**Avanzo** è dato dalle entrate previste meno quelle spese e, nel budget che [conta i tuoi obiettivi](/it/docs/budgets/envelope-method#goals-in-left-to-plan), meno la colonna **Obiettivi**, con i contributi pianificati.
+- Con il riporto attivo, questo mese parte dall'importo che ha ricevuto. Un mese che dovrebbe superare il piano passa la spesa in eccesso al successivo, se il budget la riporta, e in quel mese sono attese meno spese.
+- Il denaro messo da parte in una categoria, come un saldo iniziale o l'avanzo dei mesi precedenti, non è una spesa attesa. Resta nella categoria e compare come riportato ogni mese finché non viene usato. Con un saldo iniziale di 400 e un piano di 50, questo mese dovrebbe spendere 50 e il successivo riceve 400.
 - La previsione arriva all'anno successivo con il budget di quell'anno, copiato da dicembre.
 
 ## Confrontare con il report Budget e consuntivo [#compare-with-the-budget-vs-actual-report]

@@ -17,7 +17,8 @@ const renderLine = async (planned: number, spent: number) => {
 }
 const renderOverview = async (budgeted: number, spent: number) => {
   const i18n = await initMobileI18n('en')
-  return render(<I18nextProvider i18n={i18n}><BudgetOverviewTable currency="EUR" locale="en" rows={[{ name: 'Month', spent, budgeted }]} /></I18nextProvider>)
+  const totals = { ...line(budgeted, spent), progressPercentage: null, meterPercentage: 0 }
+  return render(<I18nextProvider i18n={i18n}><BudgetOverviewTable carriedFrom={2025} currency="EUR" locale="en" rows={[{ name: 'Month', totals }]} /></I18nextProvider>)
 }
 
 describe('a line\'s adjustment', () => {

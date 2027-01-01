@@ -19,8 +19,8 @@ import { useTickerSearch } from '@/features/markets/use-ticker-search'
 import { currencyOptions } from '@/lib/formatters/currency-name'
 import { formatCategoryName } from '@/lib/formatters/category-name'
 import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
-import type { SaveCheck } from '@/lib/api/use-save-check'
-import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -141,7 +141,8 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
   const changed = typed
     || (chosenTypeId !== null && chosenTypeId !== defaultType?.financialTransactionTypeKey)
     || (chosenCurrencyId !== null && chosenCurrencyId !== defaultCurrencyId)
-  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([assetSymbol, assetQuery, quantity, unitPrice, transactionDate, notes, chosenTypeId, chosenCurrencyId], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   if (loading) return <StatePage palette={palette} title={t('portfolioTransactionCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage palette={palette} title={t('portfolioTransactionCreate.metadataError')} onBack={onBack} retrying={retryingMetadata} onRetry={onRetryMetadata} />

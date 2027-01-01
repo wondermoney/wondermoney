@@ -8,6 +8,8 @@ export interface GetBudgetTemplateByYearResponse {
   budget: TemplateBudget;
   /** Rows with no amount in the budget's currency, left out of the spending. */
   completeness?: AmountsCompleteness;
+  /** False when what the year before carried in rests on spending that could not be converted; absent from older servers. */
+  rolloverComplete?: boolean;
 }
 
 export interface GetBudgetTemplateByYearRequest {

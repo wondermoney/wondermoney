@@ -802,7 +802,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "guide": {
         "exampleTitle": "Exemple chiffré",
-        "example": "{{gains}} de gains et {{losses}} de pertes sur l'année laissent un solde de {{balance}}. La durée de détention exonère {{excluded}} et les {{fees}} de commissions et frais de vente sont déjà dans chaque gain : {{taxable}} sont imposés. À 28 %, cela fait {{standalone}} ; ajouté à d'autres revenus de {{income}}, cela fait {{aggregated}}, donc {{chosen}} paie moins.",
+        "example": "{{gains}} de gains et {{losses}} de pertes en {{year}} laissent un solde de {{balance}}. La durée de détention exonère {{excluded}} et les {{fees}} de commissions et frais de vente sont déjà dans chaque gain : {{taxable}} sont imposés. À 28 %, cela fait {{standalone}} ; ajouté à d'autres revenus de {{income}}, cela fait {{aggregated}}, donc {{chosen}} paie moins.",
         "exampleNote": "L'impôt est liquidé avec la déclaration {{year}} et payé au plus tard le {{deadline}}, sans rien de retenu à la source.",
         "methodTitle": "Comment fonctionne l'estimation",
         "formulasLabel": "Formules",
@@ -874,7 +874,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "nextStepCta": "Mettre l'impôt de côté dans WonderMoney",
       "portfolio": {
         "title": "Vérifier les ventes du portefeuille",
-        "intro": "Dans l’app, ouvrez Portefeuille → Gains réalisés, sélectionnez 2026 ou 2027 et téléchargez le fichier de vérification fiscale. Importez-le ici pour rapprocher les ventes avant de les ajouter à l’estimation.",
+        "intro": "Dans l’app, ouvrez Portefeuille → Plus-values réalisées, sélectionnez 2026 ou 2027 et téléchargez le fichier de vérification fiscale. Importez-le ici pour rapprocher les ventes avant de les ajouter à l’estimation.",
         "appLink": "Ouvrir mon portefeuille",
         "file": "Choisir le fichier de vérification fiscale",
         "privacy": "Le fichier est lu dans ce navigateur, sans envoyer ni enregistrer son contenu. Recharger efface la vérification. Gardez le fichier téléchargé privé.",
@@ -894,7 +894,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "feeWarning": "Certains frais ont été omis faute de taux de change. Reconstituez les montants en EUR à partir des justificatifs.",
         "dateWarning": "Le rapport n’a pas de date d’acquisition. Retrouvez la date du lot fiscal et le prix de revient documenté avant de l’inclure.",
         "yearWarning": "Ce fichier porte sur {{year}}. Saisissez une date de vente de cette année.",
-        "chooseAsset": "Choisir un actif pris en charge",
+        "chooseAsset": "Choisir un actif",
         "acquiredOn": "Date d’acquisition de ce lot",
         "soldOn": "Date de vente",
         "acquisition": "Prix de revient vérifié (EUR, frais d’achat inclus)",

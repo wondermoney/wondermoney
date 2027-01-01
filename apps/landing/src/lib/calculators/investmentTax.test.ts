@@ -80,6 +80,11 @@ describe("investment tax", () => {
     expect(result.fees).toBe(20);
   });
 
+  it("excludes a plain zero from a loss sold within two years, not a minus zero the page would show as -0,00 €", () => {
+    const loss = compute(withSales([sale({ days: 400, acquisition: 2_000, realisation: 1_000 })]));
+    expect(loss.operations[0].excluded).toBe(0);
+  });
+
   it("excludes 10%, 20% and 30% of a sale held more than two years, a loss included", () => {
     for (const [days, percent] of [[800, 10], [2_000, 20], [5_000, 30]] as const) {
       const gain = compute(withSales([sale({ days, acquisition: 1_000, realisation: 2_000 })]));

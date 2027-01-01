@@ -802,7 +802,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "guide": {
         "exampleTitle": "Esempio svolto",
-        "example": "{{gains}} di guadagni e {{losses}} di perdite nell'anno lasciano un saldo di {{balance}}. Il periodo di possesso lascia {{excluded}} fuori dall'imposta e le {{fees}} di commissioni e costi sono già dentro ogni guadagno, quindi si tassano {{taxable}}. Al 28% sono {{standalone}}; sommati ad altri redditi di {{income}} sono {{aggregated}}, quindi {{chosen}} paga meno.",
+        "example": "{{gains}} di guadagni e {{losses}} di perdite nel {{year}} lasciano un saldo di {{balance}}. Il periodo di possesso lascia {{excluded}} fuori dall'imposta e le {{fees}} di commissioni e costi sono già dentro ogni guadagno, quindi si tassano {{taxable}}. Al 28% sono {{standalone}}; sommati ad altri redditi di {{income}} sono {{aggregated}}, quindi {{chosen}} paga meno.",
         "exampleNote": "L'imposta si liquida con la dichiarazione {{year}} e si paga entro il {{deadline}}, senza nulla trattenuto alla fonte.",
         "methodTitle": "Come funziona la stima",
         "formulasLabel": "Formule",
@@ -874,7 +874,7 @@ self.__WM_TRANSLATIONS__.it = {
       "nextStepCta": "Accantonare l'imposta in WonderMoney",
       "portfolio": {
         "title": "Verifica le vendite del portafoglio",
-        "intro": "Nell’app, apri Portafoglio → Guadagni realizzati, seleziona il 2026 o il 2027 e scarica il file per la verifica fiscale. Importalo qui per riconciliare le vendite prima di aggiungerle alla stima.",
+        "intro": "Nell’app, apri Portafoglio → Plusvalenze realizzate, seleziona il 2026 o il 2027 e scarica il file per la verifica fiscale. Importalo qui per riconciliare le vendite prima di aggiungerle alla stima.",
         "appLink": "Apri il mio portafoglio",
         "file": "Scegli il file per la verifica fiscale",
         "privacy": "Il file viene letto in questo browser, senza caricarne o salvarne il contenuto. Ricaricando si cancella la verifica. Mantieni privato il file scaricato.",
@@ -894,7 +894,7 @@ self.__WM_TRANSLATIONS__.it = {
         "feeWarning": "Il rapporto ha omesso alcune commissioni per mancanza di cambio. Ricostruisci gli importi in EUR dai documenti.",
         "dateWarning": "Il rapporto non ha una data di acquisto. Trova la data del lotto fiscale e la base documentata prima di includerlo.",
         "yearWarning": "Questo file è del {{year}}. Scrivi una data di vendita di quell’anno.",
-        "chooseAsset": "Scegli un’attività supportata",
+        "chooseAsset": "Scegli un’attività",
         "acquiredOn": "Data di acquisto di questo lotto",
         "soldOn": "Data di vendita",
         "acquisition": "Base di acquisto verificata (EUR, commissioni di acquisto incluse)",

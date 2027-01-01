@@ -18,7 +18,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { FigurePhrase, formatPercent, shareOf, SpentBar } from './budget-parts'
-import { closestToLimit, type BudgetViewModel } from './budgets-view-model'
+import { closestToLimit, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
 
 const LINES = 4
 
@@ -131,13 +131,33 @@ export function BudgetGoalsSection({ goals, locale, onOpenGoal, onOpenGoals }: {
   )
 }
 
-/** Web's `BudgetYearSummary`: the whole year beside one of its months. */
-export function BudgetYearSummary({ year, planned, spent, currency, locale, children }: { year: number; planned: number; spent: number; currency: string; locale: string; children?: React.ReactNode }) {
+/**
+ * Web's `YearExtraStats`: what a year may spend on top of its plans, each only when there is one:
+ * what the year before carried in, and the adjustments of its months.
+ */
+export function YearExtraStats({ totals, currency, locale }: { totals: YearSummaryTotals; currency: string; locale: string }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      {zeroIfUnshown(totals.rolledOver, currency) === 0 ? null : <LeadStat currency={currency} label={t('budgetForecast.carried')} locale={locale} value={totals.rolledOver} />}
+      {zeroIfUnshown(totals.adjustment, currency) === 0 ? null : <LeadStat currency={currency} label={t('budgetForecast.adjustments')} locale={locale} value={totals.adjustment} />}
+    </>
+  )
+}
+
+export type YearSummaryTotals = Pick<BudgetPlanTotals, 'adjustment' | 'budgeted' | 'planned' | 'rolledOver' | 'spent'>
+
+/**
+ * Web's `BudgetYearSummary`: the whole year beside one of its months. What is left is measured
+ * against what the year may spend: its plans, what the year before carried in and the adjustments.
+ */
+export function BudgetYearSummary({ year, totals, currency, locale, children }: { year: number; totals: YearSummaryTotals; currency: string; locale: string; children?: React.ReactNode }) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const left = zeroIfUnshown(planned - spent, currency)
-  const leftShare = shareOf(left, planned)
-  const spentShare = shareOf(spent, planned)
+  const { budgeted, planned: available, spent } = totals
+  const left = zeroIfUnshown(available - spent, currency)
+  const leftShare = shareOf(left, available)
+  const spentShare = shareOf(spent, available)
   return (
     <Section
       aside={leftShare === null || left < 0 ? undefined : t('budgetPage.shareLeft', { share: formatPercent(leftShare, locale) })}
@@ -148,7 +168,8 @@ export function BudgetYearSummary({ year, planned, spent, currency, locale, chil
       {spentShare === null ? null : <ProgressBar color={left < 0 ? palette.destructive : palette.chart1} track="border" value={spentShare * 100} />}
       <LeadStats>
         <LeadStat currency={currency} label={t('budgetMonth.spent')} locale={locale} value={spent} />
-        <LeadStat currency={currency} label={t('budgetMonth.planned')} locale={locale} value={planned} />
+        <LeadStat currency={currency} label={t('budgetMonth.planned')} locale={locale} value={budgeted} />
+        <YearExtraStats currency={currency} locale={locale} totals={totals} />
         <LeadStat label={t('budgetPage.left')}><Amount currency={currency} locale={locale} size="amountLarge" tone={left < 0 ? 'destructive' : undefined} value={left} /></LeadStat>
       </LeadStats>
       {children}

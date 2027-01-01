@@ -12,6 +12,8 @@ import ptPT from '@/lib/i18n/resources/pt-PT.json'
 
 import { createLoanMetadataChanges, LoanEditScreen, type LoanEditModel } from './loan-edit-screen'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+
 const model: LoanEditModel = {
   id: 7,
   name: 'Home loan',

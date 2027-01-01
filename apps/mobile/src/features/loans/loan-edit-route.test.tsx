@@ -13,7 +13,7 @@ const mockPaymentDay = jest.fn()
 const mockUseManualAssets = jest.fn()
 const mockMutation = { isPending: false, mutateAsync: jest.fn(), isLoanPending: jest.fn(() => false), requiresAuthoritativeRefresh: jest.fn(() => false), markAuthoritativeRefresh: jest.fn() }
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, usePreventRemove: () => jest.fn(), useRouter: () => ({ replace: mockReplace }) }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useLocalSearchParams: () => mockParams, usePreventRemove: () => jest.fn(), useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-loan', () => ({ useLoan: (...args: unknown[]) => mockUseLoan(...args) }))
 jest.mock('@/features/manual-assets/use-manual-assets', () => ({ useManualAssets: () => mockUseManualAssets() }))
 jest.mock('./use-loan-metadata-mutation', () => ({ useLoanMetadataMutation: () => mockMutation }))

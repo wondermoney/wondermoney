@@ -170,4 +170,6 @@ it('reports a new income as changed once something is typed, and not while it ma
   await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
   await waitFor(() => expect(view.getByText("We couldn't confirm the save")).toBeTruthy())
   expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '350')
+  expect(onDirtyChange).toHaveBeenLastCalledWith(true)
 })

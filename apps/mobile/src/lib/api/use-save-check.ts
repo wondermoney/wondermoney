@@ -20,6 +20,9 @@ export type SaveCheck = Readonly<{
   watch: <Value>(save: () => Promise<Value>, isSaved: () => Promise<boolean>) => Promise<Value>
 }>
 
+/** A save was sent that arrived or may have: nobody knows yet, or the check found it. */
+export const maybeSaved = (check: Pick<SaveCheck, 'status'> | undefined) => check !== undefined && check.status !== 'none' && check.status !== 'missing'
+
 type State = Readonly<{ status: SaveCheckStatus; isSaved?: () => Promise<boolean> }>
 
 const NONE: State = { status: 'none' }

@@ -17,8 +17,8 @@ import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
-import type { SaveCheck } from '@/lib/api/use-save-check'
-import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -73,7 +73,8 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
   const [purchaseDate, setPurchaseDate] = useState<string | null>(draft?.purchaseDate ?? today())
   const [installments, setInstallments] = useState(draft ? String(draft.installmentCount) : '')
   const changed = useChangedSinceOpening([total, description, purchaseDate, installments])
-  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([total, description, purchaseDate, installments], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
   const links = draft?.links ?? []
 
   const totalAmount = total.trim() ? parseNumberInput(total, locale) : null

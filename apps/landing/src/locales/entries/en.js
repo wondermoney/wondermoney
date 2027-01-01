@@ -802,7 +802,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "guide": {
         "exampleTitle": "Worked example",
-        "example": "{{gains}} of gains and {{losses}} of losses in the year leave a balance of {{balance}}. The holding period leaves {{excluded}} out of tax and the {{fees}} of commissions and sale costs are already inside each gain, so {{taxable}} are taxed. At the 28% that is {{standalone}}; added to other income of {{income}} it is {{aggregated}}, so {{chosen}} pays less.",
+        "example": "{{gains}} of gains and {{losses}} of losses in {{year}} leave a balance of {{balance}}. The holding period leaves {{excluded}} out of tax and the {{fees}} of commissions and sale costs are already inside each gain, so {{taxable}} are taxed. At the 28% that is {{standalone}}; added to other income of {{income}} it is {{aggregated}}, so {{chosen}} pays less.",
         "exampleNote": "The tax is settled with the return for {{year}} and paid by {{deadline}}, with nothing withheld at source.",
         "methodTitle": "How the estimate works",
         "formulasLabel": "Formulas",

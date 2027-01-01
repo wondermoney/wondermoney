@@ -3,11 +3,21 @@
 // module load and need `.openapi()` to exist.
 import './zod-openapi';
 
+import { ANALYTICS_IMPORT_FAILURE_REASONS, transactionImport } from '@wondermoney/shared';
 import { z } from 'zod';
 
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
+import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { PortfolioImportAssetGroupSelectedAction, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
+import { PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
+import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
-import { RecurringCadence } from '@service/recurring/recurring-types';
+import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
+import { NON_TRADE_ROW_KINDS } from '@service/portfolio/portfolio-csv-column-mapping.utils';
+import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
+import { RULE_EXPORT_FORMAT, RULE_EXPORT_VERSION } from '@service/rules/rule-export.schema';
+import { LIST_OPERATORS, NUMBER_OPERATORS, TEXT_OPERATORS, UNCATEGORIZED } from '@service/rules/rule-schema';
 import { Recurrency } from '@utils/budget';
 import {
   companyInformationResponseSchema,
@@ -115,7 +125,12 @@ export const accountSchema = open('Account', {
   balanceDerivedAt: nullableString.openapi({ description: 'When the balance was last derived from the transactions because the bank sent none; null while it is the bank\u2019s own figure. The bank last confirmed it at `refreshedAt`.' }),
   bankUnavailableSince: nullableString.openapi({ description: 'Since when the bank no longer gives access to this bank-linked account (closed there, or left out of the consent); null while it does. Cleared when the bank sends the account\u2019s transactions again.' }),
   closed: z.boolean().openapi({ description: 'A closed account: it keeps its history and takes no statement imports (409).' }),
-  creditCard: z.record(z.string(), z.unknown()).nullable(),
+  creditCard: z.object({
+    creditLimit: nullableNumber,
+    minimumPaymentPercent: nullableNumber.openapi({ description: 'The part of the statement balance that is the minimum payment, 0 to 100.' }),
+    paymentDueDay: z.number().int().openapi({ description: 'Day of the month.' }),
+    statementCloseDay: z.number().int().openapi({ description: 'Day of the month.' }),
+  }).nullable().openapi({ description: 'The card settings; null for an account that is not a credit card.' }),
   csvImportFormat: z.enum(['bank', 'generic']),
   currencyKey: z.object({ code: z.string() }),
   expectedBalance: z.object({
@@ -210,15 +225,13 @@ export const accountTypeSchema = open('AccountType', {
 export const currencySchema = open('Currency', {
   code: z.string(),
   currencyKey: id,
-  name: z.string().optional(),
-  symbol: z.string().optional(),
+  description: nullableString.openapi({ description: 'The currency\u2019s English name.' }),
 });
 
 export const financialInstitutionSchema = open('FinancialInstitution', {
   accountFinancialInstitutionKey: id,
   displayName: nullableString,
   logoUrl: nullableString,
-  name: z.string(),
 });
 
 /** A category as a split line, and the transaction it belongs to, carry it. */
@@ -388,6 +401,14 @@ const transferDestinationSchema = z
   .object({ key: id, name: z.string().openapi({ description: 'The destination\u2019s name. An account stored with a blank name is named after its bank when it has one, and is otherwise an empty string.' }), type: z.enum(['account', 'portfolio', 'goal']) })
   .nullable()
   .openapi('TransferDestination', { description: 'Where an outgoing transfer went, when the person said so; null otherwise.' });
+
+/** `GET /v1/account/transaction/:transactionId/transfer-preview`. */
+export const transferPreviewSchema = open('TransferPreview', {
+  amount: nullableNumber.optional().openapi({ description: 'With kind `manual`: the amount to suggest as received, in `currency`; null when no rate converts it.' }),
+  currency: z.string().optional().openapi({ description: 'With kind `manual`: the destination\u2019s currency.' }),
+  differentCurrency: z.boolean().optional().openapi({ description: 'With kind `manual`: whether the destination is in another currency than the amount sent.' }),
+  kind: z.enum(['bank', 'manual', 'review', 'unavailable']).openapi({ description: '`manual`: an incoming entry can be added to the destination. `bank`: its bank sends the other side. `review`: the destination has deposits that could be the other side, for a person to look at. `unavailable`: neither.' }),
+});
 
 /** The `fxStatus` of a stored conversion into the owner's currency. */
 const fxStatusSchema = z.enum(['exact', 'missing', 'provisional']);
@@ -632,8 +653,15 @@ export const metricsSchema = open('Metrics', {
 });
 
 export const cashflowSchema = open('Cashflow', {
-  cashflow: z.unknown(),
-  completeness: z.record(z.string(), z.unknown()).nullable(),
+  cashflow: z.array(open('CashflowPoint', {
+    amount: money,
+    date: dateTime.openapi({ description: 'Midnight UTC of the day, or of the month\u2019s first day when grouped by month.' }),
+    expenses: money,
+    income: money,
+    savingsRate: nullableNumber.openapi({ description: '`income` less `expenses` as a part of `income` (0.25 is 25%); null without income.' }),
+  })),
+  completeness: reportCompletenessSchema,
+  groupBy: z.enum(['day', 'month']),
 });
 
 /** A balance chart's line: one point per day, in the reader's currency, and the accounts it had to leave out. */
@@ -653,10 +681,40 @@ export const balanceSeriesSchema = open('BalanceSeries', {
   })),
 });
 
+const forecastPointSchema = open('ForecastPoint', { balance: money, date });
+
+const forecastSeriesSchema = open('ForecastSeries', {
+  complete: z.boolean().openapi({ description: 'False when something expected could not be placed, for want of an amount or in another currency.' }),
+  currency: z.string(),
+  lowPoint: forecastPointSchema.nullable().openapi({ description: 'The day with the lowest balance.' }),
+  openingBalance: nullableNumber.openapi({ description: 'The balance the line starts from; null when it is not known, and then there are no `points`.' }),
+  points: z.array(forecastPointSchema).openapi({ description: 'One per day.' }),
+  projected: z.array(open('ForecastRecurringPayment', {
+    accountKey: nullableNumber.openapi({ description: 'Null for a recurring item with no account, which counts in the totals only.' }),
+    amount: money.openapi({ description: 'The money out, as a positive figure.' }),
+    currency: z.string(),
+    date,
+    name: z.string(),
+    seriesKey: id.openapi({ description: 'The recurring item\u2019s `recurringSeriesKey`.' }),
+  })).openapi({ description: 'The recurring payments the line counts.' }),
+  projectedInstallments: z.array(open('ForecastInstallment', {
+    accountKey: id,
+    amount: money.openapi({ description: 'The money out, as a positive figure.' }),
+    currency: z.string(),
+    date,
+    installmentCount: z.number().int(),
+    installmentNumber: z.number().int(),
+    installmentPlanKey: id,
+    name: z.string(),
+  })).openapi({ description: 'The credit-card installments the line counts.' }),
+});
+
 export const forecastSchema = open('Forecast', {
-  completeness: z.record(z.string(), z.unknown()).nullable(),
-  days: z.array(z.record(z.string(), z.unknown())).optional(),
-  forecast: z.array(z.record(z.string(), z.unknown())).optional(),
+  accounts: z.array(forecastSeriesSchema.extend({ accountKey: id }).openapi('ForecastAccountSeries')),
+  days: z.number().int(),
+  from: date.openapi({ description: 'The first day.' }),
+  total: forecastSeriesSchema.nullable().openapi({ description: 'The one total when everything is in one currency; null otherwise.' }),
+  totals: z.array(forecastSeriesSchema).openapi({ description: 'One per currency, never converted.' }),
 });
 
 const creditCardStatementShape = {
@@ -771,7 +829,12 @@ const budgetMonthCategorySchema = open('BudgetMonthCategory', {
 
 const budgetYearCategorySchema = open('BudgetYearCategory', {
   ...budgetCategoryRowShape,
+  category_adjustment: money.describe('The adjustments of the months covered, added up, 0 for none. Part of neither the plan nor `category_rolled_over`.'),
+  category_available: money.describe('What the months covered may spend: their plans (as the monthly equivalents of `category_budgeted_amount`) plus `category_rolled_over` and `category_adjustment`.'),
   category_budgeted_amount: money.describe('The plans of the months covered, added up as entered: multiply by the times `category_recurrency` falls in a year and divide by 12 for what they plan (1440 with `QUARTERLY` is 480). A subcategory whose recurrence changed between those months has its monthly equivalents added up instead, with `MONTHLY`, and a parent row adds up its subcategories\' monthly equivalents.'),
+  category_rolled_over: money.describe('What rollover carries from the year before into the first month covered, negative when it overspent; 0 without rollover. What the months of the year carry to each other is not added.'),
+  category_rollover_enabled: z.boolean().describe('Whether the category rolls over in any of the months covered; on a parent row, whether any of its subcategories does.'),
+  category_rollover_incomplete: z.boolean().describe('Whether `category_rolled_over` rests on a month with spending that could not be converted, which is left out.'),
 });
 
 const categoryRowsOf = 'One row per subcategory, and one per parent category, which adds up its subcategories\'.';
@@ -858,6 +921,7 @@ export const budgetYearResponseSchema = open('BudgetYearResponse', {
     categories: z.array(budgetYearCategorySchema).describe(categoryRowsOf),
   }),
   completeness: reportCompletenessSchema,
+  rolloverComplete: z.boolean().describe('False when some `category_rolled_over` rests on spending that could not be converted.'),
 });
 
 /** `BudgetForecast` in `services/budget/budget-forecast.service.ts`. */
@@ -881,12 +945,12 @@ export const budgetForecastSchema = open('BudgetForecast', {
   }).openapi('BudgetForecastCompleteness'),
   currencyCode: z.string(),
   months: z.array(open('BudgetForecastMonth', {
-    adjustment: money.describe('The adjustments set for the month, added up.'),
-    available: money.describe('`budgeted` plus `carriedIn` plus `adjustment`.'),
+    adjustment: money.describe('The adjustments set for the month, added up. One that adds money is not expected to be spent: what is left of it is in the next month\'s `carriedIn`.'),
+    available: money.describe('What the month may spend: `budgeted` plus `carriedIn` plus `adjustment`. It can be more than `expectedSpend`: money set aside stays in its category until it is used.'),
     budgeted: money,
-    carriedIn: money.describe('What rollover carries in. After the current month, what the month before is expected to overspend, when the budget carries an overspend.'),
+    carriedIn: money.describe('What rollover carries in. After the current month, what the month before is expected to leave, such as a starting balance not used yet, or to overspend (negative) when the budget carries an overspend.'),
     complete: z.boolean().describe('False when something behind the month could not be converted.'),
-    expectedSpend: money.describe('Each category\'s available amount, or what it has spent plus its upcoming recurring payments where that is more, added up.'),
+    expectedSpend: money.describe('What each category is expected to spend, added up: the lower of its plan and its available amount, or what it has spent plus its upcoming recurring payments where that is more.'),
     goals: money.describe('What the budget counts for goals, 0 when it counts none.'),
     income: money,
     kind: z.enum(['current', 'future']),
@@ -1038,12 +1102,95 @@ export const debtStrategySchema = open('DebtStrategy', {
   unconvertedCurrencies: z.array(z.string()).openapi({ description: 'Currencies without rates. Both strategies are null when any required rate is missing.' }),
 });
 
+const listOperator = z.enum(LIST_OPERATORS);
+const textOperator = z.enum(TEXT_OPERATORS);
+
+/** The conditions that name nothing of the household's, and so read the same in a rule and in the export. */
+const conditionsByValue = [
+  z.object({ field: z.literal('description'), operator: textOperator, source: z.enum(['cleaned', 'raw']).openapi({ description: '`cleaned` is the description the app shows; `raw` is the bank\u2019s own text.' }), value: z.string() }),
+  z.object({ field: z.literal('merchant'), operator: textOperator, value: z.string() }),
+  z.object({ field: z.literal('amount'), operator: z.enum(NUMBER_OPERATORS), value: money.openapi({ description: 'Compared without the amount\u2019s sign.' }) }),
+  z.object({ field: z.literal('amount'), max: money, min: money, operator: z.literal('between') }),
+  z.object({ field: z.literal('direction'), operator: z.literal('is'), value: z.enum(['in', 'out']) }),
+  z.object({ field: z.literal('transactionType'), operator: listOperator, values: z.array(z.string()) }),
+  z.object({ field: z.literal('currency'), operator: listOperator, values: z.array(z.string()) }),
+] as const;
+
+/** The actions that name nothing of the household's. */
+const actionsByValue = [
+  z.object({ type: z.enum(['set_description', 'set_notes']), value: z.string() }),
+  z.object({ type: z.enum(['hide', 'mark_reviewed']) }),
+] as const;
+
+const ruleConditionSchema = z.union([
+  ...conditionsByValue,
+  z.object({ field: z.literal('account'), operator: listOperator, values: z.array(id) }),
+  z.object({ field: z.literal('category'), operator: listOperator, values: z.array(z.union([id, z.literal(UNCATEGORIZED)])) }),
+]).openapi('RuleCondition');
+
+const ruleActionSchema = z.union([
+  ...actionsByValue,
+  z.object({ categoryId: id, type: z.literal('set_category') }),
+  z.object({ merchantId: id.optional(), merchantName: z.string().optional(), type: z.literal('set_merchant') }).openapi({ description: 'With either `merchantId` or `merchantName`.' }),
+  z.object({ tagIds: z.array(id), type: z.literal('add_tags') }),
+]).openapi('RuleAction');
+
+const exportedCategory = z.union([z.literal(UNCATEGORIZED), z.object({ system: z.string() }), z.object({ name: z.string() })])
+  .openapi({ description: 'A built-in category by its key, such as `FOOD`, or one of the household\u2019s by its name.' });
+
+const exportedConditionSchema = z.union([
+  ...conditionsByValue,
+  z.object({ field: z.literal('account'), operator: listOperator, values: z.array(z.string()) }),
+  z.object({ field: z.literal('category'), operator: listOperator, values: z.array(exportedCategory) }),
+]).openapi('ExportedRuleCondition');
+
+const exportedActionSchema = z.union([
+  ...actionsByValue,
+  z.object({ category: exportedCategory, type: z.literal('set_category') }),
+  z.object({ merchant: z.string(), type: z.literal('set_merchant') }),
+  z.object({ tags: z.array(z.string()), type: z.literal('add_tags') }),
+]).openapi('ExportedRuleAction');
+
+const ruleConditionsResponse = z.array(ruleConditionSchema).openapi({ description: 'What a transaction must be for the rule to act on it. Accounts and categories are given by key.' });
+const ruleActionsResponse = z.array(ruleActionSchema).openapi({ description: 'What the rule does to it. Categories, merchants and tags are given by key, or a merchant by name.' });
+const ruleMatchResponse = z.enum(['all', 'any']).openapi({ description: 'Whether a transaction must meet every condition or any one of them.' });
+const stopProcessing = z.boolean().openapi({ description: 'The rules after this one are not run on a transaction it acted on.' });
+
 export const ruleSchema = open('Rule', {
-  actions: z.array(z.record(z.string(), z.unknown())).optional(),
-  conditions: z.array(z.record(z.string(), z.unknown())).optional(),
-  enabled: z.boolean().optional(),
+  actions: ruleActionsResponse,
+  active: z.boolean(),
+  conditions: ruleConditionsResponse,
+  createdAt: dateTime,
+  match: ruleMatchResponse,
   name: z.string(),
-  ruleId: id,
+  ownerAppuserKey: nullableNumber.openapi({ description: 'The member the rule acts for: it only touches transactions they can see.' }),
+  position: z.number().int().openapi({ description: 'The rule\u2019s place in the order they run.' }),
+  ruleKey: id,
+  stopProcessing,
+  updatedAt: dateTime,
+});
+
+const exportedRuleShape = {
+  actions: z.array(exportedActionSchema),
+  active: z.boolean(),
+  conditions: z.array(exportedConditionSchema),
+  match: ruleMatchResponse,
+  name: z.string(),
+  stopProcessing,
+};
+
+/** `GET /v1/rule/export`: the household's rules by the names of what they refer to, never by key. */
+export const ruleExportSchema = open('RuleExport', {
+  exportedAt: dateTime,
+  format: z.literal(RULE_EXPORT_FORMAT),
+  rules: z.array(open('ExportedRule', exportedRuleShape)),
+  version: z.literal(RULE_EXPORT_VERSION),
+});
+
+/** A rule of a preset, in the export format. */
+export const rulePresetRuleSchema = open('RulePresetRule', {
+  ...exportedRuleShape,
+  status: z.enum(['installed', 'new', 'unavailable']).openapi({ description: 'What installing would do with it: add it, skip it as already there, or skip it for want of its category.' }),
 });
 
 /**
@@ -1079,31 +1226,77 @@ export const securedAssetSchema = open('LoanSecuredAsset', {
 });
 
 export const loanSchema = open('Loan', {
-  currencyKey: z.object({ code: z.string() }).optional(),
-  interestRate: nullableNumber,
+  amortizationMethod: z.enum(LoanAmortizationMethod),
+  annualInterestRateBps: nullableNumber.openapi({ description: 'The rate in force today, in basis points (350 is 3.5%).' }),
+  currency: z.object({ code: z.string(), currencyKey: id }),
+  firstPaymentDate: dateTime.nullable(),
+  includeInNetWorth: z.boolean(),
+  initialAnnualInterestRateBps: nullableNumber.openapi({ description: 'The rate before any rate change, in basis points.' }),
   loanKey: id,
+  maturityDate: dateTime.nullable(),
   name: z.string(),
-  outstandingBalance: nullableNumber,
-  principal: nullableNumber,
-  status: z.string().optional(),
+  nextPaymentDate: dateTime.nullable().openapi({ description: 'Null when nothing more is due or the payment day is not known.' }),
+  notes: nullableString,
+  openingBalanceDate: dateTime.openapi({ description: 'The day `openingPrincipalBalance` was owed.' }),
+  openingPrincipalBalance: money,
+  originalPrincipal: nullableNumber.openapi({ description: 'The amount first borrowed.' }),
+  outstandingPrincipal: money.openapi({ description: 'The principal owed today, in the loan\u2019s currency.' }),
+  paymentDayOfMonth: nullableNumber,
+  paymentFrequency: z.enum(LoanPaymentFrequency),
+  progressBasis: z.enum(['OPENING_BALANCE', 'ORIGINAL_PRINCIPAL']).openapi({ description: 'The amount `progressPercentage` is measured against.' }),
+  progressPercentage: z.number().openapi({ description: 'How much of `progressBasis` is paid off, in percent.' }),
+  providerName: nullableString,
+  rateType: z.enum(LoanRateType),
+  regularPaymentAmount: nullableNumber,
+  remainingTermMonthsEstimated: nullableNumber.openapi({ description: 'Null without a rate or a regular payment, or when the payment never pays the loan off.' }),
   securedAsset: securedAssetSchema.nullable().describe('The asset the loan is secured against, or null. Presentation only: net worth is unchanged.'),
+  status: z.enum(LoanStatus),
+  termMonths: nullableNumber,
+  type: z.enum(LoanType),
 });
 
-export const loanSummarySchema = open('LoanSummary', {
-  loan: loanSchema,
-  summary: z.record(z.string(), z.unknown()),
+/** `GET /v1/loan/overview`: the viewer's active loans together, in their currency. */
+export const loanOverviewSchema = open('LoanOverview', {
+  currency: z.string(),
+  interestFeesThisMonth: money,
+  monthlyRepaymentTotal: money.openapi({ description: 'The loans\u2019 regular payments added up.' }),
+  netWorthImpact: money.openapi({ description: 'What the loans that count in net worth take from it: zero or negative.' }),
+  repaymentsNeedingReviewCount: z.number().int(),
+  totalOutstandingDebt: money,
+  unconvertedLoanCount: z.number().int().openapi({ description: 'Loans left out of every total because no rate converts them.' }),
 });
 
 export const loanProjectionSchema = open('LoanProjection', {
-  projection: z.array(z.record(z.string(), z.unknown())),
+  aheadOrBehindMonths: nullableNumber.openapi({ description: 'Months the payoff is before (positive) or after (negative) the contract\u2019s end; null when the loan is never paid off.' }),
+  contractInterest: money.openapi({ description: 'The interest left on the contract schedule.' }),
+  contractMonths: z.number().int().openapi({ description: 'The payments left on the contract schedule.' }),
+  interestSaved: money,
+  months: nullableNumber.openapi({ description: 'Payments until the payoff.' }),
+  monthsSaved: z.number().int(),
+  payoffDate: date.nullable(),
+  paysOff: z.boolean(),
+  reason: z.literal('PAYMENT_BELOW_INTEREST').nullable().openapi({ description: 'Why the loan is never paid off.' }),
+  series: z.array(open('LoanProjectionPoint', {
+    baselineBalance: money.openapi({ description: 'Without the extra payment.' }),
+    date: dateTime,
+    month: z.number().int(),
+    withExtraBalance: money,
+  })),
+  totalInterest: money,
 });
 
-export const loanScheduleEntrySchema = open('LoanScheduleEntry', {
-  amount: money,
-  balance: nullableNumber,
-  dueDate: date,
-  interest: nullableNumber,
-  principal: nullableNumber,
+export const loanScheduleSchema = open('LoanSchedule', {
+  rows: z.array(open('LoanScheduleRow', {
+    date: dateTime,
+    endingBalance: money,
+    interest: money,
+    number: z.number().int().openapi({ description: 'The payment\u2019s place in the schedule, from 1.' }),
+    paid: z.boolean().openapi({ description: 'A linked repayment falls in this payment\u2019s period.' }),
+    payment: money,
+    principal: money,
+  })),
+  totalInterest: money,
+  totalPaid: money,
 });
 
 export const loanAdjustmentSchema = open('LoanAdjustment', {
@@ -1149,17 +1342,51 @@ export const assetLinkedLoanSchema = open('ManualAssetLinkedLoan', {
   outstandingPrincipalInAssetCurrency: nullableNumber.describe('The same in the asset\'s currency at the latest rate; null when no rate exists.'),
 });
 
+export const valuationSchema = open('Valuation', {
+  date,
+  manualAssetValuationKey: id,
+  note: nullableString,
+  value: money.openapi({ description: 'In the asset\u2019s currency.' }),
+});
+
 export const manualAssetSchema = open('ManualAsset', {
-  assetType: z.string().optional(),
-  kind: z.enum(['property', 'vehicle', 'valuable', 'other', 'crypto_wallet']).optional().describe('A `crypto_wallet` is valued in USD by the daily sync of its public addresses, never by hand.'),
-  currencyKey: z.object({ code: z.string() }).optional(),
-  currentValue: nullableNumber,
+  archived: z.boolean(),
+  archivedAt: dateTime.nullable(),
+  createdAt: dateTime,
+  currency: z.string().openapi({ description: 'The code of the currency the asset is valued in.' }),
+  currencyKey: id,
+  growthRule: z.object({ annualRatePercent: z.number(), startDate: date.nullable() }).nullable().openapi({ description: 'How the value grows from a valuation on; null when it stays as recorded.' }),
+  isOwner: z.boolean().openapi({ description: 'The caller owns the asset.' }),
+  isPrivate: z.boolean(),
+  kind: z.enum(ManualAssetKind).describe('A `crypto_wallet` is valued in USD by the daily sync of its public addresses, never by hand.'),
+  lastValuation: valuationSchema.nullable().openapi({ description: 'The latest valuation recorded, before any growth.' }),
   manualAssetKey: id,
   name: z.string(),
+  notes: nullableString,
+  ownerAppuserKey: id,
+  ownerFirstName: nullableString,
+  purchaseDate: date.nullable(),
+  purchasePrice: nullableNumber,
+  updatedAt: dateTime,
+  userCurrency: z.string().openapi({ description: 'The caller\u2019s currency code.' }),
+  value: nullableNumber.openapi({ description: 'Today\u2019s value in `currency`; null for an archived asset.' }),
+  valueInUserCurrency: nullableNumber.openapi({ description: '`value` in `userCurrency`; null when there is no value or no rate converts it.' }),
   linkedLoans: z.array(assetLinkedLoanSchema).describe('The viewer\'s loans secured against the asset. Loans are personal, so other members\' loans are not listed.'),
   linkedDebt: nullableNumber.describe('Their total outstanding principal in the asset\'s currency: 0 with none, null when a loan has no exchange rate.'),
   equity: nullableNumber.describe('Today\'s value less linkedDebt, in the asset\'s currency. Null when the asset has no value today or linkedDebt is null.'),
   unconvertedLoanCurrencies: z.array(z.string()).describe('Currencies of linked loans no rate converts into the asset\'s currency.'),
+});
+
+/** `GET /v1/manual-assets`: the assets the caller can see and what they are worth together. */
+export const manualAssetListSchema = open('ManualAssetList', {
+  assets: z.array(manualAssetSchema),
+  summary: open('ManualAssetsSummary', {
+    currencyCode: z.string().openapi({ description: 'The caller\u2019s currency: the one `totalValue` is in.' }),
+    isComplete: z.boolean().openapi({ description: 'False when an asset is left out of `totalValue` because no rate converts it.' }),
+    totalValue: money,
+    unconvertedAssets: z.number().int(),
+    unconvertedCurrencies: z.array(z.string()),
+  }),
 });
 
 /** A coin or token one crypto wallet address holds, as the explorer last reported it. */
@@ -1195,16 +1422,43 @@ export const cryptoWalletSchema = open('CryptoWallet', {
   unpricedSymbols: z.array(z.string()).describe('Ticked tokens with a balance and no price at the last sync.'),
 });
 
-export const valuationSchema = open('Valuation', {
-  manualAssetKey: id,
-  notes: nullableString,
-  valuationId: id,
-  value: money,
-  valuedAt: date,
+/** `GET /v1/manual-assets/:manualAssetId`. */
+export const manualAssetDetailSchema = open('ManualAssetResponse', {
+  asset: manualAssetSchema,
+  history: z.array(open('ManualAssetHistoryPoint', { date, value: money })).openapi({ description: 'The asset\u2019s value over time in its own currency, growth included.' }),
+  valuations: z.array(valuationSchema),
+  wallet: cryptoWalletSchema.nullable(),
 });
 
+const netWorthKind = z.enum(['accounts', 'loans', 'manualAssets', 'portfolios']);
+
 export const netWorthSchema = open('NetWorth', {
-  netWorth: z.record(z.string(), z.unknown()),
+  assets: z.object({
+    accounts: money,
+    manualAssets: money,
+    portfolios: money.openapi({ description: 'Only the portfolios that add to the total (see `rows[].countedInAccountId`).' }),
+  }),
+  currencyCode: z.string(),
+  isComplete: z.boolean().openapi({ description: 'False when something was left out because it could not be valued in `currencyCode`.' }),
+  liabilities: z.object({ loans: money }),
+  rows: z.array(open('NetWorthRow', {
+    balance: money,
+    countedInAccountId: id.optional().openapi({ description: 'A portfolio already inside this account\u2019s balance: it is shown as a breakdown and adds nothing to the totals.' }),
+    id: id.optional().openapi({ description: 'The key of the account, loan, manual asset or portfolio.' }),
+    name: z.string(),
+    sharePercent: z.number().optional().openapi({ description: 'The share of the account that counts, when it is not all of it.' }),
+    supportedCurrency: z.boolean().optional().openapi({ description: 'Portfolios only: false when part of it could not be valued, and `balance` leaves that part out.' }),
+    type: netWorthKind,
+  })),
+  suggestPortfolioLink: z.boolean().openapi({ description: 'There is an investment account no portfolio is linked to and a portfolio with no account: ask whether they hold the same money.' }),
+  totalNetWorth: money,
+  unconvertedCurrencies: z.array(z.string()).openapi({ description: 'The currencies of the accounts, loans and manual assets left out for want of a rate.' }),
+  unsupportedCurrencies: z.object({
+    accounts: z.number().int(),
+    loans: z.number().int(),
+    manualAssets: z.number().int(),
+    portfolios: z.number().int(),
+  }).openapi({ description: 'How many of each kind are left out.' }),
 });
 
 export const netWorthHistoryPointSchema = open('NetWorthHistoryPoint', {
@@ -1215,7 +1469,7 @@ export const netWorthHistoryPointSchema = open('NetWorthHistoryPoint', {
   manualAssetsTotal: nullableNumber,
   portfoliosTotal: nullableNumber,
   totalNetWorth: nullableNumber,
-  uncounted: z.array(z.enum(['accounts', 'loans', 'manualAssets', 'portfolios'])).describe('The kinds with nothing to count that day: their total is 0 for want of items, not a value known to be 0.'),
+  uncounted: z.array(netWorthKind).describe('The kinds with nothing to count that day: their total is 0 for want of items, not a value known to be 0.'),
 });
 
 export const netWorthHistorySchema = open('NetWorthHistory', {
@@ -1379,20 +1633,66 @@ export const holdingTotalsSchema = open('HoldingTotals', {
 const settledCharge = z.object({ amount: z.number(), date: z.iso.datetime() });
 
 export const recurringSeriesSchema = open('RecurringSeries', {
-  amount: nullableNumber,
-  chargeChange: z.object({ currency: z.string(), id: z.string(), latest: settledCharge, previous: settledCharge }).optional(),
-  frequency: z.string().optional(),
-  name: z.string(),
-  nextExpectedDate: nullableString,
-  recurringSeriesId: id,
-  status: z.string().optional(),
+  accountKey: z.object({ accountKey: id }).optional().openapi({ description: 'The account it is paid from; absent when it is not known.' }),
+  amountType: z.enum(RecurringAmountType).openapi({ description: 'Whether each payment is about the same (`fixed`) or varies between `expectedAmountMin` and `expectedAmountMax`.' }),
+  averageAmount: nullableNumber,
+  cadence: z.enum(RecurringCadence),
+  cadenceConfidence: z.number(),
+  category: z.object({
+    bgColor: z.string(),
+    categoryKey: id,
+    icon: nullableString,
+    isSystemCategory: z.boolean(),
+    name: z.string(),
+    textColor: z.string(),
+  }).optional(),
+  chargeChange: z.object({ currency: z.string(), id: z.string(), latest: settledCharge, previous: settledCharge }).optional().openapi({ description: 'With `includeChargeChanges=true`: the last two payments, when the latest differs clearly from the one before.' }),
+  confidenceScore: z.number().openapi({ description: 'How sure the detection is, 0 to 100.' }),
+  currency: z.object({ code: z.string(), currencyKey: id }).optional(),
+  displayName: z.string(),
+  expectedAmount: nullableNumber.openapi({ description: 'What a payment takes, as a positive figure.' }),
+  expectedAmountMax: nullableNumber,
+  expectedAmountMin: nullableNumber,
+  lastAmount: nullableNumber,
+  lastSeenAt: dateTime.nullable(),
+  nextExpectedAt: dateTime.nullable(),
+  normalizedMerchantKey: z.string().openapi({ description: 'The merchant\u2019s name in the form the detection compares.' }),
+  occurrenceCount: z.number().int(),
+  recurringSeriesKey: id,
+  source: z.enum(RecurringSeriesSource),
+  status: z.enum(RecurringSeriesStatus),
+  type: z.enum(RecurringSeriesType),
+});
+
+const recurringTotalsShape = {
+  billMaxTotal: money,
+  billMinTotal: money,
+  fixedTotal: money,
+  monthlyMaxTotal: money,
+  monthlyMinTotal: money,
+  monthlyTotal: money.openapi({ description: 'The same as `monthlyMaxTotal`.' }),
+  subscriptionMaxTotal: money,
+  subscriptionMinTotal: money,
+  variableMaxTotal: money,
+  variableMinTotal: money,
+};
+
+/** `GET /v1/recurring/summary`: what the confirmed items, and those detected with high confidence, take in a month. */
+export const recurringSummarySchema = open('RecurringSummary', {
+  ...recurringTotalsShape,
+  currencyTotals: z.record(z.string(), open('RecurringCurrencyTotals', { ...recurringTotalsShape, count: z.number().int() })).openapi({ description: 'The same totals for each currency, by its code; `unknown` for items with none.' }),
+  detectedIncludedCount: z.number().int().openapi({ description: 'How many items the totals count.' }),
+  lastDetectedAt: dateTime.nullable(),
+  needsReviewCount: z.number().int(),
 });
 
 export const recurringOccurrenceSchema = open('RecurringOccurrence', {
-  amount: nullableNumber,
-  expectedDate: date,
-  recurringSeriesId: id,
-  status: z.string(),
+  currency: nullableString,
+  date: dateTime,
+  expectedAmount: nullableNumber.openapi({ description: 'As a positive figure; null when the item records no amount.' }),
+  name: z.string(),
+  seriesKey: id.openapi({ description: 'The item\u2019s `recurringSeriesKey`.' }),
+  status: z.enum(['due', 'overdue', 'paid', 'projected']),
 });
 
 export const reportSchema = open('Report', {
@@ -1426,13 +1726,13 @@ export const spendingVsNormalCompletenessSchema = open('SpendingVsNormalComplete
 });
 
 export const configSchema = open('Config', {
-  brokers: z.array(z.record(z.string(), z.unknown())),
+  brokers: z.array(z.looseObject({ displayName: nullableString, financialBrokerKey: id, name: z.string() })),
   categories: z.array(configCategorySchema),
   currencies: z.array(currencySchema),
   fileStorage: z.boolean(),
   financialInstitutions: z.array(financialInstitutionSchema),
-  financialTransactionTypes: z.array(z.record(z.string(), z.unknown())),
-  transactionTypes: z.array(z.record(z.string(), z.unknown())),
+  financialTransactionTypes: z.array(z.looseObject({ financialTransactionTypeKey: id, name: z.string() })),
+  transactionTypes: z.array(z.looseObject({ name: z.string(), transactionTypeKey: id })),
 });
 
 export const exchangeRateOverrideSchema = open('ExchangeRateOverride', {
@@ -1448,12 +1748,18 @@ export const currencyRatesSchema = open('CurrencyRates', {
 });
 
 export const operationSchema = open('Operation', {
-  error: nullableString,
+  errorCode: nullableString,
+  finishedAt: dateTime.nullable(),
+  lastHeartbeatAt: dateTime.nullable(),
   operationId: z.string(),
-  progress: nullableNumber,
-  result: z.record(z.string(), z.unknown()).nullable().optional(),
-  status: z.string(),
-  type: z.string().optional(),
+  progress: z.record(z.string(), z.unknown()).nullable().openapi({ description: 'Counts that depend on the operation\u2019s `type`; null before the first.' }),
+  queuedAt: dateTime.nullable(),
+  resourceId: z.string().openapi({ description: 'What the operation works on, such as `account:12`.' }),
+  retryable: z.boolean(),
+  stage: nullableString,
+  startedAt: dateTime.nullable(),
+  status: z.enum(BackgroundOperationStatus).openapi({ description: 'It has ended when `succeeded`, `partial`, `needs_action`, `failed` or `stale`.' }),
+  type: z.string(),
 });
 
 /** A write that started a background operation answers its id, to follow on `GET /v1/operations/{operationId}`. */
@@ -1498,17 +1804,188 @@ export const assistantProposalSchema = open('AssistantProposal', {
   unavailableCount: z.number().int().openapi({ description: 'Transactions in the proposal the caller can no longer see; they are left out of `changes`.' }),
 });
 
-export const importSessionSchema = open('ImportSession', {
-  columnMapping: z.record(z.string(), z.unknown()).nullable().optional(),
-  importSessionId: z.union([id, z.string()]),
-  mappingSource: z.string().optional(),
-  status: z.string(),
-  summary: z.record(z.string(), z.unknown()).optional(),
-  warning: nullableString,
+const importRowSchema = open('ImportRow', {
+  decision: z.enum(transactionImport.IMPORT_DECISIONS).nullable(),
+  error: nullableString.openapi({ description: 'Why the line could not be read, or the row not imported.' }),
+  id,
+  matchReason: z.enum(transactionImport.IMPORT_MATCH_REASONS).nullable().openapi({ description: 'Why the row is a duplicate or a possible one; null for any other row.' }),
+  matchedTransaction: z.object({ amount: nullableNumber, date: dateTime.nullable(), description: nullableString, id }).nullable().openapi({ description: 'The transaction on the target account the row repeats, or likely repeats.' }),
+  normalized: z.object({
+    amount: money.openapi({ description: 'Signed: negative is money leaving the account.' }),
+    categoryLabel: z.string().optional(),
+    currency: z.string().optional().openapi({ description: 'Absent when it is the target account\u2019s.' }),
+    date: dateTime,
+    description: z.string(),
+    merchant: z.string().optional(),
+    sourceAccountLabel: z.string().optional(),
+    transferAccountLabel: z.string().optional(),
+  }).nullable().openapi({ description: 'The line as read; null when it could not be.' }),
+  raw: z.record(z.string(), z.unknown()).openapi({ description: 'The line as the file has it, by the file\u2019s own columns.' }),
+  sourceRow: z.number().int().openapi({ description: 'The line\u2019s number in the file, from 1.' }),
+  status: z.enum(transactionImport.IMPORT_ROW_STATUSES),
+  targetAccountId: nullableNumber,
 });
 
+export const importSessionSchema = open('ImportSession', {
+  accountId: nullableNumber,
+  accountMapping: z.record(z.string(), id).openapi({ description: 'The account each of the file\u2019s accounts goes to, by the file\u2019s label.' }),
+  canCommit: z.boolean(),
+  canRetry: z.boolean().openapi({ description: 'A read or commit that stopped can be started again.' }),
+  categoryMapping: z.record(z.string(), id.nullable()).openapi({ description: 'The category each of the file\u2019s categories goes to, by the file\u2019s label; null for none.' }),
+  committedAt: dateTime.nullable(),
+  correlationId: nullableString.openapi({ description: 'The running job\u2019s id, to follow on `GET /v1/operations/{operationId}`.' }),
+  counts: z.record(z.enum(transactionImport.IMPORT_ROW_STATUSES), z.number().int()).openapi({ description: 'How many rows have each status.' }),
+  createdAt: dateTime,
+  decisions: z.record(z.enum(transactionImport.IMPORT_DECISIONS), z.number().int()).openapi({ description: 'How many rows still to commit will import and how many will be skipped.' }),
+  detailsDeletedAt: dateTime.nullable().openapi({ description: 'When the rows and file of a committed import were deleted; only `counts` is kept.' }),
+  errorCode: nullableString,
+  expiresAt: dateTime,
+  fileName: nullableString,
+  format: z.enum(transactionImport.IMPORT_FORMATS),
+  id: z.string(),
+  sourceAccounts: z.array(z.object({ currency: z.string().optional(), label: z.string(), rowCount: z.number().int(), suggestedAccountId: id.optional() })),
+  sourceCategories: z.array(z.object({ group: z.string().optional(), label: z.string(), name: z.string(), rowCount: z.number().int(), suggestedCategoryId: id.optional() })),
+  statementExtraction: z.object({
+    pageCount: nullableNumber,
+    pagesRead: z.number().int(),
+    reconciliation: z.object({
+      closingBalance: nullableNumber,
+      currency: nullableString,
+      difference: nullableNumber,
+      openingBalance: nullableNumber,
+      rowsTotal: nullableNumber,
+      status: z.enum(['matched', 'mismatch', 'unavailable']),
+      unavailableReason: z.literal('mixed_currencies').optional(),
+    }).optional().openapi({ description: 'Whether the statement\u2019s rows add up to the change in its balances; absent until it is read.' }),
+  }).nullable().openapi({ description: 'How far a PDF statement is read; null for other formats.' }),
+  status: z.enum(transactionImport.IMPORT_SESSION_STATUSES),
+  upload: z.object({ key: z.string(), url: z.string() }).nullable().openapi({ description: 'Where to send the file; given only when the import is started.' }),
+  warnings: z.array(z.object({ code: z.string(), detail: z.string().optional(), sourceRow: z.number().int().optional() })),
+});
+
+/** `GET /v1/transaction-import-sessions/:importId`: the import and one page of its rows. */
+export const importSessionResponseSchema = open('ImportSessionResponse', {
+  rows: z.object({ items: z.array(importRowSchema), page: z.number().int(), pageSize: z.number().int(), total: z.number().int() }),
+  session: importSessionSchema,
+});
+
+const importPreviewRowSchema = open('ImportPreviewRow', {
+  assetGroupId: id.optional(),
+  failureReason: z.string().optional(),
+  financialAssetId: id.optional(),
+  id,
+  internalTransactionId: nullableString,
+  normalized: z.record(z.string(), z.unknown()).optional().openapi({ description: 'The row as read; absent when it could not be.' }),
+  raw: z.record(z.string(), z.unknown()).openapi({ description: 'The row as the file has it, by the file\u2019s own columns.' }),
+  rowNumber: z.number().int(),
+  skipReason: nullableString,
+  status: z.enum(PortfolioImportRowStatus),
+});
+
+const column = z.string().optional();
+
+/** How a broker's file is read, as suggested or as the person confirmed it. */
+const importColumnMappingSchema = open('ImportColumnMapping', {
+  asOfDate: date.optional().openapi({ description: 'For a positions file, the day a row with no acquisition date is bought on.' }),
+  columnMapping: z.object({
+    assetName: column,
+    brokerExchange: column,
+    currency: column,
+    externalTransactionId: column,
+    feeAmount: column,
+    isin: column,
+    quantity: column,
+    ticker: column,
+    totalAmount: column,
+    transactionDate: column,
+    transactionType: column,
+    unitPrice: column,
+  }).optional().openapi({ description: 'The file\u2019s column for each field.' }),
+  confidence: z.number().optional().openapi({ description: 'How sure a suggestion is, from 0 to 1.' }),
+  confirmedAt: dateTime.optional(),
+  layout: z.object({
+    dataStartRowIndex: z.number().int().optional(),
+    footerMatchers: z.array(z.string()).optional(),
+    footerRowCount: z.number().int().optional(),
+    headerRowIndex: z.number().int().optional(),
+  }).optional(),
+  transformations: z.object({
+    dateFormat: z.string().optional(),
+    decimalSeparator: z.string().optional(),
+    negativeAmountMeansBuy: z.boolean().optional(),
+    quantitySignIndicatesDirection: z.boolean().optional(),
+    thousandsSeparator: z.string().optional(),
+  }).optional().openapi({ description: 'How the file writes dates, numbers and directions.' }),
+});
+
+/** `GET /v1/portfolio-import-sessions/:importSessionId`. */
 export const importPreviewSchema = open('ImportPreview', {
-  preview: z.record(z.string(), z.unknown()),
+  aiMappingAvailable: z.boolean().optional().openapi({ description: 'With status `needs_column_mapping`: whether the server can suggest the columns with AI.' }),
+  assetGroups: z.array(open('ImportAssetGroup', {
+    candidates: z.array(open('ImportAssetCandidate', {
+      confidence: z.number(),
+      currency: nullableString,
+      exchange: nullableString,
+      hasPriceHistory: z.boolean(),
+      id,
+      isRecommended: z.boolean().optional(),
+      isin: nullableString,
+      name: nullableString,
+      provider: z.string(),
+      rejectedReason: nullableString,
+      symbol: nullableString,
+    })).optional().openapi({ description: 'The assets it could be, most likely first; absent when there are none.' }),
+    id,
+    identity: z.object({ brokerAssetName: nullableString, brokerExchange: nullableString, brokerTicker: nullableString, currency: nullableString, isin: nullableString }).openapi({ description: 'The asset as the file names it.' }),
+    recommendationReason: z.string().optional(),
+    recommendedCandidateId: id.optional(),
+    resolutionReason: nullableString,
+    selectedAction: z.enum(PortfolioImportAssetGroupSelectedAction).nullable(),
+    selectedFinancialAssetId: id.optional(),
+    status: z.enum(PortfolioImportAssetGroupStatus),
+  })).openapi({ description: 'The assets the file names, those to review first.' }),
+  broker: z.object({ id, name: z.string() }).optional(),
+  columnMapping: z.object({ confirmed: importColumnMappingSchema.optional(), suggestion: importColumnMappingSchema.optional(), warning: z.string().optional() }).optional(),
+  importSessionId: id,
+  importType: z.enum(PortfolioImportSessionType),
+  limits: z.object({ rowsPerBucket: z.number().int().openapi({ description: 'The most rows listed in each part of `rows`, from `limit`.' }) }),
+  portfolioId: id,
+  rows: z.object({
+    duplicate: z.array(importPreviewRowSchema),
+    existingTrades: z.array(importPreviewRowSchema).openapi({ description: 'In a positions file, rows whose asset already has trades in the portfolio.' }),
+    failed: z.array(importPreviewRowSchema),
+    invalid: z.array(importPreviewRowSchema),
+    needsAssetReview: z.array(importPreviewRowSchema),
+    ready: z.array(importPreviewRowSchema),
+  }),
+  status: z.enum(PortfolioImportSessionStatus),
+  summary: open('ImportPreviewSummary', {
+    assetGroups: z.object({
+      ambiguousGroups: z.number().int(),
+      matchedGroups: z.number().int(),
+      providerErrorGroups: z.number().int(),
+      totalGroups: z.number().int(),
+      unmatchedGroups: z.number().int(),
+    }).optional(),
+    blockingRows: z.number().int(),
+    canConfirm: z.boolean(),
+    duplicateRows: z.number().int(),
+    existingTradeRows: z.number().int(),
+    existingTradeSkippedRows: z.number().int().openapi({ description: 'Of `existingTradeRows`, those still skipped.' }),
+    failedRows: z.number().int(),
+    failureClass: z.enum(ANALYTICS_IMPORT_FAILURE_REASONS).optional().openapi({ description: 'For a failed import: why the file could not be read or the import stopped.' }),
+    failureReason: z.string().optional(),
+    importableRows: z.number().int(),
+    importedRows: z.number().int(),
+    invalidRows: z.number().int(),
+    needsAssetReviewRows: z.number().int(),
+    readyRows: z.number().int(),
+    skippedRowReasons: z.array(z.object({ reason: z.enum(NON_TRADE_ROW_KINDS), rows: z.number().int() })).optional().openapi({ description: 'The kinds of row left out as not trades, most first.' }),
+    skippedRows: z.number().int(),
+    terminalKind: z.enum(['cancelled', 'duplicate_only', 'expired', 'failed', 'partial_success', 'success']).optional().openapi({ description: 'How the import ended.' }),
+    totalRows: z.number().int(),
+    unsupportedAssets: z.array(z.object({ skippedRows: z.number().int(), symbol: z.string() })).optional(),
+  }),
 });
 
 export const uploadUrlSchema = open('UploadUrl', {

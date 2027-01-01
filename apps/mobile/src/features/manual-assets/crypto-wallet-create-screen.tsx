@@ -10,8 +10,8 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import type { SaveCheck } from '@/lib/api/use-save-check'
-import { useChangedSinceOpening, useReportDirty } from '@/lib/navigation/discard-guard'
+import { maybeSaved, type SaveCheck } from '@/lib/api/use-save-check'
+import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -62,7 +62,8 @@ export function CryptoWalletCreateScreen({ chains, pending, saveCheck, onDirtyCh
   const [blockedRows, setBlockedRows] = useState<ReadonlySet<number>>(new Set())
   const first = rows[0]
   const changed = useChangedSinceOpening([name, isPrivate, notes, rows.length, first?.chain ?? null, first?.address ?? '', first?.label ?? ''])
-  useReportDirty(changed && !saveCheck?.blocksSave && saveCheck?.status !== 'found', onDirtyChange)
+  const unsent = useChangedSinceSent([name, isPrivate, notes, JSON.stringify(rows)], maybeSaved(saveCheck))
+  useReportDirty(changed && unsent, onDirtyChange)
 
   if (chains.length === 0) {
     return (

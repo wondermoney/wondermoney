@@ -32,7 +32,7 @@ import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
-import { confirmDiscard, useReportDirty } from '@/lib/navigation/discard-guard'
+import { useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -143,11 +143,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
 
   useReportDirty(metadataDirty, onDirtyChange)
-  /** The editor's Cancel, its ✕, the area around it and Android Back. */
-  const closeEditor = async () => {
-    if (mutationPending) return
-    if (!metadataDirty || await confirmDiscard(t, 'goalDetail.editor')) setSheet(null)
-  }
+  const closeEditor = useDiscardOnClose({ dirty: metadataDirty, busy: mutationPending, copy: 'goalDetail.editor', onClose: () => setSheet(null) })
 
   const archive = () => {
     setSheet(null)

@@ -158,7 +158,7 @@ describe('budget screens', () => {
 
   it('leads the month with what is left (or over), then spent, planned and over-plan lines', async () => {
     const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ budgeted: 1200, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ planned: 1200, budgeted: 1200, rolledOver: 0, adjustment: 0, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByLabelText(/^€20\.00 over plan in July/)).toBeOnTheScreen()
     expect(view.getByTestId('budget-over-plan')).toHaveTextContent('Over plan1 line')
     expect(view.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true)
@@ -166,6 +166,20 @@ describe('budget screens', () => {
     const year = within(view.getByTestId('budget-year-summary'))
     expect(year.getByRole('header', { name: 'All of 2026' })).toBeOnTheScreen()
     expect(year.getByText('50% left')).toBeOnTheScreen()
+    expect(year.queryByText(/Carried in|Adjustments/)).toBeNull()
+  })
+
+  it('measures the year beside the month with what it carried in and its adjustments', async () => {
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearRolloverIncomplete yearTotals={{ planned: 700, budgeted: 600, rolledOver: 400, adjustment: -300, spent: 560 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const year = within(view.getByTestId('budget-year-summary'))
+    expect(year.getByText('20% left')).toBeOnTheScreen()
+    expect(year.getByText('€600.00')).toBeOnTheScreen()
+    expect(year.getByText('Carried in')).toBeOnTheScreen()
+    expect(year.getByText('€400.00')).toBeOnTheScreen()
+    expect(year.getByText('Adjustments')).toBeOnTheScreen()
+    expect(year.getByText('€140.00')).toBeOnTheScreen()
+    expect(year.getByText("Some earlier spending couldn't be converted, so a carried amount may be too high.")).toBeOnTheScreen()
   })
 
   it('shows every subcategory directly with its figures, recurrence and measure', async () => {

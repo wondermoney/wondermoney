@@ -7,6 +7,7 @@ import BudgetForecast from "@/components/budget/BudgetForecast";
 import { BudgetLead } from "@/components/budget/BudgetLead";
 import BudgetOverviewTable from "@/components/budget/BudgetOverviewTable";
 import BudgetTable from "@/components/budget/BudgetTable";
+import { YearExtraStats } from "@/components/budget/YearExtraStats";
 import { Amount } from "@/components/ui/Amount";
 import { LeadStat } from "@/components/ui/PageLead";
 import { Section } from "@/components/ui/RuledSection";
@@ -56,79 +57,44 @@ export default function BudgetYearClient({
   );
 
   const currency = budgetCategoriesData?.budget.currencyCode ?? "";
-  const {
-    totalPlanned,
-    totalSpent,
-    totalPercentage,
-  }: { totalPlanned?: number; totalSpent?: number; totalPercentage?: number | null } =
-    useMemo(() => {
-      if (!data) return {};
-
-      return calculatePlannedAndSpentValue(data, currency);
-    }, [currency, data]);
-
-  const {
-    totalPlanned: totalPlannedToDate,
-    totalSpent: totalSpentToDate,
-    totalPercentage: _totalPercentageToDate,
-  }: {
-    totalPlanned?: number;
-    totalSpent?: number;
-    totalPercentage?: number | null;
-  } = useMemo(() => {
-    if (!yearlyToDateData) return {};
-
-    return calculatePlannedAndSpentValue(yearlyToDateData, currency);
-  }, [currency, yearlyToDateData]);
-
-  const isTotalsDataReady =
-    totalSpent !== undefined &&
-    totalPlanned !== undefined &&
-    totalPercentage !== undefined;
-
-  const totalYearlySavings = isTotalsDataReady
-    ? yearlyTotalIncome - totalPlanned
-    : undefined;
+  const totals = useMemo(
+    () => (data ? calculatePlannedAndSpentValue(data, currency) : null),
+    [currency, data],
+  );
+  const totalsToDate = useMemo(
+    () =>
+      yearlyToDateData
+        ? calculatePlannedAndSpentValue(yearlyToDateData, currency)
+        : null,
+    [currency, yearlyToDateData],
+  );
 
   const overviewData = useMemo(() => {
-    if (!isTotalsDataReady) return;
+    if (!totals) return;
 
-    const fullYear = {
-      name: t("full-year"),
-      spent: totalSpent,
-      budgeted: totalPlanned,
-      remaining: totalPlanned - totalSpent,
-      remainingPercentage: shareOf(totalPlanned - totalSpent, totalPlanned),
+    const row = (name: string, of: typeof totals) => {
+      const remaining = of.totalAvailable - of.totalSpent;
+      return {
+        name,
+        spent: of.totalSpent,
+        budgeted: of.totalPlanned,
+        rolledOver: of.totalRolledOver,
+        adjustment: of.totalAdjustment,
+        remaining,
+        remainingPercentage: shareOf(remaining, of.totalAvailable),
+      };
     };
+    const fullYear = row(t("full-year"), totals);
     // A year that has not started has no year to date.
-    if (totalPlannedToDate === undefined || totalSpentToDate === undefined)
-      return [fullYear];
+    return totalsToDate
+      ? [row(t("year-to-date"), totalsToDate), fullYear]
+      : [fullYear];
+  }, [totals, totalsToDate, t]);
 
-    return [
-      {
-        name: t("year-to-date"),
-        spent: totalSpentToDate,
-        budgeted: totalPlannedToDate,
-        remaining: totalPlannedToDate - totalSpentToDate,
-        remainingPercentage: shareOf(
-          totalPlannedToDate - totalSpentToDate,
-          totalPlannedToDate,
-        ),
-      },
-      fullYear,
-    ];
-  }, [
-    isTotalsDataReady,
-    totalPlannedToDate,
-    totalSpentToDate,
-    t,
-    totalSpent,
-    totalPlanned,
-  ]);
+  if (!totals) return null;
 
-  if (!isTotalsDataReady || totalYearlySavings === undefined) {
-    return null;
-  }
+  // The planned result is the plan's: money set aside is not part of it.
+  const totalYearlySavings = yearlyTotalIncome - totals.totalPlanned;
 
   const currencyCode = budgetCategoriesData.budget.currencyCode;
   const startsWithTheYear =
@@ -139,8 +105,9 @@ export default function BudgetYearClient({
       <BudgetLead
         name={String(year)}
         span="year"
-        planned={totalPlanned}
-        spent={totalSpent}
+        planned={totals.totalPlanned}
+        available={totals.totalAvailable}
+        spent={totals.totalSpent}
         // A budget whose months start later in the calendar has no such year.
         period={
           startsWithTheYear
@@ -150,6 +117,11 @@ export default function BudgetYearClient({
         currency={currencyCode}
         stats={
           <>
+            <YearExtraStats
+              rolledOver={totals.totalRolledOver}
+              adjustment={totals.totalAdjustment}
+              currency={currencyCode}
+            />
             <LeadStat label={t("total-income-planned")}>
               <Amount value={yearlyTotalIncome} currency={currencyCode} />
             </LeadStat>
@@ -162,7 +134,13 @@ export default function BudgetYearClient({
             </LeadStat>
           </>
         }
-      />
+      >
+        {budgetCategoriesData.rolloverComplete === false ? (
+          <p role="note" className="text-muted-foreground text-sm">
+            {t("budgetPage.rollover-incomplete-month")}
+          </p>
+        ) : null}
+      </BudgetLead>
       <Section id="budget-categories-heading" title={t("budgetPage.categories")}>
         <BudgetTable
           budget={data ?? []}
@@ -171,11 +149,16 @@ export default function BudgetYearClient({
           month={new Date().getMonth() + 1}
           currency={currencyCode}
           noActions
+          carriedFrom={year - 1}
         />
       </Section>
       {overviewData ? (
         <div className="border-border border-t pt-6">
-          <BudgetOverviewTable data={overviewData} currency={currencyCode} />
+          <BudgetOverviewTable
+            data={overviewData}
+            currency={currencyCode}
+            carriedFrom={year - 1}
+          />
         </div>
       ) : null}
       <BudgetForecast budgetKey={budgetKey} />
