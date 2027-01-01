@@ -8,6 +8,7 @@ import { Co2Fields, EngineSizeField } from "./VehicleFields";
 import {
   computeVehicleTaxes,
   MAX_VEHICLES,
+  MINIMUM_CHARGED,
   VEHICLE_DETAILS_EXAMPLE,
   VEHICLE_TAX_EXAMPLE,
   VEHICLE_TAX_LIMITS,
@@ -107,6 +108,10 @@ function VehicleTaxCalculator() {
   };
 
   const otherError = calculation.otherIucError;
+  const firstYears = vehicles.flatMap((vehicle, index) => {
+    const entry = calculation.vehicles[index];
+    return entry.ok && entry.result.firstYear ? [{ vehicle, firstYear: entry.result.firstYear }] : [];
+  });
   const single = !multiple && calculation.vehicles[0]?.ok ? calculation.vehicles[0].result : null;
 
   return (
@@ -184,6 +189,14 @@ function VehicleTaxCalculator() {
                 ...(single.dieselSurcharge > 0
                   ? [{ label: t(k("result.dieselSurcharge")), value: money(single.dieselSurcharge) }]
                   : []),
+                ...(single.firstYear
+                  ? [
+                      {
+                        label: t(k("result.firstYear"), { months: String(single.firstYear.months) }),
+                        value: money(single.firstYear.tax),
+                      },
+                    ]
+                  : []),
                 ...(otherIucEuros > 0
                   ? [{ label: t(k("result.totalAnnualTax")), value: money(single.totalAnnualTax) }]
                   : []),
@@ -192,12 +205,8 @@ function VehicleTaxCalculator() {
             {single.exempt && <p className="text-sm text-muted-foreground">{t(k("result.exempt"))}</p>}
             {!single.exempt && (
               <div className="space-y-3 text-sm">
-                <p>
-                  <span className="font-medium text-foreground">{t(k("result.dueMonth"))}</span>{" "}
-                  <span className="text-muted-foreground">
-                    {t(k("result.dueMonthValue"), { month: monthName(single.dueMonth) })}
-                  </span>
-                </p>
+                {single.firstYear && <FirstYearNote taxes={[single.firstYear.tax]} />}
+                {single.belowMinimum && <p className="text-muted-foreground">{t(k("result.belowMinimum"))}</p>}
                 {otherIucEuros > 0 && (
                   <p className="text-muted-foreground">
                     {t(k("result.scheduleShareNote"), { total: money(single.totalAnnualTax) })}
@@ -248,22 +257,29 @@ function VehicleTaxCalculator() {
                 })}
               </ul>
             </div>
-            {summary.due2026.length > 0 && (
+            {summary.annualTax > 0 && (
               <div className="space-y-3 text-sm">
-                <Schedules
-                  schedules={[["scheduleTitle2026", summary.due2026]]}
-                  money={money}
-                  monthName={monthName}
-                  names={(indexes) =>
-                    new Intl.ListFormat(locale, { type: "conjunction" }).format(
-                      indexes.map((index) => labelOf(vehicles[index])),
-                    )
-                  }
-                />
+                {firstYears.length > 0 && (
+                  <div>
+                    <p className="font-medium text-foreground">{t(k("result.firstYearTitle"))}</p>
+                    <ul className="mt-2 divide-y divide-border">
+                      {firstYears.map(({ vehicle, firstYear }) => (
+                        <li key={vehicle.number} className="flex justify-between gap-4 py-2">
+                          <span className="min-w-0 break-words text-muted-foreground">
+                            {labelOf(vehicle)} ({firstYear.months}/12)
+                          </span>
+                          <span className="font-mono font-semibold">{money(firstYear.tax)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <FirstYearNote taxes={firstYears.map(({ firstYear }) => firstYear.tax)} />
+                  </div>
+                )}
                 <p className="text-muted-foreground">
                   {otherIucEuros > 0
                     ? t(k("result.scheduleTotalOtherNote"), { total: money(summary.totalAnnualTax) })
                     : t(k("result.scheduleTotalNote"), { total: money(summary.totalAnnualTax) })}
+                  {firstYears.length > 0 && ` ${t(k("result.total2027Note"), { total: money(summary.total2027) })}`}
                 </p>
                 <Schedules
                   schedules={[["scheduleTitle", summary.schedule2027], ["scheduleTitle2028", summary.schedule2028]]}
@@ -283,20 +299,29 @@ function VehicleTaxCalculator() {
   );
 }
 
+/** How the tax of the year of registration is paid, and that a small one is not charged. */
+function FirstYearNote({ taxes }: { taxes: number[] }) {
+  const { t } = useTranslations();
+  return (
+    <p className="text-muted-foreground">
+      {t(k("result.firstYearNote"))}
+      {taxes.some((tax) => tax < MINIMUM_CHARGED) && ` ${t(k("result.belowMinimum"))}`}
+    </p>
+  );
+}
+
+/** The payment months of each year; a year with nothing to pay is left out. */
 function Schedules({
   schedules,
   money,
   monthName,
-  names,
 }: {
   schedules: [string, PaymentMonth[]][];
   money: (value: number) => string;
   monthName: (month: number) => string;
-  /** Lists the vehicles under each month when given. */
-  names?: (indexes: number[]) => string;
 }) {
   const { t } = useTranslations();
-  return schedules.map(([title, rows]) => (
+  return schedules.filter(([, rows]) => rows.length > 0).map(([title, rows]) => (
     <div key={title}>
       <p className="font-medium text-foreground">{t(k(`result.${title}`))}</p>
       <ul className="mt-2 divide-y divide-border">
@@ -304,7 +329,6 @@ function Schedules({
           <li key={row.month} className="flex justify-between gap-4 py-2">
             <span className="min-w-0 text-muted-foreground">
               {monthName(row.month)}
-              {names && <span className="block break-words text-xs">{names(row.vehicles)}</span>}
             </span>
             <span className="font-mono font-semibold">{money(row.amount)}</span>
           </li>

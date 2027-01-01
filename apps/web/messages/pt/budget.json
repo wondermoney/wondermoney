@@ -13,6 +13,7 @@
     "invalid": "Introduz um montante positivo dentro do limite, com as casas decimais da moeda.",
     "stale": "Os valores mudaram. Confirma os novos montantes antes de tentares novamente.",
     "gone": "Nada foi movido. Os valores mudaram e esta alteração já não é possível.",
+    "notMoved": "O dinheiro não foi movido. Podes tentar novamente.",
     "failed": "Não foi possível confirmar a alteração. Verifica o plano deste mês antes de tentares novamente."
   },
   "budgetAdjustment": {

@@ -10,7 +10,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { TransactionType } from '@entity/TransactionType';
 import { isAccountVisibleTo, visibleAccountWhere } from '@service/account/account-access';
 import { accountNameOrNull } from '@utils/account-name';
-import { BadRequestError, InternalServerError, NotFoundError } from '@utils/errors';
+import { BadRequestError, ERROR_CODE, InternalServerError, NotFoundError } from '@utils/errors';
 
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
@@ -196,6 +196,6 @@ async function findDestination(em: EntityManager, destination: TransferDestinati
     : destination.type === 'portfolio'
       ? await em.findOne(Portfolio, { deletedAt: null, portfolioKey: destination.key, tenantKey: tenant })
       : await em.findOne(Goal, { deletedAt: null, goalKey: destination.key, tenantKey: tenant });
-  if (!found) throw new NotFoundError('Transfer destination not found');
+  if (!found) throw new NotFoundError('Transfer destination not found', ERROR_CODE.TRANSFER_DESTINATION_NOT_FOUND);
   return found;
 }

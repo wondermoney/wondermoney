@@ -209,6 +209,24 @@ test("keeps the dialog and what was typed when saving fails", async () => {
   assert.equal(mocks.refresh.mock.calls.length, 0);
 });
 
+test("reads the page again when the answer to an added income is lost, and keeps the dialog", async () => {
+  mocks.post.mockRejectedValue(new Error("connection lost"));
+  const user = renderIncome([salary]);
+  await user.click(screen.getByRole("button", { name: "Add income" }));
+  await user.type(
+    within(screen.getByRole("dialog")).getByLabelText(/^Name/),
+    "Rent",
+  );
+  await user.type(amountField(), "300");
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^Add/ }),
+  );
+
+  await waitFor(() => assert.equal(mocks.refresh.mock.calls.length, 1));
+  assert.equal(mocks.post.mock.calls.length, 1);
+  assert.match((amountField() as HTMLInputElement).value, /300/);
+});
+
 test("deletes an income only once confirmed", async () => {
   const user = renderIncome([salary]);
   await user.click(screen.getByRole("button", { name: "Delete Salary" }));

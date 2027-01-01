@@ -13,6 +13,7 @@
     "invalid": "Geben Sie einen positiven Betrag innerhalb des Limits mit den Nachkommastellen der Währung ein.",
     "stale": "Die Beträge haben sich geändert. Prüfen Sie die neuen Beträge und versuchen Sie es erneut.",
     "gone": "Es wurde nichts verschoben. Die Beträge haben sich geändert und diese Verschiebung ist nicht mehr möglich.",
+    "notMoved": "Das Geld wurde nicht verschoben. Sie können es erneut versuchen.",
     "failed": "Die Änderung konnte nicht bestätigt werden. Prüfen Sie den Monatsplan und versuchen Sie es erneut."
   },
   "budgetAdjustment": {

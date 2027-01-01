@@ -260,6 +260,15 @@ export const ERROR_CODE = {
   TRANSFER_DECISION_REQUIRED: 'transfer_decision_required',
   /** Adding the other side of a transfer: the account has several transactions, or a hidden one, that could be it (409). Nothing changed. */
   TRANSFER_MATCH_REVIEW: 'transfer_match_review',
+  /** Adding the other side of a transfer that has one: matching linked it already, or it is on that account (409). Nothing changed. */
+  TRANSFER_ALREADY_LINKED: 'transfer_already_linked',
+  /** Adding the other side of a transfer to an account that is closed or connected to a bank (400). Nothing changed. */
+  TRANSFER_DESTINATION_NOT_MANUAL: 'transfer_destination_not_manual',
+  /**
+   * The account, portfolio or goal named as where a transfer went is not there, or not for the caller to see (404):
+   * the answer never says which. Nothing changed.
+   */
+  TRANSFER_DESTINATION_NOT_FOUND: 'transfer_destination_not_found',
   /** Changing a pair a person made while the household's transfers are being matched (409). Nothing changed; try again in a moment. */
   TRANSFER_MATCHING_BUSY: 'transfer_matching_busy',
   /** Dating a transaction the bank sent on a day more than 31 days from the bank's date (400). */
