@@ -154,7 +154,27 @@
     "close": "Schließen",
     "moreActions": "Weitere Aktionen",
     "householdReadOnly": "Sie können diesen Haushalt nur ansehen, deshalb wurde nichts geändert. Wenn Sie etwas ändern möchten, fragen Sie jemanden mit der Rolle Inhaber oder Admin.",
-    "accountReadOnly": "Sie können dieses Konto ansehen, aber nicht ändern."
+    "accountReadOnly": "Sie können dieses Konto ansehen, aber nicht ändern.",
+    "saveCheck": {
+      "check": "Jetzt prüfen",
+      "checking": "Wird geprüft…",
+      "needed": {
+        "title": "Das Speichern ließ sich nicht bestätigen",
+        "message": "Es wurde möglicherweise gespeichert. Prüfen Sie es, bevor Sie erneut speichern, damit es nicht doppelt angelegt wird."
+      },
+      "failed": {
+        "title": "Die Prüfung ist fehlgeschlagen",
+        "message": "Es wurde möglicherweise gespeichert. Prüfen Sie es noch einmal, bevor Sie speichern."
+      },
+      "found": {
+        "title": "Es ist bereits gespeichert",
+        "message": "Ein ähnlicher Eintrag ist schon vorhanden. Wenn Sie erneut speichern, gibt es ihn doppelt."
+      },
+      "missing": {
+        "title": "Nichts gefunden",
+        "message": "Es wurde offenbar nicht gespeichert. Sie können es erneut speichern."
+      }
+    }
   },
   "navigation": {
     "search": "Suchen",
@@ -6731,7 +6751,6 @@
       "save": "Regel speichern",
       "saving": "Wird gespeichert…",
       "saveFailed": "Die Regel konnte nicht gespeichert werden.",
-      "mayBeSaved": "Die Antwort des Servers ging verloren. Die Regel wurde möglicherweise gespeichert. Prüfen Sie Ihre Regeln, bevor Sie sie erneut speichern.",
       "duplicateActions": "Jede Art von Aktion kann nur einmal vorkommen.",
       "valueRequired": "Geben Sie einen Wert ein.",
       "valueTooLong": "Höchstens 255 Zeichen.",

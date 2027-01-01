@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Text } from '@/components/ui/text'
+import { useSharedLabelSize } from '@/components/ui/use-shared-label-size'
 import { themeTokens } from '@/theme/tokens'
+import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
 export type SegmentOption<T extends string> = { value: T; label: string }
@@ -15,6 +17,8 @@ export type SegmentOption<T extends string> = { value: T; label: string }
  * font-medium`, the selected one lifted onto the canvas (`bg-background
  * text-foreground shadow-xs`), the rest muted ink. No violet: web spends no
  * accent here, and neither does this.
+ *
+ * Every label stays on one line. When one doesn't fit, all of them take the size it fits in.
  *
  * Segments draw at 32pt; `hitSlop` makes each 44pt to the finger.
  * `accessibilityState.selected` announces the state, so colour never carries it alone.
@@ -52,8 +56,23 @@ export function SegmentedControl<T extends string>({
   const small = size === 'sm'
   const segmentHeight = small ? SEGMENT_HEIGHT_SMALL : SEGMENT_HEIGHT
   const slop = (themeTokens.touchTarget.minimum - segmentHeight) / 2
+  const padding = small ? SEGMENT_PADDING_SMALL : SEGMENT_PADDING
+  const [trackWidth, setTrackWidth] = useState(0)
+  const { measured, widths, reduced, size: labelSize, measure } = useSharedLabelSize({
+    labels: options.map((option) => option.label),
+    style: textStyles.metaStrong,
+    roomFor: (wanted) => {
+      if (trackWidth === 0) return null
+      const inner = trackWidth - TRACK_PADDING * 2
+      if (fill) return wanted.map(() => inner / wanted.length - padding * 2)
+      const natural = wanted.reduce((sum, width) => sum + width + padding * 2, 0)
+      // The segments narrow in proportion to their width, each keeping its padding.
+      return wanted.map((width) => inner >= natural - 1 ? width : ((width + padding * 2) / natural) * inner - padding * 2)
+    },
+    testID: testID && `${testID}-measure`,
+  })
 
-  const segments = options.map((option) => {
+  const segments = options.map((option, index) => {
     const selected = option.value === value
     return (
       <Pressable
@@ -71,15 +90,23 @@ export function SegmentedControl<T extends string>({
           !scrollable && styles.segmentShrink,
           small && styles.segmentSmall,
           fill && styles.segmentFill,
+          // As wide as with full-size labels: narrower segments would narrow the track, and that the labels again.
+          reduced && !fill && { width: widths[index]! + padding * 2 },
           selected
             ? [{ backgroundColor: palette.background }, themeTokens.shadow.xs]
             : { backgroundColor: 'transparent' },
-          focused === option.value && { borderWidth: 2, borderColor: palette.ring },
+          focused === option.value && { borderWidth: FOCUS_BORDER, borderColor: palette.ring, paddingHorizontal: padding - FOCUS_BORDER },
           pressed && styles.pressed,
         ]}
       >
-        {/* One line per label, never a word broken mid-way: the font shrinks to fit instead. */}
-        <Text adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={{ color: selected ? palette.foreground : palette.mutedForeground }} variant="metaStrong">
+        <Text
+          adjustsFontSizeToFit={!measured}
+          align="center"
+          minimumFontScale={0.7}
+          numberOfLines={1}
+          style={[{ color: selected ? palette.foreground : palette.mutedForeground }, reduced && labelSize]}
+          variant="metaStrong"
+        >
           {option.label}
         </Text>
       </Pressable>
@@ -105,9 +132,11 @@ export function SegmentedControl<T extends string>({
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
+      onLayout={({ nativeEvent }) => setTrackWidth(nativeEvent.layout.width)}
       style={[styles.track, small && styles.trackSmall, { backgroundColor: palette.muted, alignSelf: fill ? 'stretch' : 'flex-start' }]}
       testID={testID}
     >
+      {measure}
       {segments}
     </View>
   )
@@ -115,6 +144,10 @@ export function SegmentedControl<T extends string>({
 
 const SEGMENT_HEIGHT = 32
 const SEGMENT_HEIGHT_SMALL = 28
+const SEGMENT_PADDING = themeTokens.spacing[3]
+const SEGMENT_PADDING_SMALL = themeTokens.spacing[2]
+const TRACK_PADDING = themeTokens.spacing[1]
+const FOCUS_BORDER = 2
 
 const styles = StyleSheet.create({
   track: {
@@ -122,16 +155,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     maxWidth: '100%',
     minHeight: themeTokens.size.control,
-    padding: themeTokens.spacing[1],
+    padding: TRACK_PADDING,
     borderRadius: themeTokens.radius.md,
   },
   trackScrollable: { maxWidth: undefined },
-  trackSmall: { minHeight: themeTokens.size.controlSmall, padding: 4 },
-  segmentSmall: { minHeight: SEGMENT_HEIGHT_SMALL, paddingHorizontal: themeTokens.spacing[2] },
+  trackSmall: { minHeight: themeTokens.size.controlSmall },
+  segmentSmall: { minHeight: SEGMENT_HEIGHT_SMALL, paddingHorizontal: SEGMENT_PADDING_SMALL },
   segment: {
     minHeight: SEGMENT_HEIGHT,
     justifyContent: 'center',
-    paddingHorizontal: themeTokens.spacing[3],
+    paddingHorizontal: SEGMENT_PADDING,
     borderRadius: themeTokens.radius.sm,
   },
   // Long labels or large text: the segments narrow to the screen, so their text shrinks to fit.

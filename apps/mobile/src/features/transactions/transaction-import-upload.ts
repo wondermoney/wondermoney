@@ -1,6 +1,7 @@
-import { File, UploadType } from 'expo-file-system'
+import { UploadType } from 'expo-file-system'
 
 import { ApiError } from '@/lib/api/errors'
+import { uploadFile } from '@/lib/api/file-upload'
 
 /**
  * Puts the raw bytes to a presigned URL with the signed content type for CSV or PDF.
@@ -8,7 +9,7 @@ import { ApiError } from '@/lib/api/errors'
  * portfolio-import-upload.ts, so tests can mock it without touching the native File System.
  */
 export async function uploadTransactionImportFile(fileUri: string, uploadUrl: string, contentType: 'text/csv' | 'application/pdf' = 'text/csv'): Promise<void> {
-  const result = await new File(fileUri).upload(uploadUrl, {
+  const result = await uploadFile(fileUri, uploadUrl, {
     httpMethod: 'PUT',
     uploadType: UploadType.BINARY_CONTENT,
     headers: { 'Content-Type': contentType },

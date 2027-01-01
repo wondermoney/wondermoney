@@ -6,11 +6,13 @@ import { StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
+import { SaveCheckNotice } from '@/components/ui/save-check-notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useDebouncedValue } from '@/features/markets/use-debounced-value'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useSaveCheck } from '@/lib/api/use-save-check'
 import { themeTokens } from '@/theme/tokens'
 
 import { RulePreviewPanel } from './rule-preview-panel'
@@ -50,7 +52,7 @@ import {
   type RuleRowProblem,
 } from './rules-view-model'
 import { PENDING_NAME, useRuleLookups, useRuleOptions } from './use-rule-lookups'
-import { mayHaveBeenSaved, useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
+import { useCreateRule, useRulePreview, useUpdateRule } from './use-rules'
 
 /** How long the editor waits after the last edit before asking for a new preview. */
 const PREVIEW_DEBOUNCE_MS = 400
@@ -116,7 +118,7 @@ function RuleEditorBody({
   const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
   /** The last save that failed: what to do about it, and whether something it names was not found. */
-  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean; uncertain: boolean }> | null>(null)
+  const [saveFailure, setSaveFailure] = useState<Readonly<{ advice: string | null; notFound: boolean }> | null>(null)
   /**
    * What the last preview or save did not find, and in which draft. It stays until its own row
    * changes or a preview answers for another draft.
@@ -124,6 +126,7 @@ function RuleEditorBody({
   const [notFound, setNotFound] = useState<(RuleNotFound & Readonly<{ draftKey: string | null }>) | null>(null)
   const create = useCreateRule()
   const update = useUpdateRule()
+  const saveCheck = useSaveCheck()
   const lookups = useRuleLookups()
   const options = useRuleOptions()
   const pending = create.isPending || update.isPending
@@ -170,7 +173,7 @@ function RuleEditorBody({
 
   const saving = useRef(false)
   const submit = async () => {
-    if (saving.current) return
+    if (saving.current || saveCheck.blocksSave) return
     const conversion = formToRuleInput(form, locale)
     if (!conversion.ok) {
       setProblems(conversion.problems)
@@ -181,12 +184,13 @@ function RuleEditorBody({
     saving.current = true
     try {
       if (!rule) {
-        onSaved(await create.mutateAsync(conversion.input))
+        onSaved(await saveCheck.watch(() => create.mutateAsync(conversion.input), () => create.isSaved(conversion.input)))
         return
       }
       const changes = ruleChanges(rule, conversion.input)
       onSaved(Object.keys(changes).length > 0 ? await update.mutateAsync({ ruleId: rule.ruleKey, changes }) : rule)
     } catch (error) {
+      if (!rule && mayHaveBeenSaved(error)) return
       const missing = ruleNotFound(error, form)
       if (missing) setNotFound({ ...missing, draftKey })
       const refusal = error instanceof ApiError ? error : null
@@ -203,7 +207,6 @@ function RuleEditorBody({
               ? t('rules.editor.ruleDeleted')
               : null,
         notFound: missing !== null,
-        uncertain: !rule && mayHaveBeenSaved(error),
       })
     } finally {
       saving.current = false
@@ -342,14 +345,16 @@ function RuleEditorBody({
       {hasProblems ? <Notice message={t('rules.editor.checkFields')} tone="destructive" /> : null}
       {saveFailure ? (
         <Notice
-          message={saveFailure.uncertain ? t('rules.editor.mayBeSaved') : [t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')}
+          message={[t('rules.editor.saveFailed'), saveFailure.advice].filter(Boolean).join(' ')}
           tone="destructive"
         />
       ) : null}
 
+      <SaveCheckNotice saveCheck={saveCheck} />
+
       <Button
         block
-        disabled={pending}
+        disabled={pending || saveCheck.blocksSave}
         label={pending ? t('rules.editor.saving') : t('rules.editor.save')}
         onPress={() => void submit()}
         testID="rule-editor-save"

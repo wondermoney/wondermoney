@@ -25,6 +25,7 @@ const renderScreen = async (income: BudgetIncomeViewModel | null, overrides: Par
     onBack: jest.fn(),
     onRetry: jest.fn(),
     onSave: jest.fn().mockResolvedValue(undefined),
+    isSaved: jest.fn().mockResolvedValue(false),
     onDelete: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   }
@@ -117,6 +118,29 @@ describe('the income editor', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
     await waitFor(() => expect(view.getByText('This income is no longer in the budget.')).toBeTruthy())
     expect(view.getByLabelText('Amount per occurrence')).toHaveDisplayValue('1800')
+  })
+
+  it('adds no second income before the budget was read, and changes one again without asking', async () => {
+    const onSave = jest.fn().mockRejectedValue(new ApiError('network'))
+    const { props, view } = await renderScreen(null, { onSave })
+    await fireEvent.changeText(view.getByLabelText('Income name'), 'Rent')
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '300')
+    const save = (from: typeof view) => fireEvent.press(from.getByRole('button', { name: 'Save income' }))
+    await save(view)
+    await save(view)
+    expect(onSave).toHaveBeenCalledTimes(1)
+    await fireEvent.press(await view.findByRole('button', { name: 'Check now' }))
+    expect(await view.findByText("We didn't find it")).toBeTruthy()
+    expect(props.isSaved).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rent' }))
+    await save(view)
+    expect(onSave).toHaveBeenCalledTimes(2)
+    await view.unmount()
+
+    const edit = await renderScreen(salary, { onSave })
+    await fireEvent.changeText(edit.view.getByLabelText('Amount per occurrence'), '1800')
+    await save(edit.view)
+    await save(edit.view)
+    expect(onSave).toHaveBeenCalledTimes(4)
   })
 
   it('deletes only once confirmed, and never offers it for a new income', async () => {

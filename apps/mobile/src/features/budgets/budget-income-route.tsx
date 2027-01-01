@@ -48,6 +48,11 @@ export function BudgetIncomeRoute() {
       pending={mutation.isPending || saved}
       onBack={back}
       onRetry={async () => { await query.refetch() }}
+      isSaved={async ({ name }) => {
+        const { data, error } = await query.refetch()
+        if (error || !data) throw error ?? new Error('The budget could not be read.')
+        return data.budget.incomes.some((saved) => saved.name.trim() === name.trim())
+      }}
       onSave={async (value) => {
         if (budgetId === null) return
         await mutation.mutateAsync({ budgetId, incomeId, income: value })

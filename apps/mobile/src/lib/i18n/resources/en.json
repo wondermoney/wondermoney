@@ -154,7 +154,27 @@
     "close": "Close",
     "moreActions": "More actions",
     "householdReadOnly": "You have view-only access to this household, so nothing was changed. Ask an owner or admin if you need to make changes.",
-    "accountReadOnly": "You can view this account but not change it."
+    "accountReadOnly": "You can view this account but not change it.",
+    "saveCheck": {
+      "check": "Check now",
+      "checking": "Checking…",
+      "needed": {
+        "title": "We couldn't confirm the save",
+        "message": "It may have gone through. Check before saving again, so it isn't added twice."
+      },
+      "failed": {
+        "title": "We couldn't check",
+        "message": "It may have been saved. Check again before you save."
+      },
+      "found": {
+        "title": "It's already there",
+        "message": "We found one like this. If you save again, there will be two."
+      },
+      "missing": {
+        "title": "We didn't find it",
+        "message": "It doesn't seem to have been saved. You can save it again."
+      }
+    }
   },
   "navigation": {
     "search": "Search",
@@ -6731,7 +6751,6 @@
       "save": "Save rule",
       "saving": "Saving…",
       "saveFailed": "The rule could not be saved.",
-      "mayBeSaved": "The answer from the server was lost, so the rule may have been saved. Check your rules before saving it again.",
       "duplicateActions": "Each kind of action can appear only once.",
       "valueRequired": "Enter a value.",
       "valueTooLong": "Use at most 255 characters.",

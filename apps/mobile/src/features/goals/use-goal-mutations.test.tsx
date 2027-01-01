@@ -128,6 +128,17 @@ describe('goal guarded writes', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('does not lock a goal after a write that never left the phone', async () => {
+    const { client, wrapper } = setup()
+    const unsent = new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
+    mockWrite.mockRejectedValue(unsent)
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ kind: 'assign', goalId: 3, amount: 10 })).rejects.toBe(unsent) })
+    expect(hook.result.current.isGoalWriteBlocked(3)).toBe(false)
+    expect(classifyGoalWriteFailure(unsent)).toBe('general')
+    await hook.unmount(); client.clear()
+  })
+
   it('rejects an empty metadata write before transport or invalidation and releases the goal lock', async () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')

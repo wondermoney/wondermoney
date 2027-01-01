@@ -7,6 +7,7 @@ import type {
   TokenSnapshotResult,
   TrustedUnauthorizedRecoveryResult,
 } from '../auth/auth-recovery'
+import { DeadlineExceededError } from '../async/with-deadline'
 import {
   executeGuardedWrite,
   SessionOperationCancelledError,
@@ -16,6 +17,7 @@ import {
 import { describeContractDrift, type ContractDrift } from './contract-drift'
 import { ApiError, MATCH_LINKS } from './errors'
 import type { WriteDispatchState } from './errors'
+import { requestLimitMs, STREAM_SILENCE_LIMIT_MS } from './request-limits'
 import {
   parseCommonErrorEnvelope,
   type ReadEndpoint,
@@ -108,10 +110,70 @@ const isCurrent = (scope: SessionOperationScope, lease: SessionOperationLease) =
   !lease.signal.aborted && scope.isCurrent(lease)
 )
 
-const assertCurrent = (scope: SessionOperationScope, lease: SessionOperationLease) => {
-  if (!isCurrent(scope, lease)) throw new ApiError('cancelled')
+/** `signal` is the request's own: aborted once its time is up, it was stopped, or the session ended. */
+const assertCurrent = (scope: SessionOperationScope, lease: SessionOperationLease, signal: AbortSignal) => {
+  if (signal.aborted || !isCurrent(scope, lease)) throw new ApiError('cancelled')
 }
 
+type RequestRun = Readonly<{
+  /** Aborted once the time is up, a stop came, or the request failed. */
+  signal: AbortSignal
+  /** Gives the request its whole time again. */
+  restartLimit: () => void
+  /** From here a stop no longer settles the request early. */
+  ignoreStops: () => void
+}>
+
+/**
+ * Runs one whole request (the session check, the round trip, a token refresh, reading the body)
+ * and settles with it, unless its time runs out (`DeadlineExceededError`) or one of `stops` aborts
+ * (`SessionOperationCancelledError`) first: it settles then even if nothing below it ever answers.
+ * `run` may still be going at that point: it must send nothing more, and what it ends with is
+ * dropped.
+ */
+const withinLimit = async <Value>(
+  limitMs: number,
+  stops: readonly AbortSignal[],
+  run: (request: RequestRun) => Promise<Value>,
+): Promise<Value> => {
+  if (stops.some((stop) => stop.aborted)) throw new SessionOperationCancelledError()
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stopsCount = true
+  let settled = false
+  let end: (error: Error) => void = () => {}
+  const ended = new Promise<never>((_resolve, reject) => { end = reject })
+  const restartLimit = () => {
+    clearTimeout(timer)
+    if (!settled) timer = setTimeout(() => { end(new DeadlineExceededError()) }, limitMs)
+  }
+  const onStop = () => {
+    controller.abort()
+    if (stopsCount) end(new SessionOperationCancelledError())
+  }
+  stops.forEach((stop) => stop.addEventListener('abort', onStop))
+  restartLimit()
+  try {
+    return await Promise.race([
+      run({ signal: controller.signal, restartLimit, ignoreStops: () => { stopsCount = false } }),
+      ended,
+    ])
+  } catch (error: unknown) {
+    controller.abort()
+    throw error
+  } finally {
+    settled = true
+    clearTimeout(timer)
+    stops.forEach((stop) => stop.removeEventListener('abort', onStop))
+  }
+}
+
+/** What a read or a stream that did not end by itself fails as. */
+const unfinishedError = (error: unknown): unknown => {
+  if (error instanceof DeadlineExceededError) return new ApiError('network')
+  if (error instanceof SessionOperationCancelledError) return new ApiError('cancelled')
+  return error
+}
 
 const throwTrustedAuthError = async (
   authRecovery: AuthRecoveryCoordinatorPort,
@@ -266,68 +328,85 @@ export const createApiClient = ({
     return transport.request(request)
   }
 
-  /** Sends under the lease; a 401 is replayed once with the refreshed token. */
+  /** Sends under the lease, within the endpoint's limit; a 401 is replayed once with the refreshed token. */
   const sendWithRefresh = async (
+    endpoint: ReadEndpoint<unknown> | RawReadEndpoint | StreamEndpoint,
     lease: SessionOperationLease,
-    send: (snapshot: TokenSnapshot, authAttempt: 0 | 1) => Promise<HttpResponse>,
+    requestOptions: Parameters<typeof dispatch>[4] = {},
+    stops: readonly AbortSignal[] = [],
   ): Promise<HttpResponse> => {
-    assertCurrent(operationScope, lease)
-
-    let initial: TokenSnapshotResult
+    const { onChunk } = requestOptions
+    const limitMs = onChunk ? STREAM_SILENCE_LIMIT_MS : requestLimitMs(endpoint)
     try {
-      initial = await authRecovery.getTokenSnapshot()
-    } catch {
-      assertCurrent(operationScope, lease)
-      throw new ApiError('auth-session')
-    }
-    assertCurrent(operationScope, lease)
-    if (initial.status === 'unavailable') return throwTrustedAuthError(authRecovery)
+      return await withinLimit(limitMs, [lease.signal, ...stops], async ({ ignoreStops, restartLimit, signal }) => {
+        const options = onChunk ? {
+          ...requestOptions,
+          onChunk: (text: string) => {
+            if (signal.aborted) return
+            restartLimit()
+            onChunk(text)
+          },
+        } : requestOptions
+        // Finding out why a session was refused can end that session; the reason is still wanted.
+        const throwAuthError = () => {
+          ignoreStops()
+          return throwTrustedAuthError(authRecovery)
+        }
+        assertCurrent(operationScope, lease, signal)
 
-    let response: HttpResponse
-    try {
-      response = await send(initial.snapshot, 0)
-    } catch {
-      assertCurrent(operationScope, lease)
-      throw new ApiError('network')
-    }
-    assertCurrent(operationScope, lease)
-    if (response.status !== 401) return response
+        let initial: TokenSnapshotResult
+        try {
+          initial = await authRecovery.getTokenSnapshot()
+        } catch {
+          assertCurrent(operationScope, lease, signal)
+          throw new ApiError('auth-session')
+        }
+        assertCurrent(operationScope, lease, signal)
+        if (initial.status === 'unavailable') return throwAuthError()
 
-    let refreshed: TokenSnapshotResult
-    try {
-      refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
-    } catch {
-      assertCurrent(operationScope, lease)
-      return throwTrustedAuthError(authRecovery)
-    }
-    assertCurrent(operationScope, lease)
-    if (refreshed.status === 'unavailable') return throwTrustedAuthError(authRecovery)
+        let response: HttpResponse
+        try {
+          response = await dispatch(endpoint, initial.snapshot, signal, 0, options)
+        } catch {
+          assertCurrent(operationScope, lease, signal)
+          throw new ApiError('network')
+        }
+        assertCurrent(operationScope, lease, signal)
+        if (response.status !== 401) return response
 
-    try {
-      response = await send(refreshed.snapshot, 1)
-    } catch {
-      assertCurrent(operationScope, lease)
-      throw new ApiError('network')
+        let refreshed: TokenSnapshotResult
+        try {
+          refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
+        } catch {
+          assertCurrent(operationScope, lease, signal)
+          return throwAuthError()
+        }
+        assertCurrent(operationScope, lease, signal)
+        if (refreshed.status === 'unavailable') return throwAuthError()
+
+        try {
+          response = await dispatch(endpoint, refreshed.snapshot, signal, 1, options)
+        } catch {
+          assertCurrent(operationScope, lease, signal)
+          throw new ApiError('network')
+        }
+        assertCurrent(operationScope, lease, signal)
+        if (response.status === 401) return throwAuthError()
+        return response
+      })
+    } catch (error: unknown) {
+      throw unfinishedError(error)
     }
-    assertCurrent(operationScope, lease)
-    if (response.status === 401) return throwTrustedAuthError(authRecovery)
-    return response
   }
 
   const read = async <Value>(endpoint: ReadEndpoint<Value>): Promise<Value> => {
-    const lease = operationScope.capture()
-    const response = await sendWithRefresh(lease, (snapshot, authAttempt) => (
-      dispatch(endpoint, snapshot, lease.signal, authAttempt)
-    ))
+    const response = await sendWithRefresh(endpoint, operationScope.capture())
     if (response.status >= 200 && response.status < 300) return parseSuccess(endpoint, response)
     return mapHttpFailure(response)
   }
 
   const readRaw = async (endpoint: RawReadEndpoint): Promise<string> => {
-    const lease = operationScope.capture()
-    const response = await sendWithRefresh(lease, (snapshot, authAttempt) => (
-      dispatch(endpoint, snapshot, lease.signal, authAttempt, { responseType: 'text' })
-    ))
+    const response = await sendWithRefresh(endpoint, operationScope.capture(), { responseType: 'text' })
     if (response.status >= 200 && response.status < 300) {
       return typeof response.body === 'string' ? response.body : ''
     }
@@ -336,25 +415,13 @@ export const createApiClient = ({
 
   const stream = async (endpoint: StreamEndpoint, { body, onChunk, signal }: StreamOptions): Promise<void> => {
     const lease = operationScope.capture()
-    // One signal for the transport: the person's Stop, or the session ending.
-    const controller = new AbortController()
-    const abort = () => controller.abort()
-    if (signal.aborted) throw new ApiError('cancelled')
-    lease.signal.addEventListener('abort', abort)
-    signal.addEventListener('abort', abort)
     try {
-      const response = await sendWithRefresh(lease, (snapshot, authAttempt) => dispatch(endpoint, snapshot, controller.signal, authAttempt, {
-        body,
-        onChunk: (text) => { if (!controller.signal.aborted && isCurrent(operationScope, lease)) onChunk(text) },
-      }))
+      const response = await sendWithRefresh(endpoint, lease, { body, onChunk }, [signal])
       if (signal.aborted) throw new ApiError('cancelled')
       if (response.status < 200 || response.status >= 300) mapHttpFailure(response)
     } catch (error: unknown) {
       if (signal.aborted) throw new ApiError('cancelled')
       throw error
-    } finally {
-      lease.signal.removeEventListener('abort', abort)
-      signal.removeEventListener('abort', abort)
     }
   }
 
@@ -366,7 +433,7 @@ export const createApiClient = ({
     try {
       return await executeGuardedWrite(
         operationScope,
-        async (signal) => {
+        (leaseSignal) => withinLimit(requestLimitMs(endpoint), [leaseSignal], async ({ signal }) => {
           if (signal.aborted) throw new SessionOperationCancelledError()
           let initial: TokenSnapshotResult
           try {
@@ -403,12 +470,17 @@ export const createApiClient = ({
             : response.status >= 200 && response.status < 300
           if (accepted) return parseSuccess(endpoint, response)
           return mapHttpFailure(response, endpoint)
-        },
+        }),
         commit,
       )
     } catch (error: unknown) {
       if (error instanceof SessionOperationCancelledError) {
         throw new ApiError('cancelled', undefined, { writeDispatchState: dispatchState })
+      }
+      // Out of time: an ambiguous failure like a lost connection. A write that never left the
+      // phone says so, since nothing can have been saved.
+      if (error instanceof DeadlineExceededError) {
+        throw new ApiError('network', undefined, dispatchState === 'pre-dispatch' ? { writeDispatchState: dispatchState } : undefined)
       }
       throw error
     }

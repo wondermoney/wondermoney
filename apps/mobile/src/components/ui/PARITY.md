@@ -170,7 +170,8 @@ origin (the logo proxy) carries the bearer token; any other URL loads without cr
 
 ### `SegmentedControl fill`
 Stretches the track and shares it equally: the flow's Expense | Income | Transfer, the chart's
-range switch. Every label stays on one line and shrinks its font to fit rather than break a word; keep
+range switch. Every label stays on one line; when one doesn't fit, all of them take the size it fits in
+(`useSharedLabelSize`, which the bottom tabs share) rather than break a word. Keep
 segments to two or three short words and put any further choices behind a `FormSelectRow`
 (a portfolio trade: Buy | Sell, then a Type row for deposit, withdrawal and the rest).
 
@@ -432,6 +433,10 @@ Decorative; print the figure beside it. `testID` lands on the fill.
 #### `DateField` (`date-field`)
 14/500 label and a 44pt control, like the other fields (`features/transactions/form-field.tsx`).
 Opening the calendar closes the keyboard, which would cover it on iOS; a focused field keeps what was typed.
+On iOS the calendar then scrolls into view, once the keyboard has left (keyboard-controller's event, which
+comes after the form has settled) and the calendar has its height; one already in view stays, and with
+reduced motion the page jumps. `FormScrollView` and `Sheet` offer that to
+anything inside them (`ScrollIntoViewContext`), with the measuring `Sheet` uses for its focused field.
 
 #### `Icon` (`icon`)
 Use web's Lucide paths on iOS and Android. Import each glyph directly from
