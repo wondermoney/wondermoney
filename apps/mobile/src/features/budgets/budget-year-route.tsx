@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 
 import type { BudgetForecastMonths } from './budget-forecast-contract'
 import type { BudgetForecastState } from './budget-forecast-section'
@@ -26,7 +26,7 @@ export function BudgetYearRoute() {
   // Web's default. The forecast stands apart from the year: its failure takes nothing else away.
   const [forecastMonths, setForecastMonths] = useState<BudgetForecastMonths>(6)
   const forecast = useBudgetForecast(budgetId, forecastMonths)
-  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
+  const { access, refetch: refetchRole } = useHouseholdWriteAccess()
   const toDateMonth = year === null || !detail.data ? null : budgetYearToDateMonth(year, detail.data.budget.periodStartDay)
   const toDate = useBudgetYearToDate(budgetId, year, toDateMonth)
   const hasToDate = toDateMonth !== null
@@ -60,7 +60,7 @@ export function BudgetYearRoute() {
     onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), forecast.refetch(), hasToDate ? toDate.refetch() : undefined, refetchRole()]) }}
     onRetryToDate={async () => { if (hasToDate) await toDate.refetch() }}
     forecast={{ state: forecastState, months: forecastMonths, onSelectMonths: setForecastMonths, onRetry: async () => { await forecast.refetch() } }}
-    accountsReadOnly={!roleKnown || readOnly}
+    accountsReadOnly={access !== 'allowed'}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     // Web's layout keeps the selected month (the current one) when switching back to Month. The
     // current one is the budget month, which the start day decides; the switch shows only once

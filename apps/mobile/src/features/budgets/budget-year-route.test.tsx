@@ -13,8 +13,8 @@ let mockOnViewMonth: (() => void) | undefined
 
 let mockReadOnly = false
 let mockAccountsReadOnly: boolean | undefined
-jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ roleKnown: true, refetch: jest.fn(), readOnly: mockReadOnly }),
+jest.mock('@/features/household/use-write-access', () => ({
+  useHouseholdWriteAccess: () => ({ access: mockReadOnly ? 'refused' : 'allowed', refetch: jest.fn() }),
 }))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-budget-year', () => ({
