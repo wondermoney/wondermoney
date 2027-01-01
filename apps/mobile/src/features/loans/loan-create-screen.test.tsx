@@ -271,5 +271,10 @@ describe('what the loan form reports as changed', () => {
     await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
     await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} saveCheck={{ status: 'needed', blocksSave: true, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    // The check found it: only what is typed from here on can still be lost.
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanCreateScreen {...props} saveCheck={{ status: 'found', blocksSave: false, check: jest.fn(), watch: jest.fn() }} /></I18nextProvider>)
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car and trailer')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 })

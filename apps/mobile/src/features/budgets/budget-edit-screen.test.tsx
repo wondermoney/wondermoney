@@ -8,6 +8,8 @@ import { initMobileI18n } from '@/lib/i18n'
 import { BudgetEditScreen, type BudgetEditModel } from './budget-edit-screen'
 import { classifyBudgetWriteFailure } from './use-budget-metadata-mutation'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+
 const model: BudgetEditModel = { id: 7, name: 'Household plan', description: 'Shared spending', rolloverCarriesOverspend: true, periodStartDay: 1, countsGoals: null }
 
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof BudgetEditScreen>> = {}) => {

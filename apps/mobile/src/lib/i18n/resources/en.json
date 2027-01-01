@@ -3979,7 +3979,7 @@
       "helper": "Adjust the planning allocation inside WonderMoney. This never initiates a bank transfer",
       "amount": "Amount",
       "amountHint": "Enter a positive amount in {{currency}}. The smallest unit is {{amount}}",
-      "note": { "add": "Add a note", "label": "Note", "hint": "Everyone in your household who can see this goal can read the note" },
+      "note": { "add": "Add a note", "label": "Note", "hint": "Everyone in your household who can see this goal can read the note", "tooLong": "Up to {{max}} characters. This note has {{length}}" },
       "assign": "Assign to goal",
       "move-out": "Move out of goal",
       "working": "Updating reserve",

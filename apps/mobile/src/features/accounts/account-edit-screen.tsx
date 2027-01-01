@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
@@ -11,7 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
-import { confirmAlert, useReportDirty } from '@/lib/navigation/discard-guard'
+import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -201,13 +201,7 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
 
   const requestExit = () => { if (!locked) onBack() }
   useReportDirty(dirty, onDirtyChange)
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      requestExit()
-      return true
-    })
-    return () => subscription.remove()
-  })
+  useAndroidBack(requestExit)
 
   const saveAccount = async () => {
     if (!dirty || locked) return

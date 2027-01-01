@@ -45,6 +45,7 @@ it("shows the example, explains edge cases and tracks one edit with metadata onl
 
   fireEvent.change(years, { target: { value: "40" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Retirement age: years" }), { target: { value: "66" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "Year the pension starts" }), { target: { value: "2026" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Retirement age: extra months" }), { target: { value: "9" } });
   fireEvent.change(screen.getByRole("spinbutton", { name: "Average gross monthly salary (today's euros)" }), {
     target: { value: "1500" },
@@ -68,7 +69,7 @@ it("shows the net pension after IRS next to the net pay", () => {
 it("shows the two dates side by side with their pensions, totals and break-even age", () => {
   const comparison = compareStatePension(STATE_PENSION_EXAMPLE, STATE_PENSION_COMPARISON_EXAMPLE);
   if (!comparison.ok || comparison.result.breakEvenAgeMonths === null) {
-    throw new Error("the example must compare against the normal age");
+    throw new Error("the example must compare against its age without penalty");
   }
   const { entered, alternative, breakEvenAgeMonths, ahead } = comparison.result;
   const euros = (cents: number) =>
@@ -123,15 +124,40 @@ it("compares whatever date the visitor enters, and says when both dates are the 
 
 it("refuses a comparison date the career could not have reached", () => {
   render(<StatePensionCalculatorComp locale="en" />);
-  // 45 years of contributions at 65 are fine; at 60 they would have started before 16.
+  // 46 years of contributions at 64 are fine; at 60 they would have started before 16.
   fireEvent.change(screen.getByRole("spinbutton", { name: "Years of contributions at retirement" }), {
-    target: { value: "45" },
+    target: { value: "46" },
   });
   const years = screen.getByRole("spinbutton", { name: "Other date: retirement age (years)" });
   fireEvent.change(years, { target: { value: "60" } });
   expect(years.getAttribute("aria-invalid")).toBe("true");
-  expect(screen.getByText(/With 45 years of contributions this date is too early/)).toBeTruthy();
+  expect(screen.getByText(/With 46 years of contributions this date is too early/)).toBeTruthy();
   // The form's own result is untouched by the comparison date's error.
   expect(document.getElementById("state-pension-monthly")).not.toBeNull();
   expect(document.getElementById("state-pension-compare-entered")).toBeNull();
+});
+
+it("says early retirement is not open under the general regime below 40 years, and names the other routes", () => {
+  render(<StatePensionCalculatorComp locale="en" />);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Years of contributions at retirement" }), { target: { value: "38" } });
+  expect(document.getElementById("state-pension-monthly")).toBeNull();
+  const message = document.getElementById("state-pension-not-open")?.textContent ?? "";
+  expect(message).toContain("Early retirement in the general regime needs 40 years of contributions");
+  expect(message).toContain("66 years and 11 months");
+  expect(message).toMatch(/long-term unemployment.*demanding professions.*sustainability factor can still apply.*very long careers.*disability/);
+  expect(screen.queryByRole("combobox", { name: /reached 40 years/ })).toBeNull();
+});
+
+it("says which early-retirement regime was used and why the other pays a different amount", () => {
+  render(<StatePensionCalculatorComp locale="en" />);
+  const monthly = () => document.getElementById("state-pension-monthly")?.textContent;
+  const withoutFactor = monthly();
+  expect(screen.getByText(/your personal age: the 2027 normal age \(66 years and 11 months\)/)).toBeTruthy();
+  expect(screen.getByText(/art\. 21\)\. It has no sustainability factor/)).toBeTruthy();
+
+  const forty = screen.getByRole("combobox", { name: "When you reached 40 years of contributions" }) as HTMLSelectElement;
+  expect(forty.value).toBe("at60");
+  fireEvent.change(forty, { target: { value: "later" } });
+  expect(screen.getByText(/sustainability factor of 0\.8196 also applies.*119\/2018, art\. 4/)).toBeTruthy();
+  expect(monthly()).not.toBe(withoutFactor);
 });

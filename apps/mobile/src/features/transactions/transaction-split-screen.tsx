@@ -14,6 +14,7 @@ import type { SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { translateCategoryName } from '@/lib/formatters/category-name'
+import { useDiscardOnClose } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -79,7 +80,9 @@ export function TransactionSplitScreen({
   const [lines, setLines] = useState<SplitDraftLine[]>(initial)
   const summary = useMemo(() => summarizeSplit(lines, totalUnits, locale, currency), [lines, totalUnits, locale, currency])
   // A new split is ready to save as soon as its lines balance; an existing one only when changed.
-  const changed = !wasSplit || !sameSplitDraft(lines, initial)
+  const edited = !sameSplitDraft(lines, initial)
+  const changed = !wasSplit || edited
+  const close = useDiscardOnClose({ dirty: edited, busy: pending, onClose })
   const blocked = summary.problem !== null
 
   const categoryOptions: SheetOption<number>[] = [
@@ -127,12 +130,12 @@ export function TransactionSplitScreen({
     : blocked ? t('transactions.split.saveBlocked') : null
 
   return (
-    <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => void close()} presentationStyle="fullScreen" visible>
       <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
           closeLabel={t('transactions.split.close')}
-          onClose={onClose}
+          onClose={() => void close()}
           onSave={save}
           saveDisabled={blocked || pending || !changed}
           saveLabel={t('transactions.split.save')}

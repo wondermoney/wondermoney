@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -10,7 +10,7 @@ import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import { confirmAlert, useReportDirty } from '@/lib/navigation/discard-guard'
+import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
 import { usePalette } from '@/theme/use-palette'
 
 import { budgetMetadataWriteSchema, type BudgetMetadataWrite } from './budgets-contract'
@@ -96,13 +96,7 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
 
   const requestExit = () => { if (!locked) onBack() }
   useReportDirty(dirty, onDirtyChange)
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      requestExit()
-      return true
-    })
-    return () => subscription.remove()
-  })
+  useAndroidBack(requestExit)
 
   const saveMetadata = async () => {
     if (!dirty || pending) return

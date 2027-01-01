@@ -7,6 +7,8 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { AccountEditScreen, createAccountMetadataChanges, type AccountEditModel } from './account-edit-screen'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
+
 const owned: AccountEditModel = { id: 12, name: 'Everyday', isPrivate: false, isOwnedByViewer: true, isJoint: false }
 
 async function renderEditor(model: AccountEditModel, multiMember: boolean) {

@@ -87,8 +87,11 @@ async function open(url: string) {
 /** What the swipe back on iOS does: the router removes the page. */
 const swipe = () => act(async () => router.back())
 const close = () => fireEvent.press(screen.getByRole('button', { name: 'Close' }))
-/** As on Android, the last listener to take the press ends it. */
-const androidBack = () => act(async () => { for (const listener of [...listeners].reverse()) if (listener()) return })
+/** As on Android, the last listener to take the press ends it; without one the router goes back. */
+const androidBack = () => act(async () => {
+  for (const listener of [...listeners].reverse()) if (listener()) return
+  router.back()
+})
 const answer = (style: 'cancel' | 'destructive') => act(async () => alert.mock.lastCall?.[2]?.find((button) => button.style === style)?.onPress?.())
 
 beforeEach(() => { alert.mockClear(); mockSave.mockReset(); mockDelete.mockReset(); mockSaving = false })
@@ -121,6 +124,20 @@ describe.each(forms)('editing $form', ({ url, closesTo, words }) => {
     await swipe()
     expect(view.getPathname()).toBe('/')
     expect(alert).not.toHaveBeenCalled()
+  })
+
+  it('leaves Android Back to a page opened on top of it, and asks again once it is back in front', async () => {
+    const view = await open(url)
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    await act(async () => router.push('/goals'))
+    expect(view.getPathname()).toBe('/goals')
+    await androidBack()
+    expect(view.getPathname()).toBe(url)
+    expect(alert).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Name').props.value).toBe('Renamed')
+    await androidBack()
+    expect(view.getPathname()).toBe(url)
+    expect(alert).toHaveBeenCalledTimes(1)
   })
 
   it('stays without asking while a save runs', async () => {
