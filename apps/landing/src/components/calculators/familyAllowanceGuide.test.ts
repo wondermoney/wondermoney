@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	FAMILY_ALLOWANCE_EXAMPLE,
-	FAMILY_ALLOWANCE_TABLE,
-	MONTHLY_AMOUNTS_CENTS,
-	SECOND_CHILD_INCREASE_CENTS,
+	FAMILY_ALLOWANCE_TABLES,
+	PAYMENTS_PER_YEAR,
 	bandLimitsCents,
 	computeFamilyAllowance,
 } from "@/lib/calculators/familyAllowance";
@@ -16,6 +15,9 @@ import { FAMILY_ALLOWANCE_GUIDE_IDS, buildFamilyAllowanceGuide } from "./familyA
 const calculation = computeFamilyAllowance(FAMILY_ALLOWANCE_EXAMPLE);
 if (!calculation.ok) throw new Error("invalid example");
 const result = calculation.result;
+const table = FAMILY_ALLOWANCE_TABLES[2027];
+const MONTHLY_AMOUNTS_CENTS = table.amounts;
+const SECOND_CHILD_INCREASE_CENTS = table.secondChildIncrease;
 
 describe("family allowance guide content", () => {
 	it.each(SUPPORTED_LANGS)("builds every term, figure and formula in %s", (lang) => {
@@ -88,19 +90,26 @@ describe("family allowance guide content", () => {
 	});
 
 	it("states the bands and the IAS the page models, from the data", () => {
-		const limits = bandLimitsCents();
+		const limits = bandLimitsCents(table.iasCents);
 		const guide = buildFamilyAllowanceGuide("en");
 
 		expect(guide.values.firstLimit).toBe(formatMoney("en", limits[0] / 100, { decimals: 0 }));
 		expect(guide.values.fourthLimit).toBe(formatMoney("en", limits[3] / 100, { decimals: 0 }));
-		expect(guide.values.ias).toBe(formatMoney("en", FAMILY_ALLOWANCE_TABLE.iasCents / 100, { decimals: 2 }));
-		expect(guide.values.incomeYear).toBe(String(FAMILY_ALLOWANCE_TABLE.incomeYear));
-		expect(guide.values.year).toBe(String(FAMILY_ALLOWANCE_TABLE.year));
+		expect(guide.values.ias).toBe(formatMoney("en", table.iasCents / 100, { decimals: 2 }));
+		// The review date the sources end with, and the income year in the bands' formula.
+		expect(guide.values.date).toBe("January 1, 2027");
+		expect(JSON.stringify(guide.formulas)).toContain("2026 IAS");
+		expect(guide.values.receivingYear).toBe("2025");
+		expect(guide.values.receivingIas).toBe("€522.50");
+		expect(guide.values.guarantee).toBe("€1,572.16");
+		expect(guide.values.patrimony).toBe("€133,293.60");
+		expect(guide.values.incomeYear).toBe("2026");
+		expect(guide.values.year).toBe("2027");
 	});
 
 	it("works the example out the way the figures say", () => {
 		expect(result.referenceIncomeCents).toBe(Math.round(result.incomeCents / (result.childrenCount + 1)));
 		expect(result.children.reduce((total, child) => total + child.monthlyCents, 0)).toBe(result.monthlyTotalCents);
-		expect(result.monthlyTotalCents * FAMILY_ALLOWANCE_TABLE.paymentsPerYear).toBe(result.annualTotalCents);
+		expect(result.monthlyTotalCents * PAYMENTS_PER_YEAR).toBe(result.annualTotalCents);
 	});
 });

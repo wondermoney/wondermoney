@@ -1,5 +1,5 @@
 ---
-// Prerendered worked example, method and 2026 amount tables for the family allowance
+// Prerendered worked example, method and amount tables of the current year for the family allowance
 // calculator, on the guide building blocks. Every figure comes from the same function the
 // calculator runs (familyAllowanceGuide.ts), and the tables from the calculator's module.
 import ToolGuide from "./ToolGuide.astro";
@@ -7,7 +7,7 @@ import GuideFigures from "./GuideFigures.astro";
 import GuideFormula from "./GuideFormula.astro";
 import GuideTermList from "./GuideTermList.astro";
 import { FAMILY_ALLOWANCE_GUIDE_IDS, buildFamilyAllowanceGuide } from "./familyAllowanceGuide";
-import { FAMILY_ALLOWANCE_TABLE } from "@/lib/calculators/familyAllowance";
+import { FAMILY_ALLOWANCE_SOURCES } from "@/lib/calculators/familyAllowance";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 
@@ -21,12 +21,14 @@ const k = (key: string) => `tools.familyAllowance.guide.${key}`;
 const guide = buildFamilyAllowanceGuide(locale);
 const { values } = guide;
 const sources = [
-  ["sourceAmounts", FAMILY_ALLOWANCE_TABLE.sources.amounts],
-  ["sourceGuide", FAMILY_ALLOWANCE_TABLE.sources.guide],
-  ["sourceIncreases", FAMILY_ALLOWANCE_TABLE.sources.increases],
-  ["sourceBands", FAMILY_ALLOWANCE_TABLE.sources.bands],
-  ["sourceIas", FAMILY_ALLOWANCE_TABLE.sources.ias],
-  ["sourceLaw", FAMILY_ALLOWANCE_TABLE.sources.law],
+  ["sourceAmounts2027", FAMILY_ALLOWANCE_SOURCES.amounts2027],
+  ["sourceAmounts2026", FAMILY_ALLOWANCE_SOURCES.amounts2026],
+  ["sourceLaw", FAMILY_ALLOWANCE_SOURCES.law],
+  ["sourceIas2027", FAMILY_ALLOWANCE_SOURCES.ias2027],
+  ["sourceIas2026", FAMILY_ALLOWANCE_SOURCES.ias2026],
+  ["sourceGuide", FAMILY_ALLOWANCE_SOURCES.guide],
+  ["sourceIncreases", FAMILY_ALLOWANCE_SOURCES.increases],
+  ["sourceBands", FAMILY_ALLOWANCE_SOURCES.bands],
 ] as const;
 const cell = "px-3 py-2.5 text-right font-mono whitespace-nowrap text-foreground";
 const head = "px-3 py-2.5 text-right font-medium";
