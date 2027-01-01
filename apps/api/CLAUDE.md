@@ -295,9 +295,11 @@ Every integration is optional and fails closed: unconfigured, its feature report
 - **Market data** goes through one registry (`services/market-data/registry.ts`) over the ordered
   `MARKET_DATA_PROVIDERS` (default `eodhd,yahoo`; `stooq` and `coingecko` are opt-in for operators). It
   falls through per capability and per symbol, and stored prices record their `source`.
-  **Yahoo Finance** provides the two ticker reports. `company_report` stores the combined answer
-  per symbol in PostgreSQL. `services/market-data/company-reports.ts` reuses it for 12 hours
-  and serves the last good answer on failure. The worker schedules traded and watchlisted
+  **Yahoo Finance** provides a ticker's statements, earnings, key figures and profile in one
+  request. `company_report` stores the combined answer per symbol in PostgreSQL.
+  `services/market-data/company-reports.ts` reuses it for 12 hours, keeps the saved parts a new
+  reply lacks (with their own date, `keptSince`) and serves the last good answer on failure.
+  The worker schedules traded and watchlisted
   symbols at 04:15 UTC daily and checks for pending work every five minutes. It retries after
   15 minutes, one hour and four hours, respecting longer provider delays. Other symbols load
   on demand. Omit `yahoo` from an explicit list on both processes to disable reports.

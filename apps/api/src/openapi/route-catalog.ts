@@ -1403,6 +1403,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/financial-markets/ticker/:ticker/info': {
     tag: 'Financial markets',
     summary: 'Get company information',
+    description: 'The name, listing and price of a symbol. The beta, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer. The `ceo`, `description` and `image` are always `null`.',
     request: getCompanyInfoRequestSchema,
     response: marketSchemas.companyInformation,
   },
@@ -1444,7 +1445,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/financial-markets/ticker/:ticker/fundamentals': {
     tag: 'Financial markets',
     summary: 'Get fundamentals',
-    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
+    description: 'Key figures from the provider of company reports. Amounts per share are in the unit the listing is quoted in, such as pence in London, while the market cap is in the currency itself, such as pounds. `source.asOf` is when the figures were fetched. Answers 404 with code `not_found` when this server has no such provider, or when it has no figures for the symbol.',
     request: getFundamentalsRequestSchema,
     response: marketSchemas.fundamentals,
   },

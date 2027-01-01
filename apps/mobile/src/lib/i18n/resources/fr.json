@@ -5585,6 +5585,19 @@
         "ALL": "Tout"
       }
     },
+    "notCovered": "Cette section ne fait pas partie des données de marché que reçoit ce serveur. Les cours et leur historique ne sont pas concernés.",
+    "keyStatistics": {
+      "heading": "Chiffres clés",
+      "lastClose": "Dernière clôture",
+      "yearChange": "Variation (1 an)",
+      "basis_one": "Sur {{count}} séance d’historique des cours",
+      "basis_other": "Sur {{count}} séances d’historique des cours"
+    },
+    "company": {
+      "heading": "À propos de l’entreprise",
+      "employees": "Effectif",
+      "website": "Site web"
+    },
     "fundamentals": {
       "heading": "Fondamentaux",
       "loading": "Chargement des fondamentaux…",

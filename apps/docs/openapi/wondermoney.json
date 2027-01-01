@@ -24978,7 +24978,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/fundamentals": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nAlways answers 404 with code `not_found` for now: no market-data provider covers it.",
+        "description": "**Required scope:** `read`.\n\nKey figures from the provider of company reports. Amounts per share are in the unit the listing is quoted in, such as pence in London, while the market cap is in the currency itself, such as pounds. `source.asOf` is when the figures were fetched. Answers 404 with code `not_found` when this server has no such provider, or when it has no figures for the symbol.",
         "security": [
           {
             "bearerAuth": []
@@ -25255,7 +25255,7 @@
     },
     "/v1/financial-markets/ticker/{ticker}/info": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nThe name, listing and price of a symbol. The beta, employees, industry, sector and website come from the provider of company reports, and are `null` without one or while it does not answer. The `ceo`, `description` and `image` are always `null`.",
         "security": [
           {
             "bearerAuth": []

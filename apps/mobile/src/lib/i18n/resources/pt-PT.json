@@ -5585,6 +5585,19 @@
         "ALL": "Tudo"
       }
     },
+    "notCovered": "Esta secção não faz parte dos dados de mercado que este servidor recebe. Os preços e o histórico não são afetados.",
+    "keyStatistics": {
+      "heading": "Indicadores",
+      "lastClose": "Último fecho",
+      "yearChange": "Variação (1 ano)",
+      "basis_one": "A partir de {{count}} sessão de histórico de preços",
+      "basis_other": "A partir de {{count}} sessões de histórico de preços"
+    },
+    "company": {
+      "heading": "Sobre a empresa",
+      "employees": "Colaboradores",
+      "website": "Site"
+    },
     "fundamentals": {
       "heading": "Fundamentais",
       "loading": "A carregar fundamentais…",

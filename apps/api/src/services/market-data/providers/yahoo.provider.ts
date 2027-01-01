@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { MarketDataProviderError } from '../errors';
 
 import { statusError } from './http';
-import type { CompanyReports, MarketDataProvider } from './types';
+import type { CompanyFigures, CompanyProfile, CompanyReports, MarketDataProvider } from './types';
 
 // Never strip an unknown exchange: the same code in the US can be an unrelated company.
 const SUFFIXES: Readonly<Record<string, string>> = {
@@ -21,11 +21,22 @@ function yahooSymbol(symbol: string): null | string {
   return code + suffix;
 }
 
+const MODULES = ['earnings', 'summaryDetail', 'defaultKeyStatistics', 'calendarEvents', 'assetProfile'] as const;
+
 // yahoo-finance2 coerces timestamps to Date. Validate only the fields we use so an
 // unrelated change to Yahoo's unofficial response does not break both charts.
 const timestamp = z.union([z.date(), z.number().int().positive().transform((seconds) => new Date(seconds * 1000)).pipe(z.date())]);
 const amount = z.number().nullish();
+// Yahoo leaves out what it doesn't have and sends an empty object for some of it. Anything that isn't
+// what we expect reads as missing, so one odd figure costs neither the others nor the charts.
+const figure = z.number().nullish().catch(null);
+const words = z.string().trim().min(1).nullish().catch(null);
 const summarySchema = z.object({
+  assetProfile: z.object({
+    fullTimeEmployees: figure, industry: words, sector: words, website: words,
+  }).nullish().catch(null),
+  calendarEvents: z.object({ earnings: z.object({ earningsDate: z.array(timestamp) }) }).nullish().catch(null),
+  defaultKeyStatistics: z.object({ trailingEps: figure }).nullish().catch(null),
   earnings: z.object({
     earningsChart: z.object({
       quarterly: z.array(z.object({ actual: amount, estimate: amount, periodEndDate: timestamp.nullish(), reportedDate: timestamp.nullish() })),
@@ -35,7 +46,12 @@ const summarySchema = z.object({
       yearly: z.array(z.object({ date: z.number().int().min(1000).max(9999), earnings: amount, revenue: amount })),
     }).nullish(),
   }).nullish(),
+  summaryDetail: z.object({
+    averageVolume: figure, beta: figure, currency: words, dividendYield: figure, fiftyTwoWeekHigh: figure,
+    fiftyTwoWeekLow: figure, marketCap: figure, trailingPE: figure, yield: figure,
+  }).nullish().catch(null),
 });
+type Summary = z.infer<typeof summarySchema>;
 
 export function createYahooProvider(): MarketDataProvider {
   let client: ReturnType<typeof createClient> | undefined;
@@ -53,7 +69,7 @@ export function createYahooProvider(): MarketDataProvider {
       try {
         client ??= createClient();
         const yahoo = await client;
-        const summary = await yahoo.quoteSummary(ticker, { modules: ['earnings'] }, {
+        const summary = await yahoo.quoteSummary(ticker, { modules: [...MODULES] }, {
           // Handle HTTP errors before the library logs the full request URL, including its session token.
           fetch: async (input, init) => {
             const response = await fetch(input, init);
@@ -95,8 +111,9 @@ function emptyReports(): CompanyReports {
 function readSummary(raw: unknown): CompanyReports {
   const result = summarySchema.safeParse(raw);
   if (!result.success) throw new MarketDataProviderError('yahoo', 'parse_error', 'Invalid earnings summary');
+  const company = { figures: readFigures(result.data), profile: readProfile(result.data) };
   const summary = result.data.earnings;
-  if (!summary) return emptyReports();
+  if (!summary) return { ...emptyReports(), ...company };
   // Both clients reverse newest-first responses for chronological display.
   const financials = (summary.financialsChart?.yearly ?? [])
     .filter((row) => row.revenue != null || row.earnings != null)
@@ -118,5 +135,37 @@ function readSummary(raw: unknown): CompanyReports {
   if (!summary.financialCurrency && (financials.length || earnings.length)) {
     throw new MarketDataProviderError('yahoo', 'parse_error', 'Missing reporting currency');
   }
-  return { currency: summary.financialCurrency ?? null, earnings, financials };
+  return { currency: summary.financialCurrency ?? null, earnings, financials, ...company };
+}
+
+/** Listings quoted in a hundredth of their currency: pence, cents, agorot. Yahoo gives their prices in it, but earnings per share in the currency. */
+const MINOR_UNITS = new Set(['GBp', 'GBX', 'ILA', 'ZAc']);
+
+function readFigures({ calendarEvents, defaultKeyStatistics, summaryDetail }: Summary): CompanyFigures | null {
+  const eps = defaultKeyStatistics?.trailingEps ?? null;
+  const figures: CompanyFigures = {
+    avgVolume: summaryDetail?.averageVolume ?? null,
+    beta: summaryDetail?.beta ?? null,
+    // A fund has a yield where a company has a dividend yield.
+    dividendYield: summaryDetail?.dividendYield ?? summaryDetail?.yield ?? null,
+    earningsPerShare: eps !== null && MINOR_UNITS.has(summaryDetail?.currency ?? '') ? Number((eps * 100).toPrecision(12)) : eps,
+    fiftyTwoWeekHigh: summaryDetail?.fiftyTwoWeekHigh ?? null,
+    fiftyTwoWeekLow: summaryDetail?.fiftyTwoWeekLow ?? null,
+    marketCap: summaryDetail?.marketCap ?? null,
+    nextEarningsDate: calendarEvents?.earnings.earningsDate.map((date) => date.toISOString().slice(0, 10)).sort()[0] ?? null,
+    peRatio: summaryDetail?.trailingPE ?? null,
+  };
+  return Object.values(figures).some((value) => value !== null) ? figures : null;
+}
+
+function readProfile({ assetProfile }: Summary): CompanyProfile | null {
+  const website = assetProfile?.website ?? null;
+  const profile: CompanyProfile = {
+    employees: assetProfile?.fullTimeEmployees ?? null,
+    industry: assetProfile?.industry ?? null,
+    sector: assetProfile?.sector ?? null,
+    // Whoever shows it may make it a link.
+    website: website && /^https?:\/\//iu.test(website) && URL.canParse(website) ? website : null,
+  };
+  return Object.values(profile).some((value) => value !== null) ? profile : null;
 }

@@ -5585,6 +5585,19 @@
         "ALL": "All"
       }
     },
+    "notCovered": "This section is not part of the market data this server gets. Prices and price history are not affected.",
+    "keyStatistics": {
+      "heading": "Key statistics",
+      "lastClose": "Last close",
+      "yearChange": "Change (1 year)",
+      "basis_one": "From {{count}} trading session of price history",
+      "basis_other": "From {{count}} trading sessions of price history"
+    },
+    "company": {
+      "heading": "About the company",
+      "employees": "Employees",
+      "website": "Website"
+    },
     "fundamentals": {
       "heading": "Fundamentals",
       "loading": "Loading fundamentals…",

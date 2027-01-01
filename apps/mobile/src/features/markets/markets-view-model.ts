@@ -74,6 +74,37 @@ export function selectLastClose(points: readonly HistoricalPricePointDto[]): Las
   return { close: last.close, changePercent: previous ? ((last.close - previous) / previous) * 100 : null, date: last.date }
 }
 
+export type PriceStatistics = Readonly<{
+  lastClose: number
+  yearLow: number
+  yearHigh: number
+  averageVolume: number | null
+  /** From the oldest close to the newest, in percent. */
+  yearChangePercent: number | null
+  sessions: number
+}>
+
+const AVERAGE_VOLUME_SESSIONS = 30
+
+/** What a year of daily prices says on its own, for a ticker without key figures (web's `selectPriceStatistics`). */
+export function selectPriceStatistics(points: readonly HistoricalPricePointDto[]): PriceStatistics | null {
+  const ordered = points
+    .filter((point): point is HistoricalPricePointDto & { close: number } => point.close !== null)
+    .sort((left, right) => left.date.localeCompare(right.date))
+  const first = ordered[0]
+  const last = ordered.at(-1)
+  if (!first || !last) return null
+  const volumes = ordered.slice(-AVERAGE_VOLUME_SESSIONS).flatMap(({ volume }) => (volume ? [volume] : []))
+  return {
+    lastClose: last.close,
+    yearLow: Math.min(...ordered.map((point) => point.low ?? point.close)),
+    yearHigh: Math.max(...ordered.map((point) => point.high ?? point.close)),
+    averageVolume: volumes.length ? Math.round(volumes.reduce((total, volume) => total + volume, 0) / volumes.length) : null,
+    yearChangePercent: first.close === 0 ? null : ((last.close - first.close) / first.close) * 100,
+    sessions: ordered.length,
+  }
+}
+
 /** "Dec 24", for the day a last close is from. */
 export function formatCloseDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
