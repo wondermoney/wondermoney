@@ -693,7 +693,7 @@ importers:
         version: 3.7.8
       '@fontsource-variable/geist':
         specifier: ^6.0.0
-        version: 6.0.0
+        version: 6.0.2
       '@fontsource-variable/geist-mono':
         specifier: ^6.0.0
         version: 6.0.0
@@ -3415,8 +3415,8 @@ packages:
   '@fontsource-variable/geist-mono@6.0.0':
     resolution: {integrity: sha512-xdi6aauEbw+BpLHJbgjR3Q1nV1cuCeXMmYW+UWIGYGjFFPd4/dRkLJsQrRS5i2Oz/8wpGs+He7+KM2KcvAWMQw==}
 
-  '@fontsource-variable/geist@6.0.0':
-    resolution: {integrity: sha512-c4kbxQHB3wrKnYqGk1TiaSLDe6UifVRBAEGjAYRHBBqNdTQDjC2CMbC7YWqkvpXh04NjxXfNAV1/8SoQZ0gQQg==}
+  '@fontsource-variable/geist@6.0.2':
+    resolution: {integrity: sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA==}
 
   '@formatjs/fast-memoize@3.1.5':
     resolution: {integrity: sha512-KLi3fan6WnCHmigd9pmEEN8Hid0v4wiFBW576M/d07KMWYecf1CvyMI3n34vCmHT4AoVqG2n702kiHbXjzZX2A==}
@@ -17775,7 +17775,7 @@ snapshots:
 
   '@fontsource-variable/geist-mono@6.0.0': {}
 
-  '@fontsource-variable/geist@6.0.0': {}
+  '@fontsource-variable/geist@6.0.2': {}
 
   '@formatjs/fast-memoize@3.1.5': {}
 
