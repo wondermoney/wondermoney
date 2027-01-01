@@ -66,6 +66,24 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "trewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "rewer"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "hrewe"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "arewe"
         }
       ],
       "actions": [
@@ -152,7 +170,13 @@
           "field": "description",
           "operator": "contains",
           "source": "raw",
-          "value": "ALDI SUED"
+          "value": "ALDI SU"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "baldi"
         }
       ],
       "actions": [
@@ -165,6 +189,41 @@
         {
           "type": "set_merchant",
           "merchant": "Aldi Süd"
+        }
+      ]
+    },
+    {
+      "name": "Aldi Nord",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "direction",
+          "operator": "is",
+          "value": "out"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "ALDI NORD"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "baldi"
+        }
+      ],
+      "actions": [
+        {
+          "type": "set_category",
+          "category": {
+            "system": "GROCERIES"
+          }
+        },
+        {
+          "type": "set_merchant",
+          "merchant": "Aldi Nord"
         }
       ]
     },
@@ -268,7 +327,13 @@
           "field": "description",
           "operator": "contains",
           "source": "raw",
-          "value": "dm-drogerie"
+          "value": "dm"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "drogerie"
         }
       ],
       "actions": [
@@ -596,35 +661,6 @@
         {
           "type": "set_merchant",
           "merchant": "Netflix"
-        }
-      ]
-    },
-    {
-      "name": "Spotify",
-      "match": "all",
-      "conditions": [
-        {
-          "field": "direction",
-          "operator": "is",
-          "value": "out"
-        },
-        {
-          "field": "description",
-          "operator": "contains",
-          "source": "raw",
-          "value": "Spotify"
-        }
-      ],
-      "actions": [
-        {
-          "type": "set_category",
-          "category": {
-            "system": "STREAMING_SERVICES"
-          }
-        },
-        {
-          "type": "set_merchant",
-          "merchant": "Spotify"
         }
       ]
     },

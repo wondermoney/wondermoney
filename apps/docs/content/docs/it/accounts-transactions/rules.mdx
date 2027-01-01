@@ -212,28 +212,28 @@ Ogni regola cerca nella descrizione originale della banca, ignorando maiuscole e
 
 | Regola | La descrizione contiene | Categoria | Commerciante |
 | --- | --- | --- | --- |
-| Carrefour | “Carrefour” ma non “du Carrefour”, “Carrefour Banque” | Spesa alimentare | Carrefour |
-| E.Leclerc | “E.Leclerc” ma non “Mme”, “Mlle” | Spesa alimentare | E.Leclerc |
-| Intermarché | “Intermarché” | Spesa alimentare | Intermarché |
-| Auchan | “Auchan” | Spesa alimentare | Auchan |
+| Carrefour | “Carrefour” ma non “du Carrefour”, “Carrefour Banque”, “le Carrefour”, “au Carrefour”, “Carrefour de”, “station”, “carburant”, “essence”, “voyage”, “assurance” | Spesa alimentare | Carrefour |
+| E.Leclerc | “E.Leclerc” ma non “Mme.Leclerc”, “Mlle”, “M E.Leclerc”, “M. E.Leclerc”, “ie.Leclerc”, “Mme E.Leclerc” | Spesa alimentare | E.Leclerc |
+| Intermarché | “Intermarché” ma non “wintermarche” | Spesa alimentare | Intermarché |
+| Auchan | “Auchan” ma non “auchand”, “Auchan Banque”, “station”, “carburant”, “essence”, “voyage”, “assurance” | Spesa alimentare | Auchan |
 | Lidl | “Lidl” | Spesa alimentare | Lidl |
 | Monoprix | “Monoprix” | Spesa alimentare | Monoprix |
 | Picard Surgelés | “Picard Surgelés” | Spesa alimentare | Picard Surgelés |
-| TotalEnergies | “TotalEnergies” ma non “TotalEnergies Elec” | Carburante | TotalEnergies |
+| TotalEnergies | “TotalEnergies”, “Relais” | Carburante | TotalEnergies |
 | SNCF | “SNCF” | Trasporti pubblici | SNCF |
 | RATP | “RATP” ma non “stratp”, “bratp” | Trasporti pubblici | RATP |
 | Free Mobile | “Free Mobile” | TV, telefono e internet | Free Mobile |
-| SFR | “SFR” ma non “transfr” | TV, telefono e internet | SFR |
+| SFR | “SFR” ma non “transfr”, “sfrp”, “sfra”, “sfre”, “sfri”, “sfro”, “sfru” | TV, telefono e internet | SFR |
 | Bouygues Telecom | “Bouygues Telecom” | TV, telefono e internet | Bouygues Telecom |
-| EDF | “EDF” ma non “edfa”, “edfe”, “edfi”, “edfo” | Luce | EDF |
-| Engie | “Engie” | — | Engie |
+| EDF | “EDF” ma non “edfa”, “edfe”, “edfi”, “edfo”, “edfr”, “edfu” | Luce | EDF |
+| Engie | “Engie” ma non “engievre”, “engieß”, “engier”, “engieb”, “engiess” | — | Engie |
 | Veolia | “Veolia” | Acqua | Veolia |
-| Uber Eats | “Uber Eats” | Cibo a domicilio | Uber Eats |
+| Uber Eats | “Uber”, “Eats” | Cibo a domicilio | Uber Eats |
 | Deliveroo | “Deliveroo” | Cibo a domicilio | Deliveroo |
 | Netflix | “Netflix” | Servizi di streaming | Netflix |
 | Spotify | “Spotify” | Servizi di streaming | Spotify |
-| Pharmacie | “Pharmacie” | Salute | — |
-| MAIF | “MAIF” | — | MAIF |
+| Pharmacie | “Pharmacie” ma non “pharmacien” | Salute | — |
+| MAIF | “MAIF” ma non “maiff”, “maife” | — | MAIF |
 | DGFiP | “DGFIP” | — | DGFiP |
 | France Travail | “France Travail” | — | France Travail |
 | Salaire | “Salaire” | Stipendio | — |
@@ -242,14 +242,15 @@ Ogni regola cerca nella descrizione originale della banca, ignorando maiuscole e
 
 | Regola | La descrizione contiene | Categoria | Commerciante |
 | --- | --- | --- | --- |
-| REWE | “REWE” ma non “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe” | Spesa alimentare | REWE |
+| REWE | “REWE” ma non “brewe”, “crewe”, “drewe”, “grewe”, “krewe”, “prewe”, “trewe”, “rewer”, “hrewe”, “arewe” | Spesa alimentare | REWE |
 | EDEKA | “EDEKA” | Spesa alimentare | EDEKA |
 | Lidl | “Lidl” | Spesa alimentare | Lidl |
-| Aldi Süd | “ALDI SUED” | Spesa alimentare | Aldi Süd |
+| Aldi Süd | “ALDI SU” ma non “baldi” | Spesa alimentare | Aldi Süd |
+| Aldi Nord | “ALDI NORD” ma non “baldi” | Spesa alimentare | Aldi Nord |
 | Kaufland | “Kaufland” | Spesa alimentare | Kaufland |
 | Penny | “Penny Markt” | Spesa alimentare | Penny |
 | Netto Marken-Discount | “Netto Marken” | Spesa alimentare | Netto Marken-Discount |
-| dm | “dm-drogerie” | Salute | dm |
+| dm | “dm”, “drogerie” | Salute | dm |
 | Rossmann | “Dirk Rossmann” | Salute | Rossmann |
 | Tankstelle | “Tankstelle” | Carburante | — |
 | Deutsche Bahn | “DB Vertrieb” | Trasporti pubblici | Deutsche Bahn |
@@ -261,7 +262,6 @@ Ogni regola cerca nella descrizione originale della banca, ignorando maiuscole e
 | Rundfunkbeitrag | “Rundfunkbeitrag” | TV, telefono e internet | Rundfunkbeitrag |
 | Lieferando | “Lieferando” | Cibo a domicilio | Lieferando |
 | Netflix | “Netflix” | Servizi di streaming | Netflix |
-| Spotify | “Spotify” | Servizi di streaming | Spotify |
 | Apotheke | “Apotheke” ma non “Apotheker” | Salute | — |
 | HUK-COBURG | “HUK-COBURG” | — | HUK-COBURG |
 | Finanzamt | “Finanzamt” | — | Finanzamt |

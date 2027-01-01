@@ -36,6 +36,54 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "Carrefour Banque"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "le Carrefour"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "au Carrefour"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Carrefour de"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "station"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "carburant"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "essence"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "voyage"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "assurance"
         }
       ],
       "actions": [
@@ -70,13 +118,37 @@
           "field": "description",
           "operator": "not_contains",
           "source": "raw",
-          "value": "Mme"
+          "value": "Mme.Leclerc"
         },
         {
           "field": "description",
           "operator": "not_contains",
           "source": "raw",
           "value": "Mlle"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "M E.Leclerc"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "M. E.Leclerc"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "ie.Leclerc"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Mme E.Leclerc"
         }
       ],
       "actions": [
@@ -106,6 +178,12 @@
           "operator": "contains",
           "source": "raw",
           "value": "Intermarché"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "wintermarche"
         }
       ],
       "actions": [
@@ -135,6 +213,48 @@
           "operator": "contains",
           "source": "raw",
           "value": "Auchan"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "auchand"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "Auchan Banque"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "station"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "carburant"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "essence"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "voyage"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "assurance"
         }
       ],
       "actions": [
@@ -254,9 +374,9 @@
         },
         {
           "field": "description",
-          "operator": "not_contains",
+          "operator": "contains",
           "source": "raw",
-          "value": "TotalEnergies Elec"
+          "value": "Relais"
         }
       ],
       "actions": [
@@ -391,6 +511,42 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "transfr"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "sfrp"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "sfra"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "sfre"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "sfri"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "sfro"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "sfru"
         }
       ],
       "actions": [
@@ -473,6 +629,18 @@
           "operator": "not_contains",
           "source": "raw",
           "value": "edfo"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "edfr"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "edfu"
         }
       ],
       "actions": [
@@ -502,6 +670,36 @@
           "operator": "contains",
           "source": "raw",
           "value": "Engie"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "engievre"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "engieß"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "engier"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "engieb"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "engiess"
         }
       ],
       "actions": [
@@ -553,7 +751,13 @@
           "field": "description",
           "operator": "contains",
           "source": "raw",
-          "value": "Uber Eats"
+          "value": "Uber"
+        },
+        {
+          "field": "description",
+          "operator": "contains",
+          "source": "raw",
+          "value": "Eats"
         }
       ],
       "actions": [
@@ -670,6 +874,12 @@
           "operator": "contains",
           "source": "raw",
           "value": "Pharmacie"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "pharmacien"
         }
       ],
       "actions": [
@@ -695,6 +905,18 @@
           "operator": "contains",
           "source": "raw",
           "value": "MAIF"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "maiff"
+        },
+        {
+          "field": "description",
+          "operator": "not_contains",
+          "source": "raw",
+          "value": "maife"
         }
       ],
       "actions": [
