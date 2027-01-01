@@ -125,9 +125,11 @@ import {
   attachmentSchema,
   balanceSeriesSchema,
   budgetCreatedSchema,
+  budgetCurrentMonthSchema,
   budgetAccountSchema,
   budgetForecastSchema,
   budgetIncomeSchema,
+  budgetListItemSchema,
   budgetMonthResponseSchema,
   budgetSchema,
   budgetSuggestionListSchema,
@@ -581,12 +583,12 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/budget': {
     tag: 'Budgets',
     summary: 'List budgets',
-    response: listResponse('BudgetList', 'budgets', budgetSchema),
+    response: listResponse('BudgetList', 'budgets', budgetListItemSchema),
   },
   'GET /v1/budget/full': {
     tag: 'Budgets',
     summary: 'List budgets with their categories and amounts',
-    response: listResponse('BudgetList', 'budgets', budgetSchema),
+    response: listResponse('BudgetCurrentMonthList', 'budgets', budgetCurrentMonthSchema),
   },
   'GET /v1/budget/:budgetKey': {
     tag: 'Budgets',
