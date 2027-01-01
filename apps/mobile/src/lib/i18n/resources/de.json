@@ -5898,7 +5898,7 @@
       "change": "Ändern",
       "resolvedAs": "Zugeordnet: {{symbol}}",
       "otherIsin": "{{symbol}} hat die ISIN {{found}}, in der Datei steht aber {{expected}}. Wählen Sie einen anderen Ticker.",
-      "otherCurrency": "{{symbol}} wird in {{found}} gehandelt, die Datei verwendet aber {{expected}}. Prüfen Sie, ob es die richtige Notierung ist.",
+      "otherCurrency": "{{symbol}} wird in {{found}} gehandelt, in der Datei steht {{expected}}. Das kann stimmen, denn manche Broker rechnen in einer anderen Währung ab. Prüfen Sie, ob es die Notierung ist, die Sie gekauft haben.",
       "resolvedSkipped": "Übersprungen: Für diese Gruppe werden keine Transaktionen importiert",
       "submit": "Zuordnungen bestätigen",
       "submitting": "Wird bestätigt…"

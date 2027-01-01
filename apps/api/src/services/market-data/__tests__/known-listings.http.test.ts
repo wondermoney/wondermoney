@@ -53,6 +53,14 @@ describe('looking up a typed ticker on a server without market data', () => {
     expect(await known(symbol)).toEqual([]);
   });
 
+  it('counts towards the market data limit, as the search it stands in for', async () => {
+    const limitOf = async (path: string) => (await http.as(household.appuser).get(`/v1/financial-markets/ticker/${path}`)).headers['ratelimit-policy'] as unknown;
+
+    const limit = await limitOf('known?symbol=AIR');
+    expect(limit).toEqual(expect.stringContaining('600'));
+    expect(limit).toBe(await limitOf('search?searchTerm=AIR'));
+  });
+
   it('refuses what can\'t be a ticker', async () => {
     const response = await http.as(household.appuser).get('/v1/financial-markets/ticker/known').query({ symbol: '%' });
     expect(response.status).toBe(400);

@@ -191,6 +191,16 @@ describe.each([{ postgresUrl: undefined, server: 'PGlite' }, { postgresUrl: proc
       expect(await remembered()).toEqual([]);
     });
 
+    it('is refused when nobody confirmed it, nothing can be searched and the file has another ISIN', async () => {
+      vi.stubEnv('MARKET_DATA_PROVIDERS', 'stooq');
+      const asset = await known('US0000000011');
+      const { groupId, importSessionId } = await seedImport('NL0000235190');
+
+      await expect(save(importSessionId, { action: 'use_external_symbol', groupId, symbol: asset.symbol }))
+        .rejects.toMatchObject({ code: ERROR_CODE.IMPORT_ASSET_ISIN_MISMATCH });
+      expect((await db.em().findOneOrFail(PortfolioImportRow, { rowNumber: 1 })).financialAssetKey).toBeFalsy();
+    });
+
     it('can\'t be saved in another household\'s import', async () => {
       const { groupId, importSessionId } = await seedImport();
       const stranger = await seedHousehold(db.em());

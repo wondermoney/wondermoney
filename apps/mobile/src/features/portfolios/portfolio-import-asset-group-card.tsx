@@ -11,6 +11,7 @@ import {
   assetGroupDetails,
   assetGroupTitle,
   isOtherCode,
+  isOtherCurrency,
   type PortfolioImportAssetChoice,
   type PortfolioImportExistingAsset,
   selectableCandidates,
@@ -70,7 +71,7 @@ export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, 
         </View>
       ) : null}
       {listing && describeListing(listing) ? <Text style={[styles.details, { color: palette.foreground }]}>{describeListing(listing)}</Text> : null}
-      {listing && isOtherCode(listing.currency, currency) ? (
+      {listing && isOtherCurrency(listing.currency, currency) ? (
         <Text accessibilityLiveRegion="polite" style={[styles.details, { color: palette.warningText }]}>
           {t('portfolioImport.assetReview.otherCurrency', { expected: currency, found: listing.currency, symbol: listing.symbol })}
         </Text>

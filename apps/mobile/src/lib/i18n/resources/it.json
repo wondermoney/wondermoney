@@ -5898,7 +5898,7 @@
       "change": "Cambia",
       "resolvedAs": "Abbinato a {{symbol}}",
       "otherIsin": "{{symbol}} ha l'ISIN {{found}}, ma il file indica {{expected}}. Scegli un altro ticker.",
-      "otherCurrency": "{{symbol}} è quotato in {{found}}, ma il file usa {{expected}}. Controlla che sia la quotazione giusta.",
+      "otherCurrency": "{{symbol}} è quotato in {{found}} e il file indica {{expected}}. Può essere giusto, perché alcuni broker regolano in un'altra valuta. Controlla che sia la quotazione che hai comprato.",
       "resolvedSkipped": "Saltato: per questo gruppo non verrà importata nessuna transazione",
       "submit": "Conferma gli abbinamenti",
       "submitting": "Conferma in corso…"

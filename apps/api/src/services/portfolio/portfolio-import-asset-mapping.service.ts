@@ -206,6 +206,12 @@ class PortfolioImportAssetMappingService {
       keyBySymbol.set(symbol, key);
       assetKeys.set(groupId, key);
     }
+    // Without a search nobody was shown what the ticker stands for, so the ISIN is all there is to tell.
+    for (const decision of input.decisions) {
+      const group = groupById.get(decision.groupId);
+      const key = assetKeys.get(decision.groupId);
+      if (group && key !== undefined && !isConfirmed(decision)) assertSameIsin(await findAsset(key), group);
+    }
     return assetKeys;
   }
 }
@@ -231,6 +237,10 @@ const canonicalIsin = (isin: string | undefined) => isin?.trim().toUpperCase();
 /** The asset the person was shown must be the one for the ticker, and not another security than the file's. */
 function assertConfirmedAsset(symbol: string, asset: FinancialAsset, group: PortfolioImportAssetGroup) {
   if (canonicalSymbol(asset.symbol) !== canonicalSymbol(symbol)) throw new BadRequestError('The confirmed asset has another symbol');
+  assertSameIsin(asset, group);
+}
+
+function assertSameIsin(asset: FinancialAsset, group: PortfolioImportAssetGroup) {
   const fileIsin = canonicalIsin(group.isin);
   const assetIsin = canonicalIsin(asset.isin);
   if (fileIsin && assetIsin && fileIsin !== assetIsin) {

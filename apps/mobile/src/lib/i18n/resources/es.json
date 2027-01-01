@@ -5898,7 +5898,7 @@
       "change": "Cambiar",
       "resolvedAs": "Asociado a {{symbol}}",
       "otherIsin": "{{symbol}} tiene el ISIN {{found}}, pero el archivo indica {{expected}}. Elige otro símbolo.",
-      "otherCurrency": "{{symbol}} cotiza en {{found}}, pero el archivo usa {{expected}}. Comprueba que es la cotización correcta.",
+      "otherCurrency": "{{symbol}} cotiza en {{found}} y el archivo indica {{expected}}. Puede ser correcto, porque algunos brókeres liquidan en otra moneda. Comprueba que es la cotización que compraste.",
       "resolvedSkipped": "Omitido: no se importará ninguna transacción para este grupo",
       "submit": "Confirmar asociaciones de activos",
       "submitting": "Confirmando…"

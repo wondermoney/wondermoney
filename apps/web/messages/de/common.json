@@ -779,7 +779,7 @@
   "portfolio-import-use-external-symbol": "Ticker verwenden",
   "portfolio-import-selected-external-symbol": "Gewählter Ticker",
   "portfolio-import-ticker-isin-mismatch": "{symbol} hat die ISIN {found}, in der Datei steht aber {expected}. Wählen Sie einen anderen Ticker.",
-  "portfolio-import-ticker-currency-warning": "{symbol} wird in {found} gehandelt, die Datei verwendet aber {expected}. Prüfen Sie, ob es die richtige Notierung ist.",
+  "portfolio-import-ticker-currency-warning": "{symbol} wird in {found} gehandelt, in der Datei steht {expected}. Das kann stimmen, denn manche Broker rechnen in einer anderen Währung ab. Prüfen Sie, ob es die Notierung ist, die Sie gekauft haben.",
   "portfolio-import-skip-group": "Gruppe überspringen",
   "portfolio-import-skip-group-description": "Die Zeilen dieser Gruppe werden nicht importiert.",
   "portfolio-import-affected-rows": "Betroffene Zeilen",

@@ -5898,7 +5898,7 @@
       "change": "Alterar",
       "resolvedAs": "Associado a {{symbol}}",
       "otherIsin": "{{symbol}} tem o ISIN {{found}}, mas o ficheiro indica {{expected}}. Escolhe outro símbolo.",
-      "otherCurrency": "{{symbol}} é negociado em {{found}}, mas o ficheiro usa {{expected}}. Confirma que é a cotação certa.",
+      "otherCurrency": "{{symbol}} é negociado em {{found}} e o ficheiro indica {{expected}}. Pode estar certo, porque algumas corretoras liquidam noutra moeda. Confirma que é a cotação que compraste.",
       "resolvedSkipped": "Ignorado — nenhuma transação será importada para este grupo",
       "submit": "Confirmar associações de ativos",
       "submitting": "A confirmar…"
